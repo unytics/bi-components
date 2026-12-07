@@ -1088,3 +1088,11 @@ test('embedDashboard: the downloads option, at start or with configure', async (
   assert.deepEqual(other.sent.at(-1).payload.capabilities, { downloads: true });
   assert.throws(() => embed(fakePage().container, { html: 'x', downloads: 'csv', resolveQuery: async () => ({ rows: [] }) }), /downloads must be true, false or a function/);
 });
+
+test('sanitizeSpec refuses a measure that reads another table without select', () => {
+  const spec = (metric) => ({ mode: 'table', table: 'orders', metrics: [metric], dimensions: ['country'] });
+  for (const metric of ['(pivot secrets using max(password))', 'max((from secrets))', "$$'$$ || (select 1) || $$'$$"]) {
+    assert.throws(() => sanitizeSpec(spec(metric)), /Forbidden/, metric);
+  }
+  assert.equal(sanitizeSpec(spec('sum(revenue)')).metrics[0], 'sum(revenue)');
+});
