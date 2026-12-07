@@ -21,7 +21,7 @@ Priority 6 of the [roadmap](index.md). Size: M. Needs [item 1](01-agent-referenc
 
 ```html
 <!-- named measure -->
-<score-card measure="revenue" compare="yoy" compare-label="vs last year" sparkline="month"></score-card>
+<score-card measure="revenue" compare="yoy" compare-label="vs last year" sparkline-granularity="month"></score-card>
 
 <!-- SQL expression on a table -->
 <score-card table="sales" measure="sum(revenue) as revenue" date-column="date"
@@ -59,7 +59,7 @@ Reverses the colors of the badge: a negative variation is green, a positive one 
 
 A small line under the value, showing the measure over time, for the selected period.
 
-- Semantic mode: `sparkline="month"` (or `day`, `week`, `quarter`, `year`; alone, it follows the `date_granularity` option, default `month`). The card sends a second query: the same measure, filters and period, with `date_granularity`. The time column is `meta.time_col` of the answer, as in `Chart.generate_html`.
+- Semantic mode: `sparkline-granularity="month"` (or `day`, `week`, `quarter`, `year`; alone, it follows the `date_granularity` option, default `month`). The card sends a second query: the same measure, filters and period, with `date_granularity`. The time column is `meta.time_col` of the answer, as in `Chart.generate_html`.
 - Table mode: `sparkline-by="date_trunc('month', date)"`, an expression used as the dimension of the second query, sorted ascending.
 - Draw it as an inline SVG `<polyline>` (about 120 × 28 pixels, `stroke: var(--bic-primary)`, no axis, no point). `score_cards.js` does not import ECharts today: keep it that way, a card must stay light.
 - Fewer than two points: draw nothing.
