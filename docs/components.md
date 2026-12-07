@@ -230,9 +230,11 @@ One figure with its title. Without `title`, the name of the measure is used, or 
     <score-card title="Average order" table="orders" measure="avg(revenue)" format="eur"></score-card>
     ```
 
-`compare` adds a colored badge with the variation against another period, `sparkline-by` a small line with the measure over time, `target` the progress to a number. The badges need a period: select one in the [filter of this page](#period).
+`compare` adds a colored badge with the variation against another period, `sparkline-by` a small line with the measure over time, `target` the progress to a number. With `table`, a badge needs a selected period: the cards compare it with the period before. Change the period below and the badges follow. Choose `all` and they disappear: there is nothing to compare with.
 
 === "Result"
+    <date-range-filter presets="all,30d,90d,365d,ytd" max="2026-11-30" default="90d"></date-range-filter>
+
     <div class="grid cards kpis" markdown>
 
     -   <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur" compare="prev_period" compare-label="vs previous period" sparkline-by="month"></score-card>
@@ -245,6 +247,8 @@ One figure with its title. Without `title`, the name of the measure is used, or 
 
 === "HTML"
     ``` html
+    <date-range-filter presets="all,30d,90d,365d,ytd" max="2026-11-30" default="90d"></date-range-filter>
+
     <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"
                 compare="prev_period" compare-label="vs previous period" sparkline-by="month"></score-card>
     <score-card title="Average order" table="orders" measure="avg(revenue)" format="eur"
