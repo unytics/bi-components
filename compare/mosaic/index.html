@@ -562,7 +562,7 @@
 </tbody>
 </table>
 </div>
-<p>This page was written in December 2026, from the source of Mosaic 0.35.1 and its documentation. Mosaic describes itself as an active research project and releases often: check <a href="https://idl.uw.edu/mosaic/">its documentation</a> for what changed since.</p>
+<p>This page was written in December 2026, from the source of Mosaic 0.35.1 and its documentation. Mosaic describes itself as an active research project and releases often: check <a href="https://idl.uw.edu/mosaic/">its documentation</a> for what changed since. Updated in December 2026 for BI Components 1.5.</p>
 <h2 id="the-same-dashboard-twice">The same dashboard, twice<a class="headerlink" href="#the-same-dashboard-twice" title="Permanent link">¶</a></h2>
 <p>Revenue by country and by month, on a CSV file, with a filter on the channel. Both run in the browser on DuckDB-WASM.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Mosaic</label><label for="__tabbed_1_2">BI Components</label></div>
@@ -625,7 +625,7 @@
 <tr>
 <td>Charts</td>
 <td>A grammar: some 40 marks to layer (bars, lines, areas, dots, cells, text, rules, maps, density, contours, hexbins, rasters, regression), facets, projections. No pie.</td>
-<td>Four finished charts: bar, line, pie, doughnut. Others with <a href="../../guides/custom-charts/">your own ECharts code</a></td>
+<td>Five finished charts: bar, line, area, pie, doughnut, with several measures, two axes, a reference line. Others with <a href="../../guides/custom-charts/">your own ECharts code</a></td>
 </tr>
 <tr>
 <td>Drawn with</td>
@@ -635,12 +635,12 @@
 <tr>
 <td>Key figures</td>
 <td>None</td>
-<td>Score card, with a comparison to another period</td>
+<td>Score card, with a comparison to another period, a sparkline, a target</td>
 </tr>
 <tr>
 <td>Tables</td>
 <td>Sortable, loaded as you scroll</td>
-<td>Sortable, several dimensions and measures</td>
+<td>Sortable, several dimensions and measures, a total row, search, pages, bars and shades in cells</td>
 </tr>
 <tr>
 <td>Inputs</td>
@@ -695,7 +695,7 @@
 <tr>
 <td>Notebooks</td>
 <td>A Jupyter and marimo widget, a Python API</td>
-<td>A <a href="../../guides/python/">Streamlit</a> component</td>
+<td>A <a href="../../guides/python/">Python package</a>: a Streamlit component, and the checks of queries for your server</td>
 </tr>
 <tr>
 <td>Frameworks</td>
@@ -705,14 +705,14 @@
 <tr>
 <td>License, version</td>
 <td>BSD. 0.35, with breaking changes between minor versions</td>
-<td>MIT. 1.4</td>
+<td>MIT. 1.5</td>
 </tr>
 </tbody>
 </table>
 </div>
 <h2 id="when-to-use-which">When to use which<a class="headerlink" href="#when-to-use-which" title="Permanent link">¶</a></h2>
 <p><strong>You explore millions of rows, and the interaction must stay fluid.</strong> Use Mosaic. Brushing ten million flights in the browser, or a billion rows with a DuckDB server, is what it was designed for, and BI Components has nothing like it: each selection is a new <code>group by</code> on the whole table.</p>
-<p><strong>You need statistical or scientific graphics.</strong> Use Mosaic: density, contours, hexbins, regression lines, rasters, map projections, small multiples. BI Components draws bars, lines and pies.</p>
+<p><strong>You need statistical or scientific graphics.</strong> Use Mosaic: density, contours, hexbins, regression lines, rasters, map projections, small multiples. BI Components draws bars, lines, areas and pies.</p>
 <p><strong>You work in a notebook.</strong> Use Mosaic. Its widget draws on a DuckDB connection, a pandas or a Polars data frame, in Jupyter and marimo.</p>
 <p><strong>You are building a dashboard for the users of a product.</strong> Use BI Components. Mosaic has no score card, no comparison with last year, no named measure, no currency format: you would write them. More importantly, a Mosaic page sends SQL statements to its data server, which runs them. That suits a tool for people trusted with the database, not a page open to customers who must each see their own rows.</p>
 <p><strong>A model writes the dashboard.</strong> Use BI Components. The model writes HTML with a dozen tags, and your application shows it in a sandbox where it can only ask for what the viewer may see. A Mosaic specification is easy for a model to write too, but it holds SQL: file paths, statements, extensions to load. It must come from someone you trust.</p>
@@ -737,7 +737,7 @@
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">select</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">intervalX</span>
 <span class="w">    </span><span class="nt">as</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">$brush</span>
 </code></pre></div>
-<p>It has a JSON Schema, and generators that turn a specification into JavaScript or Python code. BI Components has neither. The difference is elsewhere: this specification is a description of charts, not a document. Titles, text and layout around the charts are left to the page that loads it, where an HTML dashboard holds them itself.</p>
+<p>It has a JSON Schema, and generators that turn a specification into JavaScript or Python code. BI Components has no generator, and no JSON Schema: its tags are described in a manifest (<code>src/manifest.js</code>), which its validator (<code>npx bi-components validate</code>) reads to check a page before it is shown. The difference is elsewhere: this specification is a description of charts, not a document. Titles, text and layout around the charts are left to the page that loads it, where an HTML dashboard holds them itself.</p>
 <h3 id="what-goes-to-the-database">What goes to the database<a class="headerlink" href="#what-goes-to-the-database" title="Permanent link">¶</a></h3>
 <p>In both, a component produces a query, and something central sends it. What is sent is the main difference between the two projects.</p>
 <div class="compare">
@@ -850,8 +850,7 @@
 </ul>
 <p><strong>Writing a dashboard</strong></p>
 <ul>
-<li>A JSON Schema of the format: for validation, and completion in an editor.</li>
-<li>The documentation as <code>llms.txt</code>, in one file for a model.</li>
+<li>A JSON Schema of the format, for completion in an editor. BI Components validates a page with its own manifest, which no editor reads.</li>
 <li>A Python API that writes the same dashboard, and a Jupyter and marimo widget.</li>
 <li>A documented way to write a component of your own with its full life cycle: pending, result, error, and whether its query is stable under filters.</li>
 </ul>
@@ -863,7 +862,8 @@
 <h2 id="what-bi-components-has-that-mosaic-does-not">What BI Components has that Mosaic does not<a class="headerlink" href="#what-bi-components-has-that-mosaic-does-not" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>HTML tags.</strong> No JavaScript to write, no bundler: a dashboard is a text anyone, or a model, can write.</li>
-<li><strong>The components of a business dashboard</strong>: score cards, comparisons with another period, pies, formats for currencies and percentages, a period filter with presets.</li>
+<li><strong>The components of a business dashboard</strong>: score cards with a comparison to another period, a target and a sparkline, tables with a total row, pies, formats for currencies and percentages, a period filter with presets.</li>
+<li><strong>A check against your dictionary.</strong> The validator reports, line by line, a measure or a dimension your server does not have, before the page is shown.</li>
 <li><strong>Named measures.</strong> <code>measure="revenue"</code>, defined once on your server.</li>
 <li><strong>A query that can be checked.</strong> Names and expressions, never statements.</li>
 <li><strong>Rights per viewer</strong>, applied by your server with the session of your application.</li>

@@ -568,7 +568,7 @@
 </tbody>
 </table>
 </div>
-<p>This page was written in December 2026, from the source of nao 0.4.11 and its documentation. nao releases several times a week: check <a href="https://docs.getnao.io">its documentation</a> for what changed since.</p>
+<p>This page was written in December 2026, from the source of nao 0.4.11 and its documentation. nao releases several times a week: check <a href="https://docs.getnao.io">its documentation</a> for what changed since. Updated in December 2026 for BI Components 1.5.</p>
 <h2 id="what-the-model-writes">What the model writes<a class="headerlink" href="#what-the-model-writes" title="Permanent link">¶</a></h2>
 <p>A user asks for revenue by month and by country. In both, the model answers with a short text made of tags.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">nao</label><label for="__tabbed_1_2">BI Components</label></div>
@@ -639,7 +639,7 @@
 <tr>
 <td>Charts</td>
 <td>15 types: bars (stacked, 100%, horizontal), line, areas, mixed, pie, donut, scatter, radar, key figure, maps</td>
-<td>Bar, line, pie, doughnut. Others with <a href="../../guides/custom-charts/">your own ECharts code</a></td>
+<td>Bars (stacked, 100 %, horizontal), line, area, bars and lines on two axes, pie, doughnut. Others with <a href="../../guides/custom-charts/">your own ECharts code</a></td>
 </tr>
 <tr>
 <td>Filters</td>
@@ -669,7 +669,7 @@
 <tr>
 <td>Share and export</td>
 <td>With people and groups of the project. PDF, HTML, Markdown, scheduled e-mails</td>
-<td>What your application does</td>
+<td>A CSV or PNG of each component, and a link that keeps the filters. Sharing is what your application does</td>
 </tr>
 <tr>
 <td>Show it in your product</td>
@@ -781,16 +781,15 @@
 <p>Not counting the agent and everything around it (the context layer, the chat, the bots, the tests of the agent, sharing), which are nao's product and not the job of a component library. The list below is what BI Components could take from the way nao shows data.</p>
 <p><strong>Charts</strong></p>
 <ul>
-<li>Areas, bars stacked to 100%, scatter, radar.</li>
-<li>A mixed chart: bars and lines, on two axes, several measures.</li>
+<li>Scatter, radar.</li>
 <li>Maps: points, bubbles, regions.</li>
 <li>A total series, data labels, bounds and labels of the axes, a color per series.</li>
 <li>Chart types a project adds, then used by name like the others. BI Components has a script per dashboard.</li>
 </ul>
 <p><strong>Tables and figures</strong></p>
 <ul>
-<li>Conditional formats in a table.</li>
-<li>A format per series: prefix, suffix, compact numbers.</li>
+<li>Conditional formats in a table. BI Components has three fixed cell formats: a bar, a shade, a colored variation.</li>
+<li>A prefix and a suffix in the format of a series. BI Components has a format per measure, from a short list.</li>
 </ul>
 <p><strong>Filters</strong></p>
 <ul>
@@ -812,8 +811,7 @@
 <ul>
 <li>A state kept for the viewer, and a state shared by everyone: the last position of a slider, a comment.</li>
 <li>A call to a language model from the dashboard, as the viewer, with a budget.</li>
-<li>A table exported from the frame, and links opened by the page after a click.</li>
-<li>Errors returned to the model before the dashboard is shown: nao builds the application and gives the agent the build errors. BI Components shows errors at display.</li>
+<li>Links opened by the page after a click.</li>
 </ul>
 <p><strong>For the application around it</strong></p>
 <ul>

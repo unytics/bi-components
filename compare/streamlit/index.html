@@ -568,7 +568,7 @@
 </tbody>
 </table>
 </div>
-<p>This page was written in December 2026, from the source and the documentation of Streamlit 1.67. Streamlit releases every two or three weeks: check <a href="https://docs.streamlit.io">its documentation</a> for what changed since.</p>
+<p>This page was written in December 2026, from the source and the documentation of Streamlit 1.67. Streamlit releases every two or three weeks: check <a href="https://docs.streamlit.io">its documentation</a> for what changed since. Updated in December 2026 for BI Components 1.5.</p>
 <h2 id="the-same-dashboard-twice">The same dashboard, twice<a class="headerlink" href="#the-same-dashboard-twice" title="Permanent link">¶</a></h2>
 <p>Revenue, and revenue by country, with a filter on the channel.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Streamlit</label><label for="__tabbed_1_2">BI Components</label></div>
@@ -624,17 +624,17 @@
 <tr>
 <td>Charts</td>
 <td>Simple ones (line, bar, area, scatter, map), and any chart of Altair, Vega-Lite, ECharts, Plotly, deck.gl or Matplotlib</td>
-<td>Bar, line, pie, doughnut. Others with <a href="../../guides/custom-charts/">your own ECharts code</a></td>
+<td>Bar, line, area, pie, doughnut, with several measures, two axes, a reference line. Others with <a href="../../guides/custom-charts/">your own ECharts code</a></td>
 </tr>
 <tr>
 <td>Key figures</td>
 <td><code>st.metric</code>: value, variation, sparkline</td>
-<td>Score card: value, comparison with another period computed by the query</td>
+<td>Score card: value, comparison with another period computed by the query, sparkline, target</td>
 </tr>
 <tr>
 <td>Tables</td>
 <td>A spreadsheet-like grid: search, column types (links, images, bars, sparklines), pinned columns, CSV, lazy loading. An editable version.</td>
-<td>One sortable table with several dimensions and measures</td>
+<td>One sortable table with several dimensions and measures: a total row computed by the database, search, pages, bars, shades and variations in cells, CSV</td>
 </tr>
 <tr>
 <td>Inputs</td>
@@ -742,7 +742,7 @@
 <p>BI Components is about the snapshot. A user asks a question, a model answers with a dashboard, and it is on screen at once, on live data, with the rights of that user. Nothing is deployed, so nothing can be reviewed: the format has to be safe by itself.</p>
 <p>A team can want both. The dashboards that matter become applications; the questions of the day get an answer in the chat.</p>
 <h2 id="together">Together<a class="headerlink" href="#together" title="Permanent link">¶</a></h2>
-<p>A Streamlit application can show BI Components dashboards. The dashboard is one custom component whose JavaScript calls <code>embedDashboard</code>: Streamlit draws the chat, the sidebar and the widgets, and the component shows the HTML written by the model, in its sandbox. The queries of the dashboard come back to Python as the value of the component, and Python answers them with the rights of the signed-in user.</p>
+<p>A Streamlit application can show BI Components dashboards. The Python package of BI Components has the component: <code>from bi_components.streamlit import dashboard</code>, then <code>dashboard(html, resolve_query=resolve)</code>. Its JavaScript calls <code>embedDashboard</code> and is served by Streamlit, with no CDN. Streamlit draws the chat, the sidebar and the widgets, and the component shows the HTML written by the model, in its sandbox. The queries of the dashboard come back to Python as the value of the component, and Python answers them with the rights of the signed-in user.</p>
 <ul>
 <li><a href="https://unytics.io/bi-components/examples/streamlit-basic/">A dashboard in a Streamlit app</a>: native widgets and one sandboxed dashboard. <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic">Source</a>.</li>
 <li><a href="https://unytics.io/bi-components/examples/playground-streamlit/">The playground, served by Streamlit</a>: a whole chat interface as one component.</li>
@@ -753,28 +753,20 @@
 <p>Not counting what makes Streamlit an application framework (the script model, forms, file upload, chat, pages, sign-in, hosting), which BI Components leaves to your application. The list below is what a library of dashboard components could take from it.</p>
 <p><strong>Python</strong></p>
 <ul>
-<li>A package to install. Streamlit is <code>pip install streamlit</code>; BI Components has examples to copy. A Python package could hold the endpoint (validation of the queries, compilation to SQL, rights per viewer) and the Streamlit component, ready to import.</li>
 <li>A cache for the answers, with a lifetime and a refresh in the background: <code>st.cache_data</code> in one line.</li>
 <li>Connections with their secrets (<code>st.connection</code>), so that an endpoint is a few lines for Postgres, Snowflake or BigQuery.</li>
 </ul>
 <p><strong>Tables</strong></p>
 <ul>
-<li>Search.</li>
-<li>Column types: a link, an image, a progress bar, a sparkline, a number format per column set in one place.</li>
+<li>Column types: a link, an image, a sparkline. BI Components has a bar, a shade and a colored variation.</li>
 <li>Pinned columns, columns to hide and reorder.</li>
 <li>Statistics of a column.</li>
 <li>Rows loaded as you scroll, for a long table.</li>
-<li>Download as CSV, and a setting to forbid it.</li>
 <li>Selection of rows, columns or cells.</li>
-</ul>
-<p><strong>Key figures</strong></p>
-<ul>
-<li>A sparkline in the card.</li>
-<li>A text beside the variation ("vs last month"), and a choice of what is good: up or down.</li>
 </ul>
 <p><strong>Charts</strong></p>
 <ul>
-<li>Area, scatter, map.</li>
+<li>Scatter, map.</li>
 <li>A chart from a JSON description, with the answer of a query as its data: <code>st.echarts_chart</code> takes any ECharts option and binds a data frame to it, with no JavaScript. BI Components needs a script for a chart of your own.</li>
 <li>Selections by a box or a lasso, not only by a click.</li>
 <li>A text alternative for each chart, for screen readers, and an accessibility audit.</li>
@@ -783,7 +775,6 @@
 <ul>
 <li>A slider, a text field, a date with allowed and forbidden days, pills.</li>
 <li>A search in a long select.</li>
-<li>Inputs tied to the address of the page, to share a filtered view (<code>bind="query-params"</code>).</li>
 <li>Several inputs applied together by a button, to make one query.</li>
 </ul>
 <p><strong>Layout</strong></p>
@@ -798,7 +789,6 @@
 <p><strong>Agents and tests</strong></p>
 <ul>
 <li>Skills for coding agents, installed by a command, that match the installed version.</li>
-<li>The documentation as <code>llms.txt</code>.</li>
 <li>A dashboard an agent can read: its figures as data, over HTTP or MCP, with no more access than the viewer.</li>
 <li>Tests without a browser: load a dashboard, set a filter, check what a component shows (<code>AppTest</code>).</li>
 </ul>
@@ -813,7 +803,7 @@
 <li><strong>A sandbox</strong> for dashboards written by someone else, and queries that can be checked.</li>
 <li><strong>Filtering by a click, with nothing to write.</strong></li>
 <li><strong>Queries, not data frames.</strong> Each component asks for its aggregates; named measures are defined once on your server.</li>
-<li><strong>Comparisons with another period</strong>, computed by the query: <code>compare="yoy"</code>.</li>
+<li><strong>Comparisons with another period</strong>, computed by the query: <code>compare="yoy"</code>, on a key figure or as a column of a table.</li>
 <li><strong>No state on the server.</strong> One stateless endpoint, one request per render; nothing is kept per reader.</li>
 <li><strong>No server at all</strong>, for a static page on a file.</li>
 <li><strong>Your HTML and CSS</strong> around the charts.</li>

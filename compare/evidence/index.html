@@ -562,7 +562,7 @@
 </tbody>
 </table>
 </div>
-<p>This page was written in December 2026, from the source of Evidence Core (CLI 0.12.2), its documentation and its website. Evidence moves fast: check <a href="https://docs.evidence.dev">its documentation</a> for what changed since.</p>
+<p>This page was written in December 2026, from the source of Evidence Core (CLI 0.12.2), its documentation and its website. Evidence moves fast: check <a href="https://docs.evidence.dev">its documentation</a> for what changed since. Updated in December 2026 for BI Components 1.5.</p>
 <h2 id="the-same-dashboard-twice">The same dashboard, twice<a class="headerlink" href="#the-same-dashboard-twice" title="Permanent link">¶</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Evidence</label><label for="__tabbed_1_2">BI Components</label></div>
 <div class="tabbed-content">
@@ -632,17 +632,17 @@
 <tr>
 <td>Charts</td>
 <td>About 20: bar, line, area, combo, scatter, bubble, pie, funnel, heatmap, calendar, histogram, waterfall, sankey, chord, treemap, radar, candlestick, sparkline, maps</td>
-<td>Bar, line, pie, doughnut. Others with <a href="../../guides/custom-charts/">your own ECharts code</a></td>
+<td>Bar, line, area, pie, doughnut, with several measures, bars and lines on two axes, a reference line. Others with <a href="../../guides/custom-charts/">your own ECharts code</a></td>
 </tr>
 <tr>
 <td>Tables</td>
 <td>Pivots, subtotals, search, pages, bars and sparklines in cells, conditional colors</td>
-<td>One sortable table with several dimensions and measures</td>
+<td>One sortable table with several dimensions and measures: a total row, search, pages, bars, shades and variations in cells</td>
 </tr>
 <tr>
 <td>Key figures</td>
 <td>Value, comparison with a period, a target or a benchmark, sparkline</td>
-<td>Value, comparison with a period</td>
+<td>Value, comparison with a period, a target, sparkline</td>
 </tr>
 <tr>
 <td>Filters</td>
@@ -667,7 +667,7 @@
 <tr>
 <td>Export</td>
 <td>Excel, PDF, PNG. Scheduled e-mails and Slack messages (Studio)</td>
-<td>None</td>
+<td><a href="../../components/#download">CSV and PNG</a>, per component</td>
 </tr>
 <tr>
 <td>Sign-in and rights</td>
@@ -682,7 +682,7 @@
 <tr>
 <td>Dashboards written by a model</td>
 <td>Evidence Agent in Studio, or a coding agent with the CLI</td>
-<td>In your own chat: <a href="../../guides/generative-ai/">Generative AI</a></td>
+<td>In your own chat: <a href="../../guides/generative-ai/">Generative AI</a>, with a reference for the model and a validator</td>
 </tr>
 <tr>
 <td>To run it</td>
@@ -721,7 +721,7 @@
 <li>There is nothing to build and nothing to adopt. The same tag works in a static file, a React component, a Markdown site, a Streamlit app.</li>
 <li>Layout and text are HTML and CSS, which models write better than anything else, and which need no documentation.</li>
 <li>A dashboard may contain scripts. This is useful (a <a href="../../guides/custom-charts/">custom chart</a> is twenty lines), and it is why a dashboard written by someone else must run in a <a href="../../guides/sandbox/">sandbox</a>.</li>
-<li>The price is that HTML is checked late. A misspelled attribute is ignored by the browser, and a wrong measure shows its error in the component, when the page is displayed. There is no <code>validate</code> command yet.</li>
+<li>The price is that the browser checks nothing: a misspelled attribute is ignored, and a wrong measure shows its error in the component, when the page is displayed. So BI Components 1.5 added its own check: <code>validateDashboard(html)</code>, or <code>npx bi-components validate dashboard.html</code>, reports a misspelled attribute, a wrong value, a missing <code>measure</code>, a measure that is not in your dictionary and what a sandbox refuses, each with its line, before anyone opens the page. It checks the tags, not the answers: a query that fails on your server still fails at display.</li>
 </ul>
 <h3 id="what-a-query-is-and-who-checks-it">What a query is, and who checks it<a class="headerlink" href="#what-a-query-is-and-who-checks-it" title="Permanent link">¶</a></h3>
 <p>In both, a tag holds SQL <strong>expressions</strong> (<code>sum(revenue)</code>, <code>country</code>), or names of measures defined elsewhere. What happens next differs.</p>
@@ -805,7 +805,7 @@
 <tr>
 <td>Leaving with the data</td>
 <td>Links open only hosts written in the block</td>
-<td>A second frame stops navigation; no pop-ups, forms or downloads</td>
+<td>A second frame stops navigation; no pop-ups or forms. Downloads only through the page, when it accepts them (CSV and PNG)</td>
 </tr>
 <tr>
 <td>The author is trusted with</td>
@@ -819,7 +819,7 @@
 <p>One thing is common to both, and worth copying from either: the API given to custom code is nearly the same. <code>evidence.query</code>, <code>evidence.filters</code>, <code>evidence.subscribe</code> and <code>evidence.theme</code> on one side; <code>dashboard.query</code>, <code>dashboard.filters</code>, <code>dashboard.subscribe</code> and <code>dashboard.theme</code> on the other.</p>
 <h3 id="filters">Filters<a class="headerlink" href="#filters" title="Permanent link">¶</a></h3>
 <p>In Evidence, an input creates a variable (<code>{% dropdown id="channel" %}</code>), and each chart says which ones it follows: <code>filters=["channel"]</code>, or <code>where="channel = {{channel}}"</code>. It is explicit, and it lets two charts of a page ignore each other. The selection is kept in the address of the page.</p>
-<p>In BI Components, the selection belongs to the page: every component follows every filter, and a click on a bar is a filter too. A dashboard is shorter to write, and exploring it needs no input at all. The selection is not kept in the address: the page that holds the dashboard can <a href="../../guides/sandbox/#5-drive-the-dashboard">read and set it</a>.</p>
+<p>In BI Components, the selection belongs to the page: every component follows every filter, and a click on a bar is a filter too. A dashboard is shorter to write, and exploring it needs no input at all. With <a href="../../components/#selection-in-the-address"><code>&lt;url-state&gt;</code></a>, the selection is kept in the address too; in a sandbox, the page that holds the dashboard <a href="../../guides/sandbox/#5-drive-the-dashboard">reads and sets it</a>.</p>
 <h3 id="running-it">Running it<a class="headerlink" href="#running-it" title="Permanent link">¶</a></h3>
 <p>Evidence Core is one binary of about 50 MB (SvelteKit and Svelte 5, compiled with Bun). <code>evidence dev</code> previews a project, <code>evidence serve</code> is the production server, behind a shared password or your own proxy. Pages are rendered on each request, and queries run live on the warehouse: no build step, and no static export any more.</p>
 <p>BI Components is one JavaScript file, about 400 KB compressed with ECharts. It is served by a CDN or bundled by your application. What answers the queries is DuckDB-WASM in the browser, or the backend you already run, with <a href="../../guides/backend/">one more endpoint</a>.</p>
@@ -827,27 +827,22 @@
 <p>Not counting what makes Evidence a platform (hosting, sign-in, a warehouse, connectors, an editor, scheduled e-mails), which BI Components leaves to your application on purpose. The list below is what a component library could have, and does not have today.</p>
 <p><strong>Charts</strong></p>
 <ul>
-<li>Area, scatter, bubble, heatmap, funnel, histogram, waterfall, sankey, treemap, radar, calendar heatmap, sparkline, maps.</li>
-<li>Several measures in one chart, and a combo chart: bars and lines together, on two axes.</li>
-<li>Annotations: a reference line (a target), an area (a promotion), a point with a label.</li>
-<li>A bar chart stacked to 100%.</li>
+<li>Scatter, bubble, heatmap, funnel, histogram, waterfall, sankey, treemap, radar, calendar heatmap, sparkline chart, maps.</li>
+<li>Annotations beyond a reference line: an area (a promotion), a point with a label.</li>
 <li>Tags for the usual settings: subtitle, information icon, data labels, axis bounds and titles, missing values, zoom. BI Components has only <code>title</code>, <code>height</code> and <code>hide-axis-names</code>.</li>
-<li>More rows in a tooltip: other measures for the same bar.</li>
+<li>More rows in a tooltip: measures that are not drawn.</li>
 </ul>
 <p><strong>Tables</strong></p>
 <ul>
 <li>Pivots: dimensions in columns.</li>
-<li>Total and subtotal rows, groups that open and close. Totals are computed again by the database, so a ratio or a distinct count is right.</li>
-<li>Search, and pages.</li>
-<li>In a cell: a bar, a color scale, a variation, a sparkline. Conditional colors for a row.</li>
+<li>Subtotal rows, groups that open and close. BI Components has one total row.</li>
+<li>A sparkline in a cell. Conditional colors for a row.</li>
 <li>A link per row, images, groups of columns, frozen columns.</li>
 </ul>
 <p><strong>Key figures</strong></p>
 <ul>
-<li>A comparison with a target, or with a benchmark (the average of the other stores of the region).</li>
-<li>A sparkline in the card.</li>
-<li>Thresholds: progress bars, a grid of colored cells.</li>
-<li>A comparison when the tag holds SQL expressions. <code>compare</code> only works with named measures today.</li>
+<li>A comparison with a benchmark (the average of the other stores of the region).</li>
+<li>A grid of colored cells for thresholds.</li>
 </ul>
 <p><strong>Filters and periods</strong></p>
 <ul>
@@ -857,18 +852,16 @@
 <li>Calendar periods: "last month", "this quarter", "previous year", fiscal years. BI Components has days back, month to date and year to date.</li>
 <li>More time grains (hour), and seasonality: by day of week, by month of year.</li>
 <li>A period per component, different from the one of the page.</li>
-<li>The selection kept in the address of the page, to share a filtered view.</li>
 </ul>
 <p><strong>Measures</strong></p>
 <ul>
 <li>A file format for measures. Evidence's <code>metrics/*.yaml</code> holds, for each measure, its SQL, its own filter, its format, its label, a description and synonyms for the model; a measure can be computed from others (<code>{revenue} / {orders}</code>). BI Components leaves the dictionary to your server, and only shows an example of one.</li>
-<li>The same compiler outside JavaScript. <code>compileSQL</code> has no Python version.</li>
-<li>SQL for several dialects. <code>compileSQL</code> writes DuckDB SQL.</li>
+<li>SQL for several dialects. <code>compileSQL</code>, and <code>compile_sql</code> in Python, write DuckDB SQL.</li>
 </ul>
 <p><strong>Writing and checking a dashboard</strong></p>
 <ul>
-<li>A validator: check a dashboard without displaying it (unknown tag or attribute, wrong value, unknown table or measure), and return errors a model can fix. It is the most useful thing Evidence built for agents.</li>
-<li>Documentation for agents: a command line and an MCP server that search the documentation and return the attributes of a component.</li>
+<li>A check of the SQL itself before display. <code>validate</code> in BI Components checks the tags, the values and the names of measures, not what your server will answer.</li>
+<li>Search in the documentation for agents: a command line and an MCP server. BI Components gives files to read (<code>llms.txt</code>, a components reference of about 3,000 tokens), and nothing to query.</li>
 <li>Autocompletion of tags and attributes in an editor.</li>
 </ul>
 <p><strong>Text and layout</strong></p>
@@ -881,8 +874,7 @@
 </ul>
 <p><strong>Export and print</strong></p>
 <ul>
-<li>A button to download the data of a chart or a table (Excel).</li>
-<li>A chart as an image.</li>
+<li>An Excel file. BI Components downloads CSV, and PNG for charts.</li>
 <li>A page that prints well: page breaks, blocks kept together, content for print only.</li>
 </ul>
 <p><strong>Custom code in a sandbox</strong></p>
