@@ -70,7 +70,7 @@ test('the manifest has every attribute the components read, and no other', () =>
 });
 
 test('every tag and attribute is well formed', () => {
-  const types = ['measure', 'measures', 'dimension', 'dimensions', 'table', 'sql', 'enum', 'boolean', 'integer', 'css-length', 'format', 'text', 'json', 'url'];
+  const types = ['measure', 'measures', 'dimension', 'dimensions', 'table', 'sql', 'enum', 'boolean', 'integer', 'css-length', 'format', 'formats', 'text', 'json', 'url'];
   const kinds = ['chart', 'value', 'table', 'filter', 'source', 'explore'];
   for (const [name, tag] of tags) {
     assert.ok(kinds.includes(tag.kind), `${name}: kind`);
@@ -87,7 +87,8 @@ test('every tag and attribute is well formed', () => {
     for (const [attribute, definition] of Object.entries(tag.attributes)) {
       assert.ok(types.includes(definition.type), `${name} ${attribute}: type`);
       assert.ok(definition.description, `${name} ${attribute}: description`);
-      assert.equal(definition.type === 'enum', Array.isArray(definition.values), `${name} ${attribute}: values go with enum`);
+      assert.equal(['enum', 'formats'].includes(definition.type), Array.isArray(definition.values), `${name} ${attribute}: values go with enum and formats`);
+      assert.ok(definition.cells === undefined || (definition.type === 'formats' && Array.isArray(definition.cells)), `${name} ${attribute}: cells go with formats`);
       assert.ok([undefined, 'table', 'semantic'].includes(definition.only), `${name} ${attribute}: only`);
     }
   }

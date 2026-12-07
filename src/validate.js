@@ -8,6 +8,7 @@
 // Pure module (no DOM, no network): it runs in the browser and in Node. It reads text and runs nothing: the
 // code of <script> blocks is not checked. Every rule about a tag or an attribute comes from src/manifest.js.
 import { MANIFEST } from './manifest.js';
+import { parseColumnFormats } from './format.js';
 import { buildQuerySpec, splitList, parseSort } from './query_spec.js';
 import { checkTableSpec, validateTableSpec } from './connectors/sql_compiler.js';
 
@@ -238,6 +239,35 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
   const error = (...args) => report(errors, ...args);
   const warning = (...args) => report(warnings, ...args);
 
+  // formats="revenue:eur:bar": each column has at most one number format and, where the tag draws cells, one
+  // cell format. Any other word is reported, with the closest of the words it could be.
+  const checkFormats = (tagName, attribute, definition, value, at) => {
+    const numbers = definition.values || [];
+    const cells = definition.cells || [];
+    const example = cells.length ? 'revenue:eur:bar' : 'revenue:eur';
+    for (const part of value.split(',')) {
+      if (!part.trim()) {
+        continue;
+      }
+      const [entry] = parseColumnFormats(part);
+      if (!entry) {
+        error('invalid-value', at, tagName, attribute, `"${part.trim()}" in ${attribute} is not column:format. Write for instance ${attribute}="${example}".`);
+        continue;
+      }
+      if (entry.cell && !cells.length) {
+        error('invalid-value', at, tagName, attribute, `"${entry.cell}" in ${attribute}: <${tagName}> draws no cell format. Its formats are: ${numbers.join(', ')}.`);
+      }
+      if (entry.format !== null && !numbers.includes(entry.format)) {
+        const words = [...numbers, ...cells];
+        const twice = cells.includes(entry.format.toLowerCase());
+        const suggestion = twice ? null : closest(entry.format, words);
+        error('invalid-value', at, tagName, attribute, twice
+          ? `"${entry.column}" has two cell formats in ${attribute}: one per column, among ${cells.join(', ')}.`
+          : `"${entry.format}" is not a format of ${attribute} on <${tagName}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}The formats are: ${numbers.join(', ')}${cells.length ? `, and for the cells: ${cells.join(', ')}` : ''}.`);
+      }
+    }
+  };
+
   const tagNames = Object.keys(manifest.tags);
   const currentTags = tagNames.filter((name) => shown(manifest.tags[name]));
   const rawText = tagNames.filter((name) => manifest.tags[name].content === 'sql');
@@ -366,6 +396,9 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
         catch (exception) {
           error('invalid-value', at, name, attribute, `The value of "${attribute}" is not JSON (${exception.message}). Write for instance ${attribute}='{"key": "value"}'.`);
         }
+      }
+      else if (definition.type === 'formats') {
+        checkFormats(name, attribute, definition, value, at);
       }
       if (definition.type === 'measure' && oneMeasure && splitList(value).length > 1) {
         error('several-measures', at, name, attribute, `${attribute}="${value}" has ${splitList(value).length} measures. ${several}`);

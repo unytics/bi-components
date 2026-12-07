@@ -1117,11 +1117,11 @@ await check('data table · search: narrows the rows loaded, without a query and 
   await box.fill('glasses');
   const glasses = (await tableRows(page, '#full')).length;
   assert.ok(glasses > 0 && glasses < first);
-  await page.evaluate(() => document.getElementById('full').setAttribute('formats', 'Revenue:eur, Price:dec, Growth:pct'));
+  await page.evaluate(() => document.getElementById('full').setAttribute('formats', 'Revenue:eur:bar, Price:dec:heatmap, Growth:pct:delta'));
   await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('tbody td.bar').textContent.startsWith('€'));
   await box.fill('glasses €');
   assert.equal((await tableRows(page, '#full')).length, glasses);
-  await page.evaluate(() => document.getElementById('full').setAttribute('formats', 'Revenue:int, Price:dec, Growth:pct'));
+  await page.evaluate(() => document.getElementById('full').setAttribute('formats', 'Revenue:int:bar, Price:dec:heatmap, Growth:pct:delta'));
   await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('.bic-none'));  // no "€" any more
 
   step('the box emptied: every row again; the search asked nothing');
@@ -1238,7 +1238,7 @@ await check('data table · pages: next page, a click on a row of page 2, sort, s
   await page.close();
 });
 
-await check('data table · bars, heatmap, deltas: drawn from the rows loaded, with the colors of the theme', async () => {
+await check('data table · cell formats bar, heatmap, delta: drawn from the rows loaded, with the colors of the theme', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/data_table.html`);
   await settle(page);
   // The cells of a column of the body, and of the total row: class, style, text, color
@@ -1297,7 +1297,7 @@ await check('data table · bars, heatmap, deltas: drawn from the rows loaded, wi
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
 
   step('a column with negative values: bars from a center line, negative ones to the left');
-  await page.evaluate(() => { const table = document.getElementById('full'); table.setAttribute('bars', 'Growth'); table.setAttribute('deltas', ''); });
+  await page.evaluate(() => document.getElementById('full').setAttribute('formats', 'Revenue:int, Price:dec:heatmap, Growth:pct:bar'));
   await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('tbody td.centered'));
   const centered = await cells(page, '#full', 4);
   const widest = Math.max(...loaded.map((row) => Math.abs(row[4])));

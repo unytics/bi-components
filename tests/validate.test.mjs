@@ -228,6 +228,14 @@ test('invalid-value: enum, integer, json', () => {
   assert.deepEqual(codes(`<source-api url="/api" body='{"profile": 1}' credentials="include"></source-api>`), []);
 });
 
+test('invalid-value: formats, number and cell formats', () => {
+  const ok = '<data-table by="region" measures="revenue, orders" formats="revenue:eur:bar, orders:heatmap"></data-table>';
+  assert.deepEqual(codes(ok), []);
+  assert.match(only('<data-table by="region" measures="revenue" formats="Revenue:eur:bars"></data-table>').message, /Did you mean "bar"\?/);
+  assert.match(only('<data-table by="region" measures="revenue" formats="Revenue:bar:heatmap"></data-table>').message, /two cell formats/);
+  assert.match(only('<data-table by="region" measures="revenue" formats="Revenue"></data-table>').message, /is not column:format/);
+});
+
 test('missing-attribute: the groups come from the manifest', () => {
   const error = only('<bar-chart by="region"></bar-chart>');
   assert.deepEqual([error.code, error.attribute], ['missing-attribute', 'measure']);

@@ -14,8 +14,8 @@
   <template id="full-template">
     <data-table id="full" table="orders" by="country, category"
       measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when date >= date '2026-06-01' then revenue end) / sum(case when date < date '2025-12-01' then revenue end) - 1 as Growth"
-      formats="Revenue:int, Price:dec, Growth:pct"
-      totals search page-size="6" bars="Revenue" heatmap="Price" deltas="Growth"
+      formats="Revenue:int:bar, Price:dec:heatmap, Growth:pct:delta"
+      totals search page-size="6"
       sort-by="Revenue desc" limit="15" max-height="320px"></data-table>
   </template>
   <div id="static"></div>
