@@ -261,7 +261,7 @@ One figure with its title. Without `title`, the name of the measure is used, or 
 | `compare` | `yoy` (one year earlier), `mom` (one month earlier) or `prev_period` (the same number of days, just before). Alone, it follows the option `period_comparison_method` of the page. |
 | `compare-label` | A short text after the badge: `compare-label="vs last year"`. |
 | `good` | Which variation is green: `up` (default), `down` for a cost or a churn rate, `none` for a neutral badge. |
-| `sparkline` | With named measures: the measure per `day`, `week`, `month`, `quarter` or `year`, for the selected period. Alone, it follows the option `date_granularity` of the page (`month`). |
+| `sparkline-granularity` | With named measures: the measure per `day`, `week`, `month`, `quarter` or `year`, for the selected period. Alone, it follows the option `date_granularity` of the page (`month`). |
 | `sparkline-by` | With `table`: the SQL expression of the time axis, such as `sparkline-by="date_trunc('month', date)"`. |
 | `target` | A number to reach: a thin progress bar and "82% of target" under the value. The bar is green from 100 %. A plain number: `1200000`, not `1,200,000`. |
 | `target-label` | The name of the target: `target-label="Budget"` gives "82% of Budget". |
@@ -269,7 +269,7 @@ One figure with its title. Without `title`, the name of the measure is used, or 
 With named measures the tags are shorter, and your server computes the comparison:
 
 ``` html
-<score-card measure="revenue" compare="yoy" compare-label="vs last year" sparkline="month"></score-card>
+<score-card measure="revenue" compare="yoy" compare-label="vs last year" sparkline-granularity="month"></score-card>
 <score-card measure="revenue" target="1200000" target-label="Budget"></score-card>
 <score-card measure="churn_rate" compare="mom" good="down"></score-card>
 ```

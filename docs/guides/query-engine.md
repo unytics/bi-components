@@ -124,9 +124,9 @@ It only does so when a period is selected: without one there is nothing to compa
 
 ### A sparkline
 
-A score card with `sparkline` or `sparkline-by` sends one more query for the line under its value, with the filters and the period of the card:
+A score card with `sparkline-granularity` or `sparkline-by` sends one more query for the line under its value, with the filters and the period of the card:
 
-- with named measures, `sparkline="month"` sends a [time series](#a-time-series): `date_granularity: "month"`, no dimension and no comparison. The card reads `meta.time_col`, and draws the rows in the order of the answer;
+- with named measures, `sparkline-granularity="month"` sends a [time series](#a-time-series): `date_granularity: "month"`, no dimension and no comparison. The card reads `meta.time_col`, and draws the rows in the order of the answer;
 - with `table`, `sparkline-by="date_trunc('month', date)"` sends the expression as the only dimension, sorted ascending.
 
 So a card sends up to three queries: its value, the comparison and the sparkline. They leave together: one request with `<source-api>`. An error on the comparison or on the sparkline leaves the value in place, without that part.

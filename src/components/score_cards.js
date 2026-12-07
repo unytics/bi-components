@@ -94,7 +94,7 @@ class ScoreCard extends SimpleValue {
       }
     }
     else {
-      const granularity = follow(this.attr('sparkline'), options.date_granularity ?? 'month');
+      const granularity = follow(this.attr('sparkline-granularity'), options.date_granularity ?? 'month');
       if (granularity) {
         extras.trend = { ...spec, dimensions: null, date_granularity: granularity, period_comparison_method: null, sort_by: null, limit: null };
       }

@@ -847,7 +847,7 @@ await check('score card with source-api: the queries of every card leave in one 
   const flaky = await scoreCard(page, 'flaky');
   assert.deepEqual([flaky.state, flaky.value, flaky.previous, flaky.delta], ['ready', 500, null, null]);
 
-  step('sparkline alone follows the date_granularity option of the page');
+  step('sparkline-granularity alone follows the date_granularity option of the page');
   await page.evaluate(() => window.dashboard.filters.setOption('date_granularity', 'week'));
   await settle(page);
   assert.equal(requests.length, 2);
@@ -919,9 +919,9 @@ await check('score card in the sandbox, named measures: the comparison of the en
   await settle(frame);
   step('cards with compare and sparkline, added to the frame');
   await frame.evaluate(() => document.body.insertAdjacentHTML('beforeend', `
-    <score-card id="rich" measure="revenue" compare="yoy" compare-label="vs last year" sparkline="month"></score-card>
-    <score-card id="auto" measure="margin_rate" sparkline></score-card>
-    <score-card id="refused" measure="revenue" sparkline="fortnight"></score-card>
+    <score-card id="rich" measure="revenue" compare="yoy" compare-label="vs last year" sparkline-granularity="month"></score-card>
+    <score-card id="auto" measure="margin_rate" sparkline-granularity></score-card>
+    <score-card id="refused" measure="revenue" sparkline-granularity="fortnight"></score-card>
   `));
   const ready = () => frame.waitForFunction(() => ['rich', 'auto', 'refused'].every((id) => document.getElementById(id).dataset.state === 'ready'));
   await ready();
@@ -932,7 +932,7 @@ await check('score card in the sandbox, named measures: the comparison of the en
   assert.match(card.delta, /^[+-][\d.,]+%$/);
   assert.equal(card.previous, null);  // named measures: the engine compares, no query for the other period
   assert.match(card.title, /^2026-01-01: €[\d,]+ → 2026-11-01: €[\d,]+$/);
-  // `sparkline` alone follows the date_granularity option of the Host (month)
+  // `sparkline-granularity` alone follows the date_granularity option of the Host (month)
   assert.deepEqual((await scoreCard(frame, 'auto')).points, [11]);
   // A granularity the Host refuses: the value stays, without a line
   card = await scoreCard(frame, 'refused');
