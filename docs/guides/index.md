@@ -122,7 +122,7 @@ The tags are the same everywhere. What changes is how a query names what it want
 | Static page | ✓ | | ✓ a `<source-view>` of the page |
 | Your backend, sandbox | ✓ checked by your server | ✓ | ✓ |
 
-One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all. [Answer the queries](query-engine.md#three-kinds-of-queries) shows how a server handles each; [Components](../components.md#naming-data) lists the attributes of the tags.
+One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all. [Answer the queries](query-engine.md#three-kinds-of-queries) shows how a server handles each; [Components](../components.md#attributes-of-every-component) lists the attributes of the tags.
 
 ## How it fits together
 
