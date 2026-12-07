@@ -54,22 +54,34 @@ const granularity = { type: 'enum', values: [...GRANULARITIES, 'auto'], only: 's
 const compare = { type: 'enum', values: [...COMPARISONS, 'auto'], only: 'semantic', description: 'A comparison with another period. Without a value (or "auto"), follows the period_comparison_method option of the page.' };
 const height = { type: 'css-length', description: 'The height of the chart (400px).' };
 const hideAxisNames = { type: 'boolean', description: 'No name on the axes.' };
-const stacked = { type: 'boolean', description: 'With breakdown-by: the series are added up.' };
+const stacked = { type: 'enum', values: ['percent'], description: 'With breakdown-by or several measures: the series are added up. Without a value, their values; with "percent", their shares: each bar or point adds up to 100 %.' };
+const measures = { type: 'measures', description: 'Instead of measure: several, separated by commas, one series each. Not with breakdown-by, and compare then draws nothing.' };
+const rightAxis = { type: 'measures', description: 'The measures, among measures, that get their own value axis, on the right: for a rate next to an amount.' };
+const lines = { type: 'measures', description: 'The measures, among measures, drawn as lines over the bars.' };
+const referenceLine = { type: 'text', description: 'A dashed line across the chart at this value, such as a target: reference-line="100000". Several: "80000, 100000".' };
+const referenceLabel = { type: 'text', description: 'The text on the reference line: reference-label="Target". Several, in the same order: "Minimum, Target".' };
 const download = { type: 'text', description: 'A download button on the component: download alone offers every format it has (csv, and png for a chart), download="csv" that one only.' };
 const selectTool = { type: 'text', internal: true, description: 'Set by <bar-chart-grid> on its charts.' };
 
 const QUERY = { table, measure, by, 'sort-by': sortBy, 'sort-asc': sortAsc, limit, format, title, where, 'date-column': dateColumn, granularity, compare };
 QUERY.download = download;
+// One format per measure: the series of a chart. A table draws its cells too (tableFormats)
+const formats = { type: 'formats', values: NAMED_FORMATS, description: 'On a chart: a format per measure, formats="revenue:eur, margin_rate:pct". format applies to the others.' };
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
-const SERIES_CHART = { ...CHART, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked };
+const SERIES_CHART = {
+  ...CHART, measures, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, formats, 'right-axis': rightAxis,
+  'reference-line': referenceLine, 'reference-label': referenceLabel,
+};
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure', 'value']];
+// Bars, lines and areas take one measure or several
+const MEASURES_REQUIRED = [['measure', 'measures', 'value']];
 
 const tableFormats = {
   type: 'formats',
   values: NAMED_FORMATS,
   cells: CELL_FORMATS,
-  description: 'A format per column, and how to draw its cells: formats="revenue:eur:bar, price:eur:heatmap, growth:pct:delta". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative.',
+  description: 'On a table: a format per column, and how to draw its cells: formats="revenue:eur:bar, price:eur:heatmap, growth:pct:delta". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative.',
 };
 const maxHeight = { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' };
 
@@ -107,14 +119,21 @@ export const MANIFEST = {
       kind: 'chart',
       summary: 'Compares a measure across the values of a dimension.',
       example: '<bar-chart measure="revenue" by="region" breakdown-by="channel" stacked sort-by="revenue desc" limit="10"></bar-chart>',
-      requires: MEASURE_REQUIRED,
-      attributes: { ...SERIES_CHART, horizontal },
+      requires: MEASURES_REQUIRED,
+      attributes: { ...SERIES_CHART, horizontal, lines },
     },
     'line-chart': {
       kind: 'chart',
       summary: 'A trend over time.',
       example: '<line-chart measure="revenue" granularity="month" compare="yoy"></line-chart>',
-      requires: MEASURE_REQUIRED,
+      requires: MEASURES_REQUIRED,
+      attributes: { ...SERIES_CHART },
+    },
+    'area-chart': {
+      kind: 'chart',
+      summary: 'A line chart whose series are filled: volumes over time, and with stacked their sum or their shares.',
+      example: '<area-chart measure="revenue" granularity="month" breakdown-by="channel" stacked="percent"></area-chart>',
+      requires: MEASURES_REQUIRED,
       attributes: { ...SERIES_CHART },
     },
     'pie-chart': {
@@ -136,8 +155,8 @@ export const MANIFEST = {
       internal: true,
       summary: 'The chart the others are made from: type="bar", "line", "pie" or "doughnut".',
       example: '<generic-chart type="bar" measure="revenue" by="region"></generic-chart>',
-      requires: MEASURE_REQUIRED,
-      attributes: { ...SERIES_CHART, horizontal, type: { type: 'enum', values: ['bar', 'line', 'pie', 'doughnut'], description: 'The kind of chart (bar).' } },
+      requires: MEASURES_REQUIRED,
+      attributes: { ...SERIES_CHART, horizontal, lines, type: { type: 'enum', values: ['bar', 'line', 'pie', 'doughnut'], description: 'The kind of chart (bar).' } },
     },
     'score-card': {
       kind: 'value',
@@ -325,9 +344,10 @@ function describe(name, attribute) {
 // once, then one example per tag with the attributes of its own.
 export function componentsReference(manifest = MANIFEST, { version } = {}) {
   const tags = Object.entries(manifest.tags).filter(([, tag]) => shown(tag));
-  // An attribute is "shared" when the same definition is used by three tags or more. Compared by content,
-  // not by object: the manifest read from dist/bi-components.manifest.json gives the same text.
-  const keyOf = (name, attribute) => JSON.stringify([name, attribute]);
+  // An attribute is "shared" when three tags or more describe it the same way. Compared by the line it
+  // prints, not by object: the manifest read from dist/bi-components.manifest.json gives the same text, and
+  // what the reference does not show (aliases, mistakes) does not make two definitions differ.
+  const keyOf = (name, attribute) => describe(name, attribute);
   const uses = new Map();
   for (const [, tag] of tags) {
     for (const [name, attribute] of Object.entries(tag.attributes)) {
@@ -344,8 +364,7 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
     `# BI Components${version ? ` ${version}` : ''}: tags and attributes`,
     '',
     'A dashboard is HTML with these tags. Close every tag: <bar-chart ...></bar-chart>, never <bar-chart ... />.',
-    'Without table, measure and by are names the server knows. With table="...", they are SQL expressions.',
-    'Clicking a bar, a point, a slice or a table row filters the other components: nothing to code.',
+    'Without table, measure and by are names the server knows. With table="...", they are SQL expressions. Clicking a bar, a point, a slice or a table row filters the other components: nothing to code.',
     '',
     '## Shared attributes',
     '',
