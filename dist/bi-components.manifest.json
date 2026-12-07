@@ -111,6 +111,10 @@
           "only": "semantic",
           "description": "A comparison with another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
         },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+        },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
@@ -294,6 +298,10 @@
           "only": "semantic",
           "description": "A comparison with another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
         },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+        },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
@@ -469,6 +477,10 @@
           "only": "semantic",
           "description": "A comparison with another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
         },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+        },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
@@ -643,6 +655,10 @@
           "only": "semantic",
           "description": "A comparison with another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
         },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+        },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
@@ -768,6 +784,10 @@
           ],
           "only": "semantic",
           "description": "A comparison with another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
@@ -896,6 +916,10 @@
           ],
           "only": "semantic",
           "description": "A comparison with another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
@@ -1088,6 +1112,10 @@
           ],
           "description": "A badge with the variation against another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page. With table, it needs a selected period and a date column."
         },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+        },
         "compare-label": {
           "type": "text",
           "description": "A short text after the badge: compare-label=\"vs last year\"."
@@ -1227,6 +1255,10 @@
           ],
           "only": "semantic",
           "description": "A time series, with no by. Without a value (or \"auto\"), follows the date_granularity option of the page."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
         }
       }
     },
@@ -1320,6 +1352,10 @@
           ],
           "only": "semantic",
           "description": "A comparison with another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
         },
         "measures": {
           "type": "measures",
@@ -1454,6 +1490,10 @@
           ],
           "only": "semantic",
           "description": "A comparison with another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
         },
         "measures": {
           "type": "measures",

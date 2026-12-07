@@ -1569,6 +1569,12 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
 <td style="text-align: center;">✓</td>
 </tr>
 <tr>
+<td><code>download</code></td>
+<td>A download button on the component: see <a href="#download">Download</a>.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
 <td><code>where</code></td>
 <td>A SQL condition for this component only. Static page only.</td>
 <td style="text-align: center;">✓</td>
@@ -1614,6 +1620,41 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
 </table>
 <p>An alias gives the displayed name of an expression: <code>measure="sum(revenue) as Revenue"</code>.</p>
 <p><code>granularity</code> and <code>compare</code> written without a value follow the page: a <code>&lt;ui-filter option="date_granularity"&gt;</code> or <code>&lt;ui-filter option="period_comparison_method"&gt;</code> then drives every component at once.</p>
+<h3 id="download">Download<a class="headerlink" href="#download" title="Permanent link">¶</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="19:2"><input checked="checked" id="__tabbed_19_1" name="__tabbed_19" type="radio" /><input id="__tabbed_19_2" name="__tabbed_19" type="radio" /><div class="tabbed-labels"><label for="__tabbed_19_1">Result</label><label for="__tabbed_19_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><bar-chart
+  title="Revenue by country"
+  table="orders"
+  measure="sum(revenue) as Revenue"
+  by="country"
+  format="eur"
+  height="260px"
+  download>
+</bar-chart></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span>
+  <span class="na">title</span><span class="o">=</span><span class="s">"Revenue by country"</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"country"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span>
+  <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span>
+  <span class="na">download</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>download</code> adds a small button at the top right of a chart, a key figure or a table. It shows when the pointer is over the component, or when it has the focus. It saves what the component shows:</p>
+<ul>
+<li><code>csv</code>, for all: the rows of the last answer, so at most <code>limit</code> rows, with no new query. The columns are in the order the component shows them, under the same names. Values are raw (<code>1234.5</code>, not <code>€1,235</code>), so a spreadsheet reads numbers as numbers. A text that a spreadsheet would run as a formula (<code>=1+1</code>) gets a leading apostrophe;</li>
+<li><code>png</code>, for charts: the image of the chart, on the background of the theme.</li>
+</ul>
+<p><code>download</code> alone offers every format the component has, <code>download="csv"</code> that one only. With one format the button downloads at once; with several it opens a menu. The file is named after the <code>title</code> of the component, or its measure.</p>
+<p>There is no button while the component is loading, empty or in error. In a <a href="../guides/sandbox/">sandbox</a> there is one only when the Host accepts downloads: the <code>downloads</code> option of <a href="../guides/api/#options"><code>embedDashboard</code></a>.</p>
 <h2 id="what-every-component-does">What every component does<a class="headerlink" href="#what-every-component-does" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>It waits.</strong> A grey placeholder is shown until the first answer, and the content is dimmed while a new one loads.</li>

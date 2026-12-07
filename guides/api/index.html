@@ -1324,7 +1324,7 @@
 </tr>
 <tr>
 <td><code>subscribe(callback)</code></td>
-<td><code>callback({ type })</code> is called on every change: <code>filters</code>, <code>dateRange</code>, <code>options</code>, <code>variables</code>, <code>theme</code>, <code>sourcesReady</code>. Returns <code>unsubscribe()</code>.</td>
+<td><code>callback({ type })</code> is called on every change: <code>filters</code>, <code>dateRange</code>, <code>options</code>, <code>variables</code>, <code>theme</code>, <code>sourcesReady</code>, and in a frame <code>capabilities</code> (the Host started or stopped accepting downloads). Returns <code>unsubscribe()</code>.</td>
 </tr>
 <tr>
 <td><code>sync({ theme, variables, filters, dateRange, options })</code></td>
@@ -1341,6 +1341,10 @@
 <tr>
 <td><code>refresh()</code></td>
 <td>With <code>&lt;source-api&gt;</code> only. Every component asks again.</td>
+</tr>
+<tr>
+<td><code>download({ name, type, content })</code></td>
+<td>Saves a file: what the <a href="../../components/#download"><code>download</code></a> button of a component calls. <code>type</code> is <code>'text/csv'</code> or <code>'image/png'</code>; <code>content</code> is a string, the text of the CSV or the data URL of the image. In a frame it exists only when the Host accepts downloads (<code>downloads</code>), and the Host saves the file after <a href="../security/#downloads">its checks</a>. Absent from a connector that cannot save a file: the components then show no button.</td>
 </tr>
 <tr>
 <td><code>ready()</code></td>
@@ -1562,6 +1566,10 @@
 <tr>
 <td><code>maxPendingQueries</code></td>
 <td>Queries running at the same time (200); the others are refused.</td>
+</tr>
+<tr>
+<td><code>downloads</code></td>
+<td><code>false</code> by default: a dashboard cannot save a file, and its components show no <a href="../../components/#download">download</a> button. <code>true</code>: the Host saves the files the dashboard asks for, after <a href="../security/#downloads">its checks</a> (CSV and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function <code>downloads({ name, type, content })</code> is called with each checked file before it is saved, to log it or send it to your own export service; return <code>false</code> to refuse it, or when you handled it yourself.</td>
 </tr>
 <tr>
 <td><code>onReady()</code></td>
@@ -1802,7 +1810,7 @@
 <tr>
 <td><code>STATE_SYNC</code></td>
 <td>Host → frame</td>
-<td><code>{ payload: { filters, dateRange, options, variables, theme } }</code></td>
+<td><code>{ payload: { filters, dateRange, options, variables, theme } }</code>, with <code>capabilities: { downloads: true }</code> in the payload when the Host accepts downloads</td>
 </tr>
 <tr>
 <td><code>QUERY_REQ</code></td>
@@ -1829,6 +1837,11 @@
 <td>frame → Host</td>
 <td><code>{ message, line, stack }</code> from <code>window.onerror</code> / unhandled rejections</td>
 </tr>
+<tr>
+<td><code>DOWNLOAD_REQ</code></td>
+<td>frame → Host</td>
+<td><code>{ file: { name, type, content } }</code>: a file to save. Ignored unless the Host passed <code>downloads</code>; nothing is answered.</td>
+</tr>
 </tbody>
 </table>
 <ul>
@@ -1846,7 +1859,7 @@
 <span class="p">});</span>
 <span class="nx">installDashboard</span><span class="p">(</span><span class="nx">dashboard</span><span class="p">);</span>
 </code></pre></div>
-<p><a href="https://github.com/unytics/bi-components/blob/main/src/dashboard.js"><code>createDashboard</code></a> provides everything else: the filters, the period, the options, the theme and the subscriptions. The three <a href="https://github.com/unytics/bi-components/tree/main/src/connectors">existing connectors</a> are the examples to read. Load your connector with the modules of the components you use, instead of <code>bi-components.js</code>, which would install its own:</p>
+<p><a href="https://github.com/unytics/bi-components/blob/main/src/dashboard.js"><code>createDashboard</code></a> provides everything else: the filters, the period, the options, the theme and the subscriptions. Add <code>download: saveFile</code> (from <a href="https://github.com/unytics/bi-components/blob/main/src/export.js"><code>src/export.js</code></a>) next to <code>query</code> for the components to offer their <a href="../../components/#download">download</a> button; without it they show none. The three <a href="https://github.com/unytics/bi-components/tree/main/src/connectors">existing connectors</a> are the examples to read. Load your connector with the modules of the components you use, instead of <code>bi-components.js</code>, which would install its own:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"my-connector.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/echarts.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/score_cards.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>

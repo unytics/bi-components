@@ -1106,6 +1106,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#downloads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Downloads
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-the-frame-is-written" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1250,6 +1261,10 @@
 <td>The sandbox (no <code>allow-top-navigation</code>, <code>allow-popups</code>, <code>allow-modals</code>, <code>allow-downloads</code>).</td>
 </tr>
 <tr>
+<td>Drop files on the viewer's disk, or a file that is not what it claims</td>
+<td>A frame never saves a file. A Host that passed <code>downloads</code> saves it, after <a href="#downloads">its checks</a>. Without the option, the request is ignored.</td>
+</tr>
+<tr>
 <td>Run SQL or ask for anything outside the dictionary</td>
 <td>The validation of every query (no statement, sub-query or unsafe function), then your engine in <code>resolveQuery</code>, which refuses the mode, tables, columns or names it does not allow.</td>
 </tr>
@@ -1290,6 +1305,25 @@
 <li><code>params</code> are dropped unless your <code>sanitizeParams</code> accepts them.</li>
 </ul>
 <p>Which names, tables and columns exist, and who may read them, is for <code>resolveQuery</code> and your server: see <a href="../sandbox/#4-named-measures-sql-expressions-named-queries">Named measures, SQL expressions, named queries</a>. Every query of the frame goes through <code>resolveQuery</code>, and nothing else reaches your engine: there is no second path to protect.</p>
+<h2 id="downloads">Downloads<a class="headerlink" href="#downloads" title="Permanent link">¶</a></h2>
+<p>A sandboxed frame cannot save a file: its sandbox has no <code>allow-downloads</code>, on purpose. The <a href="../../components/#download"><code>download</code></a> button of a component therefore asks the Host, with a <code>DOWNLOAD_REQ</code> message, and the Host saves the file from its own page.</p>
+<p>This is <strong>off by default</strong>: without the <code>downloads</code> option of <code>embedDashboard</code>, the message is ignored like any unknown one, the frame is told nothing, and the components show no button.</p>
+<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">downloads</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>The dashboard only holds data the viewer may see, since the Host answered each of its queries: a download leaks nothing new to the viewer. The threats are a dashboard that drops files on the viewer's disk without being asked, files that are not what they claim, and very large messages. So with <code>downloads</code>, the Host:</p>
+<ul>
+<li>accepts two types, <code>text/csv</code> and <code>image/png</code>, and makes the content match. An image must be a <code>data:image/png;base64,</code> address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type <code>text/csv</code>, whatever it contains;</li>
+<li>rebuilds the name (letters, digits, <code>-</code> and <code>_</code>, 80 characters at most) and takes the extension from the type. The frame never chooses an extension: <code>invoice.pdf.exe</code> sent as a CSV is saved as <code>invoice-pdf.csv</code>;</li>
+<li>refuses a content above 20 MB;</li>
+<li>accepts at most one download per second and five per minute for a dashboard. A refused request counts too. The rest is dropped, and reported to <code>onRuntimeError</code>;</li>
+<li>listens to its own frame only, as for every message.</li>
+</ul>
+<p><strong>A frame cannot prove that the viewer clicked.</strong> A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason <code>downloads</code> is off unless you ask: a hostile dashboard can save at most five small files a minute, each a <code>.csv</code> or a real <code>.png</code>, in the downloads folder of the viewer, who sees them arrive in the browser.</p>
+<p>What remains yours:</p>
+<ul>
+<li><strong>The content of a CSV is written by the dashboard.</strong> A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.</li>
+<li><strong>A function sees every checked file before it is saved</strong>: <code>downloads: (file) =&gt; { ... }</code> gets <code>{ name, type, content }</code>, to log it, to ask the viewer, or to send it to your own export service. Returning <code>false</code> stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.</li>
+</ul>
 <h2 id="how-the-frame-is-written">How the frame is written<a class="headerlink" href="#how-the-frame-is-written" title="Permanent link">¶</a></h2>
 <p><code>embedDashboard</code> writes two documents in the iframe it creates, one inside the other. The outer one only holds a second sandboxed frame and forwards the messages; it is what stops a dashboard from navigating away with data. The inner one is the dashboard:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">meta</span> <span class="na">http-equiv</span><span class="o">=</span><span class="s">"Content-Security-Policy"</span> <span class="na">content</span><span class="o">=</span><span class="s">"default-src 'none'; script-src 'unsafe-inline' https://.../bi-components.js ..."</span><span class="p">&gt;</span>
