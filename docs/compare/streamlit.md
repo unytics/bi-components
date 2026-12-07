@@ -22,7 +22,7 @@ They are not rivals as often as this page suggests: BI Components [runs inside a
 
 </div>
 
-This page was written in December 2026, from the source and the documentation of Streamlit 1.67. Streamlit releases every two or three weeks: check [its documentation](https://docs.streamlit.io) for what changed since. Updated in December 2026 for BI Components 1.5.
+This page was written in December 2026, from the source and the documentation of Streamlit 1.67. Streamlit releases every two or three weeks: check [its documentation](https://docs.streamlit.io) for what changed since.
 
 ## The same dashboard, twice
 

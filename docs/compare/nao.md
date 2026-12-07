@@ -22,7 +22,7 @@ If you want an analytics agent for your company, nao is one, and BI Components i
 
 </div>
 
-This page was written in December 2026, from the source of nao 0.4.11 and its documentation. nao releases several times a week: check [its documentation](https://docs.getnao.io) for what changed since. Updated in December 2026 for BI Components 1.5.
+This page was written in December 2026, from the source of nao 0.4.11 and its documentation. nao releases several times a week: check [its documentation](https://docs.getnao.io) for what changed since.
 
 ## What the model writes
 

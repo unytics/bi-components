@@ -19,7 +19,7 @@ They differ in what you get at the end:
 
 </div>
 
-This page was written in December 2026, from the source of Evidence Core (CLI 0.12.2), its documentation and its website. Evidence moves fast: check [its documentation](https://docs.evidence.dev) for what changed since. Updated in December 2026 for BI Components 1.5.
+This page was written in December 2026, from the source of Evidence Core (CLI 0.12.2), its documentation and its website. Evidence moves fast: check [its documentation](https://docs.evidence.dev) for what changed since.
 
 ## The same dashboard, twice
 
@@ -129,7 +129,7 @@ Both projects needed a format a person, and a model, can write without making th
 - There is nothing to build and nothing to adopt. The same tag works in a static file, a React component, a Markdown site, a Streamlit app.
 - Layout and text are HTML and CSS, which models write better than anything else, and which need no documentation.
 - A dashboard may contain scripts. This is useful (a [custom chart](../guides/custom-charts.md) is twenty lines), and it is why a dashboard written by someone else must run in a [sandbox](../guides/sandbox.md).
-- The price is that the browser checks nothing: a misspelled attribute is ignored, and a wrong measure shows its error in the component, when the page is displayed. So BI Components 1.5 added its own check: `validateDashboard(html)`, or `npx bi-components validate dashboard.html`, reports a misspelled attribute, a wrong value, a missing `measure`, a measure that is not in your dictionary and what a sandbox refuses, each with its line, before anyone opens the page. It checks the tags, not the answers: a query that fails on your server still fails at display.
+- The price is that the browser checks nothing: a misspelled attribute is ignored, and a wrong measure shows its error in the component, when the page is displayed. So BI Components has its own check: `validateDashboard(html)`, or `npx bi-components validate dashboard.html`, reports a misspelled attribute, a wrong value, a missing `measure`, a measure that is not in your dictionary and what a sandbox refuses, each with its line, before anyone opens the page. It checks the tags, not the answers: a query that fails on your server still fails at display.
 
 ### What a query is, and who checks it
 

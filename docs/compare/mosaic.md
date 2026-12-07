@@ -19,7 +19,7 @@ They were built for different problems:
 
 </div>
 
-This page was written in December 2026, from the source of Mosaic 0.35.1 and its documentation. Mosaic describes itself as an active research project and releases often: check [its documentation](https://idl.uw.edu/mosaic/) for what changed since. Updated in December 2026 for BI Components 1.5.
+This page was written in December 2026, from the source of Mosaic 0.35.1 and its documentation. Mosaic describes itself as an active research project and releases often: check [its documentation](https://idl.uw.edu/mosaic/) for what changed since.
 
 ## The same dashboard, twice
 
@@ -92,7 +92,7 @@ The Mosaic version says more: which selection each chart follows, which gesture 
 | Untrusted authors | Not a goal | The [sandbox](../guides/sandbox.md) |
 | Notebooks | A Jupyter and marimo widget, a Python API | A [Python package](../guides/python.md): a Streamlit component, and the checks of queries for your server |
 | Frameworks | Your own client in React, Svelte or Vue, with `makeClient` | The tags, [as they are](../guides/frameworks.md) |
-| License, version | BSD. 0.35, with breaking changes between minor versions | MIT. 1.5 |
+| License, version | BSD. 0.35, with breaking changes between minor versions | MIT. 1.x, where a minor version may change the API until 2.0 |
 
 </div>
 
