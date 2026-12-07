@@ -12,6 +12,10 @@ Not released yet.
 - `llms.txt` and `llms-full.txt` at the root of the site: the documentation as plain text, for coding agents.
 - `<data-table>` reads at a glance: `totals` adds a total row computed by the engine with a second query (the total of a rate is the rate of the whole, and rows cut by `limit` are counted); `search` adds a search box over the rows loaded; `page-size="20"` shows them by pages; `bars`, `heatmap` and `deltas` take measures and draw a bar behind the number, a shade of the cell, or a signed and colored value. With `compare`, a table of named measures shows the variation of each measure in a column named "Δ". A server sees one new query, the one of the total row: the query of the table with no dimension, no attribute, no order and no limit.
 
+### Fixed
+
+- Security: the checks of table-mode expressions refuse five things DuckDB reads differently from them. Before, these expressions could read another table. In `checkExpression` (so `sanitizeSpec`): the words `pivot`, `unpivot`, `table`, `show`, `describe` and `summarize`, which start a sub-query with no `select`, as `(pivot other_table using max(secret))`. In `checkExpression` and in strict mode (`validateExpression`, `validateTableSpec`, `compileSQL` with `tables`): `from` right after a parenthesis, since `(from other_table)` is a whole sub-query; and U+200B and U+2060 outside a string, which DuckDB reads as spaces, so `read_csv\u200b('...')` did not look like a call. In strict mode only: `$` and backticks, since `$$'$$ || (select ...) || $$'$$` is two dollar-quoted strings around a sub-query; and a word in another alphabet, which was never compared with the list of columns (`max(薪水)`). Such a word is now accepted when it is in the list (`région` too, which was always refused). `extract(year from date)`, `substring(x from 2)` and `substring('abc' from 2)` still pass.
+
 ## 1.4.0
 
 Dashboards answered by your own backend with `<source-api>`, and components that follow their attributes, so they work in React, Vue and Svelte as in a plain page. Nothing to change in dashboards, pages or Hosts written for 1.3.

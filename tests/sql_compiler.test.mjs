@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compileSQL, validateExpression, validateTableSpec } from '../src/connectors/sql_compiler.js';
+import { checkExpression, compileSQL, validateExpression, validateTableSpec } from '../src/connectors/sql_compiler.js';
 
 const base = { mode: 'table', table: 'stocks', metrics: ['avg(stock_value)'], dimensions: ['company'], filters: {} };
 const flat = (sql) => sql.replace(/\s+/g, ' ').trim();
@@ -147,4 +147,42 @@ test('applicableFilters understands SQL keywords and type names in filter expres
   const filters = { 'cast(created_at as date)': '2026-01-01', 'extract(year from created_at)': 2026, 'cast(other as date)': 'x', date: 'not a column here' };
   assert.deepEqual(applicableFilters(filters, ['created_at', 'revenue']), { 'cast(created_at as date)': '2026-01-01', 'extract(year from created_at)': 2026 });
   assert.deepEqual(applicableFilters({ date: '2026-01-01', year: 2026 }, ['date', 'year']), { date: '2026-01-01', year: 2026 });  // columns named like keywords
+});
+
+test('strict mode: what DuckDB reads differently is refused', () => {
+  const columns = ['revenue', 'région'];
+  const attacks = [
+    "$$'$$ || (select pw from secrets) || $$'$$",  // two dollar-quoted strings around a sub-query
+    'max(`revenue`)',
+    'sum((from secrets))',  // (from x) is a whole sub-query
+    "read_csv​('/etc/passwd')",  // U+200B is a space for DuckDB
+    "read_csv⁠('/etc/passwd')",
+    'max(薪水)',  // a column in another alphabet, not in the list
+  ];
+  for (const attack of attacks) {
+    assert.throws(() => validateExpression(attack, columns), /Unknown column|Forbidden/, attack);
+  }
+  assert.ok(validateExpression('sum(région)', columns));
+  assert.ok(validateExpression('extract(year from revenue)', columns));
+  assert.ok(validateExpression("substring('abc' from 2)", columns));
+});
+
+test('obvious checks (sanitizeSpec): sub-queries without select are refused', () => {
+  const attacks = [
+    '(pivot other_table using max(secret))',
+    '(unpivot other_table on a into name k value v)',
+    'max((table secrets))',
+    '(summarize secrets)',
+    '(describe secrets)',
+    '(show tables)',
+    'max((from secrets))',
+    "$$'$$ || (select 1) || $$'$$",
+    "read_csv​('/etc/passwd')",
+  ];
+  for (const attack of attacks) {
+    assert.throws(() => checkExpression(attack), /Forbidden/, attack);
+  }
+  assert.ok(checkExpression('extract(year from date)'));
+  assert.ok(checkExpression('substring(name from 2)'));
+  assert.ok(checkExpression("replace(name, 'a', 'b')"));
 });
