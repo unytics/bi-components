@@ -226,6 +226,66 @@ For queries with SQL expressions: throws unless the table and every column of ev
 validateTableSpec(query, { sales: ['date', 'country', 'revenue'] });
 ```
 
+## `validateDashboard(html, options)`
+
+Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of `<script>` blocks is not checked.
+
+``` js
+import { validateDashboard } from 'bi-components/validate';  // also exported by bi-components-host.js
+
+const { ok, errors, warnings } = validateDashboard(html, {
+  setup: 'sandbox',
+  dictionary: { metrics: ['revenue'], dimensions: ['region'], attributes: ['city'] },
+  tables: { sales: ['date', 'region', 'revenue'] },
+});
+```
+
+| Option | |
+|---|---|
+| `setup` | `'page'`, `'backend'` or `'sandbox'`. With `'sandbox'`, what a sandboxed frame refuses is reported. |
+| `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. |
+| `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. |
+
+Every option is optional: the checks that need one are skipped without it. A `dictionary` or `tables` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
+
+``` json
+{
+  "code": "missing-attribute",
+  "line": 12,
+  "tag": "bar-chart",
+  "attribute": "measure",
+  "message": "<bar-chart> needs a \"measure\" attribute. \"metric\" is not \"measure\". As in <bar-chart measure=\"revenue\" by=\"region\" breakdown-by=\"channel\" stacked sort-by=\"revenue desc\" limit=\"10\"></bar-chart>"
+}
+```
+
+| Error | Case |
+|---|---|
+| `self-closed-tag` | `<bar-chart ... />`: HTML does not close a custom element this way. |
+| `unclosed-tag` | A component, or another custom element, without its closing tag. |
+| `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
+| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<ui-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
+| `several-measures` | Several measures on a component that shows one. |
+| `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare`, `granularity`) with `table`. |
+| `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
+| `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
+| `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-view>`, `<source-api>`. |
+
+| Warning | Case |
+|---|---|
+| `external-resource` | With `setup: 'sandbox'`: a `<script src>`, `<link href>`, `<img src>` or `<iframe src>` with an address, which the frame cannot load. |
+| `unknown-attribute` | An attribute the tag does not have, close to one it has (`group-by` for `by`, `granularty`): it is read by nobody. Any other attribute is accepted without a word (`onclick`, `x-data`, `hx-get`): the page may use it. |
+| `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
+| `deprecated` | A historical tag or spelling. The message gives the current one. |
+| `no-component` | The document has no component at all. |
+
+The rules come from the [manifest](generative-ai.md#the-system-prompt) of the library, so they follow each release. The same check as a command, for a server in another language or a test:
+
+``` bash
+npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json --tables tables.json --json
+```
+
+`-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
+
 ## Messages between a frame and its Host
 
 A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboard` with serialized `postMessage` messages only:
