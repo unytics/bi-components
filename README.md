@@ -124,6 +124,12 @@ A model that was given the [system prompt](https://github.com/unytics/bi-compone
 
 Here the model only uses the **names** of your measures (a semantic layer). It can also write SQL expressions on tables you expose (`table="orders" measure="sum(revenue)"`). Either way, your application shows that HTML with `embedDashboard` and checks every query before answering it.
 
+Before showing it, `validateDashboard(html)` finds what a browser would ignore without a word (a missing attribute, a tag not closed, an attribute or a custom element the components do not know), with messages to give back to the model. Also as a command:
+
+``` bash
+npx bi-components validate dashboard.html --setup sandbox
+```
+
 <br>
 
 ## Why it fits generative AI
