@@ -94,6 +94,8 @@ extra:
   generator: false
   # Comparison pages, linked from the footer of every page (not in the menu): their address in the site
   compare:
+    - name: dbt Charts
+      path: compare/dbt-charts/
     - name: Evidence
       path: compare/evidence/
     - name: Mosaic
