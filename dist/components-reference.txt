@@ -19,7 +19,7 @@ Clicking a bar, a point, a slice or a table row filters the other components: no
 - compare (yoy | mom | prev_period | auto): A comparison with another period. Without a value (or "auto"), follows the period_comparison_method option of the page. Only without table.
 - height: The height of the chart (400px).
 - hide-axis-names: No name on the axes.
-- formats: A format per column: formats="revenue:eur, orders:int".
+- formats: A format per column, and how to draw its cells: formats="revenue:eur:bar, price:eur:heatmap, growth:pct:delta". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative.
 - max-height: The height from which the table scrolls, under a fixed header.
 - param-*: Anything else the server understands: param-scope="like_for_like" travels as params.scope in the query.
 
@@ -78,9 +78,6 @@ Shared attributes: table, measure, sort-by, limit, title, where, date-column, co
 - totals: A total row, computed by the engine on everything the table covers, not on the rows loaded.
 - search: A search box above the table. It filters the rows loaded, on the text of their cells.
 - page-size: The rows loaded are shown by pages of this size, with previous and next buttons.
-- bars: Measures drawn with a bar behind the number, as long as the value is large in its column.
-- heatmap: Measures whose cells are shaded, from the smallest value of the column to the largest.
-- deltas: Measures that are variations: written with their sign, green when positive and red when negative.
 
 ## Filters
 
@@ -101,6 +98,11 @@ Shared attributes: table, measure, sort-by, limit, title, where, date-column, co
 - multiple: A list that takes several values.
 - value: For a toggle on a dimension: the value it filters on.
 - default: The selection at start: default="Web", default="Web, Store".
+
+<url-state></url-state>
+<url-state>: A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.
+- prefix: For several dashboards in one page: prefix="sales" gives ?sales.f.region=North.
+- mode (query | hash): query (default: ?f.region=North) or hash (#f.region=North), for a server that refuses parameters it does not know.
 
 ## Data sources
 

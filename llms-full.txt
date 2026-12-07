@@ -479,17 +479,22 @@ Several measures, with columns always shown in the declared order: dimensions, a
 |---|---|
 | `by` | One or several dimensions: `by="country, channel"`. A click on a row filters on the first. |
 | `measures` | Several measures. Commas inside parentheses do not split: `round(avg(revenue), 2)` is one measure. |
-| `formats` | A format per column: `formats="Revenue:eur, Orders:int"`. |
+| `formats` | A format per column: `formats="Revenue:eur, Orders:int"`. After the format, or instead of it, how to draw the cells of the column: `bar`, `heatmap` or `delta`, as in `formats="Revenue:eur:bar"`. See below. |
 | `max-height` | The height from which the table scrolls, under a fixed header: `max-height="400px"`. |
 | `totals` | A total row at the bottom, which stays visible when the table scrolls. The engine computes it with a second query, so the total of a rate is the rate of the whole, and rows cut by `limit` are counted. It follows the filters of the page as the rows do. There is no total row when a measure of a `table="..."` table is not an aggregate, and when the total query fails. |
 | `search` | A search box above the table. It filters the rows already loaded, on the text of every cell as displayed, ignoring case and accents; several words must all be found. The text is local to the table: it does not filter the page. When `limit` cut the result, a line under the table says how many rows the search covers. |
 | `page-size` | Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143": `page-size="20"`. The pages are made in the browser from the rows loaded: `limit` still bounds what is asked. Sorting on a header goes back to the first page, and the total row stays on every page. |
-| `bars` | Measures, by name or alias, drawn with a bar behind the number: `bars="Revenue"`. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left. |
-| `heatmap` | Measures whose cells are shaded, from nothing for the smallest value of the column to the primary color for the largest: `heatmap="Price"`. |
-| `deltas` | Measures that are variations: `deltas="Web_vs_Store"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
-| `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as `deltas`. The total row has it too. |
+| `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as a `delta` column. The total row has it too. |
 
-Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
+The cell formats, after the number format of a column in `formats`:
+
+| Cell format | |
+|---|---|
+| `bar` | A bar behind the number: `formats="Revenue:eur:bar"`. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left. |
+| `heatmap` | The cell is shaded, from nothing for the smallest value of the column to the primary color for the largest: `formats="Price:eur:heatmap"`. |
+| `delta` | A variation: `formats="Web_vs_Store:pct:delta"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
+
+One cell format per column. The number format may be left out (`Price:heatmap`), and the order of the two words does not matter. Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
 
 A table with all of them: twenty rows on pages of eight, a total row that the engine computes (the price of the whole is not the sum of the prices), a search box, and three measures that read at a glance. "Web vs Store" compares the revenue of the web shop with the revenue of the stores: −25 % means the web sells a quarter less. It does not depend on the period, so it follows the filters of the page.
 
@@ -498,9 +503,8 @@ A table with all of them: twenty rows on pages of eight, a total row that the en
       table="orders"
       by="country, category"
       measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
-      formats="Revenue:eur, Price:eur, Web_vs_Store:pct"
+      formats="Revenue:eur:bar, Price:eur:heatmap, Web_vs_Store:pct:delta"
       totals search page-size="8"
-      bars="Revenue" heatmap="Price" deltas="Web_vs_Store"
       sort-by="Revenue desc" max-height="420px">
     </data-table>
 
@@ -510,9 +514,8 @@ A table with all of them: twenty rows on pages of eight, a total row that the en
       table="orders"
       by="country, category"
       measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
-      formats="Revenue:eur, Price:eur, Web_vs_Store:pct"
+      formats="Revenue:eur:bar, Price:eur:heatmap, Web_vs_Store:pct:delta"
       totals search page-size="8"
-      bars="Revenue" heatmap="Price" deltas="Web_vs_Store"
       sort-by="Revenue desc" max-height="420px">
     </data-table>
     ```
@@ -587,6 +590,34 @@ With `option` instead of `dimension`, the control sets an option of the page rat
 ```
 
 How your server reads an option of your own: [Your own parameters](guides/query-engine.md#your-own-parameters).
+
+### Selection in the address
+
+With `<url-state>`, the filters, the period and the options live in the address of the page. A viewer filters, copies the address and sends it: the link opens the same view. A reload keeps the view too.
+
+``` html
+<url-state></url-state>
+```
+
+```
+/dashboard?f.region=North&f.channel=Web&f.channel=Store&from=2026-01-01&to=2026-03-31&o.date_granularity=month
+```
+
+| Attribute | |
+|---|---|
+| `prefix` | For several dashboards in one page: `prefix="sales"` gives `?sales.f.region=North`. |
+| `mode` | `mode="hash"` uses the fragment (`#f.region=North`) instead of the query string, for a site whose server refuses parameters it does not know. |
+
+- A filter is `f.<dimension>=<value>`, repeated for several values. The period is `from` and `to`. An option is `o.<name>=<value>`.
+- A value is a text. A number or a boolean is written `json:2026`, `json:true`.
+- The element shows nothing, and its place in the page does not matter: the dashboard reads the address when it starts, before the filters and the first queries. The address wins over the `default` of a filter. A filter that has a `default` and is not in the address starts from its default: a link cannot say "no filter" for it.
+- Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.
+- The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".
+- The sort order of a table and other choices made inside one component are not in the address.
+
+The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
+
+In a [sandbox](guides/sandbox.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there, and the Host uses `readUrlState` and `writeUrlState`.
 
 ## Data sources
 
@@ -2106,6 +2137,22 @@ embedDashboard(element, {
 
 Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the [security model](security.md#what-your-application-must-do).
 
+### The selection in the address
+
+A frame cannot read or write the address of your page, and `<url-state>` does nothing in it. Two functions do it on your side, so a viewer can share a view as a link:
+
+``` js
+import { embedDashboard, readUrlState, writeUrlState } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+embedDashboard(element, {
+  html, resolveQuery,
+  state: readUrlState(),          // ?f.region=North&from=2026-01-01&to=2026-03-31
+  onStateChange: writeUrlState,   // rewrites the address in place: no reload, no history entry
+});
+```
+
+`readUrlState` returns the filters, the period and the options written in the address; add your `variables` and `theme` to it. `writeUrlState` never writes those two: who is looking, and how, is not for a link. The address is written by anyone, like the dashboard: it only sets a selection, within limits, and its queries reach `resolveQuery` validated like the others. The format is the one of [`<url-state>`](../components.md#selection-in-the-address).
+
 ## 6. Give dashboards a look
 
 A frame starts empty: it gets the components, and what you add for every dashboard.
@@ -3346,6 +3393,22 @@ For queries with SQL expressions: throws unless the table and every column of ev
 validateTableSpec(query, { sales: ['date', 'country', 'revenue'] });
 ```
 
+### `readUrlState(options)` and `writeUrlState(state, options)`
+
+The selection in the address of your page, for a dashboard in a frame. Both are exported by `bi-components-host.js`.
+
+``` js
+embedDashboard(element, { html, resolveQuery, state: readUrlState(), onStateChange: writeUrlState });
+```
+
+| | |
+|---|---|
+| `readUrlState({ prefix, mode })` | Returns `{ filters, dateRange, options }` read from the address, with only the keys the address has: what `state` takes. |
+| `writeUrlState(state, { prefix, mode })` | Writes `filters`, `dateRange` and `options` in the address with `history.replaceState`, and keeps the other parameters. `variables` and `theme` are never written. |
+| `prefix` | For several dashboards in one page: `'sales'` gives `?sales.f.region=North`. |
+| `mode` | `'hash'` uses the fragment (`#f.region=North`) instead of the query string. |
+
+The format is `f.<dimension>=<value>` (repeated for several values), `from` and `to`, `o.<option>=<value>`; a number or a boolean is written `json:2026`, `json:true`. Reading is bounded: at most 100 filters, 1000 values per filter and 256 characters per value, dates as `YYYY-MM-DD`. What does not fit is ignored. See [Selection in the address](../components.md#selection-in-the-address).
 ## `validateDashboard(html, options)`
 
 Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of `<script>` blocks is not checked.

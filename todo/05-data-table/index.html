@@ -551,6 +551,9 @@
 <li>Sorting on a header asks the engine again (already the case) and goes back to the first page. The total row stays visible on every page.</li>
 </ul>
 <h3 id="4-bars-heatmap-deltas-cells-that-read-at-a-glance">4. <code>bars</code>, <code>heatmap</code>, <code>deltas</code>: cells that read at a glance<a class="headerlink" href="#4-bars-heatmap-deltas-cells-that-read-at-a-glance" title="Permanent link">¶</a></h3>
+<blockquote>
+<p>Done, then changed: these are now cell formats in <code>formats</code>, after the number format of a column: <code>formats="revenue:eur:bar, margin_rate:pct:heatmap, growth:pct:delta"</code>.</p>
+</blockquote>
 <p>Each takes a list of measures, by name or alias.</p>
 <table>
 <thead>

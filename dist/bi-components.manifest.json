@@ -1057,8 +1057,19 @@
           "description": "Columns that describe a dimension: attributes=\"city, manager\"."
         },
         "formats": {
-          "type": "text",
-          "description": "A format per column: formats=\"revenue:eur, orders:int\"."
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "cells": [
+            "bar",
+            "heatmap",
+            "delta"
+          ],
+          "description": "A format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
         },
         "max-height": {
           "type": "css-length",
@@ -1075,18 +1086,6 @@
         "page-size": {
           "type": "integer",
           "description": "The rows loaded are shown by pages of this size, with previous and next buttons."
-        },
-        "bars": {
-          "type": "measures",
-          "description": "Measures drawn with a bar behind the number, as long as the value is large in its column."
-        },
-        "heatmap": {
-          "type": "measures",
-          "description": "Measures whose cells are shaded, from the smallest value of the column to the largest."
-        },
-        "deltas": {
-          "type": "measures",
-          "description": "Measures that are variations: written with their sign, green when positive and red when negative."
         }
       }
     },
@@ -1192,8 +1191,19 @@
           "description": "Columns that describe a dimension: attributes=\"city, manager\"."
         },
         "formats": {
-          "type": "text",
-          "description": "A format per column: formats=\"revenue:eur, orders:int\"."
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "cells": [
+            "bar",
+            "heatmap",
+            "delta"
+          ],
+          "description": "A format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
         },
         "max-height": {
           "type": "css-length",
@@ -1210,18 +1220,6 @@
         "page-size": {
           "type": "integer",
           "description": "The rows loaded are shown by pages of this size, with previous and next buttons."
-        },
-        "bars": {
-          "type": "measures",
-          "description": "Measures drawn with a bar behind the number, as long as the value is large in its column."
-        },
-        "heatmap": {
-          "type": "measures",
-          "description": "Measures whose cells are shaded, from the smallest value of the column to the largest."
-        },
-        "deltas": {
-          "type": "measures",
-          "description": "Measures that are variations: written with their sign, green when positive and red when negative."
         }
       }
     },
@@ -1321,6 +1319,25 @@
         "default": {
           "type": "text",
           "description": "The selection at start: default=\"Web\", default=\"Web, Store\"."
+        }
+      }
+    },
+    "url-state": {
+      "kind": "filter",
+      "summary": "A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.",
+      "example": "<url-state></url-state>",
+      "attributes": {
+        "prefix": {
+          "type": "text",
+          "description": "For several dashboards in one page: prefix=\"sales\" gives ?sales.f.region=North."
+        },
+        "mode": {
+          "type": "enum",
+          "values": [
+            "query",
+            "hash"
+          ],
+          "description": "query (default: ?f.region=North) or hash (#f.region=North), for a server that refuses parameters it does not know."
         }
       }
     },
@@ -1516,8 +1533,19 @@
           "description": "A title above the component."
         },
         "formats": {
-          "type": "text",
-          "description": "A format per column: formats=\"revenue:eur, orders:int\"."
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "cells": [
+            "bar",
+            "heatmap",
+            "delta"
+          ],
+          "description": "A format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
         },
         "max-height": {
           "type": "css-length",
@@ -1544,8 +1572,19 @@
           "description": "A title above the component."
         },
         "formats": {
-          "type": "text",
-          "description": "A format per column: formats=\"revenue:eur, orders:int\"."
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "cells": [
+            "bar",
+            "heatmap",
+            "delta"
+          ],
+          "description": "A format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
         },
         "max-height": {
           "type": "css-length",

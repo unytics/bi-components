@@ -1005,7 +1005,7 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
 </tr>
 <tr>
 <td><code>formats</code></td>
-<td>A format per column: <code>formats="Revenue:eur, Orders:int"</code>.</td>
+<td>A format per column: <code>formats="Revenue:eur, Orders:int"</code>. After the format, or instead of it, how to draw the cells of the column: <code>bar</code>, <code>heatmap</code> or <code>delta</code>, as in <code>formats="Revenue:eur:bar"</code>. See below.</td>
 </tr>
 <tr>
 <td><code>max-height</code></td>
@@ -1024,24 +1024,35 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
 <td>Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143": <code>page-size="20"</code>. The pages are made in the browser from the rows loaded: <code>limit</code> still bounds what is asked. Sorting on a header goes back to the first page, and the total row stays on every page.</td>
 </tr>
 <tr>
-<td><code>bars</code></td>
-<td>Measures, by name or alias, drawn with a bar behind the number: <code>bars="Revenue"</code>. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left.</td>
-</tr>
-<tr>
-<td><code>heatmap</code></td>
-<td>Measures whose cells are shaded, from nothing for the smallest value of the column to the primary color for the largest: <code>heatmap="Price"</code>.</td>
-</tr>
-<tr>
-<td><code>deltas</code></td>
-<td>Measures that are variations: <code>deltas="Web_vs_Store"</code>. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card.</td>
-</tr>
-<tr>
 <td><code>compare</code></td>
-<td>With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as <code>deltas</code>. The total row has it too.</td>
+<td>With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as a <code>delta</code> column. The total row has it too.</td>
 </tr>
 </tbody>
 </table>
-<p>Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the <a href="../guides/customization/">theme</a>.</p>
+<p>The cell formats, after the number format of a column in <code>formats</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Cell format</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bar</code></td>
+<td>A bar behind the number: <code>formats="Revenue:eur:bar"</code>. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left.</td>
+</tr>
+<tr>
+<td><code>heatmap</code></td>
+<td>The cell is shaded, from nothing for the smallest value of the column to the primary color for the largest: <code>formats="Price:eur:heatmap"</code>.</td>
+</tr>
+<tr>
+<td><code>delta</code></td>
+<td>A variation: <code>formats="Web_vs_Store:pct:delta"</code>. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card.</td>
+</tr>
+</tbody>
+</table>
+<p>One cell format per column. The number format may be left out (<code>Price:heatmap</code>), and the order of the two words does not matter. Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the <a href="../guides/customization/">theme</a>.</p>
 <p>A table with all of them: twenty rows on pages of eight, a total row that the engine computes (the price of the whole is not the sum of the prices), a search box, and three measures that read at a glance. "Web vs Store" compares the revenue of the web shop with the revenue of the stores: −25 % means the web sells a quarter less. It does not depend on the period, so it follows the filters of the page.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="10:2"><input checked="checked" id="__tabbed_10_1" name="__tabbed_10" type="radio" /><input id="__tabbed_10_2" name="__tabbed_10" type="radio" /><div class="tabbed-labels"><label for="__tabbed_10_1">Result</label><label for="__tabbed_10_2">HTML</label></div>
 <div class="tabbed-content">
@@ -1050,9 +1061,8 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
   table="orders"
   by="country, category"
   measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
-  formats="Revenue:eur, Price:eur, Web_vs_Store:pct"
+  formats="Revenue:eur:bar, Price:eur:heatmap, Web_vs_Store:pct:delta"
   totals search page-size="8"
-  bars="Revenue" heatmap="Price" deltas="Web_vs_Store"
   sort-by="Revenue desc" max-height="420px">
 </data-table></p>
 </div>
@@ -1061,9 +1071,8 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
   <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
   <span class="na">by</span><span class="o">=</span><span class="s">"country, category"</span>
   <span class="na">measures</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"</span>
-  <span class="na">formats</span><span class="o">=</span><span class="s">"Revenue:eur, Price:eur, Web_vs_Store:pct"</span>
+  <span class="na">formats</span><span class="o">=</span><span class="s">"Revenue:eur:bar, Price:eur:heatmap, Web_vs_Store:pct:delta"</span>
   <span class="na">totals</span> <span class="na">search</span> <span class="na">page-size</span><span class="o">=</span><span class="s">"8"</span>
-  <span class="na">bars</span><span class="o">=</span><span class="s">"Revenue"</span> <span class="na">heatmap</span><span class="o">=</span><span class="s">"Price"</span> <span class="na">deltas</span><span class="o">=</span><span class="s">"Web_vs_Store"</span>
   <span class="na">sort-by</span><span class="o">=</span><span class="s">"Revenue desc"</span> <span class="na">max-height</span><span class="o">=</span><span class="s">"420px"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -1182,6 +1191,40 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
 <span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"exclude_discounts"</span> <span class="na">type</span><span class="o">=</span><span class="s">"toggle"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Exclude discounted orders"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>How your server reads an option of your own: <a href="../guides/query-engine/#your-own-parameters">Your own parameters</a>.</p>
+<h3 id="selection-in-the-address">Selection in the address<a class="headerlink" href="#selection-in-the-address" title="Permanent link">¶</a></h3>
+<p>With <code>&lt;url-state&gt;</code>, the filters, the period and the options live in the address of the page. A viewer filters, copies the address and sends it: the link opens the same view. A reload keeps the view too.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">url-state</span><span class="p">&gt;&lt;/</span><span class="nt">url-state</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>/dashboard?f.region=North&amp;f.channel=Web&amp;f.channel=Store&amp;from=2026-01-01&amp;to=2026-03-31&amp;o.date_granularity=month
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prefix</code></td>
+<td>For several dashboards in one page: <code>prefix="sales"</code> gives <code>?sales.f.region=North</code>.</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>mode="hash"</code> uses the fragment (<code>#f.region=North</code>) instead of the query string, for a site whose server refuses parameters it does not know.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A filter is <code>f.&lt;dimension&gt;=&lt;value&gt;</code>, repeated for several values. The period is <code>from</code> and <code>to</code>. An option is <code>o.&lt;name&gt;=&lt;value&gt;</code>.</li>
+<li>A value is a text. A number or a boolean is written <code>json:2026</code>, <code>json:true</code>.</li>
+<li>The element shows nothing, and its place in the page does not matter: the dashboard reads the address when it starts, before the filters and the first queries. The address wins over the <code>default</code> of a filter. A filter that has a <code>default</code> and is not in the address starts from its default: a link cannot say "no filter" for it.</li>
+<li>Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.</li>
+<li>The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".</li>
+<li>The sort order of a table and other choices made inside one component are not in the address.</li>
+</ul>
+<p>The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.</p>
+<p>In a <a href="../guides/sandbox/#the-selection-in-the-address">sandbox</a> the frame cannot read the address: the tag does nothing there, and the Host uses <code>readUrlState</code> and <code>writeUrlState</code>.</p>
 <h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">¶</a></h2>
 <p>Invisible elements that say where the data comes from. A page has either <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code> elements, or one <code>&lt;source-api&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers.</p>
 <h3 id="source-table">Source table<a class="headerlink" href="#source-table" title="Permanent link">¶</a></h3>

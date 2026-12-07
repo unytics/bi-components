@@ -152,5 +152,5 @@ export function createIframeBridge(win = window) {
 
 
 if (typeof window !== 'undefined' && typeof window.dashboard?.query !== 'function' && window.parent !== window) {
-  installDashboard(createIframeBridge(window));
+  installDashboard(createIframeBridge(window), window, { address: false });  // the Host reads the address of the page
 }

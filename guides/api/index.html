@@ -1631,6 +1631,37 @@
 <p>For queries with SQL expressions: throws unless the table and every column of every expression are in <code>tables</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="nx">validateTableSpec</span><span class="p">(</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sales</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'date'</span><span class="p">,</span><span class="w"> </span><span class="s1">'country'</span><span class="p">,</span><span class="w"> </span><span class="s1">'revenue'</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
+<h3 id="readurlstateoptions-and-writeurlstatestate-options"><code>readUrlState(options)</code> and <code>writeUrlState(state, options)</code><a class="headerlink" href="#readurlstateoptions-and-writeurlstatestate-options" title="Permanent link">¶</a></h3>
+<p>The selection in the address of your page, for a dashboard in a frame. Both are exported by <code>bi-components-host.js</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">state</span><span class="o">:</span><span class="w"> </span><span class="nx">readUrlState</span><span class="p">(),</span><span class="w"> </span><span class="nx">onStateChange</span><span class="o">:</span><span class="w"> </span><span class="nx">writeUrlState</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>readUrlState({ prefix, mode })</code></td>
+<td>Returns <code>{ filters, dateRange, options }</code> read from the address, with only the keys the address has: what <code>state</code> takes.</td>
+</tr>
+<tr>
+<td><code>writeUrlState(state, { prefix, mode })</code></td>
+<td>Writes <code>filters</code>, <code>dateRange</code> and <code>options</code> in the address with <code>history.replaceState</code>, and keeps the other parameters. <code>variables</code> and <code>theme</code> are never written.</td>
+</tr>
+<tr>
+<td><code>prefix</code></td>
+<td>For several dashboards in one page: <code>'sales'</code> gives <code>?sales.f.region=North</code>.</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>'hash'</code> uses the fragment (<code>#f.region=North</code>) instead of the query string.</td>
+</tr>
+</tbody>
+</table>
+<p>The format is <code>f.&lt;dimension&gt;=&lt;value&gt;</code> (repeated for several values), <code>from</code> and <code>to</code>, <code>o.&lt;option&gt;=&lt;value&gt;</code>; a number or a boolean is written <code>json:2026</code>, <code>json:true</code>. Reading is bounded: at most 100 filters, 1000 values per filter and 256 characters per value, dates as <code>YYYY-MM-DD</code>. What does not fit is ignored. See <a href="../../components/#selection-in-the-address">Selection in the address</a>.</p>
 <h2 id="validatedashboardhtml-options"><code>validateDashboard(html, options)</code><a class="headerlink" href="#validatedashboardhtml-options" title="Permanent link">¶</a></h2>
 <p>Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of <code>&lt;script&gt;</code> blocks is not checked.</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">validateDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/validate'</span><span class="p">;</span><span class="w">  </span><span class="c1">// also exported by bi-components-host.js</span>

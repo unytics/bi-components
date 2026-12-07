@@ -1376,6 +1376,17 @@
 <span class="p">});</span>
 </code></pre></div>
 <p>Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the <a href="../security/#what-your-application-must-do">security model</a>.</p>
+<h3 id="the-selection-in-the-address">The selection in the address<a class="headerlink" href="#the-selection-in-the-address" title="Permanent link">¶</a></h3>
+<p>A frame cannot read or write the address of your page, and <code>&lt;url-state&gt;</code> does nothing in it. Two functions do it on your side, so a viewer can share a view as a link:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">readUrlState</span><span class="p">,</span><span class="w"> </span><span class="nx">writeUrlState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
+
+<span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">state</span><span class="o">:</span><span class="w"> </span><span class="nx">readUrlState</span><span class="p">(),</span><span class="w">          </span><span class="c1">// ?f.region=North&amp;from=2026-01-01&amp;to=2026-03-31</span>
+<span class="w">  </span><span class="nx">onStateChange</span><span class="o">:</span><span class="w"> </span><span class="nx">writeUrlState</span><span class="p">,</span><span class="w">   </span><span class="c1">// rewrites the address in place: no reload, no history entry</span>
+<span class="p">});</span>
+</code></pre></div>
+<p><code>readUrlState</code> returns the filters, the period and the options written in the address; add your <code>variables</code> and <code>theme</code> to it. <code>writeUrlState</code> never writes those two: who is looking, and how, is not for a link. The address is written by anyone, like the dashboard: it only sets a selection, within limits, and its queries reach <code>resolveQuery</code> validated like the others. The format is the one of <a href="../../components/#selection-in-the-address"><code>&lt;url-state&gt;</code></a>.</p>
 <h2 id="6-give-dashboards-a-look">6. Give dashboards a look<a class="headerlink" href="#6-give-dashboards-a-look" title="Permanent link">¶</a></h2>
 <p>A frame starts empty: it gets the components, and what you add for every dashboard.</p>
 <div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
