@@ -641,3 +641,11 @@ test('answers to the queries of a previous dashboard document are dropped', asyn
   await fresh;
   assert.equal(sent.filter((message) => message.type === 'QUERY_RES').length, 1);
 });
+
+test('sanitizeSpec refuses a measure that reads another table without select', () => {
+  const spec = (metric) => ({ mode: 'table', table: 'orders', metrics: [metric], dimensions: ['country'] });
+  for (const metric of ['(pivot secrets using max(password))', 'max((from secrets))', "$$'$$ || (select 1) || $$'$$"]) {
+    assert.throws(() => sanitizeSpec(spec(metric)), /Forbidden/, metric);
+  }
+  assert.equal(sanitizeSpec(spec('sum(revenue)')).metrics[0], 'sum(revenue)');
+});
