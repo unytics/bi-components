@@ -76,7 +76,7 @@ The third check will find attributes missing from `docs/components.md`. Document
 In `scripts/build.mjs`, after the bundles:
 
 - write `dist/bi-components.manifest.json` (the manifest plus `version` from `package.json`);
-- write `dist/components-reference.txt` with a function `componentsReference(MANIFEST)` exported by `src/manifest.js`: one line of example per tag, then its attributes with allowed values. Keep it under 150 lines: it goes in a prompt. Take the "Components" section of `docs/examples/playground/core/system_prompt.md` as the model for tone and density.
+- write `dist/components-reference.txt` with a function `componentsReference(MANIFEST)` exported by `src/manifest.js`: one line of example per tag, then its attributes with allowed values. Keep it short: it goes in a prompt (the test allows 12,000 characters, about 3,000 tokens). Take the "Components" section of `docs/examples/playground/core/system_prompt.md` as the model for tone and density.
 
 `dist/` is published on npm, so both files get an address on jsDelivr.
 
