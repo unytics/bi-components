@@ -11,6 +11,10 @@ Not released yet.
 - A description of every tag and attribute, as data: `src/manifest.js` (`import { MANIFEST } from 'bi-components/manifest'`), with types, allowed values, required attributes and which attributes work with `table="..."` or with named measures. `npm run build` writes it as `dist/bi-components.manifest.json`, and as `dist/components-reference.txt`, a text of about 120 lines to paste in the system prompt of a model. A test fails when a component reads an attribute the manifest or `docs/components.md` does not mention.
 - `llms.txt` and `llms-full.txt` at the root of the site: the documentation as plain text, for coding agents.
 
+### Fixed
+
+- Security: the checks of table-mode expressions refuse five things DuckDB reads differently from them. Before, these expressions could read another table. In `checkExpression` (so `sanitizeSpec`): the words `pivot`, `unpivot`, `table`, `show`, `describe` and `summarize`, which start a sub-query with no `select`, as `(pivot other_table using max(secret))`. In `checkExpression` and in strict mode (`validateExpression`, `validateTableSpec`, `compileSQL` with `tables`): `from` right after a parenthesis, since `(from other_table)` is a whole sub-query; and U+200B and U+2060 outside a string, which DuckDB reads as spaces, so `read_csv\u200b('...')` did not look like a call. In strict mode only: `$` and backticks, since `$$'$$ || (select ...) || $$'$$` is two dollar-quoted strings around a sub-query; and a word in another alphabet, which was never compared with the list of columns (`max(薪水)`). Such a word is now accepted when it is in the list (`région` too, which was always refused). `extract(year from date)`, `substring(x from 2)` and `substring('abc' from 2)` still pass.
+
 ## 1.4.0
 
 Dashboards answered by your own backend with `<source-api>`, and components that follow their attributes, so they work in React, Vue and Svelte as in a plain page. Nothing to change in dashboards, pages or Hosts written for 1.3.
