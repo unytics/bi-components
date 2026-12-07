@@ -96,6 +96,8 @@ extra:
   compare:
     - name: Evidence
       path: compare/evidence/
+    - name: Lightdash
+      path: compare/lightdash/
     - name: Mosaic
       path: compare/mosaic/
     - name: nao
