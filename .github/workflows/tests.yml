@@ -44,9 +44,12 @@ jobs:
 
   browsers:
     runs-on: ubuntu-latest
-    # The tests take 2 to 3 minutes. Installing the system libraries of the browser (apt) sometimes takes
-    # more than 15, on a slow mirror: 20 minutes cancelled jobs whose tests had all passed.
-    timeout-minutes: 30
+    # The image of Playwright has the browsers and their system libraries: no apt, which took from 30 seconds
+    # to more than 15 minutes on a slow mirror. Its version is the one installed below: they must match.
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -61,7 +64,6 @@ jobs:
         run: |
           npm ci
           npm install --no-save playwright@1.63.0
-          npx playwright install --with-deps ${{ matrix.browser }}
       - name: Browser tests
         run: npm run test:e2e
         env:
