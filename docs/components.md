@@ -33,48 +33,9 @@ The examples of this page are live. They form one dashboard, a [static page](gui
 </source-table>
 ```
 
-## Naming data
+With `table`, `measure` and `by` are SQL expressions: `<bar-chart table="orders" measure="sum(revenue)" by="country">`. Without `table`, they are names your server knows: `<bar-chart measure="revenue" by="country">`. See [Three ways to ask for data](guides/index.md#three-ways-to-ask-for-data). The examples below use SQL expressions, since this page has no server; the [dashboard on a FastAPI backend](examples/fastapi-direct.md) uses named measures.
 
-A component names what it shows in one of two ways. The `table` attribute decides.
-
-| | With `table`: **SQL expressions** | Without `table`: **named measures** |
-|---|---|---|
-| Example | `<bar-chart table="orders" measure="sum(revenue)" by="country">` | `<bar-chart measure="revenue" by="country">` |
-| `measure` is | Any SQL aggregate: `sum(revenue)`, `count(distinct customer)`, `sum(a) / sum(b)` | A name your server knows: `revenue` |
-| `by` is | A column or a SQL expression: `country`, `date_trunc('month', date)` | A name your server knows: `country` |
-| Who computes it | The database named by `table` | Your server, its own way |
-| Used in | Every setup: a [static page](guides/static-page.md); [your backend](guides/backend.md) or a [sandbox](guides/sandbox.md) whose server accepts them | [Your backend](guides/backend.md); a [sandbox](guides/sandbox.md) |
-
-A script has a third way, for a custom chart: a query by its name, `dashboard.query('category_mix')`, whose definition is on your server, or a `<source-view>` of a static page. See [Answer the queries](guides/query-engine.md#three-kinds-of-queries).
-
-The examples below use SQL expressions, since this page has no server. With named measures the same tags are shorter, and get a few more attributes: see [the last column](#common-attributes) and the [dashboard on a FastAPI backend](examples/fastapi-direct.md).
-
-## Common attributes
-
-Shared by charts, key figures and tables. An attribute changed after the first render, by a script or a framework, is followed: the component asks again if its query changed, and draws again otherwise.
-
-| Attribute | | SQL expressions | Named measures |
-|---|---|:-:|:-:|
-| `table` | The table to query: a `<source-table>` or `<source-view>` of the page, or a table your Host exposes. Its presence selects SQL expressions. | ✓ | |
-| `measure` | What to compute. One per chart or key figure. | ✓ | ✓ |
-| `measures` | Several, separated by commas. `<data-table>` only. | ✓ | ✓ |
-| `by` | The dimension to split by. Clicking one of its values filters the other components. | ✓ | ✓ |
-| `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
-| `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. Also written `order_by`. | ✓ | ✓ |
-| `limit` | The number of rows. | ✓ | ✓ |
-| `format` | `eur`, `pct`, `int` or `dec`: see [number formats](guides/customization.md#number-formats). With named measures, your server can give it. | ✓ | ✓ |
-| `title` | A title above the component. | ✓ | ✓ |
-| `where` | A SQL condition for this component only. Static page only. | ✓ | |
-| `date-column` | The column the period applies to, when it is not the one of the table. | ✓ | |
-| `breakdown-limit` | With `breakdown-by`: how many series to keep, the biggest first (6). | ✓ | |
-| `granularity` | A time series: `day`, `week`, `month`, `quarter` or `year`, with no `by`. | | ✓ |
-| `compare` | A comparison with another period: `yoy`, `mom` or `prev_period`. With `table`: on a [score card](#score-card) only. | | ✓ |
-| `attributes` | Columns that describe a dimension, for a table: `attributes="city, manager"`. | ✓ | ✓ |
-| `param-*` | Anything else your server understands: `param-scope="like_for_like"`. | ✓ | ✓ |
-
-An alias gives the displayed name of an expression: `measure="sum(revenue) as Revenue"`.
-
-`granularity` and `compare` written without a value follow the page: a `<ui-filter option="date_granularity">` or `<ui-filter option="period_comparison_method">` then drives every component at once.
+The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `format`...) are at the [end of the page](#attributes-of-every-component).
 
 ## Charts
 
@@ -488,6 +449,33 @@ In a static page, `<tables-list-chart>` lists the tables of the page and `<table
     ``` html
     <table-description-chart table="orders"></table-description-chart>
     ```
+
+## Attributes of every component
+
+Shared by charts, key figures and tables. An attribute changed after the first render, by a script or a framework, is followed: the component asks again if its query changed, and draws again otherwise.
+
+| Attribute | | SQL expressions | Named measures |
+|---|---|:-:|:-:|
+| `table` | The table to query: a `<source-table>` or `<source-view>` of the page, or a table your Host exposes. Its presence selects SQL expressions. | ✓ | |
+| `measure` | What to compute. One per chart or key figure. | ✓ | ✓ |
+| `measures` | Several, separated by commas. `<data-table>` only. | ✓ | ✓ |
+| `by` | The dimension to split by. Clicking one of its values filters the other components. | ✓ | ✓ |
+| `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
+| `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. Also written `order_by`. | ✓ | ✓ |
+| `limit` | The number of rows. | ✓ | ✓ |
+| `format` | `eur`, `pct`, `int` or `dec`: see [number formats](guides/customization.md#number-formats). With named measures, your server can give it. | ✓ | ✓ |
+| `title` | A title above the component. | ✓ | ✓ |
+| `where` | A SQL condition for this component only. Static page only. | ✓ | |
+| `date-column` | The column the period applies to, when it is not the one of the table. | ✓ | |
+| `breakdown-limit` | With `breakdown-by`: how many series to keep, the biggest first (6). | ✓ | |
+| `granularity` | A time series: `day`, `week`, `month`, `quarter` or `year`, with no `by`. | | ✓ |
+| `compare` | A comparison with another period: `yoy`, `mom` or `prev_period`. With `table`: on a [score card](#score-card) only. | | ✓ |
+| `attributes` | Columns that describe a dimension, for a table: `attributes="city, manager"`. | ✓ | ✓ |
+| `param-*` | Anything else your server understands: `param-scope="like_for_like"`. | ✓ | ✓ |
+
+An alias gives the displayed name of an expression: `measure="sum(revenue) as Revenue"`.
+
+`granularity` and `compare` written without a value follow the page: a `<ui-filter option="date_granularity">` or `<ui-filter option="period_comparison_method">` then drives every component at once.
 
 ## What every component does
 
