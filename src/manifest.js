@@ -77,6 +77,12 @@ const DATA_TABLE = {
   attributes: { type: 'dimensions', description: 'Columns that describe a dimension: attributes="city, manager".' },
   formats,
   'max-height': maxHeight,
+  totals: { type: 'boolean', description: 'A total row, computed by the engine on everything the table covers, not on the rows loaded.' },
+  search: { type: 'boolean', description: 'A search box above the table. It filters the rows loaded, on the text of their cells.' },
+  'page-size': { type: 'integer', description: 'The rows loaded are shown by pages of this size, with previous and next buttons.' },
+  bars: { type: 'measures', description: 'Measures drawn with a bar behind the number, as long as the value is large in its column.' },
+  heatmap: { type: 'measures', description: 'Measures whose cells are shaded, from the smallest value of the column to the largest.' },
+  deltas: { type: 'measures', description: 'Measures that are variations: written with their sign, green when positive and red when negative.' },
 };
 
 const DATE_RANGE_FILTER = {
