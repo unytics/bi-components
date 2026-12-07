@@ -1117,7 +1117,9 @@ await check('url-state: the example keeps its selection in the address; a sandbo
   for (const index of [0, 1, 2]) {
     assert.equal(await text(tab, 'score-card', index), await text(example, 'score-card', index));
   }
-  assert.equal(await text(tab, 'score-card', 1), `Orders ${await ordersWhere(tab, "country = 'Germany' and channel in ('Web', 'Store') and date between '2026-01-01' and '2026-03-31'")}`);
+  // The value of the card, then its badge and its sparkline: the number is what is checked
+  const orders = await ordersWhere(tab, "country = 'Germany' and channel in ('Web', 'Store') and date between '2026-01-01' and '2026-03-31'");
+  assert.ok((await text(tab, 'score-card', 1)).startsWith(`Orders ${orders} `), await text(tab, 'score-card', 1));
   assert.deepEqual([...example.problems, ...tab.problems], []);
   await example.close();
   await tab.close();
