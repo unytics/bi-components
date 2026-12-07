@@ -7,88 +7,101 @@ robots: noindex, nofollow
 
 # Roadmap: the ten next developments
 
-This list comes from the four comparison pages ([Evidence](../compare/evidence.md), [Mosaic](../compare/mosaic.md), [Streamlit](../compare/streamlit.md), [nao](../compare/nao.md)). Each of them ends with what the other product has and BI Components does not. The ten items below are the gaps that came back most often, ordered by priority.
+This list comes from the seven comparison pages: [dbt Charts](../compare/dbt-charts.md), [Evidence](../compare/evidence.md), [Lightdash](../compare/lightdash.md), [Mosaic](../compare/mosaic.md), [nao](../compare/nao.md), [Rill](../compare/rill.md) and [Streamlit](../compare/streamlit.md). Each ends with what the other product has and BI Components does not. The ten items below are the gaps that come back most often, ordered by priority. The [first ten](done/index.md) are done, except the filters and MCP Apps, which are back here with new briefs.
 
 No page of the site links here. Each item has its own page, written as a brief: give the page to a coding agent, it holds the context, the design, the files to change, the tests and what "done" means.
 
 ## How the order was decided
 
-1. **What the promise depends on comes first.** BI Components is made for dashboards written by a model. A model needs a reference it can read and a way to know its dashboard is wrong before a person sees it. All four products have some of this; BI Components has none.
-2. **Then what blocks adoption.** Most teams that would embed a dashboard have a Python backend. Today they copy a 250-line example.
-3. **Then what a viewer misses in the first five minutes**: a chart with two measures, a table with totals, a key figure with a trend, a period such as "last month".
-4. **Then what makes a dashboard travel**: a link to a filtered view, a CSV, a place inside Claude or ChatGPT.
-5. **A dependency goes before what needs it**: the manifest (1) is used by the validator (2), and every item that adds an attribute declares it there.
+1. **Names before features.** Every item below adds attributes. The [first item](01-signatures.md) fixes the names while breaking them is still cheap: 1.5 is not released, and the API may change until 2.0.
+2. **Then what a viewer misses in a report**: "last month", a slider, a search in a long list (2); the chart types every other product has (3) and their usual settings (4).
+3. **Then tables**, which every business dashboard has: pivots and subtotals (5), cells that say something at a glance (6), and the same chart for each value (7).
+4. **Then what makes a dashboard travel and scale**: on paper (8), from one file of measures (9), inside Claude or ChatGPT (10).
 
 ## The list
 
 | # | Development | Asked by the comparison with | Size | Needs |
 |---|---|---|---|---|
-| 1 | [A reference a model can read](01-agent-reference.md): manifest of tags and attributes, `llms.txt` | Evidence, Mosaic, Streamlit, nao | S | |
-| 2 | [A validator](02-validator.md): the errors of a dashboard, before it is shown | Evidence, Mosaic, Streamlit, nao | M | 1 |
-| 3 | [A Python package](03-python-package.md): answer the queries without copying an example | Evidence, Streamlit, nao | L | |
-| 4 | [Several measures in a chart](04-multi-measure-charts.md): combined bars and lines, areas, reference lines | Evidence, Streamlit | M | 1 |
-| 5 | [A richer data table](05-data-table.md): totals, search, pages, bars and colors in cells | Evidence, Mosaic, Streamlit, nao | M | 1 |
-| 6 | [A richer score card](06-score-card.md): trend line, target, comparison on any table | Evidence, Streamlit | M | 1 |
-| 7 | [More filters](07-filters.md): calendar periods, measure switch, searchable and dependent lists | Evidence, Mosaic, Streamlit | M | 1, 6 |
-| 8 | [The selection in the address](08-url-state.md): share a filtered view | Evidence, Streamlit | S | 1 |
-| 9 | [Export](09-export.md): CSV of a component, chart as an image | Evidence, Streamlit, nao | M | 1 |
-| 10 | [MCP Apps](10-mcp-app.md): a dashboard inside Claude or ChatGPT | nao, Streamlit | L | |
+| 1 | [Signatures before 2.0](01-signatures.md): one name per idea, fewer attributes | (the reference itself) | M | |
+| 2 | [Filters and periods](02-filters.md): calendar periods, ranges, search, dependent lists, a measure chosen by the viewer | dbt Charts, Evidence, Lightdash, Mosaic, nao, Rill, Streamlit | L | 1 |
+| 3 | [More chart types](03-chart-types.md): scatter, histogram, heatmap, funnel, waterfall | all seven | M | 1 |
+| 4 | [Chart settings and annotations](04-chart-settings.md): labels, axes, colors, periods and points on a chart | dbt Charts, Evidence, Lightdash, Mosaic, nao | M | 1 |
+| 5 | [Pivot table and subtotals](05-pivot-table.md) | dbt Charts, Evidence, Lightdash, Rill | L | 1 |
+| 6 | [Table cells and columns](06-table-cells.md): rules, sparklines, links, frozen columns | dbt Charts, Evidence, Lightdash, nao, Rill, Streamlit | L | 1 |
+| 7 | [Small multiples](07-small-multiples.md): one chart per value | dbt Charts, Evidence, Mosaic | M | 1 |
+| 8 | [A whole dashboard on paper](08-dashboard-export.md): print, PDF, Excel | dbt Charts, Evidence, Lightdash, nao, Rill | L | |
+| 9 | [A file of measures](09-measures-file.md): a dictionary the engine, the validator and the model read | Evidence, Lightdash, nao, Rill | L | |
+| 10 | [MCP Apps](10-mcp-apps.md): a dashboard inside Claude or ChatGPT | nao, Streamlit, dbt Charts | L | |
 
 Sizes: S is about a day for an agent with a review, M two to three days, L a week.
 
+**One limit for all.** The reference for a model (`componentsReference()`) is at about 11,430 of its 12,000 characters. Every item adds names to it. Item 1 must free room, and [item 3](03-chart-types.md) starts by printing a shared list of attributes once. Each brief keeps its new names to a minimum.
+
+## Before the list: small fixes
+
+Found while writing the comparison pages and the briefs. Each is an hour or two.
+
+- **`time-by` with `table` assumes a column named `date`** (`src/components/bar_chart_grid.js`): it should use the date column of the table. Item 1 replaces `time-by` by `time`; fix it there, or before if item 1 waits.
+- **The Python guide says `pip install bi-components`**, and `CONTRIBUTING.md` too, while the package is not on PyPI yet (`CHANGELOG.md`). Say how to install it from the repository until it is published.
+- **Release 1.5.** `package.json` says 1.4.0 and the changelog "Not released yet", while the docs describe 1.5. Release it, or release 2.0 with item 1.
+
 ## Why each one
 
-### 1 · A reference a model can read
+### 1 · Signatures before 2.0
 
-Evidence ships a documentation server for agents, Mosaic a JSON Schema and `llms.txt`, Streamlit `llms.txt` and skills, nao the rules of its agent. In BI Components the only text written for a model is the prompt of the playground, kept by hand. An attribute added to a component reaches no model until someone edits that prompt. One manifest, generated files, and a test that fails when a component reads an attribute the manifest does not know. Small, and the next two items build on it. [Brief](01-agent-reference.md)
+The attributes grew one feature at a time, and now say the same thing in several ways: `measure` and `measures`, four ways to put time on an axis, `formats` with two meanings, lists of measure names repeated in `lines`, `right-axis` and `formats`. A model makes the mistakes a reference allows. This item is a review with recommendations and decisions to take, then one rename for all, with a migration command. [Brief](01-signatures.md)
 
-### 2 · A validator
+### 2 · Filters and periods
 
-The gap named by all four comparisons. `evidence validate`, `nao test`, Streamlit's `AppTest` and the schema of Mosaic all answer "is this correct?" without a person looking. A dashboard written by a model fails today in the worst way: a red box in the place of a chart, in front of the viewer, or a tag the browser ignores silently. With a validator the loop is: generate, validate, give the errors back to the model, show only what passes. [Brief](02-validator.md)
+Every comparison lists filters BI Components does not have. "Last month" and "this quarter" are how people read a report; a list of 500 values needs a search; the cities offered should follow the country; a slider or a "contains" needs filters that are not equalities, which changes the query format in every engine. [Brief](02-filters.md)
 
-### 3 · A Python package
+### 3 · More chart types
 
-Setups 2 and 3 need a server that checks each query, applies the rights of the user and runs it. The JavaScript side has `validateTableSpec`, `restrictFilters` and `compileSQL`. The Python side has an example to copy, with no SQL compiler. Streamlit and nao are `pip install` away, and data teams write Python. This is also where security mistakes are made: a copied validator ages, a package gets fixes. [Brief](03-python-package.md)
+Scatter, histogram, heatmap and funnel are in every other product. BI Components draws bars, lines, areas and pies, and leaves the rest to a custom script, which needs the sandbox. [Brief](03-chart-types.md)
 
-### 4 · Several measures in a chart
+### 4 · Chart settings and annotations
 
-"Revenue and margin rate by month" is one of the first charts anyone asks for, and the answer today is a custom script. Evidence and Streamlit draw it with one tag. The queries already carry several measures (tables use them), so the work is in the drawing. [Brief](04-multi-measure-charts.md)
+Values on the bars, axis bounds, a color per series, a promotion shown as a band on a time series: small settings, asked by five comparisons, and today only reachable by a script. [Brief](04-chart-settings.md)
 
-### 5 · A richer data table
+### 5 · Pivot table and subtotals
 
-All four products have a better table. Totals come first: a viewer adds the column up by eye, and a total of ratios computed in the browser would be wrong, so the engine must compute it. Search, pages and bars in cells make a table of two hundred rows usable. [Brief](05-data-table.md)
+Months in columns, regions in rows, totals on both sides: the table finance asks for first. The total of a rate must come from the engine, as the total row already does. [Brief](05-pivot-table.md)
 
-### 6 · A richer score card
+### 6 · Table cells and columns
 
-A key figure alone says little: is it going up, is it on target? Streamlit's `st.metric` has a trend line, Evidence's `BigValue` a comparison on any query. In BI Components the comparison only works with named measures, so a static page on a Parquet file has none. [Brief](06-score-card.md)
+A color when a value crosses a threshold, a small trend in a cell, a link to the detail page, the first column frozen while scrolling. The three fixed cell formats are a start; rules make a table read at a glance. [Brief](06-table-cells.md)
 
-### 7 · More filters
+### 7 · Small multiples
 
-The period filter knows "last 30 days" but not "last month" or "this quarter", which is how people read a report. There is no way to switch the measure of a chart, a list of 500 values cannot be searched, and the cities offered do not follow the selected country. [Brief](07-filters.md)
+The same chart for each region, side by side, with the same axes. `<bar-chart-grid>` already repeats charts per dimension; repeating per value is close. [Brief](07-small-multiples.md)
 
-### 8 · The selection in the address
+### 8 · A whole dashboard on paper
 
-Evidence and Streamlit keep the filters in the address, so a link shows the same view to a colleague. In BI Components a reload loses the selection. The sandbox makes it less obvious, because a frame cannot read the address: the Host does it, with two functions. [Brief](08-url-state.md)
+Downloads cover one component. A monthly report is printed, sent as a PDF, or opened in Excel. Printing must keep charts readable and page breaks sensible; in the sandbox, the Host decides, as for downloads. [Brief](08-dashboard-export.md)
 
-### 9 · Export
+### 9 · A file of measures
 
-"Can I get this in Excel?" is the question every dashboard gets. The three other tools that show tables export them. The sandbox blocks downloads by design, so the frame asks the Host, which decides. [Brief](09-export.md)
+Evidence, Lightdash, Rill and nao read measures from a file: SQL, label, format, description for a model. BI Components leaves the dictionary to each server, so every team writes one. A small format, an engine in the Python package that answers from it, and the same file giving the validator its dictionary and the model its context. [Brief](09-measures-file.md)
 
 ### 10 · MCP Apps
 
-nao shows its charts inside Claude and ChatGPT through MCP Apps, and Streamlit has an agent API. A dashboard of BI Components is already an HTML fragment made for a sandboxed frame with no network: the format fits. This is last because it is the most exploratory and the specification still moves. [Brief](10-mcp-app.md)
+A dashboard of BI Components is an HTML fragment made for a sandboxed frame with no network: the format of MCP Apps. nao serves its charts there already. The specification still moves, so the first step is a written finding. [Brief](10-mcp-apps.md)
 
 ## Not in the ten
 
 Seen in the comparisons, left for later:
 
-- **Selecting an interval on a chart** (a brush on a time axis, as Mosaic does) and filters on a range of numbers. Filters are equalities today; ranges change the query format and its validation in every engine.
-- **A cache and one query for identical components.** Mosaic does both. Worth it once dashboards are large.
-- **New chart types**: scatter, heatmap, histogram, map, funnel. Custom scripts cover them for now.
-- **A chart described in JSON** (an ECharts option in an attribute), safer than a script for a model.
-- **Automatic refresh**, **alternative text for charts**, **Arrow instead of JSON rows**.
-- **Subtotals, pivot and trend lines in table cells.**
+- **Selections on a chart**: an interval brushed on a time axis, a lasso, highlighting instead of filtering (Mosaic, Streamlit).
+- **Maps** of points and regions (all seven). Large: tiles, shapes, and their hosts in the sandbox.
+- **Drill-down**: from a bar to the rows behind it, or to another dashboard (dbt Charts, Lightdash).
+- **A cache of answers, and one query for identical components** (Mosaic, dbt Charts, Streamlit).
+- **Automatic refresh** every N seconds (Evidence, Lightdash, Streamlit).
+- **Text that follows the data**: figures inside a paragraph, written again when the data changes (nao, Rill, dbt Charts). `<simple-value>` covers one figure.
+- **A period, a comparison or a grain per component**, different from the page (Evidence, Lightdash, Rill).
+- **Skills for coding agents**, and a dashboard an agent can read as data (Streamlit, dbt Charts).
+- **Translations** of the texts of a dashboard (Evidence, Lightdash, Rill).
+- **Accessibility**: a text alternative for each chart (Streamlit).
 
 ## Not planned
 
-What the comparison pages list as choices, not gaps: a hosted service, a notebook, connectors to warehouses, an agent that writes SQL, a visual editor.
+What the comparison pages list as choices, not gaps: a hosted service, accounts and sharing, a notebook, connectors to warehouses, an agent, a visual editor, scheduled e-mails and alerts.
