@@ -12,6 +12,7 @@
       "requires": [
         [
           "measure",
+          "measures",
           "value"
         ]
       ],
@@ -129,6 +130,10 @@
           "internal": true,
           "description": "Each value as a share of the total."
         },
+        "measures": {
+          "type": "measures",
+          "description": "Instead of measure: several, separated by commas, one series each. Not with breakdown-by, and compare then draws nothing."
+        },
         "breakdown-by": {
           "type": "dimension",
           "aliases": [
@@ -145,12 +150,41 @@
           "description": "With breakdown-by: how many series to keep, the biggest first (6)."
         },
         "stacked": {
-          "type": "boolean",
-          "description": "With breakdown-by: the series are added up."
+          "type": "enum",
+          "values": [
+            "percent"
+          ],
+          "description": "With breakdown-by or several measures: the series are added up. Without a value, their values; with \"percent\", their shares: each bar or point adds up to 100 %."
+        },
+        "formats": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "description": "On a chart: a format per measure, formats=\"revenue:eur, margin_rate:pct\". format applies to the others."
+        },
+        "right-axis": {
+          "type": "measures",
+          "description": "The measures, among measures, that get their own value axis, on the right: for a rate next to an amount."
+        },
+        "reference-line": {
+          "type": "text",
+          "description": "A dashed line across the chart at this value, such as a target: reference-line=\"100000\". Several: \"80000, 100000\"."
+        },
+        "reference-label": {
+          "type": "text",
+          "description": "The text on the reference line: reference-label=\"Target\". Several, in the same order: \"Minimum, Target\"."
         },
         "horizontal": {
           "type": "boolean",
           "description": "Horizontal bars: a ranking, the biggest values first."
+        },
+        "lines": {
+          "type": "measures",
+          "description": "The measures, among measures, drawn as lines over the bars."
         }
       }
     },
@@ -161,6 +195,7 @@
       "requires": [
         [
           "measure",
+          "measures",
           "value"
         ]
       ],
@@ -278,6 +313,10 @@
           "internal": true,
           "description": "Each value as a share of the total."
         },
+        "measures": {
+          "type": "measures",
+          "description": "Instead of measure: several, separated by commas, one series each. Not with breakdown-by, and compare then draws nothing."
+        },
         "breakdown-by": {
           "type": "dimension",
           "aliases": [
@@ -294,8 +333,208 @@
           "description": "With breakdown-by: how many series to keep, the biggest first (6)."
         },
         "stacked": {
+          "type": "enum",
+          "values": [
+            "percent"
+          ],
+          "description": "With breakdown-by or several measures: the series are added up. Without a value, their values; with \"percent\", their shares: each bar or point adds up to 100 %."
+        },
+        "formats": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "description": "On a chart: a format per measure, formats=\"revenue:eur, margin_rate:pct\". format applies to the others."
+        },
+        "right-axis": {
+          "type": "measures",
+          "description": "The measures, among measures, that get their own value axis, on the right: for a rate next to an amount."
+        },
+        "reference-line": {
+          "type": "text",
+          "description": "A dashed line across the chart at this value, such as a target: reference-line=\"100000\". Several: \"80000, 100000\"."
+        },
+        "reference-label": {
+          "type": "text",
+          "description": "The text on the reference line: reference-label=\"Target\". Several, in the same order: \"Minimum, Target\"."
+        }
+      }
+    },
+    "area-chart": {
+      "kind": "chart",
+      "summary": "A line chart whose series are filled: volumes over time, and with stacked their sum or their shares.",
+      "example": "<area-chart measure=\"revenue\" granularity=\"month\" breakdown-by=\"channel\" stacked=\"percent\"></area-chart>",
+      "requires": [
+        [
+          "measure",
+          "measures",
+          "value"
+        ]
+      ],
+      "attributes": {
+        "table": {
+          "type": "table",
+          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "measure",
+          "aliases": [
+            "value"
+          ],
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
+          "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
+        },
+        "by": {
+          "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
+          "description": "The dimension to split by. Clicking one of its values filters the other components."
+        },
+        "sort-by": {
+          "type": "text",
+          "aliases": [
+            "sort_by",
+            "order-by",
+            "order_by"
+          ],
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        },
+        "sort-asc": {
           "type": "boolean",
-          "description": "With breakdown-by: the series are added up."
+          "aliases": [
+            "sort_asc"
+          ],
+          "internal": true,
+          "description": "Historical: the direction of sort-by."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "The number of rows."
+        },
+        "format": {
+          "type": "format",
+          "description": "eur, pct, int or dec."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "sql",
+          "only": "table",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "sql",
+          "only": "table",
+          "aliases": [
+            "date_column"
+          ],
+          "description": "The column the period of the page applies to, when it is not the one of the table."
+        },
+        "granularity": {
+          "type": "enum",
+          "values": [
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "auto"
+          ],
+          "only": "semantic",
+          "description": "A time series, with no by. Without a value (or \"auto\"), follows the date_granularity option of the page."
+        },
+        "compare": {
+          "type": "enum",
+          "values": [
+            "yoy",
+            "mom",
+            "prev_period",
+            "auto"
+          ],
+          "only": "semantic",
+          "description": "A comparison with another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
+        },
+        "height": {
+          "type": "css-length",
+          "description": "The height of the chart (400px)."
+        },
+        "hide-axis-names": {
+          "type": "boolean",
+          "description": "No name on the axes."
+        },
+        "select_tool": {
+          "type": "text",
+          "internal": true,
+          "description": "Set by <bar-chart-grid> on its charts."
+        },
+        "normalized": {
+          "type": "boolean",
+          "only": "table",
+          "internal": true,
+          "description": "Each value as a share of the total."
+        },
+        "measures": {
+          "type": "measures",
+          "description": "Instead of measure: several, separated by commas, one series each. Not with breakdown-by, and compare then draws nothing."
+        },
+        "breakdown-by": {
+          "type": "dimension",
+          "aliases": [
+            "breakdown_by"
+          ],
+          "description": "A second dimension: one series per value."
+        },
+        "breakdown-limit": {
+          "type": "integer",
+          "only": "table",
+          "aliases": [
+            "breakdown_limit"
+          ],
+          "description": "With breakdown-by: how many series to keep, the biggest first (6)."
+        },
+        "stacked": {
+          "type": "enum",
+          "values": [
+            "percent"
+          ],
+          "description": "With breakdown-by or several measures: the series are added up. Without a value, their values; with \"percent\", their shares: each bar or point adds up to 100 %."
+        },
+        "formats": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "description": "On a chart: a format per measure, formats=\"revenue:eur, margin_rate:pct\". format applies to the others."
+        },
+        "right-axis": {
+          "type": "measures",
+          "description": "The measures, among measures, that get their own value axis, on the right: for a rate next to an amount."
+        },
+        "reference-line": {
+          "type": "text",
+          "description": "A dashed line across the chart at this value, such as a target: reference-line=\"100000\". Several: \"80000, 100000\"."
+        },
+        "reference-label": {
+          "type": "text",
+          "description": "The text on the reference line: reference-label=\"Target\". Several, in the same order: \"Minimum, Target\"."
         }
       }
     },
@@ -559,6 +798,7 @@
       "requires": [
         [
           "measure",
+          "measures",
           "value"
         ]
       ],
@@ -676,6 +916,10 @@
           "internal": true,
           "description": "Each value as a share of the total."
         },
+        "measures": {
+          "type": "measures",
+          "description": "Instead of measure: several, separated by commas, one series each. Not with breakdown-by, and compare then draws nothing."
+        },
         "breakdown-by": {
           "type": "dimension",
           "aliases": [
@@ -692,12 +936,41 @@
           "description": "With breakdown-by: how many series to keep, the biggest first (6)."
         },
         "stacked": {
-          "type": "boolean",
-          "description": "With breakdown-by: the series are added up."
+          "type": "enum",
+          "values": [
+            "percent"
+          ],
+          "description": "With breakdown-by or several measures: the series are added up. Without a value, their values; with \"percent\", their shares: each bar or point adds up to 100 %."
+        },
+        "formats": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "description": "On a chart: a format per measure, formats=\"revenue:eur, margin_rate:pct\". format applies to the others."
+        },
+        "right-axis": {
+          "type": "measures",
+          "description": "The measures, among measures, that get their own value axis, on the right: for a rate next to an amount."
+        },
+        "reference-line": {
+          "type": "text",
+          "description": "A dashed line across the chart at this value, such as a target: reference-line=\"100000\". Several: \"80000, 100000\"."
+        },
+        "reference-label": {
+          "type": "text",
+          "description": "The text on the reference line: reference-label=\"Target\". Several, in the same order: \"Minimum, Target\"."
         },
         "horizontal": {
           "type": "boolean",
           "description": "Horizontal bars: a ranking, the biggest values first."
+        },
+        "lines": {
+          "type": "measures",
+          "description": "The measures, among measures, drawn as lines over the bars."
         },
         "type": {
           "type": "enum",
@@ -1069,7 +1342,7 @@
             "heatmap",
             "delta"
           ],
-          "description": "A format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
+          "description": "On a table: a format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
         },
         "max-height": {
           "type": "css-length",
@@ -1203,7 +1476,7 @@
             "heatmap",
             "delta"
           ],
-          "description": "A format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
+          "description": "On a table: a format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
         },
         "max-height": {
           "type": "css-length",
@@ -1545,7 +1818,7 @@
             "heatmap",
             "delta"
           ],
-          "description": "A format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
+          "description": "On a table: a format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
         },
         "max-height": {
           "type": "css-length",
@@ -1584,7 +1857,7 @@
             "heatmap",
             "delta"
           ],
-          "description": "A format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
+          "description": "On a table: a format per column, and how to draw its cells: formats=\"revenue:eur:bar, price:eur:heatmap, growth:pct:delta\". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative."
         },
         "max-height": {
           "type": "css-length",
