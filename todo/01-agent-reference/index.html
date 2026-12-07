@@ -575,7 +575,7 @@
 <p>In <code>scripts/build.mjs</code>, after the bundles:</p>
 <ul>
 <li>write <code>dist/bi-components.manifest.json</code> (the manifest plus <code>version</code> from <code>package.json</code>);</li>
-<li>write <code>dist/components-reference.txt</code> with a function <code>componentsReference(MANIFEST)</code> exported by <code>src/manifest.js</code>: one line of example per tag, then its attributes with allowed values. Keep it under 150 lines: it goes in a prompt. Take the "Components" section of <code>docs/examples/playground/core/system_prompt.md</code> as the model for tone and density.</li>
+<li>write <code>dist/components-reference.txt</code> with a function <code>componentsReference(MANIFEST)</code> exported by <code>src/manifest.js</code>: one line of example per tag, then its attributes with allowed values. Keep it short: it goes in a prompt (the test allows 12,000 characters, about 3,000 tokens). Take the "Components" section of <code>docs/examples/playground/core/system_prompt.md</code> as the model for tone and density.</li>
 </ul>
 <p><code>dist/</code> is published on npm, so both files get an address on jsDelivr.</p>
 <h3 id="llmstxt"><code>llms.txt</code><a class="headerlink" href="#llmstxt" title="Permanent link">¶</a></h3>
