@@ -289,21 +289,21 @@ Several measures, with columns always shown in the declared order: dimensions, a
 | `page-size` | Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143": `page-size="20"`. The pages are made in the browser from the rows loaded: `limit` still bounds what is asked. Sorting on a header goes back to the first page, and the total row stays on every page. |
 | `bars` | Measures, by name or alias, drawn with a bar behind the number: `bars="Revenue"`. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left. |
 | `heatmap` | Measures whose cells are shaded, from nothing for the smallest value of the column to the primary color for the largest: `heatmap="Price"`. |
-| `deltas` | Measures that are variations: `deltas="Growth"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
+| `deltas` | Measures that are variations: `deltas="Web_vs_Store"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
 | `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as `deltas`. The total row has it too. |
 
 Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
 
-A table with all of them: twenty rows on pages of eight, a total row that the engine computes (the price of the whole is not the sum of the prices), a search box, and three measures that read at a glance. Growth compares June to November 2026 with the same months of 2025.
+A table with all of them: twenty rows on pages of eight, a total row that the engine computes (the price of the whole is not the sum of the prices), a search box, and three measures that read at a glance. "Web vs Store" compares the revenue of the web shop with the revenue of the stores: −25 % means the web sells a quarter less. It does not depend on the period, so it follows the filters of the page.
 
 === "Result"
     <data-table
       table="orders"
       by="country, category"
-      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when date >= '2026-06-01' then revenue end) / sum(case when date < '2025-12-01' then revenue end) - 1 as Growth"
-      formats="Revenue:eur, Price:eur, Growth:pct"
+      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
+      formats="Revenue:eur, Price:eur, Web_vs_Store:pct"
       totals search page-size="8"
-      bars="Revenue" heatmap="Price" deltas="Growth"
+      bars="Revenue" heatmap="Price" deltas="Web_vs_Store"
       sort-by="Revenue desc" max-height="420px">
     </data-table>
 
@@ -312,10 +312,10 @@ A table with all of them: twenty rows on pages of eight, a total row that the en
     <data-table
       table="orders"
       by="country, category"
-      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when date >= '2026-06-01' then revenue end) / sum(case when date < '2025-12-01' then revenue end) - 1 as Growth"
-      formats="Revenue:eur, Price:eur, Growth:pct"
+      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
+      formats="Revenue:eur, Price:eur, Web_vs_Store:pct"
       totals search page-size="8"
-      bars="Revenue" heatmap="Price" deltas="Growth"
+      bars="Revenue" heatmap="Price" deltas="Web_vs_Store"
       sort-by="Revenue desc" max-height="420px">
     </data-table>
     ```
