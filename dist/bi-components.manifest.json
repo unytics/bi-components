@@ -1,6 +1,6 @@
 {
   "name": "bi-components",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "patterns": {
     "param-*": "Anything else the server understands: param-scope=\"like_for_like\" travels as params.scope in the query."
   },
