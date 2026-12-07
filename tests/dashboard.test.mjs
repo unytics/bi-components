@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDashboard } from '../src/dashboard.js';
-import { formatValue, formatDelta, parseFormats, readDelta } from '../src/format.js';
+import { formatValue, formatDelta, parseColumnFormats, parseFormats, readDelta } from '../src/format.js';
 
 function setup() {
   const sent = [];
@@ -122,4 +122,16 @@ test('formats', () => {
   assert.equal(readDelta({ ca: 110, ca_prev: 100 }, { comparisons: { ca: 'ca_prev' } }, 'ca'), 0.1);
   assert.equal(readDelta({ ca: 110, ca_variation: -0.2 }, {}, 'ca'), -0.2);
   assert.equal(readDelta({ ca: 110 }, {}, 'ca'), null);
+});
+
+test('parseColumnFormats: a number format and a cell format per column, in any order', () => {
+  assert.deepEqual(parseColumnFormats('Revenue:eur:bar, Price:heatmap, Growth:delta:pct, Orders:int'), [
+    { column: 'Revenue', format: 'eur', cell: 'bar' },
+    { column: 'Price', format: null, cell: 'heatmap' },
+    { column: 'Growth', format: 'pct', cell: 'delta' },
+    { column: 'Orders', format: 'int', cell: null },
+  ]);
+  // A column without a format is left out; a cell format alone gives no number format
+  assert.deepEqual(parseColumnFormats('Revenue, :eur'), []);
+  assert.deepEqual(parseFormats('Revenue:eur:bar, Price:heatmap'), { Revenue: 'eur' });
 });

@@ -1,5 +1,5 @@
 import { ChartElement, escapeHtml, formatValue, t } from './base_chart.js';
-import { formatDelta, parseFormats, readDelta } from '../format.js';
+import { formatDelta, parseColumnFormats, parseFormats, readDelta } from '../format.js';
 import { displayName } from '../query_spec.js';
 import { barOf, columnScale, pageOf, pickColumns, searchRows, shareOf, totalsSpec } from './table_helpers.js';
 
@@ -11,7 +11,8 @@ import { barOf, columnScale, pageOf, pickColumns, searchRows, shareOf, totalsSpe
 // - totals: a total row, computed by the engine with a second query
 // - search: a search box, which filters the rows already loaded
 // - page-size: the rows loaded are shown by pages
-// - bars, heatmap, deltas: measures drawn as a bar behind the number, a shade of the cell, a signed and colored value
+// - formats="revenue:eur:bar, price:heatmap, growth:pct:delta": after the number format of a column, how to draw
+//   its cells: a bar behind the number, a shade of the cell, a signed and colored value
 // - compare (named measures): a column "Δ" next to each measure, its variation versus the comparison period
 
 // A flag is on when the attribute is there, unless it says "false"
@@ -171,8 +172,9 @@ class DataTable extends ChartElement {
     const names = declared.length ? declared : Object.keys(rows[0]);
     const formats = { ...(meta.formats || {}), ...parseFormats(this.getAttribute('formats')) };
     // The scales of bars and colors are measured on every row loaded (not on a page, never on the total row)
-    const picked = (attribute) => pickColumns(attribute, names);
-    const [bars, heatmap, deltas] = [picked(this.getAttribute('bars')), picked(this.getAttribute('heatmap')), picked(this.getAttribute('deltas'))];
+    const entries = parseColumnFormats(this.getAttribute('formats'));
+    const picked = (cell) => pickColumns(entries.filter((entry) => entry.cell === cell).map((entry) => entry.column), names);
+    const [bars, heatmap, deltas] = [picked('bar'), picked('heatmap'), picked('delta')];
     const columns = names.flatMap((name) => [{
       name,
       label: meta.labels?.[name] || displayName(name),
@@ -266,7 +268,7 @@ class DataTable extends ChartElement {
     return Object.fromEntries(['tools', 'scroll', 'foot', 'note', 'pager', 'previous', 'range', 'next'].map((name) => [name, find(name)]));
   }
 
-  // The class and the style of a cell: ` class="number"` as ever, plus what bars, heatmap and deltas draw.
+  // The class and the style of a cell: ` class="number"` as ever, plus what the cell formats bar, heatmap and delta draw.
   // In the total row (`total`), only the color of a delta: a total is on another scale than the rows.
   cell_look(value, column, { total = false } = {}) {
     const classes = [column.number ? 'number' : ''];
