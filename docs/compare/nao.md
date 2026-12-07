@@ -22,7 +22,7 @@ If you want an analytics agent for your company, nao is one, and BI Components i
 
 </div>
 
-This page was written in December 2026, from the source of nao 0.4.11 and its documentation. nao releases several times a week: check [its documentation](https://docs.getnao.io) for what changed since.
+This page was written in December 2026, from the source of nao 0.4.11 and its documentation. nao releases several times a week: check [its documentation](https://docs.getnao.io) for what changed since. Updated in December 2026 for BI Components 1.5.
 
 ## What the model writes
 
@@ -71,13 +71,13 @@ The two formats look alike and work in opposite ways. A nao tag draws a result t
 | Is the agent right? | `nao test`: questions with the SQL you expect, scored. Replay of chats, feedback, suggested fixes | Not its subject |
 | Where people ask | Web app, Slack, Teams, WhatsApp, Claude and other MCP clients | In your application |
 | A dashboard is | Markdown with tags, on stored query results. In beta: a React or HTML application written by the agent | HTML with [custom elements](../components.md) |
-| Charts | 15 types: bars (stacked, 100%, horizontal), line, areas, mixed, pie, donut, scatter, radar, key figure, maps | Bar, line, pie, doughnut. Others with [your own ECharts code](../guides/custom-charts.md) |
+| Charts | 15 types: bars (stacked, 100%, horizontal), line, areas, mixed, pie, donut, scatter, radar, key figure, maps | Bars (stacked, 100 %, horizontal), line, area, bars and lines on two axes, pie, doughnut. Others with [your own ECharts code](../guides/custom-charts.md) |
 | Filters | Select, text, search, date range: the agent writes them into the SQL of each query | Period, select, buttons, toggle: they apply to every component |
 | Click on a chart to filter the page | In the beta applications, when the agent codes it | Built in, on every chart and table |
 | Data in a dashboard | A snapshot. Live on a schedule, or when opened | Always live |
 | Queries run as | The owner of the story; again for a viewer with restricted rows | The viewer |
 | Named measures | dbt MetricFlow, optional. Otherwise the agent writes SQL | [Yours](../guides/sandbox.md#4-named-measures-sql-expressions-named-queries). The model never writes a statement |
-| Share and export | With people and groups of the project. PDF, HTML, Markdown, scheduled e-mails | What your application does |
+| Share and export | With people and groups of the project. PDF, HTML, Markdown, scheduled e-mails | A CSV or PNG of each component, and a link that keeps the filters. Sharing is what your application does |
 | Show it in your product | No embedding for a product: nao is the application | Its purpose |
 | Rights per viewer | Row-level security, single sign-on: Enterprise license | Those of your application |
 | Without a model | No | Yes: [a page you write](../guides/index.md) |
@@ -173,16 +173,15 @@ Not counting the agent and everything around it (the context layer, the chat, th
 
 **Charts**
 
-- Areas, bars stacked to 100%, scatter, radar.
-- A mixed chart: bars and lines, on two axes, several measures.
+- Scatter, radar.
 - Maps: points, bubbles, regions.
 - A total series, data labels, bounds and labels of the axes, a color per series.
 - Chart types a project adds, then used by name like the others. BI Components has a script per dashboard.
 
 **Tables and figures**
 
-- Conditional formats in a table.
-- A format per series: prefix, suffix, compact numbers.
+- Conditional formats in a table. BI Components has three fixed cell formats: a bar, a shade, a colored variation.
+- A prefix and a suffix in the format of a series. BI Components has a format per measure, from a short list.
 
 **Filters**
 
@@ -204,8 +203,7 @@ Not counting the agent and everything around it (the context layer, the chat, th
 
 - A state kept for the viewer, and a state shared by everyone: the last position of a slider, a comment.
 - A call to a language model from the dashboard, as the viewer, with a budget.
-- A table exported from the frame, and links opened by the page after a click.
-- Errors returned to the model before the dashboard is shown: nao builds the application and gives the agent the build errors. BI Components shows errors at display.
+- Links opened by the page after a click.
 
 **For the application around it**
 
