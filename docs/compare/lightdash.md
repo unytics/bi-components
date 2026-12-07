@@ -116,7 +116,7 @@ In Lightdash, the dashboard is a layout of saved charts, each with its full quer
 | Click on a chart to filter the page | From a menu: "Filter dashboard on country to", show only or exclude | Yes, on every chart and table, at once |
 | Named measures | dbt YAML, or Lightdash YAML on your warehouse: sums, counts, percentiles, running totals, ratios, with formats, filters and joins | Any [semantic layer](../guides/sandbox.md#4-named-measures-sql-expressions-named-queries) your server has: the page only sends names |
 | Data | Nine warehouses: BigQuery, Snowflake, Databricks, Redshift, Postgres, Trino, ClickHouse, Athena, DuckDB | Files in the browser (CSV, Parquet, JSON), or whatever your backend can query |
-| Export | CSV, Excel, images, dashboard PDF, Google Sheets | CSV and PNG of a component |
+| Export | CSV, Excel, images, dashboard PDF, Google Sheets | [CSV and PNG](../components.md#download), per component |
 | Scheduled deliveries | E-mail, Slack, Microsoft Teams, Google Chat, Google Sheets. Alerts on a threshold | None |
 | Sign-in and rights | Accounts, five project roles, spaces. Row and column rules from user attributes. SSO with SAML and custom roles: Enterprise | Those of your application |
 | Show it in your product | An iframe, or the React SDK, with a signed JWT: dashboards, charts, the AI agent, data apps (paid add-on) | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) your page creates |
