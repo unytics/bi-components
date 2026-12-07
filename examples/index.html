@@ -1227,7 +1227,7 @@
 </code></pre></div>
 <p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a>, <a href="http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html">http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html</a> or <a href="http://localhost:8000/docs/examples/sandbox-direct-queries/host.html">http://localhost:8000/docs/examples/sandbox-direct-queries/host.html</a>.</p>
 <p>The Markdown examples are pages of the documentation site, served by <code>mkdocs serve</code> at the root of the repository (port 8000). The FastAPI one also needs the playground's server on another port, allowing that origin:</p>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="nv">CORS_ORIGINS</span><span class="o">=</span>http://127.0.0.1:8000<span class="w"> </span>uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
 </code></pre></div>

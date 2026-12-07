@@ -1405,7 +1405,7 @@
 <span class="w">  </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nt">"date_range"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"sort_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sum(revenue)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sort_ascending"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Rows are keyed by the exact strings of the query: <code>row["sum(revenue)"]</code>. Accept this mode once your server checks it: the table is one you expose, every word of every expression is one of its columns or a safe function, and the viewer's rights are added as filters. The library's <code>compileSQL(spec, { tables, dateColumns })</code> does all of it and writes the SQL: see <a href="../backend/#3-sql-expressions-and-named-queries">SQL expressions and named queries</a>. In the sandbox, <code>embedDashboard</code> has already refused statements, sub-queries and unsafe functions; a page with <code>&lt;source-api&gt;</code> sends the expressions as written, so your server is their only check.</p>
+<p>Rows are keyed by the exact strings of the query: <code>row["sum(revenue)"]</code>. Accept this mode once your server checks it: the table is one you expose, every word of every expression is one of its columns or a safe function, and the viewer's rights are added as filters. The library's <code>compileSQL(spec, { tables, dateColumns })</code>, in Python <code>compile_sql(spec, tables=..., date_columns=...)</code>, does all of it and writes the SQL: see <a href="../backend/#3-sql-expressions-and-named-queries">SQL expressions and named queries</a>. In the sandbox, <code>embedDashboard</code> has already refused statements, sub-queries and unsafe functions; a page with <code>&lt;source-api&gt;</code> sends the expressions as written, so your server is their only check.</p>
 <p><strong><code>"named"</code>: a query by its name.</strong> A script calls <code>dashboard.query('category_mix')</code>, and your code receives <code>{ "mode": "named", "name": "category_mix", "filters": ..., "date_range": ... }</code> with the selection of the page. The definition stays on your side; answer <code>{ rows, meta }</code> of any shape, and refuse a name you do not know.</p>
 <h2 id="your-own-parameters">Your own parameters<a class="headerlink" href="#your-own-parameters" title="Permanent link">¶</a></h2>
 <p>Anything the standard fields do not cover travels in <code>params</code>, from <code>param-*</code> attributes:</p>
@@ -1415,23 +1415,43 @@
 </code></pre></div>
 <p>The library carries them without reading them. In the sandbox they are <strong>dropped unless you accept them</strong>: give <code>embedDashboard</code> a <code>sanitizeParams: (params) =&gt; cleanParams</code> function, which returns what it allows or throws.</p>
 <p>A switch for the whole page is an <em>option</em>: <code>&lt;ui-filter option="exclude_discounts" type="toggle"&gt;</code>. Options are not part of a query; read them where you send it, and every component asks again when one changes:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">JavaScript</label><label for="__tabbed_1_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="c1">// Sandbox: the Host holds the state of the dashboard</span>
 <span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">callYourEngine</span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">options</span><span class="o">:</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">state</span><span class="p">.</span><span class="nx">options</span><span class="w"> </span><span class="p">}),</span>
 
 <span class="c1">// &lt;source-api&gt;: `body` can be a function of the dashboard</span>
 <span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'source-api'</span><span class="p">).</span><span class="nx">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">dashboard</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">options</span><span class="o">:</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">filters</span><span class="p">.</span><span class="nx">getOptions</span><span class="p">()</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="c1"># Streamlit: `dashboard` of the package puts the options next to each query</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="n">spec</span><span class="p">):</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"options"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="o">...</span>
+
+<span class="c1"># &lt;source-api&gt;, with the `body` of the JavaScript tab: they come once, in the body of the request</span>
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/queries"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">queries</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"options"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="k">return</span> <span class="n">answer_batch</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">spec</span><span class="p">:</span> <span class="n">resolve</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">options</span><span class="p">))</span>
+</code></pre></div>
+</div>
+</div>
+</div>
 <h2 id="what-your-server-must-check">What your server must check<a class="headerlink" href="#what-your-server-must-check" title="Permanent link">¶</a></h2>
 <p>The page, and the Host of a sandbox, run in the viewer's browser. Whatever they check, anyone can call your endpoint with any query. Treat it as any public API:</p>
 <ul>
 <li><strong>Rebuild each query from lists you own.</strong> Measures, dimensions, granularities and comparisons are looked up in your dictionary; an unknown name or an unexpected field is refused.</li>
-<li><strong>Check SQL expressions word by word</strong> before they enter a query: a table you expose, its columns, safe functions, one expression each. <code>compileSQL(spec, { tables })</code> does it; with no such check, refuse <code>mode: "table"</code>. No other text of a query ever becomes SQL.</li>
+<li><strong>Check SQL expressions word by word</strong> before they enter a query: a table you expose, its columns, safe functions, one expression each. <code>compileSQL(spec, { tables })</code> does it, as <code>compile_sql(spec, tables=...)</code> in Python; with no such check, refuse <code>mode: "table"</code>. No other text of a query ever becomes SQL.</li>
 <li><strong>Pass values as query parameters</strong>: filter values, dates, limits.</li>
 <li><strong>Bound everything</strong>: the number of rows, of names, of filter values, the length of a text.</li>
 <li><strong>Apply the rights of the session to every query.</strong> Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".</li>
 <li><strong>Say why you refuse, in words safe to display.</strong> <code>Unknown metrics: margin</code> helps the author, and a model; a stack trace does not.</li>
 </ul>
-<p>The engine of the playground does all of this in 250 lines of Python, on DuckDB: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py"><code>semantic_engine.py</code></a>. The <a href="../backend/#2-the-endpoint">backend guide</a> has a shorter one to start from.</p>
+<p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../python/#what-each-function-checks">Python, FastAPI, Streamlit</a>.</p>
+<p>The engine of the playground adds its dictionary of measures to them, in 200 lines of Python on DuckDB: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py"><code>semantic_engine.py</code></a>. The <a href="../backend/#2-the-endpoint">backend guide</a> has a shorter one to start from.</p>
 
 
 
