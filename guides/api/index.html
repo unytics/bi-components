@@ -1154,6 +1154,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#validatedashboardhtml-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        validateDashboard(html, options)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#messages-between-a-frame-and-its-host" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1620,6 +1631,127 @@
 <p>For queries with SQL expressions: throws unless the table and every column of every expression are in <code>tables</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="nx">validateTableSpec</span><span class="p">(</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sales</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'date'</span><span class="p">,</span><span class="w"> </span><span class="s1">'country'</span><span class="p">,</span><span class="w"> </span><span class="s1">'revenue'</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
+<h2 id="validatedashboardhtml-options"><code>validateDashboard(html, options)</code><a class="headerlink" href="#validatedashboardhtml-options" title="Permanent link">¶</a></h2>
+<p>Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of <code>&lt;script&gt;</code> blocks is not checked.</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">validateDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/validate'</span><span class="p">;</span><span class="w">  </span><span class="c1">// also exported by bi-components-host.js</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ok</span><span class="p">,</span><span class="w"> </span><span class="nx">errors</span><span class="p">,</span><span class="w"> </span><span class="nx">warnings</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">validateDashboard</span><span class="p">(</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">setup</span><span class="o">:</span><span class="w"> </span><span class="s1">'sandbox'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">dictionary</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">metrics</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'revenue'</span><span class="p">],</span><span class="w"> </span><span class="nx">dimensions</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'region'</span><span class="p">],</span><span class="w"> </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'city'</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">tables</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sales</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'date'</span><span class="p">,</span><span class="w"> </span><span class="s1">'region'</span><span class="p">,</span><span class="w"> </span><span class="s1">'revenue'</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setup</code></td>
+<td><code>'page'</code>, <code>'backend'</code> or <code>'sandbox'</code>. With <code>'sandbox'</code>, what a sandboxed frame refuses is reported.</td>
+</tr>
+<tr>
+<td><code>dictionary</code></td>
+<td><code>{ metrics, dimensions, attributes }</code>, each a list of names. The names used by the components without <code>table</code> are checked against it.</td>
+</tr>
+<tr>
+<td><code>tables</code></td>
+<td><code>{ table: [columns] }</code>. The expressions of the components with <code>table</code> are checked against it, as <a href="#validatetablespecquery-tables"><code>validateTableSpec</code></a> does.</td>
+</tr>
+</tbody>
+</table>
+<p>Every option is optional: the checks that need one are skipped without it. A <code>dictionary</code> or <code>tables</code> of another shape throws, and so does an unknown <code>setup</code>: a check is never skipped without a word. <code>ok</code> is <code>false</code> when there is an error. Each error and warning is an object a model can act on:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"missing-attribute"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"line"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"tag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bar-chart"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"attribute"</span><span class="p">:</span><span class="w"> </span><span class="s2">"measure"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;bar-chart&gt; needs a \"measure\" attribute. \"metric\" is not \"measure\". As in &lt;bar-chart measure=\"revenue\" by=\"region\" breakdown-by=\"channel\" stacked sort-by=\"revenue desc\" limit=\"10\"&gt;&lt;/bar-chart&gt;"</span>
+<span class="p">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self-closed-tag</code></td>
+<td><code>&lt;bar-chart ... /&gt;</code>: HTML does not close a custom element this way.</td>
+</tr>
+<tr>
+<td><code>unclosed-tag</code></td>
+<td>A component, or another custom element, without its closing tag.</td>
+</tr>
+<tr>
+<td><code>invalid-value</code></td>
+<td>A value that is not one of the choices of the attribute, not a whole number, or not JSON.</td>
+</tr>
+<tr>
+<td><code>missing-attribute</code></td>
+<td>A tag without an attribute it needs: <code>measure</code> on a chart, <code>dimension</code> or <code>option</code> on a <code>&lt;ui-filter&gt;</code>. When an unknown attribute looks like it (<code>metric</code>), the message says so.</td>
+</tr>
+<tr>
+<td><code>several-measures</code></td>
+<td>Several measures on a component that shows one.</td>
+</tr>
+<tr>
+<td><code>wrong-mode</code></td>
+<td>An attribute for SQL expressions (<code>where</code>, <code>date-column</code>...) without <code>table</code>, or an attribute for named measures (<code>compare</code>, <code>granularity</code>) with <code>table</code>.</td>
+</tr>
+<tr>
+<td><code>unknown-measure</code>, <code>unknown-dimension</code></td>
+<td>With <code>dictionary</code>: a name that is not in it.</td>
+</tr>
+<tr>
+<td><code>invalid-table-query</code></td>
+<td>With <code>table</code>: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with <code>tables</code>, an unknown table or column. Without <code>tables</code>, skipped with <code>setup: 'page'</code>, where the SQL is yours.</td>
+</tr>
+<tr>
+<td><code>not-allowed-in-sandbox</code></td>
+<td>With <code>setup: 'sandbox'</code>: a <code>where</code> attribute, <code>&lt;source-table&gt;</code>, <code>&lt;source-view&gt;</code>, <code>&lt;source-api&gt;</code>.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Warning</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>external-resource</code></td>
+<td>With <code>setup: 'sandbox'</code>: a <code>&lt;script src&gt;</code>, <code>&lt;link href&gt;</code>, <code>&lt;img src&gt;</code> or <code>&lt;iframe src&gt;</code> with an address, which the frame cannot load.</td>
+</tr>
+<tr>
+<td><code>unknown-attribute</code></td>
+<td>An attribute the tag does not have, close to one it has (<code>group-by</code> for <code>by</code>, <code>granularty</code>): it is read by nobody. Any other attribute is accepted without a word (<code>onclick</code>, <code>x-data</code>, <code>hx-get</code>): the page may use it.</td>
+</tr>
+<tr>
+<td><code>unknown-tag</code></td>
+<td>A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake.</td>
+</tr>
+<tr>
+<td><code>deprecated</code></td>
+<td>A historical tag or spelling. The message gives the current one.</td>
+</tr>
+<tr>
+<td><code>no-component</code></td>
+<td>The document has no component at all.</td>
+</tr>
+</tbody>
+</table>
+<p>The rules come from the <a href="../generative-ai/#the-system-prompt">manifest</a> of the library, so they follow each release. The same check as a command, for a server in another language or a test:</p>
+<div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--dictionary<span class="w"> </span>dictionary.json<span class="w"> </span>--tables<span class="w"> </span>tables.json<span class="w"> </span>--json
+</code></pre></div>
+<p><code>-</code> instead of the file reads the standard input. Without <code>--json</code>, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.</p>
 <h2 id="messages-between-a-frame-and-its-host">Messages between a frame and its Host<a class="headerlink" href="#messages-between-a-frame-and-its-host" title="Permanent link">¶</a></h2>
 <p>A sandboxed frame has no network. <code>iframe-bridge.js</code> implements <code>window.dashboard</code> with serialized <code>postMessage</code> messages only:</p>
 <table>

@@ -19,6 +19,8 @@ Clicking a bar, a point, a slice or a table row filters the other components: no
 - compare (yoy | mom | prev_period | auto): A comparison with another period. Without a value (or "auto"), follows the period_comparison_method option of the page. Only without table.
 - height: The height of the chart (400px).
 - hide-axis-names: No name on the axes.
+- formats: A format per column: formats="revenue:eur, orders:int".
+- max-height: The height from which the table scrolls, under a fixed header.
 - param-*: Anything else the server understands: param-scope="like_for_like" travels as params.scope in the query.
 
 ## Charts
@@ -62,12 +64,10 @@ Shared attributes: table, measure, by, sort-by, limit, where, date-column, granu
 
 <data-table by="store" measures="revenue, orders" sort-by="revenue desc" limit="20"></data-table>
 <data-table>: A table: dimensions, attributes, then measures. A click on a header sorts, a click on a row filters.
-Shared attributes: table, measure, sort-by, limit, title, where, date-column, compare.
+Shared attributes: table, measure, sort-by, limit, title, where, date-column, compare, formats, max-height.
 - by: One or several dimensions: by="country, channel". A click on a row filters on the first.
 - measures: Several measures, separated by commas.
 - attributes: Columns that describe a dimension: attributes="city, manager".
-- formats: A format per column: formats="revenue:eur, orders:int".
-- max-height: The height from which the table scrolls, under a fixed header.
 
 ## Filters
 
@@ -124,7 +124,8 @@ Shared attributes: table, limit, format, title, where, compare.
 
 <tables-list-chart></tables-list-chart>
 <tables-list-chart>: Static page: the tables of the page.
+Shared attributes: title, formats, max-height.
 
 <table-description-chart table="orders"></table-description-chart>
 <table-description-chart>: Static page: the columns of a table and their types.
-Shared attributes: table.
+Shared attributes: table, title, formats, max-height.

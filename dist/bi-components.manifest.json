@@ -25,10 +25,23 @@
           "aliases": [
             "value"
           ],
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
           "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
           "description": "The dimension to split by. Clicking one of its values filters the other components."
         },
         "sort-by": {
@@ -161,10 +174,23 @@
           "aliases": [
             "value"
           ],
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
           "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
           "description": "The dimension to split by. Clicking one of its values filters the other components."
         },
         "sort-by": {
@@ -293,10 +319,23 @@
           "aliases": [
             "value"
           ],
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
           "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
           "description": "The dimension to split by. Clicking one of its values filters the other components."
         },
         "sort-by": {
@@ -406,10 +445,23 @@
           "aliases": [
             "value"
           ],
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
           "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
           "description": "The dimension to split by. Clicking one of its values filters the other components."
         },
         "sort-by": {
@@ -520,10 +572,23 @@
           "aliases": [
             "value"
           ],
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
           "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
           "description": "The dimension to split by. Clicking one of its values filters the other components."
         },
         "sort-by": {
@@ -666,10 +731,23 @@
           "aliases": [
             "value"
           ],
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
           "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
           "description": "The dimension to split by. Clicking one of its values filters the other components."
         },
         "sort-by": {
@@ -765,10 +843,23 @@
           "aliases": [
             "value"
           ],
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
           "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
           "description": "The dimension to split by. Clicking one of its values filters the other components."
         },
         "sort-by": {
@@ -847,10 +938,23 @@
           "aliases": [
             "value"
           ],
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
           "type": "dimensions",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
           "description": "One or several dimensions: by=\"country, channel\". A click on a row filters on the first."
         },
         "sort-by": {
@@ -945,10 +1049,23 @@
           "aliases": [
             "value"
           ],
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
           "type": "dimensions",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
           "description": "One or several dimensions: by=\"country, channel\". A click on a row filters on the first."
         },
         "sort-by": {
@@ -1227,10 +1344,23 @@
         },
         "measure": {
           "type": "measure",
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
           "type": "dimensions",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
           "description": "The dimensions, one chart each. With table and without by: every text column."
         },
         "time-by": {
@@ -1290,7 +1420,20 @@
       "kind": "explore",
       "summary": "Static page: the tables of the page.",
       "example": "<tables-list-chart></tables-list-chart>",
-      "attributes": {}
+      "attributes": {
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "formats": {
+          "type": "text",
+          "description": "A format per column: formats=\"revenue:eur, orders:int\"."
+        },
+        "max-height": {
+          "type": "css-length",
+          "description": "The height from which the table scrolls, under a fixed header."
+        }
+      }
     },
     "table-description-chart": {
       "kind": "explore",
@@ -1305,6 +1448,18 @@
         "table": {
           "type": "table",
           "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "formats": {
+          "type": "text",
+          "description": "A format per column: formats=\"revenue:eur, orders:int\"."
+        },
+        "max-height": {
+          "type": "css-length",
+          "description": "The height from which the table scrolls, under a fixed header."
         }
       }
     },

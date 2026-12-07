@@ -1363,7 +1363,48 @@ The loop to write is small:
 3. **Show.** Give it to the dashboard you embedded: `dashboard.load(html)`.
 4. **Correct.** When a component reports an error (`onRuntimeError` for a script, the text of a refused query from your `resolveQuery`), send it back as the next message.
 
+Between 2 and 3, [check the HTML](#check-before-you-show): most mistakes are caught before the dashboard is displayed.
+
 Nothing else changes when the author is a model: the sandbox, the validation and your engine are those of the [sandbox setup](sandbox.md). Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person; it will run with *their* rights.
+
+## Check before you show
+
+Some mistakes of a model show nothing at all: a tag that does not exist (`<scatter-chart>`), a self-closed tag (`<bar-chart ... />`, which swallows the rest of the page), an attribute that does not exist (`group-by`). `validateDashboard` reads the HTML and finds them before anyone sees the dashboard. Each problem says where, what and how to fix it, so the loop is: generate, validate, give the problems back to the model, show only what passes.
+
+Two of them are warnings, not errors, since a page may use its own elements and attributes: a custom element that is not a component (`<scatter-chart>`, or `<my-widget>`), and an attribute that looks like one of the component but is not (`group-by`). Any other attribute is accepted. A model has no elements or attributes of its own: give these two warnings back too, as below.
+
+``` js
+import { embedDashboard, validateDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+const dictionary = { metrics: ['revenue', 'orders'], dimensions: ['country', 'channel'], attributes: [] };
+const dashboard = embedDashboard(container, { html: '', resolveQuery });
+
+async function answer(messages) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const html = extractHtml(await askModel(messages));  // your model, your extraction
+    const { errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary });
+    // The model has no elements or attributes of its own: for it, these are mistakes
+    const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'unknown-attribute'].includes(warning.code))];
+    if (!problems.length) {
+      return dashboard.load(html);
+    }
+    const report = problems.map((error) => `line ${error.line}: ${error.message}`).join('\n');
+    messages = [...messages, { role: 'assistant', content: html }, { role: 'user', content: `Fix these errors:\n${report}` }];
+  }
+}
+```
+
+With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
+
+On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:
+
+``` bash
+npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json
+```
+
+``` text
+dashboard.html:12  error  missing-attribute  <bar-chart> needs a "measure" attribute. "metric" is not "measure". As in <bar-chart measure="revenue" by="region" breakdown-by="channel" stacked sort-by="revenue desc" limit="10"></bar-chart>
+```
 
 ## A semantic layer, or SQL expressions
 
@@ -3217,6 +3258,66 @@ For queries with SQL expressions: throws unless the table and every column of ev
 ``` js
 validateTableSpec(query, { sales: ['date', 'country', 'revenue'] });
 ```
+
+## `validateDashboard(html, options)`
+
+Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of `<script>` blocks is not checked.
+
+``` js
+import { validateDashboard } from 'bi-components/validate';  // also exported by bi-components-host.js
+
+const { ok, errors, warnings } = validateDashboard(html, {
+  setup: 'sandbox',
+  dictionary: { metrics: ['revenue'], dimensions: ['region'], attributes: ['city'] },
+  tables: { sales: ['date', 'region', 'revenue'] },
+});
+```
+
+| Option | |
+|---|---|
+| `setup` | `'page'`, `'backend'` or `'sandbox'`. With `'sandbox'`, what a sandboxed frame refuses is reported. |
+| `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. |
+| `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. |
+
+Every option is optional: the checks that need one are skipped without it. A `dictionary` or `tables` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
+
+``` json
+{
+  "code": "missing-attribute",
+  "line": 12,
+  "tag": "bar-chart",
+  "attribute": "measure",
+  "message": "<bar-chart> needs a \"measure\" attribute. \"metric\" is not \"measure\". As in <bar-chart measure=\"revenue\" by=\"region\" breakdown-by=\"channel\" stacked sort-by=\"revenue desc\" limit=\"10\"></bar-chart>"
+}
+```
+
+| Error | Case |
+|---|---|
+| `self-closed-tag` | `<bar-chart ... />`: HTML does not close a custom element this way. |
+| `unclosed-tag` | A component, or another custom element, without its closing tag. |
+| `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
+| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<ui-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
+| `several-measures` | Several measures on a component that shows one. |
+| `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare`, `granularity`) with `table`. |
+| `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
+| `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
+| `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-view>`, `<source-api>`. |
+
+| Warning | Case |
+|---|---|
+| `external-resource` | With `setup: 'sandbox'`: a `<script src>`, `<link href>`, `<img src>` or `<iframe src>` with an address, which the frame cannot load. |
+| `unknown-attribute` | An attribute the tag does not have, close to one it has (`group-by` for `by`, `granularty`): it is read by nobody. Any other attribute is accepted without a word (`onclick`, `x-data`, `hx-get`): the page may use it. |
+| `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
+| `deprecated` | A historical tag or spelling. The message gives the current one. |
+| `no-component` | The document has no component at all. |
+
+The rules come from the [manifest](generative-ai.md#the-system-prompt) of the library, so they follow each release. The same check as a command, for a server in another language or a test:
+
+``` bash
+npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json --tables tables.json --json
+```
+
+`-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
 
 ## Messages between a frame and its Host
 
