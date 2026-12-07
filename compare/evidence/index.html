@@ -562,7 +562,7 @@
 </tbody>
 </table>
 </div>
-<p>This page was written in December 2026, from the source of Evidence Core (CLI 0.12.2), its documentation and its website. Evidence moves fast: check <a href="https://docs.evidence.dev">its documentation</a> for what changed since. Updated in December 2026 for BI Components 1.5.</p>
+<p>This page was written in December 2026, from the source of Evidence Core (CLI 0.12.2), its documentation and its website. Evidence moves fast: check <a href="https://docs.evidence.dev">its documentation</a> for what changed since.</p>
 <h2 id="the-same-dashboard-twice">The same dashboard, twice<a class="headerlink" href="#the-same-dashboard-twice" title="Permanent link">¶</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Evidence</label><label for="__tabbed_1_2">BI Components</label></div>
 <div class="tabbed-content">
@@ -721,7 +721,7 @@
 <li>There is nothing to build and nothing to adopt. The same tag works in a static file, a React component, a Markdown site, a Streamlit app.</li>
 <li>Layout and text are HTML and CSS, which models write better than anything else, and which need no documentation.</li>
 <li>A dashboard may contain scripts. This is useful (a <a href="../../guides/custom-charts/">custom chart</a> is twenty lines), and it is why a dashboard written by someone else must run in a <a href="../../guides/sandbox/">sandbox</a>.</li>
-<li>The price is that the browser checks nothing: a misspelled attribute is ignored, and a wrong measure shows its error in the component, when the page is displayed. So BI Components 1.5 added its own check: <code>validateDashboard(html)</code>, or <code>npx bi-components validate dashboard.html</code>, reports a misspelled attribute, a wrong value, a missing <code>measure</code>, a measure that is not in your dictionary and what a sandbox refuses, each with its line, before anyone opens the page. It checks the tags, not the answers: a query that fails on your server still fails at display.</li>
+<li>The price is that the browser checks nothing: a misspelled attribute is ignored, and a wrong measure shows its error in the component, when the page is displayed. So BI Components has its own check: <code>validateDashboard(html)</code>, or <code>npx bi-components validate dashboard.html</code>, reports a misspelled attribute, a wrong value, a missing <code>measure</code>, a measure that is not in your dictionary and what a sandbox refuses, each with its line, before anyone opens the page. It checks the tags, not the answers: a query that fails on your server still fails at display.</li>
 </ul>
 <h3 id="what-a-query-is-and-who-checks-it">What a query is, and who checks it<a class="headerlink" href="#what-a-query-is-and-who-checks-it" title="Permanent link">¶</a></h3>
 <p>In both, a tag holds SQL <strong>expressions</strong> (<code>sum(revenue)</code>, <code>country</code>), or names of measures defined elsewhere. What happens next differs.</p>
