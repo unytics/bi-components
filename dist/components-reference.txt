@@ -50,10 +50,17 @@ Shared attributes: table, measure, by, sort-by, limit, format, title, where, dat
 
 ## Key figures
 
-<score-card measure="revenue" compare="yoy"></score-card>
-<score-card>: A key figure with its title and, with compare, its variation.
-Shared attributes: table, measure, by, sort-by, limit, title, where, date-column, granularity, compare.
+<score-card measure="revenue" compare="yoy" compare-label="vs last year" sparkline-granularity="month"></score-card>
+<score-card>: A key figure with its title and, on demand, its variation, its trend and its progress to a target.
+Shared attributes: table, measure, by, sort-by, limit, title, where, date-column, granularity.
 - format: eur, pct, int or dec, or a spreadsheet pattern such as #,##0.
+- compare (yoy | mom | prev_period | auto): A badge with the variation against another period. Without a value (or "auto"), follows the period_comparison_method option of the page. With table, it needs a selected period and a date column.
+- compare-label: A short text after the badge: compare-label="vs last year".
+- good (up | down | none): Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.
+- sparkline-granularity (day | week | month | quarter | year | auto): A small line under the value: the measure over time, per day, week, month, quarter or year. Without a value (or "auto"), follows the date_granularity option of the page (month). Only without table.
+- sparkline-by: A small line under the value: the measure for each value of this SQL expression, such as date_trunc('month', date). Only with table.
+- target: A number to reach: a progress bar and "82% of target" under the value.
+- target-label: The name of the target: target-label="Budget".
 
 <simple-value measure="revenue" format="eur"></simple-value>
 <simple-value>: A value alone, to put in a sentence.

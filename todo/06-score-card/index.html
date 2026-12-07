@@ -528,7 +528,7 @@
 </ul>
 <h2 id="goal">Goal<a class="headerlink" href="#goal" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- named measure --&gt;</span>
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span> <span class="na">compare-label</span><span class="o">=</span><span class="s">"vs last year"</span> <span class="na">sparkline</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span> <span class="na">compare-label</span><span class="o">=</span><span class="s">"vs last year"</span> <span class="na">sparkline-granularity</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 
 <span class="cm">&lt;!-- SQL expression on a table --&gt;</span>
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">table</span><span class="o">=</span><span class="s">"sales"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as revenue"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span>
@@ -558,7 +558,7 @@
 <h3 id="4-sparkline">4. <code>sparkline</code><a class="headerlink" href="#4-sparkline" title="Permanent link">¶</a></h3>
 <p>A small line under the value, showing the measure over time, for the selected period.</p>
 <ul>
-<li>Semantic mode: <code>sparkline="month"</code> (or <code>day</code>, <code>week</code>, <code>quarter</code>, <code>year</code>; alone, it follows the <code>date_granularity</code> option, default <code>month</code>). The card sends a second query: the same measure, filters and period, with <code>date_granularity</code>. The time column is <code>meta.time_col</code> of the answer, as in <code>Chart.generate_html</code>.</li>
+<li>Semantic mode: <code>sparkline-granularity="month"</code> (or <code>day</code>, <code>week</code>, <code>quarter</code>, <code>year</code>; alone, it follows the <code>date_granularity</code> option, default <code>month</code>). The card sends a second query: the same measure, filters and period, with <code>date_granularity</code>. The time column is <code>meta.time_col</code> of the answer, as in <code>Chart.generate_html</code>.</li>
 <li>Table mode: <code>sparkline-by="date_trunc('month', date)"</code>, an expression used as the dimension of the second query, sorted ascending.</li>
 <li>Draw it as an inline SVG <code>&lt;polyline&gt;</code> (about 120 × 28 pixels, <code>stroke: var(--bic-primary)</code>, no axis, no point). <code>score_cards.js</code> does not import ECharts today: keep it that way, a card must stay light.</li>
 <li>Fewer than two points: draw nothing.</li>
