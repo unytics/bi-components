@@ -113,15 +113,16 @@ test('scanHtml stays linear on hostile input', () => {
 });
 
 test('the names every object has are not attributes, tags or tables', () => {
-  assert.deepEqual(validateDashboard('<bar-chart measure="a" constructor="1" __proto__="2"></bar-chart>').errors.map((error) => [error.code, error.attribute]), [['unknown-attribute', 'constructor'], ['unknown-attribute', '__proto__']]);
+  const own = validateDashboard('<bar-chart measure="a" constructor="1" __proto__="2"></bar-chart>');
+  assert.deepEqual([own.errors, own.warnings], [[], []]);  // accepted like any attribute, and taken for no other
   assert.match(only('<bar-chart table="constructor" measure="sum(revenue)"></bar-chart>', { tables: TABLES }).message, /^Unknown table: constructor\. The tables are: sales\.$/);
   assert.deepEqual(scanHtml('<constructor src="a">'), []);
 });
 
 test('line numbers: a tag on several lines, Windows line ends, the last line', () => {
   const { errors, warnings } = validateDashboard('<p>\r\n</p>\r\n<bar-chart\r\n  measure="a"\r\n  group-by="b"></bar-chart>\n\n<x-y></x-y>');
-  assert.deepEqual(errors.map((error) => [error.code, error.line]), [['unknown-attribute', 5]]);
-  assert.deepEqual(warnings.map((warning) => [warning.code, warning.line]), [['unknown-tag', 7]]);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(warnings.map((warning) => [warning.code, warning.line]), [['unknown-attribute', 5], ['unknown-tag', 7]]);
 });
 
 test('title, and what the tables of a static page inherit from <data-table>, are attributes of the components that read them', () => {
@@ -193,20 +194,27 @@ test('unclosed-tag: each opening tag needs its closing tag', () => {
   assert.deepEqual(codes('<div><bar-chart measure="revenue"><span>fallback</span></bar-chart></div>'), []);
 });
 
-test('unknown-attribute: with a name models write, the closest name, or the list', () => {
-  assert.deepEqual(only('<p></p>\n<bar-chart measure="revenue"\n  group-by="region"></bar-chart>'), {
+test('any attribute is accepted; one that looks like an attribute of the component is a warning', () => {
+  // Attributes of the page or of another library: nothing to say
+  const page = validateDashboard('<bar-chart measure="revenue" onclick="go()" x-data="{}" hx-get="/a" color="red"></bar-chart>');
+  assert.deepEqual([page.ok, page.errors, page.warnings], [true, [], []]);
+  const { ok, warnings } = validateDashboard('<p></p>\n<bar-chart measure="revenue"\n  group-by="region"></bar-chart>');
+  assert.equal(ok, true);
+  assert.deepEqual(warnings, [{
     code: 'unknown-attribute',
     line: 3,
     tag: 'bar-chart',
     attribute: 'group-by',
-    message: '<bar-chart> has no "group-by" attribute. Did you mean "by"?',
-  });
-  // One error for one mistake: `metric` is taken as the measure, which is then not reported as missing
-  assert.match(only('<bar-chart metric="revenue" by="region"></bar-chart>').message, /Did you mean "measure"\?/);
-  assert.match(only('<bar-chart measure="revenue" breakdown="channel"></bar-chart>').message, /Its attributes are: table, measure, by/);
-  assert.match(only('<line-chart measure="revenue" granularty="month"></line-chart>').message, /Did you mean "granularity"\?/);
-  // A tag without any attribute: none of the library any more, so one of another manifest
-  assert.match(only('<empty-tag foo></empty-tag>', { manifest: { tags: { 'empty-tag': { attributes: {} } } } }).message, /^<empty-tag> has no "foo" attribute\. It has no attribute\.$/);
+    message: '<bar-chart> has no "group-by" attribute: it is ignored. Did you mean "by"?',
+  }]);
+  assert.match(onlyWarning('<line-chart measure="revenue" granularty="month"></line-chart>').message, /Did you mean "granularity"\?/);
+});
+
+test('missing-attribute: a needed attribute written under another name is still missing, and the message says so', () => {
+  const { errors, warnings } = validateDashboard('<bar-chart metric="revenue" by="region"></bar-chart>');
+  assert.deepEqual(errors.map((error) => [error.code, error.attribute]), [['missing-attribute', 'measure']]);
+  assert.match(errors[0].message, /needs a "measure" attribute\. "metric" is not "measure"\./);
+  assert.deepEqual(warnings.map((warning) => [warning.code, warning.attribute]), [['unknown-attribute', 'metric']]);
 });
 
 test('invalid-value: enum, integer, json', () => {
@@ -332,8 +340,8 @@ test('no-component', () => {
 
 test('a custom element of the page: its attributes are its own, its closing is checked, the components inside are checked', () => {
   const html = '<my-widget anything="1" whatever><bar-chart measure="revenue" group-by="x"></bar-chart></my-widget>';
-  assert.deepEqual(codes(html), ['unknown-attribute']);
-  assert.deepEqual(warningCodes(html), ['unknown-tag']);
+  assert.deepEqual(codes(html), []);
+  assert.deepEqual(warningCodes(html), ['unknown-tag', 'unknown-attribute']);
   assert.deepEqual(codes('<my-widget />\n<bar-chart measure="revenue"></bar-chart>'), ['self-closed-tag']);
   assert.deepEqual(codes('<my-widget>\n<bar-chart measure="revenue"></bar-chart>'), ['unclosed-tag']);
 });
@@ -341,8 +349,7 @@ test('a custom element of the page: its attributes are its own, its closing is c
 test('the silent mistakes each give one error, with its line and how to fix it', () => {
   const cases = [
     ['<bar-chart measure="revenue" />', 'self-closed-tag', /Write <bar-chart \.\.\.><\/bar-chart>/],
-    ['<bar-chart measure="revenue" group-by="region"></bar-chart>', 'unknown-attribute', /Did you mean "by"\?/],
-    ['<bar-chart metric="revenue"></bar-chart>', 'unknown-attribute', /Did you mean "measure"\?/],
+    ['<bar-chart metric="revenue"></bar-chart>', 'missing-attribute', /"metric" is not "measure"/],
     ['<bar-chart measure="profit"></bar-chart>', 'unknown-measure', /The measures are: revenue, orders\./],
   ];
   for (const [html, code, fix] of cases) {
@@ -364,17 +371,21 @@ const FIXTURE = fileURLToPath(new URL('../docs/examples/sales-dashboard/index.ht
 const run = (args, input = '') => spawnSync(process.execPath, [BIN, ...args], { input, encoding: 'utf8' });
 
 test('bi-components validate - --json: two errors, exit code 1', () => {
-  const { status, stdout } = run(['validate', '-', '--json'], '<bar-chart measure="revenue" group-by="region"/>\n');
+  const { status, stdout } = run(['validate', '-', '--json'], '<bar-chart metric="revenue"/>\n');
   const result = JSON.parse(stdout);
   assert.equal(status, 1);
   assert.equal(result.ok, false);
-  assert.deepEqual(result.errors.map((error) => error.code), ['self-closed-tag', 'unknown-attribute']);
+  assert.deepEqual(result.errors.map((error) => error.code), ['self-closed-tag', 'missing-attribute']);
+  assert.deepEqual(result.warnings.map((warning) => warning.code), ['unknown-attribute']);
 });
 
 test('bi-components validate: one line per problem, exit code 0 without error', () => {
-  const wrong = run(['validate', '-'], '<p></p>\n<bar-chart measure="revenue" group-by="region"></bar-chart>');
+  const wrong = run(['validate', '-'], '<p></p>\n<bar-chart metric="revenue"></bar-chart>');
   assert.equal(wrong.status, 1);
-  assert.equal(wrong.stdout.split('\n')[0], '<stdin>:2  error  unknown-attribute  <bar-chart> has no "group-by" attribute. Did you mean "by"?');
+  assert.match(wrong.stdout.split('\n')[0], /^<stdin>:2  error  missing-attribute  <bar-chart> needs a "measure" attribute\. "metric" is not "measure"\./);
+  const warned = run(['validate', '-'], '<p></p>\n<bar-chart measure="revenue" group-by="region"></bar-chart>');
+  assert.equal(warned.status, 0);
+  assert.equal(warned.stdout.split('\n')[0], '<stdin>:2  warning  unknown-attribute  <bar-chart> has no "group-by" attribute: it is ignored. Did you mean "by"?');
   const right = run(['validate', FIXTURE, '--setup', 'page']);
   assert.equal(right.status, 0, right.stdout);
   assert.match(right.stdout, /index\.html:\d+  warning  deprecated  /);

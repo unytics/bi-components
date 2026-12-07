@@ -1,6 +1,6 @@
-// Checks the HTML of a dashboard before anyone sees it: a self-closed tag, an attribute that does not exist,
-// a measure the server does not know, and (a warning: a page may define its own) a custom element that is not a
-// component. A browser shows nothing for these, without any error; the validator says where, what and how to fix it, in words a model can act on.
+// Checks the HTML of a dashboard before anyone sees it: a self-closed tag, a missing attribute, a measure the
+// server does not know, and (warnings: a page may use its own) an attribute that looks like one of the component
+// but is not, and a custom element that is not a component. A browser shows nothing for these, without any error; the validator says where, what and how to fix it, in words a model can act on.
 //
 //   import { validateDashboard } from 'bi-components/validate';
 //   const { ok, errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary, tables });
@@ -13,7 +13,7 @@ import { checkTableSpec, validateTableSpec } from './connectors/sql_compiler.js'
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
 
-// Accepted on every tag. The second half is IGNORED_ATTRIBUTES of src/components/base_chart.js, which cannot
+// Never reported, even when close to an attribute of the component (`id` and `by`). The second half is IGNORED_ATTRIBUTES of src/components/base_chart.js, which cannot
 // be imported in Node (tests/validate.test.mjs fails when the two differ); `param-*` goes to the server.
 const ALWAYS_ACCEPTED = /^(data-|aria-|param-)|^(class|style|id|hidden|slot|role|tabindex)$/;
 
@@ -295,6 +295,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     const attrs = Object.create(null);  // no inherited name: constructor="..." is an attribute like another
     const present = new Set();  // by current spelling
     const offsets = Object.create(null);
+    const writtenFor = Object.create(null);  // attribute of the component -> the unknown names that look like it
     for (const attribute of element.attributes) {
       if (attribute.name in attrs) {
         continue;
@@ -321,12 +322,14 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
           present.add('measure');
           continue;
         }
+        // Any attribute is accepted: the page may use it (onclick, x-data, hx-get, its own CSS). Only one that
+        // looks like an attribute of the component is reported, as a warning: "group-by" is a "by" that is read
+        // by nobody. If the component needs that attribute, the missing-attribute error says which was written.
         const suggestion = suggestAttribute(attribute, tag);
         if (suggestion) {
-          present.add(suggestion);  // one error for one mistake: not "missing" on top of "unknown"
+          (writtenFor[suggestion] ||= []).push(attribute);
+          warning('unknown-attribute', at, name, attribute, `<${name}> has no "${attribute}" attribute: it is ignored. Did you mean "${suggestion}"?`);
         }
-        const available = Object.keys(tag.attributes).filter((key) => shown(tag.attributes[key]));
-        error('unknown-attribute', at, name, attribute, `<${name}> has no "${attribute}" attribute. ${suggestion ? `Did you mean "${suggestion}"?` : available.length ? `Its attributes are: ${available.join(', ')}.` : 'It has no attribute.'}`);
         continue;
       }
       const { name: current, definition, alias } = known.get(attribute);
@@ -378,7 +381,9 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       const members = [...new Set(group.map((member) => known.get(member)?.name || member))];
       if (!members.some((member) => present.has(member))) {
         const example = tag.example ? ` As in ${tag.example}` : '';
-        error('missing-attribute', offset, name, members[0], `<${name}> needs ${members.length > 1 ? `one of these attributes: ${members.join(', ')}` : `a "${members[0]}" attribute`}.${example}`);
+        const written = members.flatMap((member) => (writtenFor[member] || []).map((attribute) => `"${attribute}" is not "${member}"`));
+        const hint = written.length ? ` ${written.join(', ')}.` : '';
+        error('missing-attribute', offset, name, members[0], `<${name}> needs ${members.length > 1 ? `one of these attributes: ${members.join(', ')}` : `a "${members[0]}" attribute`}.${hint}${example}`);
       }
     }
 

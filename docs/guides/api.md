@@ -248,11 +248,11 @@ Every option is optional: the checks that need one are skipped without it. A `di
 
 ``` json
 {
-  "code": "unknown-attribute",
+  "code": "missing-attribute",
   "line": 12,
   "tag": "bar-chart",
-  "attribute": "group-by",
-  "message": "<bar-chart> has no \"group-by\" attribute. Did you mean \"by\"?"
+  "attribute": "measure",
+  "message": "<bar-chart> needs a \"measure\" attribute. \"metric\" is not \"measure\". As in <bar-chart measure=\"revenue\" by=\"region\" breakdown-by=\"channel\" stacked sort-by=\"revenue desc\" limit=\"10\"></bar-chart>"
 }
 ```
 
@@ -260,9 +260,8 @@ Every option is optional: the checks that need one are skipped without it. A `di
 |---|---|
 | `self-closed-tag` | `<bar-chart ... />`: HTML does not close a custom element this way. |
 | `unclosed-tag` | A component, or another custom element, without its closing tag. |
-| `unknown-attribute` | An attribute the tag does not have. `param-*`, `data-*`, `aria-*`, `class`, `style`, `id`, `hidden`, `slot`, `role` and `tabindex` are always accepted. |
 | `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
-| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<ui-filter>`. |
+| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<ui-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
 | `several-measures` | Several measures on a component that shows one. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare`, `granularity`) with `table`. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
@@ -272,6 +271,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | Warning | Case |
 |---|---|
 | `external-resource` | With `setup: 'sandbox'`: a `<script src>`, `<link href>`, `<img src>` or `<iframe src>` with an address, which the frame cannot load. |
+| `unknown-attribute` | An attribute the tag does not have, close to one it has (`group-by` for `by`, `granularty`): it is read by nobody. Any other attribute is accepted without a word (`onclick`, `x-data`, `hx-get`): the page may use it. |
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
 | `deprecated` | A historical tag or spelling. The message gives the current one. |
 | `no-component` | The document has no component at all. |

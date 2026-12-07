@@ -82,7 +82,7 @@ Nothing else changes when the author is a model: the sandbox, the validation and
 
 Some mistakes of a model show nothing at all: a tag that does not exist (`<scatter-chart>`), a self-closed tag (`<bar-chart ... />`, which swallows the rest of the page), an attribute that does not exist (`group-by`). `validateDashboard` reads the HTML and finds them before anyone sees the dashboard. Each problem says where, what and how to fix it, so the loop is: generate, validate, give the problems back to the model, show only what passes.
 
-A custom element that is not a component (`<scatter-chart>`, or `<my-widget>`) is a warning, not an error: a page may define its own elements. When the model may only use the components, give the `unknown-tag` warnings back too, as below.
+Two of them are warnings, not errors, since a page may use its own elements and attributes: a custom element that is not a component (`<scatter-chart>`, or `<my-widget>`), and an attribute that looks like one of the component but is not (`group-by`). Any other attribute is accepted. A model has no elements or attributes of its own: give these two warnings back too, as below.
 
 ``` js
 import { embedDashboard, validateDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
@@ -94,8 +94,8 @@ async function answer(messages) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const html = extractHtml(await askModel(messages));  // your model, your extraction
     const { errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary });
-    // The model has no elements of its own: a tag that is not a component is a mistake
-    const problems = [...errors, ...warnings.filter((warning) => warning.code === 'unknown-tag')];
+    // The model has no elements or attributes of its own: for it, these are mistakes
+    const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'unknown-attribute'].includes(warning.code))];
     if (!problems.length) {
       return dashboard.load(html);
     }
@@ -114,7 +114,7 @@ npx bi-components validate dashboard.html --setup sandbox --dictionary dictionar
 ```
 
 ``` text
-dashboard.html:12  error  unknown-attribute  <bar-chart> has no "group-by" attribute. Did you mean "by"?
+dashboard.html:12  error  missing-attribute  <bar-chart> needs a "measure" attribute. "metric" is not "measure". As in <bar-chart measure="revenue" by="region" breakdown-by="channel" stacked sort-by="revenue desc" limit="10"></bar-chart>
 ```
 
 ## A semantic layer, or SQL expressions
