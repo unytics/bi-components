@@ -3,7 +3,8 @@
 // A connector (duckdb-wasm.js, iframe-bridge.js, or your own) only provides an
 // "engine" able to run a QuerySpec. This module provides everything else:
 // the filter store, date range, options, variables, theme and subscriptions.
-// It has no dependency and never touches the network.
+// It never touches the network. Its one import, url_state.js, reads the address of the page.
+import { readUrlState } from './url_state.js';
 
 export const DEFAULT_PALETTE = [
   '#00bdd6', '#5470c6', '#91cc75', '#fac858', '#ee6666',
@@ -187,8 +188,39 @@ export function createDashboard(engine, initialState = {}) {
 
 
 // Publishes the dashboard on `window` and wakes up the components waiting for it.
-export function installDashboard(dashboard, win = globalThis.window) {
+//
+// A page with <url-state> gets the selection of its address here, before anyone sees the dashboard: the
+// filters then find a value and leave their `default` aside, and the first queries already ask for the view
+// of the link. The element does not need to be defined, nor to come before the filters: it only needs to be
+// in the page, which it is when a connector installs a dashboard (the page is parsed, or a page inserted
+// without reloading is in the document before its elements are connected). `address: false` (the sandboxed
+// frame) leaves the address to the Host.
+export function installDashboard(dashboard, win = globalThis.window, { address = true } = {}) {
+  const element = address ? win.document?.querySelector?.('url-state') : null;
+  if (element) {
+    applyAddress(dashboard, readUrlState({ ...urlStateSettings(element), window: win }));
+  }
   win.dashboard = dashboard;
   win.document?.dispatchEvent(new CustomEvent('dashboard-ready'));
   return dashboard;
+}
+
+
+// The settings of a <url-state> element, read from its attributes: it may not be defined yet (as its
+// `settings` in components/url_state.js)
+function urlStateSettings(element) {
+  return { prefix: element.getAttribute('prefix') || '', mode: element.getAttribute('mode') || undefined };
+}
+
+// Lays the selection of an address over the one the dashboard has, filter by filter and option by option:
+// what the address does not have keeps its value (and its `default`, when it comes later).
+export function applyAddress(dashboard, { filters, dateRange, options }) {
+  const state = {
+    ...(filters ? { filters: { ...dashboard.filters.getAll(), ...filters } } : {}),
+    ...(dateRange ? { dateRange } : {}),
+    ...(options ? { options: { ...dashboard.filters.getOptions(), ...options } } : {}),
+  };
+  if (Object.keys(state).length) {
+    dashboard.sync(state);
+  }
 }
