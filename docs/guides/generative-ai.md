@@ -80,7 +80,9 @@ Nothing else changes when the author is a model: the sandbox, the validation and
 
 ## Check before you show
 
-Some mistakes of a model show nothing at all: a tag that does not exist (`<scatter-chart>`), a self-closed tag (`<bar-chart ... />`, which swallows the rest of the page), an attribute that does not exist (`group-by`). `validateDashboard` reads the HTML and finds them before anyone sees the dashboard. Each error says where, what and how to fix it, so the loop is: generate, validate, give the errors back to the model, show only what passes.
+Some mistakes of a model show nothing at all: a tag that does not exist (`<scatter-chart>`), a self-closed tag (`<bar-chart ... />`, which swallows the rest of the page), an attribute that does not exist (`group-by`). `validateDashboard` reads the HTML and finds them before anyone sees the dashboard. Each problem says where, what and how to fix it, so the loop is: generate, validate, give the problems back to the model, show only what passes.
+
+A custom element that is not a component (`<scatter-chart>`, or `<my-widget>`) is a warning, not an error: a page may define its own elements. When the model may only use the components, give the `unknown-tag` warnings back too, as below.
 
 ``` js
 import { embedDashboard, validateDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
@@ -91,11 +93,13 @@ const dashboard = embedDashboard(container, { html: '', resolveQuery });
 async function answer(messages) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const html = extractHtml(await askModel(messages));  // your model, your extraction
-    const { ok, errors } = validateDashboard(html, { setup: 'sandbox', dictionary });
-    if (ok) {
+    const { errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary });
+    // The model has no elements of its own: a tag that is not a component is a mistake
+    const problems = [...errors, ...warnings.filter((warning) => warning.code === 'unknown-tag')];
+    if (!problems.length) {
       return dashboard.load(html);
     }
-    const report = errors.map((error) => `line ${error.line}: ${error.message}`).join('\n');
+    const report = problems.map((error) => `line ${error.line}: ${error.message}`).join('\n');
     messages = [...messages, { role: 'assistant', content: html }, { role: 'user', content: `Fix these errors:\n${report}` }];
   }
 }

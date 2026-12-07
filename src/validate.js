@@ -1,6 +1,6 @@
-// Checks the HTML of a dashboard before anyone sees it: a tag that does not exist, a self-closed tag, an
-// attribute that does not exist, a measure the server does not know. A browser shows nothing for the first
-// three, without any error; the validator says where, what and how to fix it, in words a model can act on.
+// Checks the HTML of a dashboard before anyone sees it: a self-closed tag, an attribute that does not exist,
+// a measure the server does not know, and (a warning: a page may define its own) a custom element that is not a
+// component. A browser shows nothing for these, without any error; the validator says where, what and how to fix it, in words a model can act on.
 //
 //   import { validateDashboard } from 'bi-components/validate';
 //   const { ok, errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary, tables });
@@ -267,20 +267,22 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       open[name]?.pop();
       continue;
     }
-    if (!tag) {
-      const suggestion = closest(name, currentTags);
-      error('unknown-tag', offset, name, null, `<${name}> is not a component. ${suggestion ? `Did you mean <${suggestion}>?` : `The components are: ${currentTags.map((current) => `<${current}>`).join(', ')}.`}`);
-      unknownTags += 1;
-      continue;
-    }
-    components += 1;
-
+    // Any custom element closes as a component does: self-closed or not closed, it swallows what follows
     if (element.selfClosed) {
       error('self-closed-tag', offset, name, null, `<${name} ... /> does not close the tag in HTML: what follows ends up inside it and disappears. Write <${name} ...></${name}>.`);
     }
     else {
       (open[name] ||= []).push(offset);
     }
+    // A custom element that is not a component is accepted: a page may define its own. A warning, in case it
+    // was meant as a component; its attributes are its own and are not checked.
+    if (!tag) {
+      const suggestion = closest(name, currentTags);
+      warning('unknown-tag', offset, name, null, `<${name}> is not a component: it is left as your own custom element. ${suggestion ? `If you meant a component: <${suggestion}>.` : `The components are: ${currentTags.map((current) => `<${current}>`).join(', ')}.`}`);
+      unknownTags += 1;
+      continue;
+    }
+    components += 1;
     if (tag.deprecated) {
       warning('deprecated', offset, name, null, tag.replacedBy ? `<${name}> is the historical name of <${tag.replacedBy}>. Write <${tag.replacedBy}>.` : `<${name}> is deprecated.`);
     }

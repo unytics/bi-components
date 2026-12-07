@@ -258,9 +258,8 @@ Every option is optional: the checks that need one are skipped without it. A `di
 
 | Error | Case |
 |---|---|
-| `unknown-tag` | A custom element that is not a component. |
 | `self-closed-tag` | `<bar-chart ... />`: HTML does not close a custom element this way. |
-| `unclosed-tag` | A component without its closing tag. |
+| `unclosed-tag` | A component, or another custom element, without its closing tag. |
 | `unknown-attribute` | An attribute the tag does not have. `param-*`, `data-*`, `aria-*`, `class`, `style`, `id`, `hidden`, `slot`, `role` and `tabindex` are always accepted. |
 | `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
 | `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<ui-filter>`. |
@@ -273,6 +272,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | Warning | Case |
 |---|---|
 | `external-resource` | With `setup: 'sandbox'`: a `<script src>`, `<link href>`, `<img src>` or `<iframe src>` with an address, which the frame cannot load. |
+| `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
 | `deprecated` | A historical tag or spelling. The message gives the current one. |
 | `no-component` | The document has no component at all. |
 

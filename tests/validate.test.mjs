@@ -119,8 +119,9 @@ test('the names every object has are not attributes, tags or tables', () => {
 });
 
 test('line numbers: a tag on several lines, Windows line ends, the last line', () => {
-  const { errors } = validateDashboard('<p>\r\n</p>\r\n<bar-chart\r\n  measure="a"\r\n  group-by="b"></bar-chart>\n\n<x-y></x-y>');
-  assert.deepEqual(errors.map((error) => [error.code, error.line]), [['unknown-attribute', 5], ['unknown-tag', 7]]);
+  const { errors, warnings } = validateDashboard('<p>\r\n</p>\r\n<bar-chart\r\n  measure="a"\r\n  group-by="b"></bar-chart>\n\n<x-y></x-y>');
+  assert.deepEqual(errors.map((error) => [error.code, error.line]), [['unknown-attribute', 5]]);
+  assert.deepEqual(warnings.map((warning) => [warning.code, warning.line]), [['unknown-tag', 7]]);
 });
 
 test('title, and what the tables of a static page inherit from <data-table>, are attributes of the components that read them', () => {
@@ -160,11 +161,19 @@ test('the always accepted attributes are those the components ignore', () => {
   }
 });
 
-test('unknown-tag: with the closest name, or the list of components', () => {
-  const close = only('<p>\n\n<bar-chrat measure="revenue"></bar-chrat>');
+// A warning, not an error: a page may define its own custom elements
+const onlyWarning = (html, options) => {
+  const { ok, errors, warnings } = validateDashboard(html, options);
+  assert.equal(ok, true, JSON.stringify(errors));
+  assert.equal(warnings.length, 1, JSON.stringify(warnings));
+  return warnings[0];
+};
+
+test('unknown-tag: a custom element of the page is accepted, with a warning that names the closest component', () => {
+  const close = onlyWarning('<p>\n\n<bar-chrat measure="revenue"></bar-chrat>');
   assert.deepEqual({ ...close, message: undefined }, { code: 'unknown-tag', line: 3, tag: 'bar-chrat', message: undefined });
-  assert.match(close.message, /Did you mean <bar-chart>\?/);
-  const far = only('<scatter-chart measure="revenue"></scatter-chart>');
+  assert.match(close.message, /If you meant a component: <bar-chart>\./);
+  const far = onlyWarning('<scatter-chart measure="revenue"></scatter-chart>');
   assert.equal(far.code, 'unknown-tag');
   assert.match(far.message, /The components are: <bar-chart>, <line-chart>/);
   assert.ok(!far.message.includes('<table-chart>') && !far.message.includes('<generic-chart>'), 'no deprecated or internal tag in the list');
@@ -317,13 +326,20 @@ test('no-component', () => {
   const result = validateDashboard('<h1>Sales</h1><p>Nothing here</p>');
   assert.equal(result.ok, true);
   assert.deepEqual(result.warnings.map(({ code, line }) => [code, line]), [['no-component', 1]]);
-  // An unknown tag is already an error: no second message about it
-  assert.deepEqual(warningCodes('<scatter-chart></scatter-chart>'), []);
+  // An unknown tag already has its warning: no second message about it
+  assert.deepEqual(warningCodes('<scatter-chart></scatter-chart>'), ['unknown-tag']);
 });
 
-test('the four silent mistakes each give one error, with its line and how to fix it', () => {
+test('a custom element of the page: its attributes are its own, its closing is checked, the components inside are checked', () => {
+  const html = '<my-widget anything="1" whatever><bar-chart measure="revenue" group-by="x"></bar-chart></my-widget>';
+  assert.deepEqual(codes(html), ['unknown-attribute']);
+  assert.deepEqual(warningCodes(html), ['unknown-tag']);
+  assert.deepEqual(codes('<my-widget />\n<bar-chart measure="revenue"></bar-chart>'), ['self-closed-tag']);
+  assert.deepEqual(codes('<my-widget>\n<bar-chart measure="revenue"></bar-chart>'), ['unclosed-tag']);
+});
+
+test('the silent mistakes each give one error, with its line and how to fix it', () => {
   const cases = [
-    ['<scatter-chart measure="revenue"></scatter-chart>', 'unknown-tag', /The components are/],
     ['<bar-chart measure="revenue" />', 'self-closed-tag', /Write <bar-chart \.\.\.><\/bar-chart>/],
     ['<bar-chart measure="revenue" group-by="region"></bar-chart>', 'unknown-attribute', /Did you mean "by"\?/],
     ['<bar-chart metric="revenue"></bar-chart>', 'unknown-attribute', /Did you mean "measure"\?/],

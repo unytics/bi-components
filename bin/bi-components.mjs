@@ -10,7 +10,7 @@ import { validateDashboard, SETUPS } from '../src/validate.js';
 
 const USAGE = `Usage: bi-components validate <file.html | -> [options]
 
-Checks the HTML of a dashboard: unknown tags and attributes, tags not closed, wrong values.
+Checks the HTML of a dashboard: unknown attributes, tags not closed, wrong values, and (a warning) custom elements that are not components.
 "-" reads the standard input.
 
 Options:
