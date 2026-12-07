@@ -481,6 +481,41 @@ Several measures, with columns always shown in the declared order: dimensions, a
 | `measures` | Several measures. Commas inside parentheses do not split: `round(avg(revenue), 2)` is one measure. |
 | `formats` | A format per column: `formats="Revenue:eur, Orders:int"`. |
 | `max-height` | The height from which the table scrolls, under a fixed header: `max-height="400px"`. |
+| `totals` | A total row at the bottom, which stays visible when the table scrolls. The engine computes it with a second query, so the total of a rate is the rate of the whole, and rows cut by `limit` are counted. It follows the filters of the page as the rows do. There is no total row when a measure of a `table="..."` table is not an aggregate, and when the total query fails. |
+| `search` | A search box above the table. It filters the rows already loaded, on the text of every cell as displayed, ignoring case and accents; several words must all be found. The text is local to the table: it does not filter the page. When `limit` cut the result, a line under the table says how many rows the search covers. |
+| `page-size` | Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143": `page-size="20"`. The pages are made in the browser from the rows loaded: `limit` still bounds what is asked. Sorting on a header goes back to the first page, and the total row stays on every page. |
+| `bars` | Measures, by name or alias, drawn with a bar behind the number: `bars="Revenue"`. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left. |
+| `heatmap` | Measures whose cells are shaded, from nothing for the smallest value of the column to the primary color for the largest: `heatmap="Price"`. |
+| `deltas` | Measures that are variations: `deltas="Web_vs_Store"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
+| `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as `deltas`. The total row has it too. |
+
+Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
+
+A table with all of them: twenty rows on pages of eight, a total row that the engine computes (the price of the whole is not the sum of the prices), a search box, and three measures that read at a glance. "Web vs Store" compares the revenue of the web shop with the revenue of the stores: −25 % means the web sells a quarter less. It does not depend on the period, so it follows the filters of the page.
+
+=== "Result"
+    <data-table
+      table="orders"
+      by="country, category"
+      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
+      formats="Revenue:eur, Price:eur, Web_vs_Store:pct"
+      totals search page-size="8"
+      bars="Revenue" heatmap="Price" deltas="Web_vs_Store"
+      sort-by="Revenue desc" max-height="420px">
+    </data-table>
+
+=== "HTML"
+    ``` html
+    <data-table
+      table="orders"
+      by="country, category"
+      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
+      formats="Revenue:eur, Price:eur, Web_vs_Store:pct"
+      totals search page-size="8"
+      bars="Revenue" heatmap="Price" deltas="Web_vs_Store"
+      sort-by="Revenue desc" max-height="420px">
+    </data-table>
+    ```
 
 ## Filters
 
@@ -2225,7 +2260,7 @@ The filter on a component's own dimension is left out of its query: a bar chart 
 | `formats` | `{ column: "eur" \| "pct" \| "int" \| "dec" }` | Axes, tooltips, score cards, tables. A `format` attribute on the tag wins. |
 | `labels` | `{ column: "Displayed name" }` | Titles of score cards, legends, column headers. |
 | `time_col` | The name of the time column of a time series | Charts with `granularity` and no `by`. |
-| `comparisons` | `{ metric: column holding its comparison value }` | The badge of a score card, the dashed series of a chart. |
+| `comparisons` | `{ metric: column holding its comparison value }` | The badge of a score card, the dashed series of a chart, the "Δ" column of a table. |
 
 Giving formats and labels from the server keeps them out of every dashboard, which matters most when a model writes them.
 
@@ -2247,6 +2282,12 @@ With `breakdown-by`, `dimensions` holds two names and the rows are long: one row
 
 A `<data-table measures="revenue, orders" attributes="city">` asks for several metrics and attributes at once, and shows its columns in the order it declared them.
 
+### The total row of a table
+
+`<data-table by="store" measures="revenue, margin_rate" totals>` sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: `[{ "revenue": 592881.64, "margin_rate": 0.31 }]`. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.
+
+When this query fails, the table shows its rows without the total row.
+
 ### A time series
 
 `<line-chart measure="revenue" granularity="month">` sends `date_granularity: "month"` and no dimension. Answer one row per period, with the first day of the period in a column of your choice, named in `meta.time_col`:
@@ -2265,7 +2306,7 @@ A `<data-table measures="revenue, orders" attributes="city">` asks for several m
 { "rows": [{ "revenue": 592881.64, "revenue_prev": 548112.3 }], "meta": { "comparisons": { "revenue": "revenue_prev" } } }
 ```
 
-A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series. A column named `<metric>_variation`, holding a ratio (`0.082`), is used as the variation when present.
+A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series; a table adds a column named "Δ" next to each measure named in `meta.comparisons`. A column named `<metric>_variation`, holding a ratio (`0.082`), is used as the variation when present.
 
 With `table="..."`, a query has no `period_comparison_method`, and your server has nothing to add. A `<score-card table="orders" measure="sum(revenue)" compare="yoy">` sends a second query: the same one, with the period of comparison as `date_range`. The card computes the variation from the two answers.
 

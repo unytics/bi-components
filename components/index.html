@@ -1011,13 +1011,70 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
 <td><code>max-height</code></td>
 <td>The height from which the table scrolls, under a fixed header: <code>max-height="400px"</code>.</td>
 </tr>
+<tr>
+<td><code>totals</code></td>
+<td>A total row at the bottom, which stays visible when the table scrolls. The engine computes it with a second query, so the total of a rate is the rate of the whole, and rows cut by <code>limit</code> are counted. It follows the filters of the page as the rows do. There is no total row when a measure of a <code>table="..."</code> table is not an aggregate, and when the total query fails.</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td>A search box above the table. It filters the rows already loaded, on the text of every cell as displayed, ignoring case and accents; several words must all be found. The text is local to the table: it does not filter the page. When <code>limit</code> cut the result, a line under the table says how many rows the search covers.</td>
+</tr>
+<tr>
+<td><code>page-size</code></td>
+<td>Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143": <code>page-size="20"</code>. The pages are made in the browser from the rows loaded: <code>limit</code> still bounds what is asked. Sorting on a header goes back to the first page, and the total row stays on every page.</td>
+</tr>
+<tr>
+<td><code>bars</code></td>
+<td>Measures, by name or alias, drawn with a bar behind the number: <code>bars="Revenue"</code>. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left.</td>
+</tr>
+<tr>
+<td><code>heatmap</code></td>
+<td>Measures whose cells are shaded, from nothing for the smallest value of the column to the primary color for the largest: <code>heatmap="Price"</code>.</td>
+</tr>
+<tr>
+<td><code>deltas</code></td>
+<td>Measures that are variations: <code>deltas="Web_vs_Store"</code>. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card.</td>
+</tr>
+<tr>
+<td><code>compare</code></td>
+<td>With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as <code>deltas</code>. The total row has it too.</td>
+</tr>
 </tbody>
 </table>
+<p>Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the <a href="../guides/customization/">theme</a>.</p>
+<p>A table with all of them: twenty rows on pages of eight, a total row that the engine computes (the price of the whole is not the sum of the prices), a search box, and three measures that read at a glance. "Web vs Store" compares the revenue of the web shop with the revenue of the stores: −25 % means the web sells a quarter less. It does not depend on the period, so it follows the filters of the page.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="10:2"><input checked="checked" id="__tabbed_10_1" name="__tabbed_10" type="radio" /><input id="__tabbed_10_2" name="__tabbed_10" type="radio" /><div class="tabbed-labels"><label for="__tabbed_10_1">Result</label><label for="__tabbed_10_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><data-table
+  table="orders"
+  by="country, category"
+  measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
+  formats="Revenue:eur, Price:eur, Web_vs_Store:pct"
+  totals search page-size="8"
+  bars="Revenue" heatmap="Price" deltas="Web_vs_Store"
+  sort-by="Revenue desc" max-height="420px">
+</data-table></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">data-table</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"country, category"</span>
+  <span class="na">measures</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"</span>
+  <span class="na">formats</span><span class="o">=</span><span class="s">"Revenue:eur, Price:eur, Web_vs_Store:pct"</span>
+  <span class="na">totals</span> <span class="na">search</span> <span class="na">page-size</span><span class="o">=</span><span class="s">"8"</span>
+  <span class="na">bars</span><span class="o">=</span><span class="s">"Revenue"</span> <span class="na">heatmap</span><span class="o">=</span><span class="s">"Price"</span> <span class="na">deltas</span><span class="o">=</span><span class="s">"Web_vs_Store"</span>
+  <span class="na">sort-by</span><span class="o">=</span><span class="s">"Revenue desc"</span> <span class="na">max-height</span><span class="o">=</span><span class="s">"420px"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
 <h2 id="filters">Filters<a class="headerlink" href="#filters" title="Permanent link">¶</a></h2>
 <p>Filters apply to the whole page: every component asks again with the new selection.</p>
 <h3 id="period">Period<a class="headerlink" href="#period" title="Permanent link">¶</a></h3>
 <p>Quick presets and two dates. It applies to the tables that declare a <code>date-column</code>, or is sent to your server.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="10:2"><input checked="checked" id="__tabbed_10_1" name="__tabbed_10" type="radio" /><input id="__tabbed_10_2" name="__tabbed_10" type="radio" /><div class="tabbed-labels"><label for="__tabbed_10_1">Result</label><label for="__tabbed_10_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:2"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><input id="__tabbed_11_2" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Result</label><label for="__tabbed_11_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><date-range-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></date-range-filter></p>
@@ -1051,7 +1108,7 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
 </tbody>
 </table>
 <h3 id="dimension-filter">Dimension filter<a class="headerlink" href="#dimension-filter" title="Permanent link">¶</a></h3>
-<div class="tabbed-set tabbed-alternate" data-tabs="11:2"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><input id="__tabbed_11_2" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Result</label><label for="__tabbed_11_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="12:2"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><input id="__tabbed_12_2" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Result</label><label for="__tabbed_12_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><ui-filter dimension="channel" type="segmented" table="orders" label="Channel"></ui-filter></p>
@@ -1200,7 +1257,7 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
 <p>Three components to look at a dataset before building its dashboard.</p>
 <h3 id="bar-chart-grid">Bar chart grid<a class="headerlink" href="#bar-chart-grid" title="Permanent link">¶</a></h3>
 <p>One small chart per dimension, all filtering each other. Without <code>by</code>, every text column of the table gets its chart.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="12:2"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><input id="__tabbed_12_2" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Result</label><label for="__tabbed_12_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="13:2"><input checked="checked" id="__tabbed_13_1" name="__tabbed_13" type="radio" /><input id="__tabbed_13_2" name="__tabbed_13" type="radio" /><div class="tabbed-labels"><label for="__tabbed_13_1">Result</label><label for="__tabbed_13_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><bar-chart-grid
@@ -1227,7 +1284,7 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
 <p><code>time-by</code> adds line charts above the bars, one per value: a date column with SQL expressions (<code>time-by="date"</code>), a granularity with named measures (<code>time-by="month"</code>).</p>
 <h3 id="tables-and-columns">Tables and columns<a class="headerlink" href="#tables-and-columns" title="Permanent link">¶</a></h3>
 <p>In a static page, <code>&lt;tables-list-chart&gt;</code> lists the tables of the page and <code>&lt;table-description-chart&gt;</code> the columns of one:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="13:2"><input checked="checked" id="__tabbed_13_1" name="__tabbed_13" type="radio" /><input id="__tabbed_13_2" name="__tabbed_13" type="radio" /><div class="tabbed-labels"><label for="__tabbed_13_1">Result</label><label for="__tabbed_13_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="14:2"><input checked="checked" id="__tabbed_14_1" name="__tabbed_14" type="radio" /><input id="__tabbed_14_2" name="__tabbed_14" type="radio" /><div class="tabbed-labels"><label for="__tabbed_14_1">Result</label><label for="__tabbed_14_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><table-description-chart table="orders"></table-description-chart></p>
