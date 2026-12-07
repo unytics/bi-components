@@ -490,28 +490,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#naming-data" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Naming data
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#common-attributes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Common attributes
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#charts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -571,6 +549,17 @@
     <span class="md-ellipsis">
       
         Explore a table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#attributes-of-every-component" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attributes of every component
       
     </span>
   </a>
@@ -721,158 +710,8 @@
   <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 </code></pre></div>
-<h2 id="naming-data">Naming data<a class="headerlink" href="#naming-data" title="Permanent link">¶</a></h2>
-<p>A component names what it shows in one of two ways. The <code>table</code> attribute decides.</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>With <code>table</code>: <strong>SQL expressions</strong></th>
-<th>Without <code>table</code>: <strong>named measures</strong></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Example</td>
-<td><code>&lt;bar-chart table="orders" measure="sum(revenue)" by="country"&gt;</code></td>
-<td><code>&lt;bar-chart measure="revenue" by="country"&gt;</code></td>
-</tr>
-<tr>
-<td><code>measure</code> is</td>
-<td>Any SQL aggregate: <code>sum(revenue)</code>, <code>count(distinct customer)</code>, <code>sum(a) / sum(b)</code></td>
-<td>A name your server knows: <code>revenue</code></td>
-</tr>
-<tr>
-<td><code>by</code> is</td>
-<td>A column or a SQL expression: <code>country</code>, <code>date_trunc('month', date)</code></td>
-<td>A name your server knows: <code>country</code></td>
-</tr>
-<tr>
-<td>Who computes it</td>
-<td>The database named by <code>table</code></td>
-<td>Your server, its own way</td>
-</tr>
-<tr>
-<td>Used in</td>
-<td>Every setup: a <a href="../guides/static-page/">static page</a>; <a href="../guides/backend/">your backend</a> or a <a href="../guides/sandbox/">sandbox</a> whose server accepts them</td>
-<td><a href="../guides/backend/">Your backend</a>; a <a href="../guides/sandbox/">sandbox</a></td>
-</tr>
-</tbody>
-</table>
-<p>A script has a third way, for a custom chart: a query by its name, <code>dashboard.query('category_mix')</code>, whose definition is on your server, or a <code>&lt;source-view&gt;</code> of a static page. See <a href="../guides/query-engine/#three-kinds-of-queries">Answer the queries</a>.</p>
-<p>The examples below use SQL expressions, since this page has no server. With named measures the same tags are shorter, and get a few more attributes: see <a href="#common-attributes">the last column</a> and the <a href="../examples/fastapi-direct/">dashboard on a FastAPI backend</a>.</p>
-<h2 id="common-attributes">Common attributes<a class="headerlink" href="#common-attributes" title="Permanent link">¶</a></h2>
-<p>Shared by charts, key figures and tables. An attribute changed after the first render, by a script or a framework, is followed: the component asks again if its query changed, and draws again otherwise.</p>
-<table>
-<thead>
-<tr>
-<th>Attribute</th>
-<th></th>
-<th style="text-align: center;">SQL expressions</th>
-<th style="text-align: center;">Named measures</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>table</code></td>
-<td>The table to query: a <code>&lt;source-table&gt;</code> or <code>&lt;source-view&gt;</code> of the page, or a table your Host exposes. Its presence selects SQL expressions.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;"></td>
-</tr>
-<tr>
-<td><code>measure</code></td>
-<td>What to compute. One per chart or key figure.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>measures</code></td>
-<td>Several, separated by commas. <code>&lt;data-table&gt;</code> only.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>by</code></td>
-<td>The dimension to split by. Clicking one of its values filters the other components.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>breakdown-by</code></td>
-<td>A second dimension: one series per value.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>sort-by</code></td>
-<td>A measure or a dimension, with an optional direction: <code>sort-by="sum(revenue) desc"</code>. Also written <code>order_by</code>.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>limit</code></td>
-<td>The number of rows.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>format</code></td>
-<td><code>eur</code>, <code>pct</code>, <code>int</code> or <code>dec</code>: see <a href="../guides/customization/#number-formats">number formats</a>. With named measures, your server can give it.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>title</code></td>
-<td>A title above the component.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>where</code></td>
-<td>A SQL condition for this component only. Static page only.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;"></td>
-</tr>
-<tr>
-<td><code>date-column</code></td>
-<td>The column the period applies to, when it is not the one of the table.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;"></td>
-</tr>
-<tr>
-<td><code>breakdown-limit</code></td>
-<td>With <code>breakdown-by</code>: how many series to keep, the biggest first (6).</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;"></td>
-</tr>
-<tr>
-<td><code>granularity</code></td>
-<td>A time series: <code>day</code>, <code>week</code>, <code>month</code>, <code>quarter</code> or <code>year</code>, with no <code>by</code>.</td>
-<td style="text-align: center;"></td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>compare</code></td>
-<td>A comparison with another period: <code>yoy</code>, <code>mom</code> or <code>prev_period</code>. With <code>table</code>: on a <a href="#score-card">score card</a> only.</td>
-<td style="text-align: center;"></td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>attributes</code></td>
-<td>Columns that describe a dimension, for a table: <code>attributes="city, manager"</code>.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>param-*</code></td>
-<td>Anything else your server understands: <code>param-scope="like_for_like"</code>.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-</tbody>
-</table>
-<p>An alias gives the displayed name of an expression: <code>measure="sum(revenue) as Revenue"</code>.</p>
-<p><code>granularity</code> and <code>compare</code> written without a value follow the page: a <code>&lt;ui-filter option="date_granularity"&gt;</code> or <code>&lt;ui-filter option="period_comparison_method"&gt;</code> then drives every component at once.</p>
+<p>With <code>table</code>, <code>measure</code> and <code>by</code> are SQL expressions: <code>&lt;bar-chart table="orders" measure="sum(revenue)" by="country"&gt;</code>. Without <code>table</code>, they are names your server knows: <code>&lt;bar-chart measure="revenue" by="country"&gt;</code>. See <a href="../guides/#three-ways-to-ask-for-data">Three ways to ask for data</a>. The examples below use SQL expressions, since this page has no server; the <a href="../examples/fastapi-direct/">dashboard on a FastAPI backend</a> uses named measures.</p>
+<p>The attributes every component shares (<code>measure</code>, <code>by</code>, <code>sort-by</code>, <code>limit</code>, <code>format</code>...) are at the <a href="#attributes-of-every-component">end of the page</a>.</p>
 <h2 id="charts">Charts<a class="headerlink" href="#charts" title="Permanent link">¶</a></h2>
 <p>Charts take <code>height</code> (<code>400px</code> by default) and <code>hide-axis-names</code>. Without <code>sort-by</code>, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.</p>
 <h3 id="bar-chart">Bar chart<a class="headerlink" href="#bar-chart" title="Permanent link">¶</a></h3>
@@ -1399,6 +1238,118 @@ from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class
 </div>
 </div>
 </div>
+<h2 id="attributes-of-every-component">Attributes of every component<a class="headerlink" href="#attributes-of-every-component" title="Permanent link">¶</a></h2>
+<p>Shared by charts, key figures and tables. An attribute changed after the first render, by a script or a framework, is followed: the component asks again if its query changed, and draws again otherwise.</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+<th style="text-align: center;">SQL expressions</th>
+<th style="text-align: center;">Named measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>table</code></td>
+<td>The table to query: a <code>&lt;source-table&gt;</code> or <code>&lt;source-view&gt;</code> of the page, or a table your Host exposes. Its presence selects SQL expressions.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td><code>measure</code></td>
+<td>What to compute. One per chart or key figure.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>measures</code></td>
+<td>Several, separated by commas. <code>&lt;data-table&gt;</code> only.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>The dimension to split by. Clicking one of its values filters the other components.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>breakdown-by</code></td>
+<td>A second dimension: one series per value.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>sort-by</code></td>
+<td>A measure or a dimension, with an optional direction: <code>sort-by="sum(revenue) desc"</code>. Also written <code>order_by</code>.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>The number of rows.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td><code>eur</code>, <code>pct</code>, <code>int</code> or <code>dec</code>: see <a href="../guides/customization/#number-formats">number formats</a>. With named measures, your server can give it.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>A title above the component.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>where</code></td>
+<td>A SQL condition for this component only. Static page only.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td><code>date-column</code></td>
+<td>The column the period applies to, when it is not the one of the table.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td><code>breakdown-limit</code></td>
+<td>With <code>breakdown-by</code>: how many series to keep, the biggest first (6).</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td><code>granularity</code></td>
+<td>A time series: <code>day</code>, <code>week</code>, <code>month</code>, <code>quarter</code> or <code>year</code>, with no <code>by</code>.</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>compare</code></td>
+<td>A comparison with another period: <code>yoy</code>, <code>mom</code> or <code>prev_period</code>. With <code>table</code>: on a <a href="#score-card">score card</a> only.</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>attributes</code></td>
+<td>Columns that describe a dimension, for a table: <code>attributes="city, manager"</code>.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>param-*</code></td>
+<td>Anything else your server understands: <code>param-scope="like_for_like"</code>.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+</tbody>
+</table>
+<p>An alias gives the displayed name of an expression: <code>measure="sum(revenue) as Revenue"</code>.</p>
+<p><code>granularity</code> and <code>compare</code> written without a value follow the page: a <code>&lt;ui-filter option="date_granularity"&gt;</code> or <code>&lt;ui-filter option="period_comparison_method"&gt;</code> then drives every component at once.</p>
 <h2 id="what-every-component-does">What every component does<a class="headerlink" href="#what-every-component-does" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>It waits.</strong> A grey placeholder is shown until the first answer, and the content is dimmed while a new one loads.</li>
