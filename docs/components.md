@@ -299,7 +299,7 @@ A table with all of them: twenty rows on pages of eight, a total row that the en
     <data-table
       table="orders"
       by="country, category"
-      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(revenue) filter (where date >= '2026-06-01') / sum(revenue) filter (where date < '2025-12-01') - 1 as Growth"
+      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when date >= '2026-06-01' then revenue end) / sum(case when date < '2025-12-01' then revenue end) - 1 as Growth"
       formats="Revenue:eur, Price:eur, Growth:pct"
       totals search page-size="8"
       bars="Revenue" heatmap="Price" deltas="Growth"
@@ -311,7 +311,7 @@ A table with all of them: twenty rows on pages of eight, a total row that the en
     <data-table
       table="orders"
       by="country, category"
-      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(revenue) filter (where date >= '2026-06-01') / sum(revenue) filter (where date < '2025-12-01') - 1 as Growth"
+      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when date >= '2026-06-01' then revenue end) / sum(case when date < '2025-12-01' then revenue end) - 1 as Growth"
       formats="Revenue:eur, Price:eur, Growth:pct"
       totals search page-size="8"
       bars="Revenue" heatmap="Price" deltas="Growth"
