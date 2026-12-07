@@ -143,3 +143,24 @@ test('dashboard.download exists only when the connector can save a file', async 
   await dashboard.download({ name: 'a.csv', type: 'text/csv', content: 'x' });
   assert.deepEqual(saved, [{ name: 'a.csv', type: 'text/csv', content: 'x' }]);
 });
+
+test('sanitizeCsv: a file written by toCsv comes out as it went in', async () => {
+  const { sanitizeCsv } = await import('../src/export.js');
+  const csv = toCsv([{ a: '=1+1', b: -12, c: '-12', d: 'say "hi", x', e: 'two\nlines', f: null, g: '@x', h: 1.5e-7 }], ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+  assert.equal(sanitizeCsv(csv), csv);
+  assert.equal(sanitizeCsv(toCsv([], ['store'])), toCsv([], ['store']));
+});
+
+test('sanitizeCsv: a file written by someone else gets the apostrophe where a spreadsheet would run a cell', async () => {
+  const { sanitizeCsv } = await import('../src/export.js');
+  assert.equal(sanitizeCsv('=HYPERLINK("http://x"),ok\r\n'), `"'=HYPERLINK(""http://x"")",ok\r\n`);
+  // Quoted, after a line break, on the last line without a line break
+  assert.equal(sanitizeCsv(`${BOM}a,b\r\n-1+cmd|x,"=1"""\r\n+3,4`), `${BOM}a,b\r\n'-1+cmd|x,"'=1"""\r\n'+3,4`);
+  assert.equal(sanitizeCsv('x\n@y\n'), "x\n'@y\n");
+  assert.equal(sanitizeCsv('a,\t=2,\r=3'), "a,'\t=2,\r'=3");
+  // A quote left open takes the rest of the file as its cell
+  assert.equal(sanitizeCsv('a,"=x\r\n=y'), `a,"'=x\r\n=y"`);
+  // Numbers stay numbers
+  assert.equal(sanitizeCsv('-12,-1.5,2e-3'), '-12,-1.5,2e-3');
+  assert.equal(sanitizeCsv(''), '');
+});

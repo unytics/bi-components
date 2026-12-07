@@ -14,7 +14,7 @@
 // bi-components.js next to it. `HostBridge` and `buildSrcdoc` are its parts, exported for the tests.
 
 import { checkTableSpec } from './sql_compiler.js';
-import { CSV, PNG, EXTENSIONS, fileName, pngBytes, saveFile } from '../export.js';
+import { CSV, PNG, EXTENSIONS, fileName, pngBytes, sanitizeCsv, saveFile } from '../export.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
@@ -287,6 +287,8 @@ const printable = (text) => text.replace(/[^\x20-\x7e]/g, '?');
 
 // Rebuilds a clean file from an untrusted message, or throws. The frame chooses neither the extension nor
 // the type the browser will see: a file is a CSV saved as text, or an image whose bytes are those of a PNG.
+// Nor what a spreadsheet runs: a script of the dashboard can write a CSV without the protection of toCsv,
+// so its cells are protected again here.
 export function sanitizeDownload(file) {
   if (!file || typeof file !== 'object' || Array.isArray(file) || typeof file.content !== 'string') {
     fail('Invalid file');
@@ -302,7 +304,7 @@ export function sanitizeDownload(file) {
   }
   // The name the frame gave, without the extension it gave: "report.exe" becomes "report.png"
   const base = clip(typeof file.name === 'string' ? file.name : '', 200).replace(/\.[A-Za-z0-9]{1,5}$/, '');
-  return { name: fileName(base, EXTENSIONS[type]), type, content };
+  return { name: fileName(base, EXTENSIONS[type]), type, content: type === CSV ? sanitizeCsv(content) : content };
 }
 
 export class HostBridge {

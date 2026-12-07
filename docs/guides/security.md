@@ -81,7 +81,7 @@ The dashboard only holds data the viewer may see, since the Host answered each o
 
 What remains yours:
 
-- **The content of a CSV is written by the dashboard.** The components protect the cells a spreadsheet would run as a formula (a leading apostrophe before `=`, `+`, `-`, `@`), but a script of the dashboard can write a file of its own without it. A CSV that comes from a dashboard you do not trust is a file from someone else: open it as such. To refuse or rewrite them, give a function.
+- **The content of a CSV is written by the dashboard.** A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.
 - **A function sees every checked file before it is saved**: `downloads: (file) => { ... }` gets `{ name, type, content }`, to log it, to ask the viewer, or to send it to your own export service. Returning `false` stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.
 
 ## How the frame is written
