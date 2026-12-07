@@ -114,7 +114,7 @@ npx bi-components validate dashboard.html --setup sandbox --dictionary dictionar
 ```
 
 ``` text
-dashboard.html:12  error  missing-attribute  <bar-chart> needs a "measure" attribute. "metric" is not "measure". As in <bar-chart measure="revenue" by="region" breakdown-by="channel" stacked sort-by="revenue desc" limit="10"></bar-chart>
+dashboard.html:12  error  missing-attribute  <bar-chart> needs one of these attributes: measure, measures. "metric" is not "measure". As in <bar-chart measure="revenue" by="region" breakdown-by="channel" stacked sort-by="revenue desc" limit="10"></bar-chart>
 ```
 
 ## A semantic layer, or SQL expressions

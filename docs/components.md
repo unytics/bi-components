@@ -261,7 +261,7 @@ A dimension holding dates gets a time axis.
 === "Result"
     <line-chart
       table="orders"
-      measures="sum(revenue) as Revenue, sum(revenue) filter (where channel = 'Web') as Web"
+      measures="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) as Web"
       by="month"
       format="eur"
       height="300px">
@@ -271,7 +271,7 @@ A dimension holding dates gets a time axis.
     ``` html
     <line-chart
       table="orders"
-      measures="sum(revenue) as Revenue, sum(revenue) filter (where channel = 'Web') as Web"
+      measures="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) as Web"
       by="month"
       format="eur"
       height="300px">

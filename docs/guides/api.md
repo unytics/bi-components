@@ -252,7 +252,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
   "line": 12,
   "tag": "bar-chart",
   "attribute": "measure",
-  "message": "<bar-chart> needs a \"measure\" attribute. \"metric\" is not \"measure\". As in <bar-chart measure=\"revenue\" by=\"region\" breakdown-by=\"channel\" stacked sort-by=\"revenue desc\" limit=\"10\"></bar-chart>"
+  "message": "<bar-chart> needs one of these attributes: measure, measures. \"metric\" is not \"measure\". As in <bar-chart measure=\"revenue\" by=\"region\" breakdown-by=\"channel\" stacked sort-by=\"revenue desc\" limit=\"10\"></bar-chart>"
 }
 ```
 

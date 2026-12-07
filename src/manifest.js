@@ -53,7 +53,7 @@ const height = { type: 'css-length', description: 'The height of the chart (400p
 const hideAxisNames = { type: 'boolean', description: 'No name on the axes.' };
 const stacked = { type: 'enum', values: ['percent'], description: 'With breakdown-by or several measures: the series are added up. Without a value, their values; with "percent", their shares: each bar or point adds up to 100 %.' };
 const measures = { type: 'measures', description: 'Instead of measure: several, separated by commas, one series each. Not with breakdown-by, and compare then draws nothing.' };
-const formats = { type: 'text', description: 'With measures, a format per measure: formats="revenue:eur, margin_rate:pct". format applies to the others.' };
+const chartFormats = { type: 'text', description: 'With measures, a format per measure: formats="revenue:eur, margin_rate:pct". format applies to the others.' };
 const rightAxis = { type: 'measures', description: 'The measures, among measures, that get their own value axis, on the right: for a rate next to an amount.' };
 const lines = { type: 'measures', description: 'The measures, among measures, drawn as lines over the bars.' };
 const referenceLine = { type: 'text', description: 'A dashed line across the chart at this value, such as a target: reference-line="100000". Several: "80000, 100000".' };
@@ -63,7 +63,7 @@ const selectTool = { type: 'text', internal: true, description: 'Set by <bar-cha
 const QUERY = { table, measure, by, 'sort-by': sortBy, 'sort-asc': sortAsc, limit, format, title, where, 'date-column': dateColumn, granularity, compare };
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
 const SERIES_CHART = {
-  ...CHART, measures, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, formats, 'right-axis': rightAxis,
+  ...CHART, measures, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, formats: chartFormats, 'right-axis': rightAxis,
   'reference-line': referenceLine, 'reference-label': referenceLabel,
 };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };

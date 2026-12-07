@@ -213,7 +213,7 @@ test('any attribute is accepted; one that looks like an attribute of the compone
 test('missing-attribute: a needed attribute written under another name is still missing, and the message says so', () => {
   const { errors, warnings } = validateDashboard('<bar-chart metric="revenue" by="region"></bar-chart>');
   assert.deepEqual(errors.map((error) => [error.code, error.attribute]), [['missing-attribute', 'measure']]);
-  assert.match(errors[0].message, /needs a "measure" attribute\. "metric" is not "measure"\./);
+  assert.match(errors[0].message, /needs one of these attributes: measure, measures\. "metric" is not "measure"\./);
   assert.deepEqual(warnings.map((warning) => [warning.code, warning.attribute]), [['unknown-attribute', 'metric']]);
 });
 
@@ -231,7 +231,8 @@ test('invalid-value: enum, integer, json', () => {
 test('missing-attribute: the groups come from the manifest', () => {
   const error = only('<bar-chart by="region"></bar-chart>');
   assert.deepEqual([error.code, error.attribute], ['missing-attribute', 'measure']);
-  assert.match(error.message, /needs a "measure" attribute/);
+  assert.match(error.message, /needs one of these attributes: measure, measures/);
+  assert.match(only('<score-card></score-card>').message, /needs a "measure" attribute/);
   assert.match(only('<ui-filter type="select"></ui-filter>').message, /one of these attributes: dimension, option/);
   assert.deepEqual(codes('<ui-filter option="date_granularity"></ui-filter><data-table by="region"></data-table>'), []);
   // Another manifest, another rule: nothing about `measure` is written in the validator
@@ -240,10 +241,12 @@ test('missing-attribute: the groups come from the manifest', () => {
   assert.deepEqual(codes('<my-chart metric-option="kpi"></my-chart>', { manifest }), []);
 });
 
-test('several-measures: one measure per chart', () => {
-  const plural = only('<bar-chart measures="revenue, orders" by="region"></bar-chart>');
+test('several-measures: one measure on a component that shows one', () => {
+  const plural = only('<score-card measures="revenue, orders"></score-card>');
   assert.deepEqual([plural.code, plural.attribute], ['several-measures', 'measures']);
-  assert.match(plural.message, /one <bar-chart> per measure, or a <data-table measures="\.\.\.">/);
+  assert.match(plural.message, /one <score-card> per measure, or a <data-table measures="\.\.\.">/);
+  // The charts that draw several measures take them
+  assert.deepEqual(codes('<bar-chart measures="revenue, orders" by="region"></bar-chart>'), []);
   assert.equal(only('<score-card measure="revenue, orders"></score-card>').code, 'several-measures');
   // A comma inside a call does not separate two measures
   assert.deepEqual(codes('<score-card table="sales" measure="round(sum(revenue), 2)"></score-card>'), []);
@@ -382,7 +385,7 @@ test('bi-components validate - --json: two errors, exit code 1', () => {
 test('bi-components validate: one line per problem, exit code 0 without error', () => {
   const wrong = run(['validate', '-'], '<p></p>\n<bar-chart metric="revenue"></bar-chart>');
   assert.equal(wrong.status, 1);
-  assert.match(wrong.stdout.split('\n')[0], /^<stdin>:2  error  missing-attribute  <bar-chart> needs a "measure" attribute\. "metric" is not "measure"\./);
+  assert.match(wrong.stdout.split('\n')[0], /^<stdin>:2  error  missing-attribute  <bar-chart> needs one of these attributes: measure, measures\. "metric" is not "measure"\./);
   const warned = run(['validate', '-'], '<p></p>\n<bar-chart measure="revenue" group-by="region"></bar-chart>');
   assert.equal(warned.status, 0);
   assert.equal(warned.stdout.split('\n')[0], '<stdin>:2  warning  unknown-attribute  <bar-chart> has no "group-by" attribute: it is ignored. Did you mean "by"?');
