@@ -19,7 +19,7 @@ They were built for different problems:
 
 </div>
 
-This page was written in December 2026, from the source of Mosaic 0.35.1 and its documentation. Mosaic describes itself as an active research project and releases often: check [its documentation](https://idl.uw.edu/mosaic/) for what changed since.
+This page was written in December 2026, from the source of Mosaic 0.35.1 and its documentation. Mosaic describes itself as an active research project and releases often: check [its documentation](https://idl.uw.edu/mosaic/) for what changed since. Updated in December 2026 for BI Components 1.5.
 
 ## The same dashboard, twice
 
@@ -76,10 +76,10 @@ The Mosaic version says more: which selection each chart follows, which gesture 
 | | Mosaic | BI Components |
 |---|---|---|
 | A dashboard is | JavaScript or Python code, or a YAML / JSON specification | HTML, with [custom elements](../components.md) |
-| Charts | A grammar: some 40 marks to layer (bars, lines, areas, dots, cells, text, rules, maps, density, contours, hexbins, rasters, regression), facets, projections. No pie. | Four finished charts: bar, line, pie, doughnut. Others with [your own ECharts code](../guides/custom-charts.md) |
+| Charts | A grammar: some 40 marks to layer (bars, lines, areas, dots, cells, text, rules, maps, density, contours, hexbins, rasters, regression), facets, projections. No pie. | Five finished charts: bar, line, area, pie, doughnut, with several measures, two axes, a reference line. Others with [your own ECharts code](../guides/custom-charts.md) |
 | Drawn with | Observable Plot (SVG) | Apache ECharts (canvas) |
-| Key figures | None | Score card, with a comparison to another period |
-| Tables | Sortable, loaded as you scroll | Sortable, several dimensions and measures |
+| Key figures | None | Score card, with a comparison to another period, a sparkline, a target |
+| Tables | Sortable, loaded as you scroll | Sortable, several dimensions and measures, a total row, search, pages, bars and shades in cells |
 | Inputs | Menu, search with completion, slider | Period, select, buttons, toggle |
 | Select on a chart | Click, brush an interval in one or two dimensions, nearest point, pan and zoom, click on a legend | Click on a bar, a slice or a row |
 | Who follows a selection | What you wire: any number of selections, each resolved as a union, an intersection or a cross-filter | Everything: one selection for the page, as a cross-filter |
@@ -90,9 +90,9 @@ The Mosaic version says more: which selection each chart follows, which gesture 
 | Very large data | Its purpose: pre-aggregated tables, pixel-aware queries, Arrow | What your database does with one `group by` per component |
 | Rights of the viewer | None: the page sends SQL statements | Checked for every query, [by your server](../guides/query-engine.md#what-your-server-must-check) |
 | Untrusted authors | Not a goal | The [sandbox](../guides/sandbox.md) |
-| Notebooks | A Jupyter and marimo widget, a Python API | A [Streamlit](../guides/python.md) component |
+| Notebooks | A Jupyter and marimo widget, a Python API | A [Python package](../guides/python.md): a Streamlit component, and the checks of queries for your server |
 | Frameworks | Your own client in React, Svelte or Vue, with `makeClient` | The tags, [as they are](../guides/frameworks.md) |
-| License, version | BSD. 0.35, with breaking changes between minor versions | MIT. 1.4 |
+| License, version | BSD. 0.35, with breaking changes between minor versions | MIT. 1.5 |
 
 </div>
 
@@ -100,7 +100,7 @@ The Mosaic version says more: which selection each chart follows, which gesture 
 
 **You explore millions of rows, and the interaction must stay fluid.** Use Mosaic. Brushing ten million flights in the browser, or a billion rows with a DuckDB server, is what it was designed for, and BI Components has nothing like it: each selection is a new `group by` on the whole table.
 
-**You need statistical or scientific graphics.** Use Mosaic: density, contours, hexbins, regression lines, rasters, map projections, small multiples. BI Components draws bars, lines and pies.
+**You need statistical or scientific graphics.** Use Mosaic: density, contours, hexbins, regression lines, rasters, map projections, small multiples. BI Components draws bars, lines, areas and pies.
 
 **You work in a notebook.** Use Mosaic. Its widget draws on a DuckDB connection, a pandas or a Polars data frame, in Jupyter and marimo.
 
@@ -139,7 +139,7 @@ vconcat:
     as: $brush
 ```
 
-It has a JSON Schema, and generators that turn a specification into JavaScript or Python code. BI Components has neither. The difference is elsewhere: this specification is a description of charts, not a document. Titles, text and layout around the charts are left to the page that loads it, where an HTML dashboard holds them itself.
+It has a JSON Schema, and generators that turn a specification into JavaScript or Python code. BI Components has no generator, and no JSON Schema: its tags are described in a manifest (`src/manifest.js`), which its validator (`npx bi-components validate`) reads to check a page before it is shown. The difference is elsewhere: this specification is a description of charts, not a document. Titles, text and layout around the charts are left to the page that loads it, where an HTML dashboard holds them itself.
 
 ### What goes to the database
 
@@ -234,8 +234,7 @@ Not counting what makes Mosaic a grammar of graphics, which BI Components leaves
 
 **Writing a dashboard**
 
-- A JSON Schema of the format: for validation, and completion in an editor.
-- The documentation as `llms.txt`, in one file for a model.
+- A JSON Schema of the format, for completion in an editor. BI Components validates a page with its own manifest, which no editor reads.
 - A Python API that writes the same dashboard, and a Jupyter and marimo widget.
 - A documented way to write a component of your own with its full life cycle: pending, result, error, and whether its query is stable under filters.
 
@@ -247,7 +246,8 @@ Not counting what makes Mosaic a grammar of graphics, which BI Components leaves
 ## What BI Components has that Mosaic does not
 
 - **HTML tags.** No JavaScript to write, no bundler: a dashboard is a text anyone, or a model, can write.
-- **The components of a business dashboard**: score cards, comparisons with another period, pies, formats for currencies and percentages, a period filter with presets.
+- **The components of a business dashboard**: score cards with a comparison to another period, a target and a sparkline, tables with a total row, pies, formats for currencies and percentages, a period filter with presets.
+- **A check against your dictionary.** The validator reports, line by line, a measure or a dimension your server does not have, before the page is shown.
 - **Named measures.** `measure="revenue"`, defined once on your server.
 - **A query that can be checked.** Names and expressions, never statements.
 - **Rights per viewer**, applied by your server with the session of your application.
