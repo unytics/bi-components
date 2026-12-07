@@ -175,6 +175,7 @@ Tests:
 ```bash
 npm test                                                   # unit tests, no dependency needed
 npm run test:e2e                                           # browser tests (needs Playwright; BROWSER=firefox or webkit)
+ONLY="url-state" npm run test:e2e                          # only the browser tests whose name contains this text
 python3 -m unittest docs/examples/playground/test_playground.py
 ```
 
