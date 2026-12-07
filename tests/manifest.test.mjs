@@ -133,9 +133,13 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
   assert.deepEqual(missing, []);
 });
 
+// The size of the reference for a model, in characters (about 4 per token)
+const REFERENCE_BUDGET = 12000;
+
 test('the reference for a model is short and leaves out what is deprecated, internal or an alias', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });
-  assert.ok(reference.split('\n').length <= 150, 'at most 150 lines: it goes in a prompt');
+  // It goes in a prompt: what counts is its size, about 3,000 tokens at most, not its number of lines
+  assert.ok(reference.length <= REFERENCE_BUDGET, `${reference.length} characters, for a budget of ${REFERENCE_BUDGET}: it goes in a prompt`);
   for (const [name, tag] of tags) {
     assert.equal(reference.includes(`<${name}`), shown(tag), name);
   }
