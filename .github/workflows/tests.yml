@@ -22,6 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm test
 
   python:
@@ -36,7 +37,9 @@ jobs:
 
   browsers:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The tests take 2 to 3 minutes. Installing the system libraries of the browser (apt) sometimes takes
+    # more than 15, on a slow mirror: 20 minutes cancelled jobs whose tests had all passed.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -46,6 +49,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install the libraries the pages load, and Playwright
         run: |
           npm ci
@@ -66,6 +70,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Build dist/, which the site publishes (docs/dist)
         run: npm ci && npm run build
       - run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
