@@ -74,7 +74,48 @@ The loop to write is small:
 3. **Show.** Give it to the dashboard you embedded: `dashboard.load(html)`.
 4. **Correct.** When a component reports an error (`onRuntimeError` for a script, the text of a refused query from your `resolveQuery`), send it back as the next message.
 
+Between 2 and 3, [check the HTML](#check-before-you-show): most mistakes are caught before the dashboard is displayed.
+
 Nothing else changes when the author is a model: the sandbox, the validation and your engine are those of the [sandbox setup](sandbox.md). Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person; it will run with *their* rights.
+
+## Check before you show
+
+Some mistakes of a model show nothing at all: a tag that does not exist (`<scatter-chart>`), a self-closed tag (`<bar-chart ... />`, which swallows the rest of the page), an attribute that does not exist (`group-by`). `validateDashboard` reads the HTML and finds them before anyone sees the dashboard. Each problem says where, what and how to fix it, so the loop is: generate, validate, give the problems back to the model, show only what passes.
+
+Two of them are warnings, not errors, since a page may use its own elements and attributes: a custom element that is not a component (`<scatter-chart>`, or `<my-widget>`), and an attribute that looks like one of the component but is not (`group-by`). Any other attribute is accepted. A model has no elements or attributes of its own: give these two warnings back too, as below.
+
+``` js
+import { embedDashboard, validateDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+const dictionary = { metrics: ['revenue', 'orders'], dimensions: ['country', 'channel'], attributes: [] };
+const dashboard = embedDashboard(container, { html: '', resolveQuery });
+
+async function answer(messages) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const html = extractHtml(await askModel(messages));  // your model, your extraction
+    const { errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary });
+    // The model has no elements or attributes of its own: for it, these are mistakes
+    const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'unknown-attribute'].includes(warning.code))];
+    if (!problems.length) {
+      return dashboard.load(html);
+    }
+    const report = problems.map((error) => `line ${error.line}: ${error.message}`).join('\n');
+    messages = [...messages, { role: 'assistant', content: html }, { role: 'user', content: `Fix these errors:\n${report}` }];
+  }
+}
+```
+
+With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
+
+On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:
+
+``` bash
+npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json
+```
+
+``` text
+dashboard.html:12  error  missing-attribute  <bar-chart> needs a "measure" attribute. "metric" is not "measure". As in <bar-chart measure="revenue" by="region" breakdown-by="channel" stacked sort-by="revenue desc" limit="10"></bar-chart>
+```
 
 ## A semantic layer, or SQL expressions
 
