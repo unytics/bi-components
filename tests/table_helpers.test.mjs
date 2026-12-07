@@ -168,6 +168,8 @@ test('pickColumns: measures by name or by alias', () => {
   // A comma inside parentheses does not split
   assert.deepEqual(pickColumns('round(avg(revenue), 2)', columns), ['round(avg(revenue), 2)']);
   assert.deepEqual(pickColumns('unknown', columns), []);
+  // A list already split, as the cell formats give it
+  assert.deepEqual(pickColumns(['Revenue', 'margin_rate'], columns), ['sum(revenue) as Revenue', 'margin_rate']);
   assert.deepEqual(pickColumns(null, columns), []);
   assert.deepEqual(pickColumns('', columns), []);
 });

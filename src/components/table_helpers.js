@@ -91,10 +91,10 @@ export function pageOf(rows, page, size) {
 
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 
-// The columns named by an attribute such as bars="Revenue, margin_rate": each by its full name, or by its
-// alias ("sum(revenue) as Revenue" is Revenue), whatever the case.
+// The columns named in a list ("Revenue, margin_rate", or an array): each by its full name, or by its alias
+// ("sum(revenue) as Revenue" is Revenue), whatever the case.
 export function pickColumns(raw, columns) {
-  const wanted = splitList(raw).map((name) => name.toLowerCase());
+  const wanted = (Array.isArray(raw) ? raw : splitList(raw)).map((name) => String(name).toLowerCase());
   return columns.filter((column) => wanted.includes(column.toLowerCase()) || wanted.includes(displayName(column).toLowerCase()));
 }
 
