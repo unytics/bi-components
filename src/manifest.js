@@ -11,8 +11,9 @@
 //
 // An attribute:
 // - type: measure | measures | dimension | dimensions | table | sql | enum | boolean | integer | css-length |
-//         format | text | json | url
-// - values: the choices of an `enum`
+//         format | formats | text | json | url
+// - values: the choices of an `enum`; for `formats`, the number formats a column may take
+// - cells: for `formats`, the cell formats a column may take too (formats="revenue:eur:bar")
 // - only: 'table' (works with `table="..."`: SQL expressions) or 'semantic' (works without: named measures)
 // - aliases: historical spellings the components still read. Never shown in the generated texts.
 // - internal: read by the components, not meant to be written in a dashboard. Never shown either.
@@ -24,6 +25,8 @@
 // - requires: groups of attributes; one attribute of each group must be present
 // - content: what goes between the opening and the closing tag, when it means something
 // - deprecated: a historical name, kept for the dashboards that use it; `replacedBy` names the current tag
+
+import { CELL_FORMATS, NAMED_FORMATS } from './format.js';
 
 const GRANULARITIES = ['day', 'week', 'month', 'quarter', 'year'];
 const COMPARISONS = ['yoy', 'mom', 'prev_period'];
@@ -62,7 +65,12 @@ const SERIES_CHART = { ...CHART, 'breakdown-by': breakdownBy, 'breakdown-limit':
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure', 'value']];
 
-const formats = { type: 'text', description: 'A format per column: formats="revenue:eur, orders:int".' };
+const tableFormats = {
+  type: 'formats',
+  values: NAMED_FORMATS,
+  cells: CELL_FORMATS,
+  description: 'A format per column, and how to draw its cells: formats="revenue:eur:bar, price:eur:heatmap, growth:pct:delta". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative.',
+};
 const maxHeight = { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' };
 
 // A table has one format per column (`formats`), and draws the columns it declares: a time series has none
@@ -75,14 +83,11 @@ const DATA_TABLE = {
   by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'One or several dimensions: by="country, channel". A click on a row filters on the first.' },
   measures: { type: 'measures', description: 'Several measures, separated by commas.' },
   attributes: { type: 'dimensions', description: 'Columns that describe a dimension: attributes="city, manager".' },
-  formats,
+  formats: tableFormats,
   'max-height': maxHeight,
   totals: { type: 'boolean', description: 'A total row, computed by the engine on everything the table covers, not on the rows loaded.' },
   search: { type: 'boolean', description: 'A search box above the table. It filters the rows loaded, on the text of their cells.' },
   'page-size': { type: 'integer', description: 'The rows loaded are shown by pages of this size, with previous and next buttons.' },
-  bars: { type: 'measures', description: 'Measures drawn with a bar behind the number, as long as the value is large in its column.' },
-  heatmap: { type: 'measures', description: 'Measures whose cells are shaded, from the smallest value of the column to the largest.' },
-  deltas: { type: 'measures', description: 'Measures that are variations: written with their sign, green when positive and red when negative.' },
 };
 
 const DATE_RANGE_FILTER = {
@@ -267,14 +272,14 @@ export const MANIFEST = {
       kind: 'explore',
       summary: 'Static page: the tables of the page.',
       example: '<tables-list-chart></tables-list-chart>',
-      attributes: { title, formats, 'max-height': maxHeight },
+      attributes: { title, formats: tableFormats, 'max-height': maxHeight },
     },
     'table-description-chart': {
       kind: 'explore',
       summary: 'Static page: the columns of a table and their types.',
       example: '<table-description-chart table="orders"></table-description-chart>',
       requires: [['table']],
-      attributes: { table, title, formats, 'max-height': maxHeight },
+      attributes: { table, title, formats: tableFormats, 'max-height': maxHeight },
     },
     'unytics-app': {
       kind: 'source',

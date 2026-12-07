@@ -5,16 +5,47 @@ const locale = () => globalThis.dashboard?.variables?.locale || globalThis.docum
 
 export const NAMED_FORMATS = ['eur', 'pct', 'int', 'dec'];
 
-// "revenue:eur, margin_rate:pct" -> { revenue: "eur", margin_rate: "pct" }
-export function parseFormats(raw) {
-  const formats = {};
-  for (const part of (raw || '').split(',')) {
-    const index = part.lastIndexOf(':');
-    if (index > 0) {
-      formats[part.slice(0, index).trim()] = part.slice(index + 1).trim();
+// How a <data-table> draws the cells of a column, after its number format: formats="revenue:eur:bar"
+export const CELL_FORMATS = ['bar', 'heatmap', 'delta'];
+
+// "revenue:eur:bar, growth:pct:delta, price:heatmap" -> one entry per column: its format, its cell format.
+// Read from the end: a word of CELL_FORMATS is the cell format, any other word the number format, in either
+// order; what is left is the column, which may hold a ":". An unknown word is taken as a number format, which
+// then writes the number as it is: the validator reports it.
+export function parseColumnFormats(raw) {
+  const entries = [];
+  for (const part of String(raw ?? '').split(',')) {
+    const words = part.split(':').map((word) => word.trim());
+    let format = null;
+    let cell = null;
+    while (words.length > 1) {
+      const last = words[words.length - 1];
+      if (last === '') {
+        words.pop();  // revenue::bar
+      }
+      else if (cell === null && CELL_FORMATS.includes(last.toLowerCase())) {
+        cell = last.toLowerCase();
+        words.pop();
+      }
+      else if (format === null) {
+        format = last;
+        words.pop();
+      }
+      else {
+        break;
+      }
+    }
+    const column = words.join(':').trim();
+    if (column && (format !== null || cell !== null)) {
+      entries.push({ column, format, cell });
     }
   }
-  return formats;
+  return entries;
+}
+
+// "revenue:eur, margin_rate:pct" -> { revenue: "eur", margin_rate: "pct" }. A cell format is left out.
+export function parseFormats(raw) {
+  return Object.fromEntries(parseColumnFormats(raw).filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
 }
 
 function numberOptions(format, value, compact) {

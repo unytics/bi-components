@@ -50,6 +50,8 @@ Override `get_data(spec)` in `DataTable` to run both and return `{ rows, meta, t
 
 ### 4. `bars`, `heatmap`, `deltas`: cells that read at a glance
 
+> Done, then changed: these are now cell formats in `formats`, after the number format of a column: `formats="revenue:eur:bar, margin_rate:pct:heatmap, growth:pct:delta"`.
+
 Each takes a list of measures, by name or alias.
 
 | Attribute | Drawing |
