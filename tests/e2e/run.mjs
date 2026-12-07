@@ -1424,10 +1424,13 @@ await check('url-state: the address restores the selection and wins over the def
   assert.equal(await page.evaluate(() => window.bic.find('#discounts').shadowRoot.querySelector('input').checked), true);
   assert.equal(await page.evaluate(() => window.bic.find('date-range-filter').shadowRoot.querySelector('select').value), 'custom');
 
-  step('the address was applied before the defaults, with <url-state> at the end of the page');
+  step('the dashboard was installed with the address, with <url-state> at the end of the page: no default, no query without it');
+  assert.equal(await page.evaluate(() => window.installed), JSON.stringify([{ channel: 'Web', country: ['Germany', 'France'] }, ['2026-06-01', '2026-11-29'], { exclude_discounts: true }]));
   const changes = await page.evaluate(() => window.changes);
-  assert.match(changes[0], /^filters \[\{"channel":"Web","country":\["Germany","France"\]\}/);
   assert.deepEqual(changes.filter((change) => /"channel":"Store"|2026-09-02/.test(change)), []);
+  const queries = await page.evaluate(() => window.queries);
+  assert.ok(queries.length > 0);
+  assert.deepEqual(queries.filter((query) => !query.includes('"channel":"Web"') || !query.includes('2026-06-01')), []);
 
   step('a click on a bar rewrites the address: no new history entry, the rest of the address kept');
   const entries = await page.evaluate(() => history.length);
@@ -1469,7 +1472,7 @@ await check('url-state: the address restores the selection and wins over the def
 
 await check('url-state: without a build, a filter that is not in the address keeps its default, whenever the address is applied', async () => {
   // With src/bi-components.js as a module the browser may define <url-state> after the filters applied
-  // their defaults. The view must be the one the built file gives: the address, over the defaults.
+  // their defaults. The dashboard reads the address all the same: the view is the one the built file gives.
   const view = {
     filters: { channel: 'Store', country: 'Germany' },
     dateRange: ['2026-09-02', '2026-11-30'],

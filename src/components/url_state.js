@@ -9,6 +9,7 @@
 //
 // It renders nothing. In a sandboxed frame it is not defined (the frame cannot read or write the address of
 // the page): the Host uses readUrlState and writeUrlState of ../url_state.js.
+import { applyAddress } from '../dashboard.js';
 import { readUrlState, writeUrlState } from '../url_state.js';
 
 const WRITTEN = ['filters', 'dateRange', 'options'];
@@ -16,10 +17,10 @@ const WRITTEN = ['filters', 'dateRange', 'options'];
 class UrlState extends HTMLElement {
 
   connectedCallback() {
-    // Not followDashboard: it calls back later (after a promise), once the filters with a `default` have
-    // applied it "when the dashboard has none". Here the address is applied in the same task as the dashboard
-    // is installed (the "dashboard-ready" event), or at once when it is already there: the components, which
-    // all wait for a promise, then find the selection of the address, wherever this element is in the page.
+    // The dashboard already has the address: installDashboard (../dashboard.js) reads it when the page has this
+    // element, before the filters apply their defaults and the components ask anything. This element writes
+    // the address when the selection changes. Added to a page whose dashboard is already there (by a script,
+    // a framework), it lays the address over the selection at once.
     this.bind = () => this.follow(window.dashboard);
     document.addEventListener('dashboard-ready', this.bind);
     this.bind();
@@ -31,6 +32,7 @@ class UrlState extends HTMLElement {
     this.dashboard = undefined;
   }
 
+  // (read the same way by installDashboard, before this element may be defined)
   get settings() {
     return { prefix: this.getAttribute('prefix') || '', mode: this.getAttribute('mode') || undefined };
   }
@@ -41,19 +43,8 @@ class UrlState extends HTMLElement {
       return;
     }
     this.dashboard = dashboard;
-    // Only what the address has: the rest keeps its value, and its `default`. The address is laid over the
-    // selection the dashboard has, filter by filter and option by option: when this element comes after the
-    // defaults were applied (src/bi-components.js loaded as a module does not fix the order), a filter that
-    // is not in the address keeps its default, as it does when the address comes first.
-    const { filters, dateRange, options } = readUrlState(this.settings);
-    const state = {
-      ...(filters ? { filters: { ...dashboard.filters.getAll(), ...filters } } : {}),
-      ...(dateRange ? { dateRange } : {}),
-      ...(options ? { options: { ...dashboard.filters.getOptions(), ...options } } : {}),
-    };
-    if (Object.keys(state).length) {
-      dashboard.sync(state);
-    }
+    // Nothing changes when installDashboard has applied it already
+    applyAddress(dashboard, readUrlState(this.settings));
     this.unsubscribe?.();
     this.unsubscribe = dashboard.subscribe((change) => {
       if (WRITTEN.includes(change.type)) {

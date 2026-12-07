@@ -272,3 +272,38 @@ test('the Host file exports the two functions', () => {
   const source = readFileSync(new URL('../src/bi-components-host.js', import.meta.url), 'utf8');
   assert.match(source, /export \{ readUrlState, writeUrlState \} from '\.\/url_state\.js';/);
 });
+
+test('installDashboard: a page with <url-state> gets the selection of its address before anyone sees the dashboard', async () => {
+  const { createDashboard, installDashboard } = await import('../src/dashboard.js');
+  const page = (search, element) => ({
+    location: { search, hash: '' },
+    document: {
+      querySelector: (selector) => (selector === 'url-state' ? element : null),
+      dispatchEvent() {},
+    },
+  });
+  const urlState = (attributes = {}) => ({ getAttribute: (name) => attributes[name] ?? null });
+  const fresh = () => createDashboard({ query: async () => ({ rows: [], meta: {} }) }).dashboard;
+
+  // Laid over what the dashboard has: a filter that is not in the address keeps its value
+  const win = page('?f.channel=Web&from=2026-01-01&to=2026-03-31&o.exclude_discounts=json:true', urlState());
+  const dashboard = fresh();
+  dashboard.filters.set('category', 'Books');
+  installDashboard(dashboard, win);
+  assert.equal(win.dashboard, dashboard);
+  assert.deepEqual(dashboard.filters.getAll(), { category: 'Books', channel: 'Web' });
+  assert.deepEqual(dashboard.filters.getDateRange(), ['2026-01-01', '2026-03-31']);
+  assert.deepEqual(dashboard.filters.getOptions(), { exclude_discounts: true });
+
+  // The prefix of the element, read from its attribute
+  const prefixed = fresh();
+  installDashboard(prefixed, page('?f.channel=Web&sales.f.channel=Store', urlState({ prefix: 'sales' })));
+  assert.deepEqual(prefixed.filters.getAll(), { channel: 'Store' });
+
+  // Without the element, or in the sandboxed frame: the address is not read
+  for (const [win2, options] of [[page('?f.channel=Web', null), undefined], [page('?f.channel=Web', urlState()), { address: false }]]) {
+    const other = fresh();
+    installDashboard(other, win2, options);
+    assert.deepEqual(other.filters.getAll(), {});
+  }
+});
