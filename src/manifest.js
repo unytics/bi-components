@@ -64,7 +64,7 @@ const selectTool = { type: 'text', internal: true, description: 'Set by <bar-cha
 
 const QUERY = { table, measure, by, 'sort-by': sortBy, 'sort-asc': sortAsc, limit, format, title, where, 'date-column': dateColumn, granularity, compare };
 // One format per measure: the series of a chart. A table draws its cells too (tableFormats)
-const formats = { type: 'formats', values: NAMED_FORMATS, description: 'A format per measure: formats="revenue:eur, margin_rate:pct". format applies to the others.' };
+const formats = { type: 'formats', values: NAMED_FORMATS, description: 'On a chart: a format per measure, formats="revenue:eur, margin_rate:pct". format applies to the others.' };
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
 const SERIES_CHART = {
   ...CHART, measures, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, formats, 'right-axis': rightAxis,
@@ -79,7 +79,7 @@ const tableFormats = {
   type: 'formats',
   values: NAMED_FORMATS,
   cells: CELL_FORMATS,
-  description: 'A format per column, and how to draw its cells: formats="revenue:eur:bar, price:eur:heatmap, growth:pct:delta". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative.',
+  description: 'On a table: a format per column, and how to draw its cells: formats="revenue:eur:bar, price:eur:heatmap, growth:pct:delta". bar: a bar behind the number, as long as the value is large in its column. heatmap: a shade, from the smallest value of the column to the largest. delta: a variation, with its sign, green when positive and red when negative.',
 };
 const maxHeight = { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' };
 
@@ -229,6 +229,15 @@ export const MANIFEST = {
         default: { type: 'text', description: 'The selection at start: default="Web", default="Web, Store".' },
       },
     },
+    'url-state': {
+      kind: 'filter',
+      summary: 'A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.',
+      example: '<url-state></url-state>',
+      attributes: {
+        prefix: { type: 'text', description: 'For several dashboards in one page: prefix="sales" gives ?sales.f.region=North.' },
+        mode: { type: 'enum', values: ['query', 'hash'], description: 'query (default: ?f.region=North) or hash (#f.region=North), for a server that refuses parameters it does not know.' },
+      },
+    },
     'source-table': {
       kind: 'source',
       summary: 'Static page: a file queried in the browser, used as table="name".',
@@ -333,9 +342,10 @@ function describe(name, attribute) {
 // once, then one example per tag with the attributes of its own.
 export function componentsReference(manifest = MANIFEST, { version } = {}) {
   const tags = Object.entries(manifest.tags).filter(([, tag]) => shown(tag));
-  // An attribute is "shared" when the same definition is used by three tags or more. Compared by content,
-  // not by object: the manifest read from dist/bi-components.manifest.json gives the same text.
-  const keyOf = (name, attribute) => JSON.stringify([name, attribute]);
+  // An attribute is "shared" when three tags or more describe it the same way. Compared by the line it
+  // prints, not by object: the manifest read from dist/bi-components.manifest.json gives the same text, and
+  // what the reference does not show (aliases, mistakes) does not make two definitions differ.
+  const keyOf = (name, attribute) => describe(name, attribute);
   const uses = new Map();
   for (const [, tag] of tags) {
     for (const [name, attribute] of Object.entries(tag.attributes)) {
