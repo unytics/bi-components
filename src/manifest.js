@@ -53,7 +53,6 @@ const height = { type: 'css-length', description: 'The height of the chart (400p
 const hideAxisNames = { type: 'boolean', description: 'No name on the axes.' };
 const stacked = { type: 'enum', values: ['percent'], description: 'With breakdown-by or several measures: the series are added up. Without a value, their values; with "percent", their shares: each bar or point adds up to 100 %.' };
 const measures = { type: 'measures', description: 'Instead of measure: several, separated by commas, one series each. Not with breakdown-by, and compare then draws nothing.' };
-const chartFormats = { type: 'text', description: 'With measures, a format per measure: formats="revenue:eur, margin_rate:pct". format applies to the others.' };
 const rightAxis = { type: 'measures', description: 'The measures, among measures, that get their own value axis, on the right: for a rate next to an amount.' };
 const lines = { type: 'measures', description: 'The measures, among measures, drawn as lines over the bars.' };
 const referenceLine = { type: 'text', description: 'A dashed line across the chart at this value, such as a target: reference-line="100000". Several: "80000, 100000".' };
@@ -61,9 +60,11 @@ const referenceLabel = { type: 'text', description: 'The text on the reference l
 const selectTool = { type: 'text', internal: true, description: 'Set by <bar-chart-grid> on its charts.' };
 
 const QUERY = { table, measure, by, 'sort-by': sortBy, 'sort-asc': sortAsc, limit, format, title, where, 'date-column': dateColumn, granularity, compare };
+// One format per measure or column: the series of a chart, the columns of a table
+const formats = { type: 'text', description: 'A format per measure or column: formats="revenue:eur, margin_rate:pct". format applies to the others.' };
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
 const SERIES_CHART = {
-  ...CHART, measures, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, formats: chartFormats, 'right-axis': rightAxis,
+  ...CHART, measures, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, formats, 'right-axis': rightAxis,
   'reference-line': referenceLine, 'reference-label': referenceLabel,
 };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
@@ -71,7 +72,6 @@ const MEASURE_REQUIRED = [['measure', 'value']];
 // Bars, lines and areas take one measure or several
 const MEASURES_REQUIRED = [['measure', 'measures', 'value']];
 
-const formats = { type: 'text', description: 'A format per column: formats="revenue:eur, orders:int".' };
 const maxHeight = { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' };
 
 // A table has one format per column (`formats`), and draws the columns it declares: a time series has none
@@ -86,6 +86,12 @@ const DATA_TABLE = {
   attributes: { type: 'dimensions', description: 'Columns that describe a dimension: attributes="city, manager".' },
   formats,
   'max-height': maxHeight,
+  totals: { type: 'boolean', description: 'A total row, computed by the engine on everything the table covers, not on the rows loaded.' },
+  search: { type: 'boolean', description: 'A search box above the table. It filters the rows loaded, on the text of their cells.' },
+  'page-size': { type: 'integer', description: 'The rows loaded are shown by pages of this size, with previous and next buttons.' },
+  bars: { type: 'measures', description: 'Measures drawn with a bar behind the number, as long as the value is large in its column.' },
+  heatmap: { type: 'measures', description: 'Measures whose cells are shaded, from the smallest value of the column to the largest.' },
+  deltas: { type: 'measures', description: 'Measures that are variations: written with their sign, green when positive and red when negative.' },
 };
 
 const DATE_RANGE_FILTER = {
@@ -340,8 +346,7 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
     `# BI Components${version ? ` ${version}` : ''}: tags and attributes`,
     '',
     'A dashboard is HTML with these tags. Close every tag: <bar-chart ...></bar-chart>, never <bar-chart ... />.',
-    'Without table, measure and by are names the server knows. With table="...", they are SQL expressions.',
-    'Clicking a bar, a point, a slice or a table row filters the other components: nothing to code.',
+    'Without table, measure and by are names the server knows. With table="...", they are SQL expressions. Clicking a bar, a point, a slice or a table row filters the other components: nothing to code.',
     '',
     '## Shared attributes',
     '',
