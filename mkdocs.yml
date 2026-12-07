@@ -104,6 +104,8 @@ extra:
       path: compare/mosaic/
     - name: nao
       path: compare/nao/
+    - name: Rill
+      path: compare/rill/
     - name: Streamlit
       path: compare/streamlit/
   social:
