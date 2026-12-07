@@ -518,15 +518,14 @@
 
 
 <h1 id="roadmap-the-ten-next-developments">Roadmap: the ten next developments<a class="headerlink" href="#roadmap-the-ten-next-developments" title="Permanent link">¶</a></h1>
-<p>This list comes from the four comparison pages (<a href="../compare/evidence/">Evidence</a>, <a href="../compare/mosaic/">Mosaic</a>, <a href="../compare/streamlit/">Streamlit</a>, <a href="../compare/nao/">nao</a>). Each of them ends with what the other product has and BI Components does not. The ten items below are the gaps that came back most often, ordered by priority.</p>
+<p>This list comes from the seven comparison pages: <a href="../compare/dbt-charts/">dbt Charts</a>, <a href="../compare/evidence/">Evidence</a>, <a href="../compare/lightdash/">Lightdash</a>, <a href="../compare/mosaic/">Mosaic</a>, <a href="../compare/nao/">nao</a>, <a href="../compare/rill/">Rill</a> and <a href="../compare/streamlit/">Streamlit</a>. Each ends with what the other product has and BI Components does not. The ten items below are the gaps that come back most often, ordered by priority. The <a href="done/">first ten</a> are done, except the filters and MCP Apps, which are back here with new briefs.</p>
 <p>No page of the site links here. Each item has its own page, written as a brief: give the page to a coding agent, it holds the context, the design, the files to change, the tests and what "done" means.</p>
 <h2 id="how-the-order-was-decided">How the order was decided<a class="headerlink" href="#how-the-order-was-decided" title="Permanent link">¶</a></h2>
 <ol>
-<li><strong>What the promise depends on comes first.</strong> BI Components is made for dashboards written by a model. A model needs a reference it can read and a way to know its dashboard is wrong before a person sees it. All four products have some of this; BI Components has none.</li>
-<li><strong>Then what blocks adoption.</strong> Most teams that would embed a dashboard have a Python backend. Today they copy a 250-line example.</li>
-<li><strong>Then what a viewer misses in the first five minutes</strong>: a chart with two measures, a table with totals, a key figure with a trend, a period such as "last month".</li>
-<li><strong>Then what makes a dashboard travel</strong>: a link to a filtered view, a CSV, a place inside Claude or ChatGPT.</li>
-<li><strong>A dependency goes before what needs it</strong>: the manifest (1) is used by the validator (2), and every item that adds an attribute declares it there.</li>
+<li><strong>Names before features.</strong> Every item below adds attributes. The <a href="01-signatures/">first item</a> fixes the names while breaking them is still cheap: 1.5 is not released, and the API may change until 2.0.</li>
+<li><strong>Then what a viewer misses in a report</strong>: "last month", a slider, a search in a long list (2); the chart types every other product has (3) and their usual settings (4).</li>
+<li><strong>Then tables</strong>, which every business dashboard has: pivots and subtotals (5), cells that say something at a glance (6), and the same chart for each value (7).</li>
+<li><strong>Then what makes a dashboard travel and scale</strong>: on paper (8), from one file of measures (9), inside Claude or ChatGPT (10).</li>
 </ol>
 <h2 id="the-list">The list<a class="headerlink" href="#the-list" title="Permanent link">¶</a></h2>
 <table>
@@ -542,110 +541,122 @@
 <tbody>
 <tr>
 <td>1</td>
-<td><a href="01-agent-reference/">A reference a model can read</a>: manifest of tags and attributes, <code>llms.txt</code></td>
-<td>Evidence, Mosaic, Streamlit, nao</td>
-<td>S</td>
+<td><a href="01-signatures/">Signatures before 2.0</a>: one name per idea, fewer attributes</td>
+<td>(the reference itself)</td>
+<td>M</td>
 <td></td>
 </tr>
 <tr>
 <td>2</td>
-<td><a href="02-validator/">A validator</a>: the errors of a dashboard, before it is shown</td>
-<td>Evidence, Mosaic, Streamlit, nao</td>
-<td>M</td>
+<td><a href="02-filters/">Filters and periods</a>: calendar periods, ranges, search, dependent lists, a measure chosen by the viewer</td>
+<td>dbt Charts, Evidence, Lightdash, Mosaic, nao, Rill, Streamlit</td>
+<td>L</td>
 <td>1</td>
 </tr>
 <tr>
 <td>3</td>
-<td><a href="03-python-package/">A Python package</a>: answer the queries without copying an example</td>
-<td>Evidence, Streamlit, nao</td>
-<td>L</td>
-<td></td>
+<td><a href="03-chart-types/">More chart types</a>: scatter, histogram, heatmap, funnel, waterfall</td>
+<td>all seven</td>
+<td>M</td>
+<td>1</td>
 </tr>
 <tr>
 <td>4</td>
-<td><a href="04-multi-measure-charts/">Several measures in a chart</a>: combined bars and lines, areas, reference lines</td>
-<td>Evidence, Streamlit</td>
+<td><a href="04-chart-settings/">Chart settings and annotations</a>: labels, axes, colors, periods and points on a chart</td>
+<td>dbt Charts, Evidence, Lightdash, Mosaic, nao</td>
 <td>M</td>
 <td>1</td>
 </tr>
 <tr>
 <td>5</td>
-<td><a href="05-data-table/">A richer data table</a>: totals, search, pages, bars and colors in cells</td>
-<td>Evidence, Mosaic, Streamlit, nao</td>
-<td>M</td>
+<td><a href="05-pivot-table/">Pivot table and subtotals</a></td>
+<td>dbt Charts, Evidence, Lightdash, Rill</td>
+<td>L</td>
 <td>1</td>
 </tr>
 <tr>
 <td>6</td>
-<td><a href="06-score-card/">A richer score card</a>: trend line, target, comparison on any table</td>
-<td>Evidence, Streamlit</td>
-<td>M</td>
+<td><a href="06-table-cells/">Table cells and columns</a>: rules, sparklines, links, frozen columns</td>
+<td>dbt Charts, Evidence, Lightdash, nao, Rill, Streamlit</td>
+<td>L</td>
 <td>1</td>
 </tr>
 <tr>
 <td>7</td>
-<td><a href="07-filters/">More filters</a>: calendar periods, measure switch, searchable and dependent lists</td>
-<td>Evidence, Mosaic, Streamlit</td>
+<td><a href="07-small-multiples/">Small multiples</a>: one chart per value</td>
+<td>dbt Charts, Evidence, Mosaic</td>
 <td>M</td>
-<td>1, 6</td>
+<td>1</td>
 </tr>
 <tr>
 <td>8</td>
-<td><a href="08-url-state/">The selection in the address</a>: share a filtered view</td>
-<td>Evidence, Streamlit</td>
-<td>S</td>
-<td>1</td>
+<td><a href="08-dashboard-export/">A whole dashboard on paper</a>: print, PDF, Excel</td>
+<td>dbt Charts, Evidence, Lightdash, nao, Rill</td>
+<td>L</td>
+<td></td>
 </tr>
 <tr>
 <td>9</td>
-<td><a href="09-export/">Export</a>: CSV of a component, chart as an image</td>
-<td>Evidence, Streamlit, nao</td>
-<td>M</td>
-<td>1</td>
+<td><a href="09-measures-file/">A file of measures</a>: a dictionary the engine, the validator and the model read</td>
+<td>Evidence, Lightdash, nao, Rill</td>
+<td>L</td>
+<td></td>
 </tr>
 <tr>
 <td>10</td>
-<td><a href="10-mcp-app/">MCP Apps</a>: a dashboard inside Claude or ChatGPT</td>
-<td>nao, Streamlit</td>
+<td><a href="10-mcp-apps/">MCP Apps</a>: a dashboard inside Claude or ChatGPT</td>
+<td>nao, Streamlit, dbt Charts</td>
 <td>L</td>
 <td></td>
 </tr>
 </tbody>
 </table>
 <p>Sizes: S is about a day for an agent with a review, M two to three days, L a week.</p>
+<p><strong>One limit for all.</strong> The reference for a model (<code>componentsReference()</code>) is at about 11,430 of its 12,000 characters. Every item adds names to it. Item 1 must free room, and <a href="03-chart-types/">item 3</a> starts by printing a shared list of attributes once. Each brief keeps its new names to a minimum.</p>
+<h2 id="before-the-list-small-fixes">Before the list: small fixes<a class="headerlink" href="#before-the-list-small-fixes" title="Permanent link">¶</a></h2>
+<p>Found while writing the comparison pages and the briefs. Each is an hour or two.</p>
+<ul>
+<li><strong><code>time-by</code> with <code>table</code> assumes a column named <code>date</code></strong> (<code>src/components/bar_chart_grid.js</code>): it should use the date column of the table. Item 1 replaces <code>time-by</code> by <code>time</code>; fix it there, or before if item 1 waits.</li>
+<li><strong>The Python guide says <code>pip install bi-components</code></strong>, and <code>CONTRIBUTING.md</code> too, while the package is not on PyPI yet (<code>CHANGELOG.md</code>). Say how to install it from the repository until it is published.</li>
+<li><strong>Release 1.5.</strong> <code>package.json</code> says 1.4.0 and the changelog "Not released yet", while the docs describe 1.5. Release it, or release 2.0 with item 1.</li>
+</ul>
 <h2 id="why-each-one">Why each one<a class="headerlink" href="#why-each-one" title="Permanent link">¶</a></h2>
-<h3 id="1-a-reference-a-model-can-read">1 · A reference a model can read<a class="headerlink" href="#1-a-reference-a-model-can-read" title="Permanent link">¶</a></h3>
-<p>Evidence ships a documentation server for agents, Mosaic a JSON Schema and <code>llms.txt</code>, Streamlit <code>llms.txt</code> and skills, nao the rules of its agent. In BI Components the only text written for a model is the prompt of the playground, kept by hand. An attribute added to a component reaches no model until someone edits that prompt. One manifest, generated files, and a test that fails when a component reads an attribute the manifest does not know. Small, and the next two items build on it. <a href="01-agent-reference/">Brief</a></p>
-<h3 id="2-a-validator">2 · A validator<a class="headerlink" href="#2-a-validator" title="Permanent link">¶</a></h3>
-<p>The gap named by all four comparisons. <code>evidence validate</code>, <code>nao test</code>, Streamlit's <code>AppTest</code> and the schema of Mosaic all answer "is this correct?" without a person looking. A dashboard written by a model fails today in the worst way: a red box in the place of a chart, in front of the viewer, or a tag the browser ignores silently. With a validator the loop is: generate, validate, give the errors back to the model, show only what passes. <a href="02-validator/">Brief</a></p>
-<h3 id="3-a-python-package">3 · A Python package<a class="headerlink" href="#3-a-python-package" title="Permanent link">¶</a></h3>
-<p>Setups 2 and 3 need a server that checks each query, applies the rights of the user and runs it. The JavaScript side has <code>validateTableSpec</code>, <code>restrictFilters</code> and <code>compileSQL</code>. The Python side has an example to copy, with no SQL compiler. Streamlit and nao are <code>pip install</code> away, and data teams write Python. This is also where security mistakes are made: a copied validator ages, a package gets fixes. <a href="03-python-package/">Brief</a></p>
-<h3 id="4-several-measures-in-a-chart">4 · Several measures in a chart<a class="headerlink" href="#4-several-measures-in-a-chart" title="Permanent link">¶</a></h3>
-<p>"Revenue and margin rate by month" is one of the first charts anyone asks for, and the answer today is a custom script. Evidence and Streamlit draw it with one tag. The queries already carry several measures (tables use them), so the work is in the drawing. <a href="04-multi-measure-charts/">Brief</a></p>
-<h3 id="5-a-richer-data-table">5 · A richer data table<a class="headerlink" href="#5-a-richer-data-table" title="Permanent link">¶</a></h3>
-<p>All four products have a better table. Totals come first: a viewer adds the column up by eye, and a total of ratios computed in the browser would be wrong, so the engine must compute it. Search, pages and bars in cells make a table of two hundred rows usable. <a href="05-data-table/">Brief</a></p>
-<h3 id="6-a-richer-score-card">6 · A richer score card<a class="headerlink" href="#6-a-richer-score-card" title="Permanent link">¶</a></h3>
-<p>A key figure alone says little: is it going up, is it on target? Streamlit's <code>st.metric</code> has a trend line, Evidence's <code>BigValue</code> a comparison on any query. In BI Components the comparison only works with named measures, so a static page on a Parquet file has none. <a href="06-score-card/">Brief</a></p>
-<h3 id="7-more-filters">7 · More filters<a class="headerlink" href="#7-more-filters" title="Permanent link">¶</a></h3>
-<p>The period filter knows "last 30 days" but not "last month" or "this quarter", which is how people read a report. There is no way to switch the measure of a chart, a list of 500 values cannot be searched, and the cities offered do not follow the selected country. <a href="07-filters/">Brief</a></p>
-<h3 id="8-the-selection-in-the-address">8 · The selection in the address<a class="headerlink" href="#8-the-selection-in-the-address" title="Permanent link">¶</a></h3>
-<p>Evidence and Streamlit keep the filters in the address, so a link shows the same view to a colleague. In BI Components a reload loses the selection. The sandbox makes it less obvious, because a frame cannot read the address: the Host does it, with two functions. <a href="08-url-state/">Brief</a></p>
-<h3 id="9-export">9 · Export<a class="headerlink" href="#9-export" title="Permanent link">¶</a></h3>
-<p>"Can I get this in Excel?" is the question every dashboard gets. The three other tools that show tables export them. The sandbox blocks downloads by design, so the frame asks the Host, which decides. <a href="09-export/">Brief</a></p>
+<h3 id="1-signatures-before-20">1 · Signatures before 2.0<a class="headerlink" href="#1-signatures-before-20" title="Permanent link">¶</a></h3>
+<p>The attributes grew one feature at a time, and now say the same thing in several ways: <code>measure</code> and <code>measures</code>, four ways to put time on an axis, <code>formats</code> with two meanings, lists of measure names repeated in <code>lines</code>, <code>right-axis</code> and <code>formats</code>. A model makes the mistakes a reference allows. This item is a review with recommendations and decisions to take, then one rename for all, with a migration command. <a href="01-signatures/">Brief</a></p>
+<h3 id="2-filters-and-periods">2 · Filters and periods<a class="headerlink" href="#2-filters-and-periods" title="Permanent link">¶</a></h3>
+<p>Every comparison lists filters BI Components does not have. "Last month" and "this quarter" are how people read a report; a list of 500 values needs a search; the cities offered should follow the country; a slider or a "contains" needs filters that are not equalities, which changes the query format in every engine. <a href="02-filters/">Brief</a></p>
+<h3 id="3-more-chart-types">3 · More chart types<a class="headerlink" href="#3-more-chart-types" title="Permanent link">¶</a></h3>
+<p>Scatter, histogram, heatmap and funnel are in every other product. BI Components draws bars, lines, areas and pies, and leaves the rest to a custom script, which needs the sandbox. <a href="03-chart-types/">Brief</a></p>
+<h3 id="4-chart-settings-and-annotations">4 · Chart settings and annotations<a class="headerlink" href="#4-chart-settings-and-annotations" title="Permanent link">¶</a></h3>
+<p>Values on the bars, axis bounds, a color per series, a promotion shown as a band on a time series: small settings, asked by five comparisons, and today only reachable by a script. <a href="04-chart-settings/">Brief</a></p>
+<h3 id="5-pivot-table-and-subtotals">5 · Pivot table and subtotals<a class="headerlink" href="#5-pivot-table-and-subtotals" title="Permanent link">¶</a></h3>
+<p>Months in columns, regions in rows, totals on both sides: the table finance asks for first. The total of a rate must come from the engine, as the total row already does. <a href="05-pivot-table/">Brief</a></p>
+<h3 id="6-table-cells-and-columns">6 · Table cells and columns<a class="headerlink" href="#6-table-cells-and-columns" title="Permanent link">¶</a></h3>
+<p>A color when a value crosses a threshold, a small trend in a cell, a link to the detail page, the first column frozen while scrolling. The three fixed cell formats are a start; rules make a table read at a glance. <a href="06-table-cells/">Brief</a></p>
+<h3 id="7-small-multiples">7 · Small multiples<a class="headerlink" href="#7-small-multiples" title="Permanent link">¶</a></h3>
+<p>The same chart for each region, side by side, with the same axes. <code>&lt;bar-chart-grid&gt;</code> already repeats charts per dimension; repeating per value is close. <a href="07-small-multiples/">Brief</a></p>
+<h3 id="8-a-whole-dashboard-on-paper">8 · A whole dashboard on paper<a class="headerlink" href="#8-a-whole-dashboard-on-paper" title="Permanent link">¶</a></h3>
+<p>Downloads cover one component. A monthly report is printed, sent as a PDF, or opened in Excel. Printing must keep charts readable and page breaks sensible; in the sandbox, the Host decides, as for downloads. <a href="08-dashboard-export/">Brief</a></p>
+<h3 id="9-a-file-of-measures">9 · A file of measures<a class="headerlink" href="#9-a-file-of-measures" title="Permanent link">¶</a></h3>
+<p>Evidence, Lightdash, Rill and nao read measures from a file: SQL, label, format, description for a model. BI Components leaves the dictionary to each server, so every team writes one. A small format, an engine in the Python package that answers from it, and the same file giving the validator its dictionary and the model its context. <a href="09-measures-file/">Brief</a></p>
 <h3 id="10-mcp-apps">10 · MCP Apps<a class="headerlink" href="#10-mcp-apps" title="Permanent link">¶</a></h3>
-<p>nao shows its charts inside Claude and ChatGPT through MCP Apps, and Streamlit has an agent API. A dashboard of BI Components is already an HTML fragment made for a sandboxed frame with no network: the format fits. This is last because it is the most exploratory and the specification still moves. <a href="10-mcp-app/">Brief</a></p>
+<p>A dashboard of BI Components is an HTML fragment made for a sandboxed frame with no network: the format of MCP Apps. nao serves its charts there already. The specification still moves, so the first step is a written finding. <a href="10-mcp-apps/">Brief</a></p>
 <h2 id="not-in-the-ten">Not in the ten<a class="headerlink" href="#not-in-the-ten" title="Permanent link">¶</a></h2>
 <p>Seen in the comparisons, left for later:</p>
 <ul>
-<li><strong>Selecting an interval on a chart</strong> (a brush on a time axis, as Mosaic does) and filters on a range of numbers. Filters are equalities today; ranges change the query format and its validation in every engine.</li>
-<li><strong>A cache and one query for identical components.</strong> Mosaic does both. Worth it once dashboards are large.</li>
-<li><strong>New chart types</strong>: scatter, heatmap, histogram, map, funnel. Custom scripts cover them for now.</li>
-<li><strong>A chart described in JSON</strong> (an ECharts option in an attribute), safer than a script for a model.</li>
-<li><strong>Automatic refresh</strong>, <strong>alternative text for charts</strong>, <strong>Arrow instead of JSON rows</strong>.</li>
-<li><strong>Subtotals, pivot and trend lines in table cells.</strong></li>
+<li><strong>Selections on a chart</strong>: an interval brushed on a time axis, a lasso, highlighting instead of filtering (Mosaic, Streamlit).</li>
+<li><strong>Maps</strong> of points and regions (all seven). Large: tiles, shapes, and their hosts in the sandbox.</li>
+<li><strong>Drill-down</strong>: from a bar to the rows behind it, or to another dashboard (dbt Charts, Lightdash).</li>
+<li><strong>A cache of answers, and one query for identical components</strong> (Mosaic, dbt Charts, Streamlit).</li>
+<li><strong>Automatic refresh</strong> every N seconds (Evidence, Lightdash, Streamlit).</li>
+<li><strong>Text that follows the data</strong>: figures inside a paragraph, written again when the data changes (nao, Rill, dbt Charts). <code>&lt;simple-value&gt;</code> covers one figure.</li>
+<li><strong>A period, a comparison or a grain per component</strong>, different from the page (Evidence, Lightdash, Rill).</li>
+<li><strong>Skills for coding agents</strong>, and a dashboard an agent can read as data (Streamlit, dbt Charts).</li>
+<li><strong>Translations</strong> of the texts of a dashboard (Evidence, Lightdash, Rill).</li>
+<li><strong>Accessibility</strong>: a text alternative for each chart (Streamlit).</li>
 </ul>
 <h2 id="not-planned">Not planned<a class="headerlink" href="#not-planned" title="Permanent link">¶</a></h2>
-<p>What the comparison pages list as choices, not gaps: a hosted service, a notebook, connectors to warehouses, an agent that writes SQL, a visual editor.</p>
+<p>What the comparison pages list as choices, not gaps: a hosted service, accounts and sharing, a notebook, connectors to warehouses, an agent, a visual editor, scheduled e-mails and alerts.</p>
 
 
 

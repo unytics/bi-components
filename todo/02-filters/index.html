@@ -1,0 +1,830 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+      
+      
+      
+        <link rel="canonical" href="https://unytics.io/bi-components/todo/02-filters/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/bi_components_logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>2 · Filters and periods - BI Components</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <meta name="robots" content="noindex, nofollow">
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="2 · Filters and periods · BI Components">
+  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:url" content="https://unytics.io/bi-components/todo/02-filters/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="2 · Filters and periods · BI Components">
+  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
+  
+  
+  <script defer data-domain="unytics.io" src="https://plausible.io/js/script.js"></script>
+  <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+  
+
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#2-filters-and-periods" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            BI Components
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              2 · Filters and periods
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../components/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Components
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    BI Components
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../examples/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../guides/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="2-filters-and-periods">2 · Filters and periods<a class="headerlink" href="#2-filters-and-periods" title="Permanent link">¶</a></h1>
+<p>Priority 2 of the <a href="../">roadmap</a>. Size: L. Better after <a href="../01-signatures/">item 1</a>, which renames the filter tags. Seven parts, in four pull requests that merge one by one: <strong>A</strong> (parts 1 and 2, and the bug), <strong>B</strong> (parts 3 and 4), <strong>C</strong> (part 5, the filter format, no new tag), <strong>D</strong> (parts 6 and 7, after C).</p>
+<h2 id="why">Why<a class="headerlink" href="#why" title="Permanent link">¶</a></h2>
+<p>Every comparison page lists filters that BI Components does not have:</p>
+<ul>
+<li><strong>Calendar periods.</strong> Evidence ("last month", "this quarter", "previous year"), Lightdash ("the previous complete month", "period to date"), dbt Charts (<code>last_12_months</code>, <code>previous_3_quarters</code>), Rill (previous complete months). <code>range_of</code> in <code>DateRangeFilter</code> (<code>src/components/filters.js</code>) knows <code>all</code>, <code>&lt;N&gt;d</code>, <code>mtd</code> and <code>ytd</code> only.</li>
+<li><strong>A measure chosen by the viewer.</strong> nao ("a revenue / orders / margin switch above a chart"), Rill ("pick the measure a chart shows"). <code>buildQuerySpec</code> (<code>src/query_spec.js</code>) follows a page option for <code>granularity</code> and <code>compare</code> (its <code>choice()</code> helper), never for the measure.</li>
+<li><strong>A search in a long list, and lists that depend on each other.</strong> Evidence, Streamlit, nao, dbt Charts, Mosaic (completion from a column). <code>UiFilter.init</code> draws a native <code>&lt;select&gt;</code>, and <code>load_choices</code> asks the values with <code>filters: null</code>.</li>
+<li><strong>Filters that are not equalities.</strong> A slider or a number range (Evidence, Streamlit, Mosaic with bounds read from the data, dbt Charts), a text field or "contains" (Evidence, Streamlit, nao, Rill, Lightdash's operators). Today a filter is a value or a list of values everywhere: <code>filters.set</code> in <code>src/dashboard.js</code>, <code>sanitizeFilters</code> and <code>restrictFilters</code> in <code>src/connectors/host-bridge.js</code>, <code>whereClause</code> in <code>src/connectors/sql_compiler.js</code>, their ports <code>sanitize_filters</code>, <code>restrict_filters</code> and <code>_where_clause</code> in <code>python/src/bi_components/</code>, and <code>encodeState</code> / <code>decodeState</code> in <code>src/url_state.js</code>.</li>
+<li><strong>A filter required before the dashboard shows.</strong> Lightdash, Rill, dbt Charts. Nothing in BI Components holds a component back.</li>
+</ul>
+<p>The <a href="../done/07-filters-first-brief/">first brief</a> designed parts 1 to 4 and was not built. Since then <code>src/periods.js</code> exists (<code>previousRange</code>, used by <code>&lt;score-card compare&gt;</code> with <code>table</code>), <code>&lt;url-state&gt;</code> gives filters a value before their <code>default</code>, and <code>FilterElement</code> rebuilds its control when an attribute changes (<code>watchAttributes</code>). The rest of <code>filters.js</code> has not changed, and the bug it describes is still there: <code>update()</code> runs from <code>dashboard.subscribe</code> before <code>init()</code> has built the control.</p>
+<h2 id="goal">Goal<a class="headerlink" href="#goal" title="Permanent link">¶</a></h2>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">date-range-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"last_month, this_quarter, last_quarter, ytd, last_year, all"</span> <span class="na">default</span><span class="o">=</span><span class="s">"last_month"</span><span class="p">&gt;&lt;/</span><span class="nt">date-range-filter</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"metric"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="na">options</span><span class="o">=</span><span class="s">"revenue:Revenue, orders:Orders, margin_rate:Margin"</span> <span class="na">default</span><span class="o">=</span><span class="s">"revenue"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure-option</span><span class="o">=</span><span class="s">"metric"</span> <span class="na">granularity</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"store"</span> <span class="na">searchable</span> <span class="na">required</span> <span class="na">label</span><span class="o">=</span><span class="s">"Store"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"city"</span> <span class="na">depends-on</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"amount"</span> <span class="na">type</span><span class="o">=</span><span class="s">"range"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">step</span><span class="o">=</span><span class="s">"10"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"customer_name"</span> <span class="na">type</span><span class="o">=</span><span class="s">"text"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Customer"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+</code></pre></div>
+<h2 id="design">Design<a class="headerlink" href="#design" title="Permanent link">¶</a></h2>
+<p>With item 1 merged, write <code>&lt;value-filter&gt;</code>, <code>&lt;option-filter&gt;</code>, <code>&lt;period-filter&gt;</code>, <code>choices</code> and <code>time</code> instead of <code>&lt;ui-filter dimension&gt;</code>, <code>&lt;ui-filter option&gt;</code>, <code>&lt;date-range-filter&gt;</code>, <code>options</code> and <code>granularity</code>. The design does not change.</p>
+<h3 id="1-calendar-periods-pr-a">1. Calendar periods (PR A)<a class="headerlink" href="#1-calendar-periods-pr-a" title="Permanent link">¶</a></h3>
+<p>As in the first brief, part 1, with no change: a pure <code>presetRange(preset, today)</code> in <code>src/periods.js</code>, called by <code>range_of</code>; the presets <code>today</code>, <code>yesterday</code>, <code>wtd</code>, <code>last_week</code>, <code>this_month</code>, <code>last_month</code>, <code>qtd</code>, <code>this_quarter</code>, <code>last_quarter</code>, <code>this_year</code>, <code>last_year</code> and <code>&lt;N&gt;m</code>, in UTC from <code>max</code> or today, weeks from Monday; labels in English and French with <code>t()</code>; a label in the attribute (<code>presets="last_month:Previous month"</code>); an unknown preset skipped with a <code>console.warn</code>. The default list does not change. Use <code>shiftMonths</code> of <code>periods.js</code> for <code>&lt;N&gt;m</code> and <code>last_month</code>. Item 1 may rename the presets: follow it.</p>
+<h3 id="2-measure-option-by-option-breakdown-by-option-pr-a">2. <code>measure-option</code>, <code>by-option</code>, <code>breakdown-by-option</code> (PR A)<a class="headerlink" href="#2-measure-option-by-option-breakdown-by-option-pr-a" title="Permanent link">¶</a></h3>
+<p>As in the first brief, part 2. Resolve the three at the top of <code>buildQuerySpec</code>, before <code>rawMeasures</code> and <code>dimensions</code> are read. <code>ChartElement.by</code> (<code>src/components/base_chart.js</code>) returns the resolved dimension, so a click filters the dimension shown. Add <code>measure-option</code> to the <code>requires</code> group of <code>measure</code> in <code>src/manifest.js</code>. With item 1, <code>measure</code> takes a list: the option may hold one (<code>options="revenue, orders"</code> is two choices; a choice of two measures is out of scope).</p>
+<h3 id="3-searchable-pr-b">3. <code>searchable</code> (PR B)<a class="headerlink" href="#3-searchable-pr-b" title="Permanent link">¶</a></h3>
+<p>As in the first brief, part 3: a text input with a list under it (roles <code>combobox</code> and <code>listbox</code>), filtered on the label ignoring case and accents, arrows, Enter and Escape, chips with <code>multiple</code>, 200 matches drawn at most.</p>
+<h3 id="4-depends-on-pr-b">4. <code>depends-on</code> (PR B)<a class="headerlink" href="#4-depends-on-pr-b" title="Permanent link">¶</a></h3>
+<p>As in the first brief, part 4: <code>load_choices</code> carries the current filters on the named dimensions (<code>*</code>: every other filter and the period), <code>reloads_on</code> reloads on their change, a value no longer offered is cleared once. Since part 5 changes what a filter value is, carry the filter as it is (a range on <code>amount</code> narrows the stores offered too).</p>
+<h3 id="5-a-filter-is-a-value-a-list-or-a-condition-pr-c">5. A filter is a value, a list, or a condition (PR C)<a class="headerlink" href="#5-a-filter-is-a-value-a-list-or-a-condition-pr-c" title="Permanent link">¶</a></h3>
+<p>The format of <code>filters</code> in a query, today <code>{ dimension: value }</code> or <code>{ dimension: [values] }</code>, takes a third form: an object with exactly one key, the operator.</p>
+<table>
+<thead>
+<tr>
+<th>Filter</th>
+<th>Meaning</th>
+<th>SQL written by <code>whereClause</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"Web"</code>, <code>["Web", "Store"]</code></td>
+<td>Equal to, one of (unchanged)</td>
+<td><code>channel = 'Web'</code>, <code>channel in (...)</code></td>
+</tr>
+<tr>
+<td><code>{ "between": [10, 100] }</code></td>
+<td>From 10 to 100, both included. One end may be <code>null</code>: <code>[10, null]</code> is "at least 10". Numbers, or two <code>YYYY-MM-DD</code> dates.</td>
+<td><code>amount between 10 and 100</code>, <code>amount &gt;= 10</code></td>
+</tr>
+<tr>
+<td><code>{ "contains": "dup" }</code></td>
+<td>The text contains this, ignoring case</td>
+<td><code>contains(lower(cast(name as varchar)), lower('dup'))</code></td>
+</tr>
+</tbody>
+</table>
+<p>One key in the same object, rather than a second field of the query (<code>conditions</code>): a dimension has one filter whatever its shape; the code that reads filters (<code>applicableFilters</code>, the selection in the address, the Host state) keeps one place to look; and a server written for 1.x fails loudly on an object instead of ignoring a new field and returning rows the viewer did not ask for. <code>sanitizeFilters</code> of 1.5 refuses objects, so an old Host refuses a new frame. Operators other than these two (starts with, not in, greater than on a measure) are out of scope; the format leaves room for them.</p>
+<p>Change, in this order, with the shared cases in <code>tests/fixtures/filters.json</code> and <code>compile_sql.json</code> read by both test suites:</p>
+<ol>
+<li><strong><code>sanitizeFilters</code> / <code>sanitize_filters</code></strong>: accept an object with one key, <code>between</code> (a list of two, each a finite number, a <code>YYYY-MM-DD</code> string or <code>null</code>, not both <code>null</code>, both of the same type) or <code>contains</code> (a string of 1 to 256 characters). Anything else: the error of today. Threat: a frame sending a large or nested object, or an operator the compilers do not know; both are refused before <code>resolveQuery</code>.</li>
+<li><strong><code>restrictFilters</code> / <code>restrict_filters</code></strong>: on a dimension the user is limited on, a condition is evaluated against the allowed values, in the library, and replaced by the list of those that pass (<code>contains</code>: lower case, <code>between</code>: numbers or ISO dates compared as such). None pass: "Access denied", as today. A condition can then never widen what the rights allow, and the server sees a plain list there. Threat: a <code>between</code> or <code>contains</code> reaching rows outside the scope.</li>
+<li><strong><code>whereClause</code> / <code>_where_clause</code></strong>: the SQL of the table above, values through <code>literal()</code> as today. The column part does not change (a word, or an expression in parentheses).</li>
+<li><strong><code>src/dashboard.js</code></strong>: <code>isEmpty</code> treats <code>{ contains: "" }</code> and <code>{ between: [null, null] }</code> as no filter. <code>toggle</code> on a dimension that holds a condition starts from an empty selection (a click replaces a range).</li>
+<li><strong>Highlights</strong>: <code>echarts.js</code> (<code>selection</code> in <code>generate_html</code>), <code>datatable.js</code> and <code>UiFilter.update</code> read <code>[].concat(filters.get(by))</code>. Ignore a condition there: only equalities highlight.</li>
+<li><strong><code>src/url_state.js</code></strong>: <code>f.amount=json:{"between":[10,100]}</code> and <code>f.name=json:{"contains":"dup"}</code>. <code>decodeValue</code> accepts these two shapes only, with the limits above; anything else is dropped as today.</li>
+<li><strong>Servers that answer named measures</strong>: the example of <code>docs/guides/backend.md</code> (the loop over <code>filters.items()</code>), <code>docs/examples/playground/core/semantic_engine.py</code> and <code>docs/examples/sandbox-semantic-layer/mock_semantic_backend.js</code> handle both operators. <code>docs/guides/query-engine.md</code>: the <code>filters</code> row of the table, and a sentence in "What your server must check": a server that does not handle a condition refuses it.</li>
+</ol>
+<p>This part adds no attribute and no tag. It merges alone, and changes nothing for a page that never sends a condition.</p>
+<h3 id="6-typerange-and-typetext-on-ui-filter-dimension-pr-d">6. <code>type="range"</code> and <code>type="text"</code> on <code>&lt;ui-filter dimension&gt;</code> (PR D)<a class="headerlink" href="#6-typerange-and-typetext-on-ui-filter-dimension-pr-d" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong><code>type="range"</code></strong>: two number inputs (from, to) over a slider with two thumbs (two <code>&lt;input type="range"&gt;</code> stacked, styled in <code>CSS</code> at the top of <code>filters.js</code> with the theme variables). It sets <code>{ between: [from, to] }</code>; an end left at its bound is <code>null</code>. The query leaves on <code>change</code> (thumb released, Enter, blur), never on each <code>input</code> event. Attributes: <code>min</code>, <code>max</code>, <code>step</code>, <code>format</code> (the labels, as <code>formatValue</code> writes them). With <code>table</code> and no <code>min</code> or <code>max</code>, the bounds are read with one query <code>{ table, metrics: ["min(amount)", "max(amount)"], dimensions: [], filters: null, date_range: null }</code>, which <code>compileSQL</code> and <code>checkExpression</code> already accept. Without <code>table</code>, <code>min</code> and <code>max</code> are required: the control shows an error naming them, and the validator reports it.</li>
+<li><strong><code>type="text"</code></strong>: one text input. It sets <code>{ contains: text }</code> 400 ms after the last key, or on Enter; an empty text removes the filter. A clear button inside the field.</li>
+<li><code>default</code>: <code>default="10, 100"</code> for a range, <code>default="dup"</code> for a text.</li>
+<li>Neither type reads <code>options</code>, <code>multiple</code> or <code>searchable</code>; the validator reports them.</li>
+</ul>
+<h3 id="7-required-pr-d">7. <code>required</code> (PR D)<a class="headerlink" href="#7-required-pr-d" title="Permanent link">¶</a></h3>
+<p><code>required</code> on <code>&lt;ui-filter dimension&gt;</code> or <code>&lt;date-range-filter&gt;</code>: while that filter has no value, the components of the page do not query. They show "Choose a store to see the data" (<code>t()</code>, with the <code>label</code> of the filter) in a new state <code>waiting</code> of <code>set_state</code> (<code>dataset.state = "waiting"</code>), which counts as a first render so <code>dashboard.ready()</code> is not held back.</p>
+<ul>
+<li>The dashboard keeps the list: <code>dashboard.filters.require(key, label)</code> and <code>missing()</code>, in <code>src/dashboard.js</code>. <code>key</code> is a dimension, or <code>"period"</code>.</li>
+<li><code>installDashboard</code> reads the required filters of the document before anyone queries, as it reads <code>&lt;url-state&gt;</code> today; <code>FilterElement.connectedCallback</code> calls <code>require</code> too (a filter added later), <code>disconnectedCallback</code> removes it. A change emits <code>filters</code>, so waiting components render again.</li>
+<li><code>ChartElement.render</code> checks <code>missing()</code> first. A component whose <code>by</code> is the required dimension is not held back: it is one way to choose. Filters still load their values, and a script's <code>dashboard.query</code> is not blocked.</li>
+<li>A <code>default</code> or an address from <code>&lt;url-state&gt;</code> satisfies it.</li>
+<li>Not an access rule: a server must not rely on it. Rights are row-level filters.</li>
+</ul>
+<h3 id="the-bug-on-the-way-pr-a">The bug, on the way (PR A)<a class="headerlink" href="#the-bug-on-the-way-pr-a" title="Permanent link">¶</a></h3>
+<p>As in the first brief: two <code>&lt;ui-filter dimension&gt;</code> with <code>default</code> log <code>TypeError ... reading 'querySelectorAll'</code> (or <code>'options'</code>), because the subscription in <code>FilterElement.connectedCallback</code> calls <code>update()</code> while <code>init()</code> awaits <code>load_choices</code>. Reproduce it in a browser test first, then skip <code>update()</code> until the control is built (<code>reload()</code> calls it at the end).</p>
+<h3 id="manifest-validator-documentation">Manifest, validator, documentation<a class="headerlink" href="#manifest-validator-documentation" title="Permanent link">¶</a></h3>
+<ul>
+<li><code>src/manifest.js</code>: on <code>&lt;ui-filter&gt;</code>, <code>searchable</code>, <code>depends-on</code>, <code>required</code>, <code>min</code>, <code>max</code>, <code>step</code>, <code>format</code>, and <code>range</code>, <code>text</code> in <code>type</code>; on the charts, values and tables, the three <code>*-option</code>; on <code>&lt;date-range-filter&gt;</code>, <code>required</code>, and the presets in the description. The reference has about 570 characters left of its 12,000 (<code>tests/manifest.test.mjs</code>): describe the three <code>*-option</code> in one line, keep descriptions to one sentence, and measure before and after. If item 1 is merged it should have freed room; if not, say the count in the PR.</li>
+<li><code>src/validate.js</code>: <code>min</code> and <code>max</code> required for <code>type="range"</code> without <code>table</code>; attributes a type does not read.</li>
+<li><code>docs/components.md</code>: sections "Period", "Dimension filter" (range and text with live examples), "Option of the page" (the measure switch), and <code>required</code>. <code>docs/examples/playground/core/system_prompt.md</code>: the presets, the measure switch, the range. <code>CHANGELOG.md</code>: "Added" for the tags and attributes; "Changed" for the filter format, with what a server must do.</li>
+</ul>
+<h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/periods.js</code></td>
+<td><code>presetRange</code></td>
+</tr>
+<tr>
+<td><code>src/query_spec.js</code>, <code>src/components/base_chart.js</code></td>
+<td><code>*-option</code>; the state <code>waiting</code></td>
+</tr>
+<tr>
+<td><code>src/components/filters.js</code></td>
+<td>Presets, <code>searchable</code>, <code>depends-on</code>, <code>range</code>, <code>text</code>, <code>required</code>, the bug</td>
+</tr>
+<tr>
+<td><code>src/dashboard.js</code></td>
+<td>Empty conditions, <code>toggle</code>, <code>require</code> and <code>missing</code>, required filters read at install</td>
+</tr>
+<tr>
+<td><code>src/connectors/host-bridge.js</code>, <code>sql_compiler.js</code></td>
+<td><code>sanitizeFilters</code>, <code>restrictFilters</code>, <code>whereClause</code></td>
+</tr>
+<tr>
+<td><code>python/src/bi_components/spec.py</code>, <code>sql.py</code></td>
+<td>The same three</td>
+</tr>
+<tr>
+<td><code>src/url_state.js</code></td>
+<td>Conditions in the address</td>
+</tr>
+<tr>
+<td><code>src/components/echarts.js</code>, <code>datatable.js</code></td>
+<td>Conditions never highlight</td>
+</tr>
+<tr>
+<td><code>tests/fixtures/filters.json</code>, <code>compile_sql.json</code></td>
+<td>Conditions: accepted, refused, restricted, compiled (both languages)</td>
+</tr>
+<tr>
+<td><code>tests/periods.test.mjs</code>, <code>query_spec.test.mjs</code>, <code>dashboard.test.mjs</code>, <code>url_state.test.mjs</code></td>
+<td>Presets on a Monday, a 31 March, a 1 January, a 29 February; options; empty conditions, <code>missing()</code>; the address</td>
+</tr>
+<tr>
+<td><code>tests/e2e/pages/filters.html</code>, <code>tests/e2e/run.mjs</code></td>
+<td>Measure switch; keyboard in a searchable list; cities after a country; a range in a static page and in the sandbox; a required filter, then a value</td>
+</tr>
+<tr>
+<td><code>docs/guides/backend.md</code>, <code>query-engine.md</code>, <code>python.md</code>, the two example servers</td>
+<td>The new filter format</td>
+</tr>
+<tr>
+<td><code>src/manifest.js</code>, <code>src/validate.js</code>, <code>docs/components.md</code>, <code>system_prompt.md</code>, <code>CHANGELOG.md</code></td>
+<td>As above</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope<a class="headerlink" href="#out-of-scope" title="Permanent link">¶</a></h2>
+<ul>
+<li>Filters on a measure (revenue above 1,000: a <code>having</code>), excluded values, a pasted list, starts with (Rill, Lightdash).</li>
+<li>A filter builder with several conditions on one dimension (Evidence).</li>
+<li>An interval brushed on a chart (Mosaic): it would set a <code>between</code>, but it is a selection on a chart ("Not in the ten" of the <a href="../">roadmap</a>).</li>
+<li>A single date input, radio buttons, a calendar of two months, fiscal years, weeks starting on Sunday.</li>
+<li>Text completion from a column in <code>type="text"</code>: <code>searchable</code> covers a list.</li>
+</ul>
+<h2 id="done-when">Done when<a class="headerlink" href="#done-when" title="Permanent link">¶</a></h2>
+<ul>
+<li>The examples of "Goal" work in the three setups.</li>
+<li><code>last_month</code> on 31 March gives 1 to 28 or 29 February.</li>
+<li>A range on an allowed dimension of the playground narrows the rows; the same range on a dimension limited by row-level filters never shows a value outside the scope, in JavaScript and in Python, with the same fixtures.</li>
+<li>A query built by 1.5 gives the same SQL as before.</li>
+<li>A required filter: no query leaves before it has a value, and a link with the value shows the data at once.</li>
+<li>The searchable filter can be used with the keyboard alone.</li>
+</ul>
+<h2 id="rules-of-the-repository">Rules of the repository<a class="headerlink" href="#rules-of-the-repository" title="Permanent link">¶</a></h2>
+<p>Read <code>CONTRIBUTING.md</code> first. What matters most for this task:</p>
+<ul>
+<li>Vanilla ES modules in <code>src/</code>, no build step needed to run them, no new runtime dependency. <code>npm run build</code> (esbuild, <code>scripts/build.mjs</code>) only bundles <code>src/</code> into <code>dist/</code>.</li>
+<li>A component never builds SQL and never imports a connector. It turns its attributes into a query (<code>buildQuerySpec</code> in <code>src/query_spec.js</code>), asks <code>window.dashboard.query(spec)</code>, and draws <code>{ rows, meta }</code>. Keep it that way.</li>
+<li>The same dashboard must work in the three setups: a static page (DuckDB-WASM, <code>src/connectors/duckdb-wasm.js</code>), your backend (<code>&lt;source-api&gt;</code>, <code>src/connectors/http-api.js</code>) and the sandbox (<code>embedDashboard</code>, <code>src/connectors/host-bridge.js</code> and <code>iframe-bridge.js</code>).</li>
+<li>A field added to the query must be accepted by <code>sanitizeSpec</code> in <code>src/connectors/host-bridge.js</code>, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.</li>
+<li>Use the attribute names of <a href="../01-signatures/">item 1</a> if it is merged; otherwise the current ones.</li>
+<li>Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as <code>src/query_spec.js</code> and <code>src/format.js</code> do. <code>src/components/echarts.js</code> imports ECharts from a CDN and cannot be imported in Node.</li>
+<li>A change in behaviour comes with a test and a line in <code>CHANGELOG.md</code>, under the section of the next version, at the top of CHANGELOG.md.</li>
+<li>Documentation is in English, in short plain sentences. Every tag and attribute is listed in <code>docs/components.md</code>.</li>
+</ul>
+<p>Checks to run before you finish:</p>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span><span class="nb">test</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>install<span class="w"> </span>--no-save<span class="w"> </span>playwright<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npx<span class="w"> </span>playwright<span class="w"> </span>install<span class="w"> </span>chromium<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>test:e2e
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>mkdocs-material<span class="w"> </span>mkdocs-redirects<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/streamlit/requirements.txt<span class="w"> </span>httpx<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>python/tests<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>docs/examples/playground/test_playground.py
+</code></pre></div>
+<p><a href="../">Back to the list</a></p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__compare">
+      Compare BI Components with:
+      
+        <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
+      
+        <a href="/bi-components/compare/evidence/">Evidence</a> · 
+      
+        <a href="/bi-components/compare/lightdash/">Lightdash</a> · 
+      
+        <a href="/bi-components/compare/mosaic/">Mosaic</a> · 
+      
+        <a href="/bi-components/compare/nao/">nao</a> · 
+      
+        <a href="/bi-components/compare/rill/">Rill</a> · 
+      
+        <a href="/bi-components/compare/streamlit/">Streamlit</a>
+      
+    </div>
+  
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 <a href="https://unytics.io" target="_blank" rel="noopener">Unytics</a>
+    </div>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://unytics.io" target="_blank" rel="noopener" title="Unytics" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/unytics/bi-components" target="_blank" rel="noopener" title="BI Components on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://www.linkedin.com/in/paul-marcombes" target="_blank" rel="noopener" title="Paul Marcombes on LinkedIn" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "toc.integrate", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.prune", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

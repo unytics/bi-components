@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://unytics.io/bi-components/todo/03-python-package/">
+        <link rel="canonical" href="https://unytics.io/bi-components/todo/06-table-cells/">
       
       
       
@@ -23,7 +23,7 @@
     
     
       
-        <title>3 · A Python package - BI Components</title>
+        <title>6 · Table cells and columns - BI Components</title>
       
     
     
@@ -65,14 +65,14 @@
   
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
-  <meta property="og:title" content="3 · A Python package · BI Components">
+  <meta property="og:title" content="6 · Table cells and columns · BI Components">
   <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
-  <meta property="og:url" content="https://unytics.io/bi-components/todo/03-python-package/">
+  <meta property="og:url" content="https://unytics.io/bi-components/todo/06-table-cells/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="3 · A Python package · BI Components">
+  <meta name="twitter:title" content="6 · Table cells and columns · BI Components">
   <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
@@ -99,7 +99,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#3-a-python-package" class="md-skip">
+        <a href="#6-table-cells-and-columns" class="md-skip">
           Skip to content
         </a>
       
@@ -134,7 +134,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              3 · A Python package
+              6 · Table cells and columns
             
           </span>
         </div>
@@ -517,68 +517,76 @@
   
 
 
-<h1 id="3-a-python-package">3 · A Python package<a class="headerlink" href="#3-a-python-package" title="Permanent link">¶</a></h1>
-<p>Priority 3 of the <a href="../">roadmap</a>. Size: L. Needs nothing.</p>
+<h1 id="6-table-cells-and-columns">6 · Table cells and columns<a class="headerlink" href="#6-table-cells-and-columns" title="Permanent link">¶</a></h1>
+<p>Priority 6 of the <a href="../">roadmap</a>. Size: L. Better after <a href="../01-signatures/">item 1</a>. <a href="../05-pivot-table/">Item 5</a> changes the same files (<code>datatable.js</code>, <code>table_helpers.js</code>): merge one before starting the other. The five parts are independent: one pull request each is fine.</p>
 <h2 id="why">Why<a class="headerlink" href="#why" title="Permanent link">¶</a></h2>
-<p>Two of the three setups need a server: it receives the queries of the components, checks them, applies the rights of the user, runs them and returns rows. For a JavaScript server the library gives <code>validateTableSpec</code>, <code>restrictFilters</code> and <code>compileSQL</code>. For Python, which is what most data teams write, there is an example to copy: <code>docs/examples/playground/core/semantic_engine.py</code> (validation and row-level filters for named measures, no SQL compiler) and <code>docs/examples/streamlit-basic/</code> (a component to copy, with its JavaScript file).</p>
-<p>Streamlit and nao are one <code>pip install</code> away. And validation is where security mistakes are made: a copied file does not get fixes.</p>
+<p>Six comparison pages ask for more in the cells of a table:</p>
+<ul>
+<li><a href="../../compare/dbt-charts/">dbt Charts</a>: "Sparklines in cells, links per cell, conditional formats with rules, frozen columns."</li>
+<li><a href="../../compare/evidence/">Evidence</a>: "A sparkline in a cell. Conditional colors for a row. A link per row, images, groups of columns, frozen columns."</li>
+<li><a href="../../compare/lightdash/">Lightdash</a>: "Conditional formats on rules: a color when a value is above a threshold, on a cell or a key figure. Frozen columns, hidden columns."</li>
+<li><a href="../../compare/nao/">nao</a>: "Conditional formats in a table. BI Components has three fixed cell formats."</li>
+<li><a href="../../compare/rill/">Rill</a>: "Column widths, wrapping, alignment and a label per column. Conditional formats by rules."</li>
+<li><a href="../../compare/streamlit/">Streamlit</a>: "Column types: a link, an image, a sparkline. Pinned columns."</li>
+</ul>
+<p>What BI Components does today:</p>
+<ul>
+<li><code>formats</code> on <code>&lt;data-table&gt;</code> takes, per column, a number format and a cell format: <code>formats="Revenue:eur:bar, Price:heatmap, Growth:pct:delta"</code>. <code>parseColumnFormats</code> (<code>src/format.js</code>) reads the words of an entry from the end: a word of <code>CELL_FORMATS</code> (<code>bar</code>, <code>heatmap</code>, <code>delta</code>) is the cell format, any other word the number format. <code>cell_look</code> in <code>src/components/datatable.js</code> turns them into a class and a style; <code>columnScale</code>, <code>barOf</code> and <code>shareOf</code> (<code>src/components/table_helpers.js</code>) measure bars and shades on the rows loaded.</li>
+<li><code>&lt;score-card&gt;</code> (<code>src/components/score_cards.js</code>) colors only its badge (<code>good="up|down|none"</code>). Its <code>format</code> may be a spreadsheet pattern (SSF), read by <code>format()</code> at the top of the file.</li>
+<li><code>&lt;score-card&gt;</code> draws a sparkline with a third query (<code>extra_specs</code>, <code>sparkline-granularity</code> or <code>sparkline-by</code>), drawn by <code>sparklinePoints</code> (<code>src/components/sparkline.js</code>).</li>
+<li>A row is clickable: it filters the page on the first dimension. There are no links. A sandboxed frame (<code>sandbox="allow-scripts"</code>, set in <code>embedDashboard</code>, <code>src/connectors/host-bridge.js</code>) cannot open a page: no <code>allow-popups</code>, no <code>allow-top-navigation</code>.</li>
+<li>Labels already exist: an alias in table mode (<code>sum(revenue) as "Chiffre d'affaires"</code>, read by <code>splitAlias</code> in <code>src/query_spec.js</code>), <code>meta.labels</code> from the server otherwise. They are not documented for tables.</li>
+<li>Column widths come from the browser. The header is sticky at the top; no column is sticky at the left.</li>
+</ul>
 <h2 id="goal">Goal<a class="headerlink" href="#goal" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>bi-components
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">answer_batch</span><span class="p">,</span> <span class="n">validate_spec</span><span class="p">,</span> <span class="n">restrict_filters</span><span class="p">,</span> <span class="n">compile_sql</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"store"</span> <span class="na">measures</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, sum(margin) / sum(revenue) as Margin_rate"</span>
+            <span class="na">formats</span><span class="o">=</span><span class="s">"store:14em, Revenue:eur:sparkline, Margin_rate:pct:bad&lt;0.1:good&gt;=0.3"</span>
+            <span class="na">sparkline-by</span><span class="o">=</span><span class="s">"date_trunc('month', date)"</span>
+            <span class="na">link</span><span class="o">=</span><span class="s">"https://shop.example.com/stores/{store}"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 
-<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/queries"</span><span class="p">)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">queries</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">user</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">current_user</span><span class="p">)):</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="n">spec</span><span class="p">):</span>
-        <span class="n">spec</span> <span class="o">=</span> <span class="n">validate_spec</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">max_limit</span><span class="o">=</span><span class="mi">5000</span><span class="p">)</span>
-        <span class="n">spec</span><span class="p">[</span><span class="s2">"filters"</span><span class="p">]</span> <span class="o">=</span> <span class="n">restrict_filters</span><span class="p">(</span><span class="n">spec</span><span class="p">[</span><span class="s2">"filters"</span><span class="p">],</span> <span class="p">{</span><span class="s2">"region"</span><span class="p">:</span> <span class="n">user</span><span class="o">.</span><span class="n">regions</span><span class="p">})</span>
-        <span class="n">sql</span> <span class="o">=</span> <span class="n">compile_sql</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="p">{</span><span class="s2">"sales"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"date"</span><span class="p">,</span> <span class="s2">"region"</span><span class="p">,</span> <span class="s2">"revenue"</span><span class="p">]},</span> <span class="n">date_columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"sales"</span><span class="p">:</span> <span class="s2">"date"</span><span class="p">})</span>
-        <span class="k">return</span> <span class="p">{</span><span class="s2">"rows"</span><span class="p">:</span> <span class="n">run</span><span class="p">(</span><span class="n">sql</span><span class="p">),</span> <span class="s2">"meta"</span><span class="p">:</span> <span class="p">{}}</span>
-    <span class="k">return</span> <span class="n">answer_batch</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">resolve</span><span class="p">)</span>
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">streamlit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">st</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.streamlit</span><span class="w"> </span><span class="kn">import</span> <span class="n">dashboard</span>
-
-<span class="n">dashboard</span><span class="p">(</span><span class="n">html</span><span class="p">,</span> <span class="n">resolve_query</span><span class="o">=</span><span class="n">resolve</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">600</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"sales"</span><span class="p">)</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"margin_rate"</span> <span class="na">format</span><span class="o">=</span><span class="s">"pct:bad&lt;0.1:warn&lt;0.2:good&gt;=0.3"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="design">Design<a class="headerlink" href="#design" title="Permanent link">¶</a></h2>
-<p>A new folder <code>python/</code> at the root, with <code>pyproject.toml</code> (name <code>bi-components</code>, import name <code>bi_components</code>, Python 3.10+, no required dependency) and <code>python/src/bi_components/</code>.</p>
-<h3 id="specpy-the-query-checked"><code>spec.py</code>: the query, checked<a class="headerlink" href="#specpy-the-query-checked" title="Permanent link">¶</a></h3>
-<p>Port <code>sanitizeSpec</code>, <code>sanitizeFilters</code>, <code>sanitizeDateRange</code> and <code>restrictFilters</code> from <code>src/connectors/host-bridge.js</code>. The playground already has a Python version of part of it (<code>validate_spec</code> and <code>restrict_filters</code> in <code>docs/examples/playground/core/semantic_engine.py</code>): start from it, and make it cover the three modes (<code>semantic</code>, <code>table</code>, <code>named</code>) as the JavaScript does.</p>
+<p>The reference for a model has a budget (<code>REFERENCE_BUDGET = 12000</code> in <code>tests/manifest.test.mjs</code>) and about 570 characters left. So: new words in <code>formats</code> rather than new attributes. This item adds one attribute name (<code>link</code>) and gives <code>&lt;data-table&gt;</code> two names <code>&lt;score-card&gt;</code> already has (<code>sparkline-granularity</code>, <code>sparkline-by</code>). With <a href="../01-signatures/">item 1</a> merged, the words go in <code>format</code> (<code>format="Revenue:eur:sparkline"</code>), and <code>sparkline="month"</code> replaces the two sparkline attributes.</p>
+<h3 id="1-rules-a-color-when-a-value-crosses-a-threshold">1. Rules: a color when a value crosses a threshold<a class="headerlink" href="#1-rules-a-color-when-a-value-crosses-a-threshold" title="Permanent link">¶</a></h3>
 <ul>
-<li><code>validate_spec(raw, *, max_limit=10000, comparisons=None, time_column="date", values_metric=None) -&gt; dict</code></li>
-<li><code>restrict_filters(filters, row_level_filters) -&gt; dict</code>, same rules: intersection with the allowed values, an error when nothing asked is allowed, an error when the allowed list is empty.</li>
-<li>Errors are <code>bi_components.QueryError(ValueError)</code>, with the same messages as the JavaScript.</li>
+<li>A new kind of word in an entry of <code>formats</code>: <code>&lt;level&gt;&lt;operator&gt;&lt;number&gt;</code>, with <code>level</code> among <code>good</code>, <code>bad</code>, <code>warn</code>, and <code>operator</code> among <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>=</code>. Several per column; the first that matches wins: <code>Margin_rate:pct:bad&lt;0.1:warn&lt;0.2:good&gt;=0.3</code>.</li>
+<li>The colors are theme variables: <code>good</code> is <code>--bic-success</code>, <code>bad</code> is <code>--bic-error</code>, <code>warn</code> a new <code>--bic-warning</code> (amber, with a dark-theme value; add it next to the others in <code>src/dashboard.js</code>, <code>var(--color-warning, ...)</code> as they do, and to <code>docs/guides/customization.md</code>). The cell gets the color on its text and 14 % of it as background, as the badge of <code>&lt;score-card&gt;</code>.</li>
+<li>A rule compares the raw value, not the formatted text. A rule is absolute, so it applies to the total row too (unlike <code>bar</code> and <code>heatmap</code>). A rule wins over the colors of <code>delta</code>.</li>
+<li><code>parseColumnFormats</code> returns <code>rules: [{ level, operator, value }]</code> for each entry. Put the matching in a pure function <code>ruleOf(value, rules)</code> in <code>src/format.js</code>.</li>
+<li>On <code>&lt;score-card&gt;</code> and <code>&lt;simple-value&gt;</code>: the same words after the format, <code>format="pct:bad&lt;0.1"</code>. Only trailing words that match the rule pattern are taken off; what is left is the format, so an SSF pattern with a colon (<code>h:mm</code>) still works. The value gets the color.</li>
+<li>Charts are out of scope: a bar colored by a threshold is another design.</li>
 </ul>
-<h3 id="sqlpy-sql-expressions-compiled"><code>sql.py</code>: SQL expressions, compiled<a class="headerlink" href="#sqlpy-sql-expressions-compiled" title="Permanent link">¶</a></h3>
-<p>Port <code>src/connectors/sql_compiler.js</code> whole: <code>compile_sql(spec, *, tables=None, date_columns=None)</code>, <code>check_table_spec</code>, <code>validate_table_spec</code>, <code>validate_expression</code>, <code>check_expression</code>, <code>applicable_filters</code>. The JavaScript is 291 lines and has no dependency; the Python has none either. Keep the function order and the comments so the two files can be read side by side.</p>
-<p>The output is DuckDB SQL, as in JavaScript. For another database, document the use of <code>sqlglot.transpile(sql, read="duckdb", write="bigquery")</code> in the guide; do not depend on it.</p>
-<h3 id="the-two-compilers-must-not-drift">The two compilers must not drift<a class="headerlink" href="#the-two-compilers-must-not-drift" title="Permanent link">¶</a></h3>
-<p>Move the cases of <code>tests/sql_compiler.test.mjs</code> and <code>tests/query_spec.test.mjs</code> that are "this query gives this SQL" or "this query is refused" into JSON files in a new <code>tests/fixtures/</code> folder (the SQL below shows the shape; take the real text from the compiler):</p>
-<div class="highlight"><pre><span></span><code><span class="p">[</span>
-<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"group by a dimension"</span><span class="p">,</span><span class="w"> </span><span class="nt">"spec"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"table"</span><span class="p">,</span><span class="w"> </span><span class="nt">"table"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sales"</span><span class="p">,</span><span class="w"> </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"sum(revenue)"</span><span class="p">],</span><span class="w"> </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"region"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nt">"sql"</span><span class="p">:</span><span class="w"> </span><span class="s2">"select region as \"region\", sum(revenue) as \"sum(revenue)\"\nfrom sales\ngroup by 1"</span><span class="w"> </span><span class="p">},</span>
-<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"a statement in a measure"</span><span class="p">,</span><span class="w"> </span><span class="nt">"spec"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="w"> </span><span class="p">}</span>
-<span class="p">]</span>
-</code></pre></div>
-<p>Both test suites read the same files: <code>tests/sql_compiler.test.mjs</code> in Node, <code>python/tests/test_fixtures.py</code> with <code>unittest</code>. Do the same for <code>sanitizeSpec</code> (<code>tests/host_bridge.test.mjs</code>) and <code>restrictFilters</code>. A case added on one side then fails on the other until it is ported.</p>
-<h3 id="batchpy-the-protocol-of-source-api"><code>batch.py</code>: the protocol of <code>&lt;source-api&gt;</code><a class="headerlink" href="#batchpy-the-protocol-of-source-api" title="Permanent link">¶</a></h3>
-<p>The protocol is at the top of <code>src/connectors/http-api.js</code>: <code>POST { ...body, "queries": { id: spec } }</code>, answered with <code>{ "answers": { id: { rows, meta } | { error } } }</code>.</p>
+<h3 id="2-sparkline-a-line-in-a-cell">2. <code>sparkline</code>: a line in a cell<a class="headerlink" href="#2-sparkline-a-line-in-a-cell" title="Permanent link">¶</a></h3>
 <ul>
-<li><code>answer_batch(body_or_queries, resolve, *, max_queries=100) -&gt; dict</code>: calls <code>resolve(spec)</code> for each query, catches <code>QueryError</code> and <code>ValueError</code> into <code>{ "error": message }</code> for that query alone, lets any other exception become a generic <code>"Query failed"</code> (the detail goes to the log, never to the browser).</li>
-<li>Values are made plain for JSON (dates to ISO text, <code>Decimal</code> to number), as <code>_plain</code> does in <code>semantic_engine.py</code>.</li>
+<li>A new cell format: <code>formats="Revenue:eur:sparkline"</code>. It adds a column after the measure, with no header text, drawn with <code>sparklinePoints</code> in an inline SVG of 80 × 20 pixels, stroke <code>--bic-primary</code>.</li>
+<li>The time step comes from <code>sparkline-granularity</code> (named measures; without a value it follows the <code>date_granularity</code> option, as on the card) or <code>sparkline-by</code> (with <code>table</code>, an SQL expression). With <code>table</code> and no <code>sparkline-by</code>, the component shows an error: "sparkline needs sparkline-by with table".</li>
+<li>One more query, sent after the rows arrive: the query of the table with the time step added (<code>date_granularity</code>, or <code>sparkline-by</code> at the end of <code>dimensions</code>), no attribute, no limit, sorted on time, and a filter on the first dimension with the values of the rows loaded (at most 500; rows beyond get no line). Key <code>${uid}:sparkline</code>. One query for every row, not one per row. If it fails, the column stays empty.</li>
+<li><code>search</code>, <code>page-size</code> and the CSV ignore the sparkline column.</li>
 </ul>
-<h3 id="streamlitpy-the-sandboxed-dashboard"><code>streamlit.py</code>: the sandboxed dashboard<a class="headerlink" href="#streamlitpy-the-sandboxed-dashboard" title="Permanent link">¶</a></h3>
-<p>Package the component of <code>docs/examples/streamlit-basic/</code> (<code>app.py</code> and <code>dashboard_component.js</code>): read both first, they explain how the queries travel between the frame and Python.</p>
+<h3 id="3-link-a-link-per-row">3. <code>link</code>: a link per row<a class="headerlink" href="#3-link-a-link-per-row" title="Permanent link">¶</a></h3>
 <ul>
-<li><code>dashboard(html, *, resolve_query, height=600, theme=None, state=None, key=None)</code>.</li>
-<li>The JavaScript files it needs (<code>dist/bi-components.js</code>, <code>dist/bi-components-host.js</code>) are copied into the package at build time, so the component works without a CDN. Add this copy to the build of the wheel, and fail the build when <code>dist/</code> is missing.</li>
-<li><code>streamlit</code> is an optional dependency: <code>pip install "bi-components[streamlit]"</code>. Import it inside the function.</li>
+<li><code>link="https://shop.example.com/stores/{store}"</code>: a template; each <code>{column}</code> is replaced by the value of that column in the row, passed through <code>encodeURIComponent</code>. The column named first in the template (here <code>store</code>) shows its value as a link. The rest of the row still filters the page on a click.</li>
+<li>Only <code>https:</code>, <code>http:</code> and addresses relative to the page. Anything else (<code>javascript:</code>, <code>data:</code>) is not drawn as a link, and the validator reports it.</li>
+<li>Static page and <code>&lt;source-api&gt;</code>: an <code>&lt;a href target="_blank" rel="noopener noreferrer"&gt;</code>.</li>
+<li>Sandbox: the frame cannot open a page. It asks its Host with a new message <code>OPEN_REQ { url }</code>, as <code>DOWNLOAD_REQ</code> does for files (<code>src/connectors/iframe-bridge.js</code>). <code>dashboard.open(url)</code> exists only when the Host said it accepts links in <code>capabilities</code> of <code>STATE_SYNC</code>; without it, the value is drawn as text. New option of <code>embedDashboard</code>: <code>links</code>, off by default: a list of address prefixes (<code>['https://shop.example.com/']</code>) or a function called with each URL. The Host checks the URL against it, opens it with <code>window.open(url, '_blank', 'noopener,noreferrer')</code>, and accepts at most one per second. Threat addressed: a dashboard written by a model, or a value in the data, that sends the viewer to a page of its choice, or puts the data the viewer sees in the address of another site. A click in the frame activates the Host page too (user activation is shared with ancestors), so the browser lets it open the tab: prove it in a browser test.</li>
 </ul>
-<h3 id="what-the-examples-become">What the examples become<a class="headerlink" href="#what-the-examples-become" title="Permanent link">¶</a></h3>
+<h3 id="4-frozen-dimensions">4. Frozen dimensions<a class="headerlink" href="#4-frozen-dimensions" title="Permanent link">¶</a></h3>
 <ul>
-<li><code>docs/examples/streamlit-basic/app.py</code> uses the package and loses its copy of the component.</li>
-<li><code>docs/examples/playground/core/semantic_engine.py</code> imports <code>validate_spec</code> and <code>restrict_filters</code> from the package. Its <code>Dockerfile</code> and the two <code>requirements.txt</code> install the package from the repository (<code>pip install ./python</code>).</li>
-<li><code>docs/examples/playground/test_playground.py</code> must still pass.</li>
+<li>No attribute: when the table is wider than its box, the columns of <code>by</code> stay in view while it scrolls sideways (<code>position: sticky; left: ...</code>, offsets measured after drawing). The header cell at the corner stays above the others.</li>
+<li>Nothing changes for a table that fits its box, which is every table today. Pivots of <a href="../05-pivot-table/">item 5</a> are the wide tables this is for.</li>
+</ul>
+<h3 id="5-widths-and-labels">5. Widths and labels<a class="headerlink" href="#5-widths-and-labels" title="Permanent link">¶</a></h3>
+<ul>
+<li>A width is a word of <code>formats</code> too: a number with <code>em</code>, <code>rem</code>, <code>ch</code>, <code>px</code> or <code>%</code> (<code>store:14em</code>). It sets the width of the column; long text wraps, as it does now.</li>
+<li>Labels: no new attribute. Document what works today: an alias in table mode, quoted when it has spaces (<code>sum(revenue) as "Chiffre d'affaires"</code>), and <code>meta.labels</code> from the server.</li>
+</ul>
+<h3 id="manifest-validator-docs">Manifest, validator, docs<a class="headerlink" href="#manifest-validator-docs" title="Permanent link">¶</a></h3>
+<ul>
+<li><code>src/format.js</code>: <code>CELL_FORMATS</code> gets <code>sparkline</code>. Rule words and widths are read by <code>parseColumnFormats</code>, not listed there.</li>
+<li><code>src/manifest.js</code>: <code>link</code>, <code>sparkline-granularity</code>, <code>sparkline-by</code> on <code>data-table</code>; a few words in the descriptions of <code>tableFormats</code> and <code>valueFormat</code>. Count the characters of the reference before and after.</li>
+<li><code>src/validate.js</code>, <code>checkFormats</code>: accept rule words and widths, report a rule with an unknown level or a number that is not one (<code>bad&lt;ten</code>), and a width with an unknown unit. Report <code>link</code> with a scheme other than http(s), and a <code>{column}</code> that is not a column of the table.</li>
+<li><code>docs/components.md</code>: "Data table" (rules, sparkline, link, widths, labels, frozen dimensions) and "Score card" (rules). <code>docs/guides/sandbox.md</code> and <code>docs/guides/security.md</code>: the <code>links</code> option. <code>docs/examples/playground/core/system_prompt.md</code>: one line for rules.</li>
 </ul>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">¶</a></h2>
 <table>
@@ -590,40 +598,48 @@
 </thead>
 <tbody>
 <tr>
-<td><code>python/pyproject.toml</code>, <code>python/README.md</code></td>
-<td>New</td>
+<td><code>src/format.js</code></td>
+<td><code>parseColumnFormats</code> reads rules and widths; <code>ruleOf</code></td>
 </tr>
 <tr>
-<td><code>python/src/bi_components/{__init__,spec,sql,batch,streamlit}.py</code></td>
-<td>New</td>
+<td><code>src/components/datatable.js</code></td>
+<td>Rules, sparkline column, link, sticky columns, widths</td>
 </tr>
 <tr>
-<td><code>python/tests/</code></td>
-<td>New: fixtures, batch, Streamlit import</td>
+<td><code>src/components/score_cards.js</code></td>
+<td>Rules on the value</td>
 </tr>
 <tr>
-<td><code>tests/fixtures/*.json</code></td>
-<td>New, shared by the two languages</td>
+<td><code>src/connectors/iframe-bridge.js</code>, <code>host-bridge.js</code></td>
+<td><code>OPEN_REQ</code>, <code>dashboard.open</code>, the <code>links</code> option</td>
 </tr>
 <tr>
-<td><code>tests/sql_compiler.test.mjs</code>, <code>tests/host_bridge.test.mjs</code></td>
-<td>Read the fixtures</td>
+<td><code>src/connectors/duckdb-wasm.js</code>, <code>http-api.js</code>, <code>src/dashboard.js</code></td>
+<td><code>dashboard.open</code> in a page</td>
 </tr>
 <tr>
-<td><code>.github/workflows/</code></td>
-<td>The test workflow runs <code>python -m unittest discover python/tests</code></td>
+<td><code>src/dashboard.js</code></td>
+<td><code>--bic-warning</code>, light and dark</td>
 </tr>
 <tr>
-<td><code>docs/guides/python.md</code></td>
-<td>Rewritten around the package: install, FastAPI in ten lines, Streamlit in five, what each function checks</td>
+<td><code>tests/dashboard.test.mjs</code></td>
+<td>Parsing of rules and widths (next to the tests of <code>parseColumnFormats</code>), <code>ruleOf</code></td>
 </tr>
 <tr>
-<td><code>docs/guides/backend.md</code>, <code>docs/guides/query-engine.md</code></td>
-<td>A Python tab next to each JavaScript sample</td>
+<td><code>tests/host_bridge.test.mjs</code>, <code>tests/iframe_bridge.test.mjs</code></td>
+<td>Links refused without the option, outside the prefixes, too often</td>
 </tr>
 <tr>
-<td><code>docs/examples/streamlit-basic/</code>, <code>docs/examples/playground/</code></td>
-<td>Use the package</td>
+<td><code>tests/e2e/pages/data_table.html</code>, <code>export_host.html</code>, <code>tests/e2e/run.mjs</code></td>
+<td>Colors of a rule, a sparkline per row, a link opened from a sandboxed frame, a column frozen while scrolling</td>
+</tr>
+<tr>
+<td><code>src/manifest.js</code>, <code>src/validate.js</code>, <code>tests/validate.test.mjs</code></td>
+<td>As above</td>
+</tr>
+<tr>
+<td><code>docs/components.md</code>, <code>docs/guides/customization.md</code>, <code>docs/guides/sandbox.md</code>, <code>docs/guides/security.md</code>, <code>docs/examples/playground/core/system_prompt.md</code></td>
+<td>As above</td>
 </tr>
 <tr>
 <td><code>CHANGELOG.md</code></td>
@@ -631,33 +647,19 @@
 </tr>
 </tbody>
 </table>
-<h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">¶</a></h2>
-<ol>
-<li>The fixtures, with the JavaScript tests reading them. No behaviour changes: the suite stays green.</li>
-<li><code>spec.py</code> and its tests.</li>
-<li><code>sql.py</code> and its tests.</li>
-<li><code>batch.py</code>, then a FastAPI example of fifteen lines in <code>python/README.md</code> that the tests run with <code>httpx</code> when it is installed.</li>
-<li><code>streamlit.py</code>, then <code>docs/examples/streamlit-basic/</code> on it.</li>
-<li>The playground on the package.</li>
-<li>The documentation.</li>
-</ol>
-<h2 id="for-a-maintainer-not-the-agent">For a maintainer, not the agent<a class="headerlink" href="#for-a-maintainer-not-the-agent" title="Permanent link">¶</a></h2>
-<ul>
-<li>Reserve the name on PyPI and set up trusted publishing.</li>
-<li>Add the publication to the Release workflow. Leave a commented step and say so in the pull request.</li>
-</ul>
 <h2 id="out-of-scope">Out of scope<a class="headerlink" href="#out-of-scope" title="Permanent link">¶</a></h2>
 <ul>
-<li>A semantic layer. The package checks and compiles; which measures exist is the application's business. A guide page on MetricFlow or Cube can follow.</li>
-<li>Connectors to databases. <code>compile_sql</code> returns text; the application runs it.</li>
-<li>Django or Flask helpers. <code>answer_batch</code> takes a <code>dict</code> and returns one.</li>
+<li>Images in cells, groups of columns, hidden or reordered columns.</li>
+<li>A color for a whole row (Evidence). Rules color one cell.</li>
+<li>Rules on charts.</li>
+<li>A link on several columns of one row.</li>
 </ul>
 <h2 id="done-when">Done when<a class="headerlink" href="#done-when" title="Permanent link">¶</a></h2>
 <ul>
-<li>The example of "Goal" runs as written against DuckDB.</li>
-<li>Every fixture passes in both languages, and changing one expected SQL makes both suites fail.</li>
-<li><code>docs/examples/streamlit-basic/app.py</code> has no JavaScript file next to it any more.</li>
-<li><code>python -m unittest docs/examples/playground/test_playground.py</code> passes.</li>
+<li>The two examples of "Goal" work in the three setups; in the sandbox, the link works only with the <code>links</code> option and a matching prefix.</li>
+<li><code>bad&lt;0.1</code> colors a cell of 0.05 and not one of 0.1, in light and dark themes.</li>
+<li>A sparkline column sends one query for the whole table.</li>
+<li>A table and a card without the new words render as before.</li>
 </ul>
 <h2 id="rules-of-the-repository">Rules of the repository<a class="headerlink" href="#rules-of-the-repository" title="Permanent link">¶</a></h2>
 <p>Read <code>CONTRIBUTING.md</code> first. What matters most for this task:</p>
@@ -666,9 +668,9 @@
 <li>A component never builds SQL and never imports a connector. It turns its attributes into a query (<code>buildQuerySpec</code> in <code>src/query_spec.js</code>), asks <code>window.dashboard.query(spec)</code>, and draws <code>{ rows, meta }</code>. Keep it that way.</li>
 <li>The same dashboard must work in the three setups: a static page (DuckDB-WASM, <code>src/connectors/duckdb-wasm.js</code>), your backend (<code>&lt;source-api&gt;</code>, <code>src/connectors/http-api.js</code>) and the sandbox (<code>embedDashboard</code>, <code>src/connectors/host-bridge.js</code> and <code>iframe-bridge.js</code>).</li>
 <li>A field added to the query must be accepted by <code>sanitizeSpec</code> in <code>src/connectors/host-bridge.js</code>, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.</li>
-<li>Existing dashboards keep working: new attributes only, no change of a default.</li>
+<li>Use the attribute names of <a href="../01-signatures/">item 1</a> if it is merged; otherwise the current ones.</li>
 <li>Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as <code>src/query_spec.js</code> and <code>src/format.js</code> do. <code>src/components/echarts.js</code> imports ECharts from a CDN and cannot be imported in Node.</li>
-<li>A change in behaviour comes with a test and a line in <code>CHANGELOG.md</code> (a new section above <code>## 1.4.0</code>).</li>
+<li>A change in behaviour comes with a test and a line in <code>CHANGELOG.md</code>, under the section of the next version, at the top of <code>CHANGELOG.md</code>.</li>
 <li>Documentation is in English, in short plain sentences. Every tag and attribute is listed in <code>docs/components.md</code>.</li>
 </ul>
 <p>Checks to run before you finish:</p>

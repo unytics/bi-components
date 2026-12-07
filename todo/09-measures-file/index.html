@@ -1,0 +1,813 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+      
+      
+      
+        <link rel="canonical" href="https://unytics.io/bi-components/todo/09-measures-file/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/bi_components_logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>9 · A file of measures - BI Components</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <meta name="robots" content="noindex, nofollow">
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="9 · A file of measures · BI Components">
+  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:url" content="https://unytics.io/bi-components/todo/09-measures-file/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="9 · A file of measures · BI Components">
+  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
+  
+  
+  <script defer data-domain="unytics.io" src="https://plausible.io/js/script.js"></script>
+  <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+  
+
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#9-a-file-of-measures" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            BI Components
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              9 · A file of measures
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../components/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Components
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    BI Components
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../examples/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../guides/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="9-a-file-of-measures">9 · A file of measures<a class="headerlink" href="#9-a-file-of-measures" title="Permanent link">¶</a></h1>
+<p>Priority 9 of the <a href="../">roadmap</a>. Size: L, in four parts, one pull request each. Needs nothing. The query format does not change, so <a href="../01-signatures/">item 1</a> does not matter here, except for the text given to a model.</p>
+<h2 id="why">Why<a class="headerlink" href="#why" title="Permanent link">¶</a></h2>
+<p>Evidence, Lightdash, Rill and nao each have a file where measures are defined once:</p>
+<ul>
+<li>Evidence's <code>metrics/*.yaml</code>: for each measure its SQL, its own filter, its format, its label, a description and synonyms for the model; a measure computed from others (<code>{revenue} / {orders}</code>) (<code>docs/compare/evidence.md</code>, "Measures").</li>
+<li>Lightdash: measures in the YAML of a dbt project, with types, formats, filters, joins, and descriptions "for people and agents" (<code>docs/compare/lightdash.md</code>).</li>
+<li>Rill's metrics views: SQL expressions, formats, derived measures, a time column (<code>docs/compare/rill.md</code>).</li>
+<li>nao compiles dbt MetricFlow (<code>docs/compare/nao.md</code>: "BI Components documents the endpoint, and leaves every engine to write").</li>
+</ul>
+<p>BI Components leaves the dictionary to your server. What exists today:</p>
+<ul>
+<li>The query format of named measures (<code>mode: "semantic"</code>), documented in <code>docs/guides/query-engine.md</code>: <code>metrics</code>, <code>dimensions</code>, <code>attributes</code>, <code>date_granularity</code>, <code>date_range</code>, <code>filters</code>, <code>period_comparison_method</code>, <code>sort_by</code>, <code>limit</code>, <code>params</code>; the answer <code>{ rows, meta }</code> with <code>meta.formats</code>, <code>meta.labels</code>, <code>meta.time_col</code>, <code>meta.comparisons</code>.</li>
+<li>The Python package (<code>python/src/bi_components</code>) checks the shape (<code>validate_spec</code> in <code>spec.py</code>), applies rights (<code>restrict_filters</code>) and compiles table-mode queries (<code>compile_sql</code> in <code>sql.py</code>). It has no engine for named measures: "which ones exist is for you to say".</li>
+<li>The one engine is an example: <code>docs/examples/playground/core/semantic_engine.py</code>, 196 lines. A dict <code>METRICS</code> (name → SQL, label, format), tuples <code>DIMENSIONS</code>, <code>ATTRIBUTES</code>, <code>GRANULARITIES</code>, <code>COMPARISONS</code>, <code>PARAMS</code>, a <code>SemanticEngine.query</code> that writes DuckDB SQL with values as parameters, and <code>meta.formats</code> / <code>meta.labels</code> from <code>METRICS</code>. Four examples run on it (<code>docs/guides/python.md</code>, "Four examples, one engine"). A team copies it and edits Python to add a measure.</li>
+<li>The validator takes the names: <code>validateDashboard(html, { dictionary: { metrics, dimensions, attributes } })</code> (<code>src/validate.js</code>), and <code>npx bi-components validate --dictionary file.json</code> (<code>bin/bi-components.mjs</code>).</li>
+<li>The text a model reads is built by <code>system_prompt()</code> in <code>docs/examples/playground/core/playground.py</code>: <code>{{metrics}}</code> and <code>{{dimensions}}</code> in <code>system_prompt.md</code>, filled from <code>METRICS</code> as "- revenue: Revenue (eur)". No description, no synonym.</li>
+</ul>
+<p>So the same names are typed in three places (engine, validator, prompt), and a model gets no word on what a measure means.</p>
+<h2 id="goal">Goal<a class="headerlink" href="#goal" title="Permanent link">¶</a></h2>
+<p>One file, written by a data team:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># measures.yaml</span>
+<span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="nt">table</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orders</span><span class="w">              </span><span class="c1"># or sql: select ... from ...</span>
+<span class="nt">time_column</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">date</span>
+<span class="nt">dimensions</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">country</span>
+<span class="w">    </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Country</span>
+<span class="w">    </span><span class="nt">synonyms</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">nation</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">market</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">channel</span>
+<span class="w">    </span><span class="nt">description: Where the order was placed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Web, Store or Marketplace.</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">city</span>
+<span class="w">    </span><span class="nt">attribute_of</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">store</span><span class="w">    </span><span class="c1"># an attribute: shown next to a store, not grouped by alone</span>
+<span class="nt">measures</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">revenue</span>
+<span class="w">    </span><span class="nt">sql</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sum(revenue)</span>
+<span class="w">    </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Revenue</span>
+<span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eur</span>
+<span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Revenue of the orders, tax included, before discounts.</span>
+<span class="w">    </span><span class="nt">synonyms</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">sales</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turnover</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">web_revenue</span>
+<span class="w">    </span><span class="nt">sql</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sum(revenue)</span>
+<span class="w">    </span><span class="nt">filter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">channel = 'Web'</span>
+<span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eur</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orders</span>
+<span class="w">    </span><span class="nt">sql</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">count(*)</span>
+<span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">int</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">avg_order_value</span>
+<span class="w">    </span><span class="nt">sql</span><span class="p">:</span><span class="w"> </span><span class="s">"{revenue}</span><span class="nv"> </span><span class="s">/</span><span class="nv"> </span><span class="s">nullif({orders},</span><span class="nv"> </span><span class="s">0)"</span>
+<span class="w">    </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Average order value</span>
+<span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eur</span>
+<span class="nt">params</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">exclude_discounts</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">boolean</span>
+<span class="w">    </span><span class="nt">where</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">discount = 0</span>
+</code></pre></div>
+<p>And a server of ten lines:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">answer_batch</span><span class="p">,</span> <span class="n">load_measures</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">load_measures</span><span class="p">(</span><span class="s2">"measures.yaml"</span><span class="p">)</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">duckdb</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>            <span class="c1"># any DuckDB connection with the table</span>
+<span class="n">answer_batch</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">spec</span><span class="p">:</span> <span class="n">engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">row_level_filters</span><span class="o">=</span><span class="n">rights</span><span class="p">(</span><span class="n">user</span><span class="p">)))</span>
+
+<span class="n">model</span><span class="o">.</span><span class="n">dictionary</span>      <span class="c1"># {"metrics": [...], "dimensions": [...], "attributes": [...], "synonyms": {...}}</span>
+<span class="n">model</span><span class="o">.</span><span class="n">prompt_text</span><span class="p">()</span>   <span class="c1"># the text a model reads</span>
+</code></pre></div>
+<h2 id="design">Design<a class="headerlink" href="#design" title="Permanent link">¶</a></h2>
+<h3 id="1-the-format-its-loader-and-its-checks">1. The format, its loader and its checks<a class="headerlink" href="#1-the-format-its-loader-and-its-checks" title="Permanent link">¶</a></h3>
+<ul>
+<li>YAML or JSON, the same structure. The Python package keeps no required dependency: JSON always, YAML when PyYAML is installed (<code>pip install "bi-components[yaml]"</code>, a new extra in <code>python/pyproject.toml</code>), with a clear error otherwise.</li>
+<li>One file is one model: one <code>table</code> (a name) or <code>sql</code> (a <code>select</code>), one <code>time_column</code>, <code>dimensions</code>, <code>measures</code>, <code>params</code>. Joins are written in <code>sql</code>. A server may load several files; every name of a query must belong to one model, or the query is refused ("revenue and sessions come from two models").</li>
+<li>A dimension: <code>name</code> (an identifier), <code>sql</code> (defaults to the name), <code>label</code>, <code>description</code>, <code>synonyms</code>, <code>attribute_of</code>.</li>
+<li>A measure: <code>name</code>, <code>sql</code> (an aggregate, or references <code>{other}</code> to measures of the file), <code>filter</code> (an SQL condition, compiled as <code>agg(...) filter (where ...)</code>; not on a derived measure), <code>label</code>, <code>format</code> (<code>eur</code>, <code>pct</code>, <code>int</code>, <code>dec</code>, or a spreadsheet pattern, as <code>format</code> of a key figure), <code>description</code>, <code>synonyms</code>.</li>
+<li><code>params</code>: the <code>param-*</code> and options a server understands, each with a <code>type</code> (<code>boolean</code>, <code>string</code>, <code>number</code>, or a list of values) and a <code>where</code> applied when set. This replaces <code>PARAMS</code> and the <code>exclude_discounts</code> code of the example.</li>
+<li>The file is trusted: its SQL goes in the query as written. What comes from a page never does: names are looked up, values are parameters.</li>
+<li><code>load_measures</code> checks the file and refuses it with every error at once: unknown keys, a name that is not an identifier or is used twice (measures, dimensions and params share one namespace, as the columns of an answer do), a reference <code>{x}</code> to no measure, a cycle, a <code>filter</code> on a derived measure, an <code>attribute_of</code> that names no dimension, an unknown <code>format</code>.</li>
+<li>A new module <code>python/src/bi_components/measures.py</code>, exported in <code>__init__.py</code>.</li>
+</ul>
+<h3 id="2-the-engine-duckdb-first">2. The engine: DuckDB first<a class="headerlink" href="#2-the-engine-duckdb-first" title="Permanent link">¶</a></h3>
+<p><code>Model.duckdb(connection)</code> returns an engine whose <code>query(spec, row_level_filters=None)</code> answers every semantic query of <code>docs/guides/query-engine.md</code>, as <code>SemanticEngine.query</code> does today: <code>validate_spec</code> (with the comparisons, the time column and a <code>sanitize_params</code> built from <code>params</code>), names looked up in the model, <code>restrict_filters</code>, then SQL with every value as a parameter. It covers: a key figure, rows by dimensions, <code>breakdown-by</code>, attributes, a time series (<code>date_granularity</code>, <code>meta.time_col</code>), a comparison (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, <code>meta.comparisons</code> and <code>&lt;metric&gt;_prev</code>), sort, limit, the values of a dimension (no metric), the total row of a table (a query with no dimension). <code>meta.formats</code> and <code>meta.labels</code> come from the file, for dimensions too.</p>
+<p>A derived measure is expanded in place: <code>{revenue} / nullif({orders}, 0)</code> becomes <code>(sum(revenue)) / nullif((count(*)), 0)</code>, so it is computed on the whole group, never as a sum of ratios. A comparison works on derived measures with no extra code, since the expansion happens in each half.</p>
+<p>Move the example to it: <code>semantic_engine.py</code> becomes <code>measures.yaml</code> plus the derived <code>discount</code> column and the named query <code>category_mix</code>, in about 40 lines. The answers must stay the same: <code>docs/examples/playground/test_playground.py</code> already compares the two playground servers, keep it green.</p>
+<h3 id="3-the-validator-and-the-text-for-a-model">3. The validator and the text for a model<a class="headerlink" href="#3-the-validator-and-the-text-for-a-model" title="Permanent link">¶</a></h3>
+<ul>
+<li><code>src/measures.js</code>, pure: <code>measuresDictionary(model)</code> and <code>measuresText(model)</code>, on the parsed JSON. The JavaScript side reads JSON only (no YAML parser: no new runtime dependency); <code>python -m bi_components measures measures.yaml --json</code> writes the JSON of a YAML file.</li>
+<li><code>npx bi-components validate dashboard.html --measures measures.json</code>: the dictionary from the file. <code>--dictionary</code> stays.</li>
+<li><code>validateDashboard</code> accepts <code>dictionary.synonyms</code> (<code>{ turnover: "revenue" }</code>): <code>measure="turnover"</code> then says <code>Did you mean "revenue"?</code> before trying the closest spelling (<code>checkNames</code> in <code>src/validate.js</code>). Document the new key in <code>docs/guides/api.md</code>.</li>
+<li><code>measuresText</code> and <code>Model.prompt_text()</code> write the same text: one line per measure (<code>- revenue: Revenue, eur. Revenue of the orders, tax included, before discounts. Also: sales, turnover.</code>), one per dimension, the attributes with their dimension, the time column, the params. The same cases in <code>tests/fixtures/measures.json</code>, read by both test suites, as <code>tests/fixtures/compile_sql.json</code> already is.</li>
+<li><code>system_prompt.md</code> gets one placeholder <code>{{dictionary}}</code> instead of <code>{{metrics}}</code> and <code>{{dimensions}}</code>; <code>playground.py</code> fills it with <code>prompt_text()</code>. With <a href="../01-signatures/">item 1</a>, the text names the attributes of the new signatures (<code>measure</code> as a list).</li>
+</ul>
+<h3 id="4-other-databases-a-spike-first">4. Other databases: a spike first<a class="headerlink" href="#4-other-databases-a-spike-first" title="Permanent link">¶</a></h3>
+<p>The engine writes DuckDB SQL; the measures of the file are written in the database's own dialect. Translating the whole statement with <code>sqlglot.transpile(sql, read="duckdb", write=dialect)</code>, as <code>docs/guides/python.md</code> suggests for <code>compile_sql</code>, would read the author's BigQuery SQL as DuckDB. The likely shape: <code>Model.compile(spec, dialect="bigquery")</code> builds the statement with sqlglot's expression builder, parses each <code>sql</code> of the file with <code>dialect</code>, and writes with <code>dialect</code>; sqlglot is an optional extra. Write the finding (date truncation, intervals, <code>filter (where)</code> turned into <code>case when</code>, parameter style per driver) in the pull request, with compile-only tests for BigQuery, Postgres and Snowflake, before any code is merged.</p>
+<h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python/src/bi_components/measures.py</code></td>
+<td>New: <code>load_measures</code>, <code>Model</code>, the DuckDB engine</td>
+</tr>
+<tr>
+<td><code>python/src/bi_components/__init__.py</code>, <code>__main__.py</code></td>
+<td>Exports; the <code>measures</code> command</td>
+</tr>
+<tr>
+<td><code>python/pyproject.toml</code></td>
+<td>Extras <code>yaml</code> (and <code>sqlglot</code> in part 4)</td>
+</tr>
+<tr>
+<td><code>python/tests/test_measures.py</code></td>
+<td>Loader errors, every kind of query on the playground data, derived measures, filters, params, rights</td>
+</tr>
+<tr>
+<td><code>src/measures.js</code></td>
+<td>New, pure: dictionary and text</td>
+</tr>
+<tr>
+<td><code>src/validate.js</code>, <code>bin/bi-components.mjs</code></td>
+<td><code>dictionary.synonyms</code>, <code>--measures</code></td>
+</tr>
+<tr>
+<td><code>tests/measures.test.mjs</code>, <code>tests/fixtures/measures.json</code>, <code>tests/validate.test.mjs</code></td>
+<td>Shared cases; a synonym suggested</td>
+</tr>
+<tr>
+<td><code>docs/examples/playground/core/measures.yaml</code>, <code>semantic_engine.py</code>, <code>playground.py</code>, <code>system_prompt.md</code></td>
+<td>The example on the file</td>
+</tr>
+<tr>
+<td><code>docs/guides/measures.md</code></td>
+<td>New page under "Go further": the format, a server in ten lines, the validator, the prompt</td>
+</tr>
+<tr>
+<td><code>docs/guides/python.md</code>, <code>query-engine.md</code>, <code>backend.md</code>, <code>generative-ai.md</code></td>
+<td>A link, and "Four examples, one engine" points at the file</td>
+</tr>
+<tr>
+<td><code>CHANGELOG.md</code></td>
+<td>One entry under "Added"</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope<a class="headerlink" href="#out-of-scope" title="Permanent link">¶</a></h2>
+<ul>
+<li>Named measures in a static page (DuckDB-WASM reading the file). Possible later with a JavaScript port of the engine.</li>
+<li>Joins declared between models, window functions, quantiles, measures with their own time comparison.</li>
+<li>Reading dbt MetricFlow, Cube, LookML or Rill files. A converter can be written once the format holds.</li>
+<li>A JSON Schema of the file for editors.</li>
+</ul>
+<h2 id="done-when">Done when<a class="headerlink" href="#done-when" title="Permanent link">¶</a></h2>
+<ul>
+<li>The four Python examples run on <code>measures.yaml</code>, with the same answers as before.</li>
+<li>Adding a measure is one entry in the file: the engine answers it, the validator knows it, the model reads its description.</li>
+<li><code>measure="turnover"</code> in a dashboard gets "Did you mean revenue?" from the validator.</li>
+<li>A file with a cycle or an unknown reference is refused at load, with every error listed.</li>
+</ul>
+<h2 id="rules-of-the-repository">Rules of the repository<a class="headerlink" href="#rules-of-the-repository" title="Permanent link">¶</a></h2>
+<p>Read <code>CONTRIBUTING.md</code> first. What matters most for this task:</p>
+<ul>
+<li>Vanilla ES modules in <code>src/</code>, no build step needed to run them, no new runtime dependency. <code>npm run build</code> (esbuild, <code>scripts/build.mjs</code>) only bundles <code>src/</code> into <code>dist/</code>.</li>
+<li>A component never builds SQL and never imports a connector. It turns its attributes into a query (<code>buildQuerySpec</code> in <code>src/query_spec.js</code>), asks <code>window.dashboard.query(spec)</code>, and draws <code>{ rows, meta }</code>. Keep it that way.</li>
+<li>The same dashboard must work in the three setups: a static page (DuckDB-WASM, <code>src/connectors/duckdb-wasm.js</code>), your backend (<code>&lt;source-api&gt;</code>, <code>src/connectors/http-api.js</code>) and the sandbox (<code>embedDashboard</code>, <code>src/connectors/host-bridge.js</code> and <code>iframe-bridge.js</code>).</li>
+<li>A field added to the query must be accepted by <code>sanitizeSpec</code> in <code>src/connectors/host-bridge.js</code>, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.</li>
+<li>Use the attribute names of <a href="../01-signatures/">item 1</a> if it is merged; otherwise the current ones.</li>
+<li>Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as <code>src/query_spec.js</code> and <code>src/format.js</code> do. <code>src/components/echarts.js</code> imports ECharts from a CDN and cannot be imported in Node.</li>
+<li>A change in behaviour comes with a test and a line in <code>CHANGELOG.md</code>, under the section of the next version, at the top of <code>CHANGELOG.md</code>.</li>
+<li>Documentation is in English, in short plain sentences. Every tag and attribute is listed in <code>docs/components.md</code>.</li>
+</ul>
+<p>Checks to run before you finish:</p>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span><span class="nb">test</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>install<span class="w"> </span>--no-save<span class="w"> </span>playwright<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npx<span class="w"> </span>playwright<span class="w"> </span>install<span class="w"> </span>chromium<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>test:e2e
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>mkdocs-material<span class="w"> </span>mkdocs-redirects<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/streamlit/requirements.txt<span class="w"> </span>httpx<span class="w"> </span>pyyaml<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>python/tests<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>docs/examples/playground/test_playground.py
+</code></pre></div>
+<p><a href="../">Back to the list</a></p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__compare">
+      Compare BI Components with:
+      
+        <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
+      
+        <a href="/bi-components/compare/evidence/">Evidence</a> · 
+      
+        <a href="/bi-components/compare/lightdash/">Lightdash</a> · 
+      
+        <a href="/bi-components/compare/mosaic/">Mosaic</a> · 
+      
+        <a href="/bi-components/compare/nao/">nao</a> · 
+      
+        <a href="/bi-components/compare/rill/">Rill</a> · 
+      
+        <a href="/bi-components/compare/streamlit/">Streamlit</a>
+      
+    </div>
+  
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 <a href="https://unytics.io" target="_blank" rel="noopener">Unytics</a>
+    </div>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://unytics.io" target="_blank" rel="noopener" title="Unytics" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/unytics/bi-components" target="_blank" rel="noopener" title="BI Components on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://www.linkedin.com/in/paul-marcombes" target="_blank" rel="noopener" title="Paul Marcombes on LinkedIn" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "toc.integrate", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.prune", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

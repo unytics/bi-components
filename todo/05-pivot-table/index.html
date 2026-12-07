@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://unytics.io/bi-components/todo/05-data-table/">
+        <link rel="canonical" href="https://unytics.io/bi-components/todo/05-pivot-table/">
       
       
       
@@ -23,7 +23,7 @@
     
     
       
-        <title>5 · A richer data table - BI Components</title>
+        <title>5 · Pivot table and subtotals - BI Components</title>
       
     
     
@@ -65,14 +65,14 @@
   
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
-  <meta property="og:title" content="5 · A richer data table · BI Components">
+  <meta property="og:title" content="5 · Pivot table and subtotals · BI Components">
   <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
-  <meta property="og:url" content="https://unytics.io/bi-components/todo/05-data-table/">
+  <meta property="og:url" content="https://unytics.io/bi-components/todo/05-pivot-table/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="5 · A richer data table · BI Components">
+  <meta name="twitter:title" content="5 · Pivot table and subtotals · BI Components">
   <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
@@ -99,7 +99,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#5-a-richer-data-table" class="md-skip">
+        <a href="#5-pivot-table-and-subtotals" class="md-skip">
           Skip to content
         </a>
       
@@ -134,7 +134,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              5 · A richer data table
+              5 · Pivot table and subtotals
             
           </span>
         </div>
@@ -517,75 +517,100 @@
   
 
 
-<h1 id="5-a-richer-data-table">5 · A richer data table<a class="headerlink" href="#5-a-richer-data-table" title="Permanent link">¶</a></h1>
-<p>Priority 5 of the <a href="../">roadmap</a>. Size: M. Needs <a href="../01-agent-reference/">item 1</a>, which is merged. The five parts below are independent: one pull request each is fine.</p>
+<h1 id="5-pivot-table-and-subtotals">5 · Pivot table and subtotals<a class="headerlink" href="#5-pivot-table-and-subtotals" title="Permanent link">¶</a></h1>
+<p>Priority 5 of the <a href="../">roadmap</a>. Size: L. Better after <a href="../01-signatures/">item 1</a>. <a href="../06-table-cells/">Item 6</a> changes the same files (<code>datatable.js</code>, <code>table_helpers.js</code>): merge one before starting the other. The two parts below are independent: one pull request each is fine.</p>
 <h2 id="why">Why<a class="headerlink" href="#why" title="Permanent link">¶</a></h2>
-<p><code>&lt;data-table&gt;</code> (<code>src/components/datatable.js</code>, 113 lines) shows rows, sorts on a click of a header and filters the page on a click of a row. Evidence, Mosaic, Streamlit and nao all have more: totals, search, pages, bars or colors in cells. A table is where a viewer goes to check a number, and a table of two hundred rows without a total or a search box does not help.</p>
+<p>Four comparison pages ask for it:</p>
+<ul>
+<li><a href="../../compare/dbt-charts/">dbt Charts</a>: "Pivots: values of a column as columns."</li>
+<li><a href="../../compare/evidence/">Evidence</a>: "Pivots: dimensions in columns. Subtotal rows, groups that open and close. BI Components has one total row."</li>
+<li><a href="../../compare/lightdash/">Lightdash</a>: "Pivots: dimensions in columns, and totals per row and per column. Subtotals, with groups that open and close."</li>
+<li><a href="../../compare/rill/">Rill</a>: "Pivots: dimensions in columns, measures on rows, rows that open and close."</li>
+</ul>
+<p>What BI Components does today:</p>
+<ul>
+<li><code>&lt;data-table&gt;</code> (<code>src/components/datatable.js</code>) draws one column per dimension, attribute and measure, in that order (<code>generate_html</code>). Each row of the answer is a row of the table.</li>
+<li><code>totals</code> sends a second query, built by <code>totalsSpec(spec)</code> in <code>src/components/table_helpers.js</code>: the same query without dimensions, attributes, order and limit. It is sent with its own key (<code>${this.uid}:totals</code>) in <code>get_data</code>, and drawn in a <code>&lt;tfoot&gt;</code> by <code>total_row</code>. A total of a rate is therefore the rate of the whole, computed by the engine.</li>
+<li>The query already has a pivot-like shape: <code>breakdown</code>. With <code>table="..."</code>, <code>buildQuerySpec</code> (<code>src/query_spec.js</code>) puts <code>breakdown-by</code> in <code>spec.breakdown</code> and <code>breakdown_limit</code> (6 by default), and <code>compileBreakdown</code> (<code>src/connectors/sql_compiler.js</code>) returns long rows: one per (dimension, breakdown value), for the top <code>breakdown_limit</code> values. Without <code>table</code>, the breakdown is appended to <code>dimensions</code>. Charts turn these long rows into series (<code>buildSeries</code> in <code>src/components/series.js</code>). A table today shows them as long rows.</li>
+<li><code>compileBreakdown</code> only uses <code>spec.dimensions[0]</code> and <code>spec.metrics[0]</code>. The Python port (<code>_compile_breakdown</code> in <code>python/src/bi_components/sql.py</code>) does the same.</li>
+</ul>
 <h2 id="goal">Goal<a class="headerlink" href="#goal" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"store"</span> <span class="na">attributes</span><span class="o">=</span><span class="s">"city"</span> <span class="na">measures</span><span class="o">=</span><span class="s">"revenue, margin_rate, growth"</span>
-            <span class="na">totals</span> <span class="na">search</span> <span class="na">page-size</span><span class="o">=</span><span class="s">"20"</span>
-            <span class="na">bars</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">heatmap</span><span class="o">=</span><span class="s">"margin_rate"</span> <span class="na">deltas</span><span class="o">=</span><span class="s">"growth"</span>
-            <span class="na">sort-by</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"500"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- Channels in columns, a total per row and per column --&gt;</span>
+<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"channel"</span>
+            <span class="na">measures</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, sum(margin) / sum(revenue) as Margin_rate"</span>
+            <span class="na">formats</span><span class="o">=</span><span class="s">"Revenue:eur, Margin_rate:pct"</span> <span class="na">totals</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+
+<span class="cm">&lt;!-- A subtotal per country, the categories under it, groups that open and close --&gt;</span>
+<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"country, category"</span> <span class="na">measures</span><span class="o">=</span><span class="s">"revenue, margin_rate"</span> <span class="na">subtotals</span> <span class="na">totals</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="design">Design<a class="headerlink" href="#design" title="Permanent link">¶</a></h2>
-<h3 id="1-totals-a-total-row-computed-by-the-engine">1. <code>totals</code>: a total row computed by the engine<a class="headerlink" href="#1-totals-a-total-row-computed-by-the-engine" title="Permanent link">¶</a></h3>
-<p>A total must not be computed in the browser: the sum of a column of rates is wrong, and the table may show only the first rows of the result (<code>limit</code>).</p>
+<p>The choice: attributes of <code>&lt;data-table&gt;</code>, not a new tag. A pivot keeps everything a table does: <code>formats</code>, the click on a row that filters, <code>search</code>, <code>page-size</code>, <code>download</code>, the total row. A new tag would copy all of it. Only one name is new (<code>subtotals</code>); <code>breakdown-by</code> and <code>breakdown-limit</code> already exist on charts, with the same meaning: split each measure by the values of a second dimension.</p>
+<p>Every number is computed by the engine. The browser only places numbers in a grid: it never adds, averages or divides them. A subtotal or a total of a rate is a query, not a sum of rows.</p>
+<h3 id="1-breakdown-by-dimensions-in-columns">1. <code>breakdown-by</code>: dimensions in columns<a class="headerlink" href="#1-breakdown-by-dimensions-in-columns" title="Permanent link">¶</a></h3>
 <ul>
-<li>When <code>totals</code> is present, the table sends a second query: the same one without <code>dimensions</code>, <code>attributes</code>, <code>sort_by</code> and <code>limit</code>. It returns one row. Both go through <code>this.dashboard.query</code> at the same time; with <code>&lt;source-api&gt;</code> they leave in the same request.</li>
-<li>Give the second query its own key: <code>this.dashboard.query(spec, { key:</code>${this.uid}:totals<code>})</code>. A connector drops the previous query of a key when a new one arrives (see <code>latest</code> in <code>src/connectors/iframe-bridge.js</code>), so two queries with the key of the component would cancel each other.</li>
-<li>The row is drawn in a <code>&lt;tfoot&gt;</code>, sticky at the bottom as the header is at the top, with "Total" (<code>t('Total', 'Total')</code>) in the first column.</li>
-<li>The filters of the page apply to it as to the rows. The table excludes the filter on its own <code>by</code> from its query (<code>excludeOwnFilter</code> in <code>buildQuerySpec</code>), so the total does too: it is the total of what the table shows.</li>
-<li>If the total query fails, the rows are still shown, without the total row.</li>
+<li><code>breakdown-by="channel"</code>: one group of columns per value of <code>channel</code>, one column per measure in each group. With one measure, one header row (the values); with several, two header rows (the values over a <code>colspan</code>, then the measures).</li>
+<li>The query is the one <code>buildQuerySpec</code> builds today: no new field. With <code>table</code>, <code>compileBreakdown</code> answers. Without, the server gets <code>dimensions: [...by, breakdown]</code>, as for a chart.</li>
+<li>Extend <code>compileBreakdown</code> to every dimension and every measure: <code>__by__</code> and <code>__groups__</code> group by all of <code>spec.dimensions</code>, the join is on all of them, and every measure is selected. The top values of the breakdown stay chosen on the first measure. Charts send one dimension and one measure: their SQL does not change. Same change in <code>_compile_breakdown</code> (Python), with new cases in <code>tests/fixtures/compile_sql.json</code>, which both test suites read.</li>
+<li><code>breakdown-limit</code> keeps the top N column values. A table sends 12 by default (a year of months); charts keep 6. Add an option <code>defaultBreakdownLimit</code> to <code>buildQuerySpec</code>. Without <code>table</code>, the server decides what it returns: the table keeps the first 12 values in its answer and writes "12 of 40 columns" under the table when it cut.</li>
+<li>Columns are in ascending order of their value (months and years read left to right).</li>
+<li><code>totals</code> with <code>breakdown-by</code> adds a "Total" column at the right (the row without the breakdown) and the total row (each column without the rows). Three queries besides the cells, all built from the spec by a pure function:</li>
 </ul>
-<p>Override <code>get_data(spec)</code> in <code>DataTable</code> to run both and return <code>{ rows, meta, totals }</code>. Note that <code>render</code> in <code>base_chart.js</code> only asks again when the query changed: the totals follow the same rule since both derive from the same spec.</p>
-<h3 id="2-search-a-search-box">2. <code>search</code>: a search box<a class="headerlink" href="#2-search-a-search-box" title="Permanent link">¶</a></h3>
-<ul>
-<li>A text input above the table. It filters the rows already loaded, in the browser, on the text of every cell as displayed, ignoring case and accents (<code>normalize('NFD')</code>).</li>
-<li>When the result was cut by <code>limit</code> (the number of rows equals the limit), show under the table: "Search covers the first 500 rows".</li>
-<li>The search text is local to the table. It is not a filter of the page.</li>
-</ul>
-<h3 id="3-page-size20-pages">3. <code>page-size="20"</code>: pages<a class="headerlink" href="#3-page-size20-pages" title="Permanent link">¶</a></h3>
-<ul>
-<li>Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143".</li>
-<li>The pages are made in the browser from the loaded rows. <code>limit</code> still bounds what is asked from the engine. No new field in the query.</li>
-<li>Sorting on a header asks the engine again (already the case) and goes back to the first page. The total row stays visible on every page.</li>
-</ul>
-<h3 id="4-bars-heatmap-deltas-cells-that-read-at-a-glance">4. <code>bars</code>, <code>heatmap</code>, <code>deltas</code>: cells that read at a glance<a class="headerlink" href="#4-bars-heatmap-deltas-cells-that-read-at-a-glance" title="Permanent link">¶</a></h3>
-<blockquote>
-<p>Done, then changed: these are now cell formats in <code>formats</code>, after the number format of a column: <code>formats="revenue:eur:bar, margin_rate:pct:heatmap, growth:pct:delta"</code>.</p>
-</blockquote>
-<p>Each takes a list of measures, by name or alias.</p>
 <table>
 <thead>
 <tr>
-<th>Attribute</th>
-<th>Drawing</th>
+<th>Key</th>
+<th>Query</th>
+<th>Gives</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>bars="revenue"</code></td>
-<td>A horizontal bar behind the number, its length is the value over the largest absolute value of the column. Negative values go left of a center line. Color: <code>var(--bic-primary)</code> at 25 %.</td>
+<td><code>${uid}</code></td>
+<td>the spec</td>
+<td>the cells</td>
 </tr>
 <tr>
-<td><code>heatmap="margin_rate"</code></td>
-<td>The background of the cell goes from transparent (smallest value) to <code>var(--bic-primary)</code> at 45 % (largest).</td>
+<td><code>${uid}:rows</code></td>
+<td>without <code>breakdown</code> (table mode), or without the last dimension (semantic mode)</td>
+<td>the "Total" column</td>
 </tr>
 <tr>
-<td><code>deltas="growth"</code></td>
-<td>The value with its sign, in <code>var(--bic-success)</code> when positive and <code>var(--bic-error)</code> when negative, as the badge of <code>&lt;score-card&gt;</code> does.</td>
+<td><code>${uid}:columns</code></td>
+<td><code>dimensions: [breakdown]</code> only, no order, no limit</td>
+<td>the total row</td>
+</tr>
+<tr>
+<td><code>${uid}:totals</code></td>
+<td><code>totalsSpec(spec)</code></td>
+<td>the corner cell</td>
 </tr>
 </tbody>
 </table>
-<p>Use the theme variables only, so the cells follow light and dark themes. The scales are computed on the loaded rows, never on the total row.</p>
-<h3 id="5-smaller-things-in-the-same-file">5. Smaller things in the same file<a class="headerlink" href="#5-smaller-things-in-the-same-file" title="Permanent link">¶</a></h3>
 <ul>
-<li>Numbers of the comparison: with <code>compare</code>, a table in semantic mode receives <code>meta.comparisons</code>; show the variation as a <code>deltas</code> column named "Δ" next to its measure. Use <code>readDelta</code> from <code>src/format.js</code>.</li>
-<li><code>max-height</code> is read but not documented: document it.</li>
+<li>A click on a row filters on the first dimension, as today. A click on a value header does nothing in this item; the headers of the measures under a value are not sortable (the engine cannot sort on one value of the breakdown). The header of the "Total" column sorts, through the engine, as any measure.</li>
+<li>Cells formats: <code>bar</code> and <code>heatmap</code> are measured over every cell of the measure, all values together.</li>
+<li>Without <code>table</code>, <code>limit</code> counts the pairs the server returns, as for a chart with <code>breakdown-by</code>. Say so in the docs: leave <code>limit</code> out, or set it high.</li>
+</ul>
+<h3 id="2-subtotals-groups-that-open-and-close">2. <code>subtotals</code>: groups that open and close<a class="headerlink" href="#2-subtotals-groups-that-open-and-close" title="Permanent link">¶</a></h3>
+<ul>
+<li>With two dimensions or more in <code>by</code>, a subtotal row before each group of the first dimension: its value, the measures computed by the engine, and an arrow that closes and opens the group. With three dimensions, two levels.</li>
+<li>One query per level, built from the spec: the first k dimensions of <code>by</code>, attributes removed, same filters, same <code>breakdown</code>. Key <code>${uid}:sub${k}</code>. The order of the groups is the order of that query (<code>sort_by</code> kept when it is a measure, dropped when it is a dimension the level does not have). The rows of a group keep the order of the main query.</li>
+<li><code>limit</code> cuts the rows, not the groups' subtotals: a subtotal counts every row of its group, as the total row counts the rows cut by <code>limit</code>. A note under the table says so when the answer has <code>limit</code> rows.</li>
+<li>Groups are open at start. The open or closed state is local to the table, like the search text: it is not a filter of the page.</li>
+<li>A click on the subtotal row (not on the arrow) filters on its value, as a click on a row does.</li>
+<li><code>search</code> keeps a group when one of its rows matches. <code>page-size</code> counts the rows, not the subtotal rows; a group cut by a page repeats its subtotal row at the top of the next page.</li>
+<li>With <code>breakdown-by</code>, subtotals have their columns too: the subtotal query keeps <code>breakdown</code>.</li>
 </ul>
 <h3 id="where-the-code-goes">Where the code goes<a class="headerlink" href="#where-the-code-goes" title="Permanent link">¶</a></h3>
-<p>Keep <code>datatable.js</code> for the DOM. Put what can be tested without a browser in a new pure module <code>src/components/table_helpers.js</code>: <code>totalsSpec(spec)</code>, <code>searchRows(rows, columns, text, format)</code>, <code>pageOf(rows, page, size)</code>, <code>columnScale(rows, column)</code>.</p>
-<p>The row index used for the click (<code>data-index</code>, <code>this.row_values</code>) must keep pointing at the right row once the rows are searched and paged: build <code>row_values</code> from the rows actually drawn.</p>
+<ul>
+<li>A new pure module <code>src/components/pivot.js</code>: <code>pivotSpecs(spec, { breakdown, subtotals, totals })</code> returns the keyed queries of the table above, and <code>pivotGrid(answers, { dimensions, breakdown, metrics })</code> returns <code>{ headers, rows }</code> where a row is <code>{ kind: 'row' | 'subtotal', level, key, cells }</code>. No DOM. <code>totalsSpec</code> stays where it is and is reused.</li>
+<li><code>DataTable.get_data</code> sends all queries together (one request with <code>&lt;source-api&gt;</code>), each with its key. A query besides the cells that fails is left out, as the total row is today.</li>
+<li><code>export_columns</code> and <code>export_csv</code> (<code>src/components/base_chart.js</code>): the CSV of a pivot is the grid as shown, with a column per (value, measure), named "Web · Revenue"; subtotal and total rows are written, marked in the first column.</li>
+</ul>
+<h3 id="the-three-setups">The three setups<a class="headerlink" href="#the-three-setups" title="Permanent link">¶</a></h3>
+<p>No new field in the query, so nothing changes in <code>sanitizeSpec</code> (<code>src/connectors/host-bridge.js</code>) or in the Python <code>validate_spec</code>. <code>breakdown_limit</code> is already capped at 100 there. A server with named measures gets ordinary queries: one with an extra dimension, others with fewer. Write it in <code>docs/guides/query-engine.md</code>, "What each component expects".</p>
+<h3 id="names-after-item-1">Names after item 1<a class="headerlink" href="#names-after-item-1" title="Permanent link">¶</a></h3>
+<p>If <a href="../01-signatures/">item 1</a> is merged, use its names: <code>measure</code> with a list instead of <code>measures</code>, <code>format</code> instead of <code>formats</code>. <code>breakdown-by</code> and <code>subtotals</code> do not change.</p>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -596,32 +621,56 @@
 </thead>
 <tbody>
 <tr>
-<td><code>src/components/table_helpers.js</code></td>
+<td><code>src/components/pivot.js</code></td>
 <td>New, pure</td>
 </tr>
 <tr>
 <td><code>src/components/datatable.js</code></td>
-<td>The five parts</td>
+<td>Header rows, subtotal rows, arrows, the Total column</td>
 </tr>
 <tr>
-<td><code>tests/table_helpers.test.mjs</code></td>
-<td>New</td>
+<td><code>src/components/table_helpers.js</code></td>
+<td><code>searchRows</code> and <code>pageOf</code> learn subtotal rows</td>
 </tr>
 <tr>
-<td><code>tests/e2e/pages/data_table.html</code>, <code>tests/e2e/run.mjs</code></td>
-<td>Total equals what DuckDB returns for the whole table; search narrows the rows; next page; a click on a row of page 2 filters on the right value</td>
+<td><code>src/query_spec.js</code></td>
+<td><code>defaultBreakdownLimit</code> option</td>
+</tr>
+<tr>
+<td><code>src/connectors/sql_compiler.js</code>, <code>python/src/bi_components/sql.py</code></td>
+<td><code>compileBreakdown</code> on every dimension and measure</td>
+</tr>
+<tr>
+<td><code>tests/fixtures/compile_sql.json</code></td>
+<td>Breakdown with two dimensions and two measures</td>
+</tr>
+<tr>
+<td><code>tests/pivot.test.mjs</code></td>
+<td>New: the queries, and the grid from given answers</td>
+</tr>
+<tr>
+<td><code>tests/e2e/pages/data_table.html</code>, <code>data_table_api.html</code>, <code>tests/e2e/run.mjs</code></td>
+<td>A rate in a pivot: each cell, each row total, each column total and the corner equal what DuckDB returns; close a group; click a subtotal row</td>
 </tr>
 <tr>
 <td><code>src/manifest.js</code></td>
-<td>The new attributes. Required: <code>tests/manifest.test.mjs</code> fails when a component reads an attribute the manifest does not list</td>
+<td><code>breakdown-by</code>, <code>breakdown-limit</code>, <code>subtotals</code> on <code>data-table</code>. Mind the budget: the reference has about 570 characters left (<code>REFERENCE_BUDGET</code> in <code>tests/manifest.test.mjs</code>); reuse the shared definitions</td>
+</tr>
+<tr>
+<td><code>src/validate.js</code></td>
+<td><code>subtotals</code> with one dimension: a warning</td>
 </tr>
 <tr>
 <td><code>docs/components.md</code></td>
-<td>Section "Data table": the attributes and one live example with all of them</td>
+<td>Section "Data table": two live examples, the attributes</td>
 </tr>
 <tr>
 <td><code>docs/guides/query-engine.md</code></td>
-<td>Under "What each component expects": the total query (no dimension, one row)</td>
+<td>The queries of a pivot</td>
+</tr>
+<tr>
+<td><code>docs/examples/playground/core/system_prompt.md</code></td>
+<td>One line for a pivot</td>
 </tr>
 <tr>
 <td><code>CHANGELOG.md</code></td>
@@ -631,17 +680,18 @@
 </table>
 <h2 id="out-of-scope">Out of scope<a class="headerlink" href="#out-of-scope" title="Permanent link">¶</a></h2>
 <ul>
-<li>Subtotals by group and pivot tables. They need a new query shape; see "Not in the ten" of the <a href="../">roadmap</a>.</li>
-<li>Loading more rows from the engine while scrolling. It needs an <code>offset</code> in the query and in every engine.</li>
-<li>Trend lines in cells, links and images in cells.</li>
-<li>CSV download: it is <a href="../09-export/">item 9</a>.</li>
+<li>Several dimensions in columns (<code>breakdown-by="year, channel"</code>).</li>
+<li>Measures as rows (Rill, Lightdash "metrics shown as rows").</li>
+<li>Calculations on the result: running totals, percent of the column. Lightdash has them; they need a new query shape.</li>
+<li><code>grouping sets</code> or <code>rollup</code> in one query. It would save scans, but every engine would have to answer it. A later optimisation of <code>compileSQL</code> only.</li>
+<li>Pivots on charts: <code>breakdown-by</code> already draws series.</li>
 </ul>
 <h2 id="done-when">Done when<a class="headerlink" href="#done-when" title="Permanent link">¶</a></h2>
 <ul>
-<li>The example of "Goal" works in the three setups.</li>
-<li>The total of a rate (<code>sum(margin) / sum(revenue)</code> in table mode) is the rate of the whole, not the sum of the rows: a browser test proves it.</li>
-<li>A table without any of the new attributes renders exactly as before.</li>
-<li>With a filter set by clicking a row of the table, the total does not change (own filter excluded), and it changes when another component filters.</li>
+<li>The two examples of "Goal" work in the three setups.</li>
+<li>In a pivot of a rate, every cell, subtotal, row total, column total and the corner are computed by the engine: a browser test compares each with DuckDB.</li>
+<li>A table without <code>breakdown-by</code> and <code>subtotals</code> sends the same queries and renders as before.</li>
+<li>A chart with <code>breakdown-by</code> gets the same SQL as before (the existing fixtures pass unchanged).</li>
 </ul>
 <h2 id="rules-of-the-repository">Rules of the repository<a class="headerlink" href="#rules-of-the-repository" title="Permanent link">¶</a></h2>
 <p>Read <code>CONTRIBUTING.md</code> first. What matters most for this task:</p>
@@ -650,9 +700,9 @@
 <li>A component never builds SQL and never imports a connector. It turns its attributes into a query (<code>buildQuerySpec</code> in <code>src/query_spec.js</code>), asks <code>window.dashboard.query(spec)</code>, and draws <code>{ rows, meta }</code>. Keep it that way.</li>
 <li>The same dashboard must work in the three setups: a static page (DuckDB-WASM, <code>src/connectors/duckdb-wasm.js</code>), your backend (<code>&lt;source-api&gt;</code>, <code>src/connectors/http-api.js</code>) and the sandbox (<code>embedDashboard</code>, <code>src/connectors/host-bridge.js</code> and <code>iframe-bridge.js</code>).</li>
 <li>A field added to the query must be accepted by <code>sanitizeSpec</code> in <code>src/connectors/host-bridge.js</code>, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.</li>
-<li>Existing dashboards keep working: new attributes only, no change of a default.</li>
+<li>Use the attribute names of <a href="../01-signatures/">item 1</a> if it is merged; otherwise the current ones.</li>
 <li>Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as <code>src/query_spec.js</code> and <code>src/format.js</code> do. <code>src/components/echarts.js</code> imports ECharts from a CDN and cannot be imported in Node.</li>
-<li>A change in behaviour comes with a test and a line in <code>CHANGELOG.md</code> (a new section above <code>## 1.4.0</code>).</li>
+<li>A change in behaviour comes with a test and a line in <code>CHANGELOG.md</code>, under the section of the next version, at the top of <code>CHANGELOG.md</code>.</li>
 <li>Documentation is in English, in short plain sentences. Every tag and attribute is listed in <code>docs/components.md</code>.</li>
 </ul>
 <p>Checks to run before you finish:</p>

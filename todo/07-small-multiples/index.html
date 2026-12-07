@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://unytics.io/bi-components/todo/06-score-card/">
+        <link rel="canonical" href="https://unytics.io/bi-components/todo/07-small-multiples/">
       
       
       
@@ -23,7 +23,7 @@
     
     
       
-        <title>6 · A richer score card - BI Components</title>
+        <title>7 · Small multiples - BI Components</title>
       
     
     
@@ -65,14 +65,14 @@
   
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
-  <meta property="og:title" content="6 · A richer score card · BI Components">
+  <meta property="og:title" content="7 · Small multiples · BI Components">
   <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
-  <meta property="og:url" content="https://unytics.io/bi-components/todo/06-score-card/">
+  <meta property="og:url" content="https://unytics.io/bi-components/todo/07-small-multiples/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="6 · A richer score card · BI Components">
+  <meta name="twitter:title" content="7 · Small multiples · BI Components">
   <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
@@ -99,7 +99,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#6-a-richer-score-card" class="md-skip">
+        <a href="#7-small-multiples" class="md-skip">
           Skip to content
         </a>
       
@@ -134,7 +134,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              6 · A richer score card
+              7 · Small multiples
             
           </span>
         </div>
@@ -517,63 +517,67 @@
   
 
 
-<h1 id="6-a-richer-score-card">6 · A richer score card<a class="headerlink" href="#6-a-richer-score-card" title="Permanent link">¶</a></h1>
-<p>Priority 6 of the <a href="../">roadmap</a>. Size: M. Needs <a href="../01-agent-reference/">item 1</a>, which is merged.</p>
+<h1 id="7-small-multiples">7 · Small multiples<a class="headerlink" href="#7-small-multiples" title="Permanent link">¶</a></h1>
+<p>Priority 7 of the <a href="../">roadmap</a>. Size: M. Better after <a href="../01-signatures/">item 1</a>, which also fixes half of the bug below. If <a href="../05-pivot-table/">item 5</a> is merged first, <code>compileBreakdown</code> already takes several measures: see part 1.</p>
 <h2 id="why">Why<a class="headerlink" href="#why" title="Permanent link">¶</a></h2>
-<p><code>&lt;score-card&gt;</code> (<code>src/components/score_cards.js</code>, 77 lines) shows a title, a value and, with <code>compare</code>, a badge with the variation. Three limits came out of the comparisons:</p>
+<p>Three comparison pages ask for it:</p>
 <ul>
-<li><code>compare</code> only works with named measures. In <code>buildQuerySpec</code>, <code>period_comparison_method</code> exists only in the semantic branch. A static page on a Parquet file (<code>table="..."</code>) gets no variation at all. Evidence compares on any query.</li>
-<li>No trend. Streamlit's <code>st.metric</code> draws a small line under the value.</li>
-<li>No target, and green always means "up", which is wrong for costs or churn.</li>
+<li><a href="../../compare/dbt-charts/">dbt Charts</a>: "Small multiples: one small chart per value of a column."</li>
+<li><a href="../../compare/evidence/">Evidence</a>: "A block repeated for each value of a dimension: small multiples, one section per region."</li>
+<li><a href="../../compare/mosaic/">Mosaic</a>: "Small multiples: the same chart repeated for each value of a dimension."</li>
+</ul>
+<p>"Revenue by month, one chart per region, on the same scale" is a common question. Today the author writes one <code>&lt;line-chart&gt;</code> per region, each with a <code>where</code> (refused in a sandboxed dashboard) or a page filter, and the value axes differ from chart to chart, so the eye compares the wrong things.</p>
+<p>What BI Components has today:</p>
+<ul>
+<li><code>&lt;bar-chart-grid&gt;</code> (<code>src/components/bar_chart_grid.js</code>) repeats charts, but one per <strong>dimension</strong>, not per value: <code>by="channel, country"</code> gives a bar chart by channel and another by country, each its own component with its own query and its own axes. It is a tool to explore a table. Its <code>generate_html</code> writes child <code>&lt;bar-chart&gt;</code> and <code>&lt;line-chart&gt;</code> tags with forwarded attributes.</li>
+<li><code>breakdown-by</code> already asks the data small multiples need. With <code>table</code>, <code>buildQuerySpec</code> (<code>src/query_spec.js</code>) sets <code>spec.breakdown</code> and <code>spec.breakdown_limit</code>, and <code>compileBreakdown</code> (<code>src/connectors/sql_compiler.js</code>) returns long rows for the top values. Without <code>table</code>, the breakdown is appended to <code>dimensions</code>. <code>buildSeries</code> (<code>src/components/series.js</code>) turns the rows into one series per value, drawn in one chart.</li>
+<li>One chart is one ECharts instance: <code>mount_chart</code> in <code>src/components/echarts.js</code> sets <code>this.chart</code>, and <code>generate_html</code> builds its whole option (about 170 lines).</li>
 </ul>
 <h2 id="goal">Goal<a class="headerlink" href="#goal" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- named measure --&gt;</span>
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span> <span class="na">compare-label</span><span class="o">=</span><span class="s">"vs last year"</span> <span class="na">sparkline-granularity</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">granularity</span><span class="o">=</span><span class="s">"month"</span> <span class="na">repeat-by</span><span class="o">=</span><span class="s">"region"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 
-<span class="cm">&lt;!-- SQL expression on a table --&gt;</span>
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">table</span><span class="o">=</span><span class="s">"sales"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as revenue"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span>
-            <span class="na">compare</span><span class="o">=</span><span class="s">"prev_period"</span> <span class="na">sparkline-by</span><span class="o">=</span><span class="s">"date_trunc('month', date)"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
-
-<span class="cm">&lt;!-- a target, and a measure where down is good --&gt;</span>
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">target</span><span class="o">=</span><span class="s">"1200000"</span> <span class="na">target-label</span><span class="o">=</span><span class="s">"Budget"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"churn_rate"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"mom"</span> <span class="na">good</span><span class="o">=</span><span class="s">"down"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">repeat-by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">horizontal</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
+<p>One small chart per region, in a grid that wraps with the width of the page, with the same label axis and the same value axis in every panel.</p>
 <h2 id="design">Design<a class="headerlink" href="#design" title="Permanent link">¶</a></h2>
-<h3 id="1-compare-with-table">1. <code>compare</code> with <code>table="..."</code><a class="headerlink" href="#1-compare-with-table" title="Permanent link">¶</a></h3>
-<p>No change to the query format. In table mode the card sends a second query: the same one, with the period of comparison as <code>date_range</code>. The variation is computed in the browser from the two values.</p>
+<p>The choice: a <code>repeat-by</code> attribute on charts, not a container tag.</p>
 <ul>
-<li>It needs a selected period (<code>dashboard.filters.getDateRange()</code>) and a date column (<code>date-column</code>, or the one the engine knows for the table). Without a period there is nothing to compare with: no badge, no error.</li>
-<li>A new pure module <code>src/periods.js</code> with <code>previousRange([start, end], method)</code>:</li>
-<li><code>yoy</code>: both dates one year earlier (29 February becomes 28);</li>
-<li><code>mom</code>: both dates one month earlier, clamped to the end of the month;</li>
-<li><code>prev_period</code>: the same number of days, ending the day before <code>start</code>.</li>
-<li><code>compare</code> alone or <code>compare="auto"</code> follows the option of the page (<code>period_comparison_method</code>), as <code>choice()</code> does in <code>buildQuerySpec</code> for the semantic mode.</li>
-<li>The sandbox accepts it as it is: in table mode <code>sanitizeSpec</code> reads <code>date_range</code> from the query of the frame.</li>
-<li>The semantic mode does not change: the engine still returns <code>meta.comparisons</code>, read by <code>readDelta</code> (<code>src/format.js</code>).</li>
+<li>One query for all panels: it is the query of <code>breakdown-by</code>, drawn differently. Nothing changes in the query format, in <code>sanitizeSpec</code> or in the engines.</li>
+<li>Shared axes are easy inside one component, which holds all the rows. A container of separate charts would have to wait for N answers and then push bounds into N components.</li>
+<li>A container would need a filter per child (<code>region = 'North'</code>), which no component has today (only <code>where</code>, refused in the sandbox), and N queries.</li>
+<li><code>&lt;bar-chart-grid&gt;</code> stays what it is: a tool that repeats over dimensions to explore a table. It is not extended.</li>
 </ul>
-<h3 id="2-compare-label">2. <code>compare-label</code><a class="headerlink" href="#2-compare-label" title="Permanent link">¶</a></h3>
-<p>A short text after the badge: <code>+4.2 % vs last year</code>. Without it, nothing is added (today's rendering).</p>
-<h3 id="3-gooddown">3. <code>good="down"</code><a class="headerlink" href="#3-gooddown" title="Permanent link">¶</a></h3>
-<p>Reverses the colors of the badge: a negative variation is green, a positive one red. Default <code>up</code>. <code>good="none"</code> draws the badge in a neutral color.</p>
-<h3 id="4-sparkline">4. <code>sparkline</code><a class="headerlink" href="#4-sparkline" title="Permanent link">¶</a></h3>
-<p>A small line under the value, showing the measure over time, for the selected period.</p>
+<p>A container that repeats any block (a card, a chart and a table per region, as Evidence does) is out of scope; it needs that filter per child first.</p>
+<h3 id="1-repeat-by-the-query">1. <code>repeat-by</code>: the query<a class="headerlink" href="#1-repeat-by-the-query" title="Permanent link">¶</a></h3>
 <ul>
-<li>Semantic mode: <code>sparkline-granularity="month"</code> (or <code>day</code>, <code>week</code>, <code>quarter</code>, <code>year</code>; alone, it follows the <code>date_granularity</code> option, default <code>month</code>). The card sends a second query: the same measure, filters and period, with <code>date_granularity</code>. The time column is <code>meta.time_col</code> of the answer, as in <code>Chart.generate_html</code>.</li>
-<li>Table mode: <code>sparkline-by="date_trunc('month', date)"</code>, an expression used as the dimension of the second query, sorted ascending.</li>
-<li>Draw it as an inline SVG <code>&lt;polyline&gt;</code> (about 120 × 28 pixels, <code>stroke: var(--bic-primary)</code>, no axis, no point). <code>score_cards.js</code> does not import ECharts today: keep it that way, a card must stay light.</li>
-<li>Fewer than two points: draw nothing.</li>
-<li>A <code>&lt;title&gt;</code> in the SVG gives the first and last values, for screen readers and the tooltip.</li>
-<li>A pure function <code>sparklinePoints(values, width, height)</code> in <code>src/components/sparkline.js</code> returns the <code>points</code> attribute; nulls break the line.</li>
+<li>On <code>&lt;bar-chart&gt;</code>, <code>&lt;line-chart&gt;</code> and <code>&lt;area-chart&gt;</code>. <code>buildQuerySpec</code> reads <code>repeat-by</code> into the same place as <code>breakdown-by</code>: <code>spec.breakdown</code> with <code>table</code>, the end of <code>dimensions</code> without. <code>breakdown_limit</code> is 12 for <code>repeat-by</code> (6 stays the default of <code>breakdown-by</code>).</li>
+<li><code>repeat-by</code> with <code>breakdown-by</code> is an error shown in the component, from <code>checkSeriesOptions</code> (<code>src/components/series.js</code>): one second dimension per chart. Several measures with <code>repeat-by</code> are refused the same way, unless <a href="../05-pivot-table/">item 5</a> is merged (it makes <code>compileBreakdown</code> take several measures); then they are allowed, one series per measure in each panel.</li>
+<li>The filter on <code>by</code> is excluded from the query, as today. A filter on the <code>repeat-by</code> dimension applies: filtering on one region leaves one panel.</li>
 </ul>
-<h3 id="5-target">5. <code>target</code><a class="headerlink" href="#5-target" title="Permanent link">¶</a></h3>
+<h3 id="2-the-panels">2. The panels<a class="headerlink" href="#2-the-panels" title="Permanent link">¶</a></h3>
 <ul>
-<li><code>target="1200000"</code>: under the value, a thin progress bar and "82 % of Budget" (<code>target-label</code>, default "target"). The bar is full and green from 100 %.</li>
-<li>The target is a number in the page for this version. A target that comes from the data is a second measure: out of scope here.</li>
+<li>A new pure function in <code>src/components/series.js</code>: <code>splitPanels(rows, { repeat, labelKey, metrics, max = 12 })</code> returns <code>{ panels: [{ value, rows }], labels, extent, cut }</code>. <code>labels</code> is the union of the labels of all panels, in the order of the rows, so every panel has the same categories (the same months, the same channels). <code>extent</code> is the smallest and largest value drawn, over all panels.</li>
+<li>Panels are in ascending order of their value. With <code>table</code> the engine already kept the 12 values with the largest measure. Without, the server returns what it has; the chart keeps 12 and writes "12 of 30" under the grid when it cut.</li>
+<li>Drawing: one ECharts instance per panel, in a CSS grid of the shadow root, <code>repeat(auto-fill, minmax(min(100%, 16rem), 1fr))</code> as in <code>bar_chart_grid.js</code>. Each panel has the value as its title. <code>height</code> is the height of a panel (200px by default with <code>repeat-by</code>).</li>
+<li>Refactor <code>generate_html</code> in <code>echarts.js</code> so that the option of one chart is built by a method that takes rows, labels and value bounds; call it once without <code>repeat-by</code>, once per panel with it. A chart without <code>repeat-by</code> must get exactly the same option as before.</li>
+<li>Shared value axis: the same <code>min</code> and <code>max</code> on every panel, from <code>extent</code> (zero included, as a value axis does now) and <code>axisBounds</code> when there are reference lines.</li>
+<li>Connect the panels with <code>echarts.connect</code>: the tooltip and the pointer of one month show on every panel. <code>export_png</code> uses <code>getConnectedDataURL</code>, which draws them all in one image. The CSV has one row per (panel, label), as the answer.</li>
+<li>A click on a bar or a point filters on <code>by</code>, as today. A click on the title of a panel does nothing in this item.</li>
+<li>Theme change, resize and <code>disconnectedCallback</code> dispose every instance, not only <code>this.chart</code>.</li>
 </ul>
-<h3 id="queries-of-one-card">Queries of one card<a class="headerlink" href="#queries-of-one-card" title="Permanent link">¶</a></h3>
-<p>A card may now send up to three queries (value, comparison, sparkline). Override <code>get_data(spec)</code> in <code>ScoreCard</code> to send them together and return <code>{ rows, meta, previous, trend }</code>: with <code>&lt;source-api&gt;</code> they leave in one request.</p>
-<p>Give each its own key (<code>{ key:</code>${this.uid}:previous<code>}</code>, <code>{ key:</code>${this.uid}:trend<code>}</code>). A connector drops the previous query of a key when a new one arrives (see <code>latest</code> in <code>src/connectors/iframe-bridge.js</code>), so three queries with the key of the component would cancel each other. A failed comparison or sparkline query must not hide the value: catch it and draw the card without that part.</p>
-<p><code>&lt;simple-value&gt;</code> keeps showing the value alone.</p>
+<h3 id="3-the-three-setups">3. The three setups<a class="headerlink" href="#3-the-three-setups" title="Permanent link">¶</a></h3>
+<p>The query is one that already exists (<code>breakdown</code>). Static page, <code>&lt;source-api&gt;</code> and sandbox need no change. A server with named measures receives one more dimension, as for <code>breakdown-by</code>: say so in <code>docs/guides/query-engine.md</code>.</p>
+<h3 id="a-bug-to-fix-on-the-way-time-by-in-bar-chart-grid">A bug to fix on the way: <code>time-by</code> in <code>&lt;bar-chart-grid&gt;</code><a class="headerlink" href="#a-bug-to-fix-on-the-way-time-by-in-bar-chart-grid" title="Permanent link">¶</a></h3>
+<p>In <code>bar_chart_grid.js</code>, line 84, with <code>table</code>, <code>time-by="month"</code> becomes <code>by="date_trunc('month', date)"</code>. It assumes the table has a column named <code>date</code>, and the axis of the line chart is named after the expression (<code>displayName</code> of <code>by</code> in <code>echarts.js</code>). Other grains (<code>week</code>, <code>quarter</code>, <code>year</code>) are not translated: they are read as a column. A table whose date column is <code>order_date</code> gets an SQL error.</p>
+<p>Fix:</p>
+<ul>
+<li>If <a href="../01-signatures/">item 1</a> is merged: the grid gives its line charts <code>time="month"</code>, and the engine truncates the date column of the table. Nothing else to do here, apart from the test.</li>
+<li>Otherwise: for a grain (<code>day</code>, <code>week</code>, <code>month</code>, <code>quarter</code>, <code>year</code>), write <code>by="date_trunc('&lt;grain&gt;', &lt;date column&gt;) as &lt;Label&gt;"</code>, where <code>&lt;Label&gt;</code> is the grain in the language of the page (<code>t('Mois', 'Month')</code>). The alias names the axis; a filter set by a click still works, since <code>whereClause</code> takes the alias off (<code>sql()</code> in <code>sql_compiler.js</code>). The date column is the <code>date-column</code> of the grid; without it, the one of <code>&lt;source-table date-column&gt;</code>, which only the DuckDB-WASM connector knows (<code>this.dateColumns</code>): make its <code>describe</code> answer carry <code>meta.date_column</code>, and let the grid ask <code>describe</code> when it needs it. In the sandbox and with <code>&lt;source-api&gt;</code>, <code>describe</code> is refused (<code>sanitizeSpec</code> knows no such mode): without <code>date-column</code> the grid shows an error in the component, "time-by needs date-column with table". Any other value of <code>time-by</code> stays an expression, as today.</li>
+<li>The validator (<code>src/validate.js</code>) reports <code>&lt;bar-chart-grid table time-by&gt;</code> without <code>date-column</code> when the setup is the sandbox or an API.</li>
+<li>Test: an e2e page with a table whose date column is <code>order_date</code>, and <code>time-by="month"</code> and <code>time-by="quarter"</code>.</li>
+</ul>
+<h3 id="names-after-item-1">Names after item 1<a class="headerlink" href="#names-after-item-1" title="Permanent link">¶</a></h3>
+<p>With <a href="../01-signatures/">item 1</a>, <code>granularity</code> is <code>time</code>, and <code>measures</code> is <code>measure</code> with a list. <code>repeat-by</code> keeps its name.</p>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -584,60 +588,68 @@
 </thead>
 <tbody>
 <tr>
-<td><code>src/periods.js</code></td>
-<td>New, pure: <code>previousRange</code></td>
+<td><code>src/query_spec.js</code></td>
+<td><code>repeat-by</code> into <code>breakdown</code>, limit 12</td>
 </tr>
 <tr>
-<td><code>src/components/sparkline.js</code></td>
-<td>New, pure: <code>sparklinePoints</code></td>
+<td><code>src/components/series.js</code></td>
+<td><code>splitPanels</code>; <code>checkSeriesOptions</code> refuses <code>repeat-by</code> with <code>breakdown-by</code></td>
 </tr>
 <tr>
-<td><code>src/components/score_cards.js</code></td>
-<td>The five parts</td>
+<td><code>src/components/echarts.js</code></td>
+<td>Option of one chart in its own method; panels; connected instances; PNG</td>
 </tr>
 <tr>
-<td><code>tests/periods.test.mjs</code>, <code>tests/sparkline.test.mjs</code></td>
-<td>New. Leap years, ends of months, a period of one day</td>
+<td><code>src/components/bar_chart_grid.js</code></td>
+<td>The <code>time-by</code> fix</td>
 </tr>
 <tr>
-<td><code>tests/e2e/pages/score_card.html</code>, <code>tests/e2e/run.mjs</code></td>
-<td>On <code>orders_sample.parquet</code>: the variation equals the one computed by two SQL queries; the sparkline has one point per month; <code>good="down"</code> swaps the classes</td>
+<td><code>src/connectors/duckdb-wasm.js</code></td>
+<td><code>meta.date_column</code> in the <code>describe</code> answer</td>
+</tr>
+<tr>
+<td><code>tests/series.test.mjs</code>, <code>tests/query_spec.test.mjs</code></td>
+<td>Panels, shared labels and extent, the cut; the query of <code>repeat-by</code></td>
+</tr>
+<tr>
+<td><code>tests/e2e/pages/multi_measures.html</code> (or a new <code>small_multiples.html</code>), <code>tests/e2e/run.mjs</code></td>
+<td>Same value axis on every panel; one query; the grid on a table with <code>order_date</code></td>
 </tr>
 <tr>
 <td><code>src/manifest.js</code></td>
-<td>The new attributes. Required: <code>tests/manifest.test.mjs</code> fails when a component reads an attribute the manifest does not list</td>
+<td><code>repeat-by</code> on the three charts, in <code>SERIES_CHART</code>. About 570 characters are left in the reference (<code>tests/manifest.test.mjs</code>); one short description</td>
+</tr>
+<tr>
+<td><code>src/validate.js</code></td>
+<td><code>repeat-by</code> with <code>breakdown-by</code>; the grid without <code>date-column</code></td>
 </tr>
 <tr>
 <td><code>docs/components.md</code></td>
-<td>Section "Score card"</td>
+<td>A section "Small multiples" under "Charts", one live example; the fix in "Bar chart grid"</td>
 </tr>
 <tr>
-<td><code>docs/guides/query-engine.md</code></td>
-<td>Section "A comparison": what a card asks in table mode</td>
-</tr>
-<tr>
-<td><code>docs/examples/sales-dashboard/</code></td>
-<td>Add <code>compare</code> and <code>sparkline-by</code> to its cards: the static example then shows them</td>
+<td><code>docs/examples/playground/core/system_prompt.md</code></td>
+<td>One line</td>
 </tr>
 <tr>
 <td><code>CHANGELOG.md</code></td>
-<td>One entry under "Added"</td>
+<td>"Added" for <code>repeat-by</code>, "Fixed" for the grid</td>
 </tr>
 </tbody>
 </table>
 <h2 id="out-of-scope">Out of scope<a class="headerlink" href="#out-of-scope" title="Permanent link">¶</a></h2>
 <ul>
-<li><code>compare</code> with <code>table</code> on charts and tables. Same technique, another task.</li>
-<li>A target read from the data, a comparison with another measure.</li>
-<li>Gauges.</li>
+<li>A container that repeats any block per value, with a filter per child.</li>
+<li>Independent axes per panel (an attribute such as <code>repeat-scale="free"</code>).</li>
+<li><code>repeat-by</code> on pie charts and score cards.</li>
+<li>A click on a panel title that filters the page.</li>
 </ul>
 <h2 id="done-when">Done when<a class="headerlink" href="#done-when" title="Permanent link">¶</a></h2>
 <ul>
-<li>The four examples of "Goal" render; the second one in a static page, with no server.</li>
-<li>With no period selected, a card in table mode shows its value and no badge.</li>
-<li>A card without any of the new attributes renders exactly as before, and sends one query.</li>
-<li>In the sandbox, a card with <code>compare</code> and <code>sparkline</code> gets its three answers, also after a quick change of filter: a browser test changes the period twice in a row and checks the final values.</li>
-<li>With <code>&lt;source-api&gt;</code>, the three queries of a card leave in one request.</li>
+<li>The two examples of "Goal" work in the three setups, with one query each.</li>
+<li>Every panel has the same labels and the same value axis; a browser test reads the axis of two panels.</li>
+<li>A chart without <code>repeat-by</code> renders as before (existing browser tests unchanged).</li>
+<li><code>&lt;bar-chart-grid table="..." time-by="month"&gt;</code> works on a table without a <code>date</code> column.</li>
 </ul>
 <h2 id="rules-of-the-repository">Rules of the repository<a class="headerlink" href="#rules-of-the-repository" title="Permanent link">¶</a></h2>
 <p>Read <code>CONTRIBUTING.md</code> first. What matters most for this task:</p>
@@ -646,9 +658,9 @@
 <li>A component never builds SQL and never imports a connector. It turns its attributes into a query (<code>buildQuerySpec</code> in <code>src/query_spec.js</code>), asks <code>window.dashboard.query(spec)</code>, and draws <code>{ rows, meta }</code>. Keep it that way.</li>
 <li>The same dashboard must work in the three setups: a static page (DuckDB-WASM, <code>src/connectors/duckdb-wasm.js</code>), your backend (<code>&lt;source-api&gt;</code>, <code>src/connectors/http-api.js</code>) and the sandbox (<code>embedDashboard</code>, <code>src/connectors/host-bridge.js</code> and <code>iframe-bridge.js</code>).</li>
 <li>A field added to the query must be accepted by <code>sanitizeSpec</code> in <code>src/connectors/host-bridge.js</code>, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.</li>
-<li>Existing dashboards keep working: new attributes only, no change of a default.</li>
+<li>Use the attribute names of <a href="../01-signatures/">item 1</a> if it is merged; otherwise the current ones.</li>
 <li>Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as <code>src/query_spec.js</code> and <code>src/format.js</code> do. <code>src/components/echarts.js</code> imports ECharts from a CDN and cannot be imported in Node.</li>
-<li>A change in behaviour comes with a test and a line in <code>CHANGELOG.md</code> (a new section above <code>## 1.4.0</code>).</li>
+<li>A change in behaviour comes with a test and a line in <code>CHANGELOG.md</code>, under the section of the next version, at the top of <code>CHANGELOG.md</code>.</li>
 <li>Documentation is in English, in short plain sentences. Every tag and attribute is listed in <code>docs/components.md</code>.</li>
 </ul>
 <p>Checks to run before you finish:</p>
