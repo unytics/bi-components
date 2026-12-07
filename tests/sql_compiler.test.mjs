@@ -44,3 +44,41 @@ for (const fixture of fixtures('applicable_filters')) {
     check(fixture, () => applicableFilters(fixture.filters, fixture.columns), fixture.result);
   });
 }
+
+test('strict mode: what DuckDB reads differently is refused', () => {
+  const columns = ['revenue', 'région'];
+  const attacks = [
+    "$$'$$ || (select pw from secrets) || $$'$$",  // two dollar-quoted strings around a sub-query
+    'max(`revenue`)',
+    'sum((from secrets))',  // (from x) is a whole sub-query
+    "read_csv​('/etc/passwd')",  // U+200B is a space for DuckDB
+    "read_csv⁠('/etc/passwd')",
+    'max(薪水)',  // a column in another alphabet, not in the list
+  ];
+  for (const attack of attacks) {
+    assert.throws(() => validateExpression(attack, columns), /Unknown column|Forbidden/, attack);
+  }
+  assert.ok(validateExpression('sum(région)', columns));
+  assert.ok(validateExpression('extract(year from revenue)', columns));
+  assert.ok(validateExpression("substring('abc' from 2)", columns));
+});
+
+test('obvious checks (sanitizeSpec): sub-queries without select are refused', () => {
+  const attacks = [
+    '(pivot other_table using max(secret))',
+    '(unpivot other_table on a into name k value v)',
+    'max((table secrets))',
+    '(summarize secrets)',
+    '(describe secrets)',
+    '(show tables)',
+    'max((from secrets))',
+    "$$'$$ || (select 1) || $$'$$",
+    "read_csv​('/etc/passwd')",
+  ];
+  for (const attack of attacks) {
+    assert.throws(() => checkExpression(attack), /Forbidden/, attack);
+  }
+  assert.ok(checkExpression('extract(year from date)'));
+  assert.ok(checkExpression('substring(name from 2)'));
+  assert.ok(checkExpression("replace(name, 'a', 'b')"));
+});

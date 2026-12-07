@@ -142,7 +142,7 @@ export function applicableFilters(filters, columns) {
   for (const [dimension, value] of Object.entries(filters || {})) {
     // Words of the expression, without string literals and function names. SQL keywords and type
     // names (cast(created_at as date), extract(year from date)) are not columns.
-    const words = (dimension.replace(/'(?:[^']|'')*'/g, ' ').match(/[A-Za-z_]\w*(?!\w*\s*\()/g) || []).map((word) => word.toLowerCase());
+    const words = (dimension.replace(/'(?:[^']|'')*'/g, ' 0 ').match(/[A-Za-z_]\w*(?!\w*\s*\()/g) || []).map((word) => word.toLowerCase());
     const columnsUsed = words.filter((word) => known.has(word));
     if (columnsUsed.length && words.every((word) => known.has(word) || SAFE_WORDS.has(word) || word === 'from')) {
       applicable[dimension] = value;
@@ -180,7 +180,8 @@ export function validateExpression(expression, columns = []) {
     throw new Error('Invalid expression');
   }
   // A trailing alias ("sum(ca) as ca") only ever becomes a quoted column name: the SQL part is what is checked.
-  const withoutStrings = sql(expression).replace(/'(?:[^']|'')*'/g, ' ');
+  // A string becomes 0, a value: substring('abc' from 2) still has a value between the parenthesis and `from`.
+  const withoutStrings = sql(expression).replace(/'(?:[^']|'')*'/g, ' 0 ');
   if (FORBIDDEN_CHARACTERS.test(withoutStrings)) {
     throw new Error(`Forbidden characters in expression: ${expression}`);
   }
@@ -231,7 +232,7 @@ export function checkExpression(expression) {
   if (typeof expression !== 'string' || !expression.trim() || expression.length > 500) {
     throw new Error('Invalid expression');
   }
-  const withoutStrings = sql(expression).replace(/'(?:[^']|'')*'/g, ' ');
+  const withoutStrings = sql(expression).replace(/'(?:[^']|'')*'/g, ' 0 ');
   if (FORBIDDEN_CHARACTERS.test(withoutStrings)) {
     throw new Error(`Forbidden characters in expression: ${expression}`);
   }

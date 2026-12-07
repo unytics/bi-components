@@ -72,6 +72,8 @@
   {"name":"check: from, first in a call","check":"check_expression","expression":"trim(from country)","error":"Forbidden keyword \"from\" in expression: trim(from country)"},
   {"name":"validate: from inside a call is kept","check":"validate_expression","expression":"substring(country from 2)","columns":["date","country","revenue","month"]},
   {"name":"check: from inside a call is kept","check":"check_expression","expression":"substring(country from 2)"},
+  {"name":"validate: from after a string inside a call is kept","check":"validate_expression","expression":"substring('abc' from 2)","columns":["date","country","revenue","month"]},
+  {"name":"check: from after a string inside a call is kept","check":"check_expression","expression":"substring('abc' from 2)"},
   {"name":"validate: a zero-width space before the parenthesis of a call","check":"validate_expression","expression":"read_csv\u200b('x')","columns":["date","country","revenue","month"],"error":"Forbidden characters in expression: read_csv\u200b('x')"},
   {"name":"check: a zero-width space before the parenthesis of a call","check":"check_expression","expression":"read_csv\u200b('x')","error":"Forbidden characters in expression: read_csv\u200b('x')"},
   {"name":"validate: a word joiner before the parenthesis of a call","check":"validate_expression","expression":"read_csv\u2060('x')","columns":["date","country","revenue","month"],"error":"Forbidden characters in expression: read_csv\u2060('x')"},

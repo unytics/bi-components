@@ -211,7 +211,7 @@ def applicable_filters(filters: dict[str, Any] | None, columns: list[str]) -> di
     for dimension, value in (filters or {}).items():
         # Words of the expression, without string literals and function names. SQL keywords and type
         # names (cast(created_at as date), extract(year from date)) are not columns.
-        words = [word.lower() for word in _FILTER_WORD.findall(_STRING.sub(" ", dimension))]
+        words = [word.lower() for word in _FILTER_WORD.findall(_STRING.sub(" 0 ", dimension))]
         columns_used = [word for word in words if word in known]
         if columns_used and all(word in known or word in SAFE_WORDS or word == "from" for word in words):
             applicable[dimension] = value
@@ -252,7 +252,8 @@ def _without_strings(expression: Any) -> str:
     if not isinstance(expression, str) or is_blank(expression) or length(expression) > 500:
         fail("Invalid expression")
     # A trailing alias ("sum(ca) as ca") only ever becomes a quoted column name: the SQL part is what is checked.
-    without_strings = _STRING.sub(" ", _sql(expression))
+    # A string becomes 0, a value: substring('abc' from 2) still has a value between the parenthesis and `from`.
+    without_strings = _STRING.sub(" 0 ", _sql(expression))
     if _FORBIDDEN_CHARACTERS.search(without_strings):
         fail(f"Forbidden characters in expression: {expression}")
     depth = 0
