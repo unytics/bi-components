@@ -19,7 +19,7 @@ They differ in what you get at the end:
 
 </div>
 
-This page was written in December 2026, from the source of Evidence Core (CLI 0.12.2), its documentation and its website. Evidence moves fast: check [its documentation](https://docs.evidence.dev) for what changed since.
+This page was written in December 2026, from the source of Evidence Core (CLI 0.12.2), its documentation and its website. Evidence moves fast: check [its documentation](https://docs.evidence.dev) for what changed since. Updated in December 2026 for BI Components 1.5.
 
 ## The same dashboard, twice
 
@@ -77,17 +77,17 @@ This page was written in December 2026, from the source of Evidence Core (CLI 0.
 |---|---|---|
 | A dashboard is | A Markdown file with [Markdoc](https://markdoc.dev) tags and SQL blocks | HTML, with [custom elements](../components.md) |
 | Text around the charts | Markdown, with values and variables inside sentences | HTML |
-| Charts | About 20: bar, line, area, combo, scatter, bubble, pie, funnel, heatmap, calendar, histogram, waterfall, sankey, chord, treemap, radar, candlestick, sparkline, maps | Bar, line, pie, doughnut. Others with [your own ECharts code](../guides/custom-charts.md) |
-| Tables | Pivots, subtotals, search, pages, bars and sparklines in cells, conditional colors | One sortable table with several dimensions and measures |
-| Key figures | Value, comparison with a period, a target or a benchmark, sparkline | Value, comparison with a period |
+| Charts | About 20: bar, line, area, combo, scatter, bubble, pie, funnel, heatmap, calendar, histogram, waterfall, sankey, chord, treemap, radar, candlestick, sparkline, maps | Bar, line, area, pie, doughnut, with several measures, bars and lines on two axes, a reference line. Others with [your own ECharts code](../guides/custom-charts.md) |
+| Tables | Pivots, subtotals, search, pages, bars and sparklines in cells, conditional colors | One sortable table with several dimensions and measures: a total row, search, pages, bars, shades and variations in cells |
+| Key figures | Value, comparison with a period, a target or a benchmark, sparkline | Value, comparison with a period, a target, sparkline |
 | Filters | Dropdown, buttons, slider, text, toggle, calendar, filter builder. A chart names the filters it follows. | Period, select, buttons, toggle. Every component follows every filter. |
 | Click on a chart to filter the page | No (a grid of values, `dimension_grid`, does it) | Yes, on every chart and table |
 | Named measures | `metrics/*.yaml`, read by the page | Any [semantic layer](../guides/sandbox.md#4-named-measures-sql-expressions-named-queries) your server has: the page only sends names |
 | Data | 11 warehouses, queried live. In Studio, 130+ sources synced to a managed ClickHouse | Files in the browser (CSV, Parquet, JSON), or whatever your backend can query |
-| Export | Excel, PDF, PNG. Scheduled e-mails and Slack messages (Studio) | None |
+| Export | Excel, PDF, PNG. Scheduled e-mails and Slack messages (Studio) | [CSV and PNG](../components.md#download), per component |
 | Sign-in and rights | Open source: one shared password. Studio: SSO, access per page, row-level security | Those of your application |
 | Show it in your product | An `<iframe>` on a page hosted by Studio (Enterprise plan) | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) your page creates |
-| Dashboards written by a model | Evidence Agent in Studio, or a coding agent with the CLI | In your own chat: [Generative AI](../guides/generative-ai.md) |
+| Dashboards written by a model | Evidence Agent in Studio, or a coding agent with the CLI | In your own chat: [Generative AI](../guides/generative-ai.md), with a reference for the model and a validator |
 | To run it | The `evidence` server (one binary, or Docker), or Studio | A `<script>` tag. No server of its own. |
 | Price | Core: free. Studio: from $2,500 a month | Free |
 
@@ -129,7 +129,7 @@ Both projects needed a format a person, and a model, can write without making th
 - There is nothing to build and nothing to adopt. The same tag works in a static file, a React component, a Markdown site, a Streamlit app.
 - Layout and text are HTML and CSS, which models write better than anything else, and which need no documentation.
 - A dashboard may contain scripts. This is useful (a [custom chart](../guides/custom-charts.md) is twenty lines), and it is why a dashboard written by someone else must run in a [sandbox](../guides/sandbox.md).
-- The price is that HTML is checked late. A misspelled attribute is ignored by the browser, and a wrong measure shows its error in the component, when the page is displayed. There is no `validate` command yet.
+- The price is that the browser checks nothing: a misspelled attribute is ignored, and a wrong measure shows its error in the component, when the page is displayed. So BI Components 1.5 added its own check: `validateDashboard(html)`, or `npx bi-components validate dashboard.html`, reports a misspelled attribute, a wrong value, a missing `measure`, a measure that is not in your dictionary and what a sandbox refuses, each with its line, before anyone opens the page. It checks the tags, not the answers: a query that fails on your server still fails at display.
 
 ### What a query is, and who checks it
 
@@ -164,7 +164,7 @@ Both use the same browser mechanism, an `<iframe sandbox="allow-scripts">` with 
 | What stays outside | The page, its tags and its SQL: no code to isolate | The application that shows the dashboard |
 | Data enters the frame by | `evidence.query("name")`: a query the author declared on the page | `dashboard.query(...)`, and every tag: each query is [checked by the page](../guides/security.md#every-query-is-checked), then by your server |
 | Network from the frame | `html`: a fixed list of script CDNs, map tiles and public data hosts. `custom_echart`: none. | None, except the files the page names one by one |
-| Leaving with the data | Links open only hosts written in the block | A second frame stops navigation; no pop-ups, forms or downloads |
+| Leaving with the data | Links open only hosts written in the block | A second frame stops navigation; no pop-ups or forms. Downloads only through the page, when it accepts them (CSV and PNG) |
 | The author is trusted with | SQL: any query the warehouse identity allows | Nothing: only what the viewer may see |
 
 </div>
@@ -177,7 +177,7 @@ One thing is common to both, and worth copying from either: the API given to cus
 
 In Evidence, an input creates a variable (`{% dropdown id="channel" %}`), and each chart says which ones it follows: `filters=["channel"]`, or `where="channel = {{channel}}"`. It is explicit, and it lets two charts of a page ignore each other. The selection is kept in the address of the page.
 
-In BI Components, the selection belongs to the page: every component follows every filter, and a click on a bar is a filter too. A dashboard is shorter to write, and exploring it needs no input at all. The selection is not kept in the address: the page that holds the dashboard can [read and set it](../guides/sandbox.md#5-drive-the-dashboard).
+In BI Components, the selection belongs to the page: every component follows every filter, and a click on a bar is a filter too. A dashboard is shorter to write, and exploring it needs no input at all. With [`<url-state>`](../components.md#selection-in-the-address), the selection is kept in the address too; in a sandbox, the page that holds the dashboard [reads and sets it](../guides/sandbox.md#5-drive-the-dashboard).
 
 ### Running it
 
@@ -191,27 +191,22 @@ Not counting what makes Evidence a platform (hosting, sign-in, a warehouse, conn
 
 **Charts**
 
-- Area, scatter, bubble, heatmap, funnel, histogram, waterfall, sankey, treemap, radar, calendar heatmap, sparkline, maps.
-- Several measures in one chart, and a combo chart: bars and lines together, on two axes.
-- Annotations: a reference line (a target), an area (a promotion), a point with a label.
-- A bar chart stacked to 100%.
+- Scatter, bubble, heatmap, funnel, histogram, waterfall, sankey, treemap, radar, calendar heatmap, sparkline chart, maps.
+- Annotations beyond a reference line: an area (a promotion), a point with a label.
 - Tags for the usual settings: subtitle, information icon, data labels, axis bounds and titles, missing values, zoom. BI Components has only `title`, `height` and `hide-axis-names`.
-- More rows in a tooltip: other measures for the same bar.
+- More rows in a tooltip: measures that are not drawn.
 
 **Tables**
 
 - Pivots: dimensions in columns.
-- Total and subtotal rows, groups that open and close. Totals are computed again by the database, so a ratio or a distinct count is right.
-- Search, and pages.
-- In a cell: a bar, a color scale, a variation, a sparkline. Conditional colors for a row.
+- Subtotal rows, groups that open and close. BI Components has one total row.
+- A sparkline in a cell. Conditional colors for a row.
 - A link per row, images, groups of columns, frozen columns.
 
 **Key figures**
 
-- A comparison with a target, or with a benchmark (the average of the other stores of the region).
-- A sparkline in the card.
-- Thresholds: progress bars, a grid of colored cells.
-- A comparison when the tag holds SQL expressions. `compare` only works with named measures today.
+- A comparison with a benchmark (the average of the other stores of the region).
+- A grid of colored cells for thresholds.
 
 **Filters and periods**
 
@@ -221,18 +216,16 @@ Not counting what makes Evidence a platform (hosting, sign-in, a warehouse, conn
 - Calendar periods: "last month", "this quarter", "previous year", fiscal years. BI Components has days back, month to date and year to date.
 - More time grains (hour), and seasonality: by day of week, by month of year.
 - A period per component, different from the one of the page.
-- The selection kept in the address of the page, to share a filtered view.
 
 **Measures**
 
 - A file format for measures. Evidence's `metrics/*.yaml` holds, for each measure, its SQL, its own filter, its format, its label, a description and synonyms for the model; a measure can be computed from others (`{revenue} / {orders}`). BI Components leaves the dictionary to your server, and only shows an example of one.
-- The same compiler outside JavaScript. `compileSQL` has no Python version.
-- SQL for several dialects. `compileSQL` writes DuckDB SQL.
+- SQL for several dialects. `compileSQL`, and `compile_sql` in Python, write DuckDB SQL.
 
 **Writing and checking a dashboard**
 
-- A validator: check a dashboard without displaying it (unknown tag or attribute, wrong value, unknown table or measure), and return errors a model can fix. It is the most useful thing Evidence built for agents.
-- Documentation for agents: a command line and an MCP server that search the documentation and return the attributes of a component.
+- A check of the SQL itself before display. `validate` in BI Components checks the tags, the values and the names of measures, not what your server will answer.
+- Search in the documentation for agents: a command line and an MCP server. BI Components gives files to read (`llms.txt`, a components reference of about 3,000 tokens), and nothing to query.
 - Autocompletion of tags and attributes in an editor.
 
 **Text and layout**
@@ -245,8 +238,7 @@ Not counting what makes Evidence a platform (hosting, sign-in, a warehouse, conn
 
 **Export and print**
 
-- A button to download the data of a chart or a table (Excel).
-- A chart as an image.
+- An Excel file. BI Components downloads CSV, and PNG for charts.
 - A page that prints well: page breaks, blocks kept together, content for print only.
 
 **Custom code in a sandbox**
