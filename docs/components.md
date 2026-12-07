@@ -413,14 +413,14 @@ With `<url-state>`, the filters, the period and the options live in the address 
 
 - A filter is `f.<dimension>=<value>`, repeated for several values. The period is `from` and `to`. An option is `o.<name>=<value>`.
 - A value is a text. A number or a boolean is written `json:2026`, `json:true`.
-- The element shows nothing, and its place in the page does not matter. The address wins over the `default` of a filter. A filter that has a `default` and is not in the address starts from its default: a link cannot say "no filter" for it.
+- The element shows nothing, and its place in the page does not matter: the dashboard reads the address when it starts, before the filters and the first queries. The address wins over the `default` of a filter. A filter that has a `default` and is not in the address starts from its default: a link cannot say "no filter" for it.
 - Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.
 - The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".
 - The sort order of a table and other choices made inside one component are not in the address.
 
 The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
 
-With the files of `src/` loaded one by one, add `components/url_state.js` before `components/filters.js`. In a [sandbox](guides/sandbox.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there, and the Host uses `readUrlState` and `writeUrlState`.
+In a [sandbox](guides/sandbox.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there, and the Host uses `readUrlState` and `writeUrlState`.
 
 ## Data sources
 
