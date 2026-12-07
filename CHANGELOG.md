@@ -4,7 +4,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## 1.5.0
 
-Not released yet.
+Dashboards for models and for readers: a reference and a validator for a model writing a dashboard, several measures in a chart, totals and cell formats in tables, key figures compared in table mode, the state of a dashboard in the address of the page, downloads, and a Python package. Nothing to change in dashboards, pages or Hosts written for 1.4.
 
 ### Added
 
