@@ -22,7 +22,7 @@ They are not rivals as often as this page suggests: BI Components [runs inside a
 
 </div>
 
-This page was written in December 2026, from the source and the documentation of Streamlit 1.67. Streamlit releases every two or three weeks: check [its documentation](https://docs.streamlit.io) for what changed since.
+This page was written in December 2026, from the source and the documentation of Streamlit 1.67. Streamlit releases every two or three weeks: check [its documentation](https://docs.streamlit.io) for what changed since. Updated in December 2026 for BI Components 1.5.
 
 ## The same dashboard, twice
 
@@ -72,9 +72,9 @@ Streamlit has less to set up: one file, and it runs. BI Components has less to w
 | | Streamlit | BI Components |
 |---|---|---|
 | A dashboard is | A Python script, run by a server | HTML, with [custom elements](../components.md) |
-| Charts | Simple ones (line, bar, area, scatter, map), and any chart of Altair, Vega-Lite, ECharts, Plotly, deck.gl or Matplotlib | Bar, line, pie, doughnut. Others with [your own ECharts code](../guides/custom-charts.md) |
-| Key figures | `st.metric`: value, variation, sparkline | Score card: value, comparison with another period computed by the query |
-| Tables | A spreadsheet-like grid: search, column types (links, images, bars, sparklines), pinned columns, CSV, lazy loading. An editable version. | One sortable table with several dimensions and measures |
+| Charts | Simple ones (line, bar, area, scatter, map), and any chart of Altair, Vega-Lite, ECharts, Plotly, deck.gl or Matplotlib | Bar, line, area, pie, doughnut, with several measures, two axes, a reference line. Others with [your own ECharts code](../guides/custom-charts.md) |
+| Key figures | `st.metric`: value, variation, sparkline | Score card: value, comparison with another period computed by the query, sparkline, target |
+| Tables | A spreadsheet-like grid: search, column types (links, images, bars, sparklines), pinned columns, CSV, lazy loading. An editable version. | One sortable table with several dimensions and measures: a total row computed by the database, search, pages, bars, shades and variations in cells, CSV |
 | Inputs | Some 25 widgets: select, slider, date, text, pills, file upload, forms | Period with presets, select, buttons, toggle |
 | More than dashboards | Forms and write-back, file upload, chat, pages, dialogs, sign-in | No |
 | Click on a chart to filter the page | With `on_select` and Python you write; each click runs the script | Built in, on every chart and table |
@@ -163,7 +163,7 @@ A team can want both. The dashboards that matter become applications; the questi
 
 ## Together
 
-A Streamlit application can show BI Components dashboards. The dashboard is one custom component whose JavaScript calls `embedDashboard`: Streamlit draws the chat, the sidebar and the widgets, and the component shows the HTML written by the model, in its sandbox. The queries of the dashboard come back to Python as the value of the component, and Python answers them with the rights of the signed-in user.
+A Streamlit application can show BI Components dashboards. The Python package of BI Components has the component: `from bi_components.streamlit import dashboard`, then `dashboard(html, resolve_query=resolve)`. Its JavaScript calls `embedDashboard` and is served by Streamlit, with no CDN. Streamlit draws the chat, the sidebar and the widgets, and the component shows the HTML written by the model, in its sandbox. The queries of the dashboard come back to Python as the value of the component, and Python answers them with the rights of the signed-in user.
 
 - [A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/): native widgets and one sandboxed dashboard. [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic).
 - [The playground, served by Streamlit](https://unytics.io/bi-components/examples/playground-streamlit/): a whole chat interface as one component.
@@ -177,28 +177,20 @@ Not counting what makes Streamlit an application framework (the script model, fo
 
 **Python**
 
-- A package to install. Streamlit is `pip install streamlit`; BI Components has examples to copy. A Python package could hold the endpoint (validation of the queries, compilation to SQL, rights per viewer) and the Streamlit component, ready to import.
 - A cache for the answers, with a lifetime and a refresh in the background: `st.cache_data` in one line.
 - Connections with their secrets (`st.connection`), so that an endpoint is a few lines for Postgres, Snowflake or BigQuery.
 
 **Tables**
 
-- Search.
-- Column types: a link, an image, a progress bar, a sparkline, a number format per column set in one place.
+- Column types: a link, an image, a sparkline. BI Components has a bar, a shade and a colored variation.
 - Pinned columns, columns to hide and reorder.
 - Statistics of a column.
 - Rows loaded as you scroll, for a long table.
-- Download as CSV, and a setting to forbid it.
 - Selection of rows, columns or cells.
-
-**Key figures**
-
-- A sparkline in the card.
-- A text beside the variation ("vs last month"), and a choice of what is good: up or down.
 
 **Charts**
 
-- Area, scatter, map.
+- Scatter, map.
 - A chart from a JSON description, with the answer of a query as its data: `st.echarts_chart` takes any ECharts option and binds a data frame to it, with no JavaScript. BI Components needs a script for a chart of your own.
 - Selections by a box or a lasso, not only by a click.
 - A text alternative for each chart, for screen readers, and an accessibility audit.
@@ -207,7 +199,6 @@ Not counting what makes Streamlit an application framework (the script model, fo
 
 - A slider, a text field, a date with allowed and forbidden days, pills.
 - A search in a long select.
-- Inputs tied to the address of the page, to share a filtered view (`bind="query-params"`).
 - Several inputs applied together by a button, to make one query.
 
 **Layout**
@@ -222,7 +213,6 @@ Not counting what makes Streamlit an application framework (the script model, fo
 **Agents and tests**
 
 - Skills for coding agents, installed by a command, that match the installed version.
-- The documentation as `llms.txt`.
 - A dashboard an agent can read: its figures as data, over HTTP or MCP, with no more access than the viewer.
 - Tests without a browser: load a dashboard, set a filter, check what a component shows (`AppTest`).
 
@@ -237,7 +227,7 @@ Not counting what makes Streamlit an application framework (the script model, fo
 - **A sandbox** for dashboards written by someone else, and queries that can be checked.
 - **Filtering by a click, with nothing to write.**
 - **Queries, not data frames.** Each component asks for its aggregates; named measures are defined once on your server.
-- **Comparisons with another period**, computed by the query: `compare="yoy"`.
+- **Comparisons with another period**, computed by the query: `compare="yoy"`, on a key figure or as a column of a table.
 - **No state on the server.** One stateless endpoint, one request per render; nothing is kept per reader.
 - **No server at all**, for a static page on a file.
 - **Your HTML and CSS** around the charts.
