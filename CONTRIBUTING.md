@@ -30,7 +30,7 @@ npm ci && npm run build && pip install -r docs/examples/playground/servers/fasta
 pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 ```
 
-The same checks run on every pull request, with the browser tests in Chromium, Firefox and WebKit (`BROWSER=firefox npm run test:e2e`).
+The same checks run on every pull request, with the browser tests in Chromium, Firefox and WebKit (`BROWSER=firefox npm run test:e2e`), each in two halves (`SHARD=1/2`). While you work on a component, `ONLY="data table" npm run test:e2e` runs only the browser tests whose name contains this text.
 
 ## Where things are
 

@@ -1,11 +1,12 @@
-# Runs on every pull request and every push: unit tests, the tests of the Python package and of the playground,
-# and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
+# Runs on every pull request and every push to main: unit tests, the tests of the Python package and of the
+# playground, and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
 name: Tests
 
 on:
   pull_request:
+  # A branch is tested through its pull request: with `push` too, each commit of a pull request ran twice
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -54,6 +55,8 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+        # The browser tests, in two halves run at the same time (SHARD in tests/e2e/run.mjs)
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -68,6 +71,7 @@ jobs:
         run: npm run test:e2e
         env:
           BROWSER: ${{ matrix.browser }}
+          SHARD: ${{ matrix.shard }}/2
 
   docs:
     runs-on: ubuntu-latest

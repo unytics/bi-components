@@ -4,6 +4,9 @@
 //   npm install && npm run test:e2e
 //
 // Skipped (exit code 0) when Playwright is not available.
+//
+//   ONLY="url-state" npm run test:e2e    the checks whose name contains this text
+//   SHARD=1/2 npm run test:e2e           one check in two (the 1st, 3rd...): CI runs each half in a job of its own
 
 import assert from 'node:assert/strict';
 import { launch, startServer, open, settle, dashboardFrame } from './harness.mjs';
@@ -41,7 +44,19 @@ const LIMIT_MS = 120000;
 // The last step a check announced, given when it times out
 let lastStep = '';
 const step = (label) => { lastStep = label; };
+
+const only = process.env.ONLY || '';
+const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
+if (!(shards >= 1 && shard >= 1 && shard <= shards)) {
+  throw new Error(`SHARD is "1/2" or "2/2", not "${process.env.SHARD}"`);
+}
+let position = 0;  // of the check in this file, for SHARD: the same for every value of ONLY
+
 async function check(name, run) {
+  position += 1;
+  if ((position - 1) % shards !== shard - 1 || !name.includes(only)) {
+    return;
+  }
   const started = Date.now();
   lastStep = 'start';
   let timer;
@@ -2095,5 +2110,6 @@ await check('download from a sandboxed dashboard: only when the Host passed down
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;
-console.log(`\n${results.length - failed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+console.log(`\n${results.length - failed} passed, ${failed} failed${shards > 1 ? ` (part ${shard} of ${shards})` : ''}`);
+// No check at all is a mistake (a misspelled ONLY), not a success
+process.exit(failed || !results.length ? 1 : 0);
