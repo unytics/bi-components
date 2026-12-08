@@ -1179,29 +1179,30 @@
 </div>
 </div>
 <h3 id="scatter-chart">Scatter chart<a class="headerlink" href="#scatter-chart" title="Permanent link">¶</a></h3>
-<p>One point per value of <code>by</code>, placed by two measures: <code>measure="x, y"</code>. <code>size</code> is a third measure, the area of each point. <code>color</code> is a column that describes <code>by</code> (the region of a store, the weekday of a date): one color per value, with a legend. A click on a point filters on its value of <code>by</code>.</p>
+<p>One point per value of <code>by</code>, placed by two measures: <code>measure="x, y"</code>. <code>size</code> is a third measure, the area of each point. <code>color</code> is a column that describes <code>by</code> (the region of a store, the category of a product): one color per value, with a legend. A click on a point filters on its value of <code>by</code>.</p>
+<p>Below, one point per country and category: how many orders (X), what an order brings on average (Y), and the revenue (the size of the point). The categories make bands of price; within each band, a country with more orders stands further right.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="15:2"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><input id="__tabbed_15_2" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">Result</label><label for="__tabbed_15_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><scatter-chart
   table="orders"
-  by="date"
-  measure="count(*) as orders, sum(revenue) as revenue"
-  size="sum(quantity) as units"
-  color="strftime(date, '%a') as weekday"
-  format="revenue:eur"
-  height="320px">
+  by="country || ' · ' || category as segment"
+  measure="count(*) as orders, avg(revenue) as average_order"
+  size="sum(revenue) as revenue"
+  color="category"
+  format="average_order:eur, revenue:eur"
+  height="340px">
 </scatter-chart></p>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">scatter-chart</span>
   <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">"date"</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">"count(*) as orders, sum(revenue) as revenue"</span>
-  <span class="na">size</span><span class="o">=</span><span class="s">"sum(quantity) as units"</span>
-  <span class="na">color</span><span class="o">=</span><span class="s">"strftime(date, '%a') as weekday"</span>
-  <span class="na">format</span><span class="o">=</span><span class="s">"revenue:eur"</span>
-  <span class="na">height</span><span class="o">=</span><span class="s">"320px"</span><span class="p">&gt;</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"country || ' · ' || category as segment"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"count(*) as orders, avg(revenue) as average_order"</span>
+  <span class="na">size</span><span class="o">=</span><span class="s">"sum(revenue) as revenue"</span>
+  <span class="na">color</span><span class="o">=</span><span class="s">"category"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"average_order:eur, revenue:eur"</span>
+  <span class="na">height</span><span class="o">=</span><span class="s">"340px"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">scatter-chart</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
