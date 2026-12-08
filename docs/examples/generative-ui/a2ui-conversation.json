@@ -63,7 +63,7 @@
               "components": [
                 { "id": "root", "component": "Dashboard", "columns": 2, "children": ["countries", "amounts"] },
                 { "id": "countries", "component": "ScatterChart", "title": "Basket and orders by country", "measure": ["avg_basket", "orders"], "by": "country", "size": "revenue" },
-                { "id": "amounts", "component": "HistogramChart", "title": "Orders by amount", "measure": "orders", "by": "order_amount", "binWidth": "50" }
+                { "id": "amounts", "component": "HistogramChart", "title": "Orders by amount", "measure": "orders", "by": "order_amount", "binWidth": 50 }
               ]
             }
           }
@@ -77,7 +77,7 @@
               "components": [
                 { "id": "root", "component": "Dashboard", "columns": 2, "children": ["countries", "amounts"] },
                 { "id": "countries", "component": "ScatterChart", "title": "Basket and orders by country", "measure": ["avg_order_value", "orders"], "by": "country", "size": "revenue" },
-                { "id": "amounts", "component": "HistogramChart", "title": "Orders by amount", "measure": "orders", "by": "order_amount", "binWidth": "50" }
+                { "id": "amounts", "component": "HistogramChart", "title": "Orders by amount", "measure": "orders", "by": "order_amount", "binWidth": 50 }
               ]
             }
           }
@@ -122,7 +122,7 @@
                   "onFilterChange": { "event": { "name": "filtersChanged", "context": { "filters": { "@path": "/dashboard/filters" }, "dateRange": { "@path": "/dashboard/dateRange" } } } } },
                 { "id": "selection_revenue", "component": "ScoreCard", "title": "Revenue of the selection", "measure": "revenue" },
                 { "id": "selection_orders", "component": "ScoreCard", "title": "Orders of the selection", "measure": "orders" },
-                { "id": "selection_amounts", "component": "HistogramChart", "title": "Orders of the selection by amount", "measure": "orders", "by": "order_amount", "binWidth": "50", "span": 2 }
+                { "id": "selection_amounts", "component": "HistogramChart", "title": "Orders of the selection by amount", "measure": "orders", "by": "order_amount", "binWidth": 50, "span": 2 }
               ]
             }
           }

@@ -117,6 +117,27 @@ test('A2UI: problems go back with the id of their component, in the words of the
   assert.deepEqual(check([{ id: 'main', component: 'Dashboard', children: [] }]), ['null: the surface has no component with the id "root"']);
 });
 
+// A text attribute written as a number by the agent (binWidth: 50, height: 300): the validator takes it, so the
+// schemas of the catalogs must take it too, or the renderer refuses a message the validator let through
+test('A2UI and json-render: a number for a prop of text passes the validator and the schemas of the frameworks', async () => {
+  const components = [
+    { id: 'root', component: 'Dashboard', children: ['amounts'] },
+    { id: 'amounts', component: 'HistogramChart', measure: 'orders', by: 'order_amount', binWidth: 50, height: 300 },
+  ];
+  const messages = [{ version: '1.0', createSurface: { surfaceId: 's', catalogId: EXAMPLE_CATALOG, components } }];
+  assert.deepEqual(validateA2ui(messages, { catalogId: EXAMPLE_CATALOG, measures }).errors, []);
+  assert.equal(a2uiToDashboardJson(messages).dashboard[0].children[0]['bin-width'], 50);
+  const { Catalog, MessageProcessor } = await import('@a2ui/web_core');
+  const processor = new MessageProcessor([Catalog.fromJson(a2uiCatalog({ catalogId: EXAMPLE_CATALOG, measures }))]);
+  assert.doesNotThrow(() => processor.processMessages(messages));
+  assert.throws(() => new MessageProcessor([Catalog.fromJson(a2uiCatalog({ catalogId: EXAMPLE_CATALOG, measures }))])
+    .processMessages([{ version: '1.0', createSurface: { surfaceId: 't', catalogId: EXAMPLE_CATALOG, components: [components[0], { ...components[1], binWidth: true }] } }]), /binWidth/);
+
+  const spec = { root: 'root', elements: { root: { type: 'Dashboard', props: {}, children: ['amounts'] }, amounts: { type: 'HistogramChart', props: { measure: 'orders', by: 'order_amount', binWidth: 50, height: 300 }, children: [] } } };
+  assert.deepEqual(validateSpec(spec, { measures }).errors, []);
+  assert.ok(biComponents({ measures }).HistogramChart.props.safeParse(spec.elements.amounts.props).success);
+});
+
 test('json-render: the definitions, the catalog of @json-render/core and its prompt', async () => {
   const definitions = biComponents({ measures });
   assert.deepEqual(Object.keys(definitions), ['Dashboard', ...catalogComponents().map((component) => component.name)]);

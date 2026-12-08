@@ -25,6 +25,9 @@ const PAGE_TAGS = new Set(['url-state']);
 const SQL_TYPES = new Set(['table', 'sql']);
 // Several names in one attribute: a list is accepted too, and joined with commas
 const LIST_TYPES = new Set(['measures', 'dimensions', 'formats']);
+// Props of free text, which a model often writes as numbers: binWidth: 50, min: 0, height: 300. An attribute is
+// text, so a number is written as its text: the schemas of the catalogs take both, as the validator does.
+export const TEXT_OR_NUMBER = new Set(['text', 'css-length']);
 // The prop that becomes param-* attributes: { "params": { "scope": "like_for_like" } }
 export const PARAMS_PROP = 'params';
 // A grid of the Dashboard: how many of its columns a component takes

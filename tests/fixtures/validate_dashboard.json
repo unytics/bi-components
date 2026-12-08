@@ -5222,6 +5222,18 @@
    ]
   },
   {
+   "file": "docs/examples/generative-ui/a2ui.html",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "file": "docs/examples/generative-ui/json-render.html",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
    "file": "docs/examples/json-render/index.html",
    "options": {},
    "errors": [],

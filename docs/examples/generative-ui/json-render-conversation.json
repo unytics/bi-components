@@ -45,7 +45,7 @@
           "elements": {
             "root": {"type": "Dashboard", "props": {"columns": 2}, "children": ["countries", "amounts"]},
             "countries": {"type": "ScatterChart", "props": {"title": "Basket and orders by country", "measure": ["avg_basket", "orders"], "by": "country", "size": "revenue"}, "children": []},
-            "amounts": {"type": "HistogramChart", "props": {"title": "Orders by amount", "measure": "orders", "by": "order_amount", "binWidth": "50"}, "children": []}
+            "amounts": {"type": "HistogramChart", "props": {"title": "Orders by amount", "measure": "orders", "by": "order_amount", "binWidth": 50}, "children": []}
           }
         },
         {
@@ -53,7 +53,7 @@
           "elements": {
             "root": {"type": "Dashboard", "props": {"columns": 2}, "children": ["countries", "amounts"]},
             "countries": {"type": "ScatterChart", "props": {"title": "Basket and orders by country", "measure": ["avg_order_value", "orders"], "by": "country", "size": "revenue"}, "children": []},
-            "amounts": {"type": "HistogramChart", "props": {"title": "Orders by amount", "measure": "orders", "by": "order_amount", "binWidth": "50"}, "children": []}
+            "amounts": {"type": "HistogramChart", "props": {"title": "Orders by amount", "measure": "orders", "by": "order_amount", "binWidth": 50}, "children": []}
           }
         }
       ]
@@ -87,7 +87,7 @@
             "selection": {"type": "Dashboard", "props": {"columns": 2}, "children": ["selection_revenue", "selection_orders", "selection_amounts"]},
             "selection_revenue": {"type": "ScoreCard", "props": {"title": "Revenue of the selection", "measure": "revenue"}, "children": []},
             "selection_orders": {"type": "ScoreCard", "props": {"title": "Orders of the selection", "measure": "orders"}, "children": []},
-            "selection_amounts": {"type": "HistogramChart", "props": {"title": "Orders of the selection by amount", "measure": "orders", "by": "order_amount", "binWidth": "50", "span": 2}, "children": []}
+            "selection_amounts": {"type": "HistogramChart", "props": {"title": "Orders of the selection by amount", "measure": "orders", "by": "order_amount", "binWidth": 50, "span": 2}, "children": []}
           }
         }
       ]
