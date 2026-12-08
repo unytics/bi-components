@@ -1,0 +1,1634 @@
+{
+ "_about": "Hand-made answers of the GraphQL API of the dbt Semantic Layer, written from its documented schema (docs.getdbt.com/docs/dbt-cloud-apis/sl-graphql) and the fields dbt-sl-sdk 0.13 asks, for the dbt project docs/examples/metricflow deployed in dbt. No dbt account answered them. The rows of each query come from MetricFlow (the engine the dbt Semantic Layer runs) in python/tests/test_dbt_semantic_layer.py, or from 'queries' below.",
+ "getMetrics": {
+  "metrics": [
+   {
+    "name": "avg_order_value",
+    "description": "Revenue divided by orders, computed on the whole group.",
+    "type": "RATIO",
+    "queryableGranularities": [
+     "DAY",
+     "WEEK",
+     "MONTH",
+     "QUARTER",
+     "YEAR"
+    ],
+    "queryableTimeGranularities": [
+     "day",
+     "week",
+     "month",
+     "quarter",
+     "year"
+    ],
+    "label": "Average order value",
+    "requiresMetricTime": false,
+    "dimensions": [
+     {
+      "name": "metric_time",
+      "qualifiedName": "metric_time",
+      "description": null,
+      "type": "TIME",
+      "label": null,
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "order_date",
+      "qualifiedName": "order__order_date",
+      "description": null,
+      "type": "TIME",
+      "label": "Date",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "country",
+      "qualifiedName": "order__country",
+      "description": "Country of the customer.",
+      "type": "CATEGORICAL",
+      "label": "Country",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "channel",
+      "qualifiedName": "order__channel",
+      "description": "Where the order was placed: Web, Store or Marketplace.",
+      "type": "CATEGORICAL",
+      "label": "Channel",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "category",
+      "qualifiedName": "order__category",
+      "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+      "type": "CATEGORICAL",
+      "label": "Category",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "customer_type",
+      "qualifiedName": "order__customer_type",
+      "description": "New or Returning.",
+      "type": "CATEGORICAL",
+      "label": "Customer type",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "order_amount",
+      "qualifiedName": "order__order_amount",
+      "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+      "type": "CATEGORICAL",
+      "label": "Order amount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "has_discount",
+      "qualifiedName": "order__has_discount",
+      "description": "Whether the order got a discount (true or false).",
+      "type": "CATEGORICAL",
+      "label": "Has a discount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     }
+    ],
+    "measures": [
+     {
+      "name": "revenue",
+      "aggTimeDimension": "order_date",
+      "agg": "SUM",
+      "expr": "revenue"
+     },
+     {
+      "name": "orders",
+      "aggTimeDimension": "order_date",
+      "agg": "COUNT",
+      "expr": "1"
+     }
+    ],
+    "entities": [
+     {
+      "name": "order",
+      "description": null,
+      "type": "PRIMARY",
+      "role": "",
+      "expr": "order_id"
+     }
+    ]
+   },
+   {
+    "name": "countries",
+    "description": "Number of countries with an order.",
+    "type": "SIMPLE",
+    "queryableGranularities": [
+     "DAY",
+     "WEEK",
+     "MONTH",
+     "QUARTER",
+     "YEAR"
+    ],
+    "queryableTimeGranularities": [
+     "day",
+     "week",
+     "month",
+     "quarter",
+     "year"
+    ],
+    "label": "Countries",
+    "requiresMetricTime": false,
+    "dimensions": [
+     {
+      "name": "metric_time",
+      "qualifiedName": "metric_time",
+      "description": null,
+      "type": "TIME",
+      "label": null,
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "order_date",
+      "qualifiedName": "order__order_date",
+      "description": null,
+      "type": "TIME",
+      "label": "Date",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "country",
+      "qualifiedName": "order__country",
+      "description": "Country of the customer.",
+      "type": "CATEGORICAL",
+      "label": "Country",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "channel",
+      "qualifiedName": "order__channel",
+      "description": "Where the order was placed: Web, Store or Marketplace.",
+      "type": "CATEGORICAL",
+      "label": "Channel",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "category",
+      "qualifiedName": "order__category",
+      "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+      "type": "CATEGORICAL",
+      "label": "Category",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "customer_type",
+      "qualifiedName": "order__customer_type",
+      "description": "New or Returning.",
+      "type": "CATEGORICAL",
+      "label": "Customer type",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "order_amount",
+      "qualifiedName": "order__order_amount",
+      "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+      "type": "CATEGORICAL",
+      "label": "Order amount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "has_discount",
+      "qualifiedName": "order__has_discount",
+      "description": "Whether the order got a discount (true or false).",
+      "type": "CATEGORICAL",
+      "label": "Has a discount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     }
+    ],
+    "measures": [
+     {
+      "name": "countries",
+      "aggTimeDimension": "order_date",
+      "agg": "COUNT_DISTINCT",
+      "expr": "country"
+     }
+    ],
+    "entities": [
+     {
+      "name": "order",
+      "description": null,
+      "type": "PRIMARY",
+      "role": "",
+      "expr": "order_id"
+     }
+    ]
+   },
+   {
+    "name": "discount_rate",
+    "description": "Discounts as a share of revenue.",
+    "type": "RATIO",
+    "queryableGranularities": [
+     "DAY",
+     "WEEK",
+     "MONTH",
+     "QUARTER",
+     "YEAR"
+    ],
+    "queryableTimeGranularities": [
+     "day",
+     "week",
+     "month",
+     "quarter",
+     "year"
+    ],
+    "label": "Discount rate",
+    "requiresMetricTime": false,
+    "dimensions": [
+     {
+      "name": "metric_time",
+      "qualifiedName": "metric_time",
+      "description": null,
+      "type": "TIME",
+      "label": null,
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "order_date",
+      "qualifiedName": "order__order_date",
+      "description": null,
+      "type": "TIME",
+      "label": "Date",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "country",
+      "qualifiedName": "order__country",
+      "description": "Country of the customer.",
+      "type": "CATEGORICAL",
+      "label": "Country",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "channel",
+      "qualifiedName": "order__channel",
+      "description": "Where the order was placed: Web, Store or Marketplace.",
+      "type": "CATEGORICAL",
+      "label": "Channel",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "category",
+      "qualifiedName": "order__category",
+      "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+      "type": "CATEGORICAL",
+      "label": "Category",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "customer_type",
+      "qualifiedName": "order__customer_type",
+      "description": "New or Returning.",
+      "type": "CATEGORICAL",
+      "label": "Customer type",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "order_amount",
+      "qualifiedName": "order__order_amount",
+      "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+      "type": "CATEGORICAL",
+      "label": "Order amount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "has_discount",
+      "qualifiedName": "order__has_discount",
+      "description": "Whether the order got a discount (true or false).",
+      "type": "CATEGORICAL",
+      "label": "Has a discount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     }
+    ],
+    "measures": [
+     {
+      "name": "discount",
+      "aggTimeDimension": "order_date",
+      "agg": "SUM",
+      "expr": "discount"
+     },
+     {
+      "name": "revenue",
+      "aggTimeDimension": "order_date",
+      "agg": "SUM",
+      "expr": "revenue"
+     }
+    ],
+    "entities": [
+     {
+      "name": "order",
+      "description": null,
+      "type": "PRIMARY",
+      "role": "",
+      "expr": "order_id"
+     }
+    ]
+   },
+   {
+    "name": "discounts",
+    "description": "Discounts given on the orders.",
+    "type": "SIMPLE",
+    "queryableGranularities": [
+     "DAY",
+     "WEEK",
+     "MONTH",
+     "QUARTER",
+     "YEAR"
+    ],
+    "queryableTimeGranularities": [
+     "day",
+     "week",
+     "month",
+     "quarter",
+     "year"
+    ],
+    "label": "Discounts",
+    "requiresMetricTime": false,
+    "dimensions": [
+     {
+      "name": "metric_time",
+      "qualifiedName": "metric_time",
+      "description": null,
+      "type": "TIME",
+      "label": null,
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "order_date",
+      "qualifiedName": "order__order_date",
+      "description": null,
+      "type": "TIME",
+      "label": "Date",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "country",
+      "qualifiedName": "order__country",
+      "description": "Country of the customer.",
+      "type": "CATEGORICAL",
+      "label": "Country",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "channel",
+      "qualifiedName": "order__channel",
+      "description": "Where the order was placed: Web, Store or Marketplace.",
+      "type": "CATEGORICAL",
+      "label": "Channel",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "category",
+      "qualifiedName": "order__category",
+      "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+      "type": "CATEGORICAL",
+      "label": "Category",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "customer_type",
+      "qualifiedName": "order__customer_type",
+      "description": "New or Returning.",
+      "type": "CATEGORICAL",
+      "label": "Customer type",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "order_amount",
+      "qualifiedName": "order__order_amount",
+      "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+      "type": "CATEGORICAL",
+      "label": "Order amount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "has_discount",
+      "qualifiedName": "order__has_discount",
+      "description": "Whether the order got a discount (true or false).",
+      "type": "CATEGORICAL",
+      "label": "Has a discount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     }
+    ],
+    "measures": [
+     {
+      "name": "discount",
+      "aggTimeDimension": "order_date",
+      "agg": "SUM",
+      "expr": "discount"
+     }
+    ],
+    "entities": [
+     {
+      "name": "order",
+      "description": null,
+      "type": "PRIMARY",
+      "role": "",
+      "expr": "order_id"
+     }
+    ]
+   },
+   {
+    "name": "net_revenue",
+    "description": "Revenue minus discounts.",
+    "type": "SIMPLE",
+    "queryableGranularities": [
+     "DAY",
+     "WEEK",
+     "MONTH",
+     "QUARTER",
+     "YEAR"
+    ],
+    "queryableTimeGranularities": [
+     "day",
+     "week",
+     "month",
+     "quarter",
+     "year"
+    ],
+    "label": "Net revenue",
+    "requiresMetricTime": false,
+    "dimensions": [
+     {
+      "name": "metric_time",
+      "qualifiedName": "metric_time",
+      "description": null,
+      "type": "TIME",
+      "label": null,
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "order_date",
+      "qualifiedName": "order__order_date",
+      "description": null,
+      "type": "TIME",
+      "label": "Date",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "country",
+      "qualifiedName": "order__country",
+      "description": "Country of the customer.",
+      "type": "CATEGORICAL",
+      "label": "Country",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "channel",
+      "qualifiedName": "order__channel",
+      "description": "Where the order was placed: Web, Store or Marketplace.",
+      "type": "CATEGORICAL",
+      "label": "Channel",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "category",
+      "qualifiedName": "order__category",
+      "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+      "type": "CATEGORICAL",
+      "label": "Category",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "customer_type",
+      "qualifiedName": "order__customer_type",
+      "description": "New or Returning.",
+      "type": "CATEGORICAL",
+      "label": "Customer type",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "order_amount",
+      "qualifiedName": "order__order_amount",
+      "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+      "type": "CATEGORICAL",
+      "label": "Order amount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "has_discount",
+      "qualifiedName": "order__has_discount",
+      "description": "Whether the order got a discount (true or false).",
+      "type": "CATEGORICAL",
+      "label": "Has a discount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     }
+    ],
+    "measures": [
+     {
+      "name": "net_revenue",
+      "aggTimeDimension": "order_date",
+      "agg": "SUM",
+      "expr": "revenue - discount"
+     }
+    ],
+    "entities": [
+     {
+      "name": "order",
+      "description": null,
+      "type": "PRIMARY",
+      "role": "",
+      "expr": "order_id"
+     }
+    ]
+   },
+   {
+    "name": "orders",
+    "description": "Number of orders.",
+    "type": "SIMPLE",
+    "queryableGranularities": [
+     "DAY",
+     "WEEK",
+     "MONTH",
+     "QUARTER",
+     "YEAR"
+    ],
+    "queryableTimeGranularities": [
+     "day",
+     "week",
+     "month",
+     "quarter",
+     "year"
+    ],
+    "label": "Orders",
+    "requiresMetricTime": false,
+    "dimensions": [
+     {
+      "name": "metric_time",
+      "qualifiedName": "metric_time",
+      "description": null,
+      "type": "TIME",
+      "label": null,
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "order_date",
+      "qualifiedName": "order__order_date",
+      "description": null,
+      "type": "TIME",
+      "label": "Date",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "country",
+      "qualifiedName": "order__country",
+      "description": "Country of the customer.",
+      "type": "CATEGORICAL",
+      "label": "Country",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "channel",
+      "qualifiedName": "order__channel",
+      "description": "Where the order was placed: Web, Store or Marketplace.",
+      "type": "CATEGORICAL",
+      "label": "Channel",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "category",
+      "qualifiedName": "order__category",
+      "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+      "type": "CATEGORICAL",
+      "label": "Category",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "customer_type",
+      "qualifiedName": "order__customer_type",
+      "description": "New or Returning.",
+      "type": "CATEGORICAL",
+      "label": "Customer type",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "order_amount",
+      "qualifiedName": "order__order_amount",
+      "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+      "type": "CATEGORICAL",
+      "label": "Order amount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "has_discount",
+      "qualifiedName": "order__has_discount",
+      "description": "Whether the order got a discount (true or false).",
+      "type": "CATEGORICAL",
+      "label": "Has a discount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     }
+    ],
+    "measures": [
+     {
+      "name": "orders",
+      "aggTimeDimension": "order_date",
+      "agg": "COUNT",
+      "expr": "1"
+     }
+    ],
+    "entities": [
+     {
+      "name": "order",
+      "description": null,
+      "type": "PRIMARY",
+      "role": "",
+      "expr": "order_id"
+     }
+    ]
+   },
+   {
+    "name": "revenue",
+    "description": "Revenue of the orders, before discounts.",
+    "type": "SIMPLE",
+    "queryableGranularities": [
+     "DAY",
+     "WEEK",
+     "MONTH",
+     "QUARTER",
+     "YEAR"
+    ],
+    "queryableTimeGranularities": [
+     "day",
+     "week",
+     "month",
+     "quarter",
+     "year"
+    ],
+    "label": "Revenue",
+    "requiresMetricTime": false,
+    "dimensions": [
+     {
+      "name": "metric_time",
+      "qualifiedName": "metric_time",
+      "description": null,
+      "type": "TIME",
+      "label": null,
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "order_date",
+      "qualifiedName": "order__order_date",
+      "description": null,
+      "type": "TIME",
+      "label": "Date",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "country",
+      "qualifiedName": "order__country",
+      "description": "Country of the customer.",
+      "type": "CATEGORICAL",
+      "label": "Country",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "channel",
+      "qualifiedName": "order__channel",
+      "description": "Where the order was placed: Web, Store or Marketplace.",
+      "type": "CATEGORICAL",
+      "label": "Channel",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "category",
+      "qualifiedName": "order__category",
+      "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+      "type": "CATEGORICAL",
+      "label": "Category",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "customer_type",
+      "qualifiedName": "order__customer_type",
+      "description": "New or Returning.",
+      "type": "CATEGORICAL",
+      "label": "Customer type",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "order_amount",
+      "qualifiedName": "order__order_amount",
+      "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+      "type": "CATEGORICAL",
+      "label": "Order amount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "has_discount",
+      "qualifiedName": "order__has_discount",
+      "description": "Whether the order got a discount (true or false).",
+      "type": "CATEGORICAL",
+      "label": "Has a discount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     }
+    ],
+    "measures": [
+     {
+      "name": "revenue",
+      "aggTimeDimension": "order_date",
+      "agg": "SUM",
+      "expr": "revenue"
+     }
+    ],
+    "entities": [
+     {
+      "name": "order",
+      "description": null,
+      "type": "PRIMARY",
+      "role": "",
+      "expr": "order_id"
+     }
+    ]
+   },
+   {
+    "name": "units",
+    "description": "Number of items sold.",
+    "type": "SIMPLE",
+    "queryableGranularities": [
+     "DAY",
+     "WEEK",
+     "MONTH",
+     "QUARTER",
+     "YEAR"
+    ],
+    "queryableTimeGranularities": [
+     "day",
+     "week",
+     "month",
+     "quarter",
+     "year"
+    ],
+    "label": "Units",
+    "requiresMetricTime": false,
+    "dimensions": [
+     {
+      "name": "metric_time",
+      "qualifiedName": "metric_time",
+      "description": null,
+      "type": "TIME",
+      "label": null,
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "order_date",
+      "qualifiedName": "order__order_date",
+      "description": null,
+      "type": "TIME",
+      "label": "Date",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "country",
+      "qualifiedName": "order__country",
+      "description": "Country of the customer.",
+      "type": "CATEGORICAL",
+      "label": "Country",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "channel",
+      "qualifiedName": "order__channel",
+      "description": "Where the order was placed: Web, Store or Marketplace.",
+      "type": "CATEGORICAL",
+      "label": "Channel",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "category",
+      "qualifiedName": "order__category",
+      "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+      "type": "CATEGORICAL",
+      "label": "Category",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "customer_type",
+      "qualifiedName": "order__customer_type",
+      "description": "New or Returning.",
+      "type": "CATEGORICAL",
+      "label": "Customer type",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "order_amount",
+      "qualifiedName": "order__order_amount",
+      "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+      "type": "CATEGORICAL",
+      "label": "Order amount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "has_discount",
+      "qualifiedName": "order__has_discount",
+      "description": "Whether the order got a discount (true or false).",
+      "type": "CATEGORICAL",
+      "label": "Has a discount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     }
+    ],
+    "measures": [
+     {
+      "name": "units",
+      "aggTimeDimension": "order_date",
+      "agg": "SUM",
+      "expr": "quantity"
+     }
+    ],
+    "entities": [
+     {
+      "name": "order",
+      "description": null,
+      "type": "PRIMARY",
+      "role": "",
+      "expr": "order_id"
+     }
+    ]
+   },
+   {
+    "name": "web_revenue",
+    "description": "Revenue of the orders placed on the Web.",
+    "type": "SIMPLE",
+    "queryableGranularities": [
+     "DAY",
+     "WEEK",
+     "MONTH",
+     "QUARTER",
+     "YEAR"
+    ],
+    "queryableTimeGranularities": [
+     "day",
+     "week",
+     "month",
+     "quarter",
+     "year"
+    ],
+    "label": "Web revenue",
+    "requiresMetricTime": false,
+    "dimensions": [
+     {
+      "name": "metric_time",
+      "qualifiedName": "metric_time",
+      "description": null,
+      "type": "TIME",
+      "label": null,
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "order_date",
+      "qualifiedName": "order__order_date",
+      "description": null,
+      "type": "TIME",
+      "label": "Date",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "country",
+      "qualifiedName": "order__country",
+      "description": "Country of the customer.",
+      "type": "CATEGORICAL",
+      "label": "Country",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "channel",
+      "qualifiedName": "order__channel",
+      "description": "Where the order was placed: Web, Store or Marketplace.",
+      "type": "CATEGORICAL",
+      "label": "Channel",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "category",
+      "qualifiedName": "order__category",
+      "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+      "type": "CATEGORICAL",
+      "label": "Category",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "customer_type",
+      "qualifiedName": "order__customer_type",
+      "description": "New or Returning.",
+      "type": "CATEGORICAL",
+      "label": "Customer type",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "order_amount",
+      "qualifiedName": "order__order_amount",
+      "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+      "type": "CATEGORICAL",
+      "label": "Order amount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "has_discount",
+      "qualifiedName": "order__has_discount",
+      "description": "Whether the order got a discount (true or false).",
+      "type": "CATEGORICAL",
+      "label": "Has a discount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     }
+    ],
+    "measures": [
+     {
+      "name": "revenue",
+      "aggTimeDimension": "order_date",
+      "agg": "SUM",
+      "expr": "revenue"
+     }
+    ],
+    "entities": [
+     {
+      "name": "order",
+      "description": null,
+      "type": "PRIMARY",
+      "role": "",
+      "expr": "order_id"
+     }
+    ]
+   },
+   {
+    "name": "web_share",
+    "description": "Share of the revenue made on the Web.",
+    "type": "RATIO",
+    "queryableGranularities": [
+     "DAY",
+     "WEEK",
+     "MONTH",
+     "QUARTER",
+     "YEAR"
+    ],
+    "queryableTimeGranularities": [
+     "day",
+     "week",
+     "month",
+     "quarter",
+     "year"
+    ],
+    "label": "Web share",
+    "requiresMetricTime": false,
+    "dimensions": [
+     {
+      "name": "metric_time",
+      "qualifiedName": "metric_time",
+      "description": null,
+      "type": "TIME",
+      "label": null,
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "order_date",
+      "qualifiedName": "order__order_date",
+      "description": null,
+      "type": "TIME",
+      "label": "Date",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "QUARTER",
+       "YEAR"
+      ],
+      "queryableTimeGranularities": [
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year"
+      ]
+     },
+     {
+      "name": "country",
+      "qualifiedName": "order__country",
+      "description": "Country of the customer.",
+      "type": "CATEGORICAL",
+      "label": "Country",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "channel",
+      "qualifiedName": "order__channel",
+      "description": "Where the order was placed: Web, Store or Marketplace.",
+      "type": "CATEGORICAL",
+      "label": "Channel",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "category",
+      "qualifiedName": "order__category",
+      "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+      "type": "CATEGORICAL",
+      "label": "Category",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "customer_type",
+      "qualifiedName": "order__customer_type",
+      "description": "New or Returning.",
+      "type": "CATEGORICAL",
+      "label": "Customer type",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "order_amount",
+      "qualifiedName": "order__order_amount",
+      "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+      "type": "CATEGORICAL",
+      "label": "Order amount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     },
+     {
+      "name": "has_discount",
+      "qualifiedName": "order__has_discount",
+      "description": "Whether the order got a discount (true or false).",
+      "type": "CATEGORICAL",
+      "label": "Has a discount",
+      "isPartition": false,
+      "expr": null,
+      "queryableGranularities": [],
+      "queryableTimeGranularities": []
+     }
+    ],
+    "measures": [
+     {
+      "name": "revenue",
+      "aggTimeDimension": "order_date",
+      "agg": "SUM",
+      "expr": "revenue"
+     }
+    ],
+    "entities": [
+     {
+      "name": "order",
+      "description": null,
+      "type": "PRIMARY",
+      "role": "",
+      "expr": "order_id"
+     }
+    ]
+   }
+  ]
+ },
+ "getSavedQueries": {
+  "savedQueries": [
+   {
+    "name": "category_mix",
+    "description": "Revenue, orders and average order value by category.",
+    "label": "Category mix",
+    "queryParams": {
+     "metrics": [
+      {
+       "name": "revenue"
+      },
+      {
+       "name": "orders"
+      },
+      {
+       "name": "avg_order_value"
+      }
+     ],
+     "groupBy": [
+      {
+       "name": "order__category",
+       "grain": null,
+       "timeGranularity": null,
+       "datePart": null
+      }
+     ],
+     "where": null
+    },
+    "exports": []
+   },
+   {
+    "name": "web_revenue_by_month",
+    "description": null,
+    "label": "Web revenue by month",
+    "queryParams": {
+     "metrics": [
+      {
+       "name": "revenue"
+      }
+     ],
+     "groupBy": [
+      {
+       "name": "metric_time",
+       "grain": "MONTH",
+       "timeGranularity": "month",
+       "datePart": null
+      }
+     ],
+     "where": {
+      "whereSqlTemplate": "{{ Dimension('order__channel') }} = 'Web'"
+     }
+    },
+    "exports": [
+     {
+      "name": "web_revenue_by_month",
+      "config": {
+       "alias": null,
+       "schema": null,
+       "exportAs": "TABLE"
+      }
+     }
+    ]
+   },
+   {
+    "name": "orders_by_entity",
+    "description": "Asks an entity: the components cannot.",
+    "label": null,
+    "queryParams": {
+     "metrics": [
+      {
+       "name": "orders"
+      }
+     ],
+     "groupBy": [
+      {
+       "name": "order",
+       "grain": null,
+       "timeGranularity": null,
+       "datePart": null
+      }
+     ],
+     "where": null
+    },
+    "exports": []
+   }
+  ]
+ },
+ "getEnvironmentInfo": {
+  "environmentInfo": {
+   "sqlDialect": "DUCKDB",
+   "hasMetricsDefined": true,
+   "dialect": "DUCKDB",
+   "dialectSupportedBySlg": true
+  }
+ }
+}

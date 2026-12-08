@@ -40,11 +40,25 @@ jobs:
       - name: Build dist/, which the Python package carries (python/setup.py)
         run: npm ci && npm run build
       # The requirements install the package from the repository (./python)
-      # With the MetricFlow extra: the playground offers both engines, and their parity tests run
-      - run: pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt "./python[metricflow]" httpx jsonschema sqlglot
+      # With the MetricFlow and dbt extras: the playground offers the engines, and their parity tests run. The dbt
+      # Semantic Layer engine is tested on a fake API, with MetricFlow computing the rows
+      - run: pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt "./python[metricflow,dbt]" httpx jsonschema sqlglot
       # With python/tests/test_conformance.py: `bi-components test-engine` (Node) against the Python engine, on the
       # orders of the examples. The browser jobs run the same cases against the engine of the browser.
+      # LiveTest of python/tests/test_dbt_semantic_layer.py runs against a dbt account only when the repository has
+      # the secrets DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID; it is skipped otherwise (and in pull requests from forks).
+      - name: Is there a dbt account for the live test of the dbt Semantic Layer?
+        env:
+          DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
+          DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
+        run: |
+          if [ -n "$DBT_SL_TOKEN" ] && [ -n "$DBT_SL_ENVIRONMENT_ID" ]; then echo "Yes: LiveTest runs against it"
+          else echo "No DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID secrets: LiveTest is skipped, the engine is tested on recorded answers"; fi
       - run: python -m unittest discover python/tests
+        env:
+          DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
+          DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
+          DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
       - run: python -m unittest docs/examples/playground/test_playground.py
 
   # The dbt project of the examples (docs/examples/metricflow): dbt builds it on DuckDB, the semantic manifest

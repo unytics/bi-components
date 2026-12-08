@@ -46,11 +46,12 @@ COPY schema/ schema/
 COPY python/ python/
 
 # An application needs only one of the two servers; the image carries both, and httpx for the tests.
-# MetricFlow (the extra of the package) is the second engine a visitor can choose; without it, the playground
-# offers the file of measures alone.
+# MetricFlow and the client of the dbt Semantic Layer (the extras of the package) are the other engines a visitor
+# can choose; without them, the playground offers the file of measures alone. The dbt Semantic Layer also needs
+# DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID at run time (never in the image).
 COPY docs/examples/playground/servers/fastapi/requirements.txt requirements-fastapi.txt
 COPY docs/examples/playground/servers/streamlit/requirements.txt requirements-streamlit.txt
-RUN pip install --no-cache-dir -r requirements-fastapi.txt -r requirements-streamlit.txt "./python[metricflow]" httpx
+RUN pip install --no-cache-dir -r requirements-fastapi.txt -r requirements-streamlit.txt "./python[metricflow,dbt]" httpx
 
 # Same layout as the repository: the code reads the example data relative to itself
 COPY docs/examples/examples.css docs/examples/examples.css
