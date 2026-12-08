@@ -2723,7 +2723,7 @@ await check('filters · searchable with the keyboard alone, and a list that depe
 
   step('the cities follow the country');
   await page.waitForFunction(() => window.bic.find('#city').shadowRoot.querySelector('input') && window.queries.some((query) => query.dimensions[0] === 'city' && query.filters?.country === 'Germany'));
-  await page.waitForFunction(() => window.bic.find('#city').dataset.state === 'ready');
+  await page.waitForFunction(() => window.bic.find('#city').dataset.state === 'ready' && window.bic.find('#city').choices?.map((choice) => choice.value).join() === 'Berlin,Munich');
   await field('#city').focus();
   await page.keyboard.press('ArrowDown');
   assert.deepEqual(await listed('#city'), ['Berlin', 'Munich']);
@@ -2742,7 +2742,7 @@ await check('filters · searchable with the keyboard alone, and a list that depe
   await field('#country').fill('');
   await page.keyboard.type('fra');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.dashboard.filters.get('city') === undefined);
+  await page.waitForFunction(() => window.dashboard.filters.get('city') === undefined && window.bic.find('#city').dataset.state === 'ready' && window.bic.find('#city').choices?.map((choice) => choice.value).join() === 'Lyon,Paris,Évry');
   await field('#city').focus();
   await page.keyboard.type('EVRY');  // case and accents ignored
   assert.deepEqual(await listed('#city'), ['Évry']);
@@ -2800,15 +2800,16 @@ await check('filters · a range, a text, a filter to choose first', async () => 
   assert.deepEqual((await filters()).revenue, { between: [100, null] });
   assert.match(await page.evaluate(() => window.bic.find('#revenue').shadowRoot.querySelector('output').textContent), /100/);
   assert.equal(await page.evaluate(() => window.bic.find('#quantity').print_text), 'Quantity: ≥ 2');  // on paper
-  await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
+  await page.waitForFunction(() => window.queries.some((query) => query.metrics?.[0] === 'count(*) as Orders' && query.filters?.revenue) && window.bic.find('#total').dataset.state === 'ready');
   assert.deepEqual((await totals()).at(-1).revenue, { between: [100, null] });
 
   step('a text: set once the typing stops, whatever the case');
   await page.locator('#name input').fill('GERM');
   await page.waitForFunction(() => window.dashboard.filters.get('country')?.contains === 'GERM');
-  await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
   const sql = await page.evaluate(() => window.dashboard.query({ table: 'orders', metrics: ['count(*) as n'], dimensions: [], filters: { channel: 'Web', country: 'Germany', quantity: { between: [2, null] }, revenue: { between: [100, null] } }, date_range: null }));
-  assert.equal((await page.evaluate(() => window.bic.text('#total'))).replace(/\D/g, ''), String(Object.values(sql.rows[0])[0]));
+  const expected = String(Object.values(sql.rows[0])[0]);
+  // The card shows the count of the SQL query with "Germany" itself
+  await page.waitForFunction((count) => window.bic.find('#total').dataset.state === 'ready' && window.bic.text('#total').replace(/\D/g, '') === count, expected);
   await page.locator('#name button.clear').click();
   assert.equal((await filters()).country, undefined);
   assert.deepEqual(page.problems, []);
