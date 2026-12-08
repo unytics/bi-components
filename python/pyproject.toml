@@ -39,6 +39,6 @@ Changelog = "https://github.com/unytics/bi-components/blob/main/CHANGELOG.md"
 where = ["src"]
 
 [tool.setuptools.package-data]
-# frontend/: the Streamlit component and the two built files. pyproject.toml: read by Streamlit (see that file).
+# frontend/: the Streamlit component, the two built files and components-reference.txt. pyproject.toml: read by Streamlit (see that file).
 # schema/: the JSON Schemas of the contract, copied from schema/ of the repository (setup.py).
-bi_components = ["frontend/*.js", "pyproject.toml", "schema/*.json"]
+bi_components = ["frontend/*.js", "frontend/*.txt", "pyproject.toml", "schema/*.json"]

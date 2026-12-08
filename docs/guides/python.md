@@ -64,6 +64,8 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 
 A switch inside the dashboard (`<option-filter option="with_tax" type="toggle">`) is an option of the page, not a part of a query. `resolve_query` gets the options next to the query, under `"options"`; `validate_spec` drops that key, so read it first, and check it as any input.
 
+A conversation, where each answer is a dashboard written by your model and checked before it is shown, is `bi_components.streamlit.conversation`, built on `dashboard`: see [The conversation loop](conversation.md#in-streamlit).
+
 How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.
 
 ## What each function checks

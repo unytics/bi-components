@@ -69,6 +69,21 @@ class CasesTest(unittest.TestCase):
                          "period": {"date_range": ["2026-06-01", "2026-11-29"], "granularity": "month"}},
         }])
 
+    def test_the_answers_of_a_conversation(self):
+        # The events of bi_components.streamlit.conversation: `answer` from Conversation, the queries of its dashboard
+        found = script.cases([
+            event("question", dashboard="c-1", question="Turnover by channel", turn=1),
+            event("validation", dashboard="c-1", attempt=0, ok=False, errors=['"turnover" is not a measure']),
+            event("answer", dashboard="c-1", question="Turnover by channel", ok=True, corrections=1, html="<bar-chart></bar-chart>", dictionary=DICTIONARY),
+            event("query", dashboard="c-1", mode="semantic", measures=["revenue"], dimensions=["channel"], row_count=3),
+            # Still wrong after the corrections: never shown, no case
+            event("answer", dashboard="c-2", question="Profit by store", ok=False, corrections=2, html="<score-card></score-card>", dictionary=DICTIONARY),
+            # A turn that only sends the errors of the dashboard before it back: no case
+            event("answer", dashboard="c-3", question="The dashboard has problems. Fix them and answer...\n- Unknown metrics: margin", ok=True, corrections=0, dictionary=DICTIONARY),
+            event("query", dashboard="c-3", mode="semantic", measures=["revenue"], dimensions=[], row_count=1),
+        ])
+        self.assertEqual(found, [{"question": "Turnover by channel", "dictionary": DICTIONARY, "expected": {"measures": ["revenue"], "dimensions": ["channel"], "compare": None, "period": None}}])
+
     def test_the_command_writes_one_file_per_case(self):
         with tempfile.TemporaryDirectory() as folder:
             log = Path(folder) / "events.jsonl"

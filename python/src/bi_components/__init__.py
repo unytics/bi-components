@@ -8,7 +8,10 @@
 - `answer_batch` answers a request of `<source-api>`;
 - `capabilities` says what your engine accepts, for `{"mode": "capabilities"}` (`bi_components.contract`);
 - `load_measures` reads a file of measures: an engine for named measures, a dictionary, a text for a model;
-- `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app.
+- `Conversation(model, measures=...).ask(question)` returns a dashboard written by your model that passes the
+  validator (`validate_dashboard`, run with Node.js), after at most two corrections;
+- `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app, and
+  `bi_components.streamlit.conversation` a conversation with its dashboards.
 
 No dependency (PyYAML for a file of measures in YAML: `pip install "bi-components[yaml]"`; sqlglot for
 `compile_sql(..., check="ast", dialect=...)`: `pip install "bi-components[sqlglot]"`). The first three are ports of the JavaScript of the library (`src/connectors/`), and run the
@@ -20,6 +23,7 @@ from importlib.metadata import PackageNotFoundError, version as _version
 from ._js import QueryError
 from .batch import answer_batch
 from .contract import CONTRACT, capabilities
+from .conversation import Conversation, correction_message, dictionary_text, extract_html, system_prompt
 from .measures import MeasuresError, Model, combine_engines, load_measures
 from .spec import restrict_filters, sanitize_date_range, sanitize_filters, validate_spec
 from .sql import (
@@ -31,6 +35,7 @@ from .sql import (
     validate_table_spec,
 )
 from .syntax_tree import validate_expression_tree  # imports sqlglot only when it is called
+from .validate import validate_dashboard
 
 try:
     __version__ = _version("bi-components")
@@ -45,4 +50,5 @@ __all__ = [
     "validate_spec", "restrict_filters", "sanitize_filters", "sanitize_date_range",
     "compile_sql", "check_table_spec", "validate_table_spec", "validate_expression", "check_expression", "applicable_filters",
     "validate_expression_tree",
+    "Conversation", "system_prompt", "dictionary_text", "extract_html", "correction_message", "validate_dashboard",
 ]

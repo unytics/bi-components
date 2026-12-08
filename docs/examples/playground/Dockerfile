@@ -35,6 +35,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Node.js: the validator of the dashboards a model writes (bi_components.validate_dashboard runs it)
+RUN apt-get update && apt-get install -y --no-install-recommends nodejs && rm -rf /var/lib/apt/lists/*
+
 # The Python package of BI Components is installed from the repository (./python in the requirements):
 # its build reads the version in package.json and copies dist/ and the schemas of the contract
 COPY package.json package.json

@@ -3,7 +3,8 @@
 - The version is the one of the package.json of the repository: one number for npm and PyPI.
 - `bi_components.streamlit` shows dashboards without a CDN: dist/bi-components.js and
   dist/bi-components-host.js are copied into the package (src/bi_components/frontend/), where Streamlit
-  serves them. The build fails when dist/ is missing: run `npm ci && npm run build` at the root first.
+  serves them. `validate_dashboard` runs the second with Node.js, and `Conversation` puts
+  dist/components-reference.txt in its system prompt: it is copied there too. The build fails when dist/ is missing: run `npm ci && npm run build` at the root first.
 - The JSON Schemas of the contract, schema/*.schema.json, are copied into src/bi_components/schema/, where
   `bi_components.contract.schema()` reads them.
 
@@ -21,7 +22,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parent
 FRONTEND = HERE / "src" / "bi_components" / "frontend"
-BUILT_FILES = ("bi-components.js", "bi-components-host.js")
+# components-reference.txt: the default system prompt of `Conversation` (bi_components/conversation.py)
+BUILT_FILES = ("bi-components.js", "bi-components-host.js", "components-reference.txt")
 SCHEMAS = HERE / "src" / "bi_components" / "schema"
 SCHEMA_FILES = ("query-spec.schema.json", "answer.schema.json")
 
