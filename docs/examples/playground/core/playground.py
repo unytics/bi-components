@@ -18,7 +18,7 @@ from bi_components import Conversation, QueryError
 
 from .bundler import FRONTEND, REPO_ROOT, build_host_component_js, components_url
 from .conversations import CONVERSATIONS
-from .semantic_engine import MODEL, semantic_engine
+from .semantic_engine import MODEL, metricflow_engine, orders_connection, semantic_engine
 
 DOCS_URL = "https://unytics.io/bi-components/"
 REPO_URL = "https://github.com/unytics/bi-components"
@@ -42,9 +42,26 @@ PROFILES = {
 NO_ACCESS = {"country": []}  # an unknown profile sees nothing
 
 
+ORDERS_CSV = REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
+# The engines a visitor can choose in the account menu: the same names, the same rows. The first is the default.
+ENGINES = {
+    "measures": {"name": "File of measures", "description": "measures.yaml, compiled to SQL by the Python package"},
+    "metricflow": {"name": "MetricFlow", "description": "The semantic layer of dbt, on the dbt project of the examples"},
+}
+
+
 @lru_cache(maxsize=1)
-def engine():
-    return semantic_engine(REPO_ROOT / "docs" / "examples" / "data" / "orders.csv")
+def engines() -> dict:
+    """The engines that can run here, on one DuckDB database: MetricFlow only when it is installed and the
+    semantic manifest of docs/examples/metricflow is there."""
+    connection = orders_connection(ORDERS_CSV)
+    found = {"measures": semantic_engine(ORDERS_CSV, connection), "metricflow": metricflow_engine(ORDERS_CSV, connection)}
+    return {engine_id: engine for engine_id, engine in found.items() if engine is not None}
+
+
+def engine(engine_id: str | None = None):
+    """The engine chosen by the visitor; the measures engine for any other value."""
+    return engines().get(engine_id) or engines()["measures"]
 
 
 @lru_cache(maxsize=1)
@@ -151,6 +168,7 @@ def static_data(server: str) -> dict:
             "label": os.environ.get("CONTACT_LABEL", "Get in touch") if contact_url else "Open an issue on GitHub",
         },
         "profiles": [{"id": profile_id, **{key: profile[key] for key in ("name", "initials", "description")}} for profile_id, profile in PROFILES.items()],
+        "engines": [{"id": engine_id, **ENGINES[engine_id]} for engine_id in engines()],
         "date_range": ["2026-06-01", "2026-11-29"],  # whole weeks, up to the last day of data
     }
 
@@ -159,20 +177,23 @@ def row_level_filters(profile_id) -> dict:
     return PROFILES[profile_id]["row_level_filters"] if profile_id in PROFILES else NO_ACCESS
 
 
-def run_query(payload, profile_id) -> dict:
+def run_query(payload, profile_id, engine_id=None) -> dict:
     """One answer. Errors go back to the component that asked."""
     try:
-        return engine().query(payload, row_level_filters(profile_id))
+        return engine(engine_id).query(payload, row_level_filters(profile_id))
     except QueryError as error:  # refused by the package: its message is written for the dashboard
         return {"error": str(error)}
     except Exception as error:  # noqa: BLE001 - shown in the component, like any refused query
         return {"error": f"Invalid query: {error}"}
 
 
-def answer_batch(queries: dict, profile_id) -> tuple[dict, dict]:
-    """Answers `{id: query}` for one viewer. Returns `({id: answer}, figures about the batch)`."""
+def answer_batch(queries: dict, profile_id, engine_id=None) -> tuple[dict, dict]:
+    """Answers `{id: query}` for one viewer, with the engine they chose. Returns `({id: answer}, figures about
+    the batch)`."""
     if not isinstance(queries, dict) or len(queries) > MAX_QUERIES_PER_BATCH:
         raise ValueError(f"A batch is at most {MAX_QUERIES_PER_BATCH} queries")
+    engine_id = engine_id if engine_id in engines() else "measures"
     started = time.perf_counter()
-    answers = {str(query_id): run_query(payload, profile_id) for query_id, payload in queries.items()}
-    return answers, {"total": len(answers), "engine_ms": round((time.perf_counter() - started) * 1000, 1)}
+    answers = {str(query_id): run_query(payload, profile_id, engine_id) for query_id, payload in queries.items()}
+    figures = {"total": len(answers), "engine_ms": round((time.perf_counter() - started) * 1000, 1), "engine": ENGINES[engine_id]["name"]}
+    return answers, figures

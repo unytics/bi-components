@@ -29,6 +29,9 @@ streamlit = ["streamlit>=1.56"]
 yaml = ["PyYAML>=6"]
 # `compile_sql(..., check="ast")`, the check of each expression on its syntax tree, and `dialect="snowflake"`.
 sqlglot = ["sqlglot>=26"]
+# `bi_components.metricflow`: MetricFlow, the semantic layer of dbt, answering the queries. Its Python API
+# changes between minor versions: the engine is tested with this one.
+metricflow = ["metricflow>=0.214,<0.215", "duckdb>=1.1"]
 
 [project.urls]
 Documentation = "https://unytics.io/bi-components/guides/python/"

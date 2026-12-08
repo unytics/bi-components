@@ -45,14 +45,18 @@ COPY --from=build /repo/dist/ dist/
 COPY schema/ schema/
 COPY python/ python/
 
-# An application needs only one of the two servers; the image carries both, and httpx for the tests
+# An application needs only one of the two servers; the image carries both, and httpx for the tests.
+# MetricFlow (the extra of the package) is the second engine a visitor can choose; without it, the playground
+# offers the file of measures alone.
 COPY docs/examples/playground/servers/fastapi/requirements.txt requirements-fastapi.txt
 COPY docs/examples/playground/servers/streamlit/requirements.txt requirements-streamlit.txt
-RUN pip install --no-cache-dir -r requirements-fastapi.txt -r requirements-streamlit.txt httpx
+RUN pip install --no-cache-dir -r requirements-fastapi.txt -r requirements-streamlit.txt "./python[metricflow]" httpx
 
 # Same layout as the repository: the code reads the example data relative to itself
 COPY docs/examples/examples.css docs/examples/examples.css
 COPY docs/examples/data/orders.csv docs/examples/data/orders.csv
+# What `dbt parse` wrote for the dbt project of the examples: MetricFlow reads it, no dbt in the image
+COPY docs/examples/metricflow/semantic_manifest.json docs/examples/metricflow/semantic_manifest.json
 COPY docs/assets/bi_components_logo.svg docs/assets/bi_components_logo.svg
 COPY docs/examples/playground/ docs/examples/playground/
 COPY docs/examples/streamlit-basic/ docs/examples/streamlit-basic/

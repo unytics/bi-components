@@ -52,6 +52,7 @@ state.setdefault("settled_cache", {})   # query id -> {"spec", "outcome"}: answe
 state.setdefault("pending", {})         # batch seen during the previous run
 state.setdefault("last_batch", None)
 state.setdefault("profile_id", None)    # profile the cached answers were computed for
+state.setdefault("engine_id", None)     # and the engine that computed them
 state.setdefault("answers", {})         # question id -> what the model answered (the last one only)
 
 # Answers for the batch seen during the previous run (an entry only counts for the exact query it answered).
@@ -87,14 +88,16 @@ if question and isinstance(question.get("id"), str) and question["id"] not in st
 batch = result.pending_queries or {}
 pending = batch.get("queries", {})
 profile_id = batch.get("profile")
-if state.profile_id != profile_id:
-    # Answers computed for another viewer must never be served again
+engine_id = batch.get("engine")
+if state.profile_id != profile_id or state.engine_id != engine_id:
+    # Answers computed for another viewer must never be served again (nor those of another engine)
     state.settled_cache = {}
     state.profile_id = profile_id
+    state.engine_id = engine_id
 state.pending = pending
 missing = {query_id: spec for query_id, spec in pending.items() if state.settled_cache.get(query_id, {}).get("spec") != spec}
 if missing:
-    answers, figures = playground.answer_batch(missing, profile_id)
+    answers, figures = playground.answer_batch(missing, profile_id, engine_id)
     for query_id, spec in missing.items():
         state.settled_cache[query_id] = {"spec": spec, "outcome": answers[query_id]}
     state.settled_cache = {query_id: state.settled_cache[query_id] for query_id in pending}  # bounded: the current batch only

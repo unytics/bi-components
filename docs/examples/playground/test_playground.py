@@ -98,7 +98,7 @@ class BundlerTest(unittest.TestCase):
         self.assertNotIn("srcdoc", js)
         self.assertIn('slot("code").innerHTML = highlight(dashboard.html.trim())', js)
         self.assertIn("return escapeHtml(source)", js)
-        self.assertIn("profile: inst.ui.profile, queries:", js)  # who is looking travels with every batch
+        self.assertIn("profile: inst.ui.profile, engine: inst.ui.engine, queries:", js)  # who is looking, and the engine, travel with every batch
 
     def test_the_streamlit_example_uses_the_package(self):
         example = HERE.parent / "streamlit-basic"
@@ -379,6 +379,38 @@ class ServersTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             playground.answer_batch({str(index): {} for index in range(playground.MAX_QUERIES_PER_BATCH + 1)}, "global_hq")
 
+    def test_the_engines_give_the_same_answers(self):
+        data = playground.static_data(server="X")
+        self.assertEqual(data["engines"][0]["id"], "measures")  # the default, always there
+        if "metricflow" not in playground.engines():
+            self.skipTest('MetricFlow is not installed: pip install "./python[metricflow]"')
+        self.assertEqual([engine["id"] for engine in data["engines"]], ["measures", "metricflow"])
+        batch = {
+            **self.BATCH,
+            "series": {"mode": "semantic", "metrics": ["revenue", "discount_rate"], "date_granularity": "month", "period_comparison_method": "yoy", "date_range": ["2026-06-01", "2026-11-29"]},
+            "params": {"mode": "semantic", "metrics": ["net_revenue"], "dimensions": ["channel"], "params": {"exclude_discounts": True}},
+        }
+        for profile in ("global_hq", "western_europe", "unprovisioned"):
+            with self.subTest(profile=profile):
+                measures, figures = playground.answer_batch(batch, profile, "measures")
+                metricflow, metricflow_figures = playground.answer_batch(batch, profile, "metricflow")
+                self.assertEqual((figures["engine"], metricflow_figures["engine"]), ("File of measures", "MetricFlow"))
+                self.assertEqual(measures.keys(), metricflow.keys())
+                for query_id, answer in measures.items():
+                    if "error" in answer:
+                        self.assertIn("error", metricflow[query_id])
+                        continue
+                    self.assertEqual(len(answer["rows"]), len(metricflow[query_id]["rows"]), query_id)
+                    for row, other in zip(answer["rows"], metricflow[query_id]["rows"]):
+                        self.assertEqual(row.keys(), other.keys())
+                        for key, value in row.items():
+                            if isinstance(value, float):
+                                self.assertAlmostEqual(value, other[key], places=6, msg=f"{query_id}.{key}")
+                            else:
+                                self.assertEqual(value, other[key], f"{query_id}.{key}")
+        # Another value is the default engine, never an error
+        self.assertEqual(playground.answer_batch(self.BATCH, "global_hq", "sql")[1]["engine"], "File of measures")
+
     def test_static_data_names_the_server_and_hides_the_rules(self):
         data = playground.static_data(server="X")
         self.assertEqual(data["server"], "X")
@@ -417,18 +449,24 @@ class ServersTest(unittest.TestCase):
                     self.assertEqual(response.status_code, 200)
                     expected, _ = playground.answer_batch(self.BATCH, profile)
                     self.assertEqual(response.json()["answers"], json.loads(json.dumps(expected, default=str)))
+            for engine in playground.engines():
+                with self.subTest(engine=engine):
+                    response = client.post(f"{base}/api/queries", json={"profile": "global_hq", "engine": engine, "queries": self.BATCH})
+                    expected, _ = playground.answer_batch(self.BATCH, "global_hq", engine)
+                    self.assertEqual(response.json()["answers"], json.loads(json.dumps(expected, default=str)))
+                    self.assertEqual(response.json()["last_batch"]["engine"], playground.ENGINES[engine]["name"])
             too_many = {str(index): {} for index in range(playground.MAX_QUERIES_PER_BATCH + 1)}
             self.assertEqual(client.post(f"{base}/api/queries", json={"profile": "global_hq", "queries": too_many}).status_code, 422)
             self.assertEqual(client.post(f"{base}/api/queries", json={"queries": "select 1"}).status_code, 422)
 
     def test_the_streamlit_server_uses_the_same_core(self):
         source = (HERE / "servers" / "streamlit" / "app.py").read_text(encoding="utf-8")
-        self.assertIn("playground.answer_batch(missing, profile_id)", source)
+        self.assertIn("playground.answer_batch(missing, profile_id, engine_id)", source)
         self.assertIn('playground.static_data(server="Streamlit")', source)
         self.assertIn('playground.ask(question.get("question"), question.get("history") or [])', source)
         self.assertNotIn("duckdb", source)   # no engine, no rule of its own
         fastapi_source = (HERE / "servers" / "fastapi" / "main.py").read_text(encoding="utf-8")
-        self.assertIn("playground.answer_batch(batch.queries, batch.profile)", fastapi_source)
+        self.assertIn("playground.answer_batch(batch.queries, batch.profile, batch.engine)", fastapi_source)
         self.assertIn("playground.ask(body.question, body.history)", fastapi_source)
         self.assertNotIn("streamlit", fastapi_source.split('"""', 2)[2])
 

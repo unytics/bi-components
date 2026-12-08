@@ -12,7 +12,7 @@ Working pages for each of the three [setups](../guides/index.md). Every example 
 
     What generative BI looks like with BI Components: recorded conversations on the left, the dashboards they produced on the right, with the HTML and the system prompt behind them.
 
-    It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered by a DuckDB engine on the server, row-level security for the viewer, and a hostile dashboard being stopped.
+    It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures or by [MetricFlow](../guides/metricflow.md) (a choice of the account menu), row-level security for the viewer, and a hostile dashboard being stopped.
 
     [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 
@@ -57,7 +57,7 @@ Files of the semantic layer example:
 
 - `host.html`, `host.js`: the Host (controls, `embedDashboard`, security rules).
 - `presets.js`: the dashboards given to the frame.
-- `mock_semantic_backend.js`: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months.
+- `mock_semantic_backend.js`: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: [MetricFlow](../guides/metricflow.md), the semantic layer of dbt, or a [file of measures](../guides/measures.md); the playground runs on both.
 
 ## Run them locally
 

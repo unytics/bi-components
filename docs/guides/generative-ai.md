@@ -146,4 +146,4 @@ The details, including what remains your application's responsibility, are in th
 
 ## Want this on your data?
 
-The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, dbt metrics, or plain SQL views) behind the Host, and connecting the model of your choice. [Contact me on LinkedIn](https://www.linkedin.com/in/paul-marcombes) or [open an issue](https://github.com/unytics/bi-components/issues).
+The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, [dbt metrics](metricflow.md), or plain SQL views) behind the Host, and connecting the model of your choice. [Contact me on LinkedIn](https://www.linkedin.com/in/paul-marcombes) or [open an issue](https://github.com/unytics/bi-components/issues).

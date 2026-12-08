@@ -11,7 +11,9 @@
 - `Conversation(model, measures=...).ask(question)` returns a dashboard written by your model that passes the
   validator (`validate_dashboard`, run with Node.js), after at most two corrections;
 - `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app, and
-  `bi_components.streamlit.conversation` a conversation with its dashboards.
+  `bi_components.streamlit.conversation` a conversation with its dashboards;
+- `bi_components.metricflow.metricflow_engine` answers the queries with MetricFlow, the semantic layer of dbt
+  (`pip install "bi-components[metricflow]"`).
 
 No dependency (PyYAML for a file of measures in YAML: `pip install "bi-components[yaml]"`; sqlglot for
 `compile_sql(..., check="ast", dialect=...)`: `pip install "bi-components[sqlglot]"`). The first three are ports of the JavaScript of the library (`src/connectors/`), and run the
