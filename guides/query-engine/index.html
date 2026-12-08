@@ -1092,6 +1092,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../metricflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MetricFlow (dbt)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../docs-pages/" class="md-nav__link">
         
   
@@ -1833,7 +1861,7 @@
 <li><strong>Say why you refuse, in words safe to display.</strong> <code>Unknown metrics: margin</code> helps the author, and a model; a stack trace does not.</li>
 </ul>
 <p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../python/#what-each-function-checks">Python, FastAPI, Streamlit</a>.</p>
-<p>For named measures, the package also has an engine to start from: write your measures in <a href="../measures/">a file of measures</a>, and <code>load_measures("measures.yaml").duckdb(connection)</code> answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with <code>&lt;source-table measures-file&gt;</code>. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. The <a href="../backend/#2-the-endpoint">backend guide</a> has a shorter engine to start from, in any language.</p>
+<p>For named measures, the package also has an engine to start from: write your measures in <a href="../measures/">a file of measures</a>, and <code>load_measures("measures.yaml").duckdb(connection)</code> answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with <code>&lt;source-table measures-file&gt;</code>. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. If your metrics are defined in dbt, <a href="../metricflow/">MetricFlow</a> answers these queries with the same checks: <code>metricflow_engine(dbt_project, connection)</code>. The <a href="../backend/#2-the-endpoint">backend guide</a> has a shorter engine to start from, in any language.</p>
 <p><code>npx bi-components test-engine &lt;url&gt;</code> checks part of it, from outside: an unknown name refused with a message, a limit kept, a failing query that does not fail the others. See <a href="../conformance/">Test your engine</a>.</p>
 <p>These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here.</p>
 

@@ -1,0 +1,10 @@
+# DuckDB in memory: dbt calls this database "memory", as Python calls the one of `duckdb.connect()`. So the
+# tables the semantic manifest names ("memory"."main"."orders") are the ones the examples create in their
+# own connection, from docs/examples/data/orders.csv. With a database file, its name is the name of the file.
+bi_components_examples:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ":memory:"
+      threads: 1

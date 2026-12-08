@@ -1096,7 +1096,7 @@
 <p><span class="setup__tag setup__tag--accent">3 · Sandbox</span></p>
 <p><strong><a href="https://unytics.io/bi-components/examples/playground/">Playground</a></strong></p>
 <p>What generative BI looks like with BI Components: recorded conversations on the left, the dashboards they produced on the right, with the HTML and the system prompt behind them.</p>
-<p>It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered by a DuckDB engine on the server, row-level security for the viewer, and a hostile dashboard being stopped.</p>
+<p>It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures or by <a href="../guides/metricflow/">MetricFlow</a> (a choice of the account menu), row-level security for the viewer, and a hostile dashboard being stopped.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/playground/">Open the playground</a></p>
 <p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground">Source</a> · <a href="../guides/generative-ai/">Guide</a></p>
 </li>
@@ -1196,7 +1196,7 @@
 <ul>
 <li><code>host.html</code>, <code>host.js</code>: the Host (controls, <code>embedDashboard</code>, security rules).</li>
 <li><code>presets.js</code>: the dashboards given to the frame.</li>
-<li><code>mock_semantic_backend.js</code>: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months.</li>
+<li><code>mock_semantic_backend.js</code>: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: <a href="../guides/metricflow/">MetricFlow</a>, the semantic layer of dbt, or a <a href="../guides/measures/">file of measures</a>; the playground runs on both.</li>
 </ul>
 <h2 id="run-them-locally">Run them locally<a class="headerlink" href="#run-them-locally" title="Permanent link">¶</a></h2>
 <p>Build the two files the sandboxed examples load, then serve the repository root with any static server:</p>

@@ -39,6 +39,7 @@
 - [Test your engine](https://unytics.io/bi-components/guides/conformance/)
 - [Measures and SQL](https://unytics.io/bi-components/guides/measures-and-sql/)
 - [A file of measures](https://unytics.io/bi-components/guides/measures/)
+- [MetricFlow (dbt)](https://unytics.io/bi-components/guides/metricflow/)
 - [Charts in your docs](https://unytics.io/bi-components/guides/docs-pages/)
 - [Custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/)
 - [Theme, formats, language](https://unytics.io/bi-components/guides/customization/)
