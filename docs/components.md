@@ -438,7 +438,7 @@ How the values of a number spread: `by` is cut into bins of the same width, and 
 <histogram-chart by="basket_amount" measure="orders" bin-width="50"></histogram-chart>
 ```
 
-The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](guides/query-engine.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar does not filter the page yet.
+The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](guides/query-engine.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar filters the page on its bin, `{ "between": [start, end] }` on `by`, both ends included; the bar is highlighted, and a second click clears the filter.
 
 ### Heatmap
 

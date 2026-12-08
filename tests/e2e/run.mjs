@@ -2281,6 +2281,13 @@ await check('chart types · scatter: points, sizes and colors, a click filters, 
 // The bars of a histogram: [start, end, value]
 const histogramBars = (frame, selector) => frame.evaluate((s) => window.bic.find(s).chart.getOption().series[0].data, selector);
 const total = (bars) => bars.reduce((sum, [, , value]) => sum + value, 0);
+// The opacity of each bar of a histogram, as drawn: 1, or 0.3 when another bar is selected
+const binOpacities = (frame, selector) => frame.evaluate((s) => {
+  const { chart } = window.bic.find(s);
+  const data = chart.getModel().getSeriesByIndex(0).getData();
+  return Array.from({ length: data.count() }, (_, index) => data.getItemGraphicEl(index).style.opacity ?? 1);
+}, selector);
+const tallestBin = (bars) => bars.reduce((best, bar, index) => (bar[2] > bars[best][2] ? index : best), 0);
 
 await check('chart types · histogram: the bins of the engine add up to the table, follow the filters, and a server that does not compute them is said', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
@@ -2304,12 +2311,27 @@ await check('chart types · histogram: the bins of the engine add up to the tabl
   assert.ok(units.every(([start, end]) => end - start === 250 && start % 250 === 0));
   assert.equal(total(units), await count('sum(quantity)'));
 
-  step('the filters of the page apply; a click on a bar filters nothing yet');
+  step('the filters of the page apply');
   await page.evaluate(() => window.dashboard.filters.set('country', 'France'));
   await settle(page);
-  assert.equal(total(await histogramBars(page, '#histogram')), await count('count(*)', { country: 'France' }));
-  await clickItem(page, page.mainFrame(), '#histogram', 0, 0);
+  const france = await histogramBars(page, '#histogram');
+  assert.equal(total(france), await count('count(*)', { country: 'France' }));
+
+  step('a click on a bar filters on its bin, which stays highlighted among the others; a second click clears it');
+  const index = tallestBin(france);
+  const [start, end, value] = france[index];
+  const franceUnits = total(await histogramBars(page, '#histogram-width'));
+  await clickItem(page, page.mainFrame(), '#histogram', 0, index);
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), { country: 'France', revenue: { between: [start, end] } });
+  const selected = Number((await text(page, '#card')).replace(/\D/g, ''));
+  assert.equal(selected, await count('count(*)', { country: 'France', revenue: { between: [start, end] } }));
+  assert.ok(selected >= value, `${selected} orders, ${value} in the bar (both ends of a between are included)`);
+  assert.deepEqual(await histogramBars(page, '#histogram'), france, 'its own filter is left out of its query');
+  assert.deepEqual(await binOpacities(page, '#histogram'), france.map((_, i) => (i === index ? 1 : 0.3)));
+  assert.equal(total(await histogramBars(page, '#histogram-width')), franceUnits, 'the other histogram of revenue leaves out the filter on its own dimension too');
+  await clickItem(page, page.mainFrame(), '#histogram', 0, index);
   assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), { country: 'France' });
+  assert.deepEqual(await binOpacities(page, '#histogram'), france.map(() => 1));
   assert.deepEqual(page.problems, []);
   await page.close();
 
@@ -2494,6 +2516,19 @@ await check('chart types · in a sandboxed frame: every tag renders, a click fil
   assert.ok(specs.some((spec) => spec.bins?.revenue > 0 && spec.limit === 1000));
   const orders = Number((await text(frame, '#card')).replace(/\D/g, ''));
   assert.equal(total(await histogramBars(frame, '#histogram')), orders);
+
+  step('histogram: a click on a bar filters the frame on its bin, through the Host; a second click clears it');
+  const bins = await histogramBars(frame, '#histogram');
+  const bin = tallestBin(bins);
+  await clickItem(page, frame, '#histogram', 0, bin);
+  assert.deepEqual(await frame.evaluate(() => window.dashboard.filters.get('revenue')), { between: [bins[bin][0], bins[bin][1]] });
+  assert.ok((await page.evaluate(() => window.specs)).some((spec) => spec.filters?.revenue?.between?.[0] === bins[bin][0]), 'the Host received the condition');
+  const inBin = Number((await text(frame, '#card')).replace(/\D/g, ''));
+  assert.ok(inBin >= bins[bin][2] && inBin < orders, `${inBin} orders in the bin`);
+  assert.deepEqual((await binOpacities(frame, '#histogram')).filter((opacity) => opacity === 1).length, 1);
+  await clickItem(page, frame, '#histogram', 0, bin);
+  assert.equal(await frame.evaluate(() => window.dashboard.filters.get('revenue')), undefined);
+  assert.equal(Number((await text(frame, '#card')).replace(/\D/g, '')), orders);
 
   step('funnel: a click on a step filters on its category');
   const categories = await funnelSteps(frame, '#funnel');
