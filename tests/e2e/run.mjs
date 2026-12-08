@@ -2389,12 +2389,53 @@ await check('chart types · funnel: measures as steps in their order, or one ste
   await page.close();
 });
 
+const waterfallBars = (frame, selector) => frame.evaluate((s) => {
+  const option = window.bic.find(s).chart.getOption();
+  return option.series[0].data.map(([name, low, high]) => [name, low, high]);
+}, selector);
+
+await check('chart types · waterfall: a start then changes, or one change per value, and the total; a click filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
+  await settle(page);
+  await checkStates(page);
+  assert.match(await text(page, '#refused-waterfall'), /<waterfall-chart> with by takes one measure/);
+
+  step('the first measure the start, each change from where the sum is, the total last; crossing zero is drawn whole');
+  const bars = await waterfallBars(page, '#waterfall');
+  assert.deepEqual(bars.map(([name]) => name), ['revenue', 'costs', 'overheads', 'fees', 'Margin']);
+  const [[, , revenue], [, costLow, costHigh], [, overLow, overHigh], [, feesLow, feesHigh], [, totalLow, totalHigh]] = bars;
+  assert.equal(bars[0][1], 0);
+  assert.equal(costHigh, revenue);
+  assert.ok(Math.abs(costLow - revenue * 0.4) < 0.01);
+  assert.ok(overLow < 0 && overHigh > 0, 'the overheads cross zero');
+  assert.ok(Math.abs(feesLow - overLow) < 0.01 && feesHigh > feesLow);
+  assert.ok(totalHigh === 0 && Math.abs(totalLow - feesHigh) < 0.01, 'the total goes from zero to the sum');
+
+  step('one change per country, A to Z, the total filters nothing; a click on a country filters');
+  const countries = await waterfallBars(page, '#waterfall-by');
+  const names = countries.map(([name]) => name);
+  assert.equal(names.at(-1), 'Total');
+  assert.deepEqual(names.slice(0, -1), [...names.slice(0, -1)].sort());
+  assert.equal(countries.at(-1)[2], 300);
+  await clickItem(page, page.mainFrame(), '#waterfall-by', 0, countries.length - 1);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
+  const index = names.indexOf('Germany');
+  await clickItem(page, page.mainFrame(), '#waterfall-by', 0, index);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  assert.match(await text(page, '#card'), new RegExp(`Orders ${countries[index][2] - countries[index][1]}$`));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('chart types · in a sandboxed frame: every tag renders, a click filters', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/chart_types_sandbox.html`);
   await page.waitForFunction(() => window.specs?.length > 0);
   const frame = await dashboardFrame(page);
   await settle(frame);
   assert.ok((await states(frame)).every((state) => state.endsWith(':ready')), (await states(frame)).join(' '));
+  for (const tag of ['scatter-chart', 'histogram-chart', 'heatmap-chart', 'funnel-chart', 'waterfall-chart']) {
+    assert.ok(await frame.evaluate((name) => Boolean(document.querySelector(name)?.chart), tag), `${tag} is drawn`);
+  }
 
   step('scatter: the size is a third measure, a click filters');
   const scatter = (await page.evaluate(() => window.specs)).find((spec) => spec.dimensions[0] === 'country');
@@ -2418,6 +2459,13 @@ await check('chart types · in a sandboxed frame: every tag renders, a click fil
   assert.match(await text(frame, '#card'), new RegExp(`Orders ${categories[1][1]}$`));
   await frame.evaluate(() => window.dashboard.filters.set('category', null));
   await settle(frame);
+
+  step('waterfall: a click on a bar filters on its country');
+  const changes = (await waterfallBars(frame, '#waterfall')).slice(0, -1);
+  // The tallest bar: the middle of a thin one is its value written above it, which does not take a click
+  const tallest = changes.reduce((best, bar, index) => (bar[2] - bar[1] > changes[best][2] - changes[best][1] ? index : best), 0);
+  await clickItem(page, frame, '#waterfall', 0, tallest);
+  assert.equal(await frame.evaluate(() => window.dashboard.filters.get('country')), changes[tallest][0]);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

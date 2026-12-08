@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   binWidth, boundsQuery, chartQuery, checkChartAttributes, funnelSteps, heatmapCells, histogramBars, pointSize, readBounds, scatterPoints,
+  waterfallSteps,
 } from '../src/components/chart_shapes.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 import { validateDashboard } from '../src/validate.js';
@@ -198,4 +199,28 @@ test('funnel: each step with its share of the first and of the step before', () 
   const byStep = funnelSteps([{ step: 1, users: 40 }, { step: 2, users: 0 }, { step: 3, users: 10 }], { measures: ['users'], by: 'step' });
   assert.deepEqual(byStep.map((step) => [step.name, step.raw, step.share, step.previous]), [['1', 1, 1, null], ['2', 2, 0, 0], ['3', 3, 0.25, null]]);
   assert.equal(funnelSteps([{ a: 0, b: 5 }], { measures: ['a', 'b'] })[1].share, null);
+});
+
+
+test('waterfall: a start then changes without by, one measure with by', () => {
+  assert.equal(refused('waterfall-chart', { measure: 'revenue_2025, price_effect, volume_effect' }), null);
+  assert.equal(refused('waterfall-chart', { by: 'month', measure: 'net_new_customers' }), null);
+  assert.deepEqual(refused('waterfall-chart', { by: 'month', measure: 'a, b' })[0], 'several-measures');
+  assert.deepEqual(refused('waterfall-chart', { measure: 'revenue' }), ['several-measures', '<waterfall-chart> without by takes a start then changes: measure="revenue_2025, price_effect, volume_effect". With one measure, add by="month".']);
+  assert.deepEqual(errors('<waterfall-chart by="month" measure="a, b"></waterfall-chart>').map((line) => line.split(':')[0]), ['several-measures']);
+  assert.deepEqual(errors('<waterfall-chart measure="a, b" total="Margin"></waterfall-chart>'), []);
+  assert.deepEqual(query('waterfall-chart', { measure: 'a, b, c' }).metrics, ['a', 'b', 'c']);
+});
+
+test('waterfall: each bar from where the bars before left the sum, a change across zero drawn whole', () => {
+  assert.deepEqual(waterfallSteps([100, 20, -50, -0.1], { start: true, total: true }), [
+    { value: 100, low: 0, high: 100, kind: 'start' },
+    { value: 20, low: 100, high: 120, kind: 'up' },
+    { value: -50, low: 70, high: 120, kind: 'down' },
+    { value: -0.1, low: 69.9, high: 70, kind: 'down' },
+    { value: 69.9, low: 0, high: 69.9, kind: 'total' },
+  ]);
+  assert.deepEqual(waterfallSteps([10, -30, null, '5']).map((step) => [step.low, step.high, step.kind]), [[0, 10, 'up'], [-20, 10, 'down'], [-20, -20, 'up'], [-20, -15, 'up']]);
+  assert.deepEqual(waterfallSteps([], { total: true }), [{ value: 0, low: 0, high: 0, kind: 'total' }]);
+  assert.deepEqual(waterfallSteps([-40], { start: true })[0], { value: -40, low: -40, high: 0, kind: 'start' });
 });

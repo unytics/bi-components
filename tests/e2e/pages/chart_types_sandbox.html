@@ -5,7 +5,7 @@
   <title>Chart types, in a sandboxed frame</title>
   <style>
     body { margin: 0; }
-    #sandbox { height: 1400px; }
+    #sandbox { height: 1700px; }
   </style>
 </head>
 <body>
@@ -21,6 +21,7 @@
     <histogram-chart id="histogram" table="orders" by="revenue" bins="10" height="200px"></histogram-chart>
     <heatmap-chart id="heatmap" table="orders" by="country, category" measure="count(*)" height="220px"></heatmap-chart>
     <funnel-chart id="funnel" table="orders" by="category" measure="count(*)" height="220px"></funnel-chart>
+    <waterfall-chart id="waterfall" table="orders" by="country" measure="count(*)" total height="220px"></waterfall-chart>
   </template>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>

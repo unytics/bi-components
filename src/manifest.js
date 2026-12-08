@@ -204,6 +204,17 @@ export const MANIFEST = {
       requires: MEASURE_REQUIRED,
       attributes: { ...FUNNEL_ATTRIBUTES, measure: measures },
     },
+    'waterfall-chart': {
+      kind: 'chart',
+      summary: 'A bridge: a start, then changes up and down, and their total. Or one change per value of by, in its order.',
+      example: '<waterfall-chart measure="revenue_2025, price_effect, volume_effect" total="Revenue 2026"></waterfall-chart>',
+      requires: MEASURE_REQUIRED,
+      attributes: {
+        ...SHAPE_CHART,
+        measure: measures,
+        total: { type: 'text', description: 'A last bar with the sum: total alone, or total="Revenue 2026" to name it.' },
+      },
+    },
     'score-card': {
       kind: 'value',
       summary: 'A key figure with its title and, on demand, its variation, its trend and its progress to a target.',

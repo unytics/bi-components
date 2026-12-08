@@ -59,6 +59,15 @@ const CHECKS = {
       throw refuse('several-measures', '<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".');
     }
   },
+  'waterfall-chart'({ measure, by }) {
+    const measures = splitList(measure).length;
+    if (measures && splitList(by).length && measures > 1) {
+      throw refuse('several-measures', '<waterfall-chart> with by takes one measure, one change per value: by="month" measure="net_new_customers". Without by, the measures are a start then changes: measure="revenue_2025, price_effect, volume_effect".');
+    }
+    if (measures === 1 && !splitList(by).length) {
+      throw refuse('several-measures', '<waterfall-chart> without by takes a start then changes: measure="revenue_2025, price_effect, volume_effect". With one measure, add by="month".');
+    }
+  },
 };
 
 // Throws an Error (with a `code`) for what the tag cannot draw. Tags without checks pass.
@@ -90,7 +99,7 @@ export function chartQuery(tag, spec, attrs = {}) {
       limit: spec.limit ?? SCATTER_LIMIT,
     };
   }
-  if (tag === 'funnel-chart') {
+  if (tag === 'funnel-chart' || tag === 'waterfall-chart') {
     // With by, one measure; without, one row holding every step
     return splitList(attrs.by).length ? { ...spec, metrics: spec.metrics.slice(0, 1) } : spec;
   }
@@ -263,3 +272,37 @@ export function funnelSteps(rows, { measures, by, labels = {} }) {
     previous: index ? ratio(step.value, steps[index - 1].value) : null,
   }));
 }
+
+
+// ---------------------------------------------------------------------------
+// <waterfall-chart>
+// ---------------------------------------------------------------------------
+
+// values -> the bars of a waterfall: { value, low, high, kind }, then the total when asked
+// - start: the first value is where the bridge starts (kind 'start'), not a change
+// - a change goes up or down from where the bars before have left the sum (kind 'up' or 'down')
+// - total: a last bar from zero to the sum (kind 'total')
+// A bar is drawn from `low` to `high`, so a change that crosses zero is drawn whole. A value that is not a number
+// changes nothing.
+export function waterfallSteps(values, { start = false, total = false } = {}) {
+  const steps = [];
+  let sum = 0;
+  values.forEach((raw, index) => {
+    const value = isNumber(raw) ? Number(raw) : 0;
+    if (start && index === 0) {
+      sum = value;
+      steps.push({ value, low: Math.min(0, value), high: Math.max(0, value), kind: 'start' });
+      return;
+    }
+    const end = sum + value;
+    steps.push({ value, low: Math.min(sum, end), high: Math.max(sum, end), kind: value < 0 ? 'down' : 'up' });
+    sum = end;
+  });
+  if (total) {
+    steps.push({ value: sum, low: Math.min(0, sum), high: Math.max(0, sum), kind: 'total' });
+  }
+  return steps.map((step) => ({ ...step, low: round(step.low), high: round(step.high) }));
+}
+
+// 0.1 + 0.2 -> 0.3: the ends of a bar are sums, written as people would
+const round = (value) => Number(value.toPrecision(12));

@@ -10,7 +10,7 @@ import { displayName, splitList } from '../query_spec.js';
 import { checkSeriesOptions, namesMeasure } from './series.js';
 import {
   HISTOGRAM_BINS, binWidth, boundsQuery, chartQuery, checkChartAttributes, funnelSteps, heatmapCells, histogramBars, measureName, pointSize,
-  readBounds, scatterPoints,
+  readBounds, scatterPoints, waterfallSteps,
 } from './chart_shapes.js';
 
 
@@ -414,9 +414,91 @@ class FunnelChart extends ShapeChart {
 }
 
 
+// <waterfall-chart measure="revenue_2025, price_effect, volume_effect" total="Revenue 2026">: a bridge, the first measure
+// the start, the others changes. <waterfall-chart by="month" measure="net_new_customers">: one change per value, in
+// the order of by; a click filters on it. total adds a last bar with the sum.
+class WaterfallChart extends ShapeChart {
+
+  get default_sort() {
+    return { sort_by: this.by || null, sort_ascending: true };
+  }
+
+  generate_html({ rows, meta = {} }, spec) {
+    if (!this.chart) {
+      this.mount_chart();
+    }
+    const by = this.by;
+    const labels = meta.labels || {};
+    const metrics = spec.metrics;
+    const named = by ? rows.map((row) => String(row[by])) : metrics.map((metric) => measureName(metric, labels));
+    const values = by ? rows.map((row) => row[metrics[0]]) : metrics.map((metric) => rows[0]?.[metric]);
+    const totalName = this.hasAttribute('total') ? (this.getAttribute('total').trim() || t('Total', 'Total')) : null;
+    const steps = waterfallSteps(values, { start: !by, total: Boolean(totalName) });
+    const names = [...named, ...(totalName ? [totalName] : [])];
+    this.label_index = 0;  // a bar is [name, low, high]
+    this.label_values = new Map(by ? rows.map((row) => [String(row[by]), row[by]]) : []);
+    const selection = this.selection;
+    const format_of = (index) => this.format_of(by ? metrics[0] : metrics[Math.min(index, metrics.length - 1)], meta) ?? this.format_of(metrics[0], meta);
+    const colors = {
+      up: cssColor('--bic-success', '#16a34a'),
+      down: cssColor('--bic-error', '#dc2626'),
+      start: cssColor('--bic-primary', '#00bdd6'),
+      total: cssColor('--bic-primary', '#00bdd6'),
+    };
+    const muted = echarts.color.modifyAlpha(this.text_color, 0.8);
+    const signed = (step, index) => {
+      const text = formatValue(step.value, format_of(index), { compact: true });
+      return ['up', 'down'].includes(step.kind) && step.value > 0 ? `+${text}` : text;
+    };
+    this.chart.setOption({
+      animationDuration: 250,
+      tooltip: {
+        trigger: 'item',
+        formatter: (params) => {
+          const step = steps[params.dataIndex];
+          const value = formatValue(step.value, format_of(params.dataIndex));
+          return `<b>${escapeHtml(names[params.dataIndex])}</b>: ${escapeHtml(['up', 'down'].includes(step.kind) && step.value > 0 ? `+${value}` : value)}`;
+        },
+      },
+      grid: { containLabel: true, left: 12, right: 24, top: 30, bottom: 34 },
+      xAxis: { type: 'category', data: names, name: this.show_axis_names && by ? labels[by] || displayName(by) : undefined, nameLocation: 'middle', nameGap: 28 },
+      yAxis: {
+        type: 'value',
+        name: this.show_axis_names && by ? measureName(metrics[0], labels) : undefined,
+        nameTextStyle: { align: 'left' },
+        axisLabel: { formatter: (value) => formatValue(value, format_of(0), { compact: true }) },
+      },
+      series: [{
+        type: 'custom',
+        name: by ? measureName(metrics[0], labels) : '',
+        // A bar from the low end to the high end of its step, its value written above it
+        renderItem: (params, api) => {
+          const step = steps[params.dataIndex];
+          const [x, top] = api.coord([api.value(0), api.value(2)]);
+          const [, bottom] = api.coord([api.value(0), api.value(1)]);
+          const width = api.size([1, 0])[0] * 0.6;
+          const faded = selection.length && !selection.includes(names[params.dataIndex]) && step.kind !== 'total';
+          return {
+            type: 'group',
+            children: [
+              { type: 'rect', shape: { x: x - width / 2, y: top, width, height: Math.max(bottom - top, 1) }, style: { fill: colors[step.kind], opacity: faded ? 0.3 : 1 } },
+              { type: 'text', x, y: top - 4, style: { text: signed(step, params.dataIndex), fill: muted, fontSize: 11, align: 'center', verticalAlign: 'bottom' }, silent: true },
+            ],
+          };
+        },
+        encode: { x: 0, y: [1, 2] },
+        data: steps.map((step, index) => [names[index], step.low, step.high]),
+      }],
+    }, true);
+  }
+
+}
+
+
 customElements.define('scatter-chart', ScatterChart);
 customElements.define('histogram-chart', HistogramChart);
 customElements.define('heatmap-chart', HeatmapChart);
 customElements.define('funnel-chart', FunnelChart);
+customElements.define('waterfall-chart', WaterfallChart);
 
-export { ShapeChart, ScatterChart, HistogramChart, HeatmapChart, FunnelChart };
+export { ShapeChart, ScatterChart, HistogramChart, HeatmapChart, FunnelChart, WaterfallChart };

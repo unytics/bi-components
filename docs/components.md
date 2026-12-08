@@ -8,7 +8,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 
 | | Tags |
 |---|---|
-| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` `<funnel-chart>` |
+| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` `<funnel-chart>` `<waterfall-chart>` |
 | [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
@@ -373,6 +373,40 @@ The steps of a process, each with its value and its share of the first step; the
     ```
 
 With named measures: `<funnel-chart measure="visits, carts, orders">`, or `<funnel-chart by="step" measure="users" sort-by="step_order">` where `step_order` is a column that gives the order of the steps.
+
+### Waterfall
+
+A bridge: how a figure goes from one value to another. Two forms: several measures and no `by`, the first measure the start and the others changes, in the order written; or one measure by a dimension, one change per value, in the order of `by` or of `sort-by`. A change up is green, a change down red, the start and the total in the primary color. `total` adds a last bar with the sum: `total` alone names it "Total", `total="Margin"` names it. With `by`, a click on a bar filters on its value; the total filters nothing.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <waterfall-chart
+      table="orders"
+      measure="sum(revenue) as revenue, -sum(revenue) * 0.55 as cost_of_goods, -sum(revenue) * 0.15 as marketing, -sum(quantity) * 4 as shipping"
+      total="Margin"
+      format="eur"
+      height="260px">
+    </waterfall-chart>
+
+    <waterfall-chart table="orders" by="channel" measure="sum(revenue)" total format="eur" height="260px"></waterfall-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <waterfall-chart
+      table="orders"
+      measure="sum(revenue) as revenue, -sum(revenue) * 0.55 as cost_of_goods, -sum(revenue) * 0.15 as marketing, -sum(quantity) * 4 as shipping"
+      total="Margin"
+      format="eur"
+      height="260px">
+    </waterfall-chart>
+
+    <waterfall-chart table="orders" by="channel" measure="sum(revenue)" total format="eur" height="260px"></waterfall-chart>
+    ```
+
+With named measures: `<waterfall-chart measure="revenue_2025, price_effect, volume_effect, mix_effect" total="Revenue 2026">`, or `<waterfall-chart by="month" measure="net_new_customers" total>`.
 
 ## Key figures
 
