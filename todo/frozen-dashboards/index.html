@@ -1,0 +1,3978 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
+      
+      
+      
+        <link rel="canonical" href="https://unytics.io/bi-components/todo/frozen-dashboards/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/bi_components_logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Dashboards figés (analyse) - BI Components</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <meta name="robots" content="noindex, nofollow">
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="Dashboards figés (analyse) · BI Components">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
+  <meta property="og:url" content="https://unytics.io/bi-components/todo/frozen-dashboards/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Dashboards figés (analyse) · BI Components">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
+  
+  
+  <script defer data-domain="unytics.io" src="https://plausible.io/js/script.js"></script>
+  <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+  
+
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#dashboards-figes-des-pages-et-des-rapports-qui-ninterrogent-plus-le-moteur" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            BI Components
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Dashboards figés (analyse)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../components/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Components
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    BI Components
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    All examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1 · Static page
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    1 · Static page
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/sales-dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sales dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/github-stars/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub stars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/conference-proposals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conference proposals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube from the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2 · Your backend
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    2 · Your backend
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/fastapi-direct/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard on a FastAPI backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cube-backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard on Cube, through your backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3 · Sandbox
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    3 · Sandbox
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Playground
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/playground-streamlit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Playground, on Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/streamlit-basic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In a Streamlit app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/sandbox-semantic-layer/host.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Host with a semantic layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/sandbox-direct-queries/host.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Host with direct queries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/ai-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chat on the Vercel AI SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/copilotkit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chat on CopilotKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/mcp-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    An MCP App, in Claude or ChatGPT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React and Vue apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    React and Vue apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/react-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A React app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/vue-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A Vue app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Generative UI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/generative-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About these conversations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/generative-ui/a2ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A conversation in A2UI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/generative-ui/json-render.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A conversation in json-render
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/generative-ui/markdoc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A conversation in Markdoc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The three setups
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    The three setups
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/static-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1 · Static page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2 · Your backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3 · Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Your metrics engine
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/query-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test your engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/measures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/metricflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MetricFlow (dbt)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/dbt-semantic-layer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector for your engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative AI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Generative AI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/conversation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The conversation loop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/generative-ui-catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A2UI, json-render and Markdoc catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Apps, in Claude or ChatGPT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In your apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    In your apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/customization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theme, formats, language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/custom-charts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom charts and scripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/docs-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Charts in your docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run it
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Run it
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JavaScript API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Compare
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    When to use something else
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Another way to build it
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Another way to build it
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/build-it-yourself/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building it yourself
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/llm-charts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chart written by the model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistants and generative UI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AI assistants and generative UI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/assistants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude and ChatGPT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/generative-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A2UI, json-render, Markdoc, CopilotKit, AI SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/nao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BI tools and data apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    BI tools and data apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/lightdash/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lightdash
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/rill/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rill
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/dbt-charts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dbt Charts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/streamlit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embedded analytics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Embedded analytics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/luzmo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Luzmo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/embeddable/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embeddable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/metabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metabase (embedded)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization libraries
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Visualization libraries
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/mosaic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mosaic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-en-bref" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. En bref
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-ce-qui-existe-deja" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Ce qui existe déjà
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-que-veut-dire-statique-pour-linteractivite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Que veut dire « statique » pour l'interactivité ?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-approche-a-enregistrer-puis-rejouer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Approche A : enregistrer puis rejouer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-approche-b-une-source-json-en-ligne" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Approche B : une source JSON en ligne
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-le-mode-extrait" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Le mode extrait
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-les-formats-de-sortie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Les formats de sortie
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-ce-que-cela-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Ce que cela change
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-ce-que-font-les-autres" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Ce que font les autres
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-recommandation-et-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Recommandation et plan
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="dashboards-figes-des-pages-et-des-rapports-qui-ninterrogent-plus-le-moteur">Dashboards figés : des pages et des rapports qui n'interrogent plus le moteur<a class="headerlink" href="#dashboards-figes-des-pages-et-des-rapports-qui-ninterrogent-plus-le-moteur" title="Permanent link">¶</a></h1>
+<p><em>Analyse du 8 décembre 2026, faite sur <code>origin/main</code> (da6baed). Aucun code n'a été modifié. Elle répond à une question de l'utilisateur : comment produire une page de documentation ou un rapport dont les graphiques sont rendus, sans connexion au moteur ni à l'API au moment de la lecture ?</em></p>
+<h2 id="0-en-bref">0. En bref<a class="headerlink" href="#0-en-bref" title="Permanent link">¶</a></h2>
+<p>Les deux idées de départ se rejoignent. « Exécuter la page une fois et garder les réponses dans la page » (A) et « faire tourner les requêtes côté outil et donner du JSON à un connecteur » (B) sont la même chose, <strong>à condition que ce soit un outil qui exécute les requêtes, jamais le modèle qui écrit les chiffres</strong>. La forme à retenir :</p>
+<ol>
+<li><strong>Le cœur : enregistrer puis rejouer (A).</strong> Un outil (<code>bi-components freeze</code>) ouvre la page dans un navigateur sans écran, laisse les composants envoyer leurs requêtes au vrai moteur, et range chaque réponse <code>{ rows, meta }</code> sous une <strong>clé canonique</strong> de la requête. Les réponses vont dans la page, dans un <code>&lt;script type="application/json"&gt;</code>. Un <strong>connecteur de rejeu</strong> répond ensuite aux composants depuis ce bloc. Une requête absente affiche un état clair : « pas dans l'instantané ».</li>
+<li><strong>Pas de <code>&lt;source-json&gt;</code> que le modèle remplirait (B tel quel).</strong> Rien ne garantirait que les chiffres viennent des mesures certifiées. Le modèle écrit la page, l'outil la fige.</li>
+<li><strong>Deux extensions, plus tard.</strong> Des <strong>états bornés</strong> (quelques valeurs de filtres pré-calculées, avec des plafonds). Un <strong>mode extrait</strong> (un petit fichier agrégé, interrogé par DuckDB-WASM), réservé aux mesures ré-agrégeables et vérifié contre le moteur au moment du gel.</li>
+<li><strong>Une sortie sans aucun script</strong> pour les courriels, les wikis qui retirent les scripts et le PDF. Elle réutilise presque tout le chemin d'impression qui existe déjà : le rendu SVG d'ECharts côté serveur, <code>snapshotHtml</code> et <code>sanitizeSnapshot</code>.</li>
+</ol>
+<p>Beaucoup de pièces sont déjà dans le dépôt (§1). Le premier PR est petit (S) : la clé canonique en JS et en Python, le connecteur de rejeu et le format du bloc. L'outil <code>freeze</code> suit (M), en réutilisant le rendu sans écran de <code>bi-components eval</code>.</p>
+<h2 id="1-ce-qui-existe-deja">1. Ce qui existe déjà<a class="headerlink" href="#1-ce-qui-existe-deja" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Pièce</th>
+<th>Où</th>
+<th>Ce qu'elle apporte au gel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Un connecteur n'est qu'un objet <code>query(spec) → { rows, meta }</code></td>
+<td><code>src/dashboard.js</code> (<code>createDashboard(engine)</code>)</td>
+<td>Le connecteur de rejeu est un moteur comme un autre. Les composants ne changent pas.</td>
+</tr>
+<tr>
+<td>Lots, dernière requête par composant, délais, événements <code>bic:event</code></td>
+<td><code>src/connectors/http-api.js</code> (<code>createBatchConnector(send)</code>)</td>
+<td>Le rejeu est un <code>send</code> qui cherche chaque requête dans le bloc : environ 60 lignes.</td>
+</tr>
+<tr>
+<td>Rendu sans écran d'un dashboard, collecte de chaque requête, réponses du moteur ou de DuckDB, détection de la fin du chargement, horloge fixée</td>
+<td><code>bin/eval.mjs</code> (<code>startRenderer</code>)</td>
+<td>C'est déjà la boucle d'enregistrement. <code>freeze</code> = ce rendu + écrire les réponses.</td>
+</tr>
+<tr>
+<td>Enregistrement puis rejeu, clé = JSON aux clés triées + profil du viewer, ré-enregistrement par variable d'environnement, refus explicite d'une requête absente</td>
+<td><code>tests/e2e/run.mjs</code> (« playground with Cube », <code>tests/fixtures/cube_playground.json</code>, <code>CUBE_RECORD</code>)</td>
+<td>Le prototype exact de A, au niveau du protocole de Cube. Il manque une clé au niveau du contrat, pas du fil.</td>
+</tr>
+<tr>
+<td>Données en ligne pour DuckDB-WASM</td>
+<td><code>registerSource({ data })</code>, <code>&lt;source-table&gt;</code> + <code>element.data</code> puis <code>load(true)</code></td>
+<td>Le mode extrait existe déjà, mais par script.</td>
+</tr>
+<tr>
+<td>Mesures certifiées calculées dans le navigateur</td>
+<td><code>&lt;source-table measures-file="..."&gt;</code>, <code>src/connectors/measures_engine.js</code></td>
+<td>Un extrait peut être interrogé avec les définitions du fichier de mesures.</td>
+</tr>
+<tr>
+<td>Copie statique de la page, chaque composant remplacé par son <code>print_html()</code>, graphiques en SVG par le rendu serveur d'ECharts (<code>renderToSVGString</code>)</td>
+<td><code>src/print.js</code>, <code>src/components/echarts.js</code> (<code>print_figure</code>)</td>
+<td>La sortie sans script est presque écrite : elle sert aujourd'hui à l'impression.</td>
+</tr>
+<tr>
+<td>Nettoyage par liste blanche d'une copie HTML (pas de script, pas d'adresse sauf <code>data:</code>) et document d'impression avec sa CSP</td>
+<td><code>src/snapshot.js</code> (<code>sanitizeSnapshot</code>), <code>buildPrintDocument</code> de <code>host-bridge.js</code></td>
+<td>La garantie « aucun script » de la sortie statique.</td>
+</tr>
+<tr>
+<td>L'état de départ posé avant la première requête</td>
+<td><code>installDashboard</code> / <code>applyAddress</code> (<code>&lt;url-state&gt;</code>)</td>
+<td>Le rejeu peut poser l'état figé (filtres, période, options) de la même façon.</td>
+</tr>
+<tr>
+<td>« Aujourd'hui » des préréglages fixé par un attribut</td>
+<td><code>&lt;period-filter max="2026-12-08"&gt;</code> (<code>presetRange(preset, today)</code>)</td>
+<td>Une page figée garde « 90 derniers jours » au sens du jour du gel.</td>
+</tr>
+<tr>
+<td>Forme propre d'une requête</td>
+<td><code>sanitizeSpec</code> (JS), <code>validate_spec</code> (Python)</td>
+<td>La base de la clé canonique.</td>
+</tr>
+<tr>
+<td>Validateur qui dérive les requêtes des attributs, sans navigateur</td>
+<td><code>python/src/bi_components/validate.py</code> (niveau <code>engine</code>), <code>_attributes.py</code></td>
+<td>Utile pour vérifier, insuffisant pour énumérer toutes les requêtes (§3.1).</td>
+</tr>
+</tbody>
+</table>
+<p>Ce qui manque : la fonction de clé canonique, le connecteur de rejeu, le format du bloc (avec sa provenance), la commande <code>freeze</code> et la documentation. Le <a href="../../guides/docs-pages/">guide des pages de documentation</a> ne parle aujourd'hui que de pages vivantes sur un fichier (<a href="../../guides/static-page/">page statique</a>).</p>
+<h2 id="2-que-veut-dire-statique-pour-linteractivite">2. Que veut dire « statique » pour l'interactivité ?<a class="headerlink" href="#2-que-veut-dire-statique-pour-linteractivite" title="Permanent link">¶</a></h2>
+<p>Trois niveaux, qui se combinent dans une même page :</p>
+<table>
+<thead>
+<tr>
+<th>Niveau</th>
+<th>Ce que le lecteur peut faire</th>
+<th>Taille</th>
+<th>Exactitude</th>
+<th>Pour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>0. Figé</strong></td>
+<td>Lire, survoler (infobulles), trier et chercher dans les lignes déjà chargées</td>
+<td>Petite : les réponses de l'état initial (souvent 10 à 50 ko)</td>
+<td>Les chiffres du moteur, au jour du gel</td>
+<td>Documentation, rapport mensuel, courriel</td>
+</tr>
+<tr>
+<td><strong>1. États bornés</strong></td>
+<td>Choisir parmi quelques valeurs pré-calculées : 3 périodes, 4 canaux</td>
+<td>Multipliée par le nombre d'états</td>
+<td>Les chiffres du moteur</td>
+<td>Un rapport avec un ou deux sélecteurs</td>
+</tr>
+<tr>
+<td><strong>2. Extrait</strong></td>
+<td>Filtrer, croiser, cliquer librement, dans le périmètre de l'extrait</td>
+<td>Le fichier (de 100 ko à quelques Mo), plus DuckDB-WASM (quelques Mo)</td>
+<td>Recalculé par le navigateur : juste seulement pour les mesures ré-agrégeables</td>
+<td>Une page d'exploration légère</td>
+</tr>
+</tbody>
+</table>
+<p><strong>L'explosion combinatoire du niveau 1 est réelle.</strong> Exemple : <code>&lt;period-filter presets="30d,90d,ytd"&gt;</code> × <code>&lt;value-filter dimension="channel"&gt;</code> (3 valeurs + « toutes ») × <code>&lt;option-filter option="period_comparison_method"&gt;</code> (3 choix) donnent 36 états. Avec 10 requêtes par état, cela fait 360 réponses. Ajouter le filtre croisé (un clic sur l'une des 6 barres d'un graphique par pays) multiplie par 7. Ajouter le tri par colonne d'un tableau multiplie encore. Le niveau 1 doit donc être <strong>explicite et plafonné</strong> : l'auteur liste les filtres à énumérer, l'outil refuse au-delà d'un nombre d'états (50 par défaut) et d'un poids (quelques Mo). Le clic croisé et le tri n'en font pas partie.</p>
+<p>Deux réponses qui ne coûtent rien et couvrent une partie du niveau 1 :</p>
+<ul>
+<li><strong>Le tri sans requête.</strong> Le tri par en-tête de <code>&lt;data-table&gt;</code> renvoie une requête (<code>sort_by</code> dans le spec). Si la réponse figée sans tri a moins de lignes que la limite, le rejeu peut trier lui-même. La recherche se fait déjà sur les lignes chargées.</li>
+<li><strong>Les choix non figés désactivés.</strong> Le rejeu sait quels états il possède. Un filtre peut griser les autres choix au lieu d'afficher une erreur au clic.</li>
+</ul>
+<h2 id="3-approche-a-enregistrer-puis-rejouer">3. Approche A : enregistrer puis rejouer<a class="headerlink" href="#3-approche-a-enregistrer-puis-rejouer" title="Permanent link">¶</a></h2>
+<h3 id="31-obtenir-la-liste-des-requetes-par-un-rendu-pas-par-une-lecture-du-html">3.1 Obtenir la liste des requêtes : par un rendu, pas par une lecture du HTML<a class="headerlink" href="#31-obtenir-la-liste-des-requetes-par-un-rendu-pas-par-une-lecture-du-html" title="Permanent link">¶</a></h3>
+<p>Peut-on déduire les requêtes du HTML sans navigateur ? En partie seulement. Le validateur Python reconstruit le spec d'un composant à partir de ses attributs (<code>build_query_spec</code>). Mais les requêtes réellement envoyées dépendent de l'exécution :</p>
+<ul>
+<li>les choix d'un <code>&lt;value-filter&gt;</code> sans <code>choices</code> (une requête de valeurs distinctes) ;</li>
+<li>les requêtes annexes : totaux et sparklines de <code>&lt;data-table&gt;</code>, comparaisons et sparkline de <code>&lt;score-card&gt;</code> ;</li>
+<li>des requêtes <strong>qui dépendent d'une première réponse</strong> : les bornes d'un histogramme (<code>boundsQuery</code> de <code>chart_types.js</code>), puis les classes ;</li>
+<li>l'état de départ : <code>default</code> des filtres, filtres <code>required</code>, préréglage de période, <code>&lt;url-state&gt;</code>, options de la page ;</li>
+<li>les requêtes écrites par des scripts (<code>dashboard.query(...)</code>), que le validateur ne lit pas.</li>
+</ul>
+<p><strong>Verdict : rendre la page.</strong> <code>startRenderer</code> de <code>bin/eval.mjs</code> le fait déjà, avec Playwright, une horloge fixée et la détection de la fin du chargement. La lecture statique reste utile pour une vérification rapide (« cette page a-t-elle changé depuis le gel ? »), pas pour énumérer.</p>
+<h3 id="32-la-cle-canonique">3.2 La clé canonique<a class="headerlink" href="#32-la-cle-canonique" title="Permanent link">¶</a></h3>
+<p>Ce qui est rangé : la requête <strong>telle que le connecteur la voit</strong> (après <code>withState</code>, donc avec <code>filters</code> et <code>date_range</code>). Pour le bac à sable, c'est celle d'après <code>sanitizeSpec</code>. S'y ajoutent les options de la page (<code>dashboard.state.options</code>), qu'un moteur peut lire. Ce qui n'y est pas : les <code>variables</code> (qui regarde), qui vont dans la provenance.</p>
+<ul>
+<li>JSON aux clés triées. Les listes de valeurs d'un filtre sont triées (un ensemble). Les autres listes gardent leur ordre (<code>metrics</code>, <code>dimensions</code> : l'ordre des colonnes compte).</li>
+<li>Puis SHA-256, tronqué à 16 caractères hexadécimaux. Lisible dans un diff, sans collision en pratique.</li>
+<li>La même fonction en JavaScript et en Python, vérifiée sur les mêmes cas (<code>tests/fixtures/frozen_keys.json</code>), comme le dépôt le fait déjà pour les filtres et les comparaisons. Le Python permet de figer sans navigateur, quand on connaît la liste des requêtes.</li>
+</ul>
+<p>Les requêtes nommées (<code>dashboard.query('top_days')</code>) ont pour clé leur nom, plus l'état.</p>
+<h3 id="33-le-format">3.3 Le format<a class="headerlink" href="#33-le-format" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"application/json"</span> <span class="na">id</span><span class="o">=</span><span class="s">"bic-frozen"</span><span class="p">&gt;</span>
+<span class="p">{</span><span class="w"> </span><span class="s2">"version"</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="s2">"contract"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"computed_at"</span><span class="o">:</span><span class="w"> </span><span class="s2">"2026-12-08T06:00:00Z"</span><span class="p">,</span><span class="w"> </span><span class="s2">"as_of"</span><span class="o">:</span><span class="w"> </span><span class="s2">"2026-12-08"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"frozen_by"</span><span class="o">:</span><span class="w"> </span><span class="s2">"ci-docs@example.com"</span><span class="p">,</span><span class="w"> </span><span class="s2">"scope"</span><span class="o">:</span><span class="w"> </span><span class="s2">"public"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"engine"</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://example.com/api/queries"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"state"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"filters"</span><span class="o">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="s2">"dateRange"</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"2026-09-10"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2026-12-08"</span><span class="p">],</span><span class="w"> </span><span class="s2">"options"</span><span class="o">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="s2">"answers"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"3f9a0c1d2e4b5a69"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"rows"</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">],</span><span class="w"> </span><span class="s2">"meta"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<ul>
+<li>Un <code>&lt;script type="application/json"&gt;</code> ne s'exécute pas. Une CSP sans <code>unsafe-inline</code> le laisse passer. L'outil remplace <code>&lt;/</code> par <code>&lt;\/</code> dans le JSON.</li>
+<li>Ou un fichier à côté de la page (<code>page.frozen.json</code>) quand plusieurs pages partagent les mêmes réponses, ou quand le poids compte. Le HTML reste alors lisible.</li>
+<li>Un schéma JSON (<code>schema/frozen.schema.json</code>), à côté de <code>answer.schema.json</code>.</li>
+</ul>
+<h3 id="34-le-connecteur-de-rejeu">3.4 Le connecteur de rejeu<a class="headerlink" href="#34-le-connecteur-de-rejeu" title="Permanent link">¶</a></h3>
+<p><code>bi-components.js</code> choisit déjà son connecteur selon la page (<code>&lt;source-api&gt;</code>, <code>&lt;source-cube&gt;</code>, sinon DuckDB-WASM). Il prendrait le rejeu quand la page contient <code>#bic-frozen</code> : <code>createBatchConnector(send)</code>, où <code>send</code> répond depuis le bloc. Il pose <code>state</code> comme <code>&lt;url-state&gt;</code> le fait, avant la première requête. La commande <code>freeze</code> écrit aussi <code>max="&lt;as_of&gt;"</code> sur les <code>&lt;period-filter&gt;</code>, pour que les préréglages gardent leur sens.</p>
+<p><strong>Une balise ou pas ?</strong> Trois formes possibles :</p>
+<table>
+<thead>
+<tr>
+<th>Forme</th>
+<th>Avantage</th>
+<th>Inconvénient</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nouvelle balise <code>&lt;source-snapshot src="..."&gt;</code></td>
+<td>Explicite, se lit dans la page</td>
+<td>Une balise de plus dans la grammaire et dans le validateur</td>
+</tr>
+<tr>
+<td>Un attribut <code>frozen</code> sur <code>&lt;source-api&gt;</code> / <code>&lt;source-cube&gt;</code></td>
+<td>Une page peut revenir au direct (<code>fallback</code>)</td>
+<td>Mélange deux rôles dans une balise</td>
+</tr>
+<tr>
+<td><strong>Rien dans la grammaire : le bloc <code>#bic-frozen</code> suffit</strong></td>
+<td>Zéro caractère dans la référence (<code>REFERENCE_BUDGET</code> inchangé). Le modèle n'a rien à apprendre : c'est l'outil qui écrit le bloc</td>
+<td>Moins visible pour un humain qui écrit la page</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommandation : la troisième.</strong> Le modèle ne fige jamais rien lui-même. L'outil réécrit la page : il retire <code>&lt;source-api&gt;</code> (ou le garde comme repli, voir §3.5) et ajoute le bloc.</p>
+<h3 id="35-une-requete-qui-nest-pas-dans-linstantane">3.5 Une requête qui n'est pas dans l'instantané<a class="headerlink" href="#35-une-requete-qui-nest-pas-dans-linstantane" title="Permanent link">¶</a></h3>
+<p>Le composant affiche un état propre, traduit (anglais et français) : « Pas dans l'instantané du 8 décembre 2026 », avec la requête dans le détail. Ce n'est pas une erreur rouge. L'événement <code>query_refused</code> part avec <code>refused_by: "snapshot"</code>, comme pour les autres connecteurs.</p>
+<p>Option <code>fallback</code> : si la page garde son <code>&lt;source-api&gt;</code> et que le lecteur y a accès (un site interne, un lecteur connecté), le rejeu passe la requête absente au direct. Une même page sert alors de rapport figé pour tous et de dashboard vivant pour ceux qui ont des droits. C'est une phase ultérieure.</p>
+<h3 id="36-la-fraicheur">3.6 La fraîcheur<a class="headerlink" href="#36-la-fraicheur" title="Permanent link">¶</a></h3>
+<ul>
+<li>Au niveau de la page : <code>computed_at</code> et <code>as_of</code>. L'outil peut écrire une ligne visible (« Données au 8 décembre 2026, 6 h 00 »), avec une classe que l'auteur peut cacher.</li>
+<li>Au niveau de chaque réponse : un champ facultatif <code>meta.computed_at</code> dans <code>answer.schema.json</code>. Un champ facultatif nouveau ne change pas la version du contrat. Un moteur avec cache peut aussi le remplir en direct.</li>
+</ul>
+<h3 id="37-le-poids">3.7 Le poids<a class="headerlink" href="#37-le-poids" title="Permanent link">¶</a></h3>
+<p>Une page de documentation typique (4 cartes, 3 graphiques, un tableau de 50 lignes) pèse de 10 à 50 ko de réponses : négligeable. Le risque vient des tableaux. <code>&lt;data-table&gt;</code> peut demander jusqu'à 10 000 lignes, comme le plafond du serveur MCP (<code>MAX_ROWS</code>). Plafonds proposés : un nombre de lignes par réponse, un poids total (5 Mo par défaut). Au-delà, l'outil refuse avec un message qui nomme le composant. Rappel : un HTML servi compressé divise ce poids par 5 à 10.</p>
+<h3 id="38-les-droits-la-fuite-de-donnees">3.8 Les droits : la fuite de données<a class="headerlink" href="#38-les-droits-la-fuite-de-donnees" title="Permanent link">¶</a></h3>
+<p><strong>Un instantané contient les droits de l'identité qui l'a figé.</strong> Si un administrateur fige une page publique avec son jeton, la page publie ce qu'il voit. Règles :</p>
+<ul>
+<li>figer avec une <strong>identité de service dédiée</strong>, dont le périmètre est celui du public de la page ;</li>
+<li>écrire <code>frozen_by</code> et <code>scope</code> dans le bloc. La commande refuse de figer sans <code>--as &lt;identité&gt;</code> explicite quand le moteur renvoie des variables d'utilisateur ;</li>
+<li>retirer <code>meta.sql</code> par défaut (elle décrit le schéma de l'entrepôt).</li>
+</ul>
+<p>En contrepartie, un instantané ne contient <strong>que des agrégats</strong>, les réponses de la page. C'est moins que la <a href="../../guides/static-page/">page statique</a> actuelle, qui publie le fichier brut (« whoever opens the page can download the files »). Pour une documentation publique sur des données internes, le gel est <strong>plus sûr</strong> que le fichier.</p>
+<h3 id="39-reproductibilite-et-integration-continue">3.9 Reproductibilité et intégration continue<a class="headerlink" href="#39-reproductibilite-et-integration-continue" title="Permanent link">¶</a></h3>
+<ul>
+<li>Le jour est fixé (<code>as_of</code>), l'horloge du navigateur aussi pendant le gel, et les réponses sont rangées par clé triée. Deux gels sur les mêmes données donnent le même fichier : un diff montre ce qui a changé dans les données.</li>
+<li><code>bi-components freeze --check page.html</code> : rend la page <strong>sur l'instantané seul</strong>, sans moteur, et échoue si une requête manque. La CI d'un site de documentation vérifie ainsi qu'une page modifiée a bien été figée à nouveau, sans accès au moteur.</li>
+<li>Régénération planifiée (« reconstruire la doc chaque nuit ») : une tâche de CI avec le jeton de l'identité de service lance <code>freeze</code> sur les pages marquées, puis publie le site. Le jeton ne quitte jamais la CI.</li>
+</ul>
+<h2 id="4-approche-b-une-source-json-en-ligne">4. Approche B : une source JSON en ligne<a class="headerlink" href="#4-approche-b-une-source-json-en-ligne" title="Permanent link">¶</a></h2>
+<p><strong>Ce qui existe.</strong> <code>&lt;source-table&gt;</code> accepte des enregistrements par script (<code>element.data</code>) ou une adresse JSON. DuckDB-WASM les interroge, et un fichier de mesures peut s'y appliquer. Il n'y a pas d'attribut pour mettre des données en ligne sans script.</p>
+<p><strong>Deux variantes, deux verdicts.</strong></p>
+<ul>
+<li><strong>B1 : un outil exécute les requêtes et fournit le JSON.</strong> C'est A sans navigateur, si l'outil connaît la liste des requêtes : il les envoie au moteur avec la clé canonique (en Python : <code>validate_spec</code> puis la clé, puis <code>answer_batch</code> ou le moteur). Elle est utile pour un serveur qui génère des pages, par exemple l'outil <code>show_dashboard</code> du serveur MCP, qui renverrait une page déjà figée. <strong>À garder, comme une autre entrée du même format.</strong></li>
+<li><strong>B2 : le modèle fournit les données.</strong> Il peut inventer, mal recopier, tronquer ou arrondir. Si les composants agrègent ensuite côté client des données déjà agrégées, une moyenne de moyennes, un comptage distinct additionné ou un ratio sommé donnent des chiffres faux sans erreur visible. C'est le schéma des « graphiques de LLM » dont le projet se distingue (voir l'<a href="../analyse-strategique-2026-12/">analyse stratégique</a>). <strong>À ne pas faire</strong>, ou alors avec un marquage « données fournies, non certifiées » que la grammaire n'a pas aujourd'hui.</li>
+</ul>
+<p><strong>La provenance, si on veut la prouver.</strong> Le moteur peut signer chaque réponse : HMAC ou Ed25519 sur <code>(clé, réponse, computed_at)</code>. Un Host vérifie côté serveur sans difficulté. Une vérification dans le navigateur (WebCrypto, clé publique dans la page) est possible mais ne protège que contre une modification après coup, pas contre un auteur qui contrôle la page. À garder pour une phase ultérieure, pour le Host.</p>
+<p><strong>Piège du bac à sable.</strong> Une page écrite par un modèle pourrait contenir un faux bloc <code>#bic-frozen</code>, avec des chiffres inventés. Dans un frame d'<code>embedDashboard</code>, l'instantané doit donc venir <strong>des options du Host</strong>, jamais du HTML. Le validateur refuse le bloc en <code>setup: sandbox</code> (<code>not-allowed-in-sandbox</code>, comme <code>&lt;source-table&gt;</code>), et le connecteur du frame l'ignore.</p>
+<h2 id="5-le-mode-extrait">5. Le mode extrait<a class="headerlink" href="#5-le-mode-extrait" title="Permanent link">¶</a></h2>
+<p>La <a href="../../guides/static-page/">page statique</a> le fait déjà : un fichier, DuckDB-WASM, et un fichier de mesures pour des mesures nommées. Ce qui manque, c'est de produire l'extrait depuis le moteur certifié :</p>
+<ul>
+<li>l'outil demande au moteur <strong>une</strong> requête sémantique : les mesures de la page, par l'union des dimensions de la page et le grain de temps le plus fin, sans limite. Il écrit le résultat en Parquet ou en JSON ;</li>
+<li><strong>seules les mesures ré-agrégeables</strong> sont justes après coup : sommes et comptages. Une moyenne doit être livrée en somme et comptage. Un comptage distinct, un percentile ou un ratio de ratios ne le sont pas. Le fichier de mesures devrait déclarer l'additivité ;</li>
+<li><strong>vérification au gel</strong> : l'outil exécute les requêtes de l'état initial deux fois, sur le moteur et sur l'extrait, et compare. Une mesure qui diffère est refusée en mode extrait (elle reste figée, niveau 0). C'est la seule garantie honnête que le navigateur calcule les mêmes chiffres que le moteur.</li>
+</ul>
+<p>Coût pour le lecteur : DuckDB-WASM (quelques Mo, gardés en cache) en plus des composants. C'est acceptable pour une page d'exploration, trop lourd pour une page qui montre trois chiffres. <strong>Utile, mais pas d'abord.</strong></p>
+<h2 id="6-les-formats-de-sortie">6. Les formats de sortie<a class="headerlink" href="#6-les-formats-de-sortie" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Sortie</th>
+<th>Comment</th>
+<th>Scripts</th>
+<th>Pour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTML + bloc figé</td>
+<td><code>freeze page.html</code></td>
+<td><code>bi-components.js</code> + ECharts (environ 450 ko compressés, en cache)</td>
+<td>Documentation, rapport en ligne : infobulles, tri, thème</td>
+</tr>
+<tr>
+<td>HTML sans script</td>
+<td>Le chemin d'impression : <code>print_figure()</code> (SVG par le rendu serveur d'ECharts), <code>snapshotHtml()</code>, puis <code>sanitizeSnapshot()</code></td>
+<td>Aucun</td>
+<td>Wiki qui retire les scripts, archive, pièce jointe</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td>Playwright <code>page.pdf()</code> sur le document d'impression</td>
+<td>Aucun</td>
+<td>Rapport mensuel</td>
+</tr>
+<tr>
+<td>PNG</td>
+<td>Capture par composant (le bouton PNG existe déjà)</td>
+<td>Aucun</td>
+<td>Courriel, Slack</td>
+</tr>
+<tr>
+<td>Forme JSON d'un dashboard</td>
+<td>Un champ <code>frozen</code> à côté du dashboard (<code>src/dashboard_json.js</code>)</td>
+<td>Selon le rendu</td>
+<td>Catalogues, applications</td>
+</tr>
+</tbody>
+</table>
+<p>Il faut être franc sur le courriel : beaucoup de clients de messagerie n'affichent pas le SVG en ligne, et aucun n'exécute de script. Le courriel demande des PNG, pas du SVG.</p>
+<p><strong>Les générateurs de sites.</strong> La primitive est la commande sur des fichiers HTML <strong>construits</strong> : <code>bi-components freeze site/**/*.html --engine &lt;url&gt;</code>. Les intégrations restent minces :</p>
+<ul>
+<li>MkDocs : un hook <code>on_post_build</code> (le dépôt en a déjà un, <code>scripts/mkdocs_hooks.py</code>) qui fige les pages dont l'en-tête dit <code>bic-freeze: true</code> ;</li>
+<li>Docusaurus : un plugin <code>postBuild</code>, même chose ;</li>
+<li>Markdoc : rien de spécial. La page rendue contient les éléments, le gel s'applique au HTML.</li>
+</ul>
+<p>Figer après la construction plutôt que pendant évite de dépendre du moteur de rendu de chaque outil.</p>
+<h2 id="7-ce-que-cela-change">7. Ce que cela change<a class="headerlink" href="#7-ce-que-cela-change" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Domaine</th>
+<th>Changement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Grammaire</td>
+<td>Aucune balise ni aucun attribut pour le modèle. <code>REFERENCE_BUDGET</code> inchangé. <code>max</code> existe déjà sur <code>&lt;period-filter&gt;</code>.</td>
+</tr>
+<tr>
+<td>Contrat</td>
+<td><code>meta.computed_at</code> facultatif (même version <code>"1"</code>). Un nouveau schéma pour le bloc figé.</td>
+</tr>
+<tr>
+<td>Validateur</td>
+<td>Bloc figé refusé en <code>sandbox</code>. Avertissement si une page a un bloc et une source directe sans <code>fallback</code>. <code>freeze --check</code> pour la couverture.</td>
+</tr>
+<tr>
+<td>Catalogues (A2UI, json-render, Markdoc)</td>
+<td>Rien : ils produisent des éléments, le gel se fait au niveau de la page.</td>
+</tr>
+<tr>
+<td>Host et bac à sable</td>
+<td>Phase ultérieure : <code>embedDashboard(container, { frozen })</code>, où <code>resolveQuery</code> cherche dans l'instantané. Le frame ne change pas (<code>connect-src 'none'</code>). Le Host vérifie la forme et le poids du bloc.</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>La clé canonique, et <code>freeze(queries, resolve)</code> pour B1.</td>
+</tr>
+<tr>
+<td>Sécurité</td>
+<td>Une section dans le <a href="../../guides/security/">guide de sécurité</a> : droits au moment du gel, faux bloc dans le bac à sable, <code>meta.sql</code> retiré.</td>
+</tr>
+<tr>
+<td>Documentation</td>
+<td>Un guide « Pages figées », et une section dans le <a href="../../guides/docs-pages/">guide des pages de documentation</a>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-ce-que-font-les-autres">8. Ce que font les autres<a class="headerlink" href="#8-ce-que-font-les-autres" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Outil</th>
+<th>Ce qu'il fait</th>
+<th>À reprendre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../compare/evidence/">Evidence</a></td>
+<td>Sa première version exécutait les requêtes à la construction, écrivait des Parquet et interrogeait DuckDB-WASM dans un site statique. La version actuelle est passée à un serveur.</td>
+<td>Requêtes à la construction, extraits par requête. Et la leçon : l'extrait seul ne suffit pas quand les données ou les droits grossissent.</td>
+</tr>
+<tr>
+<td>Observable Framework</td>
+<td>Des chargeurs de données exécutés à la construction, avec un cache invalidé quand le chargeur change</td>
+<td>Le cache par clé, et l'idée d'une vérification sans source de données</td>
+</tr>
+<tr>
+<td>Quarto, Jupyter</td>
+<td>Les sorties sont gardées dans le document. <code>freeze: auto</code> ne ré-exécute que si la source a changé</td>
+<td>Le nom, et <code>--check</code> comme équivalent de <code>freeze: auto</code></td>
+</tr>
+<tr>
+<td><a href="../../compare/rill/">Rill</a>, <a href="../../compare/metabase/">Metabase</a></td>
+<td>Leurs intégrations « statiques » restent vivantes, avec un jeton signé. Les rapports par courriel sont des PDF et des PNG planifiés</td>
+<td>Pour le courriel, les images, pas le HTML</td>
+</tr>
+<tr>
+<td><a href="../../compare/streamlit/">Streamlit</a></td>
+<td>Pas d'export statique natif. stlite fait tourner Python dans le navigateur (Pyodide)</td>
+<td>L'équivalent du mode extrait, avec le même poids</td>
+</tr>
+<tr>
+<td>Plotly <code>write_html</code></td>
+<td>Les données sont écrites dans la page</td>
+<td>C'est B1 : les données viennent du programme, pas d'un modèle</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-recommandation-et-plan">9. Recommandation et plan<a class="headerlink" href="#9-recommandation-et-plan" title="Permanent link">¶</a></h2>
+<p><strong>Recommandation : enregistrer puis rejouer, avec une clé canonique, comme cœur.</strong> Ensuite la sortie sans script (le chemin d'impression est déjà là), puis les états bornés. Le mode extrait vient en dernier, avec sa vérification. Pas de <code>&lt;source-json&gt;</code> pour le modèle.</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Contenu</th>
+<th>Taille</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Premier PR</strong></td>
+<td><code>src/frozen.js</code> : <code>frozenKey(spec, options)</code>, le connecteur de rejeu (sur <code>createBatchConnector</code>), la lecture de <code>#bic-frozen</code>, l'état « pas dans l'instantané » (anglais et français), le tri sans requête. <code>bi-components.js</code> le choisit quand le bloc est là. La clé en Python (<code>bi_components.frozen.frozen_key</code>), avec les cas communs <code>tests/fixtures/frozen_keys.json</code>. Un test dans le navigateur : une page avec son bloc s'affiche sans aucune requête réseau, et une requête absente montre l'état prévu.</td>
+<td>S (2 jours)</td>
+</tr>
+<tr>
+<td><strong>2. La commande</strong></td>
+<td><code>bi-components freeze page.html --engine &lt;url&gt; [--as &lt;identité&gt;] [--as-of &lt;jour&gt;] [--out]</code>, à partir de <code>startRenderer</code>. Une page avec <code>&lt;source-api&gt;</code> est rendue telle quelle, sa requête est interceptée vers le moteur. Provenance, plafonds, <code>meta.sql</code> retiré, <code>max</code> posé, <code>--check</code>. Schéma du bloc, <code>meta.computed_at</code>, validateur (refus en <code>sandbox</code>), guide « Pages figées », section sécurité.</td>
+<td>M (4 à 5 jours)</td>
+</tr>
+<tr>
+<td><strong>3. Sorties sans script</strong></td>
+<td><code>freeze --static</code> (HTML nettoyé avec SVG), <code>--pdf</code>, PNG par composant pour le courriel</td>
+<td>M (3 jours)</td>
+</tr>
+<tr>
+<td><strong>4. Sites et états bornés</strong></td>
+<td>Hook MkDocs et exemple Docusaurus. Une tâche nocturne en exemple (le site du projet peut servir de démonstration). <code>--states channel,period</code> : produit cartésien plafonné, choix non figés grisés. <code>fallback</code> vers le direct. B1 en Python, et <code>show_dashboard</code> figé dans le serveur MCP.</td>
+<td>M (5 jours)</td>
+</tr>
+<tr>
+<td><strong>5. Optionnel</strong></td>
+<td>Mode extrait avec vérification au gel et additivité dans le fichier de mesures. <code>embedDashboard({ frozen })</code>. Signature des réponses par le moteur.</td>
+<td>L (2 semaines)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ce qui reste incertain.</strong></p>
+<ul>
+<li>Le rendu sans écran demande Playwright et Chromium. C'est lourd pour un hook MkDocs local, mais normal en CI. Le chemin B1 (Python, sans navigateur) ne couvre que les pages dont on connaît les requêtes.</li>
+<li>Une page dont les scripts font des requêtes au clic ne se fige qu'en partie. Le rejeu le dira, il ne le cachera pas.</li>
+<li>Le connecteur de rejeu rend le connecteur de la page conditionnel au contenu (<code>#bic-frozen</code>). Il faut un ordre de priorité clair quand une page contient aussi <code>&lt;source-table&gt;</code>. Proposition : le bloc gagne, sauf avec <code>fallback</code>.</li>
+</ul>
+<p>Voir aussi l'<a href="../source-view/">analyse de <code>&lt;source-view&gt;</code> dans le bac à sable</a>, qui pose la même question de provenance des chiffres pour le SQL écrit par un modèle.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 <a href="https://unytics.io" target="_blank" rel="noopener">Unytics</a>
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://unytics.io" target="_blank" rel="noopener" title="Unytics" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/unytics/bi-components" target="_blank" rel="noopener" title="BI Components on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://www.linkedin.com/in/paul-marcombes" target="_blank" rel="noopener" title="Paul Marcombes on LinkedIn" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script>
+    (function () {
+      function library() {
+        var script = document.querySelector('script[src*="/assets/bi-components/"], script[src^="assets/bi-components/"]');
+        return script ? new URL('.', script.src).href : null;
+      }
+      var loaded = library();
+      document$.subscribe(function () {
+        var wanted = library();
+        if (wanted && loaded && wanted !== loaded) {
+          location.reload();
+        }
+        loaded = loaded || wanted;
+      });
+    })();
+  </script>
+
+  </body>
+</html>

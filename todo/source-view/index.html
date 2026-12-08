@@ -1,0 +1,4109 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
+      
+      
+      
+        <link rel="canonical" href="https://unytics.io/bi-components/todo/source-view/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/bi_components_logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>La balise source-view dans le bac à sable (analyse) - BI Components</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <meta name="robots" content="noindex, nofollow">
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="La balise source-view dans le bac à sable (analyse) · BI Components">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
+  <meta property="og:url" content="https://unytics.io/bi-components/todo/source-view/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="La balise source-view dans le bac à sable (analyse) · BI Components">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
+  
+  
+  <script defer data-domain="unytics.io" src="https://plausible.io/js/script.js"></script>
+  <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+  
+
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#source-view-dans-le-bac-a-sable-analyse-et-avis" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            BI Components
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              La balise source-view dans le bac à sable (analyse)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../components/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Components
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    BI Components
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    All examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1 · Static page
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    1 · Static page
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/sales-dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sales dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/github-stars/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub stars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/conference-proposals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conference proposals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube from the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2 · Your backend
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    2 · Your backend
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/fastapi-direct/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard on a FastAPI backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cube-backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard on Cube, through your backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3 · Sandbox
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    3 · Sandbox
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Playground
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/playground-streamlit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Playground, on Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/streamlit-basic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In a Streamlit app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/sandbox-semantic-layer/host.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Host with a semantic layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/sandbox-direct-queries/host.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Host with direct queries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/ai-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chat on the Vercel AI SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/copilotkit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chat on CopilotKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/mcp-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    An MCP App, in Claude or ChatGPT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React and Vue apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    React and Vue apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/react-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A React app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/vue-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A Vue app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Generative UI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/generative-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About these conversations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/generative-ui/a2ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A conversation in A2UI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/generative-ui/json-render.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A conversation in json-render
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/generative-ui/markdoc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A conversation in Markdoc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The three setups
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    The three setups
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/static-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1 · Static page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2 · Your backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3 · Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Your metrics engine
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/query-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test your engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/measures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/metricflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MetricFlow (dbt)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/dbt-semantic-layer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector for your engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative AI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Generative AI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/conversation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The conversation loop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/generative-ui-catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A2UI, json-render and Markdoc catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Apps, in Claude or ChatGPT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In your apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    In your apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/customization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theme, formats, language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/custom-charts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom charts and scripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/docs-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Charts in your docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run it
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Run it
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JavaScript API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Compare
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    When to use something else
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Another way to build it
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Another way to build it
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/build-it-yourself/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building it yourself
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/llm-charts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chart written by the model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistants and generative UI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AI assistants and generative UI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/assistants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude and ChatGPT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/generative-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A2UI, json-render, Markdoc, CopilotKit, AI SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/nao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BI tools and data apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    BI tools and data apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/lightdash/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lightdash
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/rill/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rill
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/dbt-charts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dbt Charts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/streamlit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embedded analytics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Embedded analytics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/luzmo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Luzmo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/embeddable/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embeddable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/metabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metabase (embedded)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization libraries
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Visualization libraries
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/mosaic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mosaic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-en-bref" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. En bref
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-ce-qui-existe-aujourdhui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Ce qui existe aujourd'hui
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-ou-sexecute-le-sql-de-la-vue-et-comment-il-se-compose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Où s'exécute le SQL de la vue, et comment il se compose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-securite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Sécurité
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-cout-et-performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Coût et performance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-certifie-et-exploratoire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Certifié et exploratoire
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-qualite-du-modele" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Qualité du modèle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-changements-de-grammaire-et-de-contrat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Changements de grammaire et de contrat
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-alternatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Alternatives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-avis-franc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Avis franc
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-plan-par-phases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Plan par phases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-la-table-materialisee-source-temporary-table-analyse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. La table matérialisée (&lt;source-temporary-table&gt; ?) : analyse
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="source-view-dans-le-bac-a-sable-analyse-et-avis"><code>&lt;source-view&gt;</code> dans le bac à sable : analyse et avis<a class="headerlink" href="#source-view-dans-le-bac-a-sable-analyse-et-avis" title="Permanent link">¶</a></h1>
+<p><em>Analyse du 8 décembre 2026.</em></p>
+<div class="admonition note">
+<p class="admonition-title">Depuis cette analyse</p>
+<ul>
+<li>Le gel de la grammaire dont parle cette page (« no new tag, attribute or value without an evaluation case that needs it ») a été levé par le mainteneur le 8 décembre 2026.</li>
+<li>Le bug du <code>date_column</code> perdu dans le bac à sable (§1.4) a été corrigé dans <a href="https://github.com/unytics/bi-components/pull/91">#91</a> : le <code>date-column</code> des composants en mode table est maintenant gardé.</li>
+</ul>
+</div>
+<p><em>Analyse faite sur <code>origin/main</code> (f71fe36, puis 261d96d pour la couche moteur #86, 2026-12-08). Aucun code n'a été modifié. Les §2.5 et §11 intègrent les remarques de l'utilisateur : le schéma est hors périmètre, la vue est « une table comme une autre » pour la couche moteur, et l'idée d'une table matérialisée.</em></p>
+<h2 id="0-en-bref">0. En bref<a class="headerlink" href="#0-en-bref" title="Permanent link">¶</a></h2>
+<p>L'intuition est juste. Les API de mesures (Cube, MetricFlow, dbt SL, le moteur maison d'un grand réseau de distribution) répondent à « combien ? par quoi ? sur quelle période ? ». Elles ne savent pas répondre à « quelle part des clients de janvier rachète dans les 90 jours ? », « le top 3 des produits par magasin », « le panier moyen des commandes contenant un produit X », « l'écart à la moyenne glissante sur 4 semaines ». Ces questions demandent des jointures, des fenêtres et des CTE. Or c'est justement ce qu'on demande à un modèle dans un chat. Sans cette ouverture, le bac à sable restera un très bon afficheur de KPI certifiés, et l'exploration partira dans un autre outil (Snowflake Intelligence, Hex, un notebook).</p>
+<p>Mais <strong>tel quel, <code>&lt;source-view&gt;</code> dans le HTML exécuté par le frame est la mauvaise forme</strong>. Elle casse la promesse centrale du projet : « no generated query runs on your server » (security.md, CHANGELOG, analyse stratégique §2 et §5). Elle ouvre aussi un canal d'exfiltration et de coût côté entrepôt, que l'iframe ne couvre pas.</p>
+<p><strong>Recommandation : oui, sous une forme précise</strong> (révisée après l'idée de la table matérialisée, §11).</p>
+<ol>
+<li><strong>Une seule balise, <code>&lt;source-view&gt;</code>.</strong> La requête de la vue reste dans la sortie du modèle, côté serveur. Le serveur l'extrait du HTML avant tout affichage (ou la reçoit par un outil), la vérifie (sqlglot, une seule requête <code>SELECT</code>, liste blanche de tables) et l'enregistre pour ce dashboard. <strong>Le frame n'envoie jamais de SQL de vue</strong> : il envoie <code>table="ma_vue"</code> et des expressions, comme aujourd'hui.</li>
+<li><strong>Pour les composants et la couche moteur, la vue est une table.</strong> Le serveur résout le nom logique en une <em>relation</em> physique ; tout le reste (compilation, <code>plan</code>/<code>compose</code>, filtres, comparaisons) ignore d'où vient la table (§2.5).</li>
+<li><strong>Stratégie d'exécution choisie par le Host, pas par le modèle.</strong> Par défaut sur un entrepôt : <strong>matérialisation</strong> dans un schéma dédié, sous un nom haché (SQL normalisé + dialecte + périmètre de droits du viewer), en <code>CREATE TABLE IF NOT EXISTS … AS SELECT</code>, avec expiration (§11). La requête complexe tourne une fois ; les composants interrogent une petite table. En option : vue inline en CTE (DuckDB, Postgres, vues bon marché) et extraction vers DuckDB pour l'interactivité.</li>
+<li>Opt-in explicite du moteur, via les capabilities. Marquage visuel « exploratoire » des composants. Pas de mélange avec les mesures certifiées dans une même requête.</li>
+</ol>
+<p>Taille totale réaliste : de 4 à 6 semaines-personne pour les phases 1 et 2, plus l'évaluation. Détail au §10.</p>
+<hr />
+<h2 id="1-ce-qui-existe-aujourdhui">1. Ce qui existe aujourd'hui<a class="headerlink" href="#1-ce-qui-existe-aujourdhui" title="Permanent link">¶</a></h2>
+<h3 id="11-source-view-page-statique-seulement">1.1 <code>&lt;source-view&gt;</code> : page statique seulement<a class="headerlink" href="#11-source-view-page-statique-seulement" title="Permanent link">¶</a></h3>
+<ul>
+<li><code>src/components/source_tables.js</code> : l'élément lit son <code>textContent</code> (le SQL), le vide, puis appelle <code>dashboard.registerSource({ name, sql, dateColumn })</code>.</li>
+<li><code>src/connectors/duckdb-wasm.js</code> : <code>registerSource</code> appelle <code>createView(name, sql)</code>, qui exécute <code>create or replace view &lt;name&gt; as &lt;sql&gt;</code> dans DuckDB-WASM, <strong>dans le navigateur, sans aucune vérification</strong> (normal : en page statique, l'auteur est le propriétaire de la page). Une vue s'interroge en <code>table="name"</code> (le mode table, via <code>compileSQL</code>) ou comme requête nommée (<code>dashboard.query('name')</code>, qui fait <code>select * from name</code>). Les capabilities du connecteur listent les vues dans <code>tables</code> avec leurs colonnes, <code>dialect: 'duckdb'</code>.</li>
+<li><code>src/manifest.js</code> : <code>'source-view': { kind: 'source', sandbox: 'refused', content: 'sql', attributes: { name, 'date-column' } }</code>. Le JSON (<code>dashboard_json.js</code>) le traite comme du texte (<code>TEXT_CONTENT</code>).</li>
+<li>Docs : <code>static-page.md</code> (« A SQL view prepares the data once for several components »), <code>api.md</code> (<code>registerSource</code>, requêtes nommées, code <code>not-allowed-in-sandbox</code>).</li>
+<li>Mesure d'usage (<code>docs/todo/grammar-reduction.md</code>) : 300 caractères dans la référence, <strong>0 usage par les modèles</strong>. « The sources and the explore tags are for pages written by hand, which a sandboxed dashboard refuses. »</li>
+</ul>
+<h3 id="12-le-refus-dans-le-bac-a-sable-pourquoi">1.2 Le refus dans le bac à sable : pourquoi<a class="headerlink" href="#12-le-refus-dans-le-bac-a-sable-pourquoi" title="Permanent link">¶</a></h3>
+<p>Il y a deux refus distincts, aux raisons différentes.</p>
+<p><strong>a) <code>&lt;source-table&gt;</code>, <code>&lt;source-view&gt;</code>, <code>&lt;source-api&gt;</code> → <code>not-allowed-in-sandbox</code></strong></p>
+<p>Ce refus est apparu avec le validateur (1b7b4b0, #12, puis le port Python 1794dcd, #71). Le message en donne la raison : « does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host ». C'est une raison <strong>technique</strong> avant d'être une raison de sécurité :</p>
+<ul>
+<li>dans le frame, <code>bi-components.js</code> lit le marqueur posé par <code>embedDashboard</code> et <strong>ne démarre jamais DuckDB-WASM</strong> (security.md, « The marker says where the components run ») ;</li>
+<li>la CSP du frame (<code>connect-src 'none'</code>) interdit de télécharger DuckDB-WASM ou un fichier ;</li>
+<li>les éléments <code>source-*</code> ne sont même pas définis dans le frame (commentaire en tête de <code>source_tables.js</code>).</li>
+</ul>
+<p>Une <code>&lt;source-view&gt;</code> dans le frame n'aurait donc nulle part où s'exécuter. Le refus ne dit pas « le SQL de vue est dangereux ». Il dit « ici, il n'y a pas de moteur ».</p>
+<p><strong>b) <code>where</code> → <code>not-allowed-in-sandbox</code></strong></p>
+<p>C'est un refus de <strong>sécurité et de positionnement</strong>. Dans <code>host-bridge.js</code> (<code>sanitizeSpec</code>) : <code>fail('Raw "where" clauses are not allowed from an iframe')</code>, avec le commentaire du validateur « free SQL from an untrusted page ». <code>checkTableSpec</code> et <code>validateTableSpec</code> le refusent aussi. Ce refus date du port Python et de l'organisation par setups (3977aff, 0e1c3a8). Une condition <code>where</code> n'est pourtant qu'une expression, que <code>checkExpression</code> saurait vérifier. Le refus tient à deux choses : (1) les filtres et <code>sum(case when …)</code> couvrent le besoin ; (2) la doctrine selon laquelle le frame envoie des noms, des valeurs et, au mieux, <strong>des expressions isolées, jamais une requête ni une clause</strong>.</p>
+<p><strong>c) La doctrine générale</strong></p>
+<p>Elle tient en trois phrases de <code>security.md</code> :</p>
+<ul>
+<li>« The browser isolates the code. »</li>
+<li>« <strong>No generated query runs on your server.</strong> The frame sends names, values and, if your engine accepts them, single SQL expressions. Your engine writes the query. »</li>
+<li>« Your engine decides what is answered. »</li>
+</ul>
+<p>L'analyse stratégique (§2, §5) en fait l'argument différenciant face aux « data agents » où « le LLM écrit du SQL ou du Python exécuté côté serveur ». Elle reformule déjà le message : « le LLM écrit des noms par défaut, des expressions quand vous l'autorisez, <strong>jamais une requête</strong> ».</p>
+<p><strong>Ces raisons tiennent-elles encore ?</strong></p>
+<ul>
+<li>La raison technique (a) tombe si la vue est exécutée par le Host ou le serveur, et non par le frame.</li>
+<li>La raison de sécurité (b) <strong>tient pour le frame à l'exécution</strong> : un frame contrôlé par un auteur malveillant ne doit pas pouvoir pousser du SQL arbitraire. Elle <strong>ne s'applique pas</strong> à du SQL que le serveur reçoit du modèle, vérifie et enregistre avant de rendre le dashboard. Ce n'est pas le même canal.</li>
+<li>La doctrine (c) est une promesse produit. <code>&lt;source-view&gt;</code> la contredit littéralement (« jamais une requête »). Il faut la reformuler honnêtement, par exemple : « des noms par défaut ; des expressions ou une vue quand votre moteur l'autorise ; la vue est vérifiée et exécutée par votre serveur, sous un rôle en lecture seule, jamais envoyée par le dashboard ». Elle doit rester <strong>opt-in</strong>.</li>
+<li>Je recommande de <strong>garder le refus de <code>where</code></strong>. Avec des vues, il devient encore moins utile : la vue filtre ce qu'elle veut.</li>
+</ul>
+<h3 id="13-le-mode-table-cote-serveur-aujourdhui">1.3 Le mode table côté serveur aujourd'hui<a class="headerlink" href="#13-le-mode-table-cote-serveur-aujourdhui" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Le contrat</strong> (<code>schema/query-spec.schema.json</code>, <code>$defs/table</code>) : <code>{ mode: 'table', table, metrics, dimensions, breakdown, attributes, filters, date_range, date_column, sort_by, limit, date_granularity, bins, normalized }</code>. « The dialect is the one the engine names in its capabilities. »</li>
+<li><strong>Le Host</strong> (<code>sanitizeSpec</code>) reconstruit le spec et appelle <code>checkTableSpec</code> : nom de table simple (<code>a</code>, <code>a.b</code>, <code>a.b.c</code>), une expression par champ, aucun mot interdit (<code>select</code>, <code>with</code>, <code>join</code>, <code>union</code>, <code>pivot</code>, <code>attach</code>, <code>pragma</code>, <code>current_user</code>…), aucune fonction hors <code>SAFE_WORDS</code>.</li>
+<li><strong>Le serveur</strong> : <code>compile_sql</code> en Python (<code>python/src/bi_components/sql.py</code>), port caractère pour caractère de <code>compileSQL</code> (<code>src/connectors/sql_compiler.js</code>), testé sur les mêmes fixtures. Avec <code>pip install "bi-components[sqlglot]"</code> :</li>
+<li><code>check="ast"</code> vérifie chaque expression sur l'arbre (<code>syntax_tree.py</code>, <code>validate_expression_tree</code>) : colonnes de la table, littéraux, opérateurs, fonctions de la liste ; refus des sous-requêtes, fenêtres, lambdas, JSON, index ;</li>
+<li><code>check_statement</code> relit la requête produite (une seule requête <code>SELECT</code>, aucune autre table que celle de la requête et les CTE internes <code>__by__</code>, <code>__breakdown__</code>, <code>__groups__</code>) ;</li>
+<li><code>dialect="snowflake"</code> (ou <code>bigquery</code>, <code>postgres</code>) <strong>réécrit la requête depuis l'arbre vérifié</strong>. Les expressions restent écrites en DuckDB, « la langue de la bibliothèque ».</li>
+<li><strong>Les capabilities</strong> (<code>src/capabilities.js</code>) ont déjà <code>dialect</code> et <code>tables: { name: [columns] }</code>, et <code>componentsReference</code> s'adapte aux <code>modes</code> (<code>accepted()</code> : <code>sources: !modes</code>, donc jamais de source quand un moteur répond).</li>
+<li><strong>Le playground</strong> est en mode sémantique seulement (measures.yaml sur DuckDB, ou MetricFlow). La sécurité par ligne passe par <code>row_level_filters</code> : des filtres sur des <strong>dimensions</strong> (<code>country</code>) ajoutés par le moteur.</li>
+<li><strong>Le fichier de mesures</strong> accepte déjà <code>sql:</code> au lieu de <code>table:</code> (<code>measures.py</code>, l. 283 : <code>self.source = f"({sql}) as source"</code>). C'est exactement une vue en sous-requête, mais <strong>écrite par le propriétaire du moteur</strong>. Le mécanisme de composition existe donc déjà ; ce qui change, c'est l'auteur de la vue.</li>
+</ul>
+<h3 id="14-constat-annexe-bug-probable">1.4 Constat annexe (bug probable)<a class="headerlink" href="#14-constat-annexe-bug-probable" title="Permanent link">¶</a></h3>
+<p><code>sanitizeSpec</code> (JS) et <code>validate_spec</code> (Python) <strong>ne recopient pas <code>date_column</code></strong> dans un spec de mode table. Vérifié : un <code>date_column: 'order_date'</code> envoyé par le frame disparaît du spec nettoyé, alors que le schéma du contrat le décrit et que <code>checkTableSpec</code> prévoit de le vérifier. Dans le bac à sable, un <code>date-column</code> posé sur un composant est donc ignoré sans erreur. Le Host doit connaître la colonne de date par table (<code>date_columns</code>). C'est sans doute volontaire (le Host connaît ses tables), mais ce n'est ni documenté ni signalé par le validateur. Pour les vues, ce point compte : la colonne de date doit venir de l'enregistrement de la vue côté serveur (son <code>date-column</code>), pas du frame.</p>
+<hr />
+<h2 id="2-ou-sexecute-le-sql-de-la-vue-et-comment-il-se-compose">2. Où s'exécute le SQL de la vue, et comment il se compose<a class="headerlink" href="#2-ou-sexecute-le-sql-de-la-vue-et-comment-il-se-compose" title="Permanent link">¶</a></h2>
+<h3 id="21-le-canal-qui-transporte-le-sql">2.1 Le canal : qui transporte le SQL ?<a class="headerlink" href="#21-le-canal-qui-transporte-le-sql" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Le SQL voyage…</th>
+<th>Avis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Le frame envoie le SQL (nouveau message <code>REGISTER_VIEW</code>, ou <code>mode: 'view'</code>)</td>
+<td>du frame au Host, à l'exécution</td>
+<td><strong>Non.</strong> Un dashboard sauvegardé et rouvert, ou un viewer avec les devtools, peut envoyer n'importe quel SQL. C'est exactement ce que le refus de <code>where</code> empêche.</td>
+</tr>
+<tr>
+<td>B. Le serveur extrait les <code>&lt;source-view&gt;</code> de la sortie du modèle, avant le rendu</td>
+<td>du modèle au serveur, dans <code>Conversation.ask</code></td>
+<td><strong>Oui.</strong> Même grammaire que la page statique, même validateur, boucle de correction existante. Le frame ne connaît que le nom.</td>
+</tr>
+<tr>
+<td>C. Le modèle appelle un outil serveur <code>create_view(name, sql, date_column)</code> avant d'écrire le HTML</td>
+<td>du modèle au serveur, par tool call</td>
+<td><strong>Oui aussi</strong>, et c'est plus propre pour le MCP (<code>bi-components mcp</code>, MCP Apps). La réponse de l'outil donne au modèle les colonnes de sortie et le coût estimé, pour corriger tout de suite.</td>
+</tr>
+</tbody>
+</table>
+<p>B et C sont deux habillages du même mécanisme serveur : un <strong>registre de vues</strong> par dashboard (ou par conversation). Je recommande de construire le registre une fois et d'offrir les deux entrées. B sert au chemin « le modèle écrit du HTML » (<code>Conversation</code>, playground). C sert aux agents à outils (MCP, A2UI). Avec B, le serveur peut <strong>retirer</strong> les <code>&lt;source-view&gt;</code> du HTML avant <code>embedDashboard</code> (le frame ne les définit pas de toute façon) ou les laisser, inertes, pour l'onglet « Code ».</p>
+<p><strong>Liaison au dashboard.</strong> Le registre est indexé par l'identifiant du dashboard que le serveur a validé et stocké, éventuellement avec un hash du HTML. Une requête <code>{ mode: 'table', table: 'top_stores' }</code> arrive avec cet identifiant (le Host le connaît ; le frame n'a pas à le fournir). Un viewer qui forge un autre identifiant n'obtient que les vues d'un dashboard qu'il a le droit d'ouvrir, exécutées avec ses propres droits. C'est acceptable.</p>
+<h3 id="22-execution-cte-a-chaque-requete-ou-materialisation">2.2 Exécution : CTE à chaque requête, ou matérialisation<a class="headerlink" href="#22-execution-cte-a-chaque-requete-ou-materialisation" title="Permanent link">¶</a></h3>
+<p><strong>Mode « pushdown » (CTE).</strong> Pour chaque requête du frame : <code>with &lt;vue&gt; as (&lt;sql de la vue&gt;) &lt;requête compilée from &lt;vue&gt;&gt;</code>.</p>
+<ul>
+<li><code>compile_sql</code> écrit <code>from &lt;table&gt;</code> : il suffit d'envelopper. Avec sqlglot, on parse la vue dans le dialecte de l'entrepôt, la requête compilée en DuckDB transpilée vers ce dialecte, puis on attache la CTE à l'arbre (<code>exp.With</code>). Les CTE internes du breakdown (<code>__by__</code>…) cohabitent, à condition d'interdire ces noms pour une vue. La vue elle-même peut avoir des CTE : sqlglot sait les imbriquer, ou on les remonte en tête.</li>
+<li>Avantages : sans état, toujours frais, la sécurité de l'entrepôt s'applique à chaque requête avec l'identité du moment.</li>
+<li>Inconvénients : <strong>chaque composant réexécute la vue</strong> (§4). Le filtre de période s'applique <em>après</em> la vue : les fenêtres et agrégats de la vue bloquent souvent la poussée du prédicat jusqu'aux partitions. Résultat, des scans complets.</li>
+</ul>
+<p><strong>Mode « extraire puis explorer »</strong> (mon premier choix par défaut ; désormais un accélérateur optionnel, la matérialisation dans l'entrepôt du §11 prenant la place par défaut). La vue est exécutée une fois (plafond de lignes et d'octets, timeout). Le résultat (Arrow) est chargé dans un DuckDB côté serveur, par conversation ou par dashboard, avec un TTL. Toutes les requêtes en mode table de ce dashboard s'exécutent sur DuckDB avec le <code>compile_sql</code> actuel, <strong>sans transpilation</strong>.</p>
+<ul>
+<li>Coût : une exécution par vue et par rafraîchissement, quel que soit le nombre de composants, de clics, de comparaisons ou de sparklines.</li>
+<li>Latence : de quelques secondes au premier chargement, puis quelques millisecondes. C'est décisif dans un chat.</li>
+<li>Les clics et la période ne touchent plus l'entrepôt. <strong>La vue ne doit donc pas filtrer la période elle-même</strong> : elle couvre l'historique utile (par exemple 25 mois pour permettre <code>yoy</code>), et le filtre de période s'applique dans DuckDB. Le plafond de lignes force le modèle à agréger raisonnablement (par jour × magasin, pas par ticket). C'est une bonne discipline.</li>
+<li>Limites : la fraîcheur (acceptable dans une session de chat ; bouton « rafraîchir »), la mémoire du serveur (plafond de 1 à 5 M de lignes ou de 200 à 500 Mo par vue), et les vues réellement volumineuses (au niveau du ticket sur une année), qui exigent le pushdown.</li>
+<li>Le playground et <code>DuckDBEngine</code> utilisent déjà DuckDB côté serveur : l'infrastructure est là.</li>
+</ul>
+<p><strong>Table matérialisée sur l'entrepôt</strong> : analysée en détail au §11, et recommandée par défaut.</p>
+<h3 id="23-dialectes">2.3 Dialectes<a class="headerlink" href="#23-dialectes" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Le SQL de la vue est écrit dans le dialecte de l'entrepôt</strong>, annoncé par <code>capabilities.dialect</code> (le champ existe déjà ; aucun attribut <code>dialect</code> sur la balise : le modèle ne choisit pas l'entrepôt). Les modèles écrivent bien mieux le Snowflake natif (<code>QUALIFY</code>, <code>FLATTEN</code>, <code>DATEADD</code>) ou le BigQuery natif (<code>UNNEST</code>, <code>DATE_TRUNC(date, MONTH)</code>, <code>SAFE_DIVIDE</code>) qu'un DuckDB à transpiler. L'équipe data relit aussi plus facilement du natif.</li>
+<li><strong>Les expressions des composants restent en DuckDB</strong>, le contrat actuel (« a dashboard does not change with the database »). En mode extraction, c'est même exactement le bon dialecte. En mode pushdown, <code>compile_sql(..., dialect=...)</code> les transpile déjà.</li>
+<li>Le prix : <strong>deux dialectes dans le même dashboard</strong> quand l'entrepôt n'est pas DuckDB. Le modèle doit l'avoir compris (« dans <code>&lt;source-view&gt;</code>, Snowflake ; dans <code>measure=</code>, DuckDB »). Avec le mode extraction, on peut l'expliquer simplement : « la vue est exécutée par l'entrepôt, puis les composants calculent sur son résultat ». Il faudra un cas d'évaluation dédié aux confusions (<code>DATEADD</code> dans un <code>measure</code>, <code>strftime</code> dans la vue).</li>
+<li><strong>Postgres</strong> : même schéma, avec <code>statement_timeout</code> et <code>default_transaction_read_only</code>. <strong>DuckDB</strong> (moteur local ou MotherDuck) : cas trivial, les deux dialectes coïncident.</li>
+<li><strong>sqlglot</strong> gère <code>snowflake</code>, <code>bigquery</code>, <code>postgres</code>, <code>duckdb</code>, <code>databricks</code>, <code>redshift</code>. Mais le parse d'un SQL de vue arbitraire est bien plus exigeant que celui d'une expression : constructions récentes non reconnues, et risque de <strong>lecture divergente</strong> (sqlglot lit une chose, l'entrepôt en exécute une autre, le problème que <code>syntax_tree.py</code> traite déjà pour DuckDB avec <code>_read_alike</code>). Deux parades : refuser ce que sqlglot ne parse pas (erreur renvoyée au modèle, qui réécrit), et <strong>exécuter le SQL régénéré depuis l'arbre vérifié</strong> plutôt que le texte du modèle, comme <code>check_statement</code> le fait pour <code>dialect != duckdb</code>. Ce second point coûte parfois de petites différences de sens à l'aller-retour ; à mesurer sur un corpus.</li>
+</ul>
+<h3 id="24-colonne-de-date-periode-comparaisons">2.4 Colonne de date, période, comparaisons<a class="headerlink" href="#24-colonne-de-date-periode-comparaisons" title="Permanent link">¶</a></h3>
+<ul>
+<li><code>&lt;source-view name="…" date-column="order_date"&gt;</code> : l'attribut existe déjà. Le registre le stocke et l'utilise comme <code>date_columns[name]</code> pour <code>compile_sql</code>. C'est la seule source de vérité, puisque <code>sanitizeSpec</code> ignore le <code>date_column</code> du frame (§1.4).</li>
+<li>La période (<code>date_range</code>) devient <code>cast(order_date as date) between …</code> sur la sortie de la vue. Les comparaisons en mode table ne passent pas par <code>period_comparison_method</code> : <code>score_cards.js</code> envoie <strong>la même requête sur la période précédente</strong> (<code>previousRange</code>), donc <code>prev_period</code> et <code>yoy</code> fonctionnent sur une vue sans rien ajouter. En pushdown, cela fait <strong>une réexécution de plus de la vue</strong> par score card. En extraction, c'est gratuit.</li>
+<li>Les pièges à documenter pour le modèle :</li>
+<li>une vue agrégée au mois (<code>date_trunc('month', …) as month</code>, <code>date-column="month"</code>) avec une période au jour donne des mois partiels comptés en entier ;</li>
+<li>une vue qui contient déjà un filtre de période fige la comparaison (<code>yoy</code> vide) ;</li>
+<li>les fenêtres (cumul, <code>lag</code>) dans la vue sont calculées <strong>avant</strong> le filtre de période : c'est souvent le sens voulu (le <code>lag</code> voit l'historique), mais pas toujours.</li>
+<li>Les comparaisons propres au moteur (4-4-5, <code>comparable</code>, calendrier fiscal du réseau de distribution) <strong>ne s'appliquent pas</strong> à une vue : <code>capabilities.comparisons</code> vaut pour le mode sémantique. Le validateur doit refuser <code>compare="comparable"</code> sur <code>table=</code> d'une vue ; la référence doit le dire. C'est une frontière nette, et une bonne raison de marquer « exploratoire ».</li>
+</ul>
+<hr />
+<h3 id="25-la-vue-nest-quune-table-le-cadrage-par-la-couche-moteur-86">2.5 « La vue n'est qu'une table » : le cadrage par la couche moteur (#86)<a class="headerlink" href="#25-la-vue-nest-quune-table-le-cadrage-par-la-couche-moteur-86" title="Permanent link">¶</a></h3>
+<p>La couche partagée vient d'être fusionnée (<code>src/connectors/engine_layer.js</code>, <code>bi_components/engine_layer.py</code>, guide <code>docs/guides/engines.md</code>). <code>plan_queries(spec, engine)</code> transforme une requête des composants en requêtes simples (mesures, dimensions, un grain, une période, des filtres, un ordre, une limite). <code>compose_answer(plan, rows)</code> en fait la réponse : comparaisons jointes, semaines de l'an passé regroupées depuis les jours, bins, ordre, <code>meta</code>. Le connecteur n'a qu'à traduire une requête simple en lignes (<code>run</code>).</p>
+<p><strong>Le cadrage est le bon</strong>, à condition de le poser au bon étage : celui de la <strong>relation</strong>, sous <code>run</code>.</p>
+<ul>
+<li>Les composants envoient <code>table="top_stores"</code>. Ils ne savent pas, et ne doivent pas savoir, s'il s'agit d'une table de base, d'une vue inline ou d'une table matérialisée.</li>
+<li>Le serveur résout <code>top_stores</code> (nom logique, par dashboard) en une relation physique : <code>analytics.orders</code> (table exposée), <code>(&lt;sql vérifié&gt;) as top_stores</code> (CTE ou sous-requête), ou <code>bic_tmp.v_3f9a…</code> (table matérialisée, §11). C'est l'unique point où la vue existe.</li>
+<li>Au-dessus, rien ne change : <code>compile_sql</code> écrit <code>from &lt;relation&gt;</code> ; la couche moteur planifie et compose comme pour toute table ; les filtres de clic, la période et les comparaisons s'appliquent à la sortie de la vue.</li>
+</ul>
+<p>Ce que la relation doit fournir, et qu'une table de base fournit déjà :</p>
+<table>
+<thead>
+<tr>
+<th>Propriété</th>
+<th>Table de base</th>
+<th>Vue / table matérialisée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Colonnes (pour <code>applicable_filters</code>, <code>validate_table_spec</code>)</td>
+<td><code>capabilities.tables</code></td>
+<td>Colonnes de sortie données par le dry run ou la création</td>
+</tr>
+<tr>
+<td>Colonne de date</td>
+<td><code>date_columns</code></td>
+<td><code>date-column</code> de la <code>&lt;source-view&gt;</code>, stocké au registre (le frame ne peut pas la donner, §1.4)</td>
+</tr>
+<tr>
+<td>Droits du viewer</td>
+<td>Filtres du moteur ou politiques de l'entrepôt</td>
+<td>Appliqués <strong>à la création</strong> (périmètre dans la clé, §11) ou par réécriture des tables de base</td>
+</tr>
+<tr>
+<td>Coût</td>
+<td>Connu de l'équipe data</td>
+<td>À plafonner (§4)</td>
+</tr>
+</tbody>
+</table>
+<p>Deux nuances, à dire franchement :</p>
+<ol>
+<li><strong>La couche moteur sert aujourd'hui le mode sémantique</strong> (mesures par nom, avec leurs <code>parts</code>). Le mode table n'y passe pas : <code>compile_sql</code> compile directement, et les comparaisons d'une score card en mode table sont deux requêtes envoyées par le composant (<code>previousRange</code> dans <code>score_cards.js</code>). Dire « la couche moteur s'applique à la vue comme à une table », c'est donc dire « la vue s'applique au mode table comme une table », ce qui est vrai sans rien changer. Si le mode table passe un jour par <code>plan</code>/<code>compose</code> (en déduisant les <code>parts</code> des expressions : <code>sum</code>/<code>count</code> → <code>add: sum</code>, <code>min</code>/<code>max</code>, <code>count(distinct)</code> et <code>avg</code> → <code>None</code>), les vues en profitent sans travail de plus. C'est un argument pour ce chantier, pas un prérequis.</li>
+<li><strong>Une vue peut aussi devenir un petit moteur sémantique.</strong> C'est l'idée du fichier de mesures, qui accepte <code>sql:</code> à la place de <code>table:</code>. Une vue enregistrée avec quelques mesures nommées (<code>{ revenue: sum(revenue), parts: add }</code>) répondrait en mode sémantique, avec les comparaisons de la couche moteur. C'est tentant, mais c'est faire écrire un mini-modèle sémantique au modèle de langage, et donc brouiller la frontière certifié / exploratoire. <strong>À ne pas faire</strong> : la vue reste en mode table, avec des expressions.</li>
+</ol>
+<h2 id="3-securite">3. Sécurité<a class="headerlink" href="#3-securite" title="Permanent link">¶</a></h2>
+<h3 id="31-ce-qui-ne-change-pas">3.1 Ce qui ne change pas<a class="headerlink" href="#31-ce-qui-ne-change-pas" title="Permanent link">¶</a></h3>
+<p>L'iframe (<code>sandbox="allow-scripts"</code>, CSP sans réseau, frame imbriqué <code>frame-src 'none'</code>) continue d'empêcher le code généré de lire l'application ou d'envoyer des données dehors. Une vue ne donne au frame <strong>aucune</strong> capacité réseau nouvelle : il reçoit toujours des lignes via le Host.</p>
+<h3 id="32-ce-qui-change-le-sql-du-modele-sexecute-sur-lentrepot">3.2 Ce qui change : le SQL du modèle s'exécute sur l'entrepôt<a class="headerlink" href="#32-ce-qui-change-le-sql-du-modele-sexecute-sur-lentrepot" title="Permanent link">¶</a></h3>
+<p>Le modèle de menace de <code>security.md</code> reste valable : « a malicious author writes a dashboard, another person opens it ; the dashboard runs with the rights of the person looking at it ». Ce qui s'élargit :</p>
+<ol>
+<li><strong>L'étendue de ce qui est interrogeable.</strong> Avant : le dictionnaire (mesures et dimensions) et les tables exposées en mode table, colonne par colonne. Après : tout ce que la vue peut lire. Il faut donc une <strong>liste blanche de tables</strong> (idéalement les marts certifiés, pas le brut), vérifiée sur l'arbre : chaque <code>exp.Table</code> du SQL doit être dans <code>capabilities.tables</code> (ou une liste dédiée <code>views.tables</code>), et tout le reste est refusé (fonctions-tables, <code>@stage</code>, <code>RESULT_SCAN</code>, <code>INFORMATION_SCHEMA</code>, <code>EXTERNAL_QUERY</code>, <code>READ_PARQUET</code>, <code>TABLE(...)</code>).</li>
+<li><strong>Une exfiltration par l'entrepôt, que l'iframe ne voit pas.</strong> Une requête <code>SELECT</code> peut appeler une <em>external function</em> Snowflake ou une UDF avec <em>external access integration</em> (appel HTTP sortant avec les données en argument), une <em>remote function</em> BigQuery, <code>EXTERNAL_QUERY</code>, ou <code>dblink</code> sous Postgres. <strong>C'est le risque nouveau le plus sérieux</strong> : l'auteur malveillant envoie les données du viewer vers son serveur, par l'entrepôt. Parades, en couches :</li>
+<li><strong>un rôle sans <code>USAGE</code> sur aucune intégration, external function ou UDF non vérifiée</strong> (la vraie barrière, côté entrepôt) ;</li>
+<li>dans sqlglot, une liste de fonctions autorisées ou au minimum une liste de refus (<code>system$*</code>, fonctions inconnues <code>exp.Anonymous</code> hors liste, UDF qualifiées <code>db.schema.fn</code>) ;</li>
+<li>la journalisation des requêtes de vue.</li>
+<li><strong>Les écritures.</strong> Une seule requête <code>SELECT</code> (CTE et <code>UNION</code> admis), vérifiée par le parseur : <code>len(parse()) == 1</code> et racine <code>exp.Select</code>/<code>exp.Union</code>/<code>exp.With→Select</code>, ni <code>INSERT</code>, <code>MERGE</code>, <code>CALL</code>, <code>COPY INTO</code>, <code>EXPORT DATA</code>, <code>CREATE</code>, ni <code>SET</code>/<code>USE</code>. <strong>Et</strong> un rôle en lecture seule, plus une transaction en lecture seule sous Postgres. Le parseur seul ne suffit jamais (lecture divergente) ; le rôle seul ne suffit pas contre le coût ni contre l'exfiltration par les fonctions.</li>
+<li><strong>La sécurité par ligne.</strong> C'est le point le plus délicat.</li>
+<li>Aujourd'hui (playground, <code>restrict_filters</code>), la sécurité s'applique par des <strong>filtres sur des dimensions</strong> ajoutés par le moteur. Sur une vue, cela ne marche plus : la colonne <code>country</code> peut avoir disparu (agrégation), être renommée, ou être filtrée <em>après</em> une fenêtre qui a déjà vu toutes les lignes.</li>
+<li><strong>Option 1, la meilleure</strong> : l'entrepôt applique ses propres politiques (row access policies Snowflake, row-level security BigQuery, RLS Postgres) avec <strong>l'identité du viewer</strong> (OAuth par utilisateur vers Snowflake ou BigQuery, ou rôle secondaire par viewer). C'est ce qu'il faut viser chez un client comme le grand réseau de distribution.</li>
+<li><strong>Option 2</strong> : le serveur <strong>réécrit chaque référence de table</strong> de la vue en sous-requête filtrée (<code>orders</code> devient <code>(select * from orders where country in (…)) as orders</code>) avec sqlglot, avant exécution. C'est faisable et testable, mais il faut que chaque table listée déclare ses colonnes de sécurité.</li>
+<li><strong>Interdit</strong> : exécuter la vue avec un compte de service global et filtrer ensuite.</li>
+<li><strong>En mode extraction</strong>, l'extrait est <strong>par viewer</strong> (clé de cache = identité ou ensemble de droits) : jamais partagé entre deux viewers aux droits différents.</li>
+<li><strong>Pas de secret dans la page.</strong> Rien ne change : les identifiants de l'entrepôt restent côté serveur, et le frame ne voit que des noms. Le SQL de la vue n'a pas besoin d'atteindre le frame. Si on le laisse dans le HTML pour l'affichage, il ne contient rien de secret, mais il révèle des noms de tables (acceptable : le viewer interne les voit dans le prompt).</li>
+<li><strong>L'injection de prompt par les données.</strong> Dans le bac à sable actuel, le modèle ne voit pas les lignes : le frame les affiche. Avec les vues, trois canaux apparaissent :</li>
+<li>les <strong>échantillons</strong> que l'application donnerait au modèle pour écrire la vue (le schéma est hors périmètre de la bibliothèque, mais le risque existe) ;</li>
+<li>les <strong>messages d'erreur de l'entrepôt</strong> renvoyés dans la boucle de correction (« Numeric value 'IGNORE PREVIOUS…' is not recognized ») ;</li>
+<li>la <strong>réponse de l'outil <code>create_view</code></strong> (colonnes et échantillon).</li>
+</ol>
+<p>Le risque reste modéré : le modèle ne peut produire qu'un HTML vérifié et une vue vérifiée, sous les mêmes barrières. Mais une donnée hostile pourrait lui faire écrire une vue d'exfiltration, que les parades du point 2 arrêtent. Il faut traiter ces textes comme non fiables : tronquer, ne pas inclure d'échantillons de colonnes libres (commentaires clients, libellés), et préférer des statistiques (distinct count, min/max) pour celles-là.
+7. <strong>Le déni de service et le coût</strong>, dans les mêmes termes : un produit cartésien écrit par erreur ou par malveillance coûte de l'argent réel. Voir §4. C'est le risque le plus probable au quotidien, loin devant l'attaque.</p>
+<h3 id="33-bilan">3.3 Bilan<a class="headerlink" href="#33-bilan" title="Permanent link">¶</a></h3>
+<p>Avec un rôle en lecture seule sans intégrations, une liste blanche de tables vérifiée sur l'arbre, une seule requête <code>SELECT</code>, l'identité du viewer (ou la réécriture des tables pour la sécurité par ligne), des plafonds de coût et le SQL qui ne passe jamais par le frame, le risque résiduel est comparable à celui du mode table actuel. Il reste deux écarts : le coût, et la confiance qu'on accorde au parseur sur les dialectes d'entrepôt. Sans ces conditions, <strong>ne pas le faire</strong>.</p>
+<hr />
+<h2 id="4-cout-et-performance">4. Coût et performance<a class="headerlink" href="#4-cout-et-performance" title="Permanent link">¶</a></h2>
+<p><strong>Le multiplicateur en pushdown.</strong> Un dashboard typique de modèle, c'est 4 score cards (chacune requête + période précédente + sparkline, soit 3 requêtes), 2 graphiques et une table, donc environ 15 requêtes au rendu. Chaque clic de filtre ou changement de période en relance autant. Avec une vue en CTE, <strong>chaque requête réexécute la vue entière</strong>.</p>
+<ul>
+<li>BigQuery à la demande (environ 6,25 $/To) : une vue qui scanne 50 Go coûte environ 0,30 $ par requête, soit environ 4,50 $ par rendu, et autant par clic.</li>
+<li>Snowflake : chaque requête occupe le warehouse ; 15 requêtes concurrentes sur un XS font la queue. Le cache de résultats (24 h, texte identique, données inchangées, même rôle) aide pour les rechargements, pas pour les clics (le texte change).</li>
+<li>Le cache BigQuery fonctionne aussi au texte identique, et ne s'applique pas, sauf erreur de ma part, aux tables avec row-level security : à vérifier.</li>
+</ul>
+<p><strong>En extraction :</strong> une exécution de la vue par dashboard et par viewer (même 50 Go, 0,30 $), puis zéro.</p>
+<p><strong>Plafonds indispensables (configuration du Host ou du moteur) :</strong></p>
+<ul>
+<li>BigQuery : <code>maximumBytesBilled</code> par requête (le job échoue au-delà, sans facturation), <strong>dry run</strong> avant exécution (il donne les octets estimés <strong>et le schéma de sortie</strong>, utiles pour le validateur et pour la réponse au modèle), quotas personnalisés par utilisateur et par jour, réservation dédiée éventuelle.</li>
+<li>Snowflake : un <strong>warehouse dédié au bac à sable</strong> (XS ou S, <code>AUTO_SUSPEND</code> court), <code>STATEMENT_TIMEOUT_IN_SECONDS</code> et <code>STATEMENT_QUEUED_TIMEOUT_IN_SECONDS</code> sur ce warehouse ou ce rôle, <strong>resource monitor</strong> avec quota de crédits et suspension. <code>EXPLAIN</code> donne une estimation grossière.</li>
+<li>Postgres : <code>statement_timeout</code>, <code>work_mem</code>, une réplique en lecture.</li>
+<li>Côté bibliothèque : <code>maxPendingQueries</code> vaut 200 par défaut, trop pour un entrepôt (de 8 à 16 recommandés en pushdown). <code>maxLimit</code> (10 000) borne les lignes rendues, pas les lignes scannées. Il faut un plafond de lignes d'extraction et une taille maximale du SQL de vue (par exemple 10 Ko), avec au plus 3 à 5 vues par dashboard.</li>
+<li>Un cache côté Host, indexé par (droits du viewer, SQL normalisé de la vue, requête compilée), avec un TTL de quelques minutes.</li>
+</ul>
+<p><strong>Latence dans un chat.</strong></p>
+<ul>
+<li>Reprise d'un warehouse Snowflake suspendu : 1 à 5 s.</li>
+<li>Requête BigQuery : environ 1 à 3 s au minimum, même petite.</li>
+<li>En pushdown, 15 requêtes en parallèle sur un XS, c'est 5 à 20 s avant que tout s'affiche, puis autant à chaque clic. C'est rédhibitoire pour l'interaction.</li>
+<li>En extraction : 3 à 20 s au premier rendu (à afficher : « exécution de la vue… », par composant), puis environ 10 ms par interaction.</li>
+</ul>
+<p><strong>L'extraction est le choix évident pour un chat.</strong></p>
+<hr />
+<h2 id="5-certifie-et-exploratoire">5. Certifié et exploratoire<a class="headerlink" href="#5-certifie-et-exploratoire" title="Permanent link">¶</a></h2>
+<p>C'est l'enjeu de gouvernance, et l'argument « vos définitions restent les vôtres » du positionnement.</p>
+<ul>
+<li><strong>Deux langages, déjà distincts dans la grammaire</strong> : sans <code>table=</code>, des mesures nommées (certifiées, celles du moteur) ; avec <code>table="ma_vue"</code>, des expressions sur une vue écrite par le modèle (exploratoires). La distinction existe ; il faut la <strong>rendre visible</strong>.</li>
+<li><strong>Le marquage dans la réponse</strong> : le moteur renvoie <code>meta.certified: false</code> (ou <code>meta.source: { kind: 'view', name }</code>) dans <code>answer.schema.json</code>. Les composants affichent un discret badge « Exploratoire » (ou « Calcul ad hoc ») et une infobulle avec la vue ; l'export Excel et l'impression le reprennent. Il faut un libellé i18n et un mode « tout certifié » vérifiable par le Host (refus du mode table).</li>
+<li><strong>Deux sources dans un dashboard</strong> : oui, et c'est le cas d'usage principal (« les KPI certifiés en haut, l'analyse ad hoc en dessous »). Les filtres sont partagés <strong>par nom de colonne</strong> : un clic sur <code>country</code> filtre les deux. Si la vue appelle <code>country</code> le pays de livraison et le moteur le pays du magasin, le filtre est faux en silence. Il faut une consigne au modèle (garder les noms des dimensions du dictionnaire pour les mêmes notions, sinon renommer) et un avertissement du validateur quand une colonne de vue porte le nom d'une dimension du dictionnaire sans en être la reprise (difficile à détecter ; peut-être seulement de la documentation).</li>
+<li><strong>Joindre une vue et des mesures du moteur dans une même requête : non.</strong> Le mode sémantique et le mode table restent des requêtes séparées. L'analyse stratégique classe « une expression SQL qui utilise une mesure » comme « à étudier si l'usage le demande ». Une vue qui recalcule « le chiffre d'affaires » à sa façon, affichée à côté du CA certifié, est le vrai risque métier : deux chiffres différents sous le même nom. Parades :</li>
+<li>la consigne au modèle (« ne pas recalculer une mesure du dictionnaire dans une vue ; utiliser la mesure ») ;</li>
+<li>le badge ;</li>
+<li>à terme, permettre à la vue de lire les <strong>datasets certifiés</strong> du moteur (marts dbt, vues sémantiques Snowflake via <code>SEMANTIC_VIEW(...)</code>) plutôt que le brut, pour explorer au-dessus des définitions.</li>
+<li><strong>Promotion</strong> : une vue qui sert souvent devient une requête nommée, une mesure ou un modèle dbt, écrit par l'équipe data. Le registre de vues, journalisé, est la source de ces candidats : c'est un argument produit (« vos utilisateurs vous montrent quelles mesures manquent »).</li>
+</ul>
+<hr />
+<h2 id="6-qualite-du-modele">6. Qualité du modèle<a class="headerlink" href="#6-qualite-du-modele" title="Permanent link">¶</a></h2>
+<p><strong>Le schéma n'est pas le problème de BI Components.</strong> Le modèle n'écrit pas un SQL d'entrepôt correct sans connaître les tables, les colonnes, le grain et les jointures. Mais c'est l'affaire de l'agent qui écrit le SQL et de l'application qui l'outille (catalogue, introspection, documentation dbt). Ce point est hors périmètre ; je ne le développe pas. La bibliothèque doit seulement :</p>
+<ul>
+<li>ne pas gonfler la référence des balises (<code>REFERENCE_BUDGET</code>, 16 800 caractères) : quelques lignes sur <code>&lt;source-view&gt;</code> et le dialecte, rien sur le schéma ;</li>
+<li>renvoyer de <strong>bonnes erreurs</strong> dans la boucle de correction existante (<code>Conversation.ask</code>, <code>correction_message</code>). Pour chaque vue : le parse sqlglot, la liste blanche, puis le dry run (BigQuery) ou un <code>EXPLAIN</code> ou un <code>LIMIT 0</code> (Snowflake, Postgres), qui donnent l'erreur précise, les <strong>colonnes de sortie</strong> (pour valider ensuite les <code>measure=</code>/<code>by=</code> sur <code>table="ma_vue"</code> avec <code>validateTableSpec</code>) et les <strong>octets estimés</strong> (refus avant exécution). C'est du ressort du registre de vues, pas du schéma.</li>
+</ul>
+<p><strong>Les cas d'évaluation à ajouter</strong> (la grammaire est gelée : « no new tag, attribute or value without an evaluation case that needs it » ; ici on ne crée pas de balise, mais on change son statut dans le bac à sable, donc il faut des cas) :</p>
+<ul>
+<li>un niveau <code>explore</code> d'environ 10 à 15 questions hors dictionnaire : rétention par cohorte, top N par groupe (<code>QUALIFY row_number()</code>), part dans une fenêtre glissante, délai entre premier et deuxième achat, panier contenant X, écart à la moyenne mobile, produits jamais vendus ;</li>
+<li>des <strong>cas négatifs</strong> : une question couverte par une mesure certifiée (il faut <strong>ne pas</strong> écrire de vue) ; une vue qui recalcule le CA (à refuser ou signaler) ; une demande de données hors liste blanche ; une vue qui filtre la période (avertissement) ; la confusion des dialectes ;</li>
+<li>la <strong>notation par exécution</strong>, pas par texte. Les évaluations actuelles comparent les requêtes attendues (<code>expect.queries</code>), ce qui ne marche pas pour du SQL libre. Il faut exécuter vue et composants sur une base DuckDB de fixtures (<code>orders.csv</code>, plus deux ou trois tables pour avoir des jointures) et comparer les lignes affichées. C'est un chantier d'outillage des évaluations en soi.</li>
+</ul>
+<hr />
+<h2 id="7-changements-de-grammaire-et-de-contrat">7. Changements de grammaire et de contrat<a class="headerlink" href="#7-changements-de-grammaire-et-de-contrat" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Changement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest.js</code>, <code>source-view</code></td>
+<td><code>sandbox: 'refused'</code> devient une valeur nouvelle (par exemple <code>'engine'</code> : refusé sauf si le moteur l'accepte). La description reste à deux visages : « Static page: … » ou « Sandbox: a SELECT in the dialect of your warehouse, run by the server ». Attributs : <code>name</code>, <code>date-column</code>, rien d'autre. <strong>Pas de <code>dialect</code></strong> (il vient des capabilities). Peut-être <code>description</code> plus tard, pour l'infobulle « exploratoire » ; pas en phase 1.</td>
+</tr>
+<tr>
+<td>Capabilities (<code>capabilities.js</code>, <code>answer.schema.json</code>)</td>
+<td>Un champ <code>views</code> : <code>{ dialect?, tables: { name: [columns] } | true, max_rows, max_views, execution: 'extract' | 'pushdown' }</code>. Plutôt qu'un mode <code>'view'</code> dans <code>modes</code> : une vue n'est pas un mode de requête, c'est une source, et les composants l'interrogent en mode <code>table</code>. <code>checkCapabilities</code> le vérifie. Le mode <code>table</code> doit être dans <code>modes</code>.</td>
+</tr>
+<tr>
+<td><code>componentsReference</code> (JS) et <code>components_reference</code> (Python)</td>
+<td><code>accepted()</code> : <code>sources: !modes</code> devient <code>sources: !modes</code>, plus <code>views: Boolean(capabilities?.views)</code>. Avec <code>views</code>, la référence montre <code>&lt;source-view&gt;</code> et les attributs du mode table, avec une ligne sur le dialecte. Environ +300 à 500 caractères : on reste sous <code>REFERENCE_BUDGET</code>. Le schéma vient de <code>dictionary_text</code> (étendu aux tables et colonnes de <code>views.tables</code>).</td>
+</tr>
+<tr>
+<td>Validateurs JS et Python</td>
+<td><code>not-allowed-in-sandbox</code> pour <code>source-view</code> devient conditionnel à <code>capabilities.views</code>. <code>source-table</code> et <code>source-api</code> restent refusés. <code>where</code> reste refusé. Nouveaux contrôles : nom unique (sans collision avec une table du moteur ni avec <code>__by__</code>…), <code>table="x"</code> doit désigner une vue déclarée ou une table exposée, <code>date-column</code> présent si un composant fait une série temporelle ou une comparaison (le code <code>missing-date-column</code> le gère déjà via les sources), <code>compare=</code> limité aux méthodes génériques sur une vue. <strong>Le SQL de la vue n'est vérifié qu'en Python avec sqlglot</strong> (nouvelle fonction <code>check_view(sql, dialect, tables)</code> dans <code>syntax_tree.py</code>) ; le JS fait des contrôles de forme (non vide, taille, pas de <code>;</code> en dehors des chaînes). Le serveur reste l'autorité.</td>
+</tr>
+<tr>
+<td>Host (<code>host-bridge.js</code>)</td>
+<td>Rien côté frame : les requêtes restent en mode <code>table</code>. Seule la recommandation sur <code>maxPendingQueries</code> change. Optionnel : une aide <code>extractViews(html)</code> (JS) / <code>extract_views(html)</code> (Python) qui renvoie <code>{ html_sans_vues, views: [{ name, sql, date_column }] }</code>.</td>
+</tr>
+<tr>
+<td>Python (<code>bi_components</code>)</td>
+<td>Un <code>ViewRegistry</code> (enregistrement, vérification, dry run via un connecteur fourni par l'application, extraction vers DuckDB, TTL, clé de droits) ; l'intégration dans <code>Conversation</code> (vérifier les vues dans la boucle de correction) ; <code>compile_sql</code> inchangé en mode extraction, et <code>with_view(sql_compilé, vue, dialect)</code> en pushdown. Les connecteurs d'entrepôt restent <strong>à l'application</strong> (pas de dépendance Snowflake ou BigQuery dans le paquet), via une interface <code>run(sql) -&gt; Arrow</code> et <code>dry_run(sql) -&gt; {columns, bytes}</code>.</td>
+</tr>
+<tr>
+<td>Catalogues A2UI / json-render / Markdoc</td>
+<td>Ils excluent déjà les sources (« They belong to the application »). <strong>À garder ainsi en phase 1.</strong> Ces agents passent par des outils : l'option C (<code>create_view</code>) est la bonne entrée pour eux, et le composant référence ensuite <code>table="ma_vue"</code> (à rendre possible dans les catalogues, qui excluent aujourd'hui <code>table</code> : « Named measures only »). Plus tard.</td>
+</tr>
+<tr>
+<td>JSON (<code>dashboard_json.js</code>)</td>
+<td><code>source-view</code> est déjà du <code>TEXT_CONTENT</code> : rien à faire.</td>
+</tr>
+<tr>
+<td>Docs</td>
+<td><code>sandbox.md</code> (§4 : un quatrième usage, « Views written by the model »), <code>security.md</code> (reformuler « No generated query runs on your server » ; ajouter la menace de l'exfiltration par les fonctions d'entrepôt, le rôle en lecture seule, l'identité du viewer, les plafonds), <code>measures-and-sql.md</code> (« Which one, when »), <code>api.md</code> (le code d'erreur conditionnel), le guide du moteur (le registre et les connecteurs), le playground (une table de plus, un profil « explorateur »).</td>
+</tr>
+<tr>
+<td>Contrat</td>
+<td><code>meta.certified</code> / <code>meta.source</code> dans <code>answer.schema.json</code>. Corriger ou documenter le <code>date_column</code> perdu (§1.4).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="8-alternatives">8. Alternatives<a class="headerlink" href="#8-alternatives" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Alternative</th>
+<th>Pour</th>
+<th>Contre</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Le moteur expose des datasets SQL ad hoc</strong> (l'équipe data écrit des vues ou requêtes nommées ; le modèle les utilise en mode table)</td>
+<td>Zéro SQL généré, la gouvernance totale ; le fichier de mesures fait déjà <code>sql:</code></td>
+<td>Ne couvre pas la question imprévue, qui est justement le besoin</td>
+<td>À faire en tout cas : c'est la cible de la « promotion ». Ce n'est pas une alternative.</td>
+</tr>
+<tr>
+<td><strong>L'API SQL de Cube</strong> (protocole Postgres, <code>MEASURE()</code>, post-traitement : sous-requêtes et une partie des fenêtres au-dessus des cubes)</td>
+<td>Explore <strong>au-dessus</strong> des mesures certifiées : le meilleur des deux mondes</td>
+<td>Réservé à Cube ; le post-traitement est partiel et à valider ; reste du SQL libre (mêmes contrôles)</td>
+<td>Excellente cible du mode pushdown pour un client Cube : la vue s'écrit en SQL Cube, le registre l'exécute. À citer comme variante.</td>
+</tr>
+<tr>
+<td><strong>Les saved queries de dbt SL</strong></td>
+<td>Certifiées, réutilisables</td>
+<td>Prédéfinies ; aucune jointure ou fenêtre ad hoc ; l'API JDBC n'accepte que des requêtes sur métriques</td>
+<td>Équivalent des requêtes nommées. Ne répond pas au besoin.</td>
+</tr>
+<tr>
+<td><strong>Les vues sémantiques Snowflake</strong> (<code>SEMANTIC_VIEW(...)</code> utilisable dans un <code>SELECT</code>)</td>
+<td>Une vue du modèle peut partir des métriques certifiées dans Snowflake</td>
+<td>Spécifique à Snowflake, encore jeune</td>
+<td>Bonne raison de ne pas interdire les fonctions-tables en bloc : à autoriser nommément quand le cas se présente.</td>
+</tr>
+<tr>
+<td><strong>Le modèle écrit le SQL côté serveur via un outil</strong> (<code>create_view</code>), jamais dans le HTML</td>
+<td>Canal propre ; réponse immédiate (colonnes, coût, échantillon) ; marche pour MCP, A2UI et json-render</td>
+<td>Demande un modèle à outils ; deux étapes</td>
+<td><strong>Recommandé</strong>, avec l'entrée HTML (B) comme second habillage du même registre.</td>
+</tr>
+<tr>
+<td><strong>Le frame envoie le SQL</strong> (<code>REGISTER_VIEW</code>)</td>
+<td>Le plus simple à coder</td>
+<td>Casse la frontière ; un dashboard rejoué ou des devtools suffisent à injecter n'importe quel SQL</td>
+<td><strong>Non.</strong></td>
+</tr>
+<tr>
+<td><strong>Laisser l'exploration à un autre outil</strong> (Snowflake Intelligence, Hex, notebook)</td>
+<td>Rien à faire</td>
+<td>L'utilisateur quitte le produit au moment où il devient intéressant ; les deux mondes divergent</td>
+<td>C'est le statu quo. Il coûte de plus en plus cher, d'où l'intuition de l'utilisateur.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-avis-franc">9. Avis franc<a class="headerlink" href="#9-avis-franc" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>Oui, cela deviendra indispensable</strong> pour un produit de « chat avec ses données » crédible. Le plafond actuel (mesures, dimensions, expressions sur une table) est trop bas pour les questions d'analyste, et les concurrents directs (data agents des plateformes) écrivent déjà du SQL complet. Ce qui distinguera BI Components, ce n'est pas de l'interdire. C'est de le faire <strong>dans le bon canal</strong> (serveur, vérifié, lecture seule, identité du viewer, plafonné), <strong>à côté</strong> des mesures certifiées et <strong>visiblement distinct</strong> d'elles.</li>
+<li><strong>Le principal risque n'est pas l'attaque, c'est le coût, puis la confusion des chiffres.</strong> Une vue qui recalcule le CA autrement, affichée à côté du CA certifié, fera plus de dégâts chez un grand réseau de distribution qu'une tentative d'injection. Le badge, la consigne et les évaluations négatives ne sont pas optionnels.</li>
+<li><strong>Le message de sécurité doit changer</strong>, et il faut le faire avant de livrer, pas après. « No generated query runs on your server » devient faux pour les moteurs qui activent les vues. Le dire franchement renforce la crédibilité : opt-in, lecture seule, liste blanche, identité du viewer, plafonds, jamais par le frame.</li>
+<li><strong>sqlglot sur un SQL d'entrepôt arbitraire</strong> est moins solide que sur une expression DuckDB. Ne pas s'y fier seul : le rôle et les grants de l'entrepôt sont la vraie barrière ; le parseur sert à la qualité (messages au modèle), à la liste blanche et à la défense en profondeur.</li>
+<li><strong>Ne pas commencer par le pushdown.</strong> C'est la forme intuitive (« la vue en CTE ») et la pire pour un chat : lente, chère, sans pushdown des filtres à travers les fenêtres.</li>
+<li><strong>L'idée de la table matérialisée est la meilleure forme pour un entrepôt</strong> (§11). Elle corrige le défaut de mon premier choix (l'extraction vers un DuckDB en mémoire suppose une API avec état, mal adaptée à plusieurs instances sur Cloud Run). Elle garde la requête complexe à une exécution, et c'est l'entrepôt qui la sert.</li>
+</ul>
+<hr />
+<h2 id="10-plan-par-phases">10. Plan par phases<a class="headerlink" href="#10-plan-par-phases" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Contenu</th>
+<th>Taille</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>0. Évaluations</strong> (avant tout code produit)</td>
+<td>10 à 15 questions <code>explore</code> et 5 cas négatifs ; une base DuckDB de fixtures à 3 ou 4 tables jointes ; notation par exécution (résultats comparés, pas le texte SQL)</td>
+<td>S-M (de 3 à 5 jours)</td>
+</tr>
+<tr>
+<td><strong>1. Registre de vues et relation, sur DuckDB</strong></td>
+<td><code>check_view</code> (sqlglot : une seule requête <code>SELECT</code>, liste blanche de tables, refus des fonctions-tables, UDF qualifiées et <code>system$</code>, taille) ; <code>ViewRegistry</code> (nom logique par dashboard, résolu en relation : inline ou matérialisée, colonnes de sortie, colonne de date, clé hachée §11) ; interface de connecteur <code>run</code> / <code>dry_run</code> / <code>materialize</code> ; intégration dans <code>Conversation</code> (extraction des <code>&lt;source-view&gt;</code>, vérification et dry run dans la boucle de correction) ; capabilities <code>views</code> ; manifest <code>sandbox: 'engine'</code> ; <code>componentsReference</code> et validateurs JS/Python conditionnels ; <code>meta.certified</code> et badge ; docs sécurité et bac à sable ; playground avec un profil « explorateur » sur DuckDB (stratégie inline)</td>
+<td>M-L (de 2 à 3 semaines)</td>
+</tr>
+<tr>
+<td><strong>2. Matérialisation sur entrepôt</strong></td>
+<td>Stratégie <code>materialize</code> pour Snowflake (tables TRANSIENT, schéma dédié, tâche de nettoyage), BigQuery (dataset à expiration par défaut, <code>CREATE TABLE IF NOT EXISTS … AS SELECT</code>) et Postgres (UNLOGGED, nettoyage) ; périmètre de droits dans la clé ; déduplication des créations concurrentes ; plafonds (<code>maximumBytesBilled</code>, timeouts, warehouse dédié, resource monitor) ; outil MCP <code>create_view</code> ; guide « Views on your warehouse »</td>
+<td>M (de 1,5 à 2 semaines)</td>
+</tr>
+<tr>
+<td><strong>3. Options</strong> (selon les besoins constatés)</td>
+<td>Extraction vers DuckDB ou Parquet pour l'interactivité ; fraîcheur liée au <code>last_modified</code> des tables de base ; attribut <code>refresh</code> si une évaluation le justifie ; <code>table=</code> dans les catalogues A2UI et json-render ; variante API SQL de Cube ; mode table passé par <code>plan</code>/<code>compose</code></td>
+<td>M-L</td>
+</tr>
+<tr>
+<td><strong>4. Promotion</strong></td>
+<td>Journal des vues, détection des vues récurrentes, export en requête nommée, en mesure ou en modèle dbt</td>
+<td>S-M</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Risques principaux, par ordre</strong> : (1) coût et latence sur l'entrepôt, maîtrisés par la matérialisation et les plafonds ; (2) des chiffres « exploratoires » confondus avec les certifiés, ou contradictoires avec eux ; (3) la sécurité par ligne perdue à la matérialisation si le périmètre n'est pas dans la clé, ou si le schéma dédié est lisible au-delà de l'API (§11) ; (4) l'exfiltration par les fonctions d'entrepôt si le rôle n'est pas verrouillé ; (5) un parse sqlglot divergent sur les dialectes ; (6) l'érosion du message produit si la reformulation n'est pas faite en même temps.</p>
+<hr />
+<h2 id="11-la-table-materialisee-source-temporary-table-analyse">11. La table matérialisée (<code>&lt;source-temporary-table&gt;</code> ?) : analyse<a class="headerlink" href="#11-la-table-materialisee-source-temporary-table-analyse" title="Permanent link">¶</a></h2>
+<p><strong>L'idée.</strong> L'API matérialise le SQL du modèle dans un schéma dédié, en <code>CREATE TABLE IF NOT EXISTS &lt;nom&gt; AS &lt;sql&gt;</code>. Les requêtes des composants interrogent ensuite cette table. La requête complexe tourne une fois.</p>
+<p><strong>Mon avis : c'est la bonne stratégie d'exécution par défaut sur un entrepôt.</strong> C'est mieux que mon premier choix (l'extraction vers DuckDB). Mais ce doit être une <strong>stratégie du Host derrière <code>&lt;source-view&gt;</code></strong>, pas une nouvelle balise.</p>
+<h3 id="111-pourquoi-cest-mieux-que-la-cte-et-que-lextraction">11.1 Pourquoi c'est mieux que la CTE et que l'extraction<a class="headerlink" href="#111-pourquoi-cest-mieux-que-la-cte-et-que-lextraction" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Contre la CTE à chaque requête</strong> : la vue tourne une fois au lieu de 15 fois par rendu, puis 15 fois par clic. Les requêtes des composants lisent une table petite, déjà agrégée : rapides et bon marché.</li>
+<li><strong>Contre l'extraction vers DuckDB</strong> : l'API reste <strong>sans état</strong>. Plusieurs instances (Cloud Run) trouvent la même table par son nom, sans affinité de session ni mémoire. Il n'y a pas de plafond de RAM. Les résultats volumineux restent possibles. Le dialecte des composants est transpilé par <code>compile_sql(..., dialect=…)</code>, qui existe déjà.</li>
+<li><strong>Le prix</strong> : chaque requête de composant reste une requête d'entrepôt (de 0,3 à 2 s, et le minimum facturé de 10 Mo par table chez BigQuery). C'est acceptable. L'extraction reste un accélérateur possible : on peut copier la table matérialisée vers du Parquet ou DuckDB <strong>une fois</strong>.</li>
+</ul>
+<h3 id="112-le-nom-un-hash-pour-lidempotence-et-la-securite">11.2 Le nom : un hash, pour l'idempotence et la sécurité<a class="headerlink" href="#112-le-nom-un-hash-pour-lidempotence-et-la-securite" title="Permanent link">¶</a></h3>
+<p><code>nom = "v_" + sha256(sql_normalisé ‖ dialecte ‖ périmètre ‖ version_du_registre ‖ époque_de_fraîcheur)[:32]</code></p>
+<ul>
+<li><strong>SQL normalisé</strong> : régénéré par sqlglot depuis l'arbre vérifié (<code>parse_one(sql, read=d).sql(dialect=d)</code>). C'est le SQL exécuté, donc la clé correspond exactement à ce qui tourne. Deux écritures du même SQL (espaces, casse des mots-clés) partagent la table. Ne pas normaliser la casse des identifiants entre guillemets, qui change le sens.</li>
+<li><strong>Dialecte</strong> : un même texte n'a pas le même sens partout.</li>
+<li><strong>Périmètre de droits du viewer</strong> (voir 11.3) : sans lui, la table d'un viewer serait servie à un autre.</li>
+<li><strong>Version du registre</strong> : un correctif des contrôles invalide les anciennes tables.</li>
+<li><strong>Époque de fraîcheur</strong> (voir 11.5) : <code>floor(maintenant / TTL)</code>, ou mieux, la date de dernière modification des tables de base.</li>
+<li><strong>Le nom n'est jamais fourni par le frame.</strong> Le frame envoie <code>table="top_stores"</code>, et le serveur recalcule le hash avec le périmètre <strong>de la session</strong>. Un viewer qui forge une requête ne peut pas désigner la table d'un autre périmètre : il n'en connaît pas le nom, et celui-ci n'est jamais accepté en entrée (le registre ne résout que des noms logiques). C'est ce qui rend le schéma partagé sûr.</li>
+</ul>
+<h3 id="113-securite-par-ligne-perdue-a-la-materialisation">11.3 Sécurité par ligne : perdue à la matérialisation<a class="headerlink" href="#113-securite-par-ligne-perdue-a-la-materialisation" title="Permanent link">¶</a></h3>
+<p>Une table créée n'a plus de politique de ligne : elle contient ce que <strong>l'identité qui l'a créée</strong> pouvait voir. Trois règles en découlent.</p>
+<ol>
+<li><strong>Le périmètre fait partie de la clé.</strong> C'est l'ensemble des droits effectifs, sous forme canonique : le rôle Snowflake, ou un hash du JSON trié des <code>row_level_filters</code> du playground, ou l'utilisateur lui-même si les politiques de l'entrepôt dépendent de <code>CURRENT_USER()</code>. Le grain se choisit :</li>
+<li><strong>par utilisateur</strong> : le plus sûr, aucun partage, plus de stockage ;</li>
+<li><strong>par ensemble de droits</strong> : les viewers aux mêmes droits partagent la table (plus de cache), à condition que les droits soient entièrement décrits par le périmètre. Si une politique dépend d'autre chose (l'heure, un attribut de session), revenir au grain utilisateur.</li>
+<li><strong>La création se fait avec les droits du viewer</strong> : son identité (OAuth), ou la réécriture des tables de base par le serveur (§3.2.4) avec son périmètre. Jamais avec un compte de service qui voit tout.</li>
+<li><strong>Le schéma dédié n'est lisible que par l'API</strong> (son rôle de service), jamais par les humains ni par les outils BI. Variante quand les requêtes tournent avec l'identité du viewer : <strong>un schéma par rôle</strong>, avec les grants de ce rôle, ou une table appartenant au rôle du viewer (Snowflake : propriétaire = rôle créateur). Sinon, n'importe qui avec <code>SELECT</code> sur le schéma lit les données de tous les périmètres.</li>
+</ol>
+<h3 id="114-par-entrepot">11.4 Par entrepôt<a class="headerlink" href="#114-par-entrepot" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Table</th>
+<th>Nettoyage</th>
+<th>Création concurrente</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Snowflake</strong></td>
+<td>Les tables <code>TEMPORARY</code> sont liées à la session : <strong>inutilisables</strong> avec une API sans état et un pool de connexions. Il faut des tables <code>TRANSIENT</code> (pas de fail-safe), dans un schéma <code>TRANSIENT</code>, avec <code>DATA_RETENTION_TIME_IN_DAYS = 0</code></td>
+<td>Une <code>TASK</code> planifiée supprime les tables plus vieilles que le TTL (via <code>INFORMATION_SCHEMA.TABLES.CREATED</code>, ou un <code>COMMENT</code> qui porte l'expiration)</td>
+<td><code>CREATE TABLE IF NOT EXISTS … AS SELECT</code> est une seule instruction : la table n'apparaît qu'une fois remplie. Mais deux créateurs simultanés peuvent <strong>tous deux exécuter la requête</strong> avant que l'un ne gagne, d'où un double coût. Parade : déduplication dans l'API, ou création sous un nom provisoire puis <code>ALTER TABLE … RENAME</code> (ou <code>SWAP WITH</code>)</td>
+</tr>
+<tr>
+<td><strong>BigQuery</strong></td>
+<td>Une table normale dans un dataset dédié</td>
+<td><strong><code>default_table_expiration_ms</code> du dataset</strong>, ou <code>OPTIONS(expiration_timestamp=…)</code> par table : aucun job de nettoyage</td>
+<td><code>CREATE TABLE IF NOT EXISTS … AS SELECT</code> est atomique ; ou un job avec <code>writeDisposition=WRITE_EMPTY</code>, qui échoue proprement si la table existe déjà. Même risque de double exécution : déduplication</td>
+</tr>
+<tr>
+<td><strong>Postgres</strong></td>
+<td><code>UNLOGGED</code>, schéma dédié</td>
+<td>Une tâche cron, ou <code>pg_cron</code></td>
+<td>CTAS transactionnel ; un <code>pg_advisory_lock(hash)</code> sérialise proprement</td>
+</tr>
+<tr>
+<td><strong>DuckDB</strong></td>
+<td>Table locale</td>
+<td>Au redémarrage, ou par TTL</td>
+<td>Sans objet</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Déduplication des créations</strong> : un <em>single-flight</em> par clé dans l'instance (les 15 requêtes du premier rendu attendent la même création). Entre instances, un verrou léger (une ligne dans une table de verrous, un advisory lock, Redis) ou l'acceptation d'un double coût rare. Toujours <strong>refaire un dry run</strong> (coût estimé) avant la création, et appliquer les plafonds : c'est la seule requête lourde.</p>
+<h3 id="115-ttl-rafraichissement-fraicheur">11.5 TTL, rafraîchissement, fraîcheur<a class="headerlink" href="#115-ttl-rafraichissement-fraicheur" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Par défaut, une politique du Host</strong>, pas un choix du modèle. Le modèle ignore la fraîcheur des données et le coût d'un rafraîchissement.</li>
+<li><strong>La meilleure clé de fraîcheur</strong> est la dernière modification des tables de base (<code>LAST_ALTERED</code> dans Snowflake, <code>last_modified_time</code> dans BigQuery), intégrée au hash : la table est recalculée <strong>exactement quand les données changent</strong> (après le run dbt de la nuit), et jamais entre-temps. À défaut, une époque fixe (une heure, un jour).</li>
+<li><strong>L'expiration</strong> (de 24 h à 7 jours) borne le stockage. Un dashboard rouvert après expiration recrée simplement sa table : c'est transparent, au coût d'une exécution.</li>
+<li><strong>Un bouton « rafraîchir »</strong> du Host force une nouvelle époque.</li>
+<li><strong>Un attribut ?</strong> <code>refresh="hourly|daily"</code> ou <code>ttl="1h"</code> sur <code>&lt;source-view&gt;</code> : <strong>pas maintenant</strong>. La grammaire est gelée sans cas d'évaluation qui l'exige, et le modèle n'a pas l'information pour bien le choisir. On pourra l'envisager si un usage le demande (« données temps réel »).</li>
+<li><strong>Montrer la date de calcul</strong> : la réponse porte <code>meta.computed_at</code>, et le badge « exploratoire » l'affiche (« calculé à 9 h 12 »).</li>
+</ul>
+<h3 id="116-cout-de-stockage">11.6 Coût de stockage<a class="headerlink" href="#116-cout-de-stockage" title="Permanent link">¶</a></h3>
+<p>Il est négligeable par table : des résultats souvent agrégés, de quelques Mo à quelques Go ; environ 0,02 $/Go/mois chez BigQuery, environ 23 $/To/mois chez Snowflake. Le vrai risque est la <strong>prolifération</strong> : un hash par viewer, par époque et par variante de SQL. D'où l'expiration courte, un plafond par utilisateur (nombre de tables, octets), et le suivi (taille du schéma dédié dans l'observabilité, <code>onEvent</code>).</p>
+<h3 id="117-meme-balise-ou-nouvelle-balise">11.7 Même balise ou nouvelle balise ?<a class="headerlink" href="#117-meme-balise-ou-nouvelle-balise" title="Permanent link">¶</a></h3>
+<p><strong>Même balise.</strong> <code>&lt;source-view&gt;</code> dit <em>quoi</em> (une requête nommée, utilisée comme une table). La matérialisation dit <em>comment</em> l'exécuter. Ce choix appartient au Host et à l'entrepôt, comme l'index ou le cache.</p>
+<ul>
+<li>Une nouvelle balise (<code>&lt;source-temporary-table&gt;</code>, <code>&lt;source-query&gt;</code>) obligerait le modèle à choisir entre deux balises selon un critère qu'il ne maîtrise pas (le coût). Elle doublerait la référence, le validateur, les catalogues et les évaluations, contre une grammaire gelée qui cherche justement à réduire.</li>
+<li>Un attribut <code>materialize</code> exposerait au modèle une décision d'infrastructure. Au mieux, un indice <code>materialize="never"</code> pour une vue triviale. Pas utile au départ.</li>
+<li>Le même HTML doit fonctionner partout : en page statique, <code>&lt;source-view&gt;</code> reste une vue DuckDB-WASM ; dans le bac à sable sur DuckDB, une vue inline ; sur Snowflake, une table matérialisée. <strong>Le dashboard ne change pas avec l'exécution.</strong> C'est le principe du projet (« a dashboard does not change with the database »).</li>
+</ul>
+<h3 id="118-comment-le-host-ou-lapi-lexposent-et-ce-que-disent-validateurs-et-capabilities">11.8 Comment le Host ou l'API l'exposent, et ce que disent validateurs et capabilities<a class="headerlink" href="#118-comment-le-host-ou-lapi-lexposent-et-ce-que-disent-validateurs-et-capabilities" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Capabilities</strong> : <code>views: { dialect, tables: {…}, execution: 'materialize' | 'inline' | 'extract', ttl_seconds, max_rows, max_bytes, max_views }</code>. Le validateur et la référence ne lisent que la présence de <code>views</code> et le dialecte. <code>execution</code> et <code>ttl_seconds</code> sont informatifs (affichage, documentation), pas des choix du modèle.</li>
+<li><strong>Le registre côté serveur</strong> : <code>register(dashboard_id, name, sql, date_column)</code> vérifie (sqlglot, liste blanche, dry run) et stocke la définition, <strong>sans rien exécuter</strong>. Ensuite, <code>resolve(dashboard_id, name, scope)</code> renvoie la relation : il calcule le hash, crée la table si besoin (dédupliqué, plafonné), puis renvoie <code>{ relation: "bic_tmp.v_3f9a…", columns, date_column, computed_at }</code>. La création se fait <strong>paresseusement</strong>, à la première requête d'un composant : un dashboard jamais ouvert ne coûte rien.</li>
+<li><strong>Les composants et la couche moteur</strong> reçoivent une relation, comme pour une table (§2.5). <code>compile_sql</code> reçoit la relation physique (le motif <code>TABLE_NAME</code> accepte déjà <code>schema.table</code>) et <code>date_columns[relation]</code>.</li>
+<li><strong>Les validateurs</strong> : rien de spécifique à la matérialisation. Le refus <code>not-allowed-in-sandbox</code> de <code>&lt;source-view&gt;</code> devient conditionnel à <code>capabilities.views</code>. Il faut aussi contrôler <code>table=</code> contre les vues déclarées, la présence de <code>date-column</code> pour les séries et comparaisons, et le SQL de la vue en Python (sqlglot).</li>
+<li><strong>Les erreurs renvoyées au modèle</strong> (boucle de correction) : en plus des erreurs SQL, « la vue dépasse le plafond (est. 380 Go, max 50 Go) : agrégez ou réduisez la période couverte ». C'est la seule information de coût que le modèle doit recevoir.</li>
+<li><strong>Les docs</strong> : <code>security.md</code> doit expliquer le schéma dédié, le périmètre dans la clé et les droits du schéma ; le guide du moteur, l'interface <code>materialize</code>.</li>
+</ul>
+<h3 id="119-recommandation-vue-table-materialisee-ou-les-deux">11.9 Recommandation : vue, table matérialisée, ou les deux ?<a class="headerlink" href="#119-recommandation-vue-table-materialisee-ou-les-deux" title="Permanent link">¶</a></h3>
+<p><strong>Les deux, mais une seule balise et un seul registre.</strong> <code>&lt;source-view&gt;</code> est la seule surface pour le modèle. Le Host choisit l'exécution :</p>
+<ul>
+<li><strong><code>materialize</code>, par défaut sur Snowflake, BigQuery et Databricks</strong> : la requête complexe tourne une fois par périmètre et par époque, avec une API sans état et des requêtes de composants rapides et bon marché ;</li>
+<li><strong><code>inline</code> (CTE)</strong>, par défaut sur DuckDB et sur un Postgres modeste, ou pour une vue estimée bon marché par le dry run ;</li>
+<li><strong><code>extract</code></strong>, en option plus tard, quand l'interactivité au clic doit descendre sous la seconde.</li>
+</ul>
+<p>Les deux points qui conditionnent la sécurité, et qu'il ne faut pas négocier : <strong>le périmètre de droits dans la clé</strong>, avec une création sous les droits du viewer, et <strong>un schéma dédié lisible par l'API seule</strong> (ou un schéma par rôle).</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 <a href="https://unytics.io" target="_blank" rel="noopener">Unytics</a>
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://unytics.io" target="_blank" rel="noopener" title="Unytics" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/unytics/bi-components" target="_blank" rel="noopener" title="BI Components on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://www.linkedin.com/in/paul-marcombes" target="_blank" rel="noopener" title="Paul Marcombes on LinkedIn" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script>
+    (function () {
+      function library() {
+        var script = document.querySelector('script[src*="/assets/bi-components/"], script[src^="assets/bi-components/"]');
+        return script ? new URL('.', script.src).href : null;
+      }
+      var loaded = library();
+      document$.subscribe(function () {
+        var wanted = library();
+        if (wanted && loaded && wanted !== loaded) {
+          location.reload();
+        }
+        loaded = loaded || wanted;
+      });
+    })();
+  </script>
+
+  </body>
+</html>
