@@ -144,6 +144,67 @@
    ], "meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue"}, "comparisons": {"revenue": "revenue_prev"}, "time_col": "date"}}
   },
   {
+   "name": "a comparison by day, a month before: 30 and 31 March both move onto 30 April, added up again from their parts (sums, maximums, ratios), whatever the order of the rows",
+   "spec": {"mode": "semantic", "metrics": ["revenue", "aov", "biggest"], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "period_comparison_method": "mom"},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue", "aov", "biggest"], "dimensions": [], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000},
+     {"role": "compared", "metrics": ["revenue", "orders", "biggest"], "dimensions": [], "date_granularity": "day", "date_range": ["2026-03-29", "2026-03-31"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"date": "2026-04-30", "revenue": 50, "aov": 10, "biggest": 30}, {"date": "2026-04-29", "revenue": 8, "aov": 4, "biggest": 5}],
+     [{"date": "2026-03-31", "revenue": 20, "orders": 3, "biggest": 12}, {"date": "2026-03-29", "revenue": 4, "orders": 1, "biggest": 4}, {"date": "2026-03-30", "revenue": 10, "orders": 2, "biggest": 9}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"date": "2026-04-29", "revenue": 8, "aov": 4, "biggest": 5, "revenue_prev": 4, "revenue_variation": 1, "aov_prev": 4, "aov_variation": 0, "biggest_prev": 4, "biggest_variation": 0.25},
+    {"date": "2026-04-30", "revenue": 50, "aov": 10, "biggest": 30, "revenue_prev": 30, "revenue_variation": 0.6666666666666666, "aov_prev": 6, "aov_variation": 0.6666666666666666, "biggest_prev": 12, "biggest_variation": 1.5}
+   ], "meta": {"formats": {"revenue": "eur", "aov": "eur"}, "labels": {"revenue": "Revenue", "aov": "Average order value"}, "comparisons": {"revenue": "revenue_prev", "aov": "aov_prev", "biggest": "biggest_prev"}, "time_col": "date"}}
+  },
+  {
+   "name": "a comparison by day, a year before: 28 and 29 February 2024 both move onto 28 February 2025, added up again",
+   "spec": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2025-02-27", "2025-03-01"], "period_comparison_method": "yoy"},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2025-02-27", "2025-03-01"], "filters": {}, "params": {}, "order": [["date", "asc"], ["country", "asc"]], "limit": 1000},
+     {"role": "compared", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2024-02-27", "2024-03-01"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"date": "2025-02-28", "country": "France", "revenue": 30}, {"date": "2025-02-27", "country": "France", "revenue": 10}, {"date": "2025-03-01", "country": "Spain", "revenue": 5}],
+     [{"date": "2024-02-29", "country": "France", "revenue": 7}, {"date": "2024-02-27", "country": "France", "revenue": 2}, {"date": "2024-02-28", "country": "France", "revenue": 8}, {"date": "2024-03-01", "country": "Spain", "revenue": null}, {"date": "2024-02-29", "country": "Spain", "revenue": 1}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"date": "2025-02-27", "country": "France", "revenue": 10, "revenue_prev": 2, "revenue_variation": 4},
+    {"date": "2025-02-28", "country": "France", "revenue": 30, "revenue_prev": 15, "revenue_variation": 1},
+    {"date": "2025-03-01", "country": "Spain", "revenue": 5, "revenue_prev": null, "revenue_variation": null}
+   ], "meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue", "country": "Country"}, "comparisons": {"revenue": "revenue_prev"}, "time_col": "date"}}
+  },
+  {
+   "name": "a comparison by day of a measure that cannot be added up (a distinct count): asked again for 30 and 31 March together, the day they move onto",
+   "spec": {"mode": "semantic", "metrics": ["revenue", "customers"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "period_comparison_method": "mom"},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue", "customers"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "filters": {}, "params": {}, "order": [["date", "asc"], ["country", "asc"]], "limit": 1000},
+     {"role": "compared", "metrics": ["revenue", "customers"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2026-03-29", "2026-03-31"], "filters": {}, "params": {}, "order": [], "limit": 1000},
+     {"role": "compared", "metrics": ["customers"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2026-03-30", "2026-03-31"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"date": "2026-04-29", "country": "France", "revenue": 8, "customers": 2}, {"date": "2026-04-30", "country": "France", "revenue": 50, "customers": 4}, {"date": "2026-04-30", "country": "Spain", "revenue": 6, "customers": 1}],
+     [{"date": "2026-03-29", "country": "France", "revenue": 4, "customers": 1}, {"date": "2026-03-30", "country": "France", "revenue": 10, "customers": 2}, {"date": "2026-03-31", "country": "France", "revenue": 20, "customers": 3}, {"date": "2026-03-31", "country": "Spain", "revenue": 3, "customers": 1}],
+     [{"country": "France", "customers": 4}, {"country": "Spain", "customers": 1}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"date": "2026-04-29", "country": "France", "revenue": 8, "customers": 2, "revenue_prev": 4, "revenue_variation": 1, "customers_prev": 1, "customers_variation": 1},
+    {"date": "2026-04-30", "country": "France", "revenue": 50, "customers": 4, "revenue_prev": 30, "revenue_variation": 0.6666666666666666, "customers_prev": 4, "customers_variation": 0},
+    {"date": "2026-04-30", "country": "Spain", "revenue": 6, "customers": 1, "revenue_prev": 3, "revenue_variation": 1, "customers_prev": 1, "customers_variation": 0}
+   ], "meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue", "customers": "Customers", "country": "Country"}, "comparisons": {"revenue": "revenue_prev", "customers": "customers_prev"}, "time_col": "date"}}
+  },
+  {
+   "name": "refused before any query: a comparison by day of a measure that cannot be added up, with too many days compared with several days",
+   "spec": {"mode": "semantic", "metrics": ["customers"], "date_granularity": "day", "date_range": ["2020-01-01", "2026-12-31"], "period_comparison_method": "mom"},
+   "steps": [],
+   "error": "cannot answer this comparison by day with customers: 35 days are compared with several days"
+  },
+  {
    "name": "a comparison without a period: the first and last days, then the whole data and the year before it",
    "spec": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "period_comparison_method": "yoy", "filters": {"channel": "Web"}},
    "steps": [

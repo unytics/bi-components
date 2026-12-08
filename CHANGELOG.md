@@ -14,6 +14,10 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 - `<score-card>` on a phone: three cards side by side no longer run into each other ("€1,121,103" over "3,836" in the conversations of the site). A card is never wider than its cell, and its figure gets smaller with the card, then wraps as a last resort.
 
+### Fixed
+
+- Cube (JavaScript and Python) and MetricFlow: a comparison by day where several days compared with move onto one day (`mom`: 30 and 31 March onto 30 April, 28 to 31 January onto 28 February; `yoy`: 28 and 29 February onto 28 February) gave the value of one of them, depending on the order of the rows. Their values are now added up from the `parts` of each measure (sums, minimums, maximums, ratios of summed parts), as the measures engine does; a measure without `parts` (a distinct count) is asked again for those days together. The answers of Cube and MetricFlow change on those days: `<measure>_prev` and `<measure>_variation`. An engine of the layer may receive one more `compared` query for each such day, without `date_granularity`; a query with more than 31 such days and a measure without `parts` is refused.
+
 ## 1.9.0
 
 A smaller grammar for models. The grammar is frozen: no new tag, attribute or value without an evaluation case that needs it. A model is told only what its engine and its setup accept: with a semantic engine in a sandbox, the reference it reads goes from 16,462 to 12,966 characters, and the prompt of the public evaluations from about 4,760 to 3,770 tokens, with the same scores. Read **Breaking** before you update: a few attributes are removed, and the validators say what to write instead.

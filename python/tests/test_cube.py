@@ -247,6 +247,9 @@ class ParityTest(unittest.TestCase):
             ("yoy", "quarter", ["2026-07-01", "2026-11-29"]),
             ("mom", "month", ["2026-02-01", "2026-04-30"]),
             ("mom", "day", ["2026-03-25", "2026-04-05"]),
+            # Several days compared with one: 30 and 31 March move onto 30 April, 28 to 31 January onto 28 February
+            ("mom", "day", ["2026-04-25", "2026-05-05"]),
+            ("mom", "day", ["2026-02-20", "2026-03-03"]),
             ("prev_period", None, ["2026-03-01", "2026-03-31"]),
             ("prev_period", "day", ["2026-04-01", "2026-04-20"]),
             ("prev_period", "week", ["2026-03-02", "2026-03-29"]),
@@ -263,6 +266,17 @@ class ParityTest(unittest.TestCase):
             self.assertTrue(any(row["revenue_prev"] is not None for row in answer["rows"]), spec)  # something to compare with
         # Without a period: the whole data, compared with the year before it
         self.same(self.playground, {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "period_comparison_method": "yoy"})
+
+    def test_a_distinct_count_on_days_compared_with_several_days(self):
+        # Counted on those days together, as the measures engine counts them: not added up
+        data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
+        measures = [*data["measures"], {"name": "countries", "sql": "count(distinct country)", "label": "Countries", "format": "int"}]
+        engine = load_measures({**data, "measures": measures, "table": "orders"}).duckdb(self.connection)
+        spec = {"mode": "semantic", "metrics": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
+                "period_comparison_method": "mom", "date_range": ["2026-04-29", "2026-04-30"]}
+        answer = self.same(engine, spec)
+        last = [row for row in answer["rows"] if row["date"] == "2026-04-30"]
+        self.assertTrue(last and all(row["countries_prev"] is not None for row in last))
 
     def test_histogram(self):
         # Cube groups by each amount, the engine puts them in bins: on one country, for a smaller recording
