@@ -211,19 +211,30 @@ The mapping is two pure functions, with no network, for a Node server, an MCP se
 
 ### In a sandboxed frame
 
-A dashboard written by a model runs in a sandboxed frame with no network ([Sandbox](sandbox.md)). With Cube, the frame can still ask Cube itself, so your backend only signs tokens:
+A dashboard written by a model runs in a sandboxed frame with no network ([Sandbox](sandbox.md)). It never calls Cube and never sees a token: your page, the Host, asks Cube for it, as a Host with DuckDB-WASM does.
+
+``` js
+import { embedDashboard } from 'bi-components';
+import { createCubeEngine } from 'bi-components/cube';
+
+const cube = createCubeEngine({ url: 'https://cube.example.com/cubejs-api/v1', token: tokenOfTheViewer });
+const dashboard = embedDashboard(container, {
+  html,  // written by the model: no <source-cube>, no token
+  resolveQuery: (spec) => cube.query(spec, { options: dashboard.state.options }),
+});
+```
 
 ```
-your page                        sandboxed frame                       Cube
-embedDashboard({ connect })  ->  <source-cube url token> + dashboard
-                                 each query, Authorization: <token>  ->  checks the signature, queryRewrite
-                                 rows of the viewer                  <-
-another viewer: load() again with their token
+sandboxed frame                 your page                                  Cube
+dashboard  -- each query -->    embedDashboard checks it (sanitizeSpec)
+                                cube.query(spec), Authorization: <token> -->  checks the signature, queryRewrite
+           <-- rows ---------                                          <--  rows of the viewer
+another viewer: another token on your page, then dashboard.setState(...): the frame asks again
 ```
 
-- **Your page** writes `<source-cube url="..." token="...">` in front of the dashboard, with the token of the viewer, and gives `connect: ['https://cube.example.com/cubejs-api/v1/']` to `embedDashboard`. The policy of the frame then lets it call that address, and no other. The model never writes the tag nor sees the token.
-- **The frame** keeps everything else: the state, the theme, downloads and print go through your page, as before. Without `connect`, a `<source-cube>` is ignored and your page answers.
-- **CORS**: a sandboxed frame has no origin of its own; its requests say `Origin: null`. Cube must allow `'null'` in `http.cors`, as the example does. Any sandboxed frame or local file sends it: CORS does not protect Cube there, the token does.
+- **The frame** keeps `connect-src 'none'`: no request leaves it. Every query goes through the checks of your page (`sanitizeSpec`, the comparisons it allows) before Cube sees it.
+- **The token** stays on your page. `token` can be a function (`tokenFetcher('/cube-token')`) to sign a short one for the signed-in viewer. Another viewer: build the engine with their token (one engine per token reads `/meta` once), and call `dashboard.setState(...)` so the frame asks again.
+- **CORS**: the requests come from your page, so Cube allows its origin, as for `<source-cube>`. Never `'null'`: that is the origin of any sandboxed frame or local file.
 - **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the conversation loop (`Conversation(model, capabilities=...)`): the prompt lists them, and the validator refuses a comparison Cube does not declare.
 
 The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu, then change the viewer. Its code: [`docs/examples/playground`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground).

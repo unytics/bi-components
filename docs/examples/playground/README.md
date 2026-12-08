@@ -4,7 +4,7 @@ What a "chat with your data" product looks like once a model writes the dashboar
 
 **Live:** <https://unytics.io/bi-components/examples/playground/>
 
-No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a semantic engine on the server, with the rights of the person looking at it: the file of measures `core/measures.yaml` on DuckDB, or [MetricFlow](../../guides/metricflow.md), the semantic layer of dbt, on the dbt project [`docs/examples/metricflow`](../metricflow), which has the same names. A third engine is not on the server: [Cube](../../guides/cube.md), which the dashboard asks itself, from its frame, with the token of the viewer.
+No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a semantic engine on the server, with the rights of the person looking at it: the file of measures `core/measures.yaml` on DuckDB, or [MetricFlow](../../guides/metricflow.md), the semantic layer of dbt, on the dbt project [`docs/examples/metricflow`](../metricflow), which has the same names. A third engine is not on the server: [Cube](../../guides/cube.md), which the page asks for the dashboard, from the visitor's browser, with the token of the viewer.
 
 ## Two interchangeable servers: run one
 
@@ -56,7 +56,7 @@ Neither server imports the other. Each one imports `core/` and serves `frontend/
 - **"When the model invents a measure"**: the unknown name is refused and shown in the component, then corrected at the next turn.
 - **"Stress test"**: a dashboard that tries to leave its sandbox and to read what it should not.
 - **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, MetricFlow when it is installed, or Cube: the same dashboards, the same figures), light / dark, and the figures of the last batch of queries.
-- **"Cube: the same weekdays last year"**: a dashboard answered by [Cube](../../guides/cube.md#in-a-sandboxed-frame), asked by the frame itself. It compares each day with the same weekday 364 days before (`yoy_364`), a comparison Cube declares and the file of measures does not. Change the viewer: the frame gets their token, and Cube keeps the rows of their countries.
+- **"Cube: the same weekdays last year"**: a dashboard answered by [Cube](../../guides/cube.md#in-a-sandboxed-frame), which the page asks for the frame. It compares each day with the same weekday 364 days before (`yoy_364`), a comparison Cube declares and the file of measures does not. Change the viewer: the page asks again with their token, and Cube keeps the rows of their countries.
 - **A phone**: the conversation, the sidebar and the dashboard take the screen in turn.
 
 Without `BIC_MODEL` ([Connecting a model](#connecting-a-model)), "New chat" and the reply box open a dialog saying that no model is connected, with a contact button (`CONTACT_URL` and `CONTACT_LABEL` environment variables; the issues of the repository when unset).
@@ -75,16 +75,16 @@ The interface hands batches to a `send` function and receives answers through `s
 - **FastAPI**: `POST api/queries` with the batch, answers in the response. Nothing is kept between two requests.
 - **Streamlit**: a component has a single value, not a message queue. The batch (every query still waiting) leaves as that value; the script answers the queries it has not answered yet, and one rerun delivers them. Because each batch holds all waiting queries, nothing is lost when Streamlit abandons a run to start a newer one.
 
-With **Cube**, the queries do not reach the server at all:
+With **Cube**, the queries do not reach the server at all: the page answers them, as a Host with DuckDB-WASM does.
 
 ```
-Sandboxed iframe                                                         Cube (docs/examples/cube)
-<source-cube url token>, put by the page in front of the dashboard
-components, custom scripts  ->  each query, Authorization: <token>  ->   checks the token, queryRewrite
-                            <-  rows of the viewer's countries      <-
+Sandboxed iframe              Page (embedDashboard)                                  Cube (docs/examples/cube)
+components, custom scripts -> checks each query (sanitizeSpec)
+                              createCubeEngine, Authorization: <token of the viewer> ->  checks the token, queryRewrite
+                           <- rows                                                  <-  rows of the viewer's countries
 ```
 
-The page puts `<source-cube url="..." token="...">` in front of the dashboard, with the token of the viewer, and gives `embedDashboard` the option `connect`: the policy of the frame lets it call Cube, and nothing else. Another viewer is another token: the frame gets its document again. The tokens are public, signed with the public secret of the example (`PROFILES` in `core/playground.py`, the first two are those of [Cube from the browser](../cube.md)), because the data is the public sample orders; with your data, your backend signs a short token for the signed-in viewer (`token-url`, see [Who sees what](../../guides/cube.md#who-sees-what)). `CUBE_URL` gives another Cube, for instance `http://localhost:4000/cubejs-api/v1` (the README of [`docs/examples/cube`](../cube)).
+The page imports `createCubeEngine` from `src/connectors/cube.js` of the same build (`__BI_COMPONENTS_CUBE__`, filled in by `core/bundler.py`) when Cube is first chosen, and keeps one engine per token. The frame keeps `connect-src 'none'` and never sees a token. Another viewer is another token: the dashboard asks again, as with the other engines, and the page sends its queries with the new token. The tokens are public, signed with the public secret of the example (`PROFILES` in `core/playground.py`, the first two are those of [Cube from the browser](../cube.md)), because the data is the public sample orders; with your data, your backend signs a short token for the signed-in viewer (`tokenFetcher`, see [Who sees what](../../guides/cube.md#who-sees-what)). `CUBE_URL` gives another Cube, for instance `http://localhost:4000/cubejs-api/v1` (the README of [`docs/examples/cube`](../cube)).
 
 In both cases the 10 ms window opens with the first query and is never restarted, so charts (sent at once) and score cards (batched by the iframe within 4 ms) leave together. The frame's document is replaced only when the dashboard changes; theme and viewer are pushed with `dashboard.setState`.
 
@@ -115,7 +115,7 @@ The [smaller Streamlit example](../streamlit-basic) gives its dashboards no othe
 - The page runs in the visitor's browser, so the server trusts nothing it receives: the engine rebuilds every query from the names of `measures.yaml` (or of the semantic manifest, for MetricFlow), rejects unknown fields, and applies `restrict_filters`, where an empty list of allowed values means "access denied", never "no restriction".
 - SQL names come from white lists; every value is a query parameter.
 - The viewer travels with each batch. Here it is a choice in the account menu; a real application reads it from the signed-in session. An unknown viewer sees nothing.
-- With Cube, the frame may also call Cube's REST API (`connect-src` names it), with the token the page gave it. The rules are Cube's: the token carries the countries of the viewer, and `queryRewrite` adds them to every query. Cube allows the origin `null`, the one of a sandboxed frame; the token, not CORS, protects it.
+- With Cube, the page calls Cube's REST API with the token of the viewer, after the same checks of `embedDashboard`; the frame still has no network. The rules are Cube's: the token carries the countries of the viewer, and `queryRewrite` adds them to every query.
 
 ## Connecting a model
 

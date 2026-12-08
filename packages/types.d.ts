@@ -60,8 +60,6 @@ export interface SandboxOptions {
   components?: string;
   /** Stylesheets (.css: the theme file) and classic scripts (.js) of every frame */
   resources?: string[];
-  /** Addresses the frame may call: the Cube of a <source-cube> in the dashboard ('https://cube.example.com/cubejs-api/v1/') */
-  connect?: string[];
   /** layout.css next to bi-components.js lays out the dashboard (rows, cards): true by default; false for your own CSS */
   layout?: boolean;
   css?: string;

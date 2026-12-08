@@ -370,8 +370,8 @@ def _assistant(text: str, title: str | None = None, html: str | None = None) -> 
     return message
 
 # Written for Cube (the engine "cube" of the account menu): Cube declares a comparison the other engines do not
-# have, the same weekdays 364 days before (yoy_364). The dashboard is the same HTML; the page puts a source-cube element
-# in front of it, and the frame asks Cube itself.
+# have, the same weekdays 364 days before (yoy_364). The dashboard is the same HTML; the page answers its queries
+# from Cube, with the token of the viewer.
 CUBE_V1 = """\
 <h1>Weekly sales</h1>
 <period-filter presets="30d,90d,ytd,last_quarter"></period-filter>
@@ -494,7 +494,7 @@ CONVERSATIONS = [
     {
         "id": "cube-weekdays",
         "title": "Cube: the same weekdays last year",
-        "engine": "cube",  # shown with Cube, which the frame asks itself
+        "engine": "cube",  # shown with Cube, which the page asks for the frame
         "messages": [
             _user("Show me our weekly sales against last year, with the countries and the categories."),
             _assistant(

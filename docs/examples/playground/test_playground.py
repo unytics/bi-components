@@ -80,12 +80,12 @@ class BundlerTest(unittest.TestCase):
     def test_host_component_is_one_module(self):
         js = self.build()
         self.assertIn("export default function ({ parentElement, data, setStateValue })", js)
-        for left in ("__BI_COMPONENTS_HOST__", "__RESOURCES__", "__FONT_FACES__"):
+        for left in ("__BI_COMPONENTS_HOST__", "__BI_COMPONENTS_CUBE__", "__RESOURCES__", "__FONT_FACES__"):
             self.assertNotIn(left, js)
         self.assertIn(f'import {{ embedDashboard }} from "{HOST}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration, as written in the component
-        self.assertIn('embedDashboard(root.querySelector(".bic-host-root"), options)', js)  # the library creates the sandboxed frame
+        self.assertIn('embedDashboard(root.querySelector(".bic-host-root"), {', js)  # the library creates the sandboxed frame
         self.assertNotIn("createElement(\"iframe\")", js)
         self.assertNotIn("allowTableMode", js)  # table mode is refused by the server (semantic queries only)
         self.assertIn("COALESCING_WINDOW_MS = 10", js)
@@ -93,10 +93,16 @@ class BundlerTest(unittest.TestCase):
         for legacy in ("window.Streamlit", "setComponentValue", "setFrameHeight", "declare_component"):
             self.assertNotIn(legacy, js)
         # The interface: dashboard HTML only goes to the sandboxed frame, or is shown as escaped text
-        self.assertIn("inst.dashboard.load(frameHtml(html), ", js)
-        # With Cube, the page puts the source-cube element in front of the dashboard, and the frame may call Cube alone
-        self.assertIn('`<source-cube url="${attr(cube().url)}" token="${attr(profile().cube_token || "")}"></source-cube>\\n${html}`', js)
-        self.assertIn("const connect = cube() ? [`${cube().url}/`] : [];", js)
+        self.assertIn("inst.dashboard.load(dashboard.html, ", js)
+        # With Cube, the page asks Cube (the engine of the same build), with the token of the viewer; the frame gets
+        # nothing but the dashboard, and no network access
+        self.assertIn('const CUBE_MODULE = "https://unytics.io/bi-components/src/connectors/cube.js";', js)
+        self.assertIn("if (viaCube()) { return askCube(spec); }", js)
+        self.assertIn("createCubeEngine({ url: cube().url, token })", js)
+        self.assertNotIn("source-cube", js)
+        self.assertNotIn("connect:", js)
+        self.assertEqual(bundler.cube_address("http://localhost:8000/dist/bi-components.js"), "http://localhost:8000/src/connectors/cube.js")
+        self.assertEqual(bundler.cube_address("https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js"), "https://cdn.jsdelivr.net/npm/bi-components@1.9.0/src/connectors/cube.js")
         self.assertNotIn("srcdoc", js)
         self.assertIn('slot("code").innerHTML = highlight(dashboard.html.trim())', js)
         self.assertIn("return escapeHtml(source)", js)
@@ -597,7 +603,7 @@ class ModelTest(unittest.TestCase):
 
 
 class CubeTest(unittest.TestCase):
-    """Cube, asked by the frame itself: the server gives its address, the token of each viewer and the prompt."""
+    """Cube, asked by the page: the server gives its address, the token of each viewer and the prompt."""
 
     def claims(self, token: str) -> dict:
         body = token.split(".")[1]

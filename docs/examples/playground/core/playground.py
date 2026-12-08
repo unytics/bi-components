@@ -61,13 +61,13 @@ ORDERS_CSV = REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 ENGINES = {
     "measures": {"name": "File of measures", "description": "measures.yaml, compiled to SQL by the Python package"},
     "metricflow": {"name": "MetricFlow", "description": "The semantic layer of dbt, on the dbt project of the examples"},
-    "cube": {"name": "Cube", "description": "Asked by the dashboard itself, with the token of the viewer"},
+    "cube": {"name": "Cube", "description": "Asked by this page, with the token of the viewer"},
 }
 
 # Cube, the semantic layer, on the same orders (docs/examples/cube): the Cube of https://unytics.io/bi-components/examples/cube/.
-# It is not an engine of this server: the dashboard asks it from the visitor's browser, through the source-cube element
-# the page puts in front of the dashboard, and the frame may call that address and no other (`connect` of
-# embedDashboard). CUBE_URL gives another Cube, e.g. http://localhost:4000/cubejs-api/v1 (docs/examples/cube/README.md).
+# It is not an engine of this server: the page asks it from the visitor's browser, as a Host with DuckDB-WASM does.
+# Each query of the frame is checked by embedDashboard, then sent to Cube with the token of the viewer
+# (createCubeEngine); the frame keeps no network access and never sees a token. CUBE_URL gives another Cube, e.g. http://localhost:4000/cubejs-api/v1 (docs/examples/cube/README.md).
 CUBE_URL = os.environ.get("CUBE_URL", "https://unytics.io/bi-components/examples/cube-api/v1").rstrip("/")
 # Its data model, as its /meta answers it (the one of tests/fixtures/cube_answers.json: test_playground.py checks
 # they match): what a model is told it may use. After a change of docs/examples/cube/model, record it again.
@@ -86,7 +86,7 @@ def engines() -> dict:
 @lru_cache(maxsize=1)
 def cube():
     """The engine of the Python package on the /meta of Cube: never called, it only reads the data model, for the
-    prompt and the validator. The queries of the dashboards go to Cube from the browser."""
+    prompt and the validator. The queries of the dashboards go to Cube from the page, in the browser."""
     meta = json.loads(CUBE_META.read_text(encoding="utf-8"))
     return cube_engine(CUBE_URL, transport=lambda path, query, headers: meta if path == "meta" else {"error": "Asked by the browser"})
 
@@ -225,7 +225,7 @@ def static_data(server: str) -> dict:
         "profiles": [{"id": profile_id, **{key: profile[key] for key in ("name", "initials", "description", "cube_token")}} for profile_id, profile in PROFILES.items()],
         "engines": [
             *({"id": engine_id, **ENGINES[engine_id]} for engine_id in engines()),
-            # Asked by the frame: its address, and the prompt a model gets for it
+            # Asked by the page: its address, and the prompt a model gets for it
             {"id": "cube", **ENGINES["cube"], "url": CUBE_URL, "system_prompt": system_prompt("cube")},
         ],
         "date_range": ["2026-06-01", "2026-11-29"],  # whole weeks, up to the last day of data
