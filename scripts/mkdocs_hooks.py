@@ -9,8 +9,8 @@ Only the pages of the navigation: a page that no menu links to is not listed her
 
 With `mkdocs build` and `mkdocs gh-deploy`, not `mkdocs serve`, also publishes the built library at an address
 that changes with its content, and points the pages there (versioned_library.py). Before that, copies the React,
-Vue and SvelteKit apps of the examples, built by `npm run build:apps`, to examples/react/, examples/vue/ and
-examples/svelte/: their sources are not pages (exclude_docs in mkdocs.yml).
+Vue and SvelteKit apps and the Docusaurus site of the examples, built by `npm run build:apps`, to examples/react/,
+examples/vue/, examples/svelte/ and examples/docusaurus/: their sources are not pages (exclude_docs in mkdocs.yml).
 """
 
 import logging

@@ -25,6 +25,11 @@ content="./bi-components/">`, a copy of dist/ made by their build; SvelteKit pre
 site, the meta names the folder of this deploy instead, and the copy goes. Their sandboxed frames load the
 bi-components.js of that folder.
 
+The Docusaurus site of the examples is built the same way (webpack), with one HTML file per page, each with the meta.
+Its meta is an absolute address (`content="/bi-components/examples/docusaurus/bi-components/"`): the site changes
+pages without loading them, and a relative address would be read from the next page. It stays absolute: the folder
+of this deploy under the same root (`/bi-components/assets/bi-components/<hash>/`).
+
 A page kept by a browser from an earlier deploy still names its own folder: the deploy keeps the folders of the
 last deploys (KEEP), read from the published branch (BIC_KEEP_VERSIONS_FROM=gh-pages, see publish-docs.yml).
 
@@ -64,7 +69,7 @@ SKIP = ("assets/", "dist/", "src/", "schema/")  # folders of the site whose file
 LIBRARIES_META = "bi-components-libraries"
 # Pages that must load the library from the folder (checked by `check`)
 # The apps of the examples (see the docstring), and the copy of dist/ each one carries
-APPS = ("examples/react", "examples/vue", "examples/svelte")
+APPS = ("examples/react", "examples/vue", "examples/svelte", "examples/docusaurus")
 APP_LIBRARY = "bi-components"
 LIBRARIES_TAG = re.compile(r"""(<meta\s+name=(["'])bi-components-libraries\2\s+content=)(["'])([^"']*)\3""", re.IGNORECASE)
 EXPECTED = ("index.html", "examples/cube/index.html", "examples/github-stars/index.html", "examples/sales-dashboard/index.html")
@@ -203,8 +208,20 @@ def publish(site: Path, dist: Path = ROOT / "dist", keep_from: str | None = None
 
 
 def _app_pages(site: Path, app: str) -> list[Path]:
-    """The HTML pages of an app: index.html, and the other prerendered pages of a SvelteKit app (sandbox/index.html)."""
+    """The HTML pages of an app: index.html, and the other prerendered pages of a SvelteKit app (sandbox/index.html) or
+    of the Docusaurus site (revenue/index.html, 404.html)."""
     return sorted(path for path in (site / app).rglob("*.html") if APP_LIBRARY not in path.relative_to(site / app).parts[:1])
+
+
+def _app_target(content: str, app: str, page: str, folder: str) -> str:
+    """What the meta of `page` names instead of the copy of dist/ of the app: the folder of this deploy."""
+    if content.startswith("/"):
+        # /<root>/<app>/bi-components/ -> /<root>/<folder>/
+        suffix = f"/{app}/{APP_LIBRARY}/"
+        if not content.endswith(suffix):
+            raise ValueError(f"{page}: <meta name=\"bi-components-libraries\"> names {content}, not its copy of dist/ ({suffix})")
+        return f"{content[: -len(suffix)]}/{folder}/"
+    return _relative(folder, page) + "/"
 
 
 def publish_app(site: Path, app: str, folder: str) -> bool:
@@ -215,8 +232,9 @@ def publish_app(site: Path, app: str, folder: str) -> bool:
     for file in _app_pages(site, app):
         page = file.relative_to(site).as_posix()
         html = file.read_text(encoding="utf-8")
-        target = _relative(folder, page) + "/"
-        rewritten, count = LIBRARIES_TAG.subn(lambda match: f"{match.group(1)}{match.group(3)}{target}{match.group(3)}", html)
+        rewritten, count = LIBRARIES_TAG.subn(
+            lambda match: f"{match.group(1)}{match.group(3)}{_app_target(match.group(4), app, page, folder)}{match.group(3)}", html
+        )
         if count != 1:
             raise ValueError(f"{page}: one <meta name=\"bi-components-libraries\"> expected, found {count}")
         file.write_text(rewritten, encoding="utf-8")
@@ -234,7 +252,13 @@ def check_apps(site: Path, required: bool = False) -> list[str]:
         for file in _app_pages(site, app):
             page = file.relative_to(site).as_posix()
             match = LIBRARIES_TAG.search(file.read_text(encoding="utf-8"))
-            path = _resolve(match.group(4), page) if match else None
+            content = match.group(4) if match else ""
+            if content.startswith("/"):
+                # An absolute address (Docusaurus): the folder is the end of it, under the root of the site
+                found = re.search(rf"/({re.escape(FOLDER)}/[^/]+)/$", content)
+                path = found.group(1) if found else None
+            else:
+                path = _resolve(content, page) if match else None
             if not path or not path.startswith(FOLDER + "/") or not (site / path / "bi-components.js").is_file():
                 problems.append(f"{page}: its <meta name=\"bi-components-libraries\"> does not name a versioned folder")
         if (site / app / APP_LIBRARY).exists():

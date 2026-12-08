@@ -106,7 +106,7 @@ class DuckDBEngine {
   }
 
   async start() {
-    const duckdb = await import(DUCKDB_URL);
+    const duckdb = await import(/* webpackIgnore: true */ /* @vite-ignore */ DUCKDB_URL);  // for the browser, not for a bundler of the app
     const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
     const workerUrl = URL.createObjectURL(
       new Blob([`importScripts("${bundle.mainWorker}");`], { type: 'text/javascript' })

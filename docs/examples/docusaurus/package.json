@@ -1,0 +1,26 @@
+{
+  "name": "bi-components-docusaurus-example",
+  "private": true,
+  "description": "A Docusaurus site of metrics documentation: each page of MDX shows its metric live, with the React components of BI Components.",
+  "scripts": {
+    "prestart": "npm run copy-library",
+    "prebuild": "npm run copy-library",
+    "copy-library": "node -e \"require('fs').cpSync('node_modules/bi-components/dist', 'static/bi-components', { recursive: true })\"",
+    "start": "docusaurus start",
+    "build": "docusaurus build --out-dir dist",
+    "serve": "docusaurus serve --dir dist"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@mdx-js/react": "3.1.1",
+    "bi-components": "file:../../..",
+    "clsx": "2.1.1",
+    "prism-react-renderer": "2.4.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

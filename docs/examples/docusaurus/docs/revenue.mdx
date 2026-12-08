@@ -1,0 +1,36 @@
+---
+title: Revenue
+---
+
+# Revenue
+
+The money the shop makes from its orders, before returns. It is the first figure of every report.
+
+<Definition measure="revenue" />
+
+## Figures
+
+<Metrics minHeight="44rem">
+  <div className="metrics__filters">
+    <PeriodFilter presets="90d,365d,ytd,all" max="2026-11-29" default="90d" />
+    <ValueFilter dimension="channel" type="segmented" label="Channel" />
+  </div>
+  <div className="metrics__kpis">
+    <ScoreCard measure="revenue" compare="year" sparkline="week" />
+    <ScoreCard measure="orders" compare="year" />
+    <ScoreCard measure="avg_order_value" compare="year" />
+  </div>
+  <LineChart title="Revenue by week, compared with the same weeks a year before" measure="revenue" time="week" compare="year" height="300px" />
+  <div className="metrics__row">
+    <BarChart title="Revenue by country" measure="revenue" by="country" sortBy="revenue" horizontal height="280px" />
+    <BarChart title="Revenue by category and channel" measure="revenue" by="category" breakdownBy="channel" stacked sortBy="revenue" height="280px" />
+  </div>
+</Metrics>
+
+Click a bar to filter the other figures of the page by its country or its category.
+
+## How to read it
+
+- **Revenue is counted on the day of the order**, not of the payment.
+- **The web share** is the share of revenue made on the website: <code>web_share</code> in `measures.json`.
+- **A fall of the average order** with a rise of orders often means more small orders on marketplaces: look at the breakdown by channel.

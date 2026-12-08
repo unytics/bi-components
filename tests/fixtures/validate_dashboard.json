@@ -5675,6 +5675,18 @@
    "warnings": []
   },
   {
+   "file": "docs/examples/open-webui/dashboard.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "no-component",
+     "line": 1,
+     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
+    }
+   ]
+  },
+  {
    "file": "docs/examples/react/index.html",
    "options": {},
    "errors": [],

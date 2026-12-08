@@ -1,5 +1,5 @@
 # Runs on every pull request and every push to main: unit tests, the tests of the Python package and of the
-# playground, the browser tests in Chromium, Firefox and WebKit (the engine of Safari), and the React, Vue and SvelteKit apps.
+# playground, the browser tests in Chromium, Firefox and WebKit (the engine of Safari), and the apps of the examples (React, Vue, SvelteKit, Docusaurus).
 name: Tests
 
 on:
@@ -60,6 +60,7 @@ jobs:
           DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
           DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
       - run: python -m unittest docs/examples/playground/test_playground.py
+      - run: python -m unittest docs/examples/open-webui/test_open_webui.py
 
   # The dbt project of the examples (docs/examples/metricflow): dbt builds it on DuckDB, the semantic manifest
   # it writes is the one in the repository, and MetricFlow gives the rows of the measures engine.
@@ -165,6 +166,7 @@ jobs:
 
   # The React, Vue and SvelteKit apps of the examples (docs/examples/react, docs/examples/vue, docs/examples/svelte): built
   # with Vite, then opened in Chromium. The static mode on DuckDB-WASM; the sandbox mode answered by the FastAPI server of the playground, as on unytics.io.
+  # And the Docusaurus site of the examples (docs/examples/docusaurus): its MDX pages, their filters, its dark mode.
   apps:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -191,6 +193,7 @@ jobs:
           npx playwright install chromium
           node tests/apps.e2e.mjs
           node tests/svelte.e2e.mjs
+          node tests/docusaurus.e2e.mjs
         env:
           API_URL: http://127.0.0.1:8001
       # The same apps as the site publishes them: copied by mkdocs_hooks.py, on the library of the site (versioned_library.py)
@@ -200,6 +203,7 @@ jobs:
           mkdocs build --strict && python3 scripts/versioned_library.py site --apps
           SITE=site node tests/apps.e2e.mjs
           SITE=site node tests/svelte.e2e.mjs
+          SITE=site node tests/docusaurus.e2e.mjs
         env:
           API_URL: http://127.0.0.1:8001
 
@@ -243,7 +247,7 @@ jobs:
           node-version: 22
           cache: npm
       # And the conversations in A2UI, json-render and Markdoc (docs/examples/generative-ui/build), bundled with their packages,
-      # and the React, Vue and SvelteKit apps, built with Vite (scripts/build_apps.mjs)
+      # and the apps of the examples: React, Vue and SvelteKit with Vite, the Docusaurus site (scripts/build_apps.mjs)
       - name: Build dist/, which the site publishes (docs/dist), and the bundled examples
         run: npm ci && npm run build && npm run build:examples && npm run build:apps
       - run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects

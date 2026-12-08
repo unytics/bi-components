@@ -46,6 +46,7 @@ jobs:
       # playground load the build of the main branch from there
       # and the conversations in A2UI, json-render and Markdoc, bundled with their packages (docs/examples/generative-ui/build)
       # and the React, Vue and SvelteKit apps, built with Vite (docs/examples/react, docs/examples/vue, docs/examples/svelte), published at examples/<app>/
+      # and the Docusaurus site of the examples (docs/examples/docusaurus), published at examples/docusaurus/
       - name: Build dist/ and the bundled examples
         run: npm ci && npm run build && npm run build:examples && npm run build:apps
 
