@@ -72,9 +72,11 @@ function Dashboard({ html }: { html: string }) {
 }
 ```
 
-**With CopilotKit**, the same component renders the result of the same tool, as any tool UI of CopilotKit.
+The tool can also take the dashboard as JSON, in the [JSON form of the tags](../guides/generative-ai.md#json-instead-of-html), with its JSON Schema as the input of the tool. The [example with the AI SDK](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) does so.
 
-**With A2UI**, register one custom component in your catalog, say `Dashboard`, whose only property is the HTML of the tags, and whose renderer calls `embedDashboard`. The agent places it like any other component of the catalog: next to a text, under a form, in a card.
+**With CopilotKit**, the same component renders the result of the same tool, as any tool UI of CopilotKit. See the [example with CopilotKit](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit).
+
+**With A2UI**, register one custom component in your catalog, say `Dashboard`, whose only property is the dashboard, as HTML or in its JSON form, and whose renderer calls `embedDashboard`. The agent places it like any other component of the catalog: next to a text, under a form, in a card.
 
 In the three cases, BI Components is the analytics part of the catalog, and your server stays the boundary: the checks in the browser are a first line, your server decides what is answered, with the rights of the viewer.
 
@@ -82,7 +84,7 @@ In the three cases, BI Components is the analytics part of the catalog, and your
 
 ## What is not there yet
 
-**A JSON form of the tags.** A2UI describes interfaces as JSON. BI Components describes dashboards as HTML. A BI Components dashboard as a set of A2UI components, a `BarChart` with `measure` and `by` in JSON, drawn natively by each A2UI renderer, would let an agent mix data components and forms in one message, on mobile too. It is a direction, not something BI Components ships. Today, the HTML goes into one component, as above.
+**A catalog of A2UI components.** The tags have a [JSON form](../guides/api.md#the-json-form) (`{ "tag": "bar-chart", "measure": "revenue", "by": "country" }`), but BI Components ships no A2UI catalog: a dashboard goes into one component of yours, as above. Each tag as a component of the catalog, drawn natively by each A2UI renderer, would let an agent mix data components and forms in one message, on mobile too. It is a direction, not something BI Components ships.
 
 **Native rendering.** BI Components runs in a browser, as Web Components on ECharts. An A2UI renderer for Flutter, SwiftUI or Jetpack Compose cannot draw it natively: in those apps it needs a web view.
 

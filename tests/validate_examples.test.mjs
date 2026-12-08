@@ -36,7 +36,7 @@ function files(folder) {
   return readdirSync(new URL(folder, ROOT), { withFileTypes: true, recursive: true })
     .filter((entry) => entry.isFile() && /\.(html|md|js|py)$/.test(entry.name))
     .map((entry) => path.relative(fileURLToPath(ROOT), path.join(entry.parentPath || entry.path, entry.name)).split(path.sep).join('/'))
-    .filter((file) => !file.includes('node_modules'))
+    .filter((file) => !/(^|\/)(node_modules|\.next)\//.test(file))  // what npm install and next build write in an example
     .sort();
 }
 

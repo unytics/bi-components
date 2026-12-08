@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// The command of BI Components. One command for now:
+// The command of BI Components:
 //
+//   bi-components mcp (--engine <url> | --csv <file.csv>) [options]     (bin/mcp.mjs: an MCP server of dashboards)
 //   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
 //
 // It checks the HTML of a dashboard (src/validate.js) and prints one line per problem, or JSON with --json.
@@ -8,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { validateDashboard, SETUPS } from '../src/validate.js';
 import { measuresDictionary } from '../src/measures.js';
+import { mcp, MCP_USAGE, McpUsageError } from './mcp.mjs';
 
 const USAGE = `Usage: bi-components validate <file.html | -> [options]
 
@@ -149,20 +151,37 @@ function validate(args) {
 
 const [command, ...args] = process.argv.slice(2);
 try {
-  if (command === 'validate' && !args.includes('--help') && !args.includes('-h')) {
+  if (command === 'mcp') {
+    if (args.includes('--help') || args.includes('-h')) {
+      console.log(MCP_USAGE);
+    }
+    else {
+      await mcp(args);
+    }
+  }
+  else if (command === 'validate' && !args.includes('--help') && !args.includes('-h')) {
     process.exitCode = validate(args);
   }
-  else if (command === 'validate' || command === '--help' || command === '-h' || command === 'help') {
+  else if (command === 'validate') {
     console.log(USAGE);
+  }
+  else if (command === '--help' || command === '-h' || command === 'help') {
+    console.log(`${USAGE}\n${MCP_USAGE}`);
   }
   else {
     throw new UsageError(command ? `Unknown command: ${command}` : 'Which command?');
   }
 }
 catch (error) {
-  if (!(error instanceof UsageError)) {
+  if (error instanceof McpUsageError) {
+    console.error(`${error.message}\n\n${MCP_USAGE}`);
+    process.exitCode = 2;
+  }
+  else if (!(error instanceof UsageError)) {
     throw error;
   }
-  console.error(`${error.message}\n\n${USAGE}`);
-  process.exitCode = 2;
+  else {
+    console.error(`${error.message}\n\n${USAGE}`);
+    process.exitCode = 2;
+  }
 }

@@ -4,9 +4,11 @@ An MCP server whose answers are BI Components dashboards, drawn in the conversat
 
 How it works and its security model: [MCP Apps guide](https://unytics.io/bi-components/guides/mcp-apps/).
 
+Without rights per user, `npx bi-components mcp` is the same server in one command, on your engine or a CSV file: see the [guide](https://unytics.io/bi-components/guides/mcp-apps/#in-one-command-npx-bi-components-mcp). This example shows how to write your own, with the official SDK.
+
 | File | |
 |---|---|
-| `tools.mjs` | The three tools and the resource, with the functions of the library. No SDK, no database: the tests of the repository call it. |
+| `tools.mjs` | The three tools and the resource: those of `npx bi-components mcp` (`src/mcp_server.js`), with queries in table mode and the rights of the user. No SDK, no database: the tests of the repository call it. |
 | `server.mjs` | The MCP server: the official TypeScript SDK (`@modelcontextprotocol/sdk`), DuckDB (`@duckdb/node-api`) on `../data/orders.csv`, over HTTP. |
 
 The user of every session sees France, Germany, Italy and Spain only (`RIGHTS` in `server.mjs`): `run_queries` adds this restriction to every query. A real server takes the rights from the authentication of the session.

@@ -11,11 +11,17 @@
 import { embedDashboard as embed, restrictFilters } from './connectors/host-bridge.js';
 import { validateTableSpec } from './connectors/sql_compiler.js';
 import { showMcpDashboard as showMcp } from './mcp_app.js';
+import { dashboardToHtml } from './dashboard_json.js';
 
 const COMPONENTS = new URL('./bi-components.js', import.meta.url).href;
 
+// `json`: the dashboard in its JSON form (src/dashboard_json.js), in place of `html`
 export function embedDashboard(container, options = {}) {
-  return embed(container, { components: COMPONENTS, ...options });
+  const { json, ...rest } = options;
+  if (json !== undefined && rest.html !== undefined) {
+    throw new Error('embedDashboard takes html or json, not both');
+  }
+  return embed(container, { components: COMPONENTS, ...rest, ...(json === undefined ? {} : { html: dashboardToHtml(json) }) });
 }
 
 // Table mode: before resolveQuery, the Host only makes the obvious checks (one expression each, no statement,
@@ -28,6 +34,9 @@ export { readUrlState, writeUrlState } from './url_state.js';
 
 // The HTML of a dashboard, checked before it is shown: validateDashboard(html, { setup: 'sandbox', dictionary })
 export { validateDashboard } from './validate.js';
+// The JSON form of the tags, for a tool result or a catalog of A2UI: dashboardToHtml(json), dashboardFromHtml(html),
+// validateDashboardJson(json, options) (each problem with its path), and the JSON Schema of the form
+export { dashboardToHtml, dashboardFromHtml, validateDashboardJson, dashboardJsonSchema, DashboardJsonError } from './dashboard_json.js';
 // What the engine accepts, asked once ({ mode: 'capabilities' }), for validateDashboard(html, { capabilities }).
 // null for an engine that does not answer: it keeps working, nothing more is checked.
 export { fetchCapabilities } from './capabilities.js';

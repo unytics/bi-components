@@ -385,12 +385,25 @@ function fakePage() {
 }
 
 test('bi-components-host.js exports embedDashboard, restrictFilters and validateTableSpec; its frames load the bi-components.js next to it', () => {
-  assert.deepEqual(Object.keys(published).sort(), ['describeView', 'embedDashboard', 'fetchCapabilities', 'mcpAppResource', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'validateDashboard', 'validateTableSpec', 'writeUrlState']);
+  assert.deepEqual(Object.keys(published).sort(), [
+    'DashboardJsonError', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'embedDashboard', 'fetchCapabilities',
+    'mcpAppResource', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'validateDashboard', 'validateDashboardJson', 'validateTableSpec', 'writeUrlState',
+  ]);
   // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file
   assert.throws(() => published.embedDashboard(fakePage().container, { resolveQuery: async () => ({}) }), /address of one file/);
   const { container } = fakePage();
   published.embedDashboard(container, { html: 'x', components: BIC, resolveQuery: async () => ({}) });
   assert.match(container.children[0].srcdoc, /cdn\.jsdelivr\.net\/npm\/bi-components@1\.3\.0/);
+});
+
+test('bi-components-host.js: embedDashboard takes the dashboard in its JSON form', () => {
+  const { container } = fakePage();
+  const json = [{ tag: 'div', class: 'grid', children: [{ tag: 'bar-chart', measure: 'revenue', by: 'country' }] }];
+  published.embedDashboard(container, { json, components: BIC, resolveQuery: async () => ({}) });
+  const body = '<div class="grid">\n  <bar-chart measure="revenue" by="country"></bar-chart>\n</div>';
+  assert.equal(container.children[0].srcdoc, buildSrcdoc({ body, components: BIC, resources: [], css: '', lang: 'en' }));
+  assert.throws(() => published.embedDashboard(fakePage().container, { json, html: 'x', components: BIC, resolveQuery: async () => ({}) }), /html or json, not both/);
+  assert.throws(() => published.embedDashboard(fakePage().container, { json: [{ by: 'country' }], components: BIC, resolveQuery: async () => ({}) }), /dashboard\[0\]: tag is missing/);
 });
 
 // The tests below give the address of bi-components.js, as bi-components-host.js does

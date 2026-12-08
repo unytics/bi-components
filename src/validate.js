@@ -111,7 +111,7 @@ const CHART_SETTINGS = {
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
 
 // The value of an attribute as the browser gives it to the component: "a &gt; 1" -> "a > 1"
-function decodeEntities(value) {
+export function decodeEntities(value) {
   if (!value.includes('&')) {
     return value;
   }
