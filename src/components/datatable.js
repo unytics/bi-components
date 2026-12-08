@@ -1,18 +1,18 @@
 import { ChartElement, escapeHtml, formatValue, t } from './base_chart.js';
-import { formatDelta, parseColumnFormats, parseFormats, readDelta } from '../format.js';
+import { formatDelta, parseFormat, readDelta } from '../format.js';
 import { displayName } from '../query_spec.js';
 import { barOf, columnScale, pageOf, pickColumns, searchRows, shareOf, totalsSpec } from './table_helpers.js';
 
 
-// <data-table by="store_code" attributes="city, brand" measures="revenue, gross_margin" formats="revenue:eur">
+// <data-table by="store_code" attributes="city, brand" measure="revenue, gross_margin" format="revenue:eur">
 // - columns are always displayed in the declared order: dimensions, attributes, measures
 // - click on a column header to sort, click on a row to filter the other components
 //   (Ctrl / Cmd + click to select several rows)
 // - totals: a total row, computed by the engine with a second query
 // - search: a search box, which filters the rows already loaded
 // - page-size: the rows loaded are shown by pages
-// - formats="revenue:eur:bar, price:heatmap, growth:pct:delta": after the number format of a column, how to draw
-//   its cells: a bar behind the number, a shade of the cell, a signed and colored value
+// - format="revenue:eur:bar, price:heatmap, growth:pct:delta": after the number format of a column, how to draw
+//   its cells: a bar behind the number, a shade of the cell, a signed and colored value. format="eur": every measure
 // - compare (named measures): a column "Δ" next to each measure, its variation versus the comparison period
 
 // A flag is on when the attribute is there, unless it says "false"
@@ -170,15 +170,18 @@ class DataTable extends ChartElement {
     this.drawn = [result, spec];
     const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.metrics || [])];
     const names = declared.length ? declared : Object.keys(rows[0]);
-    const formats = { ...(meta.formats || {}), ...parseFormats(this.getAttribute('formats')) };
+    const { shared, entries } = parseFormat(this.getAttribute('format'));
+    const own = Object.fromEntries(entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
+    // A column's own format, else for a measure the format of every measure, else the one the server gives
+    const format_of = (name) => own[name] ?? own[displayName(name)] ?? ((shared && spec.metrics?.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
+    const formats = Object.fromEntries(names.map((name) => [name, format_of(name)]));
     // The scales of bars and colors are measured on every row loaded (not on a page, never on the total row)
-    const entries = parseColumnFormats(this.getAttribute('formats'));
     const picked = (cell) => pickColumns(entries.filter((entry) => entry.cell === cell).map((entry) => entry.column), names);
     const [bars, heatmap, deltas] = [picked('bar'), picked('heatmap'), picked('delta')];
     const columns = names.flatMap((name) => [{
       name,
       label: meta.labels?.[name] || displayName(name),
-      format: formats[name] ?? formats[displayName(name)],
+      format: formats[name] ?? undefined,
       number: rows.some((row) => typeof row[name] === 'number'),
       bars: bars.includes(name) ? columnScale(rows, name) : null,
       heatmap: heatmap.includes(name) ? columnScale(rows, name) : null,
@@ -305,8 +308,8 @@ class DataTable extends ChartElement {
 }
 
 
-// <table-description-chart table="stocks">: columns and types of a table
-class TableDescriptionChart extends DataTable {
+// <table-columns table="stocks">: columns and types of a table
+class TableColumns extends DataTable {
 
   build_spec() {
     return { mode: 'describe', table: this.getAttribute('table') };
@@ -315,8 +318,8 @@ class TableDescriptionChart extends DataTable {
 }
 
 
-// <tables-list-chart>: every table known by the connector
-class TablesListChart extends DataTable {
+// <tables-list>: every table known by the connector
+class TablesList extends DataTable {
 
   build_spec() {
     return { mode: 'tables' };
@@ -333,5 +336,5 @@ class TablesListChart extends DataTable {
 
 customElements.define('data-table', DataTable);
 customElements.define('table-chart', class extends DataTable {});  // historical name
-customElements.define('table-description-chart', TableDescriptionChart);
-customElements.define('tables-list-chart', TablesListChart);
+customElements.define('table-columns', TableColumns);
+customElements.define('tables-list', TablesList);

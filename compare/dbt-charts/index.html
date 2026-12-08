@@ -616,10 +616,10 @@
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span><span class="p">&gt;&lt;/</span><span class="nt">source-api</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">date-range-filter</span> <span class="na">default</span><span class="o">=</span><span class="s">"365d"</span><span class="p">&gt;&lt;/</span><span class="nt">date-range-filter</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"channel"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">default</span><span class="o">=</span><span class="s">"365d"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"channel"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue by country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
@@ -739,7 +739,7 @@
 <li>The author has the whole power of SQL: joins, window functions, a comparison with last year written by hand.</li>
 <li>The price is that each board repeats its logic. Two queries that should follow the same filter both write <code>{{ filter('channel', channel) }}</code>, and a comparison is SQL to write, in each board that shows one.</li>
 </ul>
-<p><strong>BI Components uses the language of the browser.</strong> <code>&lt;bar-chart&gt;</code> is a custom element: the browser parses it and runs it. A tag says what to compute (<code>measure="revenue" by="country" compare="yoy"</code>), never how. The query that reaches your server is a small object: measures, dimensions, filters, period.</p>
+<p><strong>BI Components uses the language of the browser.</strong> <code>&lt;bar-chart&gt;</code> is a custom element: the browser parses it and runs it. A tag says what to compute (<code>measure="revenue" by="country" compare="year"</code>), never how. The query that reaches your server is a small object: measures, dimensions, filters, period.</p>
 <ul>
 <li>There is nothing to build and nothing to adopt: the same tag works in a static file, a React component, a Markdown site, a Streamlit app.</li>
 <li>Filters, comparisons and totals are written once, by the engine, not in each dashboard.</li>
@@ -854,7 +854,7 @@
 <li><strong>The viewer is your user.</strong> Each query arrives at your API with the session of your application, so each reader sees their own rows.</li>
 <li><strong>The whole dashboard can be untrusted.</strong> It holds no SQL statement; the sandbox holds the HTML and the scripts, and every query is checked before it reaches your engine.</li>
 <li><strong>Click to filter, and filters for the whole page</strong>, with nothing to wire in each query.</li>
-<li><strong>Comparisons and totals computed by the engine</strong>: <code>compare="yoy"</code> on a card, <code>totals</code> on a table, with no SQL to write.</li>
+<li><strong>Comparisons and totals computed by the engine</strong>: <code>compare="year"</code> on a card, <code>totals</code> on a table, with no SQL to write.</li>
 <li><strong>A CSV of what a component shows</strong>, from a button on the component.</li>
 <li><strong>No server at all</strong> for a static page: the browser queries the file.</li>
 </ul>

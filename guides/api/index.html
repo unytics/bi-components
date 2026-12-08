@@ -1262,7 +1262,7 @@
 <p>The reference of what scripts can call: <code>window.dashboard</code> in a dashboard, <code>&lt;source-api&gt;</code> in a page of your own, <code>embedDashboard</code> in a Host. The tags and their attributes are in <a href="../../components/">Components</a>.</p>
 <h2 id="how-the-pieces-fit">How the pieces fit<a class="headerlink" href="#how-the-pieces-fit" title="Permanent link">¶</a></h2>
 <p>BI Components are <strong>decoupled from the way queries are executed</strong>. A component only knows one thing: <code>window.dashboard</code>. A <em>connector</em> installs it, and each <a href="../">setup</a> has its own.</p>
-<div class="highlight"><pre><span></span><code> &lt;score-card&gt;  &lt;bar-chart&gt;  &lt;line-chart&gt;  &lt;data-table&gt;  &lt;ui-filter&gt;   custom scripts
+<div class="highlight"><pre><span></span><code> &lt;score-card&gt;  &lt;bar-chart&gt;  &lt;line-chart&gt;  &lt;data-table&gt;  &lt;value-filter&gt;   custom scripts
         \            |            |             |            |            /
          +-------------------- window.dashboard ---------------------+
                 |                         |                          |
@@ -1384,7 +1384,7 @@
 <h2 id="the-query">The query<a class="headerlink" href="#the-query" title="Permanent link">¶</a></h2>
 <p>What a component sends, and what <code>query()</code> takes. The presence of the <code>table</code> attribute decides its mode.</p>
 <h3 id="named-measures-no-table">Named measures: no <code>table</code><a class="headerlink" href="#named-measures-no-table" title="Permanent link">¶</a></h3>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"region"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"region"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1399,7 +1399,7 @@
 <td><code>mode: "semantic"</code></td>
 </tr>
 <tr>
-<td><code>measure</code> (charts, score cards) / <code>measures</code> (<code>&lt;data-table&gt;</code> only)</td>
+<td><code>measure</code></td>
 <td><code>metrics: string[]</code></td>
 </tr>
 <tr>
@@ -1411,12 +1411,12 @@
 <td><code>attributes: string[] \| null</code></td>
 </tr>
 <tr>
-<td><code>granularity="day\|week\|month\|quarter\|year"</code></td>
+<td><code>time="day\|week\|month\|quarter\|year"</code></td>
 <td><code>date_granularity</code></td>
 </tr>
 <tr>
-<td><code>compare="yoy\|mom\|prev_period"</code></td>
-<td><code>period_comparison_method</code></td>
+<td><code>compare="year\|month\|previous"</code></td>
+<td><code>period_comparison_method</code> (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>)</td>
 </tr>
 <tr>
 <td><code>sort-by</code> (or <code>order_by</code>), <code>sort-asc</code>, <code>limit</code></td>
@@ -1436,7 +1436,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>granularity</code> and <code>compare</code> written without a value follow the option of the same meaning (<code>date_granularity</code>, <code>period_comparison_method</code>), so a <code>&lt;ui-filter option="date_granularity"&gt;</code> can drive them.</p>
+<p><code>time</code> and <code>compare</code> written without a value follow the option of the same meaning (<code>date_granularity</code>, <code>period_comparison_method</code>), so an <code>&lt;option-filter option="date_granularity"&gt;</code> can drive them.</p>
 <p>What your code answers, field by field: <a href="../query-engine/">Answer the queries</a>.</p>
 <h3 id="sql-expressions-table">SQL expressions: <code>table="..."</code><a class="headerlink" href="#sql-expressions-table" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(stock_value)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"company"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"sector"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"avg(stock_value) desc"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"20"</span><span class="p">&gt;</span>
@@ -1456,8 +1456,8 @@
 <span class="w">  </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Measures and dimensions are SQL expressions; a trailing alias (<code>measures="sum(ca) as ca"</code>) is used as the displayed name. The SQL itself is only written by the connector (<a href="https://github.com/unytics/bi-components/blob/main/src/connectors/sql_compiler.js"><code>sql_compiler.js</code></a>): <code>WHERE</code> (with <code>IN (...)</code> for multi-selections and the period when the table has a <code>date-column</code>), <code>GROUP BY</code>, <code>ORDER BY</code>, <code>LIMIT</code>. Result rows are keyed by the exact strings of the query (<code>row["avg(stock_value)"]</code>).</p>
-<p>Optional fields: <code>where</code> (a condition, refused from a sandboxed frame), <code>date_column</code>, <code>normalized</code> (shares of the total instead of values).</p>
+<p>Measures and dimensions are SQL expressions; a trailing alias (<code>measure="sum(ca) as ca"</code>) is used as the displayed name. The SQL itself is only written by the connector (<a href="https://github.com/unytics/bi-components/blob/main/src/connectors/sql_compiler.js"><code>sql_compiler.js</code></a>): <code>WHERE</code> (with <code>IN (...)</code> for multi-selections and the period when the table has a <code>date-column</code>), <code>GROUP BY</code>, <code>ORDER BY</code>, <code>LIMIT</code>. Result rows are keyed by the exact strings of the query (<code>row["avg(stock_value)"]</code>).</p>
+<p>Optional fields: <code>where</code> (a condition, refused from a sandboxed frame), <code>date_column</code>, <code>date_granularity</code> (from <code>time</code>: the rows are grouped by period of the date column), <code>normalized</code> (shares of the total instead of values).</p>
 <h3 id="params"><code>params</code><a class="headerlink" href="#params" title="Permanent link">¶</a></h3>
 <p><code>param-*</code> attributes travel as they are, in both modes:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">param-scope</span><span class="o">=</span><span class="s">"like_for_like"</span> <span class="na">param-with-tax</span><span class="p">&gt;</span>
@@ -1468,8 +1468,8 @@
 <h3 id="meta"><code>meta</code><a class="headerlink" href="#meta" title="Permanent link">¶</a></h3>
 <p>Optional help for the display, in the answer <code>{ rows, meta }</code>:</p>
 <ul>
-<li><code>time_col</code>: name of the time column of a time series (<code>&lt;line-chart measure="revenue" granularity="month"&gt;</code> has no <code>by</code>).</li>
-<li><code>formats</code>: <code>{ column: "eur" | "pct" | "int" | "dec" }</code>, used by axes, tooltips, score cards and tables. An explicit <code>format</code> / <code>formats="revenue:eur"</code> attribute wins.</li>
+<li><code>time_col</code>: name of the time column of a time series (<code>&lt;line-chart measure="revenue" time="month"&gt;</code> has no <code>by</code>).</li>
+<li><code>formats</code>: <code>{ column: "eur" | "pct" | "int" | "dec" }</code>, used by axes, tooltips, score cards and tables. An explicit <code>format="eur"</code> / <code>format="revenue:eur"</code> attribute wins.</li>
 <li><code>comparisons</code>: <code>{ metric: column holding the comparison value }</code>. Score cards show a colored variation badge, line and bar charts draw the comparison period.</li>
 <li><code>labels</code>: <code>{ column: display name }</code>.</li>
 </ul>
@@ -1577,7 +1577,7 @@
 </tr>
 <tr>
 <td><code>valuesMetric</code></td>
-<td>The metric to add to a query that asks for the values of a dimension (from <code>&lt;ui-filter&gt;</code>), for engines that need one.</td>
+<td>The metric to add to a query that asks for the values of a dimension (from <code>&lt;value-filter&gt;</code>), for engines that need one.</td>
 </tr>
 <tr>
 <td><code>timeColumn</code></td>
@@ -1761,7 +1761,7 @@
 </tr>
 <tr>
 <td><code>missing-attribute</code></td>
-<td>A tag without an attribute it needs: <code>measure</code> on a chart, <code>dimension</code> or <code>option</code> on a <code>&lt;ui-filter&gt;</code>. When an unknown attribute looks like it (<code>metric</code>), the message says so.</td>
+<td>A tag without an attribute it needs: <code>measure</code> on a chart, <code>dimension</code> or <code>option</code> on a <code>&lt;value-filter&gt;</code>. When an unknown attribute looks like it (<code>metric</code>), the message says so.</td>
 </tr>
 <tr>
 <td><code>several-measures</code></td>

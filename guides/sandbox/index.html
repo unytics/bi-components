@@ -1302,8 +1302,8 @@
 </code></pre></div>
 <p><code>dashboardHtml</code> is a fragment of HTML made of the same tags as in the other setups, for instance what a model answered:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Sales overview<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">date-range-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"30d,90d,365d,ytd"</span><span class="p">&gt;&lt;/</span><span class="nt">date-range-filter</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"30d,90d,365d,ytd"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
 <p><code>embedDashboard</code> creates an <code>&lt;iframe sandbox="allow-scripts"&gt;</code> in the element you give, which sets its size, writes the dashboard in it, and answers its queries. Your page is called the <strong>Host</strong>.</p>

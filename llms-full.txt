@@ -206,11 +206,11 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | | Tags |
 |---|---|
 | [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` |
-| [Key figures](#key-figures) | `<score-card>` `<simple-value>` |
+| [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
 | [Tables](#tables) | `<data-table>` |
-| [Filters](#filters) | `<date-range-filter>` `<ui-filter>` `<url-state>` |
+| [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` |
-| [Explore a table](#explore-a-table) | `<bar-chart-grid>` `<tables-list-chart>` `<table-description-chart>` |
+| [Explore a table](#explore-a-table) | `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 
 The examples of this page are live. They form one dashboard, a [static page](guides/static-page.md) on a CSV file of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
 
@@ -241,15 +241,13 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
 
     | Attribute | |
     |---|---|
-    | `measures` | Several measures, one series each: `measures="revenue, gross_margin"`. See [several measures](#several-measures). |
+    | `measure` | Several measures, one series each: `measure="revenue, gross_margin"`. See [several measures](#several-measures). |
+    | `time` | A time series: the measure per `day`, `week`, `month`, `quarter` or `year`, without `by`. With `table`, on the date column of the chart or of its `<source-table>`. Alone, it follows the option `date_granularity` of the page. |
     | `breakdown-by` | One measure, one series per value of a second dimension. |
     | `stacked` | The series are added up. `stacked="percent"`: each bar or point adds up to 100 %. |
-    | `formats` | With `measures`, a format per measure: `formats="revenue:eur, margin_rate:pct"`. `format` applies to the others. |
-    | `right-axis` | The measures that get their own value axis, on the right: `right-axis="margin_rate"`. |
-    | `lines` | `<bar-chart>` only: the measures drawn as lines over the bars. |
+    | `format` | One format for every measure, `format="eur"`, or one per measure, with how it is drawn: `format="revenue:eur, margin_rate:pct:line:right"`. `line`: drawn as a line over the bars (`<bar-chart>`). `right`: on a second value axis, on the right. |
     | `horizontal` | `<bar-chart>` only: horizontal bars, a ranking with the biggest values first. |
-    | `reference-line` | A dashed line across the chart at this value: `reference-line="100000"`. Several: `reference-line="80000, 100000"`. |
-    | `reference-label` | The text on the line: `reference-label="Target"`. Several, in the same order. Without it, the value. |
+    | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. |
 
 ### Bar chart
 
@@ -289,15 +287,14 @@ Compares a measure across the values of a dimension. `horizontal` makes a rankin
     <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked="percent"></bar-chart>
     ```
 
-`reference-line` draws a target, with its `reference-label`. The axis goes as far as the line when the bars do not reach it:
+`reference` draws a target, with its label after a colon. The axis goes as far as the line when the bars do not reach it:
 
 === "Result"
     <bar-chart
       table="orders"
       measure="sum(revenue)"
       by="country"
-      reference-line="300000"
-      reference-label="Target"
+      reference="300000:Target"
       format="eur"
       height="260px">
     </bar-chart>
@@ -308,8 +305,7 @@ Compares a measure across the values of a dimension. `horizontal` makes a rankin
       table="orders"
       measure="sum(revenue)"
       by="country"
-      reference-line="300000"
-      reference-label="Target"
+      reference="300000:Target"
       format="eur"
       height="260px">
     </bar-chart>
@@ -317,16 +313,14 @@ Compares a measure across the values of a dimension. `horizontal` makes a rankin
 
 ### Several measures
 
-`measures` draws one series per measure, named by its alias. On a `<bar-chart>`, `lines` draws some of them as lines and `right-axis` gives them their own axis: an amount and a rate, each with its format in `formats`.
+`measure` with several measures draws one series per measure, named by its alias. `format` gives each its format and how it is drawn: on a `<bar-chart>`, `line` draws it as a line over the bars, and `right` gives it its own axis. Here an amount and a rate:
 
 === "Result"
     <bar-chart
       table="orders"
-      measures="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue else 0 end) / sum(revenue) as Web_share"
+      measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue else 0 end) / sum(revenue) as Web_share"
       by="month"
-      lines="Web_share"
-      right-axis="Web_share"
-      formats="Revenue:eur, Web_share:pct"
+      format="Revenue:eur, Web_share:pct:line:right"
       height="300px">
     </bar-chart>
 
@@ -334,49 +328,47 @@ Compares a measure across the values of a dimension. `horizontal` makes a rankin
     ``` html
     <bar-chart
       table="orders"
-      measures="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue else 0 end) / sum(revenue) as Web_share"
+      measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue else 0 end) / sum(revenue) as Web_share"
       by="month"
-      lines="Web_share"
-      right-axis="Web_share"
-      formats="Revenue:eur, Web_share:pct"
+      format="Revenue:eur, Web_share:pct:line:right"
       height="300px">
     </bar-chart>
     ```
 
 ??? note "Rules of several measures"
-    - A measure is named in `lines`, `right-axis` and `formats` by its alias (`Web_share`), or by its whole text when it has none (`avg(revenue)`).
+    - A measure is named in `format` by its alias (`Web_share`). Name an SQL expression with `as` before giving it a format: `format` reads `:` as a separator, and an expression may hold one (`x::int`).
     - Each axis takes the format of its first measure, and the tooltip shows each value in the format of its measure.
-    - `measures` and `breakdown-by` do not go together: the chart says so. Keep several measures, or one measure and `breakdown-by`.
+    - Several measures and `breakdown-by` do not go together: the chart says so. Keep several measures, or one measure and `breakdown-by`.
     - With several measures, `compare` draws no comparison period: the legend would be unreadable.
     - Horizontal bars are sorted on the first measure. Clicking a bar or a point filters on the value of `by`, whichever series it belongs to.
-    - A pie shows one measure: `measures` with several names is refused on `<pie-chart>` and `<doughnut-chart>`.
+    - A pie shows one measure: `measure` with several names is refused on `<pie-chart>` and `<doughnut-chart>`.
 
 ### Line chart
 
-A trend: a dimension holding dates gets a time axis. With `breakdown-by`, one line per value; with `measures`, one line per measure.
+A trend. `time="month"` gives the measure per month: with `table`, on the date column of the table (`date-column` of the chart or of its `<source-table>`). A dimension holding dates gets a time axis too. With `breakdown-by`, one line per value; with several measures, one line per measure.
 
 === "Result"
     <div class="grid" markdown>
 
-    <line-chart table="orders" measure="sum(revenue)" by="month" breakdown-by="category" format="eur" height="280px"></line-chart>
+    <line-chart table="orders" measure="sum(revenue)" time="month" breakdown-by="category" format="eur" height="280px"></line-chart>
 
-    <line-chart table="orders" measures="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) as Web" by="month" format="eur" height="280px"></line-chart>
+    <line-chart table="orders" measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) as Web" by="month" format="eur" height="280px"></line-chart>
 
     </div>
 
 === "HTML"
     ``` html
-    <line-chart table="orders" measure="sum(revenue)" by="month" breakdown-by="category" format="eur" height="280px"></line-chart>
+    <line-chart table="orders" measure="sum(revenue)" time="month" breakdown-by="category" format="eur" height="280px"></line-chart>
 
-    <line-chart table="orders" measures="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) as Web" by="month" format="eur" height="280px"></line-chart>
+    <line-chart table="orders" measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) as Web" by="month" format="eur" height="280px"></line-chart>
     ```
 
-A `title`, a `where` for this chart only, a `reference-line`, no axis names (`hide-axis-names`), and `breakdown-limit` to keep the biggest series:
+A `title`, a `where` for this chart only, a `reference`, no axis names (`hide-axis-names`), and `breakdown-limit` to keep the biggest series:
 
 === "Result"
     <div class="grid" markdown>
 
-    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference-line="20000" reference-label="Target" format="eur" height="260px" hide-axis-names></line-chart>
+    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px" hide-axis-names></line-chart>
 
     <line-chart title="The 2 biggest countries" table="orders" measure="sum(revenue)" by="month" breakdown-by="country" breakdown-limit="2" format="eur" height="260px"></line-chart>
 
@@ -384,17 +376,17 @@ A `title`, a `where` for this chart only, a `reference-line`, no axis names (`hi
 
 === "HTML"
     ``` html
-    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference-line="20000" reference-label="Target" format="eur" height="260px" hide-axis-names></line-chart>
+    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px" hide-axis-names></line-chart>
 
     <line-chart title="The 2 biggest countries" table="orders" measure="sum(revenue)" by="month" breakdown-by="country" breakdown-limit="2" format="eur" height="260px"></line-chart>
     ```
 
-With named measures, a time series needs no `by`, and `compare` draws the other period as a dashed line (with one measure):
+With named measures, `time` sends the grain to your server, and `compare` draws the other period as a dashed line (with one measure):
 
 ``` html
-<line-chart measure="revenue" granularity="month" compare="yoy"></line-chart>
+<line-chart measure="revenue" time="month" compare="year"></line-chart>
 
-<line-chart measures="revenue, gross_margin" granularity="month"></line-chart>
+<line-chart measure="revenue, gross_margin" time="month"></line-chart>
 ```
 
 ### Area chart
@@ -463,67 +455,65 @@ One figure with its title. Without `title`, the name of the measure is used, or 
     <score-card title="Average order" table="orders" measure="avg(revenue)" format="eur"></score-card>
     ```
 
-`compare` adds a colored badge with the variation against the period before, `sparkline-by` a small line with the measure over time, `target` the progress to a number. Change the period: the badges follow. Choose `all` and they disappear: there is nothing to compare with.
+`compare` adds a colored badge with the variation against the period before, `sparkline` a small line with the measure over time, `target` the progress to a number. Change the period: the badges follow. Choose `all` and they disappear: there is nothing to compare with.
 
 === "Result"
-    <date-range-filter presets="all,30d,90d,365d,ytd" max="2026-11-30" default="90d"></date-range-filter>
+    <period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30" default="90d"></period-filter>
 
     <div class="grid cards kpis" markdown>
 
-    -   <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur" compare="prev_period" compare-label="vs previous period" sparkline-by="month"></score-card>
+    -   <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur" compare="previous" compare-label="vs previous period" sparkline="month"></score-card>
 
-    -   <score-card title="Average order" table="orders" measure="avg(revenue)" format="eur" compare="prev_period" good="none" sparkline-by="month"></score-card>
+    -   <score-card title="Average order" table="orders" measure="avg(revenue)" format="eur" compare="previous" good="none" sparkline="month"></score-card>
 
-    -   <score-card title="Orders" table="orders" measure="count(*)" format="int" target="5000" target-label="the goal"></score-card>
+    -   <score-card title="Orders" table="orders" measure="count(*)" format="int" target="5000:the goal"></score-card>
 
     </div>
 
 === "HTML"
     ``` html
-    <date-range-filter presets="all,30d,90d,365d,ytd" max="2026-11-30" default="90d"></date-range-filter>
+    <period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30" default="90d"></period-filter>
 
     <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"
-                compare="prev_period" compare-label="vs previous period" sparkline-by="month"></score-card>
+                compare="previous" compare-label="vs previous period" sparkline="month"></score-card>
     <score-card title="Average order" table="orders" measure="avg(revenue)" format="eur"
-                compare="prev_period" good="none" sparkline-by="month"></score-card>
-    <score-card title="Orders" table="orders" measure="count(*)" format="int" target="5000" target-label="the goal"></score-card>
+                compare="previous" good="none" sparkline="month"></score-card>
+    <score-card title="Orders" table="orders" measure="count(*)" format="int" target="5000:the goal"></score-card>
     ```
 
 With named measures the tags are shorter, and your server computes the comparison:
 
 ``` html
-<score-card measure="revenue" compare="yoy" compare-label="vs last year" sparkline-granularity="month"></score-card>
-<score-card measure="revenue" target="1200000" target-label="Budget"></score-card>
-<score-card measure="churn_rate" compare="mom" good="down"></score-card>
+<score-card measure="revenue" compare="year" compare-label="vs last year" sparkline="month"></score-card>
+<score-card measure="revenue" target="1200000:Budget"></score-card>
+<score-card measure="churn_rate" compare="month" good="down"></score-card>
 ```
 
 ??? info "Attributes of a score card"
     | Attribute | |
     |---|---|
-    | `compare` | `yoy` (one year earlier), `mom` (one month earlier) or `prev_period` (the same number of days, just before). Alone, it follows the option `period_comparison_method` of the page. |
+    | `compare` | `year` (one year earlier), `month` (one month earlier) or `previous` (the same number of days, just before). Alone, it follows the option `period_comparison_method` of the page. |
     | `compare-label` | A short text after the badge: `compare-label="vs last year"`. |
     | `good` | Which variation is green: `up` (default), `down` for a cost or a churn rate, `none` for a neutral badge. |
-    | `sparkline-granularity` | With named measures: the measure per `day`, `week`, `month`, `quarter` or `year`, for the selected period. Alone, it follows the option `date_granularity` of the page (`month`). |
-    | `sparkline-by` | With `table`: the SQL expression of the time axis, such as `sparkline-by="date_trunc('month', date)"`. |
-    | `target` | A number to reach: a thin progress bar and "82% of target" under the value. The bar is green from 100 %. A plain number: `1200000`, not `1,200,000`. |
-    | `target-label` | The name of the target: `target-label="Budget"` gives "82% of Budget". |
+    | `sparkline` | The measure per `day`, `week`, `month`, `quarter` or `year`, for the selected period. Alone, it follows the option `date_granularity` of the page (`month`). With `table`, on the date column of the card or of its `<source-table>`. |
+    | `target` | A number to reach: a thin progress bar and "82% of target" under the value. The bar is green from 100 %. A plain number: `1200000`, not `1,200,000`. Its name after a colon: `target="1200000:Budget"` gives "82% of Budget". |
 
     `format` also takes a spreadsheet pattern here: `format="#,##0.0"`.
 
     With `table`, the card asks the same figure for the other period and computes the variation itself. It needs a selected period and a date column: `date-column` on the card or on its `<source-table>`. Without a period there is nothing to compare with, and the card shows no badge. A comparison or a sparkline that fails leaves the value in place.
 
-### Simple value
+### Inline value
 
 The figure alone, to place in a sentence or a title. Like a score card, it takes a spreadsheet pattern in `format`.
 
 === "Result"
-    The shop took <strong><simple-value table="orders" measure="count(*)" format="int"></simple-value></strong> orders from <strong><simple-value table="orders" measure="count(distinct country)"></simple-value></strong> countries, for <strong><simple-value table="orders" measure="sum(quantity)" format="#,##0"></simple-value></strong> items.
+    The shop took <strong><inline-value table="orders" measure="count(*)" format="int"></inline-value></strong> orders from <strong><inline-value table="orders" measure="count(distinct country)"></inline-value></strong> countries, for <strong><inline-value table="orders" measure="sum(quantity)" format="#,##0"></inline-value></strong> items.
 
 === "HTML"
     ``` html
-    The shop took <simple-value table="orders" measure="count(*)" format="int"></simple-value> orders
-    from <simple-value table="orders" measure="count(distinct country)"></simple-value> countries,
-    for <simple-value table="orders" measure="sum(quantity)" format="#,##0"></simple-value> items.
+    The shop took <inline-value table="orders" measure="count(*)" format="int"></inline-value> orders
+    from <inline-value table="orders" measure="count(distinct country)"></inline-value> countries,
+    for <inline-value table="orders" measure="sum(quantity)" format="#,##0"></inline-value> items.
     ```
 
 ## Tables
@@ -536,8 +526,8 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     <data-table
       table="orders"
       by="country"
-      measures="sum(revenue) as Revenue, count(*) as Orders, round(avg(revenue), 2) as Average"
-      formats="Revenue:eur, Orders:int, Average:eur"
+      measure="sum(revenue) as Revenue, count(*) as Orders, round(avg(revenue), 2) as Average"
+      format="Revenue:eur, Orders:int, Average:eur"
       sort-by="Revenue desc">
     </data-table>
 
@@ -546,20 +536,20 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     <data-table
       table="orders"
       by="country"
-      measures="sum(revenue) as Revenue, count(*) as Orders, round(avg(revenue), 2) as Average"
-      formats="Revenue:eur, Orders:int, Average:eur"
+      measure="sum(revenue) as Revenue, count(*) as Orders, round(avg(revenue), 2) as Average"
+      format="Revenue:eur, Orders:int, Average:eur"
       sort-by="Revenue desc">
     </data-table>
     ```
 
-`formats` also draws the cells: a `bar`, a `heatmap` or a `delta`. Below, with a total row (`totals`), a `search` box and pages of eight rows (`page-size`). "Web vs Store" compares the revenue of the web shop with the revenue of the stores: −25 % means the web sells a quarter less.
+`format` also draws the cells: a `bar`, a `heatmap` or a `delta`. Below, with a total row (`totals`), a `search` box and pages of eight rows (`page-size`). "Web vs Store" compares the revenue of the web shop with the revenue of the stores: −25 % means the web sells a quarter less.
 
 === "Result"
     <data-table
       table="orders"
       by="country, category"
-      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
-      formats="Revenue:eur:bar, Price:eur:heatmap, Web_vs_Store:pct:delta"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
+      format="Revenue:eur:bar, Price:eur:heatmap, Web_vs_Store:pct:delta"
       totals search page-size="8"
       sort-by="Revenue desc" max-height="420px">
     </data-table>
@@ -569,8 +559,8 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     <data-table
       table="orders"
       by="country, category"
-      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
-      formats="Revenue:eur:bar, Price:eur:heatmap, Web_vs_Store:pct:delta"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when channel = 'Web' then revenue end) / sum(case when channel = 'Store' then revenue end) - 1 as Web_vs_Store"
+      format="Revenue:eur:bar, Price:eur:heatmap, Web_vs_Store:pct:delta"
       totals search page-size="8"
       sort-by="Revenue desc" max-height="420px">
     </data-table>
@@ -580,9 +570,9 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     | Attribute | |
     |---|---|
     | `by` | One or several dimensions: `by="country, channel"`. A click on a row filters on the first. |
-    | `measures` | Several measures. Commas inside parentheses do not split: `round(avg(revenue), 2)` is one measure. |
+    | `measure` | Several measures, separated by commas. Commas inside parentheses do not split: `round(avg(revenue), 2)` is one measure. |
     | `attributes` | Columns that describe a dimension, shown after the dimensions: `attributes="city, manager"`. |
-    | `formats` | A format per column: `formats="Revenue:eur, Orders:int"`. After the format, or instead of it, how to draw the cells of the column: `bar`, `heatmap` or `delta`, as in `formats="Revenue:eur:bar"`. See below. |
+    | `format` | One format for every measure, `format="eur"`, or one per column: `format="Revenue:eur, Orders:int"`. After the format, or instead of it, how to draw the cells of the column: `bar`, `heatmap` or `delta`, as in `format="Revenue:eur:bar"`. See below. |
     | `max-height` | The height from which the table scrolls, under a fixed header: `max-height="400px"`. |
     | `totals` | A total row at the bottom, which stays visible when the table scrolls. The engine computes it with a second query, so the total of a rate is the rate of the whole (the price of the whole is not the sum of the prices), and rows cut by `limit` are counted. It follows the filters of the page as the rows do. There is no total row when a measure of a `table="..."` table is not an aggregate, and when the total query fails. |
     | `search` | A search box above the table. It filters the rows already loaded, on the text of every cell as displayed, ignoring case and accents; several words must all be found. The text is local to the table: it does not filter the page. When `limit` cut the result, a line under the table says how many rows the search covers. |
@@ -590,13 +580,13 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     | `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as a `delta` column. The total row has it too. |
 
 ??? info "Cell formats"
-    After the number format of a column in `formats`:
+    After the number format of a column in `format`:
 
     | Cell format | |
     |---|---|
-    | `bar` | A bar behind the number: `formats="Revenue:eur:bar"`. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left. |
-    | `heatmap` | The cell is shaded, from nothing for the smallest value of the column to the primary color for the largest: `formats="Price:eur:heatmap"`. |
-    | `delta` | A variation: `formats="Web_vs_Store:pct:delta"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
+    | `bar` | A bar behind the number: `format="Revenue:eur:bar"`. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left. |
+    | `heatmap` | The cell is shaded, from nothing for the smallest value of the column to the primary color for the largest: `format="Price:eur:heatmap"`. |
+    | `delta` | A variation: `format="Web_vs_Store:pct:delta"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
 
     One cell format per column. The number format may be left out (`Price:heatmap`), and the order of the two words does not matter. Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
 
@@ -609,11 +599,11 @@ Filters apply to the whole page: every component asks again with the new selecti
 Quick presets and two dates. It applies to the tables that declare a `date-column`, or is sent to your server.
 
 === "Result"
-    <date-range-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></date-range-filter>
+    <period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></period-filter>
 
 === "HTML"
     ``` html
-    <date-range-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></date-range-filter>
+    <period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></period-filter>
     ```
 
 ??? info "Attributes of the period"
@@ -625,23 +615,23 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
 
 ### Dimension filter
 
-A filter on one dimension: buttons (`type="segmented"`), a list (`type="select"`, with `multiple` for several values) or a checkbox (`type="toggle"`).
+`<value-filter>` filters one dimension: buttons (`type="segmented"`), a list (`type="select"`, with `multiple` for several values) or a checkbox (`type="toggle"`).
 
 === "Result"
-    <ui-filter dimension="channel" type="segmented" options="Web:Online, Store:In store, Marketplace" label="Channel"></ui-filter>
+    <value-filter dimension="channel" type="segmented" choices="Web:Online, Store:In store, Marketplace" label="Channel"></value-filter>
 
-    <ui-filter dimension="category" type="select" table="orders" label="Category"></ui-filter>
+    <value-filter dimension="category" type="select" table="orders" label="Category"></value-filter>
 
-    <ui-filter dimension="country" type="select" table="orders" label="Countries" multiple></ui-filter>
+    <value-filter dimension="country" type="select" table="orders" label="Countries" multiple></value-filter>
 
-    <ui-filter dimension="customer_type" value="Returning" type="toggle" label="Returning customers only"></ui-filter>
+    <value-filter dimension="customer_type" value="Returning" type="toggle" label="Returning customers only"></value-filter>
 
 === "HTML"
     ``` html
-    <ui-filter dimension="channel" type="segmented" options="Web:Online, Store:In store, Marketplace" label="Channel"></ui-filter>
-    <ui-filter dimension="category" type="select" table="orders" label="Category"></ui-filter>
-    <ui-filter dimension="country" type="select" table="orders" label="Countries" multiple></ui-filter>
-    <ui-filter dimension="customer_type" value="Returning" type="toggle" label="Returning customers only"></ui-filter>
+    <value-filter dimension="channel" type="segmented" choices="Web:Online, Store:In store, Marketplace" label="Channel"></value-filter>
+    <value-filter dimension="category" type="select" table="orders" label="Category"></value-filter>
+    <value-filter dimension="country" type="select" table="orders" label="Countries" multiple></value-filter>
+    <value-filter dimension="customer_type" value="Returning" type="toggle" label="Returning customers only"></value-filter>
     ```
 
 ??? info "Attributes of a dimension filter"
@@ -649,31 +639,31 @@ A filter on one dimension: buttons (`type="segmented"`), a list (`type="select"`
     |---|---|
     | `dimension` | The dimension to filter on. |
     | `type` | `select` (default), `segmented` (buttons) or `toggle` (a checkbox). |
-    | `options` | The choices: `options="Web, Store"`, or with labels `options="web:Online, store:In store"`. Without it, the values are read from the data: from `table`, or asked to your server. |
+    | `choices` | The values to offer: `choices="Web, Store"`, or with labels `choices="web:Online, store:In store"`. Without it, the values are read from the data: from `table`, or asked to your server. |
     | `table` | Where to read the values, with SQL expressions. |
     | `label` | The text before the control. `label=""` for none. |
     | `multiple` | A select that takes several values. |
-    | `value` | For a toggle on a dimension: the value it filters on. |
+    | `value` | For a toggle: the value it filters on. |
     | `default` | The selection at start: `default="Web"`, `default="Web, Store"`. |
 
 ### Option of the page
 
-With `option` instead of `dimension`, the control sets an option of the page rather than a filter. Two options are known to the components, and you can add your own:
+`<option-filter>` sets an option of the page rather than a filter. It takes `option`, `type`, `choices`, `label` and `default`, as a dimension filter does; a toggle needs no `choices`: it sets `true` or `false`. Two options are known to the components, and you can add your own:
 
 ``` html
-<!-- Drives every component written with `granularity` and no value -->
-<ui-filter option="date_granularity" type="segmented" options="week:Week, month:Month" default="month"></ui-filter>
+<!-- Drives every component written with `time` (or `sparkline`) and no value -->
+<option-filter option="date_granularity" type="segmented" choices="week:Week, month:Month" default="month"></option-filter>
 
 <!-- Drives every component written with `compare` and no value -->
-<ui-filter
+<option-filter
   option="period_comparison_method"
   type="segmented"
-  options="prev_period:vs previous period, yoy:vs last year"
-  default="yoy">
-</ui-filter>
+  choices="previous:vs previous period, year:vs last year"
+  default="year">
+</option-filter>
 
 <!-- A switch of your own, read by your server -->
-<ui-filter option="exclude_discounts" type="toggle" label="Exclude discounted orders"></ui-filter>
+<option-filter option="exclude_discounts" type="toggle" label="Exclude discounted orders"></option-filter>
 ```
 
 How your server reads an option of your own: [Your own parameters](guides/query-engine.md#your-own-parameters).
@@ -763,14 +753,14 @@ Three components to look at a dataset before building its dashboard.
 
 ### Bar chart grid
 
-One small chart per dimension, all filtering each other. Without `by`, every text column of the table gets its chart. `time-by` adds line charts above the bars, one per value: a date column with SQL expressions (`time-by="month"` below), a granularity with named measures.
+One small chart per dimension, all filtering each other. Without `by`, every text column of the table gets its chart. `time` adds line charts above the bars, one per grain: `time="month"`, or `time="week, month"`. With SQL expressions, on the date column of the grid or of its `<source-table>`.
 
 === "Result"
     <bar-chart-grid
       table="orders"
       measure="count(*)"
       by="country, channel, category, customer_type"
-      time-by="month"
+      time="month"
       limit="6"
       horizontal>
     </bar-chart-grid>
@@ -781,7 +771,7 @@ One small chart per dimension, all filtering each other. Without `by`, every tex
       table="orders"
       measure="count(*)"
       by="country, channel, category, customer_type"
-      time-by="month"
+      time="month"
       limit="6"
       horizontal>
     </bar-chart-grid>
@@ -791,18 +781,18 @@ With SQL expressions, each chart shows shares of the total, and the tool at its 
 
 ### Tables and columns
 
-In a static page, `<tables-list-chart>` lists the tables of the page and `<table-description-chart>` the columns of one:
+In a static page, `<tables-list>` lists the tables of the page and `<table-columns>` the columns of one:
 
 === "Result"
-    <tables-list-chart></tables-list-chart>
+    <tables-list></tables-list>
 
-    <table-description-chart table="orders"></table-description-chart>
+    <table-columns table="orders"></table-columns>
 
 === "HTML"
     ``` html
-    <tables-list-chart></tables-list-chart>
+    <tables-list></tables-list>
 
-    <table-description-chart table="orders"></table-description-chart>
+    <table-columns table="orders"></table-columns>
     ```
 
 ## Attributes of every component
@@ -813,26 +803,25 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     | Attribute | | SQL expressions | Named measures |
     |---|---|:-:|:-:|
     | `table` | The table to query: a `<source-table>` or `<source-view>` of the page, or a table your Host exposes. Its presence selects SQL expressions. | ✓ | |
-    | `measure` | What to compute: one measure. | ✓ | ✓ |
-    | `measures` | Instead of `measure`: several, separated by commas. The columns of a `<data-table>`, the [series](#several-measures) of a bar, line or area chart. | ✓ | ✓ |
+    | `measure` | What to compute. Several, separated by commas, for the columns of a `<data-table>` and the [series](#several-measures) of a bar, line or area chart. | ✓ | ✓ |
     | `by` | The dimension to split by. Clicking one of its values filters the other components. | ✓ | ✓ |
     | `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
     | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. Also written `order_by`. | ✓ | ✓ |
     | `limit` | The number of rows. | ✓ | ✓ |
-    | `format` | `eur`, `pct`, `int` or `dec`: see [number formats](guides/customization.md#number-formats). With named measures, your server can give it. | ✓ | ✓ |
+    | `format` | `eur`, `pct`, `int` or `dec`: see [number formats](guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:eur, margin_rate:pct"`). With named measures, your server can give it. | ✓ | ✓ |
     | `title` | A title above the component. | ✓ | ✓ |
     | `download` | A download button on the component: see [Download](#download). | ✓ | ✓ |
     | `where` | A SQL condition for this component only. Static page only. | ✓ | |
-    | `date-column` | The column the period applies to, when it is not the one of the table. | ✓ | |
+    | `date-column` | The column the period and `time` apply to, when it is not the one of the table. | ✓ | |
     | `breakdown-limit` | With `breakdown-by`: how many series to keep, the biggest first (6). | ✓ | |
-    | `granularity` | A time series: `day`, `week`, `month`, `quarter` or `year`, with no `by`. | | ✓ |
-    | `compare` | A comparison with another period: `yoy`, `mom` or `prev_period`. With `table`: on a [score card](#score-card) only. | | ✓ |
+    | `time` | A time series: `day`, `week`, `month`, `quarter` or `year`, with no `by`. With `table`, the date column is truncated. Charts only. | ✓ | ✓ |
+    | `compare` | A comparison with another period: `year`, `month` or `previous`. With `table`: on a [score card](#score-card) only. | | ✓ |
     | `attributes` | Columns that describe a dimension, for a table: `attributes="city, manager"`. | ✓ | ✓ |
     | `param-*` | Anything else your server understands: `param-scope="like_for_like"`. | ✓ | ✓ |
 
     An attribute changed after the first render, by a script or a framework, is followed: the component asks again if its query changed, and draws again otherwise.
 
-    `granularity` and `compare` written without a value follow the page: a `<ui-filter option="date_granularity">` or `<ui-filter option="period_comparison_method">` then drives every component at once.
+    `time` and `compare` written without a value follow the page: an `<option-filter option="date_granularity">` or `<option-filter option="period_comparison_method">` then drives every component at once.
 
 ### Download
 
@@ -843,7 +832,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 
     <bar-chart title="Revenue by country" table="orders" measure="sum(revenue) as Revenue" by="country" format="eur" height="260px" download></bar-chart>
 
-    <data-table title="Orders by channel" table="orders" by="channel" measures="count(*) as Orders" formats="Orders:int" download="csv"></data-table>
+    <data-table title="Orders by channel" table="orders" by="channel" measure="count(*) as Orders" format="Orders:int" download="csv"></data-table>
 
     </div>
 
@@ -851,7 +840,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     ``` html
     <bar-chart title="Revenue by country" table="orders" measure="sum(revenue) as Revenue" by="country" format="eur" height="260px" download></bar-chart>
 
-    <data-table title="Orders by channel" table="orders" by="channel" measures="count(*) as Orders" formats="Orders:int" download="csv"></data-table>
+    <data-table title="Orders by channel" table="orders" by="channel" measure="count(*) as Orders" format="Orders:int" download="csv"></data-table>
     ```
 
 ??? info "What the button saves"
@@ -1103,7 +1092,7 @@ customElements.whenDefined('source-table').then(load_data);
 Page: Conference proposals
 Address: https://unytics.io/bi-components/examples/conference-proposals/
 
-# <strong><simple-value table="proposals" value="conference_name"></simple-value></strong> Conference Proposals
+# <strong><inline-value table="proposals" value="conference_name"></inline-value></strong> Conference Proposals
 
 <span class="setup__tag">1 · Static page</span>
 
@@ -1234,10 +1223,10 @@ This server answers named measures only. An endpoint can also accept SQL express
       <option value="unprovisioned">Unprovisioned: no country, refused</option>
     </select>
   </label>
-  <date-range-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></date-range-filter>
-  <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
-  <ui-filter dimension="country" type="select" label="Country"></ui-filter>
-  <ui-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" options="prev_period:vs previous period, yoy:vs last year"></ui-filter>
+  <period-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+  <value-filter dimension="country" type="select" label="Country"></value-filter>
+  <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year"></option-filter>
 </div>
 
 <div class="grid cards kpis" markdown>
@@ -1260,11 +1249,11 @@ This server answers named measures only. An endpoint can also accept SQL express
 
 -   **Revenue by week**
 
-    <line-chart measure="revenue" granularity="week" compare height="280px"></line-chart>
+    <line-chart measure="revenue" time="week" compare height="280px"></line-chart>
 
 -   **Discount rate by month and channel**
 
-    <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" height="280px"></line-chart>
+    <line-chart measure="discount_rate" time="month" breakdown-by="channel" height="280px"></line-chart>
 
 -   **Orders by category**
 
@@ -1280,7 +1269,7 @@ This server answers named measures only. An endpoint can also accept SQL express
 
 </div>
 
-<data-table by="category" measures="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
+<data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
 
 <script type="module" src="../../src/bi-components.js"></script>
 
@@ -1298,7 +1287,7 @@ Address: https://unytics.io/bi-components/guides/
 
 # Get started
 
-A dashboard is a few HTML tags: `<score-card>`, `<bar-chart>`, `<data-table>`, `<ui-filter>`. A tag says **what to show**; it does not know where the data comes from. That part is yours to choose, and there are three setups.
+A dashboard is a few HTML tags: `<score-card>`, `<bar-chart>`, `<data-table>`, `<value-filter>`. A tag says **what to show**; it does not know where the data comes from. That part is yours to choose, and there are three setups.
 
 ## Choose your setup
 
@@ -1353,7 +1342,7 @@ New to the project? Do the [static page](static-page.md) first: five minutes, no
 ``` html
 <source-api url="/api/queries"></source-api>
 
-<score-card measure="revenue" compare="yoy"></score-card>
+<score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
@@ -1416,7 +1405,7 @@ The tags are the same everywhere. What changes is how a query names what it want
 |---|---|---|---|
 | Written | `<bar-chart table="orders" measure="sum(revenue)" by="country">` | `<bar-chart measure="revenue" by="country">` | `dashboard.query('category_mix')`, in a script |
 | Who knows what it means | The page: the expression is written there | Your server: a semantic layer, dbt metrics, a dictionary in your code | Your server: it holds the whole query |
-| Extras | Any SQL aggregate or expression | `compare="yoy"`, `granularity="month"`, formats and labels given by the server | Rows of any shape, for a custom chart |
+| Extras | Any SQL aggregate or expression | `compare="year"`, `time="month"`, formats and labels given by the server | Rows of any shape, for a custom chart |
 | Static page | ✓ | | ✓ a `<source-view>` of the page |
 | Your backend, sandbox | ✓ checked by your server | ✓ | ✓ |
 
@@ -1427,7 +1416,7 @@ One endpoint can accept all three, and refuse what it does not want: a server th
 Every component, and every script you write, talks to a single object: `window.dashboard`. It runs queries and holds the filters, the period and the theme. Each setup installs its own version of it, which is why a dashboard does not change when the setup does.
 
 ``` text
- <score-card>  <bar-chart>  <data-table>  <ui-filter>  your scripts
+ <score-card>  <bar-chart>  <data-table>  <value-filter>  your scripts
         \           |            |            |           /
          +---------------- window.dashboard ---------------+
               |                    |                    |
@@ -1521,21 +1510,21 @@ provides the components below, Tailwind CSS 4 and daisyUI 5.
 
 ## Components
 
-Key figure            <score-card measure="M" compare="yoy"></score-card>
-Trend over time       <line-chart measure="M" granularity="month" compare="yoy"></line-chart>
+Key figure            <score-card measure="M" compare="year"></score-card>
+Trend over time       <line-chart measure="M" time="month" compare="year"></line-chart>
 Comparison            <bar-chart measure="M" by="D" breakdown-by="D2" stacked horizontal sort-by="M" limit="10"></bar-chart>
 Share                 <pie-chart measure="M" by="D"></pie-chart>
-Table                 <data-table by="D" measures="M1,M2,M3" sort-by="M1" limit="20"></data-table>
-Period                <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
-Filter on a dimension <ui-filter dimension="D" type="select" label="..."></ui-filter>   (type: select | segmented)
-Business switch       <ui-filter option="exclude_discounts" type="toggle" label="..."></ui-filter>
+Table                 <data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="20"></data-table>
+Period                <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
+Filter on a dimension <value-filter dimension="D" type="select" label="..."></value-filter>   (type: select | segmented)
+Business switch       <option-filter option="exclude_discounts" type="toggle" label="..."></option-filter>
 
-- Several measures in a bar, line or area chart: <bar-chart measures="M1,M2" by="D" lines="M2" right-axis="M2"></bar-chart>
-  (lines: drawn as lines over the bars; right-axis: on a second axis, for a rate next to an amount).
+- Several measures in a bar, line or area chart: <bar-chart measure="M1,M2" by="D" format="M2:line:right"></bar-chart>
+  (format="M2:line:right": M2 drawn as a line over the bars, on a second axis, for a rate next to an amount).
   Two at most, never with breakdown-by, never on a pie.
-- Shares over time: <area-chart measure="M" granularity="month" breakdown-by="D" stacked="percent"></area-chart>.
-  A target: reference-line="100000" reference-label="Target" on a bar, line or area chart.
-- granularity: day | week | month | quarter | year.   compare: yoy | mom | prev_period.
+- Shares over time: <area-chart measure="M" time="month" breakdown-by="D" stacked="percent"></area-chart>.
+  A target: reference="100000:Target" on a bar, line or area chart.
+- time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
 - Clicking a bar, a point or a table row filters the other components. You have nothing to code for that.
 
@@ -1570,7 +1559,7 @@ Things that work well in practice:
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.
 - **Give the frame a CSS framework, and forbid CSS.** The playground gives every dashboard [daisyUI and Tailwind](sandbox.md#a-css-framework-for-generated-dashboards), which models already know: the prompt names them and a few patterns (a card, a grid), and the model writes class names only. To make generated pages look like your product instead, give the frame your own stylesheet and describe its classes.
 - **Feed errors back.** When a component shows "Unknown metrics: profit_margin", send that text to the model: it corrects the page in one turn. The playground has a recorded example of this.
-- **Keep charts to one or two measures.** A bar, line or area chart takes several (`measures="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
+- **Keep charts to one or two measures.** A bar, line or area chart takes several (`measure="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
 
 ## Connect a model
 
@@ -1689,7 +1678,7 @@ Create `my_first_dashboard.html` with this content:
   date-column="date">
 </source-table>
 
-<date-range-filter presets="all,90d,365d,ytd"></date-range-filter>
+<period-filter presets="all,90d,365d,ytd"></period-filter>
 
 <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card>
 
@@ -1724,7 +1713,7 @@ Open the file in any recent browser. This is the same page, live:
   date-column="date">
 </source-table>
 
-<date-range-filter presets="all,90d,365d,ytd"></date-range-filter>
+<period-filter presets="all,90d,365d,ytd"></period-filter>
 
 <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card>
 
@@ -1774,7 +1763,7 @@ The dashboard is interactive without any code:
   select date, sum(revenue) as revenue from orders group by 1 order by 2 desc limit 5
 </source-view>
 
-<data-table table="top_days" by="date" measures="max(revenue)"></data-table>
+<data-table table="top_days" by="date" measure="max(revenue)"></data-table>
 ```
 
 Things to know:
@@ -1816,7 +1805,7 @@ In this setup a measure is any DuckDB aggregate, and `by` any expression:
 ``` html
 <score-card title="Customers" table="orders" measure="count(distinct customer_id)" format="int"></score-card>
 <bar-chart table="orders" measure="sum(revenue) / count(*)" by="strftime(date, '%Y')" where="channel = 'Web'"></bar-chart>
-<data-table table="orders" by="country" measures="sum(revenue) as Revenue, round(avg(revenue), 2) as Average" sort-by="Revenue desc"></data-table>
+<data-table table="orders" by="country" measure="sum(revenue) as Revenue, round(avg(revenue), 2) as Average" sort-by="Revenue desc"></data-table>
 ```
 
 A trailing `as Name` gives the displayed name. `where` restricts one component; filters and the period restrict all of them. The SQL statement itself is always built by the library.
@@ -1876,13 +1865,13 @@ Add `<source-api>` with the address of your endpoint. The components below name 
 ``` html
 <source-api url="/api/queries"></source-api>
 
-<date-range-filter presets="30d,90d,365d,ytd" default="90d"></date-range-filter>
-<ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
+<period-filter presets="30d,90d,365d,ytd" default="90d"></period-filter>
+<value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
 
 <score-card measure="revenue"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
-<line-chart measure="revenue" granularity="month" breakdown-by="channel"></line-chart>
-<data-table by="category" measures="revenue, orders" sort-by="revenue"></data-table>
+<line-chart measure="revenue" time="month" breakdown-by="channel"></line-chart>
+<data-table by="category" measure="revenue, orders" sort-by="revenue"></data-table>
 
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
@@ -1997,7 +1986,7 @@ It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main
 - **The viewer's rights are added to every query**, whatever it asked.
 - **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
 
-It leaves out comparisons with a previous period (`compare="yoy"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Answer the queries](query-engine.md) describes every field of a query and of an answer, in any language; in Python, [a file of measures](measures.md) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
+It leaves out comparisons with a previous period (`compare="year"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Answer the queries](query-engine.md) describes every field of a query and of an answer, in any language; in Python, [a file of measures](measures.md) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
 
 ## 3. SQL expressions and named queries
 
@@ -2068,7 +2057,7 @@ The library does exactly this, and builds the SQL (DuckDB dialect) from the quer
     }
     ```
 
-It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition): the page filters with `<ui-filter>` and clicks instead. `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of step 2 already turns it into the error of that query. In another language, apply the same rules with a SQL parser before writing the query.
+It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition): the page filters with `<value-filter>` and clicks instead. `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of step 2 already turns it into the error of that query. In another language, apply the same rules with a SQL parser before writing the query.
 
 The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](python.md).
 
@@ -2106,8 +2095,8 @@ Each `<source-api>` added to a page installs a new dashboard, with an empty sele
 Give filters a value at start with `default`, so that the first render already asks for the right period:
 
 ``` html
-<date-range-filter presets="30d,90d,365d" default="90d"></date-range-filter>
-<ui-filter option="period_comparison_method" type="segmented" options="prev_period:vs previous period, yoy:vs last year" default="yoy"></ui-filter>
+<period-filter presets="30d,90d,365d" default="90d"></period-filter>
+<option-filter option="period_comparison_method" type="segmented" choices="prev_period:vs previous period, yoy:vs last year" default="yoy"></option-filter>
 ```
 
 A page has either a `<source-api>` or `<source-table>` elements, not both.
@@ -2167,8 +2156,8 @@ Someone else writes the dashboard: a language model, or one of your users. Its H
 
 ``` html
 <h1>Sales overview</h1>
-<date-range-filter presets="30d,90d,365d,ytd"></date-range-filter>
-<score-card measure="revenue" compare="yoy"></score-card>
+<period-filter presets="30d,90d,365d,ytd"></period-filter>
+<score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 ```
 
@@ -2393,7 +2382,7 @@ A **query** is a JSON description of what a component shows. An **answer** is `{
 ## From a tag to a query
 
 ``` html
-<bar-chart measure="revenue" by="country" compare="yoy" sort-by="revenue" limit="10"></bar-chart>
+<bar-chart measure="revenue" by="country" compare="year" sort-by="revenue" limit="10"></bar-chart>
 ```
 
 ``` json
@@ -2415,13 +2404,13 @@ A **query** is a JSON description of what a component shows. An **answer** is `{
 | Field | Comes from | |
 |---|---|---|
 | `mode` | The absence of `table` | `"semantic"`: names of measures. See [three kinds of queries](#three-kinds-of-queries). |
-| `metrics` | `measure`, or `measures` on a `<data-table>` | Names of measures. Empty when a filter asks for the [values of a dimension](#the-values-of-a-dimension). |
+| `metrics` | `measure` | Names of measures. Empty when a filter asks for the [values of a dimension](#the-values-of-a-dimension). |
 | `dimensions` | `by`, then `breakdown-by` | Names to group by, or `null`. |
 | `attributes` | `attributes` | Columns that describe a dimension (the city of a store), or `null`. |
-| `date_granularity` | `granularity` | `day`, `week`, `month`, `quarter` or `year`: a [time series](#a-time-series) is asked. |
+| `date_granularity` | `time` | `day`, `week`, `month`, `quarter` or `year`: a [time series](#a-time-series) is asked. |
 | `date_range` | The period selected in the page | `["YYYY-MM-DD", "YYYY-MM-DD"]`, or `null`. |
 | `filters` | The values selected in the page | `{ dimension: value }` or `{ dimension: [values] }`, or `null`. |
-| `period_comparison_method` | `compare` | `yoy`, `mom` or `prev_period`: a [comparison](#a-comparison) is asked. |
+| `period_comparison_method` | `compare` | `yoy`, `mom` or `prev_period` (for `year`, `month` and `previous`): a [comparison](#a-comparison) is asked. |
 | `sort_by`, `sort_ascending`, `limit` | `sort-by`, `sort-asc`, `limit` | A column of the answer, a direction, a number of rows. |
 | `params` | `param-*` attributes | Present only when the tag has some: see [Your own parameters](#your-own-parameters). |
 
@@ -2451,7 +2440,7 @@ The filter on a component's own dimension is left out of its query: a bar chart 
 |---|---|---|
 | `formats` | `{ column: "eur" \| "pct" \| "int" \| "dec" }` | Axes, tooltips, score cards, tables. A `format` attribute on the tag wins. |
 | `labels` | `{ column: "Displayed name" }` | Titles of score cards, legends, column headers. |
-| `time_col` | The name of the time column of a time series | Charts with `granularity` and no `by`. |
+| `time_col` | The name of the time column of a time series | Charts with `time` and no `by`. |
 | `comparisons` | `{ metric: column holding its comparison value }` | The badge of a score card, the dashed series of a chart, the "Δ" column of a table. |
 
 Giving formats and labels from the server keeps them out of every dashboard, which matters most when a model writes them.
@@ -2472,27 +2461,27 @@ One row per value of the dimensions, in the order to display: `[{ "country": "Fr
 
 With `breakdown-by`, `dimensions` holds two names and the rows are long: one row per pair, `{ "country": "France", "channel": "Web", "revenue": 120443.1 }`. The chart makes one series per value of the second dimension.
 
-A `<data-table measures="revenue, orders" attributes="city">` asks for several metrics and attributes at once, and shows its columns in the order it declared them.
+A `<data-table measure="revenue, orders" attributes="city">` asks for several metrics and attributes at once, and shows its columns in the order it declared them.
 
 ### The total row of a table
 
-`<data-table by="store" measures="revenue, margin_rate" totals>` sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: `[{ "revenue": 592881.64, "margin_rate": 0.31 }]`. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.
+`<data-table by="store" measure="revenue, margin_rate" totals>` sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: `[{ "revenue": 592881.64, "margin_rate": 0.31 }]`. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.
 
 When this query fails, the table shows its rows without the total row.
 
 ### A time series
 
-`<line-chart measure="revenue" granularity="month">` sends `date_granularity: "month"` and no dimension. Answer one row per period, with the first day of the period in a column of your choice, named in `meta.time_col`:
+`<line-chart measure="revenue" time="month">` sends `date_granularity: "month"` and no dimension. Answer one row per period, with the first day of the period in a column of your choice, named in `meta.time_col`:
 
 ``` json
 { "rows": [{ "date": "2026-09-01", "revenue": 31840.2 }, { "date": "2026-10-01", "revenue": 35310.9 }], "meta": { "time_col": "date" } }
 ```
 
-`granularity` written without a value follows the option `date_granularity` of the page, which a `<ui-filter option="date_granularity">` drives; the query always holds the resolved value.
+`time` written without a value follows the option `date_granularity` of the page, which an `<option-filter option="date_granularity">` drives; the query always holds the resolved value.
 
 ### A comparison
 
-`compare="yoy"` sends `period_comparison_method: "yoy"`: the same figure one year earlier (`mom`: one month earlier, `prev_period`: the period of the same length just before). Add the comparison value to each row and name its column in `meta.comparisons`:
+`compare="year"` sends `period_comparison_method: "yoy"`: the same figure one year earlier. `compare="month"` sends `mom`: one month earlier. `compare="previous"` sends `prev_period`: the period of the same length just before. Add the comparison value to each row and name its column in `meta.comparisons`:
 
 ``` json
 { "rows": [{ "revenue": 592881.64, "revenue_prev": 548112.3 }], "meta": { "comparisons": { "revenue": "revenue_prev" } } }
@@ -2500,7 +2489,7 @@ When this query fails, the table shows its rows without the total row.
 
 A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series; a table adds a column named "Δ" next to each measure named in `meta.comparisons`. A column named `<metric>_variation`, holding a ratio (`0.082`), is used as the variation when present.
 
-With `table="..."`, a query has no `period_comparison_method`, and your server has nothing to add. A `<score-card table="orders" measure="sum(revenue)" compare="yoy">` sends a second query: the same one, with the period of comparison as `date_range`. The card computes the variation from the two answers.
+With `table="..."`, a query has no `period_comparison_method`, and your server has nothing to add. A `<score-card table="orders" measure="sum(revenue)" compare="year">` sends a second query: the same one, with the period of comparison as `date_range`. The card computes the variation from the two answers.
 
 ``` json
 { "mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "date_range": ["2026-06-01", "2026-11-29"], "limit": 1 }
@@ -2511,16 +2500,16 @@ It only does so when a period is selected: without one there is nothing to compa
 
 ### A sparkline
 
-A score card with `sparkline-granularity` or `sparkline-by` sends one more query for the line under its value, with the filters and the period of the card:
+A score card with `sparkline` sends one more query for the line under its value, with the filters and the period of the card:
 
-- with named measures, `sparkline-granularity="month"` sends a [time series](#a-time-series): `date_granularity: "month"`, no dimension and no comparison. The card reads `meta.time_col`, and draws the rows in the order of the answer;
-- with `table`, `sparkline-by="date_trunc('month', date)"` sends the expression as the only dimension, sorted ascending.
+- with named measures, `sparkline="month"` sends a [time series](#a-time-series): `date_granularity: "month"`, no dimension and no comparison. The card reads `meta.time_col`, and draws the rows in the order of the answer;
+- with `table`, it sends `date_granularity: "month"` too, with no dimension, sorted ascending. `compileSQL` groups by `date_trunc('month', <date column>)`.
 
 So a card sends up to three queries: its value, the comparison and the sparkline. They leave together: one request with `<source-api>`. An error on the comparison or on the sparkline leaves the value in place, without that part.
 
 ### The values of a dimension
 
-`<ui-filter dimension="channel">` without `options` asks which values exist: `metrics: []`, `dimensions: ["channel"]`, no filter and no period. Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
+`<value-filter dimension="channel">` without `choices` asks which values exist: `metrics: []`, `dimensions: ["channel"]`, no filter and no period. Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
 
 ## Three kinds of queries
 
@@ -2536,7 +2525,7 @@ So a card sends up to three queries: its value, the comparison and the sparkline
 }
 ```
 
-Rows are keyed by the exact strings of the query: `row["sum(revenue)"]`. Accept this mode once your server checks it: the table is one you expose, every word of every expression is one of its columns or a safe function, and the viewer's rights are added as filters. The library's `compileSQL(spec, { tables, dateColumns })`, in Python `compile_sql(spec, tables=..., date_columns=...)`, does all of it and writes the SQL: see [SQL expressions and named queries](backend.md#3-sql-expressions-and-named-queries). In the sandbox, `embedDashboard` has already refused statements, sub-queries and unsafe functions; a page with `<source-api>` sends the expressions as written, so your server is their only check.
+Rows are keyed by the exact strings of the query: `row["sum(revenue)"]`. A tag with `time` adds `date_granularity`: the rows are then grouped by the first day of each period of the date column, in a column named after it, and sorted by it. Accept this mode once your server checks it: the table is one you expose, every word of every expression is one of its columns or a safe function, and the viewer's rights are added as filters. The library's `compileSQL(spec, { tables, dateColumns })`, in Python `compile_sql(spec, tables=..., date_columns=...)`, does all of it and writes the SQL: see [SQL expressions and named queries](backend.md#3-sql-expressions-and-named-queries). In the sandbox, `embedDashboard` has already refused statements, sub-queries and unsafe functions; a page with `<source-api>` sends the expressions as written, so your server is their only check.
 
 **`"named"`: a query by its name.** A script calls `dashboard.query('category_mix')`, and your code receives `{ "mode": "named", "name": "category_mix", "filters": ..., "date_range": ... }` with the selection of the page. The definition stays on your side; answer `{ rows, meta }` of any shape, and refuse a name you do not know.
 
@@ -2554,7 +2543,7 @@ Anything the standard fields do not cover travels in `params`, from `param-*` at
 
 The library carries them without reading them. In the sandbox they are **dropped unless you accept them**: give `embedDashboard` a `sanitizeParams: (params) => cleanParams` function, which returns what it allows or throws.
 
-A switch for the whole page is an *option*: `<ui-filter option="exclude_discounts" type="toggle">`. Options are not part of a query; read them where you send it, and every component asks again when one changes:
+A switch for the whole page is an *option*: `<option-filter option="exclude_discounts" type="toggle">`. Options are not part of a query; read them where you send it, and every component asks again when one changes:
 
 === "JavaScript"
 
@@ -2721,7 +2710,7 @@ def queries(body: dict):
 3. applies the rights of the viewer with `restrict_filters`, failing closed;
 4. writes DuckDB SQL where every value is a query parameter.
 
-`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page (`<ui-filter option="exclude_discounts">`): those named in `params` are applied as params, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query, where the engine reads them too.
+`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page (`<option-filter option="exclude_discounts">`): those named in `params` are applied as params, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query, where the engine reads them too.
 
 `model.duckdb(connection, named_queries={"category_mix": {...}})` also answers [named queries](query-engine.md#three-kinds-of-queries), whose definition stays on the server.
 
@@ -2942,7 +2931,7 @@ Nothing is reloaded and no query is sent again.
 
 ``` html
 <score-card measure="sum(revenue)" format="eur"></score-card>
-<data-table by="country" measures="sum(revenue), count(*)" formats="sum(revenue):eur, count(*):int"></data-table>
+<data-table by="country" measure="sum(revenue) as revenue, count(*) as orders" format="revenue:eur, orders:int"></data-table>
 ```
 
 A score card also takes a spreadsheet pattern: `format="#,##0.0"`.
@@ -3018,7 +3007,7 @@ export function Sales({ measure }) {
     <>
       <source-table name="orders" url="/orders.csv" date-column="date"></source-table>
 
-      <ui-filter table="orders" dimension="channel" type="segmented"></ui-filter>
+      <value-filter table="orders" dimension="channel" type="segmented"></value-filter>
       <score-card title="Revenue" table="orders" measure={measure} format="eur"></score-card>
       <bar-chart table="orders" measure="sum(revenue)" by="country" height="300px"></bar-chart>
     </>
@@ -3062,7 +3051,7 @@ function Dashboard({ workspace, getToken }) {
   return (
     <>
       <source-api ref={api} url="/api/queries" body={JSON.stringify({ workspace })}></source-api>
-      <score-card measure="revenue" compare="yoy"></score-card>
+      <score-card measure="revenue" compare="year"></score-card>
       <bar-chart measure="revenue" by="country"></bar-chart>
     </>
   );
@@ -3080,9 +3069,9 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'source-table': Tag; 'source-view': Tag; 'source-api': Tag;
-      'score-card': Tag; 'simple-value': Tag;
+      'score-card': Tag; 'inline-value': Tag;
       'bar-chart': Tag; 'line-chart': Tag; 'area-chart': Tag; 'pie-chart': Tag; 'doughnut-chart': Tag; 'data-table': Tag;
-      'ui-filter': Tag; 'date-range-filter': Tag;
+      'value-filter': Tag; 'option-filter': Tag; 'period-filter': Tag;
     }
   }
 }
@@ -3218,7 +3207,7 @@ To show another dashboard in the same frame, call `dashboard.load(otherHtml)` in
 
 ## What to know
 
-- **Changed attributes are followed.** A component asks again when its query changes (`measure`, `by`, `table`...), and only draws again for the rest (`title`, `height`, `format`). Several attributes changed in one render make one query. A `<ui-filter>` reads its values again, a `<source-table>` given another `url` loads it and refreshes its components.
+- **Changed attributes are followed.** A component asks again when its query changes (`measure`, `by`, `table`...), and only draws again for the rest (`title`, `height`, `format`). Several attributes changed in one render make one query. A `<value-filter>` reads its values again, a `<source-table>` given another `url` loads it and refreshes its components.
 - **One dashboard per page.** All the components of a page share `window.dashboard`: a click on a bar filters every component, in every framework component. A page has either `<source-table>` elements or one `<source-api>`.
 - **Changing pages without reloading.** Each `<source-api>` added to the page starts a new dashboard, with an empty selection. Give filters a value at start with `default`: see [In a single-page application](backend.md#in-a-single-page-application-or-a-markdown-site).
 - **Your own code can use the same dashboard**: `window.dashboard.query(...)`, `window.dashboard.filters`, `window.dashboard.subscribe(...)`. See [Custom charts and scripts](custom-charts.md).
@@ -3291,7 +3280,7 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 !!! warning "Say what the answers depend on"
     Whatever changes the answers besides the query (who is looking, a widget of the page) goes in `state["variables"]`. The dashboard then asks again when it changes, and an answer computed before is never shown.
 
-A switch inside the dashboard (`<ui-filter option="with_tax" type="toggle">`) is an option of the page, not a part of a query. `resolve_query` gets the options next to the query, under `"options"`; `validate_spec` drops that key, so read it first, and check it as any input.
+A switch inside the dashboard (`<option-filter option="with_tax" type="toggle">`) is an option of the page, not a part of a query. `resolve_query` gets the options next to the query, under `"options"`; `validate_spec` drops that key, so read it first, and check it as any input.
 
 How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.
 
@@ -3603,7 +3592,7 @@ The reference of what scripts can call: `window.dashboard` in a dashboard, `<sou
 BI Components are **decoupled from the way queries are executed**. A component only knows one thing: `window.dashboard`. A *connector* installs it, and each [setup](index.md) has its own.
 
 ``` text
- <score-card>  <bar-chart>  <line-chart>  <data-table>  <ui-filter>   custom scripts
+ <score-card>  <bar-chart>  <line-chart>  <data-table>  <value-filter>   custom scripts
         \            |            |             |            |            /
          +-------------------- window.dashboard ---------------------+
                 |                         |                          |
@@ -3656,23 +3645,23 @@ What a component sends, and what `query()` takes. The presence of the `table` at
 ### Named measures: no `table`
 
 ``` html
-<bar-chart measure="revenue" by="region" compare="yoy">
+<bar-chart measure="revenue" by="region" compare="year">
 ```
 
 | HTML attribute | Query field |
 |---|---|
 | | `mode: "semantic"` |
-| `measure` (charts, score cards) / `measures` (`<data-table>` only) | `metrics: string[]` |
+| `measure` | `metrics: string[]` |
 | `by` + `breakdown-by` | `dimensions: string[] \| null` |
 | `attributes="store_name,city"` | `attributes: string[] \| null` |
-| `granularity="day\|week\|month\|quarter\|year"` | `date_granularity` |
-| `compare="yoy\|mom\|prev_period"` | `period_comparison_method` |
+| `time="day\|week\|month\|quarter\|year"` | `date_granularity` |
+| `compare="year\|month\|previous"` | `period_comparison_method` (`yoy`, `mom`, `prev_period`) |
 | `sort-by` (or `order_by`), `sort-asc`, `limit` | `sort_by`, `sort_ascending`, `limit` |
 | `param-*` | `params` |
 | the filters of the page, minus the component's own dimension | `filters` |
 | the period of the page | `date_range` |
 
-`granularity` and `compare` written without a value follow the option of the same meaning (`date_granularity`, `period_comparison_method`), so a `<ui-filter option="date_granularity">` can drive them.
+`time` and `compare` written without a value follow the option of the same meaning (`date_granularity`, `period_comparison_method`), so an `<option-filter option="date_granularity">` can drive them.
 
 What your code answers, field by field: [Answer the queries](query-engine.md).
 
@@ -3699,9 +3688,9 @@ What your code answers, field by field: [Answer the queries](query-engine.md).
 }
 ```
 
-Measures and dimensions are SQL expressions; a trailing alias (`measures="sum(ca) as ca"`) is used as the displayed name. The SQL itself is only written by the connector ([`sql_compiler.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/sql_compiler.js)): `WHERE` (with `IN (...)` for multi-selections and the period when the table has a `date-column`), `GROUP BY`, `ORDER BY`, `LIMIT`. Result rows are keyed by the exact strings of the query (`row["avg(stock_value)"]`).
+Measures and dimensions are SQL expressions; a trailing alias (`measure="sum(ca) as ca"`) is used as the displayed name. The SQL itself is only written by the connector ([`sql_compiler.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/sql_compiler.js)): `WHERE` (with `IN (...)` for multi-selections and the period when the table has a `date-column`), `GROUP BY`, `ORDER BY`, `LIMIT`. Result rows are keyed by the exact strings of the query (`row["avg(stock_value)"]`).
 
-Optional fields: `where` (a condition, refused from a sandboxed frame), `date_column`, `normalized` (shares of the total instead of values).
+Optional fields: `where` (a condition, refused from a sandboxed frame), `date_column`, `date_granularity` (from `time`: the rows are grouped by period of the date column), `normalized` (shares of the total instead of values).
 
 ### `params`
 
@@ -3721,8 +3710,8 @@ The library carries `params` without interpreting them (they also keep two score
 
 Optional help for the display, in the answer `{ rows, meta }`:
 
-- `time_col`: name of the time column of a time series (`<line-chart measure="revenue" granularity="month">` has no `by`).
-- `formats`: `{ column: "eur" | "pct" | "int" | "dec" }`, used by axes, tooltips, score cards and tables. An explicit `format` / `formats="revenue:eur"` attribute wins.
+- `time_col`: name of the time column of a time series (`<line-chart measure="revenue" time="month">` has no `by`).
+- `formats`: `{ column: "eur" | "pct" | "int" | "dec" }`, used by axes, tooltips, score cards and tables. An explicit `format="eur"` / `format="revenue:eur"` attribute wins.
 - `comparisons`: `{ metric: column holding the comparison value }`. Score cards show a colored variation badge, line and bar charts draw the comparison period.
 - `labels`: `{ column: display name }`.
 
@@ -3777,7 +3766,7 @@ const dashboard = embedDashboard(container, options);
 | `lang` | The language of the document (`'en'`). |
 | `title` | The title of the iframe, read by screen readers (`'Dashboard'`). |
 | `sanitizeParams(params)` | Returns the `params` you accept, or throws. Without it, `params` are dropped. |
-| `valuesMetric` | The metric to add to a query that asks for the values of a dimension (from `<ui-filter>`), for engines that need one. |
+| `valuesMetric` | The metric to add to a query that asks for the values of a dimension (from `<value-filter>`), for engines that need one. |
 | `timeColumn` | The name of the time column of your time series (`'date'`), which a query may sort on. |
 | `comparisons` | The comparison methods you accept (`['yoy', 'mom', 'prev_period']`). |
 | `maxLimit` | The highest `limit` a query may ask (10000). |
@@ -3875,7 +3864,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `self-closed-tag` | `<bar-chart ... />`: HTML does not close a custom element this way. |
 | `unclosed-tag` | A component, or another custom element, without its closing tag. |
 | `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
-| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<ui-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
+| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<value-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
 | `several-measures` | Several measures on a component that shows one. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare`, `granularity`) with `table`. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |

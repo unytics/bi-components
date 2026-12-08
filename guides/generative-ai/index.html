@@ -1320,21 +1320,21 @@ provides the components below, Tailwind CSS 4 and daisyUI 5.
 
 ## Components
 
-Key figure            &lt;score-card measure="M" compare="yoy"&gt;&lt;/score-card&gt;
-Trend over time       &lt;line-chart measure="M" granularity="month" compare="yoy"&gt;&lt;/line-chart&gt;
+Key figure            &lt;score-card measure="M" compare="year"&gt;&lt;/score-card&gt;
+Trend over time       &lt;line-chart measure="M" time="month" compare="year"&gt;&lt;/line-chart&gt;
 Comparison            &lt;bar-chart measure="M" by="D" breakdown-by="D2" stacked horizontal sort-by="M" limit="10"&gt;&lt;/bar-chart&gt;
 Share                 &lt;pie-chart measure="M" by="D"&gt;&lt;/pie-chart&gt;
-Table                 &lt;data-table by="D" measures="M1,M2,M3" sort-by="M1" limit="20"&gt;&lt;/data-table&gt;
-Period                &lt;date-range-filter presets="all,30d,90d,365d,ytd"&gt;&lt;/date-range-filter&gt;
-Filter on a dimension &lt;ui-filter dimension="D" type="select" label="..."&gt;&lt;/ui-filter&gt;   (type: select | segmented)
-Business switch       &lt;ui-filter option="exclude_discounts" type="toggle" label="..."&gt;&lt;/ui-filter&gt;
+Table                 &lt;data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="20"&gt;&lt;/data-table&gt;
+Period                &lt;period-filter presets="all,30d,90d,365d,ytd"&gt;&lt;/period-filter&gt;
+Filter on a dimension &lt;value-filter dimension="D" type="select" label="..."&gt;&lt;/value-filter&gt;   (type: select | segmented)
+Business switch       &lt;option-filter option="exclude_discounts" type="toggle" label="..."&gt;&lt;/option-filter&gt;
 
-- Several measures in a bar, line or area chart: &lt;bar-chart measures="M1,M2" by="D" lines="M2" right-axis="M2"&gt;&lt;/bar-chart&gt;
-  (lines: drawn as lines over the bars; right-axis: on a second axis, for a rate next to an amount).
+- Several measures in a bar, line or area chart: &lt;bar-chart measure="M1,M2" by="D" format="M2:line:right"&gt;&lt;/bar-chart&gt;
+  (format="M2:line:right": M2 drawn as a line over the bars, on a second axis, for a rate next to an amount).
   Two at most, never with breakdown-by, never on a pie.
-- Shares over time: &lt;area-chart measure="M" granularity="month" breakdown-by="D" stacked="percent"&gt;&lt;/area-chart&gt;.
-  A target: reference-line="100000" reference-label="Target" on a bar, line or area chart.
-- granularity: day | week | month | quarter | year.   compare: yoy | mom | prev_period.
+- Shares over time: &lt;area-chart measure="M" time="month" breakdown-by="D" stacked="percent"&gt;&lt;/area-chart&gt;.
+  A target: reference="100000:Target" on a bar, line or area chart.
+- time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
 - Clicking a bar, a point or a table row filters the other components. You have nothing to code for that.
 
@@ -1382,7 +1382,7 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 <li><strong>Give labels and units</strong> with each measure (<code>avg_order_value: Average order value (eur)</code>), so the model picks the right one from a business question.</li>
 <li><strong>Give the frame a CSS framework, and forbid CSS.</strong> The playground gives every dashboard <a href="../sandbox/#a-css-framework-for-generated-dashboards">daisyUI and Tailwind</a>, which models already know: the prompt names them and a few patterns (a card, a grid), and the model writes class names only. To make generated pages look like your product instead, give the frame your own stylesheet and describe its classes.</li>
 <li><strong>Feed errors back.</strong> When a component shows "Unknown metrics: profit_margin", send that text to the model: it corrects the page in one turn. The playground has a recorded example of this.</li>
-<li><strong>Keep charts to one or two measures.</strong> A bar, line or area chart takes several (<code>measures="revenue, margin_rate"</code>), and a second axis for a rate; more than two makes generated charts hard to read.</li>
+<li><strong>Keep charts to one or two measures.</strong> A bar, line or area chart takes several (<code>measure="revenue, margin_rate"</code>), and a second axis for a rate; more than two makes generated charts hard to read.</li>
 </ul>
 <h2 id="connect-a-model">Connect a model<a class="headerlink" href="#connect-a-model" title="Permanent link">¶</a></h2>
 <p>The loop to write is small:</p>

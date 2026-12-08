@@ -1348,7 +1348,7 @@ python<span class="w"> </span>-m<span class="w"> </span>bi_components<span class
 <li>applies the rights of the viewer with <code>restrict_filters</code>, failing closed;</li>
 <li>writes DuckDB SQL where every value is a query parameter.</li>
 </ol>
-<p><code>meta.formats</code> and <code>meta.labels</code> come from the file, for dimensions too. <code>options</code> are the options of the page (<code>&lt;ui-filter option="exclude_discounts"&gt;</code>): those named in <code>params</code> are applied as params, the others are ignored. In Streamlit, <code>bi_components.streamlit.dashboard</code> puts them in the query, where the engine reads them too.</p>
+<p><code>meta.formats</code> and <code>meta.labels</code> come from the file, for dimensions too. <code>options</code> are the options of the page (<code>&lt;option-filter option="exclude_discounts"&gt;</code>): those named in <code>params</code> are applied as params, the others are ignored. In Streamlit, <code>bi_components.streamlit.dashboard</code> puts them in the query, where the engine reads them too.</p>
 <p><code>model.duckdb(connection, named_queries={"category_mix": {...}})</code> also answers <a href="../query-engine/#three-kinds-of-queries">named queries</a>, whose definition stays on the server.</p>
 <h3 id="several-files">Several files<a class="headerlink" href="#several-files" title="Permanent link">¶</a></h3>
 <p>A server may load several files, one per table. <code>combine_engines(engine_a, engine_b)</code> sends each query to the file that has all its names, and refuses a query that mixes them: <code>revenue and sessions come from two models</code>.</p>

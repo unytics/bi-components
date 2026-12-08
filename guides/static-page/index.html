@@ -1260,7 +1260,7 @@
   <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">date-range-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"all,90d,365d,ytd"</span><span class="p">&gt;&lt;/</span><span class="nt">date-range-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"all,90d,365d,ytd"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 
@@ -1291,7 +1291,7 @@
   url="../../examples/data/orders.csv"
   date-column="date">
 </source-table></p>
-<p><date-range-filter presets="all,90d,365d,ytd"></date-range-filter></p>
+<p><period-filter presets="all,90d,365d,ytd"></period-filter></p>
 <p><score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card></p>
 <p><bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart></p>
 <p><line-chart table="orders" measure="sum(revenue)" by="date_trunc('month', date)"></line-chart></p>
@@ -1327,7 +1327,7 @@
   select date, sum(revenue) as revenue from orders group by 1 order by 2 desc limit 5
 <span class="p">&lt;/</span><span class="nt">source-view</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">table</span><span class="o">=</span><span class="s">"top_days"</span> <span class="na">by</span><span class="o">=</span><span class="s">"date"</span> <span class="na">measures</span><span class="o">=</span><span class="s">"max(revenue)"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">table</span><span class="o">=</span><span class="s">"top_days"</span> <span class="na">by</span><span class="o">=</span><span class="s">"date"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"max(revenue)"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Things to know:</p>
 <ul>
@@ -1359,7 +1359,7 @@
 <p>In this setup a measure is any DuckDB aggregate, and <code>by</code> any expression:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Customers"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(distinct customer_id)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"int"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) / count(*)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"strftime(date, '%Y')"</span> <span class="na">where</span><span class="o">=</span><span class="s">"channel = 'Web'"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measures</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, round(avg(revenue), 2) as Average"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"Revenue desc"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, round(avg(revenue), 2) as Average"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"Revenue desc"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>A trailing <code>as Name</code> gives the displayed name. <code>where</code> restricts one component; filters and the period restrict all of them. The SQL statement itself is always built by the library.</p>
 <h2 id="put-it-anywhere">Put it anywhere<a class="headerlink" href="#put-it-anywhere" title="Permanent link">¶</a></h2>

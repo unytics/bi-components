@@ -1292,7 +1292,7 @@
 </tbody>
 </table>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measures</span><span class="o">=</span><span class="s">"sum(revenue), count(*)"</span> <span class="na">formats</span><span class="o">=</span><span class="s">"sum(revenue):eur, count(*):int"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as revenue, count(*) as orders"</span> <span class="na">format</span><span class="o">=</span><span class="s">"revenue:eur, orders:int"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>A score card also takes a spreadsheet pattern: <code>format="#,##0.0"</code>.</p>
 <p>With named measures, your server gives the format and the label of each measure in <a href="../query-engine/#the-answer"><code>meta</code></a>, so dashboards do not have to set them.</p>

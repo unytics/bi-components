@@ -1326,7 +1326,7 @@
 <p class="admonition-title">Say what the answers depend on</p>
 <p>Whatever changes the answers besides the query (who is looking, a widget of the page) goes in <code>state["variables"]</code>. The dashboard then asks again when it changes, and an answer computed before is never shown.</p>
 </div>
-<p>A switch inside the dashboard (<code>&lt;ui-filter option="with_tax" type="toggle"&gt;</code>) is an option of the page, not a part of a query. <code>resolve_query</code> gets the options next to the query, under <code>"options"</code>; <code>validate_spec</code> drops that key, so read it first, and check it as any input.</p>
+<p>A switch inside the dashboard (<code>&lt;option-filter option="with_tax" type="toggle"&gt;</code>) is an option of the page, not a part of a query. <code>resolve_query</code> gets the options next to the query, under <code>"options"</code>; <code>validate_spec</code> drops that key, so read it first, and check it as any input.</p>
 <p>How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.</p>
 <h2 id="what-each-function-checks">What each function checks<a class="headerlink" href="#what-each-function-checks" title="Permanent link">¶</a></h2>
 <p>A page runs in the browser of a visitor: anyone can send your endpoint any query. A refused query raises <code>bi_components.QueryError</code>, a <code>ValueError</code>, with a message written for the author of the dashboard.</p>

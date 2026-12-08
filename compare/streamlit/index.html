@@ -594,7 +594,7 @@
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span><span class="p">&gt;&lt;/</span><span class="nt">source-api</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"channel"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"channel"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 
@@ -803,7 +803,7 @@
 <li><strong>A sandbox</strong> for dashboards written by someone else, and queries that can be checked.</li>
 <li><strong>Filtering by a click, with nothing to write.</strong></li>
 <li><strong>Queries, not data frames.</strong> Each component asks for its aggregates; named measures are defined once on your server.</li>
-<li><strong>Comparisons with another period</strong>, computed by the query: <code>compare="yoy"</code>, on a key figure or as a column of a table.</li>
+<li><strong>Comparisons with another period</strong>, computed by the query: <code>compare="year"</code>, on a key figure or as a column of a table.</li>
 <li><strong>No state on the server.</strong> One stateless endpoint, one request per render; nothing is kept per reader.</li>
 <li><strong>No server at all</strong>, for a static page on a file.</li>
 <li><strong>Your HTML and CSS</strong> around the charts.</li>

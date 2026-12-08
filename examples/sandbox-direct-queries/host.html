@@ -57,8 +57,8 @@
     <h1>Sales dashboard, in a sandboxed frame</h1>
     <p class="lead">Same components and same <code>table="orders"</code> attributes as the static page example, but the queries run in the parent page.</p>
     <div class="toolbar">
-      <date-range-filter max="2026-11-30" presets="all,30d,90d,365d,ytd"></date-range-filter>
-      <ui-filter dimension="channel" type="segmented" table="orders" label="Channel"></ui-filter>
+      <period-filter max="2026-11-30" presets="all,30d,90d,365d,ytd"></period-filter>
+      <value-filter dimension="channel" type="segmented" table="orders" label="Channel"></value-filter>
     </div>
     <div class="grid cards">
       <div class="card"><score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card></div>
@@ -76,7 +76,7 @@
       </div>
       <div class="card wide">
         <h2>Detail by category</h2>
-        <data-table table="orders" by="category" measures="sum(revenue), count(*), round(avg(revenue), 2)" formats="sum(revenue):eur" order_by="sum(revenue) desc"></data-table>
+        <data-table table="orders" by="category" measure="sum(revenue) as revenue, count(*) as orders, round(avg(revenue), 2) as average" format="revenue:eur" order_by="revenue desc"></data-table>
       </div>
       <div class="card wide">
         <h2>Refused by the Host: a sub-query hidden in a measure</h2>

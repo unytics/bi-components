@@ -1259,7 +1259,7 @@
 
 
 <h1 id="get-started">Get started<a class="headerlink" href="#get-started" title="Permanent link">¶</a></h1>
-<p>A dashboard is a few HTML tags: <code>&lt;score-card&gt;</code>, <code>&lt;bar-chart&gt;</code>, <code>&lt;data-table&gt;</code>, <code>&lt;ui-filter&gt;</code>. A tag says <strong>what to show</strong>; it does not know where the data comes from. That part is yours to choose, and there are three setups.</p>
+<p>A dashboard is a few HTML tags: <code>&lt;score-card&gt;</code>, <code>&lt;bar-chart&gt;</code>, <code>&lt;data-table&gt;</code>, <code>&lt;value-filter&gt;</code>. A tag says <strong>what to show</strong>; it does not know where the data comes from. That part is yours to choose, and there are three setups.</p>
 <h2 id="choose-your-setup">Choose your setup<a class="headerlink" href="#choose-your-setup" title="Permanent link">¶</a></h2>
 <p>Two questions decide:</p>
 <ol>
@@ -1330,7 +1330,7 @@
 
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span><span class="p">&gt;&lt;/</span><span class="nt">source-api</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
@@ -1448,7 +1448,7 @@
 <tr>
 <td>Extras</td>
 <td>Any SQL aggregate or expression</td>
-<td><code>compare="yoy"</code>, <code>granularity="month"</code>, formats and labels given by the server</td>
+<td><code>compare="year"</code>, <code>time="month"</code>, formats and labels given by the server</td>
 <td>Rows of any shape, for a custom chart</td>
 </tr>
 <tr>
@@ -1468,7 +1468,7 @@
 <p>One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all. <a href="query-engine/#three-kinds-of-queries">Answer the queries</a> shows how a server handles each; <a href="../components/#attributes-of-every-component">Components</a> lists the attributes of the tags.</p>
 <h2 id="how-it-fits-together">How it fits together<a class="headerlink" href="#how-it-fits-together" title="Permanent link">¶</a></h2>
 <p>Every component, and every script you write, talks to a single object: <code>window.dashboard</code>. It runs queries and holds the filters, the period and the theme. Each setup installs its own version of it, which is why a dashboard does not change when the setup does.</p>
-<div class="highlight"><pre><span></span><code> &lt;score-card&gt;  &lt;bar-chart&gt;  &lt;data-table&gt;  &lt;ui-filter&gt;  your scripts
+<div class="highlight"><pre><span></span><code> &lt;score-card&gt;  &lt;bar-chart&gt;  &lt;data-table&gt;  &lt;value-filter&gt;  your scripts
         \           |            |            |           /
          +---------------- window.dashboard ---------------+
               |                    |                    |
