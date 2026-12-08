@@ -36,7 +36,7 @@ test('isAggregate', () => {
 
 test('table attribute -> mode "table"', () => {
   const spec = buildQuerySpec(
-    { table: 'stocks', measure: 'avg(stock_value)', by: 'company', breakdown_by: 'sector', order_by: 'avg(stock_value) desc', limit: '20' },
+    { table: 'stocks', measure: 'avg(stock_value)', by: 'company', 'breakdown-by': 'sector', 'sort-by': 'avg(stock_value) desc', limit: '20' },
     { filters: { country: ['US', 'FR'], company: 'AMZN' }, dateRange: ['2026-01-01', '2026-11-30'] },
   );
   assert.deepEqual(spec, {
@@ -59,7 +59,10 @@ test('charts keep a single measure, tables accept several', () => {
   const attrs = { table: 't', measure: 'sum(a), round(avg(b), 2)', by: 'x' };
   assert.deepEqual(buildQuerySpec(attrs, {}, { multi: true }).metrics, ['sum(a)', 'round(avg(b), 2)']);
   assert.deepEqual(buildQuerySpec({ table: 't', measure: 'round(avg(b), 2)' }).metrics, ['round(avg(b), 2)']);
-  assert.deepEqual(buildQuerySpec({ table: 't', value: 'max(nb_stars)' }).metrics, ['max(nb_stars)']);  // v1 <score-card value="...">
+  // The names of version 1 are read by nobody
+  assert.deepEqual(buildQuerySpec({ table: 't', value: 'max(nb_stars)' }).metrics, []);
+  const v1 = buildQuerySpec({ table: 't', measure: 'sum(x)', by: 'd', breakdown_by: 'c', order_by: 'd', sort_asc: '', date_column: 'day' });
+  assert.deepEqual([v1.breakdown, v1.sort_by, v1.date_column], [null, null, undefined]);
 });
 
 test('no table attribute -> mode "semantic", aligned with the Python signature', () => {
@@ -139,8 +142,8 @@ test('time with table: the engine truncates the date column', () => {
   assert.equal('date_granularity' in buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'country' }, {}), false);
 });
 
-test('sort-asc attribute and default sort', () => {
-  assert.equal(buildQuerySpec({ measure: 'm', by: 'd', 'sort-by': 'm', 'sort-asc': '' }).sort_ascending, true);
+test('a direction in sort-by, and the default sort', () => {
+  assert.equal(buildQuerySpec({ measure: 'm', by: 'd', 'sort-by': 'm asc' }).sort_ascending, true);
   const byDefault = buildQuerySpec({ table: 't', measure: 'sum(x)', by: 'month' }, {}, { defaultSort: { sort_by: 'month', sort_ascending: true } });
   assert.equal(byDefault.sort_by, 'month');
   assert.equal(byDefault.sort_ascending, true);
@@ -154,17 +157,17 @@ test('splitAlias only reads a trailing, top-level alias', () => {
   assert.equal(displayName('sum(ca)'), 'sum(ca)');
 });
 
-test('order_by may name the alias of a measure or dimension', () => {
+test('sort-by may name the alias of a measure or dimension', () => {
   const attrs = { table: 'orders', by: "date_trunc('month', date) as Month", measure: 'sum(revenue) as Total, count(*)' };
-  const byMeasure = buildQuerySpec({ ...attrs, order_by: 'total desc' }, {}, { multi: true });
+  const byMeasure = buildQuerySpec({ ...attrs, 'sort-by': 'total desc' }, {}, { multi: true });
   assert.equal(byMeasure.sort_by, 'sum(revenue) as Total');
   assert.equal(byMeasure.sort_ascending, false);
-  const byDefault = buildQuerySpec({ ...attrs, order_by: 'Total' }, {}, { multi: true });
+  const byDefault = buildQuerySpec({ ...attrs, 'sort-by': 'Total' }, {}, { multi: true });
   assert.equal(byDefault.sort_ascending, false);  // a measure: biggest first
-  const byDimension = buildQuerySpec({ ...attrs, order_by: 'Month' }, {}, { multi: true });
+  const byDimension = buildQuerySpec({ ...attrs, 'sort-by': 'Month' }, {}, { multi: true });
   assert.equal(byDimension.sort_by, "date_trunc('month', date) as Month");
   assert.equal(byDimension.sort_ascending, true);
-  assert.equal(buildQuerySpec({ ...attrs, order_by: 'count(*) desc' }, {}, { multi: true }).sort_by, 'count(*)');
+  assert.equal(buildQuerySpec({ ...attrs, 'sort-by': 'count(*) desc' }, {}, { multi: true }).sort_by, 'count(*)');
 });
 
 test('param-* attributes travel in spec.params, in both modes', () => {

@@ -41,7 +41,7 @@ A **query** is a JSON description of what a component shows. An **answer** is `{
 | `date_range` | The period selected in the page | `["YYYY-MM-DD", "YYYY-MM-DD"]`, or `null`. |
 | `filters` | The values selected in the page | `{ dimension: value }` or `{ dimension: [values] }`, or `null`. |
 | `period_comparison_method` | `compare` | `yoy`, `mom` or `prev_period` (for `year`, `month` and `previous`): a [comparison](#a-comparison) is asked. |
-| `sort_by`, `sort_ascending`, `limit` | `sort-by`, `sort-asc`, `limit` | A column of the answer, a direction, a number of rows. |
+| `sort_by`, `sort_ascending`, `limit` | `sort-by` (`"revenue desc"`), `limit` | A column of the answer, a direction, a number of rows. |
 | `params` | `param-*` attributes | Present only when the tag has some: see [Your own parameters](#your-own-parameters). |
 
 The filter on a component's own dimension is left out of its query: a bar chart by country keeps showing every country when one is clicked, with the selection highlighted.

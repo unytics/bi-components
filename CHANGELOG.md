@@ -8,7 +8,7 @@ Not released yet.
 
 ### Changed
 
-- Attributes and tags renamed: one word for one idea. The old names are removed, with no alias. The validator reports each one as `renamed`, with the new name: `"measures" was renamed in 1.6.0: write measure="a, b".` A component that receives an old attribute ignores it, as it ignores any unknown attribute. What to change:
+- Attributes and tags renamed: one word for one idea. The old names are removed, with no alias, and so are the names of version 1 that 1.5 still read. The validator reports each one as `renamed`, with the new name: `"measures" was renamed in 1.6.0: write measure="a, b".` A component that receives an old attribute ignores it, as it ignores any unknown attribute. What to change:
 
   | Before | From 1.6.0 |
   |---|---|
@@ -27,8 +27,19 @@ Not released yet.
   | `<simple-value>` | `<inline-value>` |
   | `<tables-list-chart>` | `<tables-list>` |
   | `<table-description-chart>` | `<table-columns>` |
+  | `value="..."` (version 1) | `measure="..."` |
+  | `order_by`, `order-by`, `sort_by` (version 1) | `sort-by="revenue desc"` |
+  | `sort-asc`, `sort_asc` (version 1) | `sort-by="revenue asc"` |
+  | `breakdown_by`, `breakdown_limit`, `date_column` (version 1) | `breakdown-by`, `breakdown-limit`, `date-column` |
+  | `style_value` on `<score-card>` (version 1) | nothing: remove it |
+  | `<table-chart>` (version 1) | `<data-table>` |
+  | `<date-range-picker>` (version 1) | `<period-filter>` |
+  | `<generic-chart type="...">` (version 1) | `<bar-chart>`, `<line-chart>`, `<pie-chart>` or `<doughnut-chart>` |
+  | `<unytics-app>` (version 1) | a `<source-table>` per table |
+  | `src/connectors/duckdb.js` (version 1) | `src/connectors/duckdb-wasm.js`, or `dist/bi-components.js` |
+  | `src/components/date_range_picker.js` (version 1) | `src/components/filters.js` |
 
-  The query does not change: `compare="year"` still sends `period_comparison_method: "yoy"`, and the option `period_comparison_method` of the page takes `year`, `month` and `previous` as well as `yoy`, `mom` and `prev_period`. A name in `format` must be a measure of the component: a measure written as an expression gets an alias (`measure="sum(revenue) as revenue" format="revenue:eur"`). The v1 names (`value`, `order_by`, `breakdown_by`, `<table-chart>`, `<date-range-picker>`...) still work.
+  The query does not change: `compare="year"` still sends `period_comparison_method: "yoy"`, and the option `period_comparison_method` of the page takes `year`, `month` and `previous` as well as `yoy`, `mom` and `prev_period`. A name in `format` must be a measure of the component: a measure written as an expression gets an alias (`measure="sum(revenue) as revenue" format="revenue:eur"`). A name of version 1 gets its own message: `"order_by" is a name of version 1, removed in 1.6.0: write sort-by="revenue desc".` The manifest has no `aliases` and no `deprecated` tag any more, and the `deprecated` warning of the validator is gone.
 
 ### Added
 

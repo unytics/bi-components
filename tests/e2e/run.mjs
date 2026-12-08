@@ -149,8 +149,8 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   // Components added later: horizontal bars on a time axis, measure written with an alias
   await page.evaluate(() => {
     document.body.insertAdjacentHTML('beforeend', `
-      <bar-chart id="horizontal-time" table="orders" measure="sum(revenue)" by="month" order_by="month" horizontal height="300px"></bar-chart>
-      <data-table id="aliased" table="orders" by="country" measure="sum(revenue) as revenue_total, count(*)" order_by="revenue_total desc" format="revenue_total:eur"></data-table>
+      <bar-chart id="horizontal-time" table="orders" measure="sum(revenue)" by="month" sort-by="month" horizontal height="300px"></bar-chart>
+      <data-table id="aliased" table="orders" by="country" measure="sum(revenue) as revenue_total, count(*)" sort-by="revenue_total desc" format="revenue_total:eur"></data-table>
     `);
   });
   await settle(page);
@@ -163,7 +163,7 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   assert.equal(typeof horizontal.first[0], 'number');          // [value, time]
   assert.match(horizontal.first[1], /^\d{4}-\d{2}-\d{2}/);
   assert.equal(await page.locator('#aliased thead th').nth(1).textContent().then((cell) => cell.replace(/[▲▼]/, '').trim()), 'revenue_total');
-  // order_by and formats may use the alias
+  // sort-by and format may use the alias
   assert.equal(await page.locator('#aliased tbody tr td').first().textContent(), 'France');
   assert.match(await page.locator('#aliased tbody tr td').nth(1).textContent(), /€417,943/);
 
@@ -176,8 +176,8 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   await page.close();
 });
 
-await check('v1 markup (docs pages): historical tags, attributes and script urls still work', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/legacy_v1.html`);
+await check('the markup of the docs pages: one script per file, source views, data given by a script, a grid that filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/docs_pages.html`);
   await settle(page);
   const all = await states(page);
   assert.equal(all.length, 23);
