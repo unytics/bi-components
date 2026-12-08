@@ -14,6 +14,7 @@
 // bi-components.js next to it. `HostBridge` and `buildSrcdoc` are its parts, exported for the tests.
 
 import { checkBins, checkTableSpec } from './sql_compiler.js';
+import { isCondition, satisfies } from '../query_spec.js';
 import { CSV, PNG, XLSX, EXTENSIONS, fileName, pngBytes, sanitizeCsv, saveFile } from '../export.js';
 import { MAX_CELL_TEXT, MAX_COLUMNS, MAX_ROWS } from '../xlsx.js';
 import { sanitizeSnapshot } from '../snapshot.js';
@@ -89,6 +90,11 @@ export function sanitizeFilters(filters) {
     if (!dimension || dimension.length > 200) {
       fail(`Invalid filter dimension: ${dimension.slice(0, 50)}`);
     }
+    // A condition: { between: [a, b] } or { contains: "text" }, rebuilt from its parts (see isCondition)
+    if (isCondition(value)) {
+      clean[dimension] = 'between' in value ? { between: [...value.between] } : { contains: value.contains };
+      continue;
+    }
     const values = Array.isArray(value) ? value : [value];
     if (values.length > 1000 || !values.every(isPrimitive)) {
       fail(`Filter values must be primitives of at most ${MAX_TEXT} characters (dimension ${dimension})`);
@@ -102,8 +108,11 @@ export function sanitizeFilters(filters) {
 // On a dimension the user is limited on, the asked values are intersected with the allowed ones,
 // so a click on one allowed value still narrows the result (it is not overwritten by the whole list).
 // Asking only for values outside the allowed ones is an access error.
+// A condition ({ between }, { contains }) on such a dimension is evaluated here, against the allowed values, and
+// replaced by those that pass: it never reaches rows outside the scope, and the server sees a plain list there.
 // A user allowed nothing on a dimension (empty list) is refused: the function never returns an empty filter.
 //   restrictFilters({ store_code: 'M001' }, { store_code: ['M001', 'M002'] })  ->  { store_code: 'M001' }
+//   restrictFilters({ amount: { between: [10, 50] } }, { amount: [5, 20, 40, 90] })  ->  { amount: [20, 40] }
 export function restrictFilters(filters, rowLevelFilters) {
   const restricted = { ...(filters || {}) };
   for (const [dimension, allowedValues] of Object.entries(rowLevelFilters || {})) {
@@ -117,11 +126,12 @@ export function restrictFilters(filters, rowLevelFilters) {
       restricted[dimension] = allowedValues;
       continue;
     }
-    const kept = [].concat(asked).filter((value) => allowed.includes(value));
+    const condition = isCondition(asked);
+    const kept = condition ? allowed.filter((value) => satisfies(value, asked)) : [].concat(asked).filter((value) => allowed.includes(value));
     if (!kept.length) {
       fail(`Access denied: no access to the requested ${dimension}`);
     }
-    restricted[dimension] = Array.isArray(asked) && kept.length > 1 ? kept : kept[0];
+    restricted[dimension] = (Array.isArray(asked) || condition) && kept.length > 1 ? kept : kept[0];
   }
   return restricted;
 }

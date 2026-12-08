@@ -9,7 +9,7 @@
 //   SHARD=1/2 npm run test:e2e           one check in two (the 1st, 3rd...): CI runs each half in a job of its own
 
 import assert from 'node:assert/strict';
-import { launch, startServer, open, settle, dashboardFrame } from './harness.mjs';
+import { launch, startServer, open, settle, dashboardFrame, HELPERS } from './harness.mjs';
 
 const session = await launch();
 if (!session) {
@@ -341,6 +341,14 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   await settle(frame);
   assert.deepEqual(await frame.evaluate(() => window.bic.find('bar-chart', 1).chart.getOption().xAxis[0].data), ['Île-de-France']);
 
+  step('regional profile: a condition never reaches a region outside the profile');
+  // "bre" (Bretagne) passes no region of the profile: refused, not widened; "france" passes Île-de-France
+  const regionsOf = (filter) => frame.evaluate((region) => window.dashboard.query({ metrics: ['revenue'], dimensions: ['region'], filters: { region } })
+    .then(({ rows }) => rows.map((row) => row.region).join(', '), (error) => `refused: ${error.message || error}`), filter);
+  assert.match(await regionsOf({ contains: 'bre' }), /^refused: .*Access denied/);
+  assert.match(await regionsOf({ between: ['A', 'Z'] }), /^refused/);
+  assert.equal(await regionsOf({ contains: 'FRANCE' }), 'Île-de-France');
+
   step('table mode on');
   // ALLOW_TABLE_MODE on: plain aggregations pass, the injection is still refused
   await frame.evaluate(() => { document.getElementById('attempts').dataset.done = ''; });
@@ -373,6 +381,16 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
   await clickChart(page, frame, 'bar-chart', 'Italy');
   assert.match(await text(frame, 'score-card', 1), /Orders 587/);
   assert.match(await page.textContent('#log'), /where country = 'Italy'/);
+
+  step('conditions through the Host: a range and a text');
+  await frame.evaluate(() => window.dashboard.filters.set('revenue', { between: [100, null] }));
+  await settle(frame);
+  assert.match(await page.textContent('#log'), /revenue >= 100/);
+  await frame.evaluate(() => window.dashboard.filters.set('category', { contains: 'GLASS' }));
+  await settle(frame);
+  assert.match(await page.textContent('#log'), /contains\(lower\(cast\(category as varchar\)\), lower\('GLASS'\)\)/);
+  await frame.evaluate(() => { window.dashboard.filters.clear('revenue'); window.dashboard.filters.clear('category'); });
+  await settle(frame);
   await page.check('#dark');
   await settle(frame);
   assert.equal(await frame.evaluate(() => document.documentElement.dataset.theme), 'dark');
@@ -2495,6 +2513,231 @@ await check('chart types · in a sandboxed frame: every tag renders, a click fil
 });
 
 // ---------------------------------------------------------------------------
+// Settings of a chart: labels, axis, colors, annotations, tooltip, legend
+// ---------------------------------------------------------------------------
+
+await check('chart settings: labels, axis, colors, annotations, tooltip, a legend that filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_settings.html`);
+  await settle(page);
+  const all = await states(page);
+  const refused = all.filter((state) => state.endsWith(':error')).length;
+  assert.ok(all.slice(0, all.length - refused).every((state) => state.endsWith(':ready')), all.join(' '));
+  const option = (selector) => page.evaluate((s) => {
+    const { series, legend, yAxis, xAxis, tooltip } = window.bic.find(s).chart.getOption();
+    return { series, legend: legend[0], yAxis, xAxis, tooltip: tooltip[0] };
+  }, selector);
+  // A formatter of the option, called in the page (functions do not leave it)
+  const call = (selector, path, ...args) => page.evaluate(([s, p, a]) => {
+    const target = p.reduce((value, key) => value[key], window.bic.find(s).chart.getOption());
+    return target(...a);
+  }, [selector, path, args]);
+
+  step('labels: each value, in the format of the measure');
+  const labels = await option('#labels');
+  assert.equal(labels.series[0].label.show, true);
+  assert.equal(labels.series[0].label.position, 'top');
+  assert.equal(await call('#labels', ['series', 0, 'label', 'formatter'], { value: 12345, dataIndex: 0 }), '€12.3K');
+
+  step('labels="total": the total above each stack, on its last series');
+  const totals = await option('#totals');
+  assert.equal(totals.series.length, 3);
+  const written = [];
+  for (let k = 0; k < totals.series.length; k++) {
+    if (totals.series[k].label?.show) {
+      written.push(await call('#totals', ['series', k, 'label', 'formatter'], { dataIndex: 0 }));
+    }
+  }
+  assert.equal(written.filter(Boolean).length, 1, written.join(' | '));
+  assert.match(written.find(Boolean), /^€\d/);
+
+  step('labels="last": the name at the end of each line, and no legend');
+  const last = await option('#last');
+  assert.ok(last.series.every((series) => series.endLabel?.show));
+  assert.equal(last.legend.show, false);
+
+  step('labels on a pie: the value and the share');
+  assert.match(await call('#pie', ['series', 0, 'label', 'formatter'], { name: 'Web', value: 1000, percent: 25 }), /^Web\n€1K · 25%$/);
+
+  step('axis="log": a logarithmic value axis');
+  const log = await option('#log');
+  assert.equal(log.xAxis[0].type, 'log');
+  assert.equal(log.yAxis[0].type, 'category');
+
+  step('axis with bounds: a bound written wins over the room made for a reference line');
+  const bounds = await page.evaluate(() => {
+    const chart = window.bic.find('#bounds').chart;
+    return [0, 1].map((index) => chart.getModel().getComponent('yAxis', index).axis.scale.getExtent());
+  });
+  assert.deepEqual(bounds[0], [0, 1000000]);
+  assert.equal(bounds[1][1], 1);
+
+  step('colors: by series name, the others keep the palette; var(--name) is read from the page');
+  const colors = await option('#colors');
+  const color = (series) => series.itemStyle.color;
+  const byName = Object.fromEntries(colors.series.map((series) => [series.name, color(series)]));
+  assert.equal(byName.Web, '#2563eb');
+  assert.equal(byName.Store, 'rgba(22, 163, 74, 1)');
+  assert.ok(byName.Marketplace && !['#2563eb', 'rgba(22, 163, 74, 1)'].includes(byName.Marketplace));
+  // A measure by its alias, and the palette of the chart for the others
+  assert.deepEqual((await option('#palette')).series.map((series) => [series.name, color(series)]), [['revenue', '#111111'], ['orders', 'red']]);
+  const slices = (await option('#doughnut')).series[0].data;
+  assert.equal(slices.find((slice) => slice.name === 'Web').itemStyle.color, '#2563eb');
+
+  step('bands and events: a range of reference is a band, annotations lines and bands on the label axis');
+  const annotated = (await option('#annotated')).series[0];
+  assert.deepEqual(annotated.markLine.data.map((line) => line.yAxis ?? line.xAxis), [20000, '2025-07-01']);
+  assert.deepEqual(annotated.markArea.data.map(([from, to]) => [from.yAxis ?? from.xAxis, to.yAxis ?? to.xAxis]), [[10000, 14000], ['2025-06-10', '2025-06-20']]);
+  const categories = (await option('#annotated-categories')).series[0];
+  assert.deepEqual(categories.markLine.data.map((line) => line.xAxis), ['France']);  // Narnia is not on the axis
+  assert.deepEqual(categories.markArea.data.map(([from, to]) => [from.xAxis, to.xAxis]), [['Germany', 'Spain']]);
+
+  step('tooltip: the measures not drawn are in the query, and listed under the series, each in its format');
+  const tooltip = await page.evaluate(() => {
+    const element = window.bic.find('#tooltip');
+    const option = element.chart.getOption();
+    const index = option.xAxis[0].data.indexOf('France');
+    const point = { seriesIndex: 0, seriesName: 'revenue', dataIndex: index, name: 'France', value: option.series[0].data[index], marker: '', axisValueLabel: 'France' };
+    return { metrics: element.build_spec().metrics, series: option.series.length, trigger: option.tooltip[0].trigger, html: option.tooltip[0].formatter([point]) };
+  });
+  assert.deepEqual(tooltip.metrics, ['sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as basket']);
+  assert.equal(tooltip.series, 1);
+  assert.equal(tooltip.trigger, 'axis');
+  assert.match(tooltip.html, /^<div>France<\/div><div>revenue <b[^>]*>€[\d,]+<\/b><\/div><div>orders <b[^>]*>\d+<\/b><\/div><div>basket <b[^>]*>€[\d,.]+<\/b><\/div>$/);
+  // Shown when the pointer is on a bar
+  await clickChart(page, page.mainFrame(), '#tooltip', 'France');
+  await page.evaluate(() => window.dashboard.filters.set('country', null));
+  await settle(page);
+  const point = await page.evaluate(() => window.bic.point('#tooltip', 'Italy'));
+  await page.mouse.move(point.x, point.y);
+  await page.waitForFunction(() => /basket/.test(window.bic.find('#tooltip').contentElement.textContent));
+  // The CSV has them
+  assert.deepEqual(await page.evaluate(() => {
+    const element = window.bic.find('#tooltip');
+    return element.export_columns(element.last_result, element.build_spec());
+  }), ['country', 'sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as basket']);
+
+  step('a click on a legend of values filters on the value, and keeps every series of the chart');
+  // Clicks with the pointer on the text of a legend item
+  const clickLegend = async (selector, name) => {
+    const point = await page.evaluate(([s, n]) => {
+      const element = window.bic.find(s);
+      element.scrollIntoView({ block: 'center' });
+      const item = element.chart.getZr().storage.getDisplayList().find((shape) => shape.style?.text === n);
+      const rect = item.getBoundingRect().clone();
+      rect.applyTransform(item.getComputedTransform());
+      const box = element.contentElement.getBoundingClientRect();
+      return { x: box.x + rect.x + rect.width / 2, y: box.y + rect.y + rect.height / 2 };
+    }, [selector, name]);
+    await page.mouse.click(point.x, point.y);
+    await settle(page);
+  };
+  const orders = await text(page, '#card');
+  const tableRows = () => page.evaluate(() => [...window.bic.find('#table').shadowRoot.querySelectorAll('tbody tr')].map((row) => row.textContent.replace(/\s+/g, ' ').trim()));
+  const before = await tableRows();
+  await clickLegend('#legend', 'Web');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
+  assert.notEqual(await text(page, '#card'), orders);
+  assert.notDeepEqual(await tableRows(), before);
+  const legend = await option('#legend');
+  assert.deepEqual(legend.series.map((series) => series.name).sort(), ['Marketplace', 'Store', 'Web']);  // every series, still drawn
+  assert.ok(Object.values(legend.legend.selected || {}).every(Boolean), JSON.stringify(legend.legend.selected));
+  const faded = Object.fromEntries(legend.series.map((series) => [series.name, /rgba\(.*0\.25\)$/.test(series.itemStyle.color)]));
+  assert.deepEqual(faded, { Marketplace: true, Store: true, Web: false });
+  assert.deepEqual(legend.legend.data.map((item) => [item.name, item.textStyle?.opacity ?? 1]).sort(), [['Marketplace', 0.4], ['Store', 0.4], ['Web', 1]]);
+  // A second value is added, as Ctrl + click on a bar; a second click removes it
+  await clickLegend('#legend', 'Store');
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.get('channel')), ['Web', 'Store']);
+  await clickLegend('#legend', 'Web');
+  await clickLegend('#legend', 'Store');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), undefined);
+  assert.equal(await text(page, '#card'), orders);
+  // A pie: its legend lists the values of by
+  await clickLegend('#pie', 'Store');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Store');
+  assert.equal((await option('#pie')).series[0].data.length, 3);
+  await clickLegend('#pie', 'Store');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), undefined);
+  // A legend of measures still hides a series, and filters nothing
+  await clickLegend('#palette', 'orders');
+  assert.equal((await option('#palette')).legend.selected.orders, false);
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), {});
+
+  step('what a chart cannot read is said in it');
+  assert.match(await text(page, '#refused-labels'), /labels="all": write labels alone/);
+  assert.match(await text(page, '#refused-last'), /labels="last" .* not <bar-chart>/);
+  assert.match(await text(page, '#refused-axis'), /axis="zero\.\.10": "zero" is not a number/);
+  assert.match(await text(page, '#refused-log'), /axis="log": loss has a value of -\d/);
+  assert.match(await text(page, '#refused-log-percent'), /axis="log" cannot draw shares/);
+  assert.match(await text(page, '#refused-colors'), /colors="url\(x\)": "url\(x\)" is not a color/);
+  assert.match(await text(page, '#refused-annotations'), /annotations=":Launch": ":Launch" is not place:text/);
+  assert.match(await text(page, '#refused-range'), /ranges from low to high/);
+  assert.match(await text(page, '#refused-tooltip'), /tooltip="count\(\*\)" and breakdown-by="channel" cannot be used together/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('chart settings, answered by a backend (source-api) and in a sandboxed frame: the examples render', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(`console: ${message.text()}`));
+  const requests = [];
+  const days = ['2026-03-01', '2026-03-02', '2026-06-12', '2026-06-13'];
+  const answer = (spec) => {
+    const [first, second] = spec.dimensions || [];
+    if (second === 'channel') {
+      return { rows: ['2026-01', '2026-02'].flatMap((month) => [{ month, channel: 'Web', revenue: 100 }, { month, channel: 'Store', revenue: 300 }, { month, channel: 'Other', revenue: 50 }]), meta: {} };
+    }
+    if (first === 'store') {
+      return { rows: [{ store: 'Paris', revenue: 120000, orders: 300, avg_basket: 400 }, { store: 'Lyon', revenue: 900, orders: 9, avg_basket: 100 }], meta: { formats: { revenue: 'eur', avg_basket: 'eur' } } };
+    }
+    return { rows: days.map((date, index) => ({ date, revenue: 90000 + index * 10000, margin_rate: 0.3 })), meta: { time_col: 'date' } };
+  };
+  await page.route('**/fake-api/measures', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/chart_settings_api.html`);
+  await settle(page);
+  assert.deepEqual(await states(page), ['bar-chart:ready', 'line-chart:ready', 'bar-chart:ready']);
+  const specs = Object.values(requests[0].queries);
+  assert.deepEqual(specs.find((spec) => spec.dimensions?.[0] === 'store').metrics, ['revenue', 'orders', 'avg_basket']);
+  const lines = await page.evaluate(() => window.bic.find('#lines').chart.getOption().series[0]);
+  assert.deepEqual(lines.markArea.data.map(([from, to]) => [from.xAxis, to.xAxis]), [['2026-03-01', '2026-03-15']]);
+  assert.deepEqual(lines.markLine.data.map((line) => line.yAxis ?? line.xAxis), [100000, '2026-06-12']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('in a sandboxed frame');
+  const host = await open(context, `${url}/tests/e2e/pages/chart_settings_sandbox.html`);
+  await host.waitForFunction(() => window.specs?.length > 0);
+  const frame = await dashboardFrame(host);
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'line-chart:ready', 'bar-chart:ready']);
+  const sent = await host.evaluate(() => window.specs);
+  assert.deepEqual(sent.find((spec) => spec.dimensions[0] === 'country').metrics, ['sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as avg_basket']);
+  const drawn = await frame.evaluate(() => {
+    const option = window.bic.find('#stacks').chart.getOption();
+    return option.series.map((series) => [series.name, typeof series.itemStyle.color === 'string' ? series.itemStyle.color : 'function']);
+  });
+  assert.equal(drawn.find(([name]) => name === 'Web')[1], '#2563eb');
+  assert.match(drawn.find(([name]) => name === 'Store')[1], /^rgba\(/);  // var(--bic-success), read in the frame
+  // A click on the legend in the frame filters the Host's other components
+  const before = await text(frame, '#card');
+  await frame.evaluate(() => {
+    const element = window.bic.find('#stacks');
+    element.chart.dispatchAction({ type: 'legendToggleSelect', name: 'Web' });
+  });
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
+  assert.notEqual(await text(frame, '#card'), before);
+  assert.equal(await frame.evaluate(() => window.bic.find('#stacks').chart.getOption().series.length), 3);
+  assert.deepEqual(host.problems, []);
+  await host.close();
+});
+
+// ---------------------------------------------------------------------------
 // Download (attribute `download`, option `downloads` of embedDashboard)
 // ---------------------------------------------------------------------------
 
@@ -2941,6 +3184,179 @@ await check('print a sandboxed dashboard: only with the option, from a checked c
   assert.ok(!(await page.evaluate(() => window.messages)).includes('ran'), 'no code of the copy ran');
   assert.deepEqual(page.problems, []);
   await page.close();
+});
+
+await check('filters · calendar presets, two filters with a default, the measure and the dimension chosen by the viewer', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/filters.html`);
+  await page.evaluate(HELPERS);
+  await page.waitForFunction(() => window.bic.find('#split')?.dataset.state === 'ready' && window.bic.find('#category')?.dataset.state === 'ready');
+
+  step('presets: last_month on the last day of November, a label of the page, a word that is not a preset left out');
+  const period = () => page.evaluate(() => window.dashboard.filters.getDateRange());
+  assert.deepEqual(await period(), ['2026-10-01', '2026-10-31']);
+  const presets = await page.evaluate(() => [...window.bic.find('#period').shadowRoot.querySelectorAll('option')].map((option) => `${option.value}:${option.textContent.trim()}`));
+  assert.deepEqual(presets, ['all:All Time', 'last_month:Last month', 'this_quarter:Quarter to date', 'last_quarter:Last quarter', 'ytd:Year To Date', 'last_year:Last year', '3m:Three months', 'custom:Custom']);
+  assert.equal(await page.evaluate(() => window.bic.find('#period').shadowRoot.querySelector('select').value), 'last_month');
+  const warnings = await page.evaluate(() => window.warnings);
+  assert.ok(warnings.some((warning) => warning.includes('"nope" is not a preset')), warnings.join('\n'));
+  await page.evaluate(() => { const select = window.bic.find('#period').shadowRoot.querySelector('select'); select.value = 'last_quarter'; select.dispatchEvent(new Event('change')); });
+  assert.deepEqual(await period(), ['2026-07-01', '2026-09-30']);
+
+  step('two filters with a default: both applied, no error while the values of the first load');
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), { channel: 'Web', category: 'Glasses' });
+  assert.equal(await page.evaluate(() => window.bic.find('#channel').shadowRoot.querySelector('select').selectedOptions[0].textContent), 'Web');
+  assert.equal(await page.evaluate(() => window.bic.find('#category').shadowRoot.querySelector('select').selectedOptions[0].textContent), 'Glasses');
+
+  step('measure-option without a value for its option: the card waits, without a query');
+  assert.equal(await page.evaluate(() => window.bic.find('#total').dataset.state), 'loading');
+  assert.deepEqual(await page.evaluate(() => window.queries.filter((query) => query.metrics.length === 0 && query.dimensions.length === 0)), []);
+
+  step('a measure chosen: the card asks for it');
+  const choose = (id, label) => page.evaluate(([i, l]) => [...window.bic.find(i).shadowRoot.querySelectorAll('button')].find((button) => button.textContent === l).click(), [id, label]);
+  await choose('#metric', 'Orders');
+  await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
+  const orders = Number(await page.evaluate(async () => (await window.dashboard.sql("select count(*) as n from orders where channel = 'Web' and category = 'Glasses' and date between '2026-07-01' and '2026-09-30'"))[0].n));
+  assert.match(await text(page, '#total'), new RegExp(orders.toLocaleString('en-US')));
+  await choose('#metric', 'Revenue');
+  await page.waitForFunction(() => window.queries.at(-1).metrics[0] === 'sum(revenue) as Revenue');
+
+  step('a dimension chosen: the chart shows it, and a click filters it');
+  assert.deepEqual(await page.evaluate(() => window.bic.find('#split').chart.getOption().xAxis[0].data), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+  await choose('#axis', 'Category');
+  await page.waitForFunction(() => window.bic.find('#split').chart?.getOption().xAxis[0].data.includes('Lenses'));
+  await page.waitForTimeout(400);
+  await clickChart(page, page.mainFrame(), '#split', 'Lenses');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('category')), 'Lenses');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('filters · searchable with the keyboard alone, and a list that depends on another filter', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/filters.html`);
+  await page.evaluate(HELPERS);
+  await page.waitForFunction(() => window.bic.find('#city')?.dataset.state === 'ready' && window.bic.find('#country')?.dataset.state === 'ready');
+  const field = (id) => page.locator(`${id} input[role="combobox"]`);
+  const listed = (id) => page.evaluate((i) => [...window.bic.find(i).shadowRoot.querySelectorAll('[role="option"]')].map((item) => item.textContent), id);
+  const cities = () => page.evaluate(() => window.dashboard.filters.get('city'));
+
+  step('type, arrows, Enter: one country');
+  await field('#country').focus();
+  await page.keyboard.type('an');  // France, Germany
+  assert.deepEqual(await listed('#country'), ['France', 'Germany']);
+  assert.equal(await field('#country').getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await field('#country').getAttribute('aria-activedescendant'), 'choice-1');  // France, the 2nd country (back to the first)
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  assert.equal(await field('#country').inputValue(), 'Germany');
+  assert.equal(await field('#country').getAttribute('aria-expanded'), 'false');
+
+  step('the cities follow the country');
+  await page.waitForFunction(() => window.bic.find('#city').shadowRoot.querySelector('input') && window.queries.some((query) => query.dimensions[0] === 'city' && query.filters?.country === 'Germany'));
+  await page.waitForFunction(() => window.bic.find('#city').dataset.state === 'ready' && window.bic.find('#city').choices?.map((choice) => choice.value).join() === 'Berlin,Munich');
+  await field('#city').focus();
+  await page.keyboard.press('ArrowDown');
+  assert.deepEqual(await listed('#city'), ['Berlin', 'Munich']);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await cities(), ['Berlin', 'Munich']);
+  assert.deepEqual(await page.evaluate(() => [...window.bic.find('#city').shadowRoot.querySelectorAll('[aria-selected="true"]')].map((item) => item.textContent)), ['Berlin', 'Munich']);
+  assert.deepEqual(await page.evaluate(() => [...window.bic.find('#city').shadowRoot.querySelectorAll('.chip')].map((chip) => chip.getAttribute('aria-label'))), ['Remove Berlin', 'Remove Munich']);
+  await page.keyboard.press('Backspace');
+  assert.equal(await cities(), 'Berlin');
+  await page.keyboard.press('Escape');
+  assert.equal(await field('#city').getAttribute('aria-expanded'), 'false');
+
+  step('another country: the city of Germany is no longer offered, and is removed once');
+  await field('#country').fill('');
+  await page.keyboard.type('fra');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.dashboard.filters.get('city') === undefined && window.bic.find('#city').dataset.state === 'ready' && window.bic.find('#city').choices?.map((choice) => choice.value).join() === 'Lyon,Paris,Évry');
+  await field('#city').focus();
+  await page.keyboard.type('EVRY');  // case and accents ignored
+  assert.deepEqual(await listed('#city'), ['Évry']);
+  await page.keyboard.press('Enter');
+  assert.equal(await cities(), 'Évry');
+  // The query of the values carried the country, and only the country
+  const asked = await page.evaluate(() => window.queries.filter((query) => query.dimensions[0] === 'city').map((query) => query.filters));
+  assert.deepEqual(asked.at(-1), { country: 'France' });
+
+  step('a country without a city: the list says so');
+  await field('#country').fill('');
+  await page.keyboard.type('ital');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.bic.find('#city').dataset.state === 'error');
+  assert.equal(await cities(), undefined);
+
+  step('an empty field and Enter: every country');
+  await field('#country').fill('');
+  await field('#country').press('Enter');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('filters · a range, a text, a filter to choose first', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/filters_conditions.html`);
+  await page.evaluate(HELPERS);
+  await page.waitForFunction(() => window.bic.settled() && window.bic.find('#revenue')?.dataset.state === 'ready' && window.bic.find('#channel')?.dataset.state === 'ready');
+  const filters = () => page.evaluate(() => window.dashboard.filters.getAll());
+  const totals = () => page.evaluate(() => window.queries.filter((query) => query.metrics?.[0] === 'count(*) as Orders' && !query.dimensions.length).map((query) => query.filters));
+
+  step('required: the card waits and asks, with no query; the chart by channel does not wait');
+  assert.equal(await page.evaluate(() => window.bic.find('#total').dataset.state), 'waiting');
+  assert.match(await page.evaluate(() => window.bic.find('#total').shadowRoot.querySelector('.bic-overlay').textContent), /Choose Channel to see the data/);
+  assert.deepEqual(await totals(), []);
+  assert.equal(await page.evaluate(() => window.bic.find('#by-channel').dataset.state), 'ready');
+
+  step('a range with its bounds and a default: an open end');
+  assert.deepEqual((await filters()).quantity, { between: [2, null] });
+  assert.equal(await page.locator('#quantity input[name="from"]').inputValue(), '2');
+  assert.equal(await page.locator('#quantity input[name="to"]').inputValue(), '10');
+
+  step('a channel: the card shows its data, with the conditions');
+  await page.evaluate(() => { const select = window.bic.find('#channel').shadowRoot.querySelector('select'); select.value = [...select.options].find((option) => option.textContent.trim() === 'Web').value; select.dispatchEvent(new Event('change')); });
+  await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
+  assert.deepEqual((await totals()).at(-1), { channel: 'Web', quantity: { between: [2, null] } });
+
+  step('a range read from the data: one query of its bounds, a value typed in a field');
+  const bounds = await page.evaluate(() => window.queries.filter((query) => query.metrics?.[0] === 'min(revenue)'));
+  assert.equal(bounds.length, 1);
+  const from = page.locator('#revenue input[name="from"]');
+  await from.fill('100');
+  await from.press('Enter');
+  await page.waitForFunction(() => window.dashboard.filters.get('revenue')?.between?.[0] === 100);
+  assert.deepEqual((await filters()).revenue, { between: [100, null] });
+  assert.match(await page.evaluate(() => window.bic.find('#revenue').shadowRoot.querySelector('output').textContent), /100/);
+  assert.equal(await page.evaluate(() => window.bic.find('#quantity').print_text), 'Quantity: ≥ 2');  // on paper
+  await page.waitForFunction(() => window.queries.some((query) => query.metrics?.[0] === 'count(*) as Orders' && query.filters?.revenue) && window.bic.find('#total').dataset.state === 'ready');
+  assert.deepEqual((await totals()).at(-1).revenue, { between: [100, null] });
+
+  step('a text: set once the typing stops, whatever the case');
+  await page.locator('#name input').fill('GERM');
+  await page.waitForFunction(() => window.dashboard.filters.get('country')?.contains === 'GERM');
+  const sql = await page.evaluate(() => window.dashboard.query({ table: 'orders', metrics: ['count(*) as n'], dimensions: [], filters: { channel: 'Web', country: 'Germany', quantity: { between: [2, null] }, revenue: { between: [100, null] } }, date_range: null }));
+  const expected = String(Object.values(sql.rows[0])[0]);
+  // The card shows the count of the SQL query with "Germany" itself
+  await page.waitForFunction((count) => window.bic.find('#total').dataset.state === 'ready' && window.bic.text('#total').replace(/\D/g, '') === count, expected);
+  await page.locator('#name button.clear').click();
+  assert.equal((await filters()).country, undefined);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a link with the selection: no wait');
+  const linked = await open(context, `${url}/tests/e2e/pages/filters_conditions.html?f.channel=Store&f.revenue=${encodeURIComponent('json:{"between":[50,500]}')}`);
+  await linked.evaluate(HELPERS);
+  await linked.waitForFunction(() => window.bic.find('#total')?.dataset.state === 'ready' && window.bic.find('#revenue')?.dataset.state === 'ready');
+  assert.deepEqual(await linked.evaluate(() => window.dashboard.filters.missing()), []);
+  assert.equal(await linked.locator('#revenue input[name="from"]').inputValue(), '50');
+  assert.equal(await linked.locator('#revenue input[name="to"]').inputValue(), '500');
+  assert.deepEqual(linked.problems, []);
+  await linked.close();
 });
 
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);

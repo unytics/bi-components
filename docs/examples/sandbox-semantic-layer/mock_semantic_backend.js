@@ -139,6 +139,24 @@ function accumulate(sums, fact) {
   sums.sales_count += fact.sales_count;
 }
 
+// A filter of the page: a value, a list of values, or a condition, { between: [from, to] } (an end may be null) or
+// { contains: "text" } (ignoring case). A condition this engine does not know is refused, never ignored: ignoring
+// it would return rows the viewer did not ask for.
+function passes(value, filter) {
+  if (filter !== null && typeof filter === 'object' && !Array.isArray(filter)) {
+    const [operator, ...others] = Object.keys(filter);
+    if (operator === 'contains' && !others.length && typeof filter.contains === 'string') {
+      return String(value).toLowerCase().includes(filter.contains.toLowerCase());
+    }
+    if (operator === 'between' && !others.length && Array.isArray(filter.between) && filter.between.length === 2) {
+      const [from, to] = filter.between;
+      return (from === null || value >= from) && (to === null || value <= to);
+    }
+    throw new Error(`Unsupported filter: ${JSON.stringify(filter).slice(0, 100)}`);
+  }
+  return [].concat(filter).includes(value);
+}
+
 // The arguments are the fields of a semantic QuerySpec (validated by the Host, with the viewer's rights applied in `resolveQuery`).
 export function query({
   metrics,
@@ -180,16 +198,16 @@ export function query({
   });
 
   const storeAllowed = STORES.map((store) => (
-    Object.entries(filters || {}).every(([dimension, value]) => dimension === 'channel' || [].concat(value).includes(store[dimension]))
+    Object.entries(filters || {}).every(([dimension, value]) => dimension === 'channel' || passes(store[dimension], value))
   ));
-  const channels = filters?.channel ? [].concat(filters.channel) : null;
+  const channels = filters?.channel ?? null;
 
   const current = new Map();
   const comparison = new Map();
   const groupOf = (map, key) => map.get(key) || map.set(key, newSums()).get(key);
   for (const fact of FACTS) {
     const store = STORES[fact.storeIndex];
-    if (!storeAllowed[fact.storeIndex] || (channels && !channels.includes(fact.channel))) {
+    if (!storeAllowed[fact.storeIndex] || (channels !== null && !passes(fact.channel, channels))) {
       continue;
     }
     const dimensionKey = dimensions.map((dimension) => (dimension === 'channel' ? fact.channel : store[dimension])).join('\u0001');
@@ -274,7 +292,7 @@ export function queryTable(spec) {
     if (spec.date_range && (record.date < spec.date_range[0] || record.date > spec.date_range[1])) {
       continue;
     }
-    if (!Object.entries(spec.filters || {}).every(([column, value]) => [].concat(value).includes(record[column]))) {
+    if (!Object.entries(spec.filters || {}).every(([column, value]) => passes(record[column], value))) {
       continue;
     }
     const key = spec.dimensions.map((dimension) => record[dimension]).join('\u0001');

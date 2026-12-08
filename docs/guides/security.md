@@ -54,11 +54,18 @@ In short: with these protections a malicious dashboard cannot take over the view
 Before `resolveQuery` sees a query:
 
 - a message is accepted only if `event.source` is the iframe `embedDashboard` created (the origin of a sandboxed iframe is `"null"`, so it proves nothing);
-- every query is rebuilt from a strict schema: names as lists of strings, primitives only in `filters`, a bounded `limit`, `sort_by` among the returned columns; unknown fields are dropped;
+- every query is rebuilt from a strict schema: names as lists of strings, primitives or one of two conditions in `filters` (see below), a bounded `limit`, `sort_by` among the returned columns; unknown fields are dropped;
 - a named query has a plain name (letters, digits, `_`), and comes with the filters and period of the viewer as the Host holds them, not as the dashboard describes them;
 - with SQL expressions (`mode: 'table'`), the table is a plain name and each expression is one expression: no statement or sub-query (`select`, `union`, `attach`, `pragma`...), no comment, no `;`, no quote outside string literals, no call to a function outside a list of safe ones (aggregates, dates, text, math), no `current_user` and the like. Any other word is a column name;
 - `bins` (a histogram) names one dimension of the query and a width that is a number above 0, or the query is refused: a frame cannot ask for a width of 0. A tiny width still makes many groups, so the bounded `limit` matters;
 - `params` are dropped unless your `sanitizeParams` accepts them.
+
+A filter may be a condition: `{ "between": [from, to] }` or `{ "contains": "text" }`. Two threats come with it, and each has its answer:
+
+- **A frame that sends a large, nested or unknown object.** `sanitizeFilters` accepts an object with exactly one key, `between` (two numbers or two `YYYY-MM-DD` days, one end may be `null`, not both) or `contains` (a text of 1 to 256 characters), and rebuilds it. Anything else is refused before `resolveQuery`, as `{ "$ne": null }` always was. The compilers refuse it too.
+- **A condition that reaches rows outside the rights.** With row-level security, `restrictFilters(filters, { amount: [...] })` evaluates a condition on a dimension the viewer is limited on against the allowed values, in the library, and puts the list of those that pass in its place: `{ "contains": "a" }` on `country` for a viewer allowed France and Italy becomes `["France", "Italy"]`, never Spain. None pass: "Access denied". Your server then sees a plain list on that dimension. A server that adds the rights as a separate condition (`country in (...) and ...`) is safe as well: a condition only narrows. A server that ignores a condition it does not know is not: refuse it.
+
+`required` on a `<value-filter>` or a `<period-filter>` only makes the components wait for a value. A frame can still send a query without it: limit what a viewer may see in `resolveQuery` or on your server, as above.
 
 Which names, tables and columns exist, and who may read them, is for `resolveQuery` and your server: see [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries). Every query of the frame goes through `resolveQuery`, and nothing else reaches your engine: there is no second path to protect.
 

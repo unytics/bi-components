@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseMeasures, parseSort, buildQuerySpec, comparisonMethod, isAggregate, splitAlias, displayName } from '../src/query_spec.js';
+import { parseMeasures, parseSort, buildQuerySpec, comparisonMethod, isAggregate, splitAlias, displayName, optionValue, waitingOption } from '../src/query_spec.js';
 
 test('parseMeasures ignores commas inside SQL parentheses', () => {
   assert.deepEqual(parseMeasures('sum(ca), round(avg(marge), 2)'), ['sum(ca)', 'round(avg(marge), 2)']);
@@ -70,6 +70,16 @@ test('charts keep a single measure, tables accept several', () => {
   assert.deepEqual(buildQuerySpec({ table: 't', value: 'max(nb_stars)' }).metrics, []);
   const v1 = buildQuerySpec({ table: 't', measure: 'sum(x)', by: 'd', breakdown_by: 'c', order_by: 'd', sort_asc: '', date_column: 'day' });
   assert.deepEqual([v1.breakdown, v1.sort_by, v1.date_column], [null, null, undefined]);
+});
+
+test('the filter on breakdown-by is not applied to the chart: it keeps every series, as it keeps every value of by', () => {
+  const state = { filters: { channel: 'Web', country: ['France'], brand: 'Vision Plus' } };
+  const chart = buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'country', 'breakdown-by': 'channel' }, state, { excludeBreakdownFilter: true });
+  assert.deepEqual(chart.filters, { brand: 'Vision Plus' });
+  const semantic = buildQuerySpec({ measure: 'revenue', time: 'month', 'breakdown-by': 'channel' }, state, { excludeBreakdownFilter: true });
+  assert.deepEqual(semantic.filters, { country: ['France'], brand: 'Vision Plus' });
+  // A pivot table (breakdown-by on <data-table>) applies it: it does not filter on its columns
+  assert.deepEqual(buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'country', 'breakdown-by': 'channel' }, state).filters, { channel: 'Web', brand: 'Vision Plus' });
 });
 
 test('no table attribute -> mode "semantic", aligned with the Python signature', () => {
@@ -196,4 +206,31 @@ test('repeat-by: the query of breakdown-by, 12 values at most', () => {
   assert.equal(buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'channel', 'repeat-by': 'country', 'breakdown-limit': '4' }).breakdown_limit, 4);
   const semantic = buildQuerySpec({ measure: 'revenue', time: 'month', 'repeat-by': 'region' }, {}, { multi: true });
   assert.deepEqual([semantic.dimensions, semantic.date_granularity], [['region'], 'month']);
+});
+
+test('measure-option, by-option, breakdown-by-option: the value of the option replaces the attribute', () => {
+  const options = { metric: 'orders', axis: 'country', split: 'channel' };
+  const chosen = buildQuerySpec({ 'measure-option': 'metric', 'by-option': 'axis', 'breakdown-by-option': 'split' }, { options });
+  assert.deepEqual([chosen.metrics, chosen.dimensions], [['orders'], ['country', 'channel']]);
+  // The option wins over the attribute, which is used while the option has no value
+  assert.deepEqual(buildQuerySpec({ measure: 'revenue', 'measure-option': 'metric' }, { options }).metrics, ['orders']);
+  assert.deepEqual(buildQuerySpec({ measure: 'revenue', 'measure-option': 'metric' }, { options: {} }).metrics, ['revenue']);
+  assert.deepEqual(buildQuerySpec({ measure: 'revenue', 'measure-option': 'metric' }, {}).metrics, ['revenue']);
+  // With table, the option holds an SQL expression; the filter of the chosen dimension is not applied to it
+  const table = buildQuerySpec({ table: 'orders', 'measure-option': 'metric', 'by-option': 'axis' }, { options: { metric: 'sum(revenue) as Revenue', axis: 'country' }, filters: { country: 'France', channel: 'Web' } });
+  assert.deepEqual([table.metrics, table.dimensions, table.filters], [['sum(revenue) as Revenue'], ['country'], { channel: 'Web' }]);
+  // One measure per choice on a component that shows one
+  assert.deepEqual(buildQuerySpec({ 'measure-option': 'metric' }, { options: { metric: 'revenue' } }, { multi: false }).metrics, ['revenue']);
+});
+
+test('waitingOption: the option a component waits for, when nothing else gives it a measure or a dimension', () => {
+  assert.equal(waitingOption({ 'measure-option': 'metric' }, {}), 'metric');
+  assert.equal(waitingOption({ 'measure-option': 'metric' }, { metric: 'revenue' }), null);
+  assert.equal(waitingOption({ 'measure-option': 'metric', measure: 'revenue' }, {}), null);
+  assert.equal(waitingOption({ 'measure-option': 'metric', value: 'revenue' }, {}), null);
+  assert.equal(waitingOption({ measure: 'revenue', 'by-option': 'axis' }, { axis: '' }), 'axis');
+  assert.equal(waitingOption({ measure: 'revenue', 'by-option': 'axis', by: 'country' }, {}), null);
+  assert.equal(waitingOption({ measure: 'revenue' }, {}), null);
+  assert.equal(optionValue({ 'measure-option': ' metric ' }, 'measure', { metric: 'orders' }), 'orders');
+  assert.equal(optionValue({}, 'measure', { metric: 'orders' }), undefined);
 });

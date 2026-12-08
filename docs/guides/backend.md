@@ -106,8 +106,17 @@ def answer(spec: dict, countries: list[str]) -> dict:
     select += dimensions + [f"{MEASURES[m][0]} as {m}" for m in metrics]
     where, values = ["country in (select unnest(?))"], [countries]  # the viewer's rights, on every query
     for dimension, value in filters.items():
-        where.append(f"{dimension} in (select unnest(?))")
-        values.append(value if isinstance(value, list) else [value])
+        if isinstance(value, dict) and list(value) == ["between"]:  # {"between": [10, 100]}: an end may be None
+            where.append(f"{dimension} between coalesce(?, {dimension}) and coalesce(?, {dimension})")
+            values += value["between"]
+        elif isinstance(value, dict) and list(value) == ["contains"]:  # {"contains": "dup"}: ignoring case
+            where.append(f"contains(lower(cast({dimension} as varchar)), lower(?))")
+            values.append(value["contains"])
+        elif isinstance(value, dict):
+            raise ValueError(f"Unsupported filter on {dimension}")  # a condition you do not know: refuse it
+        else:
+            where.append(f"{dimension} in (select unnest(?))")
+            values.append(value if isinstance(value, list) else [value])
     if spec.get("date_range"):
         where.append("date between ? and ?")
         values += spec["date_range"]
@@ -141,7 +150,7 @@ async def queries(request: Request) -> dict:
 It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/orders.csv) of the examples, with `pip install fastapi uvicorn duckdb` then `uvicorn server:app`, and answers the page of step 1. What matters in it:
 
 - **Names come from lists the server owns.** Nothing a query contains is written into the SQL text: names are looked up, values are query parameters.
-- **The viewer's rights are added to every query**, whatever it asked.
+- **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
 - **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
 
 It leaves out comparisons with a previous period (`compare="year"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Answer the queries](query-engine.md) describes every field of a query and of an answer, in any language; in Python, [a file of measures](measures.md) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.

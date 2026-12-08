@@ -147,6 +147,28 @@ test('limit: json: only gives a number, a boolean or a string', () => {
   assert.deepEqual(decodeState('f.a=json:1&f.b=json:false&f.c=json:"x"&f.d=json:-0.5').filters, { a: 1, b: false, c: 'x', d: -0.5 });
 });
 
+test('a condition is one parameter, as JSON: between and contains only, within their limits', () => {
+  const state = { filters: { amount: { between: [10, 100] }, day: { between: ['2026-01-01', null] }, name: { contains: 'dup' }, channel: ['Web', 'Store'] } };
+  const params = encodeState(state);
+  assert.equal(params.get('f.amount'), 'json:{"between":[10,100]}');
+  assert.equal(params.get('f.name'), 'json:{"contains":"dup"}');
+  assert.deepEqual(decodeState(params.toString()).filters, state.filters);
+  assert.deepEqual(decodeState(`f.name=json:${encodeURIComponent(JSON.stringify({ contains: '\u0041'.repeat(256) }).replace(/A/g, '\\u0041'))}`).filters, { name: { contains: 'A'.repeat(256) } });
+  const refused = [
+    { between: [null, null] }, { between: [1, 'a'] }, { between: [1, 2, 3] }, { between: '1,2' }, { contains: '' }, { contains: 'x'.repeat(257) },
+    { contains: 3 }, { gt: 1 }, { between: [1, 2], contains: 'x' }, { between: [{}, 1] },
+  ];
+  for (const value of refused) {
+    assert.deepEqual(decodeState(`f.amount=json:${encodeURIComponent(JSON.stringify(value))}&f.region=North`).filters, { region: 'North' }, JSON.stringify(value));
+    assert.equal(encodeState({ filters: { amount: value } }).toString(), '', JSON.stringify(value));
+  }
+  // A condition is the whole filter of its dimension; never an option
+  assert.deepEqual(decodeState('f.amount=10&f.amount=json:{"between":[1,2]}').filters, {});
+  assert.deepEqual(decodeState('f.amount=json:{"between":[1,2]}&f.amount=10').filters, {});
+  assert.deepEqual(decodeState('o.amount=json:{"between":[1,2]}').options, {});
+  assert.doesNotThrow(() => sanitizeFilters(decodeState(params.toString()).filters));
+});
+
 test('limit: names cannot change what the state is', () => {
   const state = decodeState('f.__proto__=a&f.__proto__=b&o.__proto__=x&f.constructor=c&o.constructor=d&o.not%20a%20name=1&o.a-b=1&o.=1');
   assert.deepEqual(state, { filters: { constructor: 'c' }, dateRange: null, options: { constructor: 'd' } });

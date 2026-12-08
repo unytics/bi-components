@@ -12,11 +12,12 @@ The cases of `tests/fixtures/validate_spec.json` and `filters.json` run in both 
 from __future__ import annotations
 
 import copy
+import math
 from typing import Any, Callable
 
 from ._js import QueryError, as_list, fail, is_integer, is_number, length, pattern, same, text, truthy
 
-__all__ = ["QueryError", "validate_spec", "restrict_filters", "sanitize_filters", "sanitize_date_range"]
+__all__ = ["QueryError", "validate_spec", "restrict_filters", "sanitize_filters", "sanitize_date_range", "is_condition"]
 
 DATE = pattern(r"\d{4}-\d{2}-\d{2}")
 IDENTIFIER = pattern(r"\w{1,100}")
@@ -30,6 +31,46 @@ MAX_TEXT = 256
 
 def _is_primitive(value: Any) -> bool:
     return is_number(value) or isinstance(value, bool) or (isinstance(value, str) and length(value) <= MAX_TEXT)
+
+
+# A filter is a value, a list of values, or a condition: a dict with exactly one key, the operator (a port of
+# `isCondition` in src/query_spec.js).
+#   {"between": [10, 100]}   from 10 to 100, both included. One end may be None: [10, None] is "at least 10".
+#                            Two numbers, or two "YYYY-MM-DD" days.
+#   {"contains": "dup"}      the text contains this, ignoring case. 1 to 256 characters.
+def is_condition(value: Any) -> bool:
+    """Whether a filter value is a condition, within its limits."""
+    if not isinstance(value, dict) or len(value) != 1:
+        return False
+    [(key, argument)] = value.items()
+    if key == "contains":
+        return isinstance(argument, str) and 1 <= length(argument) <= MAX_TEXT
+    if key == "between":
+        if not isinstance(argument, list) or len(argument) != 2:
+            return False
+
+        def kind(end: Any) -> str | None:
+            if end is None:
+                return None
+            if is_number(end) and math.isfinite(end):
+                return "number"
+            if isinstance(end, str) and DATE.fullmatch(end):
+                return "day"
+            return "other"
+
+        kinds = [one for one in map(kind, argument) if one is not None]
+        return bool(kinds) and "other" not in kinds and len(set(kinds)) == 1
+    return False
+
+
+# Does a value pass a condition? Numbers are compared as numbers, days as days, a text without its case.
+def _satisfies(value: Any, condition: dict) -> bool:
+    if "contains" in condition:
+        return (isinstance(value, (str, bool)) or is_number(value)) and condition["contains"].lower() in text(value).lower()
+    start, end = condition["between"]
+    day = isinstance(start if start is not None else end, str)
+    comparable = isinstance(value, str) and DATE.fullmatch(value) if day else is_number(value) and math.isfinite(value)
+    return bool(comparable) and (start is None or value >= start) and (end is None or value <= end)
 
 
 def _names(value: Any, allowed: list[str] | None, label: str, *, nullable: bool = True) -> list[str] | None:
@@ -50,7 +91,7 @@ def _one_of(value: Any, allowed: list[str], label: str) -> str | None:
 
 
 def sanitize_filters(filters: Any) -> dict[str, Any] | None:
-    """The filters of a query, checked: `{dimension: value or list of values}`, or None when there is none."""
+    """The filters of a query, checked: `{dimension: value, list of values or condition}`, or None when there is none."""
     if filters is None:
         return None
     if not isinstance(filters, dict):
@@ -61,6 +102,10 @@ def sanitize_filters(filters: Any) -> dict[str, Any] | None:
     for dimension, value in filters.items():
         if not isinstance(dimension, str) or not dimension or length(dimension) > 200:
             fail(f"Invalid filter dimension: {text(dimension)[:50]}")
+        # A condition: {"between": [a, b]} or {"contains": "text"}, rebuilt from its parts (see is_condition)
+        if is_condition(value):
+            clean[dimension] = {"between": list(value["between"])} if "between" in value else {"contains": value["contains"]}
+            continue
         values = value if isinstance(value, list) else [value]
         if len(values) > 1000 or not all(_is_primitive(item) for item in values):
             fail(f"Filter values must be primitives of at most {MAX_TEXT} characters (dimension {dimension})")
@@ -72,8 +117,11 @@ def sanitize_filters(filters: Any) -> dict[str, Any] | None:
 # On a dimension the user is limited on, the asked values are intersected with the allowed ones,
 # so a click on one allowed value still narrows the result (it is not overwritten by the whole list).
 # Asking only for values outside the allowed ones is an access error.
+# A condition ({"between"}, {"contains"}) on such a dimension is evaluated here, against the allowed values, and
+# replaced by those that pass: it never reaches rows outside the scope, and the server sees a plain list there.
 # A user allowed nothing on a dimension (empty list) is refused: the function never returns an empty filter.
 #   restrict_filters({"store_code": "M001"}, {"store_code": ["M001", "M002"]})  ->  {"store_code": "M001"}
+#   restrict_filters({"amount": {"between": [10, 50]}}, {"amount": [5, 20, 40, 90]})  ->  {"amount": [20, 40]}
 def restrict_filters(filters: dict[str, Any] | None, row_level_filters: dict[str, Any] | None) -> dict[str, Any]:
     """The filters asked, restricted to what the user may see (`{dimension: allowed values}`).
 
@@ -88,10 +136,14 @@ def restrict_filters(filters: dict[str, Any] | None, row_level_filters: dict[str
         if asked is None or (isinstance(asked, list) and not asked):
             restricted[dimension] = allowed if isinstance(allowed_values, (list, tuple, set, frozenset)) else allowed_values
             continue
-        kept = [value for value in as_list(asked) if any(same(value, one) for one in allowed)]
+        condition = is_condition(asked)
+        if condition:
+            kept = [value for value in allowed if _satisfies(value, asked)]
+        else:
+            kept = [value for value in as_list(asked) if any(same(value, one) for one in allowed)]
         if not kept:
             fail(f"Access denied: no access to the requested {dimension}")
-        restricted[dimension] = kept if isinstance(asked, list) and len(kept) > 1 else kept[0]
+        restricted[dimension] = kept if (isinstance(asked, list) or condition) and len(kept) > 1 else kept[0]
     return restricted
 
 

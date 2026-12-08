@@ -11,6 +11,7 @@ import { MANIFEST } from './manifest.js';
 import { parseFormat } from './format.js';
 import { buildQuerySpec, splitList, parseSort } from './query_spec.js';
 import { checkTableSpec, validateTableSpec } from './connectors/sql_compiler.js';
+import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from './components/series.js';
 import { chartQuery, checkChartAttributes } from './components/chart_shapes.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
@@ -92,6 +93,14 @@ function oldAttribute(name) {
   }
   return V1_ATTRIBUTES[name] ? `"${name}" is a name of version 1, removed in 1.6.0: write ${V1_ATTRIBUTES[name]}.` : `"${name}" is a name of version 1, removed in 1.6.0. Remove it.`;
 }
+
+// The settings of a chart the validator reads as the chart does: each parser throws the message of the chart
+const CHART_SETTINGS = {
+  axis: parseAxis,
+  colors: parseColors,
+  annotations: parseAnnotations,
+  reference: (value) => checkSeriesOptions({ references: parseReferences(value) }),
+};
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
 
@@ -446,6 +455,11 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
         // The Host refuses it (sanitizeSpec in src/connectors/host-bridge.js): free SQL from an untrusted page
         error('not-allowed-in-sandbox', at, name, attribute, `"where" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end).`);
       }
+      // min on a list, choices on a range: read by another type only
+      const type = (attrs.type || 'select').trim();
+      if (definition.types && !definition.types.includes(type)) {
+        warning('ignored-attribute', at, name, attribute, `"${attribute}" does nothing with type="${type}" on <${name}>: remove it.`);
+      }
       if (definition.only === 'table' && !hasTable) {
         error('wrong-mode', at, name, attribute, `"${attribute}" only works with table="...", where measure and by are SQL expressions. Remove it, or add table.`);
       }
@@ -474,6 +488,14 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       else if (definition.type === 'formats') {
         checkFormats(name, attribute, definition, value, at);
       }
+      else if (tag.kind === 'chart' && Object.hasOwn(CHART_SETTINGS, current)) {
+        try {
+          CHART_SETTINGS[current](value);
+        }
+        catch (exception) {
+          error('invalid-value', at, name, attribute, exception.message);
+        }
+      }
       if (definition.type === 'measure' && oneMeasure && splitList(value).length > 1) {
         error('several-measures', at, name, attribute, `${attribute}="${value}" has ${splitList(value).length} measures. ${several}`);
       }
@@ -494,13 +516,21 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       }
     }
 
+    // type="range": its bounds are min and max, or read from the table
+    if ((attrs.type || '').trim() === 'range' && tag.attributes.min && !hasTable && !(present.has('min') && present.has('max'))) {
+      error('missing-attribute', offset, name, 'min', `<${name} type="range"> needs min and max, or table to read them from the data: min="0" max="1000".`);
+    }
+
     for (const group of tag.requires || []) {
       const members = group;
       if (!members.some((member) => present.has(member))) {
         const example = tag.example ? ` As in ${tag.example}` : '';
         const written = members.flatMap((member) => (writtenFor[member] || []).map((attribute) => `"${attribute}" is not "${member}"`));
         const hint = written.length ? ` ${written.join(', ')}.` : '';
-        error('missing-attribute', offset, name, members[0], `<${name}> needs ${members.length > 1 ? `one of these attributes: ${members.join(', ')}` : `a "${members[0]}" attribute`}.${hint}${example}`);
+        // measure-option stands for measure: the message names the attribute to write
+        const named = members.filter((member) => !member.endsWith('-option'));
+        const shown = named.length ? named : members;
+        error('missing-attribute', offset, name, shown[0], `<${name}> needs ${shown.length > 1 ? `one of these attributes: ${shown.join(', ')}` : `a "${shown[0]}" attribute`}.${hint}${example}`);
       }
     }
 
