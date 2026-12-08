@@ -1,4 +1,5 @@
-// A file of measures, read in JavaScript: the dictionary of the validator, and the text a model reads.
+// A file of measures, read in JavaScript: the dictionary of the validator, the text a model reads, and the
+// capabilities of an engine on it.
 //
 //   import { measuresDictionary, measuresText } from 'bi-components/src/measures.js';
 //   validateDashboard(html, { dictionary: measuresDictionary(model) });
@@ -87,4 +88,27 @@ export function measuresText(model) {
   }
   section('Params', Object.entries(paramsOf(model)).map(([name, item]) => line(name, [item.label, typeText(item.type)], item)));
   return sections.join('\n\n');
+}
+
+// The comparisons of an engine on a file with a time column, and what a page may call them.
+export const COMPARISON_LABELS = { yoy: 'Same period, a year before', mom: 'Same period, a month before', prev_period: 'The period just before' };
+
+const pick = (item, keys) => Object.fromEntries(keys.filter((key) => item[key] !== undefined && item[key] !== null).map((key) => [key, item[key]]));
+
+// What an engine on this file answers to { "mode": "capabilities" } (schema/answer.schema.json): semantic queries,
+// and named ones when it has some (`named`); the three comparisons when the file has a time column; the names of
+// the file with their labels, formats, descriptions and synonyms, never their SQL; its params, without their where.
+// The same as `Model.capabilities()` in Python.
+export function measuresCapabilities(model, { named = false } = {}) {
+  checkShape(model);
+  return {
+    contract: '1',
+    modes: named ? ['semantic', 'named'] : ['semantic'],
+    comparisons: model.time_column ? Object.entries(COMPARISON_LABELS).map(([name, label]) => ({ name, label })) : [],
+    dictionary: {
+      measures: model.measures.map((item) => pick(item, ['name', 'label', 'format', 'description', 'synonyms'])),
+      dimensions: dimensionsOf(model).map((item) => pick(item, ['name', 'label', 'description', 'synonyms', 'attribute_of'])),
+    },
+    params: Object.fromEntries(Object.entries(paramsOf(model)).map(([name, item]) => [name, pick(item, ['type', 'label', 'description'])])),
+  };
 }

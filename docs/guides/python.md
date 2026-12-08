@@ -78,6 +78,8 @@ A page runs in the browser of a visitor: anyone can send your endpoint any query
 
 Other arguments of `validate_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_metric` (a metric to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](query-engine.md#your-own-parameters) and returns those to keep. Without it they are dropped.
 
+`answer_batch(body, resolve, capabilities=...)` also answers `{"mode": "capabilities"}` with what your engine accepts, built by `bi_components.capabilities(modes=[...], comparisons=[...], dictionary=...)`: see [The contract](contract.md#capabilities). The two JSON Schemas of the contract are in the package: `bi_components.contract.schema("query-spec")` and `schema("answer")`.
+
 For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file.
 
 The package also exports `check_table_spec`, `validate_table_spec`, `validate_expression`, `check_expression` and `applicable_filters`, the parts of the two functions above.

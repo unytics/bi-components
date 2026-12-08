@@ -22,13 +22,18 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import MeasuresError, QueryError, combine_engines, load_measures  # noqa: E402
+from bi_components import MeasuresError, QueryError, answer_batch, combine_engines, load_measures  # noqa: E402
 from bi_components.__main__ import main  # noqa: E402
+from bi_components.contract import schema  # noqa: E402
 
 try:
     import duckdb
 except ImportError:  # the engine needs DuckDB, the rest of the package does not
     duckdb = None
+try:  # `--with jsonschema`: every answer of the engine is checked against the contract
+    import jsonschema
+except ImportError:
+    jsonschema = None
 
 PLAYGROUND = HERE.parents[1] / "docs" / "examples" / "playground" / "core" / "measures.yaml"
 
@@ -196,6 +201,25 @@ class EngineTest(unittest.TestCase):
         self.connection.execute("create table orders (date date, country varchar, channel varchar, store varchar, city varchar, revenue double, discount double)")
         self.connection.executemany("insert into orders values (?, ?, ?, ?, ?, ?, ?)", ROWS)
         self.engine = load_measures(MODEL).duckdb(self.connection, named_queries={"by_store": {"metrics": ["revenue"], "dimensions": ["store"]}})
+        if jsonschema is not None:
+            self.engine.query = self.follows_the_contract(self.engine.query)
+
+    def follows_the_contract(self, query):
+        """Every answer, and every refusal as `answer_batch` sends it, is valid against schema/answer.schema.json."""
+        validator = jsonschema.Draft202012Validator(schema("answer"))
+
+        def checked(spec, *args, **kwargs):
+            try:
+                answer = query(spec, *args, **kwargs)
+            except QueryError as error:
+                validator.validate({"error": str(error)})
+                raise
+            validator.validate(answer)
+            for metric, column in (answer.get("meta") or {}).get("comparisons", {}).items():
+                self.assertTrue(all(column in row and isinstance(row.get(f"{metric}_variation", 0), (int, float, type(None))) for row in answer["rows"]))
+            return answer
+
+        return checked
 
     def rows(self, spec, rights=None, **options):
         return self.engine.query(spec, rights, **options)["rows"]
@@ -299,6 +323,17 @@ class EngineTest(unittest.TestCase):
         ):
             with self.subTest(spec=spec), self.assertRaisesRegex(QueryError, f"^{message}$"):
                 self.engine.query(spec)
+
+    def test_capabilities(self):
+        answer = self.engine.query({"mode": "capabilities"})
+        capabilities = answer["capabilities"]
+        self.assertEqual(capabilities["modes"], ["semantic", "named"])
+        self.assertEqual([comparison["name"] for comparison in capabilities["comparisons"]], ["yoy", "mom", "prev_period"])
+        self.assertEqual(next(item for item in capabilities["dictionary"]["dimensions"] if item["name"] == "store"), {"name": "store"})  # never its SQL
+        self.assertEqual(capabilities["params"]["min_amount"], {"type": "number"})  # never its where
+        self.assertEqual(load_measures(MODEL).duckdb(self.connection).capabilities["modes"], ["semantic"])
+        # answer_batch passes it on
+        self.assertEqual(answer_batch({"queries": {"c": {"mode": "capabilities"}}}, self.engine.query), {"answers": {"c": answer}})
 
     def test_named_queries(self):
         rows = self.rows({"mode": "named", "name": "by_store", "filters": {"country": "Spain"}, "metrics": ["orders"]})

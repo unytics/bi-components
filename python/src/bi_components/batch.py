@@ -17,6 +17,7 @@ from decimal import Decimal
 from typing import Any, Callable
 
 from ._js import QueryError
+from .contract import is_capabilities_query
 
 __all__ = ["answer_batch", "plain"]
 
@@ -55,6 +56,8 @@ def _answer(spec: Any, resolve: Callable[[Any], Any]) -> dict[str, Any]:
     except Exception:  # noqa: BLE001 - the detail goes to the log, never to the browser
         log.exception("A query failed")
         return {"error": "Query failed"}
+    if isinstance(result, dict) and "capabilities" in result:  # the answer to {"mode": "capabilities"}
+        return {"capabilities": plain(result["capabilities"])}
     if isinstance(result, dict):
         rows, meta = result.get("rows"), result.get("meta")
     else:
@@ -66,13 +69,16 @@ def _answer(spec: Any, resolve: Callable[[Any], Any]) -> dict[str, Any]:
         return {"error": "Query failed"}
 
 
-def answer_batch(body_or_queries: Any, resolve: Callable[[Any], Any], *, max_queries: int = 100) -> dict[str, Any]:
+def answer_batch(body_or_queries: Any, resolve: Callable[[Any], Any], *, max_queries: int = 100, capabilities: Any = None) -> dict[str, Any]:
     """Answers the queries of one request of `<source-api>`.
 
     - `body_or_queries`: the body of the request (`{"queries": {id: spec}, ...}`), or its queries (`{id: spec}`).
     - `resolve(spec)`: your function. It gets each query as the page sent it, and returns
       `{"rows": [...], "meta": {...}}` (or the rows alone). Check the query there: `validate_spec`.
     - `max_queries`: a bigger batch is refused as a whole.
+    - `capabilities`: what your engine accepts (`bi_components.capabilities(...)`, or a function returning it), the
+      answer to `{"mode": "capabilities"}`. Without it, that query goes to `resolve` like the others: an engine of
+      the package answers it, and a `resolve` that refuses it is an engine that accepts everything.
 
     Returns `{"answers": {id: {"rows", "meta"} or {"error"}}}`, ready for `json.dumps`. One query that fails
     does not fail the others. A `QueryError`, or any `ValueError`, raised by `resolve` is the answer of that
@@ -88,4 +94,11 @@ def answer_batch(body_or_queries: Any, resolve: Callable[[Any], Any], *, max_que
         raise QueryError('A batch is { "queries": { id: query } }')
     if len(queries) > max_queries:
         raise QueryError(f"A batch is at most {max_queries} queries")
+    if capabilities is not None:
+        answer_engine = resolve
+
+        def resolve(spec: Any) -> Any:
+            if is_capabilities_query(spec):
+                return {"capabilities": capabilities() if callable(capabilities) else capabilities}
+            return answer_engine(spec)
     return {"answers": {str(query_id): _answer(spec, resolve) for query_id, spec in queries.items()}}

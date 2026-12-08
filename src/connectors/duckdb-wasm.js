@@ -14,6 +14,7 @@ import { createDashboard, installDashboard } from '../dashboard.js';
 import { saveFile } from '../export.js';
 import { compileSQL, validateTableSpec, validateExpression, applicableFilters } from './sql_compiler.js';
 import { loadMeasures, queryMeasures, modelFor } from './measures_engine.js';
+import { measuresCapabilities } from '../measures.js';
 
 export { compileSQL, validateTableSpec, validateExpression };
 
@@ -275,6 +276,9 @@ class DuckDBEngine {
     if (spec.mode === 'semantic') {
       return this.semanticQuery(spec, timeoutMs);
     }
+    if (spec.mode === 'capabilities') {
+      return this.capabilities(timeoutMs);
+    }
     if (spec.mode !== 'table' && spec.mode !== 'describe') {
       throw new Error(`Unsupported query mode: ${String(spec.mode).slice(0, 50)}`);
     }
@@ -294,6 +298,41 @@ class DuckDBEngine {
       console.error('ERROR in QUERY\n' + sql);
       throw error;
     }
+  }
+
+  // What this engine accepts ({ mode: 'capabilities' }, schema/answer.schema.json): SQL expressions in the dialect
+  // of DuckDB on the tables of the page, its views by their name, and the named measures of its files of measures.
+  // Asked once the sources of the page have loaded (or the time is out).
+  async capabilities(timeoutMs) {
+    const started = Date.now();
+    while ([...this.sources.values()].some((source) => source.loading) && Date.now() - started < timeoutMs) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const files = [...this.models.values()].map((model) => measuresCapabilities(model.data));
+    const tables = {};
+    for (const [name, source] of this.sources) {
+      if (source.loaded && !source.error) {
+        tables[name] = await this.columnsOf(name);
+      }
+    }
+    // A name in two files: the first file wins, as modelFor answers it
+    const unique = (items) => items.filter((item, index) => items.findIndex((other) => other.name === item.name) === index);
+    return {
+      capabilities: {
+        contract: '1',
+        modes: files.length ? ['semantic', 'table', 'named'] : ['table', 'named'],
+        comparisons: files.find((file) => file.comparisons.length)?.comparisons || [],
+        dialect: 'duckdb',
+        ...(files.length ? {
+          dictionary: {
+            measures: unique(files.flatMap((file) => file.dictionary.measures)),
+            dimensions: unique(files.flatMap((file) => file.dictionary.dimensions)),
+          },
+        } : {}),
+        params: Object.assign({}, ...files.map((file) => file.params)),
+        tables,
+      },
+    };
   }
 
   // Named measures: answered by the file of measures that has all the names asked, on its table.

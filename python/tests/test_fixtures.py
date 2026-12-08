@@ -84,12 +84,13 @@ class FixturesTest(unittest.TestCase):
             self.check(fixture, lambda: run(fixture["text"]), fixture["result"])
 
     def test_measures(self):
-        # The dictionary and the text of a file of measures, as src/measures.js writes them
+        # The dictionary, the text and the capabilities of a file of measures, as src/measures.js writes them
         for fixture in fixtures("measures"):
             with self.subTest(fixture["name"]):
                 model = measures.load_measures(fixture["model"])
                 self.assertEqual(model.dictionary, fixture["dictionary"])
                 self.assertEqual(model.prompt_text(), fixture["text"])
+                self.assertEqual(model.capabilities(), fixture["capabilities"])
 
     def test_every_file_is_read(self):
         read = {"compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures"}

@@ -4,18 +4,23 @@
 //
 //   import { validateDashboard } from 'bi-components/validate';
 //   const { ok, errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary, tables });
+//   validateDashboard(html, { setup: 'sandbox', capabilities: await fetchCapabilities(resolveQuery) });
 //
 // Pure module (no DOM, no network): it runs in the browser and in Node. It reads text and runs nothing: the
 // code of <script> blocks is not checked. Every rule about a tag or an attribute comes from src/manifest.js.
 import { MANIFEST } from './manifest.js';
 import { RULE_LEVELS, WIDTH_UNITS, parseFormat, splitRules } from './format.js';
 import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.js';
-import { buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
+import { COMPARISONS, buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
+import { capabilitiesDictionary, checkCapabilities } from './capabilities.js';
 import { checkTableSpec, validateExpression, validateTableSpec } from './connectors/sql_compiler.js';
 import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from './components/series.js';
 import { chartQuery, checkChartAttributes } from './components/chart_shapes.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
+
+const MODE_NAMES = { semantic: 'named measures', table: 'SQL expressions', named: 'named queries' };
+const listModes = (modes) => (modes.length ? modes.map((mode) => MODE_NAMES[mode]).join(', ') : 'no query');
 
 // Never reported, even when close to an attribute of the component (`id` and `by`). The second half is IGNORED_ATTRIBUTES of src/components/base_chart.js, which cannot
 // be imported in Node (tests/validate.test.mjs fails when the two differ); `param-*` goes to the server.
@@ -259,12 +264,23 @@ function suggestAttribute(name, tag) {
 // - tables: { [table]: [columns] }: the expressions of the tags with `table` are checked against it
 // - dateColumns: { [table]: column }, as compileSQL takes it: the date column of the tables the page does not
 //   declare (a Host, a backend). With it, a time series on a table without a date column is an error there too.
+// - capabilities: what the engine answered to { mode: 'capabilities' } (fetchCapabilities of src/capabilities.js).
+//   A tag that needs a mode, a comparison or a param the engine does not accept is an error. Its dictionary and its
+//   tables are used when `dictionary` and `tables` are not given. null (an engine that does not answer): no check.
 // - manifest: another manifest than the one of the library (a test, a fork)
 // Returns { ok, errors, warnings }: lists of { code, line, tag, attribute, message }, `ok` when no error.
-export function validateDashboard(html, { setup, dictionary, tables, dateColumns, manifest = MANIFEST } = {}) {
+export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, manifest = MANIFEST } = {}) {
   if (setup !== undefined && setup !== null && !SETUPS.includes(setup)) {
     throw new Error(`Unknown setup "${setup}": ${oneOf(SETUPS)}`);
   }
+  const engine = capabilities === undefined || capabilities === null ? null : checkCapabilities(capabilities);
+  if (engine) {
+    dictionary ??= capabilitiesDictionary(engine);
+    tables ??= engine.tables ?? null;
+  }
+  // The comparisons and the params the engine knows, by name: null when it does not say
+  const comparisonNames = engine?.comparisons ? engine.comparisons.map((comparison) => comparison.name) : null;
+  const paramNames = engine?.params ? Object.keys(engine.params) : null;
   // A dictionary or tables of another shape would skip their checks without a word
   const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
   if (dictionary !== undefined && dictionary !== null) {
@@ -462,6 +478,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     for (const [attribute, value] of Object.entries(attrs)) {
       const at = offsets[attribute];
       if (ALWAYS_ACCEPTED.test(attribute)) {
+        checkParam(name, attribute, at);
         continue;
       }
       if (!known.has(attribute)) {
@@ -586,6 +603,9 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       error(exception.code || 'invalid-value', offset, name, null, exception.message);
     }
 
+    if (engine) {
+      checkModes(name, tag, attrs, present, hasTable, offset, offsets);
+    }
     if (hasTable && (tables || setup !== 'page')) {
       checkTableQuery(name, tag, attrs, offset);
     }
@@ -680,6 +700,54 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       if (!pickColumns([written], columns).length) {
         error('invalid-value', at, tagName, attribute, `{${written}} in ${attribute} is not a column of the table. The columns are: ${columns.map((column) => splitAlias(column).alias || column).join(', ')}.`);
       }
+    }
+  }
+
+  // What the engine accepts, when it said it (capabilities): the mode of the queries of a tag, its comparison, the
+  // comparisons an <option-filter> offers. Named queries come from scripts, which are not read.
+  function checkModes(tagName, tag, attrs, present, hasTable, offset, offsets) {
+    const modes = engine.modes;
+    const type = (attrs.type || 'select').trim();
+    const asksMeasures = present.has('measure-option') || Object.entries(tag.attributes).some(([attribute, definition]) => (definition.type === 'measure' || definition.type === 'measures') && !definition.internal && present.has(attribute));
+    // <value-filter dimension="..."> without choices reads the values of its dimension from the engine
+    const asksValues = tag.kind === 'filter' && present.has('dimension') && !present.has('choices') && Boolean(tag.attributes.choices?.types?.includes(type));
+    if (hasTable && !modes.includes('table')) {
+      const instead = modes.includes('semantic') ? ' Remove table, and use the measures and dimensions the engine knows.' : '';
+      error('mode-not-accepted', offsets.table ?? offset, tagName, 'table', `The engine does not accept SQL expressions (table="..."): it accepts ${listModes(modes)}.${instead}`);
+    }
+    else if (!hasTable && (asksMeasures || asksValues) && !modes.includes('semantic')) {
+      const instead = modes.includes('table') ? ' Add table="..." and write SQL expressions.' : '';
+      error('mode-not-accepted', offset, tagName, null, `The engine does not accept named measures and dimensions: it accepts ${listModes(modes)}.${instead}`);
+    }
+    if (!comparisonNames) {
+      return;
+    }
+    const known = comparisonNames.length ? `The engine knows: ${comparisonNames.join(', ')}.` : 'The engine compares no period.';
+    const compare = (attrs.compare ?? '').trim();
+    if (!hasTable && tag.attributes.compare && 'compare' in attrs && Object.hasOwn(COMPARISONS, compare) && !comparisonNames.includes(COMPARISONS[compare])) {
+      error('comparison-not-accepted', offsets.compare, tagName, 'compare', `compare="${compare}" asks the engine for "${COMPARISONS[compare]}", which it does not know. ${known}`);
+    }
+    if (tagName === 'option-filter' && (attrs.option || '').trim() === 'period_comparison_method') {
+      for (const choice of splitList(attrs.choices)) {
+        const word = choice.split(':')[0].trim();
+        const method = Object.hasOwn(COMPARISONS, word) ? COMPARISONS[word] : word;
+        if (method && !comparisonNames.includes(method)) {
+          error('comparison-not-accepted', offsets.choices, tagName, 'choices', `"${word}" in choices is a comparison the engine does not know. ${known}`);
+        }
+      }
+    }
+  }
+
+  // param-xxx: a param the engine reads, when it listed them (capabilities)
+  function checkParam(tagName, attribute, at) {
+    if (!paramNames || !attribute.startsWith('param-') || attribute.length <= 6) {
+      return;
+    }
+    const param = attribute.slice(6).replace(/-/g, '_');
+    if (!paramNames.includes(param)) {
+      const suggestion = closest(param, paramNames);
+      const list = paramNames.length ? `The params of the engine are: ${paramNames.join(', ')}.` : 'The engine reads no param.';
+      error('unknown-param', at, tagName, attribute, `The engine does not read the param "${param}".${suggestion ? ` Did you mean "param-${suggestion.replace(/_/g, '-')}"?` : ''} ${list}`);
     }
   }
 

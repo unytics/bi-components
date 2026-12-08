@@ -1,10 +1,10 @@
 // src/measures.js: the dictionary and the text of a file of measures. The cases are data, in
 // tests/fixtures/measures.json: python/tests/test_measures.py reads the same file, and the Python package
-// must write the same dictionary and the same text.
+// must write the same dictionary, the same text and the same capabilities.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { measuresDictionary, measuresText } from '../src/measures.js';
+import { measuresCapabilities, measuresDictionary, measuresText } from '../src/measures.js';
 import { validateDashboard } from '../src/validate.js';
 
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/measures.json', import.meta.url), 'utf8'));
@@ -13,6 +13,7 @@ for (const fixture of fixtures) {
   test(`measures: ${fixture.name}`, () => {
     assert.deepEqual(measuresDictionary(fixture.model), fixture.dictionary);
     assert.equal(measuresText(fixture.model), fixture.text);
+    assert.deepEqual(measuresCapabilities(fixture.model), fixture.capabilities);
   });
 }
 
