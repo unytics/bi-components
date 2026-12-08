@@ -1354,15 +1354,24 @@
 <div class="highlight"><pre><span></span><code><span class="nt">"on"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"filterChange"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tellAgent"</span><span class="p">,</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"$state"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/dashboard/filters"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <h2 id="the-examples">The examples<a class="headerlink" href="#the-examples" title="Permanent link">¶</a></h2>
+<h3 id="live-conversations">Live conversations<a class="headerlink" href="#live-conversations" title="Permanent link">¶</a></h3>
+<p>Two pages of this site, with no agent and no key: <a href="../../examples/generative-ui/a2ui.html">a conversation in A2UI</a> and <a href="../../examples/generative-ui/json-render.html">the same in json-render</a>. Five recorded turns, each drawn by the real renderer (the Lit renderer of A2UI, the React renderer of json-render) and answered by DuckDB-WASM in the page:</p>
+<ol>
+<li>key figures with a comparison, and a line chart against last year, in a <code>Card</code> with a <code>Text</code>;</li>
+<li>a horizontal bar chart with a breakdown, a doughnut, a stacked area over time, and a <code>Button</code> that sends an action;</li>
+<li>a scatter chart and a histogram. The first reply names an unknown measure: the validator refuses it, the problem goes back to the agent with the id of its component, and the corrected reply is drawn;</li>
+<li>a period filter, a value filter and a table: the filters drive every answer of the page;</li>
+<li>the action a filter sends to the agent, shown in the transcript, and the agent's recorded answer to it.</li>
+</ol>
+<p>Open "What the agent sent" under each answer to read the A2UI messages (<code>createSurface</code>, <code>updateComponents</code>) or the json-render spec. Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui"><code>docs/examples/generative-ui</code></a>. Locally: <code>npm run build &amp;&amp; npm run build:examples</code>, then serve the repository root and open <code>docs/examples/generative-ui/a2ui.html</code>.</p>
+<h3 id="one-recorded-message">One recorded message<a class="headerlink" href="#one-recorded-message" title="Permanent link">¶</a></h3>
 <p>Two pages with no agent and no key: a recorded message (A2UI) or spec (json-render) of an agent, checked, drawn, and answered by DuckDB-WASM in the page, on the orders of the examples. Each has a second recorded answer, with an unknown measure, that the validator refuses.</p>
 <ul>
 <li><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/a2ui"><code>docs/examples/a2ui</code></a>: the Lit renderer of A2UI, a <code>Text</code> of the basic catalog among the components, and the A2UI actions in a panel.</li>
 <li><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/json-render"><code>docs/examples/json-render</code></a>: the React renderer of json-render, and an action of the catalog that tells the agent.</li>
 </ul>
 <p>From the root of the repository:</p>
-<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build
-npx<span class="w"> </span>esbuild<span class="w"> </span>docs/examples/a2ui/app.js<span class="w"> </span>--bundle<span class="w"> </span>--format<span class="o">=</span>esm<span class="w"> </span>--outfile<span class="o">=</span>docs/examples/a2ui/app.bundle.js
-npx<span class="w"> </span>esbuild<span class="w"> </span>docs/examples/json-render/app.js<span class="w"> </span>--bundle<span class="w"> </span>--format<span class="o">=</span>esm<span class="w"> </span>--outfile<span class="o">=</span>docs/examples/json-render/app.bundle.js<span class="w"> </span>--define:process.env.NODE_ENV<span class="o">=</span><span class="s1">'"production"'</span>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build:examples
 python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8000</span>
 </code></pre></div>
 <p>Then open <a href="http://localhost:8000/docs/examples/a2ui/">http://localhost:8000/docs/examples/a2ui/</a> and <a href="http://localhost:8000/docs/examples/json-render/">http://localhost:8000/docs/examples/json-render/</a>. The browser tests run both.</p>

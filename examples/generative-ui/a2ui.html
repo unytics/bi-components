@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A conversation in A2UI · BI Components</title>
+  <link rel="stylesheet" href="../examples.css">
+  <link rel="stylesheet" href="conversation.css">
+  <!-- a2ui.js bundled with its packages: npm run build:examples writes build/ -->
+  <script type="module" src="build/a2ui.js" onerror="document.getElementById('failed').hidden = false"></script>
+</head>
+<body>
+  <h1>A conversation in A2UI</h1>
+  <nav class="switch" aria-label="Framework">
+    <a href="a2ui.html" aria-current="page">A2UI · Lit renderer</a>
+    <a href="json-render.html">json-render · React</a>
+  </nav>
+  <p class="lead">
+    A recorded conversation with an agent that writes A2UI 1.0 messages. Each answer is drawn here by the Lit renderer of A2UI:
+    the charts, key figures, tables and filters come from the catalog of BI Components, the cards, columns, texts and buttons from the basic catalog of A2UI, in the same surface.
+    The agent named measures and dimensions; DuckDB-WASM, in this page, computes the figures. No model and no key.
+    Open "What the agent sent" to read each message. Filters apply to every answer: the page has one connection.
+    <br><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui">Source on GitHub</a> · <a href="https://unytics.io/bi-components/guides/generative-ui-catalogs/">Guide</a> · <a href="../">All examples</a>
+  </p>
+  <pre id="failed" hidden>The script of this page is not built: run npm run build:examples at the root of the repository.</pre>
+
+  <!-- The connection of the application, for every surface: the orders and their measures -->
+  <source-table name="orders" url="../data/orders.csv" date-column="date" measures-file="../data/measures.json"></source-table>
+
+  <main id="transcript"></main>
+
+  <footer>
+    <details>
+      <summary>The instructions of the catalog (in the prompt of the agent)</summary>
+      <pre id="instructions"></pre>
+    </details>
+  </footer>
+</body>
+</html>
