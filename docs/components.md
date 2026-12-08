@@ -525,6 +525,9 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     | `search` | A search box above the table. It filters the rows already loaded, on the text of every cell as displayed, ignoring case and accents; several words must all be found. The text is local to the table: it does not filter the page. When `limit` cut the result, a line under the table says how many rows the search covers. |
     | `page-size` | Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143": `page-size="20"`. The pages are made in the browser from the rows loaded: `limit` still bounds what is asked. Sorting on a header goes back to the first page, and the total row stays on every page. |
     | `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as a `delta` column. The total row has it too. |
+    | `breakdown-by` | A pivot table: a dimension in columns, a group of columns per value and a column per measure in each, values in ascending order. With `totals`, a "Total" column at the right too. See below. |
+    | `breakdown-limit` | With `breakdown-by`: how many values to show in columns (12). With `table`, the biggest on the first measure; without, the first ones the server returns. |
+    | `subtotals` | With two dimensions or more in `by`: a subtotal row before each group of the first dimension (two levels with three dimensions), with an arrow that closes and opens the group. See below. |
 
 ??? info "Cell formats"
     After the number format of a column in `format`:
@@ -536,6 +539,63 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     | `delta` | A variation: `format="Web_vs_Store:pct:delta"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
 
     One cell format per column. The number format may be left out (`Price:heatmap`), and the order of the two words does not matter. Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
+
+A pivot table puts the values of a dimension in columns: `breakdown-by`, the same attribute as on charts. With `totals`, the "Total" column at the right is each row without the breakdown, and the total row is each column without the rows. Every number is computed by the engine: the price of a row in the "Total" column is the price of all its orders, not a sum of prices.
+
+=== "Result"
+    <data-table
+      table="orders"
+      by="country"
+      breakdown-by="channel"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur, Price:eur"
+      totals>
+    </data-table>
+
+=== "HTML"
+    ``` html
+    <data-table
+      table="orders"
+      by="country"
+      breakdown-by="channel"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur, Price:eur"
+      totals>
+    </data-table>
+    ```
+
+`subtotals` adds a row before each group of the first dimension, computed by the engine too. Click its arrow to close or open the group; click the row itself to filter on its value, as on any row.
+
+=== "Result"
+    <data-table
+      table="orders"
+      by="country, category"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur:bar, Price:eur"
+      sort-by="Revenue desc"
+      subtotals totals max-height="420px">
+    </data-table>
+
+=== "HTML"
+    ``` html
+    <data-table
+      table="orders"
+      by="country, category"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur:bar, Price:eur"
+      sort-by="Revenue desc"
+      subtotals totals max-height="420px">
+    </data-table>
+    ```
+
+??? info "How a pivot table works"
+    - Only the header of a dimension and the header of the "Total" column sort the rows: the engine cannot sort on one value of the breakdown.
+    - `bar` and `heatmap` are measured on every cell of the measure, all values together; never on the "Total" column, the subtotals or the total row.
+    - The groups are in the order of `sort-by` when it is a measure or the first dimension, else from A to Z. The rows of a group keep the order of the table. The groups are open at start; closing one does not filter the page.
+    - `limit` cuts the rows, not the subtotals: a subtotal counts every row of its group, as the total row does. A note under the table says so.
+    - `search` keeps a group when one of its rows matches. `page-size` counts the rows, not the subtotal rows; a group cut by a page shows its subtotal row again at the top of the next page.
+    - Without `table`, the server receives the breakdown as a last dimension, as for a chart, and `limit` counts what it returns: one row per (row, value) pair. Leave `limit` out, or set it high.
+    - The CSV of `download` is the grid as shown: a column per value and measure, named "Web · Revenue", and a first column that marks the subtotal and total rows.
 
 ## Filters
 
@@ -753,7 +813,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     | `measure` | What to compute. Several, separated by commas, for the columns of a `<data-table>` and the [series](#several-measures) of a bar, line or area chart. | ✓ | ✓ |
     | `by` | The dimension to split by. Clicking one of its values filters the other components. | ✓ | ✓ |
     | `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
-    | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. Also written `order_by`. | ✓ | ✓ |
+    | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. | ✓ | ✓ |
     | `limit` | The number of rows. | ✓ | ✓ |
     | `format` | `eur`, `pct`, `int` or `dec`: see [number formats](guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:eur, margin_rate:pct"`). With named measures, your server can give it. | ✓ | ✓ |
     | `title` | A title above the component. | ✓ | ✓ |
@@ -772,7 +832,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 
 ### Download
 
-`download` adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. `download` alone offers every format the component has; `download="csv"` that one only.
+`download` adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. `download` alone offers every format the component has; `download="csv"` that one only, `download="csv, xlsx"` those two.
 
 === "Result"
     <div class="grid" markdown>
@@ -794,11 +854,38 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     The button shows when the pointer is over the component, or when it has the focus. It saves what the component shows:
 
     - `csv`, for all: the rows of the last answer, so at most `limit` rows, with no new query. The columns are in the order the component shows them, under the same names. Values are raw (`1234.5`, not `€1,235`), so a spreadsheet reads numbers as numbers. A text that a spreadsheet would run as a formula (`=1+1`) gets a leading apostrophe;
+    - `xlsx`, for all: the same rows as an Excel sheet, which LibreOffice and Google Sheets open too. Numbers are numbers with the format of their column (`eur`, `pct`, `int`, `dec`, or the spreadsheet pattern of a key figure), `YYYY-MM-DD` values are dates, the header row is bold and stays in view. A cell is never a formula: `=1+1` is a text;
     - `png`, for charts: the image of the chart, on the background of the theme.
 
     With one format the button downloads at once; with several it opens a menu. The file is named after the `title` of the component, or its measure.
 
     There is no button while the component is loading, empty or in error. In a [sandbox](guides/sandbox.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](guides/api.md#options).
+
+## Print
+
+A dashboard prints as it is, with nothing to write: `Ctrl` + `P`, or "Save as PDF" in the print dialog for a PDF.
+
+- **Charts** are drawn again as vector drawings at the width of the sheet: sharp at any size.
+- **Tables** print every row they loaded, out of their scroll box, without the search box and the page buttons. Their header repeats on each sheet. `limit` still bounds what was asked.
+- **Filters** print as a line of text: "Region: North, South", "Period: Jan 1, 2026 – Mar 31, 2026".
+- **Download buttons** do not print. A component is kept whole on a sheet when it fits.
+- **Colours** are those of the light theme, even when the page is dark: a browser drops the backgrounds, and light text would not show.
+
+Three classes place the rest of the page:
+
+| Class | On paper |
+|---|---|
+| `page-break` | The element starts a new sheet. |
+| `print-only` | Shown on paper only: a date, a source, a note. |
+| `no-print` | Not printed: your own buttons, a menu. |
+
+``` html
+<data-table by="store" measure="revenue, margin_rate" download="csv, xlsx"></data-table>
+<div class="print-only">Figures as of the date printed below.</div>
+<section class="page-break">...</section>
+```
+
+A layout of its own for paper (landscape, margins) goes in your CSS, with `@page` and `@media print`. A [custom chart](guides/custom-charts.md) prints as its canvas. A sandboxed dashboard prints from a button of its Host: see [Print a dashboard](guides/sandbox.md#print-a-dashboard).
 
 ## What every component does
 

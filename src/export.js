@@ -1,15 +1,20 @@
-// What a component gives when its `download` button is clicked: a CSV of its rows, a PNG of its chart.
-// `toCsv`, `sanitizeCsv`, `fileName` and `pngBytes` are pure (browser + Node). `saveFile` needs a document.
+// What a component gives when its `download` button is clicked: a CSV or an Excel file of its rows, a PNG of
+// its chart. `toCsv`, `toTable`, `sanitizeCsv`, `fileName` and `pngBytes` are pure (browser + Node). `saveFile`
+// needs a document.
 //
 // A component never saves a file itself: it calls `dashboard.download({ name, type, content })`, and the
 // connector decides. In a page it is `saveFile`. In a sandboxed frame the file goes to the Host, which checks
 // it first (host-bridge.js).
 
 import { displayName } from './query_spec.js';
+import { toXlsx } from './xlsx.js';
 
 export const CSV = 'text/csv';
 export const PNG = 'image/png';
-export const EXTENSIONS = { [CSV]: 'csv', [PNG]: 'png' };
+// The content of an Excel download is the table as JSON, { columns, rows }: whoever saves builds the file
+// (in a sandboxed frame, the Host: it never takes a ZIP from the frame)
+export const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+export const EXTENSIONS = { [CSV]: 'csv', [PNG]: 'png', [XLSX]: 'xlsx' };
 
 // A text cell starting with one of these is run as a formula by a spreadsheet: `=HYPERLINK(...)` in the
 // data would send the row it sits in to another server when the file is opened (CSV injection).
@@ -47,6 +52,40 @@ export function toCsv(rows, columns, { labels = {} } = {}) {
     ...(rows || []).map((row) => columns.map((column) => text(row?.[column]))),
   ];
   return `﻿${lines.map((cells) => cells.join(',')).join('\r\n')}\r\n`;
+}
+
+// A value as JSON can carry it to toXlsx: numbers, booleans and texts as they are, a date as "YYYY-MM-DD"
+// (or its ISO time), anything else as a text
+function tableValue(value) {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === 'bigint') {
+    return Number.isSafeInteger(Number(value)) ? Number(value) : String(value);
+  }
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString().replace(MIDNIGHT, '$1');
+  }
+  return typeof value === 'object' ? JSON.stringify(value) : String(value).replace(MIDNIGHT, '$1');
+}
+
+// The content of an Excel download: the table as JSON, { columns: [{ key, label, format }], rows }.
+// Same columns and headers as toCsv; `formats` gives the number format of a column (eur, pct, int, dec, or a
+// spreadsheet pattern), by its name or its alias.
+export function toTable(rows, columns, { labels = {}, formats = {} } = {}) {
+  return JSON.stringify({
+    columns: columns.map((column) => {
+      const format = formats?.[column] ?? formats?.[displayName(column)];
+      return { key: column, label: String(labels?.[column] || displayName(column)), ...(typeof format === 'string' && format ? { format } : {}) };
+    }),
+    rows: (rows || []).map((row) => Object.fromEntries(columns.map((column) => [column, tableValue(row?.[column])]))),
+  });
 }
 
 // The same protection, on a CSV written by someone else: the Host of a sandbox cannot trust the frame to have
@@ -144,13 +183,20 @@ export function pngBytes(dataUrl) {
 }
 
 // Saves a file from the page: a Blob, a link with `download`, a click.
-// `content` is a string: the text of the file, or for a PNG the data URL of the image.
-export function saveFile({ name, type, content }, doc = globalThis.document) {
-  const bytes = type === PNG ? pngBytes(content) : null;
-  if (type === PNG && !bytes) {
-    throw new Error('Not a PNG image');
+// `content` is a string: the text of the file, for a PNG the data URL of the image, for an Excel file the
+// table as JSON (toTable), which is built here. Returns a promise: an Excel file takes a moment to compress.
+export async function saveFile({ name, type, content }, doc = globalThis.document) {
+  let bytes = null;
+  if (type === PNG) {
+    bytes = pngBytes(content);
+    if (!bytes) {
+      throw new Error('Not a PNG image');
+    }
   }
-  const blob = new Blob([bytes || String(content)], { type: bytes ? PNG : `${type};charset=utf-8` });
+  else if (type === XLSX) {
+    bytes = await toXlsx(typeof content === 'string' ? JSON.parse(content) : content);
+  }
+  const blob = new Blob([bytes || String(content)], { type: bytes ? type : `${type};charset=utf-8` });
   const url = URL.createObjectURL(blob);
   const link = doc.createElement('a');
   link.href = url;

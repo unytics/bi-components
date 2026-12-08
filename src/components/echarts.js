@@ -43,10 +43,19 @@ export function registerAppTheme(theme = {}) {
   }
   registeredTheme = signature;
   const dark = theme.mode === 'dark';
-  const text = cssColor('--bic-fg', dark ? '#e5e7eb' : '#1f2937');
+  echarts.registerTheme('app', appTheme({
+    text: cssColor('--bic-fg', dark ? '#e5e7eb' : '#1f2937'),
+    line: cssColor('--bic-border', dark ? '#374151' : '#e5e7eb'),
+    background: cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff'),
+    palette: theme.palette,
+  }));
+}
+
+// The colours of a printed chart: those of a light page, whatever the theme of the screen
+const PRINT_COLORS = { text: '#1f2937', line: '#e5e7eb', background: '#ffffff' };
+
+function appTheme({ text, line, background, palette }) {
   const muted = echarts.color.modifyAlpha(text, 0.65);
-  const line = cssColor('--bic-border', dark ? '#374151' : '#e5e7eb');
-  const background = cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff');
   const axis = {
     axisLine: { lineStyle: { color: line } },
     axisTick: { lineStyle: { color: line } },
@@ -54,8 +63,8 @@ export function registerAppTheme(theme = {}) {
     splitLine: { lineStyle: { color: line } },
     nameTextStyle: { color: muted },
   };
-  echarts.registerTheme('app', {
-    color: theme.palette?.length ? theme.palette : DEFAULT_PALETTE,
+  return {
+    color: palette?.length ? palette : DEFAULT_PALETTE,
     backgroundColor: 'transparent',
     textStyle: { color: text },
     title: { textStyle: { color: text }, subtextStyle: { color: muted } },
@@ -70,7 +79,7 @@ export function registerAppTheme(theme = {}) {
     logAxis: axis,
     radar: { axisName: { color: muted }, splitLine: { lineStyle: { color: line } }, axisLine: { lineStyle: { color: line } }, splitArea: { show: false } },
     toolbox: { iconStyle: { borderColor: muted } },
-  });
+  };
 }
 
 registerAppTheme();
@@ -89,8 +98,9 @@ const SELECT_ICON = 'path://M432.45,595.444c0,2.177-4.661,6.82-11.305,6.82c-6.47
 
 class Chart extends ChartElement {
 
+  // Each tag says its own: bar, line, pie or doughnut
   get chart_type() {
-    return this.getAttribute('type') || 'bar';
+    return 'bar';
   }
 
   get is_horizontal() {
@@ -152,14 +162,14 @@ class Chart extends ChartElement {
   }
 
   get export_formats() {
-    return ['csv', 'png'];
+    return ['csv', 'xlsx', 'png'];
   }
 
   // The rows as the engine returned them: the label (a dimension, or the time of a time series), the
   // breakdown, then each measure with its comparison.
   export_columns({ rows, meta = {} }, spec) {
     const metrics = spec.metrics || [];
-    const breakdown = this.attr('breakdown-by', 'breakdown_by', 'repeat-by');
+    const breakdown = this.attr('breakdown-by', 'repeat-by');
     const label = this.by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !metrics.includes(key) && key !== breakdown);
     const compared = (metric) => [meta.comparisons?.[metric]].filter((column) => column && rows.some((row) => row[column] !== undefined));
     return [label, breakdown, ...metrics.flatMap((metric) => [metric, ...compared(metric)])].filter(Boolean);
@@ -172,6 +182,68 @@ class Chart extends ChartElement {
     const options = { type: 'png', pixelRatio: 2, backgroundColor: cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff') };
     // repeat-by: every panel, in one image
     return this.panels ? this.chart.getConnectedDataURL(options) : this.chart.getDataURL(options);
+  }
+
+  // ---- Print ----
+
+  // The chart drawn again, as SVG text, for a sheet of paper: the same option, in light colours, without
+  // animation, by the server-side rendering of ECharts (synchronous: ready before the sheets are laid out).
+  // At most 720 px wide (an A4 or Letter sheet with its margins), with the ratio of the screen: a vector drawing
+  // then scales to the sheet without blur. null when there is nothing drawn.
+  print_figure() {
+    if (this.state !== 'ready' || !this.chart || !this.last_result) {
+      return null;
+    }
+    const box = this.contentElement;
+    const screenWidth = box.clientWidth || 720;
+    const width = Math.min(screenWidth, 720);
+    const height = Math.max(1, Math.round((box.clientHeight || parseInt(this.getAttribute('height'), 10) || 400) * width / screenWidth));
+    echarts.registerTheme('app-print', appTheme({ ...PRINT_COLORS, palette: this.dashboard.theme.palette }));
+    const screen = this.chart;
+    const figure = echarts.init(null, 'app-print', { renderer: 'svg', ssr: true, width, height });
+    const setOption = figure.setOption.bind(figure);
+    figure.setOption = (option, ...rest) => setOption({ ...option, animation: false }, ...rest);
+    this.chart = figure;
+    this.printing = true;
+    try {
+      this.generate_html(this.last_result, this.build_spec());
+      return figure.renderToSVGString({ useViewBox: true });
+    }
+    finally {
+      this.chart = screen;
+      this.printing = false;
+      figure.dispose();
+    }
+  }
+
+  before_print() {
+    const svg = this.print_figure();
+    if (!svg) {
+      return;
+    }
+    this.figureElement ||= Object.assign(document.createElement('div'), { className: 'bic-print-figure' });
+    this.figureElement.innerHTML = svg;
+    this.contentElement.after(this.figureElement);
+    this.contentElement.classList.add('bic-printed');
+  }
+
+  after_print() {
+    this.figureElement?.remove();
+    this.contentElement.classList.remove('bic-printed');
+  }
+
+  // In a page a Host prints: the drawing, else the image of the canvas
+  print_body() {
+    const svg = this.print_figure();
+    if (svg) {
+      return `<div class="bic-print-figure">${svg}</div>`;
+    }
+    return this.chart ? `<img class="bic-print-image" src="${this.chart.getDataURL({ type: 'png', pixelRatio: 2 })}" alt="">` : '';
+  }
+
+  // The colour of the text of the theme (a printed chart: the one of a light page)
+  text_color() {
+    return this.printing ? PRINT_COLORS.text : cssColor('--bic-fg', this.dashboard.theme.mode === 'dark' ? '#e5e7eb' : '#1f2937');
   }
 
   // Label of the element under the mouse: `name` on a category axis, one item of `value` on a time axis
@@ -251,9 +323,14 @@ class Chart extends ChartElement {
     };
   }
 
+  // A chart with breakdown-by keeps every series when the page filters on it: the selection is highlighted
+  get exclude_breakdown_filter() {
+    return true;
+  }
+
   // The measures the chart draws: those of `measure`. `build_spec` adds the ones of `tooltip` after them.
   get drawn_count() {
-    const raw = this.attr('measure', 'value') ?? '';
+    const raw = this.attr('measure') ?? '';
     return this.multi_measures ? splitList(raw).length : [raw.trim()].filter(Boolean).length;
   }
 
@@ -265,12 +342,12 @@ class Chart extends ChartElement {
     // tooltip="orders": more metrics in the same query, shown in the tooltip and not drawn
     const with_tooltip = () => ({ ...spec, metrics: [...spec.metrics, ...tooltip.filter((measure, k) => !spec.metrics.includes(measure) && tooltip.indexOf(measure) === k)] });
     if (!this.multi_measures) {
-      checkSeriesOptions({ measures: splitList(this.attr('measure', 'value')), repeat: this.repeat_by, single: true, tag: this.localName, type, labels });
+      checkSeriesOptions({ measures: splitList(this.attr('measure')), repeat: this.repeat_by, single: true, tag: this.localName, type, labels });
       return with_tooltip();
     }
     checkSeriesOptions({
       measures: spec.metrics,
-      breakdown: this.attr('breakdown-by', 'breakdown_by'),
+      breakdown: this.attr('breakdown-by'),
       repeat: this.repeat_by,
       named,
       references,
@@ -303,7 +380,7 @@ class Chart extends ChartElement {
     const extra_metrics = all_metrics.slice(this.drawn_count);
     const metric = metrics[0];
     const by = this.by;
-    const breakdown = this.attr('breakdown-by', 'breakdown_by');
+    const breakdown = this.attr('breakdown-by');
     // Time series (time="month") have no `by`: the engine names the time column.
     const has_by = Boolean(by);
     const label_key = has_by ? by : (meta.time_col || Object.keys(rows[0]).find((key) => !all_metrics.includes(key) && key !== breakdown));
@@ -357,7 +434,6 @@ class Chart extends ChartElement {
       const value = extra_values.get(label)?.[name];
       return `<div>${escapeHtml(meta.labels?.[name] || displayName(name))} <b style="float: right; margin-left: 16px">${escapeHtml(formatValue(value, format_of(name)))}</b></div>`;
     }).join('');
-    const text_color = () => cssColor('--bic-fg', this.dashboard.theme.mode === 'dark' ? '#e5e7eb' : '#1f2937');
 
     if (['pie', 'doughnut'].includes(this.chart_type)) {
       const values = built.series[0].values;
@@ -397,7 +473,7 @@ class Chart extends ChartElement {
         return totals[k].some((total) => total !== null) ? {
           show: true,
           position: horizontal ? 'right' : 'top',
-          color: text_color(),
+          color: this.text_color(),
           formatter: (params) => (totals[k][params.dataIndex] === null ? '' : formatValue(totals[k][params.dataIndex], item_format, { compact: true })),
         } : undefined;
       }
@@ -512,7 +588,7 @@ class Chart extends ChartElement {
     // (no series, when the chart has no measure: nothing to carry the lines)
     if ((lines.length || bands.length) && first_on(0)) {
       // Drawn with the first series of the first axis, in the color of the text: it belongs to no series
-      const text = text_color();
+      const text = this.text_color();
       const carrier = series[drawn.indexOf(first_on(0))];
       carrier.markLine = lines.length ? {
         silent: true,
@@ -603,7 +679,7 @@ class BarChart extends Chart {
 
   get default_sort() {
     // Horizontal bars are rankings: biggest values first (with several measures, of the first one)
-    const measure = splitList(this.attr('measure', 'value'))[0];
+    const measure = splitList(this.attr('measure'))[0];
     return this.is_horizontal ? { sort_by: measure, sort_ascending: false } : super.default_sort;
   }
 
@@ -630,7 +706,6 @@ class PieChart extends Chart {
 }
 
 
-customElements.define('generic-chart', Chart);
 customElements.define('line-chart', LineChart);
 customElements.define('area-chart', AreaChart);
 customElements.define('bar-chart', BarChart);

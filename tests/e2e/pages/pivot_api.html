@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pivot table with named measures, answered by an HTTP API</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <!-- The second example of the roadmap, with a breakdown: every query leaves in the same request -->
+  <data-table by="country, category" breakdown-by="channel" measure="revenue, margin_rate"
+    format="revenue:int, margin_rate:pct" subtotals totals></data-table>
+  <source-api url="/fake-api/queries"></source-api>
+</body>
+</html>

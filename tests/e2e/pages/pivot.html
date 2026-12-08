@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pivot table: values in columns, totals and subtotals computed by the engine</title>
+</head>
+<body>
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
+
+  <!-- Channels in columns, a total per row and per column. Price is a rate: it must never be added up. -->
+  <data-table id="pivot" table="orders" by="country" breakdown-by="channel"
+    measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+    format="Revenue:int, Price:dec" totals download></data-table>
+
+  <!-- A subtotal per country, its categories under it; `limit` cuts the rows, not the subtotals -->
+  <template id="groups-template">
+    <data-table id="groups" table="orders" by="country, category" breakdown-by="channel"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:int:bar, Price:dec" subtotals totals
+      sort-by="Revenue desc" limit="15"></data-table>
+  </template>
+  <div id="static"></div>
+
+  <!-- The same table in a sandboxed frame: its queries are answered by this page -->
+  <div id="sandbox" style="height: 700px"></div>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/datatable.js"></script>
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    const html = document.getElementById('groups-template').innerHTML;
+    document.getElementById('static').innerHTML = html;
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html,
+      resolveQuery: async (spec) => {
+        window.hostSpecs = [...(window.hostSpecs || []), spec];
+        const { rows } = await window.dashboard.query(spec);
+        return { rows, meta: {} };
+      },
+    });
+  </script>
+</body>
+</html>

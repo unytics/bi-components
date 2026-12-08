@@ -170,6 +170,23 @@ embedDashboard(element, {
 
 `readUrlState` returns the filters, the period and the options written in the address; add your `variables` and `theme` to it. `writeUrlState` never writes those two: who is looking, and how, is not for a link. The address is written by anyone, like the dashboard: it only sets a selection, within limits, and its queries reach `resolveQuery` validated like the others. The format is the one of [`<url-state>`](../components.md#selection-in-the-address).
 
+### Print a dashboard
+
+`Ctrl` + `P` on your page prints your page: the frame of the dashboard is cut at its height, and its scroll is lost. A dashboard cannot print itself either: its sandbox has no `allow-modals`. To print it, give the Host the `print` option and a button of your own:
+
+``` js
+const dashboard = embedDashboard(element, { html, resolveQuery, print: true });
+printButton.onclick = () => dashboard.print();
+```
+
+`dashboard.print()` asks the frame for a copy of what it shows: each chart as a drawing, each table with every row it loaded, each filter as a line of text. The Host [cleans the copy](security.md#print), puts it in a frame of its own with your `resources` and `css`, and opens the print dialog of the browser. The viewer prints it or saves it as a PDF.
+
+- It returns a promise, resolved once the dialog was asked for, and rejected when the frame does not answer within 10 seconds, or when a print is already running.
+- The copy has no script and loads nothing but your stylesheets: anything that is not a component, a text, a table, an image or a drawing is left out. A [custom chart](custom-charts.md) prints as an image.
+- The classes `page-break`, `print-only` and `no-print` of [Print](../components.md#print) work in the copy too.
+
+The option is off by default: without it the frame is never asked, and `print()` is refused.
+
 ## 6. Give dashboards a look
 
 A frame starts empty: it gets the components, and what you add for every dashboard.

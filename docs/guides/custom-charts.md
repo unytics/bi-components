@@ -79,6 +79,15 @@ const unsubscribe = dashboard.subscribe((change) => {
 
 After a change of theme, create the chart again to pick up the new colors: `echarts.init(element, 'app')`. `dashboard.theme` is `{ mode: 'light' | 'dark', palette: [...] }`.
 
+## On paper
+
+A page prints your chart as its canvas, at the size it has on screen: the components redraw theirs for the sheet, yours is printed as it is. Two ways to make it sharper:
+
+- draw it as SVG: `window.echarts.init(element, 'app', { renderer: 'svg' })`;
+- or redraw it at the width of the sheet on `beforeprint`, and back on `afterprint`, with `chart.resize()`.
+
+In the copy a sandboxed dashboard [prints](sandbox.md#print-a-dashboard), a canvas becomes an image of what it shows, and an SVG chart is kept as a drawing.
+
 ## In a sandboxed frame
 
 The same script, with two differences:

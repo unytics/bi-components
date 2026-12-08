@@ -25,6 +25,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose policy is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
+| Print itself, or run code in what the Host prints | No `allow-modals` in its sandbox. A Host with the `print` option prints a copy it [cleans and locks](#print), from a frame of its own. |
 | Run SQL or ask for anything outside the dictionary | The validation of every query (no statement, sub-query or unsafe function), then your engine in `resolveQuery`, which refuses the mode, tables, columns or names it does not allow. |
 | See more than the viewer | `restrictFilters` in `resolveQuery`, on the Host, and the rights checked again by your server. |
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
@@ -72,18 +73,49 @@ embedDashboard(container, { html, resolveQuery, downloads: true });
 
 The dashboard only holds data the viewer may see, since the Host answered each of its queries: a download leaks nothing new to the viewer. The threats are a dashboard that drops files on the viewer's disk without being asked, files that are not what they claim, and very large messages. So with `downloads`, the Host:
 
-- accepts two types, `text/csv` and `image/png`, and makes the content match. An image must be a `data:image/png;base64,` address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type `text/csv`, whatever it contains;
+- accepts three types, `text/csv`, `image/png` and Excel, and makes the content match. An image must be a `data:image/png;base64,` address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type `text/csv`, whatever it contains. For Excel the frame never sends a file: it sends the table as JSON (columns, then rows of numbers, texts, booleans and empty cells, within the limits of a sheet), the Host reads it again into a new table and writes the `.xlsx` itself. Every text is a text cell, never a formula;
 - rebuilds the name (letters, digits, `-` and `_`, 80 characters at most) and takes the extension from the type. The frame never chooses an extension: `invoice.pdf.exe` sent as a CSV is saved as `invoice-pdf.csv`;
 - refuses a content above 20 MB;
 - accepts at most one download per second and five per minute for a dashboard. A refused request counts too. The rest is dropped, and reported to `onRuntimeError`;
 - listens to its own frame only, as for every message.
 
-**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason `downloads` is off unless you ask: a hostile dashboard can save at most five small files a minute, each a `.csv` or a real `.png`, in the downloads folder of the viewer, who sees them arrive in the browser.
+**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason `downloads` is off unless you ask: a hostile dashboard can save at most five small files a minute, each a `.csv`, an `.xlsx` written by the Host or a real `.png`, in the downloads folder of the viewer, who sees them arrive in the browser.
 
 What remains yours:
 
 - **The content of a CSV is written by the dashboard.** A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.
 - **A function sees every checked file before it is saved**: `downloads: (file) => { ... }` gets `{ name, type, content }`, to log it, to ask the viewer, or to send it to your own export service. Returning `false` stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.
+
+## Print
+
+A dashboard cannot print: its sandbox has no `allow-modals`, so a print dialog opened by its scripts would show nothing, and `Ctrl` + `P` on the Host prints the frame cut at its height. With the `print` option, `dashboard.print()` of the Host prints a copy instead ([how to use it](sandbox.md#print-a-dashboard)). It is **off by default**: without it the Host never asks for a copy, ignores any copy it is sent, and `print()` is refused.
+
+The copy is written by the frame, so by the author of the dashboard. The threats are:
+
+- **a copy that runs code**, in a frame that can open a print dialog: scripts, event attributes (`onerror`, `onload`), `javascript:` addresses, SVG `<foreignObject>`, `<use href>` or animations, a `<meta http-equiv="refresh">`;
+- **a copy that sends data out** when it loads: an image, a stylesheet, a font or a background in CSS (`url()`, `@import`, `image-set()`), a link prefetched, a form, a nested frame. The copy is printed, so the viewer may also be shown links they should not follow;
+- **a copy that is not what the dashboard showed**, or that looks like the Host's own interface;
+- **a very large copy**, or prints started without the viewer.
+
+What the Host does:
+
+1. **It asks; the frame cannot start a print.** The Host sends `PRINT_REQ` when your code calls `print()`, and takes only the `PRINT_RES` that answers it: a request of its own frame, pending, with the same identifier, a text of 20 MB at most, within 10 seconds. One print at a time.
+2. **It rebuilds the copy from an allowlist.** The copy is read by a tokenizer of the library and written again: the Host never gives the browser the text it received. Only these are kept:
+    - HTML elements of text, layout, lists and tables, `<img>` and `<style>`;
+    - SVG elements of drawing: `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `text`, `tspan`, `clipPath`, gradients, `mask`, `marker`, `symbol`, `defs`, `title`, `desc`;
+    - attributes `class`, `id`, `style`, `title`, `lang`, `dir`, `role`, `hidden`, `aria-*`, those of tables and lists, and the drawing attributes of SVG. A `url()` in an SVG attribute must point inside the document (`url(#id)`);
+    - for `<img>`, a `src` that is a `data:` image (PNG, JPEG, GIF, WebP) and nothing else.
+
+    Anything else is left out: an unknown element keeps its text and loses its tag (`<a>`, a custom element), a dangerous one goes with its content (`<script>`, `<iframe>`, `<object>`, `<foreignObject>`, `<use>`, `<animate>`, `<meta>`, `<link>`, `<base>`, form controls). Every other attribute is dropped: event attributes, `href`, `xlink:href`, `srcset`, `action`, `formaction`, `ping`. Every text is escaped again when written, so the browser sees exactly the elements written. In CSS (`<style>` and `style`), `url()` to anything but `data:` or `#`, `@import`, `image-set()`, `cross-fade()` and `element()` are made invalid, and a `style` attribute with a `\` escape is dropped.
+3. **It locks the document it prints.** The copy is placed in a document written by the Host, whose policy comes first: `default-src 'none'`, one script allowed by its hash (the one that prints and says when it is done), images and fonts from `data:` only, styles inline or from the stylesheets of `resources`, no form, no frame, no `<base>`. A mistake of the allowlist would still meet this wall.
+4. **It prints from its own frame.** The document goes in an `<iframe sandbox="allow-scripts allow-modals">`, out of sight, created by the Host. Only the Host's script runs in it, and only a message from the Host's page starts the print. The frame is removed once printed. The frames of dashboards never get `allow-modals`.
+
+What remains yours:
+
+- **The copy shows what the dashboard chose.** As on screen, the author decides what is drawn, including wrong numbers or a text that imitates your product. Print what you would show.
+- **Call `print()` from a click of the viewer.** The Host prints only when your code asks, so a dashboard cannot open dialogs on its own; keep it that way.
+
+The tests send hostile copies (scripts, event attributes, `<meta>`, links, `javascript:` addresses, CSS `url()`, SVG `<foreignObject>` and `<use href>`, and random tag soups) through the allowlist, and check in Chromium that the printed frame makes no request.
 
 ## The height of the frame
 

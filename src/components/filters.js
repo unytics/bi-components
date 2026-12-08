@@ -1,6 +1,7 @@
 // Global filter components, plugged on `window.dashboard.filters`.
 import { followDashboard, watchAttributes, escapeHtml, t } from './base_chart.js';
 import { splitList } from '../query_spec.js';
+import { layoutAttributes } from '../print.js';
 
 const CSS = `
   :host { display: inline-flex; align-items: center; gap: .4em; color: var(--bic-fg, inherit); font-size: .9em; vertical-align: middle; }
@@ -16,6 +17,12 @@ const CSS = `
   button[aria-pressed="true"] { background: var(--bic-primary, #00bdd6); border-color: var(--bic-primary, #00bdd6); color: #fff; }
   input[type="checkbox"] { min-height: 0; width: 1.1em; height: 1.1em; accent-color: var(--bic-primary, #00bdd6); }
   .problem { color: var(--bic-error, #b91c1c); font-size: .9em; }
+  /* Print: the filter as a line of text, "Region: North, South", not as a control */
+  .bic-print-text { display: none; }
+  @media print {
+    label, select, input, button, .segments, .problem { display: none !important; }
+    .bic-print-text { display: inline; }
+  }
 `;
 
 const iso = (date) => date.toISOString().slice(0, 10);
@@ -72,7 +79,33 @@ class FilterElement extends HTMLElement {
     this.unsubscribe?.();
   }
 
+  // ---- Print ----
+
+  // "Region: North, South": what the filter holds, as text (print_label and print_value of each filter)
+  get print_text() {
+    const label = this.print_label;
+    return label ? `${label}: ${this.print_value}` : this.print_value;
+  }
+
+  // Kept up to date with the control (`update`), shown only on paper
+  update_print_text() {
+    let element = this.shadowRoot.querySelector('.bic-print-text');
+    if (!element) {
+      element = Object.assign(document.createElement('span'), { className: 'bic-print-text' });
+      this.shadowRoot.append(element);
+    }
+    element.textContent = this.print_text;
+  }
+
+  // In a page a Host prints (sandbox): the same text
+  print_html() {
+    return `<span${layoutAttributes(this, 'bic-print bic-print-filter')}>${escapeHtml(this.dashboard ? this.print_text : '')}</span>`;
+  }
+
 }
+
+// "2026-01-01" -> "1 Jan 2026" (in the language of the page)
+const longDate = (day) => new Intl.DateTimeFormat(document.documentElement.lang || 'en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 
 
 // <period-filter presets="all,30d,90d,ytd" max="2026-11-30"></period-filter>
@@ -165,6 +198,16 @@ class PeriodFilter extends FilterElement {
     this.end.value = range?.[1] || '';
     const preset = [...this.select.options].find((option) => JSON.stringify(this.range_of(option.value)) === JSON.stringify(range) && option.value !== 'custom');
     this.select.value = preset ? preset.value : 'custom';
+    this.update_print_text();
+  }
+
+  get print_label() {
+    return t('Période', 'Period');
+  }
+
+  get print_value() {
+    const range = this.dashboard.filters.getDateRange();
+    return range ? `${longDate(range[0])} – ${longDate(range[1])}` : PeriodFilter.presets.all;
   }
 
 }
@@ -341,6 +384,24 @@ class ChoiceFilter extends FilterElement {
         option.selected = option.value === '' ? selected.length === 0 : selected.includes(this.choices[option.value].value);
       }
     }
+    this.update_print_text();
+  }
+
+  get print_label() {
+    return this.getAttribute('label') ?? this.getAttribute('dimension') ?? this.getAttribute('option');
+  }
+
+  get print_value() {
+    const value = this.value;
+    if (this.type === 'toggle' && !this.dimension) {
+      return value === true ? t('Oui', 'Yes') : t('Non', 'No');
+    }
+    const selected = [].concat(value ?? []);
+    if (!selected.length) {
+      return t('Tous', 'All');
+    }
+    // The label of a value when the filter has one ("day:Jour"), else the value
+    return selected.map((item) => this.choices?.find((choice) => choice.value === item)?.label ?? String(item)).join(', ');
   }
 
 }
