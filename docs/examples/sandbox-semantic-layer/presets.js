@@ -166,7 +166,7 @@ export const PRESETS = [
         </div>
         <div class="card">
           <h2>Component in table mode <small><code>table="sales"</code></small></h2>
-          <bar-chart table="sales" measure="sum(revenue)" by="region" order_by="sum(revenue) desc" height="260px"></bar-chart>
+          <bar-chart table="sales" measure="sum(revenue)" by="region" sort-by="sum(revenue) desc" height="260px"></bar-chart>
         </div>
         <div class="card">
           <h2>Semantic component <small><code>by="region"</code></small></h2>

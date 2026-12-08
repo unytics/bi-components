@@ -32,5 +32,4 @@ import './components/echarts.js';
 import './components/score_cards.js';
 import './components/datatable.js';
 import './components/filters.js';
-import './components/date_range_picker.js';
 import './components/bar_chart_grid.js';
