@@ -16,7 +16,7 @@ export const TAGS = [
   'period-filter', 'value-filter', 'option-filter', 'url-state',
   'tab-group',
   'source-table', 'source-view', 'source-api', 'source-cube',
-  'bar-chart-grid', 'tables-list', 'table-columns',
+  'bar-chart-grid', 'metrics-explorer', 'tables-list', 'table-columns',
 ];
 
 // 'bar-chart' -> 'BarChart'

@@ -121,7 +121,7 @@
   /* The card of a component: the surface of the components, a fine edge, no shadow */
   :where(body, .bic-dashboard, tab-group > section, .bic-row) > :where(
     bar-chart, line-chart, area-chart, pie-chart, doughnut-chart, scatter-chart, histogram-chart, heatmap-chart,
-    funnel-chart, waterfall-chart, data-table, score-card, bar-chart-grid, tables-list, table-columns
+    funnel-chart, waterfall-chart, data-table, score-card, bar-chart-grid, metrics-explorer, tables-list, table-columns
   ) {
     background: var(--bic-bg, Canvas);
     border: 1px solid var(--bic-border, color-mix(in srgb, CanvasText 15%, transparent));

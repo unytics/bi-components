@@ -1881,6 +1881,84 @@
         }
       }
     },
+    "metrics-explorer": {
+      "render": "metrics-explorer",
+      "selfClosing": true,
+      "description": "Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page.",
+      "attributes": {
+        "table": {
+          "type": "String",
+          "description": "The table to query: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "Several measures; without it, every one the engine declares (count(*) with table)."
+        },
+        "by": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "A leaderboard per dimension; without it, every one the engine declares (the text columns with table)."
+        },
+        "time": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "The grain of the time series (without a value: the date_granularity option; absent: from the period).",
+          "matches": [
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            true,
+            false
+          ]
+        },
+        "compare": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "The comparison shown at start, as compare above; the toolbar switches it."
+        },
+        "limit": {
+          "type": "Number",
+          "description": "The values of each leaderboard (7)."
+        },
+        "format": {
+          "type": [
+            "String",
+            "Array"
+          ],
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "String",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "String",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "params": {
+          "type": "Object",
+          "description": "Anything else the engine reads: params={scope: \"like_for_like\"} becomes param-scope=\"like_for_like\"."
+        }
+      }
+    },
     "tables-list": {
       "render": "tables-list",
       "selfClosing": true,

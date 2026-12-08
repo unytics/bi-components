@@ -608,7 +608,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -629,7 +629,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -650,7 +650,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -671,7 +671,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -723,7 +723,7 @@
      "code": "unknown-tag",
      "line": 7,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -995,7 +995,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "gantt-view",
-     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <tables-list>, <table-columns>."
+     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -4033,7 +4033,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "gantt-view",
-     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <tables-list>, <table-columns>."
+     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -4046,7 +4046,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <tables-list>, <table-columns>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     },
     {
      "code": "unknown-attribute",
@@ -4073,7 +4073,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <tables-list>, <table-columns>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -4093,7 +4093,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <tables-list>, <table-columns>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -4843,6 +4843,50 @@
    "warnings": []
   },
   {
+   "name": "metrics-explorer: named measures and dimensions checked against the dictionary",
+   "html": "<metrics-explorer measure=\"revenue, margin\" by=\"region, store\" time=\"week\" compare=\"year\" limit=\"5\"></metrics-explorer>",
+   "options": "dictionary",
+   "errors": [
+    {
+     "code": "unknown-measure",
+     "line": 1,
+     "tag": "metrics-explorer",
+     "attribute": "measure",
+     "message": "\"margin\" is not a measure the server knows. The measures are: revenue, orders."
+    },
+    {
+     "code": "unknown-dimension",
+     "line": 1,
+     "tag": "metrics-explorer",
+     "attribute": "by",
+     "message": "\"store\" is not a dimension the server knows. The dimensions are: region, channel."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "metrics-explorer: without measure or by, every one the engine declares",
+   "html": "<metrics-explorer></metrics-explorer>",
+   "options": "dictionary",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "metrics-explorer: a table, SQL expressions, a wrong grain",
+   "html": "<metrics-explorer table=\"orders\" measure=\"sum(revenue) as Revenue, count(*)\" by=\"channel\" time=\"hour\"></metrics-explorer>",
+   "options": {},
+   "errors": [
+    {
+     "code": "invalid-value",
+     "line": 1,
+     "tag": "metrics-explorer",
+     "attribute": "time",
+     "message": "time=\"hour\" is not a value of \"time\" on <metrics-explorer>. The values are: day, week, month, quarter, year."
+    }
+   ],
+   "warnings": []
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},
@@ -4999,6 +5043,13 @@
   {
    "name": "manifest: <bar-chart-grid>",
    "html": "<bar-chart-grid table=\"orders\" measure=\"count(*)\" by=\"channel, country\" horizontal limit=\"8\"></bar-chart-grid>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "manifest: <metrics-explorer>",
+   "html": "<metrics-explorer measure=\"revenue, orders, avg_order_value\" by=\"country, channel, category\" compare=\"previous\"></metrics-explorer>",
    "options": {},
    "errors": [],
    "warnings": []
@@ -5657,6 +5708,12 @@
   },
   {
    "file": "docs/examples/generative-ui/markdoc.html",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "file": "docs/examples/metrics-explorer/index.html",
    "options": {},
    "errors": [],
    "warnings": []

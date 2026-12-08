@@ -138,8 +138,8 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // of 1.8.0 was lifted on 8 December 2026, see CONTRIBUTING.md). A change that makes the reference longer raises
 // the budget, and says why. 1.8.0: 15,809 characters with a version. <tab-group> and the line on the layout
 // (layout.css): 350 more. <source-cube> (Cube from the browser): 420 more. compare takes the comparisons an engine
-// declares (yoy_364): 50 more.
-const REFERENCE_BUDGET = 16800;
+// declares (yoy_364): 50 more. <metrics-explorer> (every measure by every dimension, inspired by Rill): 920 more.
+const REFERENCE_BUDGET = 17650;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });
@@ -239,6 +239,6 @@ test('a tag only lists the attributes it honours', () => {
   assert.deepEqual(MANIFEST.tags['data-table'].attributes.format.draws, ['bar', 'heatmap', 'delta', 'sparkline']);
   assert.deepEqual(MANIFEST.tags['pie-chart'].attributes.format.draws, []);
   // several measures on bars, lines, areas, scatters, funnels, waterfalls and tables only
-  assert.deepEqual(tags.filter(([, tag]) => shown(tag) && tag.attributes.measure?.type === 'measures').map(([name]) => name), ['bar-chart', 'line-chart', 'area-chart', 'scatter-chart', 'funnel-chart', 'waterfall-chart', 'data-table']);
+  assert.deepEqual(tags.filter(([, tag]) => shown(tag) && tag.attributes.measure?.type === 'measures').map(([name]) => name), ['bar-chart', 'line-chart', 'area-chart', 'scatter-chart', 'funnel-chart', 'waterfall-chart', 'data-table', 'metrics-explorer']);
   assert.deepEqual(MANIFEST.tags['bar-chart-grid'].requires, [['measure']]);
 });
