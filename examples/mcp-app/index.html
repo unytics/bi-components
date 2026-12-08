@@ -3608,7 +3608,11 @@
 <p><span class="setup__tag">3 · Sandbox</span></p>
 <p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app">Source on GitHub</a> · <a href="../../guides/mcp-apps/">Guide</a></p>
 <p>An MCP server whose answers are dashboards, drawn in the conversation by clients of <a href="https://modelcontextprotocol.io/docs/extensions/apps">MCP Apps</a>. Ask "show me revenue by country and by channel": the model writes a dashboard, the server checks it, and the client shows it. A click on a bar filters the other charts, and the model is told what is selected.</p>
-<p>It is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. It needs a client on the other side, Claude or ChatGPT: it does not run on this site. No key is needed to run the server.</p>
+<p>It is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. It needs a client on the other side, Claude or ChatGPT. No key is needed to run the server.</p>
+<p><strong>Try it online.</strong> The server runs at this address, over streamable HTTP, read-only, on the public sample orders:</p>
+<div class="highlight"><pre><span></span><code>https://unytics.io/bi-components/examples/mcp-app/mcp
+</code></pre></div>
+<p>Add it in Claude or ChatGPT as a custom connector, with no authentication (<a href="#connect-it">Connect it</a>), or open it with <code>npx @modelcontextprotocol/inspector</code>. Every session sees France, Germany, Italy and Spain only.</p>
 <p><strong>Not yet checked in a client.</strong> The interface is tested against the specification, its SDK and a browser page that plays the client, with the policy the specification asks for. This page will show a dashboard in Claude or ChatGPT once a client is checked: see <a href="../../guides/mcp-apps/#what-was-tested">What was tested</a>.</p>
 <p>Without rights per user, <code>npx bi-components mcp</code> is the same server in one command, on your engine or a CSV file: see <a href="../../guides/mcp-apps/#in-one-command-npx-bi-components-mcp">In one command</a>. This example shows how to write your own.</p>
 <p>Open WebUI renders MCP Apps too, but asks the user to confirm each call of a tool by the interface, so each render of a dashboard: for Open WebUI, see <a href="../open-webui/">A dashboard in Open WebUI</a>.</p>
@@ -3693,6 +3697,8 @@
 
 <span class="kd">const</span><span class="w"> </span><span class="nx">HERE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">path</span><span class="p">.</span><span class="nx">dirname</span><span class="p">(</span><span class="nx">fileURLToPath</span><span class="p">(</span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">url</span><span class="p">));</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">PORT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">PORT</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="mf">3001</span><span class="p">);</span>
+<span class="c1">// The path of the endpoint: /mcp locally, /bi-components/examples/mcp-app/mcp on the site (Dockerfile)</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">MCP_PATH</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">MCP_PATH</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">'/mcp'</span><span class="p">;</span>
 <span class="c1">// The interface loads this file, and its frames the bi-components.js next to it. Pin a version.</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">SCRIPT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">BI_COMPONENTS_HOST</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js'</span><span class="p">;</span>
 <span class="c1">// What the user of the session may see: the queries of the dashboard are restricted to these countries</span>
@@ -3760,8 +3766,8 @@
 
 <span class="c1">// One server and one transport per request (stateless): nothing is kept between two calls</span>
 <span class="nx">createServer</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="nx">response</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">url</span><span class="p">,</span><span class="w"> </span><span class="s1">'http://localhost'</span><span class="p">).</span><span class="nx">pathname</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s1">'/mcp'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">response</span><span class="p">.</span><span class="nx">writeHead</span><span class="p">(</span><span class="mf">404</span><span class="p">).</span><span class="nx">end</span><span class="p">(</span><span class="s1">'The MCP endpoint is /mcp'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">url</span><span class="p">,</span><span class="w"> </span><span class="s1">'http://localhost'</span><span class="p">).</span><span class="nx">pathname</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">MCP_PATH</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">response</span><span class="p">.</span><span class="nx">writeHead</span><span class="p">(</span><span class="mf">404</span><span class="p">).</span><span class="nx">end</span><span class="p">(</span><span class="sb">`The MCP endpoint is </span><span class="si">${</span><span class="nx">MCP_PATH</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
 <span class="w">    </span><span class="k">return</span><span class="p">;</span>
 <span class="w">  </span><span class="p">}</span>
 <span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">mcpServer</span><span class="p">();</span>
@@ -3773,7 +3779,7 @@
 <span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">server</span><span class="p">.</span><span class="nx">connect</span><span class="p">(</span><span class="nx">transport</span><span class="p">);</span>
 <span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">transport</span><span class="p">.</span><span class="nx">handleRequest</span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="nx">response</span><span class="p">);</span>
 <span class="p">}).</span><span class="nx">listen</span><span class="p">(</span><span class="nx">PORT</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`MCP server on http://localhost:</span><span class="si">${</span><span class="nx">PORT</span><span class="si">}</span><span class="sb">/mcp (interface: </span><span class="si">${</span><span class="nx">SCRIPT</span><span class="si">}</span><span class="sb">)`</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`MCP server on http://localhost:</span><span class="si">${</span><span class="nx">PORT</span><span class="si">}${</span><span class="nx">MCP_PATH</span><span class="si">}</span><span class="sb"> (interface: </span><span class="si">${</span><span class="nx">SCRIPT</span><span class="si">}</span><span class="sb">)`</span><span class="p">);</span>
 <span class="p">});</span>
 </code></pre></div>
 <h2 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">¶</a></h2>
@@ -3802,11 +3808,15 @@ npm<span class="w"> </span>start<span class="w">          </span><span class="c1
 <td><code>APP_DOMAIN</code></td>
 <td>The origin of your app, given as <code>_meta.ui.domain</code>. ChatGPT asks for it to publish an app.</td>
 </tr>
+<tr>
+<td><code>MCP_PATH</code></td>
+<td>The path of the endpoint: <code>/mcp</code> by default. The online server uses <code>/bi-components/examples/mcp-app/mcp</code>.</td>
+</tr>
 </tbody>
 </table>
 <p>To try the tools without a client: <code>npx @modelcontextprotocol/inspector</code>, then connect to <code>http://localhost:3001/mcp</code>.</p>
 <h2 id="connect-it">Connect it<a class="headerlink" href="#connect-it" title="Permanent link">¶</a></h2>
-<p>Claude and ChatGPT reach a server on the internet, over HTTPS. For a test, expose the local server with a tunnel (<code>cloudflared tunnel --url http://localhost:3001</code>, or <code>ngrok http 3001</code>) and use the address it gives, followed by <code>/mcp</code>.</p>
+<p>Claude and ChatGPT reach a server on the internet, over HTTPS: the online one, <code>https://unytics.io/bi-components/examples/mcp-app/mcp</code>, or yours. For a test of yours, expose the local server with a tunnel (<code>cloudflared tunnel --url http://localhost:3001</code>, or <code>ngrok http 3001</code>) and use the address it gives, followed by <code>/mcp</code>.</p>
 <ul>
 <li><strong>Claude</strong> (claude.ai or Claude Desktop): Settings, Connectors, Add custom connector, then the address. In a conversation, turn the connector on.</li>
 <li><strong>ChatGPT</strong>: Settings, Apps, Advanced settings, turn developer mode on; then Create app, with the address and no authentication. In a conversation, choose the app.</li>

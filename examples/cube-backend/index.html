@@ -3568,7 +3568,8 @@
                                          checks each query,
                                          applies the viewer's rights
 </code></pre></div>
-<p>It needs a Cube server and a FastAPI server: it does not run on this site. To see Cube answer a page of this site, open <a href="../cube/">Cube from the browser</a>, where the page asks Cube itself with a token.</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/cube-backend/app/">Try it online</a></p>
+<p>Online, <code>app.py</code> runs on Cloud Run in front of the Cube of <a href="../cube/">Cube from the browser</a>, on the public sample orders. Choose who is viewing: the server applies the countries of the viewer. Its second page, <code>static</code>, sends the queries from the browser to Cube itself, with a token that <code>app.py</code> signs for the viewer. The secret of this Cube is the public one of the example: never use it for real data.</p>
 <p><img alt="The dashboard answered by Cube, viewed as Western Europe: four score cards, revenue by country with France, Germany and Spain only, revenue by week compared with last year, orders by category, order amounts, and a table by category" src="../../assets/examples/cube-backend.webp" /></p>
 <p><em>Viewed as "Western Europe": the server gives Cube a filter on France, Germany and Spain, and Belgium and Italy never appear. Taken in Chromium with Cube 1.8.37 run by <code>npm start</code>, and <code>app.py</code>.</em></p>
 <h2 id="the-code">The code<a class="headerlink" href="#the-code" title="Permanent link">¶</a></h2>
@@ -3592,9 +3593,9 @@
 <span class="p">&lt;/</span><span class="nt">head</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;</span>
   <span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Sales, answered by Cube<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
-  <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Each component names a measure of the Cube data model. The server turns its query into a query of Cube's REST API, with the rights of the viewer.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Each component names a measure of the Cube data model. The server turns its query into a query of Cube's REST API, with the rights of the viewer. <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"static"</span><span class="p">&gt;</span>The same dashboard, querying Cube from the browser<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
 
-  <span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span> <span class="na">body</span><span class="o">=</span><span class="s">'{"profile": "global_hq"}'</span><span class="p">&gt;&lt;/</span><span class="nt">source-api</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"api/queries"</span> <span class="na">body</span><span class="o">=</span><span class="s">'{"profile": "global_hq"}'</span><span class="p">&gt;&lt;/</span><span class="nt">source-api</span><span class="p">&gt;</span>
 
   <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"toolbar"</span><span class="p">&gt;</span>
     <span class="p">&lt;</span><span class="nt">label</span><span class="p">&gt;</span>Viewing as
@@ -3627,7 +3628,7 @@
 
   <span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"category"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, net_revenue, orders, units, avg_order_value, discount_rate"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"revenue desc"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 
-  <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/src/bi-components.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"src/bi-components.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
   <span class="p">&lt;</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="w">    </span><span class="c1">// Who is looking: every component asks again</span>
 <span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'profile'</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'change'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
@@ -3658,6 +3659,9 @@
 
 <span class="sd">    CUBE_URL             the Cube server (http://localhost:4000)</span>
 <span class="sd">    CUBEJS_API_SECRET    the secret Cube checks the tokens with (the example's by default)</span>
+<span class="sd">    CUBE_PUBLIC_URL      the REST API of Cube as the browser reaches it, for /static (http://localhost:4000/cubejs-api/v1)</span>
+<span class="sd">    BASE_URL_PATH        the path the app is served under ('' by default; bi-components/examples/cube-backend/app</span>
+<span class="sd">                         on the site, Dockerfile.app). The pages use relative addresses.</span>
 
 <span class="sd">`npx bi-components test-engine http://127.0.0.1:8000/api/queries` runs the conformance suite against it.</span>
 <span class="sd">"""</span>
@@ -3669,7 +3673,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">HTTPException</span><span class="p">,</span> <span class="n">Request</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.responses</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTMLResponse</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.responses</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTMLResponse</span><span class="p">,</span> <span class="n">RedirectResponse</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.staticfiles</span><span class="w"> </span><span class="kn">import</span> <span class="n">StaticFiles</span>
 
 <span class="n">HERE</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span>
@@ -3697,6 +3701,9 @@
     <span class="s2">"unprovisioned"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"country"</span><span class="p">:</span> <span class="p">[]},</span>
 <span class="p">}</span>
 
+<span class="c1"># Where the browser reaches Cube's REST API, written in static.html</span>
+<span class="n">CUBE_PUBLIC_URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"CUBE_PUBLIC_URL"</span><span class="p">,</span> <span class="s2">"http://localhost:4000/cubejs-api/v1"</span><span class="p">)</span>
+
 <span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
 <span class="n">app</span><span class="o">.</span><span class="n">mount</span><span class="p">(</span><span class="s2">"/src"</span><span class="p">,</span> <span class="n">StaticFiles</span><span class="p">(</span><span class="n">directory</span><span class="o">=</span><span class="n">ROOT</span> <span class="o">/</span> <span class="s2">"src"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"src"</span><span class="p">)</span>  <span class="c1"># the components, as ES modules</span>
 
@@ -3709,7 +3716,7 @@
 <span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/static"</span><span class="p">,</span> <span class="n">response_class</span><span class="o">=</span><span class="n">HTMLResponse</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">static_page</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The dashboard answered by Cube itself, from the browser: this server only gives the token."""</span>
-    <span class="k">return</span> <span class="p">(</span><span class="n">HERE</span> <span class="o">/</span> <span class="s2">"static.html"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">HERE</span> <span class="o">/</span> <span class="s2">"static.html"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"http://localhost:4000/cubejs-api/v1"</span><span class="p">,</span> <span class="n">CUBE_PUBLIC_URL</span><span class="p">)</span>
 
 
 <span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/cube-token"</span><span class="p">)</span>
@@ -3736,6 +3743,15 @@
         <span class="k">return</span> <span class="n">answer_batch</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">spec</span><span class="p">:</span> <span class="n">engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rights</span><span class="p">,</span> <span class="n">security_context</span><span class="o">=</span><span class="p">{</span><span class="s2">"profile"</span><span class="p">:</span> <span class="n">profile</span><span class="p">}))</span>
     <span class="k">except</span> <span class="n">QueryError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># not a batch</span>
         <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+
+
+<span class="c1"># Served under a path (https://unytics.io/bi-components/examples/cube-backend/app/): the app is mounted there, and</span>
+<span class="c1"># the path without its final slash leads to the page, whose relative addresses need it</span>
+<span class="n">BASE_URL_PATH</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"BASE_URL_PATH"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">BASE_URL_PATH</span><span class="p">:</span>
+    <span class="n">inner</span><span class="p">,</span> <span class="n">app</span> <span class="o">=</span> <span class="n">app</span><span class="p">,</span> <span class="n">FastAPI</span><span class="p">()</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">add_api_route</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/</span><span class="si">{</span><span class="n">BASE_URL_PATH</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">RedirectResponse</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/</span><span class="si">{</span><span class="n">BASE_URL_PATH</span><span class="si">}</span><span class="s2">/"</span><span class="p">,</span> <span class="mi">308</span><span class="p">),</span> <span class="n">include_in_schema</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">mount</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/</span><span class="si">{</span><span class="n">BASE_URL_PATH</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">inner</span><span class="p">)</span>
 </code></pre></div>
 <p>The data model of Cube: its measures and dimensions have the names of the other examples (<code>revenue</code>, <code>avg_order_value</code>, <code>country</code>...).</p>
 <div class="highlight"><span class="filename">model/cubes/orders.yml</span><pre><span></span><code><span class="c1"># The orders of the examples, described to Cube. Each measure and dimension has the name it has in</span>
@@ -3954,7 +3970,7 @@ uvicorn<span class="w"> </span>app:app<span class="w"> </span>--app-dir<span cla
 <p>Test the endpoint with the <a href="../../guides/conformance/">conformance suite</a>:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span class="w"> </span>http://127.0.0.1:8000/api/queries
 </code></pre></div>
-<p><code>CUBEJS_API_SECRET</code> is the secret Cube checks its tokens with. The example has a default one: set your own anywhere else, for Cube and for <code>app.py</code>.</p>
+<p><code>CUBEJS_API_SECRET</code> is the secret Cube checks its tokens with. The example has a default one: set your own anywhere else, for Cube and for <code>app.py</code>. <code>CUBE_PUBLIC_URL</code> is the address of Cube's REST API from the browser, for the <code>static</code> page, and <code>BASE_URL_PATH</code> the path the app is served under (the online one: <code>bi-components/examples/cube-backend/app</code>). The pages use relative addresses.</p>
 
 
 

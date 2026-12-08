@@ -3506,11 +3506,11 @@
 </tr>
 <tr>
 <td>Add dashboards to a chat built on the Vercel AI SDK or CopilotKit</td>
-<td>the chat on the <a href="ai-sdk/">AI SDK</a> or on <a href="copilotkit/">CopilotKit</a> (applications: run them with the key of a model provider)</td>
+<td>the chat on the <a href="ai-sdk/">AI SDK</a> or on <a href="copilotkit/">CopilotKit</a>: try them online, with recorded answers (<a href="https://unytics.io/bi-components/examples/ai-sdk/live">AI SDK</a>, <a href="https://unytics.io/bi-components/examples/copilotkit/live">CopilotKit</a>), or run them with the key of a model provider</td>
 </tr>
 <tr>
 <td>Show dashboards in Claude or ChatGPT</td>
-<td><a href="mcp-app/">an MCP App</a> (a server: run it, then connect a client)</td>
+<td><a href="mcp-app/">an MCP App</a>: add <code>https://unytics.io/bi-components/examples/mcp-app/mcp</code> to your client, or run the server yourself</td>
 </tr>
 <tr>
 <td>Answer with dashboards in Open WebUI, the open-source chat interface</td>
@@ -3518,7 +3518,7 @@
 </tr>
 <tr>
 <td>Answer the queries with Cube</td>
-<td><a href="cube/">Cube from the browser</a>, or <a href="cube-backend/">Cube through your backend</a></td>
+<td><a href="cube/">Cube from the browser</a>, or <a href="cube-backend/">Cube through your backend</a> (<a href="https://unytics.io/bi-components/examples/cube-backend/app/">try it online</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -3596,7 +3596,7 @@
 </tr>
 <tr>
 <td><a href="cube-backend/">A dashboard on Cube, through your backend</a></td>
-<td>The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: Cube and FastAPI run on your machine; the page shows the code and a screenshot.</td>
+<td>The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: <a href="https://unytics.io/bi-components/examples/cube-backend/app/">try it online</a>, or run Cube and FastAPI on your machine.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube">GitHub</a></td>
 </tr>
 </tbody>
@@ -3639,17 +3639,17 @@
 </tr>
 <tr>
 <td><a href="mcp-app/">An MCP App, in Claude or ChatGPT</a></td>
-<td>An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. <a href="../guides/mcp-apps/">Guide</a></td>
+<td>An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Online at <code>https://unytics.io/bi-components/examples/mcp-app/mcp</code>, for your client. Not yet checked in a client. <a href="../guides/mcp-apps/">Guide</a></td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app">GitHub</a></td>
 </tr>
 <tr>
 <td><a href="ai-sdk/">A chat on the Vercel AI SDK</a></td>
-<td>A Next.js app: the tool <code>showDashboard</code> takes the dashboard in its <a href="../guides/generative-ai/#json-instead-of-html">JSON form</a>, checks it, and the page draws each dashboard the model wrote with <code>embedDashboard</code>. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider.</td>
+<td>A Next.js app: the tool <code>showDashboard</code> takes the dashboard in its <a href="../guides/generative-ai/#json-instead-of-html">JSON form</a>, checks it, and the page draws each dashboard the model wrote with <code>embedDashboard</code>. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. <a href="https://unytics.io/bi-components/examples/ai-sdk/live">Try it online</a> with recorded answers, or run it with the key of a model provider.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk">GitHub</a></td>
 </tr>
 <tr>
 <td><a href="copilotkit/">A chat on CopilotKit</a></td>
-<td>The same with CopilotKit: <code>show_dashboard</code> is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider.</td>
+<td>The same with CopilotKit: <code>show_dashboard</code> is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. <a href="https://unytics.io/bi-components/examples/copilotkit/live">Try it online</a> with recorded answers, or run it with the key of a model provider.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit">GitHub</a></td>
 </tr>
 <tr>
