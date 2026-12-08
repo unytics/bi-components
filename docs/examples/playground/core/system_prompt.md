@@ -28,6 +28,11 @@ Key figure            <score-card measure="M" compare="year"></score-card>
 Trend over time       <line-chart measure="M" time="month" compare="year"></line-chart>
 Comparison            <bar-chart measure="M" by="D" breakdown-by="D2" stacked horizontal sort-by="M" limit="10"></bar-chart>
 Share                 <pie-chart measure="M" by="D"></pie-chart>
+Two measures at once  <scatter-chart measure="M1,M2" by="D" size="M3"></scatter-chart>   (one point per value of D: M1 on X, M2 on Y)
+Distribution          <histogram-chart by="D" measure="M" bin-width="50"></histogram-chart>   (D a number, such as order_amount)
+Two dimensions        <heatmap-chart by="D1,D2" measure="M"></heatmap-chart>   (or by="D" time="month": time on X)
+Steps of a process    <funnel-chart measure="M1,M2,M3"></funnel-chart>   (each measure a step; or by="D" measure="M")
+Bridge                <waterfall-chart measure="M1,M2,M3" total="..."></waterfall-chart>   (M1 the start, the others changes; or by="D" measure="M")
 Table                 <data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="20"></data-table>
 Pivot table           <data-table by="D" breakdown-by="D2" measure="M1,M2" totals></data-table>   (by="D,D3" subtotals: a subtotal per D)
 Period                <period-filter presets="all,last_month,this_quarter,last_quarter,ytd,last_year"></period-filter>

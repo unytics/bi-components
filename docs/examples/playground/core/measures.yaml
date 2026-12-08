@@ -17,6 +17,10 @@ dimensions:
     label: Category
     description: "Product category: Glasses, Sunglasses, Lenses or Accessories."
     synonyms: [product_category]
+  - name: order_amount
+    sql: revenue
+    label: Order amount
+    description: "The revenue of one order, a number: for a histogram, with bin-width."
 
 measures:
   - name: revenue

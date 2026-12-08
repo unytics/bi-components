@@ -57,6 +57,7 @@ Before `resolveQuery` sees a query:
 - every query is rebuilt from a strict schema: names as lists of strings, primitives or one of two conditions in `filters` (see below), a bounded `limit`, `sort_by` among the returned columns; unknown fields are dropped;
 - a named query has a plain name (letters, digits, `_`), and comes with the filters and period of the viewer as the Host holds them, not as the dashboard describes them;
 - with SQL expressions (`mode: 'table'`), the table is a plain name and each expression is one expression: no statement or sub-query (`select`, `union`, `attach`, `pragma`...), no comment, no `;`, no quote outside string literals, no call to a function outside a list of safe ones (aggregates, dates, text, math), no `current_user` and the like. Any other word is a column name;
+- `bins` (a histogram) names one dimension of the query and a width that is a number above 0, or the query is refused: a frame cannot ask for a width of 0. A tiny width still makes many groups, so the bounded `limit` matters;
 - `params` are dropped unless your `sanitizeParams` accepts them.
 
 A filter may be a condition: `{ "between": [from, to] }` or `{ "contains": "text" }`. Two threats come with it, and each has its answer:

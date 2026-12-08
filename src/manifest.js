@@ -41,7 +41,7 @@ const BY_MISTAKES = ['group-by', 'group_by', 'groupby', 'dimension', 'dimensions
 // attributes shared by several tags. Two definitions with the same description are shown once too: `measure`
 // is one measure on a pie, a list on a bar chart, and one line in the reference.
 const table = { type: 'table', description: 'The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database.' };
-const MEASURE = 'What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line and area charts and tables take several, separated by commas: measure="revenue, margin_rate".';
+const MEASURE = 'What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate".';
 const measure = { type: 'measure', mistakes: MEASURE_MISTAKES, description: MEASURE };
 const measures = { type: 'measures', mistakes: MEASURE_MISTAKES, description: MEASURE };
 const by = { type: 'dimension', mistakes: BY_MISTAKES, description: 'The dimension to split by. Clicking one of its values filters the other components.' };
@@ -93,6 +93,15 @@ const SERIES_CHART = {
 const PIE_CHART = { ...CHART, labels, colors, tooltip };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure', 'measure-option']];
+
+// The chart types of src/components/chart_types.js: the attributes of a query, without time series, comparison or
+// stacking (a heatmap takes time back, with its own meaning)
+const { time: _shapeTime, compare: _shapeCompare, ...SHAPE_QUERY } = QUERY;
+const SHAPE_CHART = { ...SHAPE_QUERY, height, 'hide-axis-names': hideAxisNames };
+// A funnel has no axis
+const { 'hide-axis-names': _funnelAxes, ...FUNNEL_ATTRIBUTES } = SHAPE_CHART;
+// The bins come in their order, a thousand at most
+const { 'sort-by': _histogramSort, 'sort-asc': _histogramSortAsc, limit: _histogramLimit, ...HISTOGRAM_ATTRIBUTES } = SHAPE_CHART;
 
 const maxHeight = { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' };
 
@@ -171,6 +180,60 @@ export const MANIFEST = {
       example: '<doughnut-chart measure="revenue" by="channel"></doughnut-chart>',
       requires: MEASURE_REQUIRED,
       attributes: { ...PIE_CHART },
+    },
+    'scatter-chart': {
+      kind: 'chart',
+      summary: 'One point per value of by, placed by two measures, X then Y. 2000 points at most, unless limit says otherwise.',
+      example: '<scatter-chart measure="revenue, margin_rate" by="store" size="orders" color="region"></scatter-chart>',
+      requires: [['by'], ['measure']],
+      attributes: {
+        ...SHAPE_CHART,
+        measure: measures,
+        size: { type: 'measure', description: 'A third measure: the area of each point.' },
+        color: { type: 'dimension', description: 'A column that describes by (the region of a store): one color per value, with a legend.' },
+      },
+    },
+    'histogram-chart': {
+      kind: 'chart',
+      summary: 'How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins.',
+      example: '<histogram-chart table="orders" by="revenue" bins="20"></histogram-chart>',
+      requires: [['by']],
+      attributes: {
+        ...HISTOGRAM_ATTRIBUTES,
+        by: { type: 'dimension', mistakes: BY_MISTAKES, description: 'The number to cut into bins: an amount, a duration.' },
+        measure: { ...measure, description: 'What each bar shows: count(*) by default with table; required without.' },
+        bins: { type: 'integer', only: 'table', description: 'About how many bins (20): the width is a round number read from the bounds of by.' },
+        'bin-width': { type: 'text', description: 'The width of each bin: bin-width="50". Required without table.' },
+      },
+    },
+    'heatmap-chart': {
+      kind: 'chart',
+      summary: 'A measure for each pair of values of two dimensions, as shades of a color.',
+      example: '<heatmap-chart by="weekday, hour" measure="orders"></heatmap-chart>',
+      requires: [['by'], ['measure']],
+      attributes: {
+        ...SHAPE_CHART,
+        by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'Two dimensions, X then Y: by="weekday, hour". Or one, with time: by="store" time="month". A click filters on the first.' },
+        time: { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'With one dimension in by: time on X, the values of by on Y.' },
+      },
+    },
+    'funnel-chart': {
+      kind: 'chart',
+      summary: 'The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).',
+      example: '<funnel-chart measure="visits, carts, orders"></funnel-chart>',
+      requires: MEASURE_REQUIRED,
+      attributes: { ...FUNNEL_ATTRIBUTES, measure: measures },
+    },
+    'waterfall-chart': {
+      kind: 'chart',
+      summary: 'A bridge: a start, then changes up and down, and their total. Or one change per value of by, in its order.',
+      example: '<waterfall-chart measure="revenue_2025, price_effect, volume_effect" total="Revenue 2026"></waterfall-chart>',
+      requires: MEASURE_REQUIRED,
+      attributes: {
+        ...SHAPE_CHART,
+        measure: measures,
+        total: { type: 'text', description: 'A last bar with the sum: total alone, or total="Revenue 2026" to name it.' },
+      },
     },
     'score-card': {
       kind: 'value',
@@ -374,6 +437,8 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
     ...shared.map(([attribute, { name }]) => describe(name, attribute)),
     ...Object.entries(manifest.patterns || {}).map(([name, description]) => `- ${name}: ${description}`),
   ];
+  // A list of shared attributes already printed for another tag is named after that tag: "as <bar-chart>"
+  const printed = new Map();
   for (const [kind, heading] of KINDS) {
     const group = tags.filter(([, tag]) => tag.kind === kind);
     if (!group.length) {
@@ -386,7 +451,11 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
       const common = Object.entries(tag.attributes).filter((entry) => shown(entry[1]) && isShared(entry)).map(([attribute]) => attribute);
       lines.push('', tag.example, `<${name}>: ${tag.summary}`);
       if (common.length) {
-        lines.push(`Shared attributes: ${common.join(', ')}.`);
+        const list = common.join(', ');
+        lines.push(`Shared attributes: ${printed.has(list) ? `as <${printed.get(list)}>` : list}.`);
+        if (!printed.has(list)) {
+          printed.set(list, name);
+        }
       }
       lines.push(...own.map(([attribute, definition]) => describe(attribute, definition)));
     }

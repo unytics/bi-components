@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Chart types: scatter, histogram, heatmap, funnel, waterfall</title>
+</head>
+<body>
+  <source-table name="orders" url="../data/orders_sample.parquet" columns="*, date_trunc('week', date)::date as week" date-column="date"></source-table>
+
+  <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
+
+  <scatter-chart id="scatter" table="orders" by="date" measure="count(*) as orders, sum(revenue) as revenue"
+    size="sum(quantity) as units" color="strftime(date, '%a') as weekday" format="revenue:eur" height="300px"></scatter-chart>
+  <scatter-chart id="scatter-limit" table="orders" by="date" measure="count(*), sum(revenue)" limit="20" height="200px"></scatter-chart>
+
+  <histogram-chart id="histogram" table="orders" by="revenue" bins="10" height="220px"></histogram-chart>
+  <histogram-chart id="histogram-width" table="orders" by="revenue" measure="sum(quantity) as units" bin-width="250" height="220px"></histogram-chart>
+
+  <heatmap-chart id="heatmap" table="orders" by="country, category" measure="count(*)" height="240px"></heatmap-chart>
+  <heatmap-chart id="heatmap-time" table="orders" by="category" time="month" measure="sum(revenue)" format="eur" height="220px"></heatmap-chart>
+
+  <funnel-chart id="funnel" table="orders" height="220px"
+    measure="count(*) as orders, sum(case when quantity > 1 then 1 else 0 end) as several_items, sum(case when quantity > 2 then 1 else 0 end) as three_or_more"></funnel-chart>
+  <funnel-chart id="funnel-by" table="orders" by="country" measure="count(*)" height="220px"></funnel-chart>
+
+  <waterfall-chart id="waterfall" table="orders" height="240px" total="Margin" format="eur"
+    measure="sum(revenue) as revenue, -sum(revenue) * 0.6 as costs, -sum(revenue) * 0.5 as overheads, sum(quantity) * 2 as fees"></waterfall-chart>
+  <waterfall-chart id="waterfall-by" table="orders" by="country" measure="count(*)" total height="240px"></waterfall-chart>
+
+  <!-- refused, each with a message -->
+  <scatter-chart id="refused-scatter" table="orders" by="country" measure="count(*)" height="80px"></scatter-chart>
+  <histogram-chart id="refused-histogram" table="orders" by="revenue" bin-width="0" height="80px"></histogram-chart>
+  <heatmap-chart id="refused-heatmap" table="orders" by="country" measure="count(*)" height="80px"></heatmap-chart>
+  <funnel-chart id="refused-funnel" table="orders" measure="count(*)" height="80px"></funnel-chart>
+  <waterfall-chart id="refused-waterfall" table="orders" by="country" measure="count(*), sum(revenue)" height="80px"></waterfall-chart>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/chart_types.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+</body>
+</html>

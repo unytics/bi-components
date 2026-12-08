@@ -189,7 +189,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.engine.connection.execute("select count(*) from orders").fetchone()[0], 3836)
         self.assertEqual(self.engine.dictionary, {
             "metrics": ["revenue", "net_revenue", "orders", "units", "avg_order_value", "discount_rate"],
-            "dimensions": ["country", "channel", "category"],
+            "dimensions": ["country", "channel", "category", "order_amount"],
             "attributes": [],
             "synonyms": {
                 "market": "country", "sales_channel": "channel", "product_category": "category", "sales": "revenue", "turnover": "revenue",
@@ -256,6 +256,24 @@ class EngineTest(unittest.TestCase):
         without = self.engine.query(semantic(metrics=["orders", "discount_rate"], params={"exclude_discounts": True}))["rows"][0]
         self.assertLess(without["orders"], everything["orders"])
         self.assertEqual(without["discount_rate"], 0)
+
+    def test_histogram_bins(self):
+        """`bins` cut a dimension into bins: the same bars as `compile_sql` on the table, and `meta.bins` says so."""
+        from bi_components import compile_sql
+
+        result = self.engine.query(semantic(
+            metrics=["orders"], dimensions=["order_amount"], bins={"order_amount": 100},
+            sort_by="order_amount", sort_ascending=True, limit=1000,
+        ))
+        self.assertEqual(result["meta"]["bins"], {"order_amount": 100})
+        bars = [(row["order_amount"], row["orders"]) for row in result["rows"]]
+        self.assertEqual(sum(count for _, count in bars), 3836)
+        self.assertEqual(bars[0][0], 0)
+        self.assertTrue(all(start % 100 == 0 for start, _ in bars))
+        sql = compile_sql({"mode": "table", "table": "orders", "metrics": ["count(*)"], "dimensions": ["revenue"], "bins": {"revenue": 100}, "filters": {}})
+        self.assertEqual([tuple(row) for row in self.engine.connection.execute(sql).fetchall()], bars)
+        with self.assertRaises(QueryError):
+            self.engine.query(semantic(metrics=["orders"], dimensions=["order_amount"], bins={"order_amount": 0}))
 
     def test_values_of_a_dimension(self):
         rows = self.engine.query({"mode": "semantic", "metrics": [], "dimensions": ["channel"]})["rows"]

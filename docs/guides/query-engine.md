@@ -154,6 +154,18 @@ A score card with `sparkline` sends one more query for the line under its value,
 
 So a card sends up to three queries: its value, the comparison and the sparkline. They leave together: one request with `<source-api>`. An error on the comparison or on the sparkline leaves the value in place, without that part.
 
+### A histogram
+
+`<histogram-chart by="basket_amount" measure="orders" bin-width="50">` sends `bins: { "basket_amount": 50 }`, with `dimensions: ["basket_amount"]`, a sort on it and `limit: 1000`. Group the dimension by bins of this width, `floor(basket_amount / 50) * 50`: its value in a row is the start of its bin. Answer one row per bin, sorted by it, and say that you computed them in `meta.bins`:
+
+``` json
+{ "rows": [{ "basket_amount": 0, "orders": 412 }, { "basket_amount": 50, "orders": 980 }], "meta": { "bins": { "basket_amount": 50 } } }
+```
+
+`bins` names one dimension of the query and a number above 0; refuse anything else. A server that ignores the field answers one row per value: without `meta.bins`, the chart says the server does not compute bins instead of drawing them. If your engine cannot cut a dimension into bins, refuse the query with a message. With `table`, `compileSQL` and `compile_sql` write the expression, and `sanitizeSpec` and `validate_spec` check the field. A tiny width makes many groups: keep a cap on `limit`.
+
+With `table` and `bins="20"` instead of a width, the chart first sends `metrics: ["min(amount) as min", "max(amount) as max"]` with no dimension and the filters of the chart, then picks a round width.
+
 ### The values of a dimension
 
 `<value-filter dimension="channel">` without `choices` asks which values exist: `metrics: []`, `dimensions: ["channel"]`, no filter and no period (with `depends-on`, the filters it depends on). Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
