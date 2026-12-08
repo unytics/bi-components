@@ -1,7 +1,10 @@
 import { ChartElement, escapeHtml, formatValue, t } from './base_chart.js';
-import { formatDelta, parseFormat, readDelta } from '../format.js';
+import { formatDelta, parseFormat, readDelta, ruleOf } from '../format.js';
 import { displayName } from '../query_spec.js';
-import { barOf, columnScale, pageOf, pickColumns, searchRows, shareOf, totalsSpec } from './table_helpers.js';
+import { sparklinePoints } from './sparkline.js';
+import {
+  barOf, columnScale, linkNames, linkOf, pageOf, pickColumns, searchRows, shareOf, sparklineSeries, sparklineSpec, totalsSpec,
+} from './table_helpers.js';
 
 
 // <data-table by="store_code" attributes="city, brand" measure="revenue, gross_margin" format="revenue:eur">
@@ -14,9 +17,20 @@ import { barOf, columnScale, pageOf, pickColumns, searchRows, shareOf, totalsSpe
 // - format="revenue:eur:bar, price:heatmap, growth:pct:delta": after the number format of a column, how to draw
 //   its cells: a bar behind the number, a shade of the cell, a signed and colored value. format="eur": every measure
 // - compare (named measures): a column "Δ" next to each measure, its variation versus the comparison period
+// - format="rate:pct:bad<0.1:good>=0.3": a color when a value crosses a threshold (the first rule that matches)
+// - format="revenue:eur:sparkline": a column after the measure with its line over time, per `sparkline` (a grain,
+//   else the date_granularity option of the page): one more query for every row, sent once the rows are there
+// - format="store:14em": the width of a column
+// - link="https://shop.example.com/stores/{store}": the first column named is a link, with the values of the row
+// - the dimensions stay in view when the table scrolls sideways
 
 // A flag is on when the attribute is there, unless it says "false"
 const on = (value) => value !== undefined && value !== 'false';
+
+// `sparkline` alone, "auto" or absent: the option of the page, else month
+const GRAINS = ['day', 'week', 'month', 'quarter', 'year'];
+const SPARKLINE_WIDTH = 80;
+const SPARKLINE_HEIGHT = 20;
 
 
 class DataTable extends ChartElement {
@@ -69,12 +83,38 @@ class DataTable extends ChartElement {
       .bic-pager button:disabled { opacity: .4; cursor: default; }
       .bic-tools[hidden], .bic-foot[hidden], .bic-pager[hidden] { display: none; }
       tfoot td { position: sticky; bottom: 0; background: var(--bic-bg, #fff); font-weight: 600; border-bottom: 0; box-shadow: inset 0 1px 0 var(--bic-border, #ddd); }
+      /* Rules: the color of the level on the text, 14 % of it behind (as the badge of a score card). After delta: a rule wins */
+      td.bic-good { color: var(--bic-success, #15803d); background-color: color-mix(in srgb, var(--bic-success, #15803d) 14%, transparent); }
+      td.bic-bad { color: var(--bic-error, #b91c1c); background-color: color-mix(in srgb, var(--bic-error, #b91c1c) 14%, transparent); }
+      td.bic-warn { color: var(--bic-warning, #b45309); background-color: color-mix(in srgb, var(--bic-warning, #b45309) 14%, transparent); }
+      th.bic-wide { white-space: normal; }
+      td.bic-spark { padding-top: .3em; padding-bottom: 0; width: ${SPARKLINE_WIDTH}px; }
+      .bic-spark svg { display: block; overflow: visible; }
+      .bic-spark polyline { fill: none; stroke: var(--bic-primary, #00bdd6); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+      a.bic-link { color: var(--bic-primary, #00bdd6); }
+      /* Frozen dimensions (a table wider than its box): above the cells that scroll under them, the corner above all */
+      th { z-index: 2; }
+      th.bic-frozen { z-index: 3; }
+      td.bic-frozen { position: sticky; z-index: 1; background-color: var(--bic-bg, #fff); }
+      tfoot td.bic-frozen { z-index: 2; }
+      tbody tr:hover > td.bic-frozen { background-image: linear-gradient(color-mix(in srgb, currentColor 6%, transparent), color-mix(in srgb, currentColor 6%, transparent)); }
+      tbody tr.selected > td.bic-frozen { background-image: linear-gradient(color-mix(in srgb, var(--bic-primary, #00bdd6) 22%, transparent), color-mix(in srgb, var(--bic-primary, #00bdd6) 22%, transparent)); }
+      .bic-frozen.bic-edge { box-shadow: inset -1px 0 0 var(--bic-border, #ddd); }
     `;
   }
 
   init_html() {
     super.init_html();
     this.contentElement.addEventListener('click', (event) => {
+      // A link opens its page, through the connector (in a sandboxed frame, the Host decides): the row is not selected
+      const link = event.target.closest('a.bic-link');
+      if (link) {
+        event.preventDefault();
+        if (typeof this.dashboard?.open === 'function') {
+          Promise.resolve(this.dashboard.open(link.href)).catch((error) => console.error(error));
+        }
+        return;
+      }
       const header = event.target.closest('th');
       const row = event.target.closest('tbody tr');
       const pager = event.target.closest('.bic-pager button');
@@ -95,6 +135,9 @@ class DataTable extends ChartElement {
         this.dashboard.filters.toggle(this.by, value, { multi: event.ctrlKey || event.metaKey });
       }
     });
+    // Frozen dimensions follow the width of the table
+    this.resize_observer = new ResizeObserver(() => this.freeze());
+    this.resize_observer.observe(this);
     // The search text is local to the table: it is not a filter of the page, and nothing is asked again
     this.contentElement.addEventListener('input', (event) => {
       if (event.target.matches('.bic-search')) {
@@ -142,12 +185,66 @@ class DataTable extends ChartElement {
     const rows = this.dashboard.query(spec, { key: this.uid });
     const totals_spec = this.has_totals ? totalsSpec(spec) : null;
     if (!totals_spec) {
-      return rows;
+      return this.with_sparklines(await rows, spec);
     }
     // A total that fails does not hide the rows: the table is drawn without its total row
     const totals = this.dashboard.query(totals_spec, { key: `${this.uid}:totals` }).catch(() => null);
     const [result, total] = await Promise.all([rows, totals]);
-    return { ...result, totals: total?.rows?.[0] ? total : undefined };
+    return this.with_sparklines({ ...result, totals: total?.rows?.[0] ? total : undefined }, spec);
+  }
+
+  // The grain of the sparklines: the `sparkline` attribute, else the date_granularity option of the page, else month
+  get sparkline_grain() {
+    const value = (this.getAttribute('sparkline') || '').trim();
+    const option = this.dashboard?.filters.getOptions().date_granularity;
+    return GRAINS.includes(value) ? value : GRAINS.includes(option) ? option : 'month';
+  }
+
+  // The measures with a sparkline (format="revenue:eur:sparkline")
+  sparkline_metrics(spec) {
+    const words = parseFormat(this.getAttribute('format')).entries.filter((entry) => entry.sparkline).map((entry) => entry.column);
+    return words.length ? pickColumns(words, spec.metrics || []) : [];
+  }
+
+  // Once the rows are there, one query for the lines of every row. The table is drawn without waiting for it,
+  // then again when it comes back; if it fails, the column stays empty.
+  with_sparklines(result, spec) {
+    const metrics = this.sparkline_metrics(spec);
+    const grain = this.sparkline_grain;
+    this.sparkline_asked = this.sparkline_stamp(spec);
+    const trend = sparklineSpec(spec, metrics, result.rows || [], grain);
+    if (!trend) {
+      return result;
+    }
+    const answer = { ...result, sparklines: undefined };
+    this.dashboard.query(trend, { key: `${this.uid}:sparkline` })
+      .then((lines) => sparklineSeries(lines, spec.dimensions, metrics), () => null)
+      .then((series) => {
+        answer.sparklines = series;
+        if (this.drawn?.[0] === answer) {
+          this.redraw();
+        }
+      });
+    return answer;
+  }
+
+  // What the sparklines ask: their measures and their grain
+  sparkline_stamp(spec) {
+    const metrics = this.sparkline_metrics(spec);
+    return JSON.stringify(metrics.length ? [metrics, this.sparkline_grain] : []);
+  }
+
+  // The sparklines are not part of the query of the rows: when they change alone (`format`, `sparkline`, the
+  // option of the page they follow), the last answer is forgotten, or `render` would draw it again
+  forget_stale_sparklines() {
+    try {
+      if (this.last_result && this.sparkline_asked !== this.sparkline_stamp(this.build_spec())) {
+        this.last_result = undefined;
+      }
+    }
+    catch {
+      // an invalid query: `render` reports it
+    }
   }
 
   on_attributes_change(names) {
@@ -155,11 +252,19 @@ class DataTable extends ChartElement {
     if (names.some((name) => /sort|order/.test(name))) {
       this.sort = undefined;
     }
-    // The total row is not part of the query of the rows: without this, `render` would draw the last answer again
+    // The total row is not part of the query of the rows either
     if (names.includes('totals')) {
       this.last_result = undefined;
     }
+    this.forget_stale_sparklines();
     super.on_attributes_change(names);
+  }
+
+  on_change(change) {
+    if (change.type === 'options') {
+      this.forget_stale_sparklines();
+    }
+    super.on_change(change);
   }
 
   generate_html(result, spec) {
@@ -178,6 +283,9 @@ class DataTable extends ChartElement {
     // The scales of bars and colors are measured on every row loaded (not on a page, never on the total row)
     const picked = (cell) => pickColumns(entries.filter((entry) => entry.cell === cell).map((entry) => entry.column), names);
     const [bars, heatmap, deltas] = [picked('bar'), picked('heatmap'), picked('delta')];
+    // Rules, width and sparkline of a column, by its name or its alias, whatever the case
+    const entry_of = (name) => entries.find((entry) => pickColumns([entry.column], [name]).length);
+    const sparklines = result.sparklines;
     const columns = names.flatMap((name) => [{
       name,
       label: meta.labels?.[name] || displayName(name),
@@ -186,18 +294,29 @@ class DataTable extends ChartElement {
       bars: bars.includes(name) ? columnScale(rows, name) : null,
       heatmap: heatmap.includes(name) ? columnScale(rows, name) : null,
       delta: deltas.includes(name),
+      rules: entry_of(name)?.rules || [],
+      width: entry_of(name)?.width || null,
     },
     // With `compare`, the answer names the column that holds the comparison value of a measure: its
     // variation is shown next to it. The engine cannot sort on it: its header has no `data-column`.
     ...(typeof meta.comparisons?.[name] === 'string' && spec.metrics?.includes(name) ? [{ variation_of: name, label: 'Δ', number: true, delta: true }] : []),
+    // A line over time: no header text, no sort, nothing to search or to export
+    ...(spec.metrics?.includes(name) && entry_of(name)?.sparkline && spec.dimensions?.length ? [{ sparkline_of: name, label: '', format: formats[name] ?? undefined }] : []),
     ]);
+    // link="https://shop.example.com/stores/{store}": the first column named holds the link. Only for a
+    // connector that can open a page (in a sandboxed frame, a Host that accepts links)
+    const template = this.getAttribute('link');
+    const link_column = template && typeof this.dashboard.open === 'function' ? pickColumns(linkNames(template).slice(0, 1), names)[0] : undefined;
     const by = this.by;
     const selection = [].concat(by ? (this.dashboard.filters.get(by) ?? []) : []).map(String);
     // (the total row is another answer, with its own `meta`)
-    const value = (row, column, answer = meta) => (column.variation_of ? readDelta(row, answer, column.variation_of) : row[column.name]);
+    const value = (row, column, answer = meta) => (column.variation_of ? readDelta(row, answer, column.variation_of) : column.sparkline_of ? null : row[column.name]);
     // A delta is written with its sign: +4.2%
     const signed = (number) => typeof number === 'number' && number > 0;
     const text = (row, column, answer) => {
+      if (column.sparkline_of) {
+        return '';
+      }
       const number = value(row, column, answer);
       if (column.variation_of) {
         return number === null ? '—' : formatDelta(number);
@@ -218,10 +337,19 @@ class DataTable extends ChartElement {
     // searched and paged
     this.row_values = shown.map((row) => (by ? row[by] : undefined));
 
-    const cell = (row, column) => `<td${this.cell_look(value(row, column), column)}>${escapeHtml(text(row, column))}</td>`;
+    const content = (row, column) => {
+      if (column.sparkline_of) {
+        return sparklines ? this.sparkline_svg(sparklines.lines.get(sparklines.key(row))?.[column.sparkline_of], column) : '';
+      }
+      const url = column.name === link_column ? linkOf(template, row, names) : null;
+      return url ? `<a class="bic-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text(row, column))}</a>` : escapeHtml(text(row, column));
+    };
+    const cell = (row, column) => `<td${this.cell_look(value(row, column), column)}>${content(row, column)}</td>`;
     const arrow = (column) => (spec.sort_by !== column.name ? '' : spec.sort_ascending ? ' ▲' : ' ▼');
-    const header = columns.map((column) => (column.variation_of ? `<th class="number">${escapeHtml(column.label)}</th>` : `
-      <th class="${column.number ? 'number' : ''}" data-column="${escapeHtml(column.name)}">${escapeHtml(column.label)}${arrow(column)}</th>
+    // format="store:14em": the width of the column; its header wraps
+    const width = (column) => (column.width ? ` style="width: ${column.width}; min-width: ${column.width}"` : '');
+    const header = columns.map((column) => (column.variation_of || column.sparkline_of ? `<th class="number">${escapeHtml(column.label)}</th>` : `
+      <th class="${[column.number ? 'number' : '', column.width ? 'bic-wide' : ''].filter(Boolean).join(' ')}"${width(column)} data-column="${escapeHtml(column.name)}">${escapeHtml(column.label)}${arrow(column)}</th>
     `)).join('');
     const body = shown.map((row, index) => `
       <tr data-index="${index}" ${by ? 'data-value' : ''} class="${by && selection.includes(String(row[by])) ? 'selected' : ''}">
@@ -230,12 +358,16 @@ class DataTable extends ChartElement {
     `).join('') || `<tr><td class="bic-none" colspan="${columns.length}">${escapeHtml(t('Aucune ligne ne correspond', 'No matching row'))}</td></tr>`;
     const total_cell = (column) => `<td${this.cell_look(value(totals.rows[0], column, totals.meta), column, { total: true })}>${escapeHtml(text(totals.rows[0], column, totals.meta))}</td>`;
     const table = `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody>${this.total_row(totals, columns, spec, total_cell)}</table>`;
+    // The dimensions stay in view when the table scrolls sideways
+    this.frozen_count = spec.dimensions?.length || 0;
     if (!this.has_tools) {
       this.contentElement.innerHTML = table;
+      this.freeze();
       return;
     }
     const parts = this.tools();
     parts.scroll.innerHTML = table;
+    this.freeze();
     parts.tools.hidden = !this.has_search;
     // The search only sees the rows loaded: say so when `limit` cut the result
     const cut = this.has_search && spec.limit && rows.length >= spec.limit;
@@ -271,9 +403,55 @@ class DataTable extends ChartElement {
     return Object.fromEntries(['tools', 'scroll', 'foot', 'note', 'pager', 'previous', 'range', 'next'].map((name) => [name, find(name)]));
   }
 
+  // The line of a row in a cell: the values of one measure, period by period
+  sparkline_svg(values, column) {
+    const lines = sparklinePoints(values, SPARKLINE_WIDTH, SPARKLINE_HEIGHT);
+    if (!lines.length) {
+      return '';
+    }
+    const ends = [values.find((one) => typeof one === 'number'), values.findLast((one) => typeof one === 'number')];
+    const title = escapeHtml(ends.map((one) => formatValue(one, column.format)).join(' → '));
+    return `<svg viewBox="0 0 ${SPARKLINE_WIDTH} ${SPARKLINE_HEIGHT}" width="${SPARKLINE_WIDTH}" height="${SPARKLINE_HEIGHT}" role="img" aria-label="${title}"><title>${title}</title>${lines.map((points) => `<polyline points="${points}"></polyline>`).join('')}</svg>`;
+  }
+
+  // When the table is wider than its box, the cells of the dimensions stick to the left while it scrolls
+  // sideways, each at the offset of its column. Measured after drawing, and again when the box changes size.
+  freeze() {
+    const table = this.contentElement?.querySelector('table');
+    if (!table) {
+      return;
+    }
+    for (const cell of table.querySelectorAll('.bic-frozen')) {
+      cell.classList.remove('bic-frozen', 'bic-edge');
+      cell.style.removeProperty('left');
+      if (!cell.style.length) {
+        cell.removeAttribute('style');
+      }
+    }
+    const box = table.parentElement;
+    const count = Math.min(this.frozen_count || 0, table.tHead?.rows[0]?.cells.length || 0);
+    if (!count || box.scrollWidth <= box.clientWidth) {
+      return;
+    }
+    // (measured before any cell sticks: the offsets of the columns as they are laid out)
+    const lefts = [...table.tHead.rows[0].cells].slice(0, count).map((cell) => cell.offsetLeft);
+    for (const row of table.rows) {
+      for (let index = 0; index < count && index < row.cells.length && row.cells[index].colSpan === 1; index += 1) {
+        const cell = row.cells[index];
+        cell.classList.add('bic-frozen');
+        cell.classList.toggle('bic-edge', index === count - 1);
+        cell.style.left = `${lefts[index]}px`;
+      }
+    }
+  }
+
   // The class and the style of a cell: ` class="number"` as ever, plus what the cell formats bar, heatmap and delta draw.
-  // In the total row (`total`), only the color of a delta: a total is on another scale than the rows.
+  // In the total row (`total`), only the color of a delta: a total is on another scale than the rows. A rule is
+  // absolute: it colors the total too, and wins over the colors of a delta.
   cell_look(value, column, { total = false } = {}) {
+    if (column.sparkline_of) {
+      return ' class="bic-spark"';
+    }
     const classes = [column.number ? 'number' : ''];
     const styles = [];
     if (column.bars && !total) {
@@ -285,7 +463,11 @@ class DataTable extends ChartElement {
       // From transparent (the smallest value) to 45 % of the primary color (the largest)
       styles.push(`background-color: color-mix(in srgb, var(--bic-primary, #00bdd6) ${Math.round(45 * shareOf(value, column.heatmap))}%, transparent)`);
     }
-    if (column.delta && typeof value === 'number' && value !== 0) {
+    const level = ruleOf(value, column.rules);
+    if (level) {
+      classes.push(`bic-${level}`);
+    }
+    else if (column.delta && typeof value === 'number' && value !== 0) {
       classes.push(value > 0 ? 'up' : 'down');
     }
     return ` class="${classes.filter(Boolean).join(' ')}"${styles.length ? ` style="${styles.join('; ')}"` : ''}`;

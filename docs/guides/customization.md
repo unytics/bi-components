@@ -14,10 +14,11 @@ Components read six CSS variables. Define them on `:root` (or on any parent elem
   --bic-primary: #0891b2;  /* selection, links, active filter */
   --bic-success: #15803d;  /* positive change of a score card */
   --bic-error: #b91c1c;    /* negative change, error messages */
+  --bic-warning: #b45309;  /* the warn rules of a table or a score card */
 }
 ```
 
-If your page uses [DaisyUI](https://daisyui.com/), there is nothing to do: the variables default to the DaisyUI ones (`--color-base-100`, `--color-base-content`, `--color-base-300`, `--color-primary`, `--color-success`, `--color-error`).
+If your page uses [DaisyUI](https://daisyui.com/), there is nothing to do: the variables default to the DaisyUI ones (`--color-base-100`, `--color-base-content`, `--color-base-300`, `--color-primary`, `--color-success`, `--color-error`, `--color-warning`).
 
 Fonts are inherited from the page.
 

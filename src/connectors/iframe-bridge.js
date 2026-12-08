@@ -7,6 +7,7 @@
 //   iframe -> Host : BRIDGE_READY, QUERY_REQ, FILTER_SET, DASHBOARD_READY, RUNTIME_ERROR
 //   Host -> iframe : QUERY_RES, STATE_SYNC
 //   iframe -> Host : DOWNLOAD_REQ, only for a Host that said it takes them (`capabilities` of STATE_SYNC)
+//   iframe -> Host : OPEN_REQ, a link to open in a new tab, only for a Host that said it takes them
 
 import { createDashboard, installDashboard } from '../dashboard.js';
 
@@ -134,6 +135,13 @@ export function createIframeBridge(win = window) {
     return Promise.resolve();
   };
 
+  // A sandboxed frame cannot open a page (no `allow-popups`): the Host does, if the address is one it accepts.
+  // Sent from the click on the link: the browser lets the Host open a tab for that click.
+  const open = (url) => {
+    post({ type: 'OPEN_REQ', url: String(url) });
+    return Promise.resolve();
+  };
+
   win.addEventListener('message', (event) => {
     if (event.source !== host || !event.data) {
       return;
@@ -144,16 +152,24 @@ export function createIframeBridge(win = window) {
     else if (event.data.type === 'STATE_SYNC') {
       // `dashboard.download` exists only for a Host that accepts downloads: the components show no button otherwise
       const accepted = event.data.payload?.capabilities?.downloads === true;
-      const changed = accepted !== Boolean(dashboard.download);
+      // `dashboard.open` too, for a Host that accepts links: the tables draw them as text otherwise
+      const links = event.data.payload?.capabilities?.links === true;
+      const changed = accepted !== Boolean(dashboard.download) || links !== Boolean(dashboard.open);
       if (accepted) {
         dashboard.download = download;
       }
       else {
         delete dashboard.download;
       }
+      if (links) {
+        dashboard.open = open;
+      }
+      else {
+        delete dashboard.open;
+      }
       sync(event.data.payload);
       if (changed) {
-        emit('capabilities');  // the components draw again, with or without their button (no new query)
+        emit('capabilities');  // the components draw again, with or without their button or links (no new query)
       }
       markSynced();
     }

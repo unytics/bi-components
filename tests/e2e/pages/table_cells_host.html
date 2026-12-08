@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Data table in a sandboxed dashboard: links opened by the Host (table_cells_host.html?links=on), rules, sparklines</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; }
+    #sandbox { height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+
+  <!-- The dashboard given to the frame: written by someone else -->
+  <template id="dashboard-template">
+    <div style="padding: 1rem">
+      <data-table title="Stores" by="store" measure="revenue, margin_rate"
+        format="revenue:eur:sparkline, margin_rate:pct:bad<0.1:good>=0.3" sparkline="month"
+        link="https://shop.example.com/stores/{store}" totals></data-table>
+      <score-card title="Margin" measure="margin_rate" format="pct:bad<0.1:good>=0.3"></score-card>
+    </div>
+  </template>
+
+  <script>
+    // Whether this page has the activation of a click when a link request arrives (where the browser says).
+    // Listened to before the Host: opening a tab uses the activation up.
+    window.activations = [];
+    window.addEventListener('message', (event) => {
+      if (event.data?.type === 'OPEN_REQ') {
+        window.activations.push(navigator.userActivation ? navigator.userActivation.isActive : 'unknown');
+      }
+    });
+  </script>
+
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    // A margin of 0.05 is below 0.1, one of 0.1 is not
+    const rows = [
+      { store: 'M 001', revenue: 1200, margin_rate: 0.05 },
+      { store: 'M002', revenue: 900, margin_rate: 0.1 },
+      { store: 'M003/../admin', revenue: 600, margin_rate: 0.35 },
+      { store: 'javascript:alert(1)', revenue: 300, margin_rate: 0.2 },
+    ];
+    const months = ['2026-01-01', '2026-02-01', '2026-03-01'];
+    const params = new URLSearchParams(location.search);
+    window.queries = [];
+    window.errors = [];
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      css: 'body { font-family: system-ui, sans-serif; margin: 0; background: var(--bic-bg); color: var(--bic-fg); }',
+      theme: params.get('theme') || 'light',
+      resolveQuery: (query) => {
+        window.queries.push(query);
+        if (query.date_granularity) {
+          // The lines: one row per store asked and per month
+          const stores = [].concat(query.filters?.store ?? []);
+          return { rows: rows.filter((row) => stores.includes(row.store)).flatMap((row, index) => months.map((date, k) => ({ date, store: row.store, revenue: row.revenue + (k - index) * 100 }))), meta: { time_col: 'date' } };
+        }
+        if (!query.dimensions) {
+          return { rows: [{ revenue: 3000, margin_rate: 0.08 }], meta: {} };
+        }
+        return { rows, meta: {} };
+      },
+      onRuntimeError: (error) => window.errors.push(error.message),
+      // Without ?links=on the option is not given at all
+      ...(params.get('links') === 'on' ? { links: ['https://shop.example.com/stores/'] } : {}),
+    });
+  </script>
+</body>
+</html>

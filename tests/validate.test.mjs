@@ -251,6 +251,40 @@ test('invalid-value: format, the number format and how the tag draws it', () => 
   assert.deepEqual(codes('<score-card measure="revenue" format="#,##0.0,&quot;k&quot;"></score-card>'), []);
 });
 
+test('invalid-value: rules, widths and sparkline in format', () => {
+  const ok = '<data-table by="region" measure="revenue, margin_rate" sparkline="week" format="region:14em, revenue:eur:bar:sparkline, margin_rate:pct:bad<0.1:warn<=0.2:good>=0.3"></data-table>';
+  assert.deepEqual(codes(ok), []);
+  assert.deepEqual(codes('<data-table by="region" measure="revenue" format="revenue:sparkline, region:25%:bad=0"></data-table>'), []);
+  // A rule: a level, an operator, a number
+  assert.match(only('<data-table by="region" measure="revenue" format="revenue:bad<ten"></data-table>').message, /"bad<ten" in format: a rule compares with a number/);
+  assert.match(only('<data-table by="region" measure="revenue" format="revenue:eur:great>1"></data-table>').message, /"great" is not a level\. .*good, bad or warn/);
+  assert.match(only('<data-table by="region" measure="revenue" format="revenue:god>1"></data-table>').message, /Did you mean "good"\?/);
+  // A width: a number and a unit
+  assert.match(only('<data-table by="region" measure="revenue" format="region:14pt"></data-table>').message, /"14pt" in format: a width is a number with em, rem, ch, px, %/);
+  // sparkline goes with another cell format, which stays one per column
+  assert.match(only('<data-table by="region" measure="revenue" format="revenue:bar:delta:sparkline"></data-table>').message, /two cell formats/);
+  assert.match(only('<data-table by="region" measure="revenue" sparkline="monthly" format="revenue:sparkline"></data-table>').message, /Did you mean "month"\?/);
+  // Charts take neither rules nor widths nor sparklines
+  assert.match(only('<bar-chart measure="revenue" by="region" format="revenue:eur:bad<0"></bar-chart>').message, /rules and widths are for tables and key figures/);
+  assert.match(only('<bar-chart measure="revenue" by="region" format="revenue:sparkline"></bar-chart>').message, /<bar-chart> does not draw it/);
+  // Key figures: rules after the format, a pattern with a colon stays whole
+  for (const format of ['pct:bad<0.1:good>=0.3', 'h:mm', '[h]:mm:warn>8', 'bad<0']) {
+    assert.deepEqual(codes(`<score-card measure="revenue" format="${format}"></score-card>`), [], format);
+  }
+  assert.match(only('<score-card measure="revenue" format="pct:bad<ten"></score-card>').message, /"bad<ten" in format: a rule compares with a number/);
+  assert.match(only('<inline-value measure="revenue" format="pct:fine>1"></inline-value>').message, /"fine" is not a level/);
+});
+
+test('invalid-value: link, an http or https address with columns of the table', () => {
+  assert.deepEqual(codes('<data-table by="region" attributes="city" measure="revenue" link="https://shop.example.com/{region}?city={city}&amp;r={Revenue}"></data-table>'), []);
+  assert.deepEqual(codes('<data-table table="sales" by="region" measure="sum(revenue) as Revenue" link="/regions/{region}/{revenue}"></data-table>'), []);
+  for (const link of ['javascript:alert({region})', 'JavaScript:x{region}', 'data:text/html,{region}', '//evil.com/{region}', 'ftp://x/{region}']) {
+    assert.match(only(`<data-table by="region" measure="revenue" link="${link}"></data-table>`).message, /a link is an http or https address/, link);
+  }
+  assert.match(only('<data-table by="region" measure="revenue" link="https://shop.example.com/{store}"></data-table>').message, /\{store\} in link is not a column of the table\. The columns are: region, revenue\./);
+  assert.match(only('<data-table by="region" measure="revenue" link="https://shop.example.com/"></data-table>').message, /names no column/);
+});
+
 test('renamed: the names 1.6.0 changed are errors, with the name to write', () => {
   const renamed = (html) => validateDashboard(html).errors.filter((error) => error.code === 'renamed').map((error) => error.message);
   assert.deepEqual(renamed('<bar-chart measures="revenue, orders" by="region" formats="revenue:eur" lines="orders" right-axis="orders"></bar-chart>'), [

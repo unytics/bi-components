@@ -25,6 +25,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose policy is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
+| Send the viewer to a page of its choice, or the data in the address of another site | A frame never opens a page. A Host that passed `links` opens an `http` or `https` address under one of its prefixes, after [its checks](#links). Without the option, the request is ignored. |
 | Run SQL or ask for anything outside the dictionary | The validation of every query (no statement, sub-query or unsafe function), then your engine in `resolveQuery`, which refuses the mode, tables, columns or names it does not allow. |
 | See more than the viewer | `restrictFilters` in `resolveQuery`, on the Host, and the rights checked again by your server. |
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
@@ -83,6 +84,28 @@ What remains yours:
 
 - **The content of a CSV is written by the dashboard.** A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.
 - **A function sees every checked file before it is saved**: `downloads: (file) => { ... }` gets `{ name, type, content }`, to log it, to ask the viewer, or to send it to your own export service. Returning `false` stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.
+
+## Links
+
+A sandboxed frame cannot open a page: its sandbox has no `allow-popups` and no `allow-top-navigation`, on purpose. A link of a [`<data-table link="...">`](../components.md#data-table) therefore asks the Host, with an `OPEN_REQ` message holding the address, and the Host opens it in a new tab from its own page.
+
+This is **off by default**: without the `links` option of `embedDashboard`, the message is ignored like any unknown one, the frame is told nothing, and the tables write their values as text.
+
+``` js
+embedDashboard(container, { html, resolveQuery, links: ['https://shop.example.com/stores/'] });
+```
+
+The threats are a dashboard, written by a model or by someone else, or a value in the data, that sends the viewer to a page of its choice (a page that imitates your login form, a download), or that puts the data the viewer sees in the address of another site, which then receives it. So with `links`, the Host:
+
+- reads the address as a URL, relative to its own page, and refuses anything but `http:` and `https:`: `javascript:`, `data:`, `blob:`, `file:` and the others never open. An address with a user or a password, a control character or more than 2,048 characters is refused too;
+- opens it only if it starts with one of your prefixes, compared as parsed addresses, not as text: the scheme, the host and the port must be those of the prefix, and the path must be the one of the prefix or below it. `https://good.example` does not let through `https://good.example.evil.com`, `https://good.example@evil.com` or `http://good.example`; `https://shop.example.com/stores/` does not let through `https://shop.example.com/stores/../admin`, which is `/admin` once read;
+- opens it with `noopener,noreferrer`: the new tab cannot reach your page, and is not told where it came from;
+- accepts at most one link per second for a dashboard. A refused request counts too. The rest is dropped, and reported to `onRuntimeError`;
+- listens to its own frame only, as for every message.
+
+The prefixes bound where a viewer can be sent, not what the address carries: below an allowed prefix, a dashboard can still put what it shows in the path or the query (`https://shop.example.com/stores/?q=<data>`). List prefixes of sites you trust with the data of your viewers, as narrow as you can. A function (`links: (url) => ...`) sees every checked address and opens it only if it returns `true`: to log it, to ask the viewer, or to apply your own rules.
+
+**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the link. Browsers block a new tab that no click started. The activation of a click in the frame is shared with the pages around it, so the link a viewer clicks opens; a script that sends the message on its own may see its tab blocked by the browser, and the rate limit bounds the rest.
 
 ## How the frame is written
 

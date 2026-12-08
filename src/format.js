@@ -5,8 +5,56 @@ const locale = () => globalThis.dashboard?.variables?.locale || globalThis.docum
 
 export const NAMED_FORMATS = ['eur', 'pct', 'int', 'dec'];
 
-// How a <data-table> draws the cells of a column, after its number format: format="revenue:eur:bar"
-export const CELL_FORMATS = ['bar', 'heatmap', 'delta'];
+// How a <data-table> draws the cells of a column, after its number format: format="revenue:eur:bar".
+// sparkline adds a column after the measure, with its line over time: it goes with one of the others.
+export const CELL_FORMATS = ['bar', 'heatmap', 'delta', 'sparkline'];
+
+// A color when a value crosses a threshold: format="margin_rate:pct:bad<0.1:good>=0.3" on a table,
+// format="pct:bad<0.1" on a key figure. The level is a color of the theme.
+export const RULE_LEVELS = ['good', 'bad', 'warn'];
+
+// A word with an operator is a rule, valid or not: "bad<ten" is read as a rule the validator reports, not as
+// a number format
+const RULE = /^([A-Za-z_]+)\s*(<=|>=|<|>|=)\s*(.*)$/;
+const NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
+
+// "bad<0.1" -> { level: "bad", operator: "<", value: 0.1, word: "bad<0.1" }, null when the word is not a rule.
+// An unknown level or a value that is not a number gives a rule that never matches (`valid: false`).
+export function parseRule(word) {
+  const match = String(word ?? '').trim().match(RULE);
+  if (!match) {
+    return null;
+  }
+  const level = match[1].toLowerCase();
+  const value = NUMBER.test(match[3].trim()) ? Number(match[3]) : NaN;
+  return { level, operator: match[2], value, word: String(word).trim(), valid: RULE_LEVELS.includes(level) && Number.isFinite(value) };
+}
+
+// The level of the first rule a value matches, or null. A rule compares the raw value, not its text.
+export function ruleOf(value, rules) {
+  const number = typeof value === 'bigint' ? Number(value) : value;
+  if (typeof number !== 'number' || !Number.isFinite(number)) {
+    return null;
+  }
+  const test = { '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '>=': (a, b) => a >= b, '=': (a, b) => a === b };
+  return (rules || []).find((rule) => rule.valid && test[rule.operator](number, rule.value))?.level ?? null;
+}
+
+// The format of a key figure and its rules: "pct:bad<0.1:good>=0.3" -> { format: "pct", rules: [...] }.
+// Only the trailing words that are rules are taken off: what is left is the format, so a spreadsheet pattern
+// with a colon (h:mm) stays whole.
+export function splitRules(raw) {
+  const words = String(raw ?? '').split(':');
+  const rules = [];
+  while (words.length && parseRule(words[words.length - 1])) {
+    rules.unshift(parseRule(words.pop()));
+  }
+  return { format: words.join(':').trim() || null, rules };
+}
+
+// The width of a column: a number and a unit, format="store:14em"
+export const WIDTH_UNITS = ['em', 'rem', 'ch', 'px', '%'];
+const WIDTH = /^\d+(\.\d+)?(em|rem|ch|px|%)$/i;
 
 // How a chart draws a measure, after its number format: format="margin_rate:pct:line:right"
 // (line: a line over the bars; right: on a second value axis, on the right)
@@ -18,8 +66,10 @@ const DRAWING = [...CELL_FORMATS, ...SERIES_STYLES];
 //   "eur"                               -> { shared: "eur", entries: [] }
 //   "eur, margin_rate:pct:line:right"   -> { shared: "eur", entries: [{ column: "margin_rate", format: "pct", draw: ["right", "line"], cell: null }] }
 //   "revenue:eur:bar, growth:pct:delta" -> two entries, whose `cell` is "bar" and "delta"
-// Each entry is read from the end: a drawing word (bar, heatmap, delta, line, right) is how the column is drawn,
-// any other word the number format, in any order; what is left is the column, which may hold a ":". An unknown
+//   "store:14em, rate:pct:bad<0.1:good>=0.3" -> a `width` ("14em"), and `rules` (see parseRule), in the order written
+// Each entry is read from the end: a drawing word (bar, heatmap, delta, sparkline, line, right) is how the column
+// is drawn, a rule or a width is a rule or a width, any other word the number format, in any order; what is left
+// is the column, which may hold a ":". An unknown
 // word is taken as a number format, which then writes the number as it is: the validator reports it. A part
 // without ":" is the format of every measure.
 export function parseFormat(raw) {
@@ -32,12 +82,21 @@ export function parseFormat(raw) {
     }
     const words = part.split(':').map((word) => word.trim());
     let format = null;
+    let width = null;
     const draw = [];
+    const rules = [];
     while (words.length > 1) {
       const last = words[words.length - 1];
       const lower = last.toLowerCase();
       if (last === '') {
         words.pop();  // revenue::bar
+      }
+      else if (parseRule(last)) {
+        rules.unshift(parseRule(words.pop()));
+      }
+      else if (WIDTH.test(last) && width === null) {
+        width = lower;
+        words.pop();
       }
       else if (DRAWING.includes(lower) && !draw.includes(lower)) {
         draw.push(lower);
@@ -52,8 +111,9 @@ export function parseFormat(raw) {
       }
     }
     const column = words.join(':').trim();
-    if (column && (format !== null || draw.length)) {
-      entries.push({ column, format, draw, cell: draw.find((word) => CELL_FORMATS.includes(word)) ?? null });
+    if (column && (format !== null || draw.length || rules.length || width !== null)) {
+      const cell = draw.find((word) => CELL_FORMATS.includes(word) && word !== 'sparkline') ?? null;
+      entries.push({ column, format, draw, cell, rules, width, sparkline: draw.includes('sparkline') });
     }
   }
   return { shared, entries };

@@ -1064,3 +1064,164 @@ test('sanitizeSpec refuses a measure that reads another table without select', (
   }
   assert.equal(sanitizeSpec(spec('sum(revenue)')).metrics[0], 'sum(revenue)');
 });
+
+
+// ---------------------------------------------------------------------------
+// Links asked by the dashboard (OPEN_REQ, option `links`)
+// ---------------------------------------------------------------------------
+
+// A Host that takes links: `opened` are the tabs it opened, `errors` what it refused. `clock.now` is the time
+// the Host reads: one link per second.
+function linking(t, options = {}) {
+  const opened = [];
+  const errors = [];
+  const clock = { now: 1_800_000_000_000 };
+  t.mock.method(Date, 'now', () => clock.now);
+  const target = {
+    addEventListener() {}, removeEventListener() {},
+    document: { baseURI: 'https://host.example/app/page.html' },
+    open: (...args) => { opened.push(args); return null; },
+  };
+  const host = setup({ links: ['https://shop.example.com/stores/'], onRuntimeError: (error) => errors.push(error.message), target, ...options });
+  // Each request two seconds after the previous one, unless the test is about the rate
+  const ask = async (url, { wait = 2000 } = {}) => {
+    clock.now += wait;
+    return host.receive({ type: 'OPEN_REQ', url });
+  };
+  return { ...host, opened, errors, clock, ask, urls: () => opened.map(([url]) => url) };
+}
+
+test('links: off unless the Host asks, and OPEN_REQ is then ignored as any unknown message', async (t) => {
+  for (const links of [undefined, false, null, []]) {
+    const { bridge, sent, receive, opened, errors } = linking(t, { links });
+    assert.equal(await receive({ type: 'OPEN_REQ', url: 'https://shop.example.com/stores/1' }), false);
+    assert.deepEqual(opened, []);
+    assert.deepEqual(errors, []);
+    await receive({ type: 'BRIDGE_READY' });
+    assert.equal(sent.at(-1).payload.capabilities, undefined);
+    assert.equal(bridge.acceptsLinks(), false);
+  }
+});
+
+test('links: a Host that takes them says so in STATE_SYNC, next to downloads', async (t) => {
+  const { sent, receive } = linking(t, { downloads: true });
+  await receive({ type: 'BRIDGE_READY' });
+  assert.deepEqual(sent.at(-1).payload.capabilities, { downloads: true, links: true });
+  const only = linking(t, { links: () => true });
+  await only.receive({ type: 'BRIDGE_READY' });
+  assert.deepEqual(only.sent.at(-1).payload.capabilities, { links: true });
+  for (const links of ['https://shop.example.com/', true, 1, {}, ['shop.example.com'], ['javascript:alert(1)'], ['data:text/html,x'], ['https://u:p@shop.example.com/'], ['https://shop.example.com/?a=1'], [42]]) {
+    assert.throws(() => setup({ links }), /links/, JSON.stringify(links));
+  }
+});
+
+test('links: an address under a prefix opens in a new tab that knows neither the Host nor the dashboard', async (t) => {
+  const { ask, opened, errors, urls } = linking(t);
+  assert.equal(await ask('https://shop.example.com/stores/M001'), true);
+  await ask('https://shop.example.com/stores/a%2Fb?tab=1#top');
+  assert.deepEqual(urls(), ['https://shop.example.com/stores/M001', 'https://shop.example.com/stores/a%2Fb?tab=1#top']);
+  assert.deepEqual(opened[0].slice(1), ['_blank', 'noopener,noreferrer']);
+  assert.deepEqual(errors, []);
+});
+
+test('links: a relative address is read against the page of the Host, then checked as any other', async (t) => {
+  const { ask, errors, urls } = linking(t, { links: ['https://host.example/app/stores/'] });
+  await ask('stores/M001');
+  await ask('/app/stores/M002');
+  await ask('../admin');
+  assert.deepEqual(urls(), ['https://host.example/app/stores/M001', 'https://host.example/app/stores/M002']);
+  assert.match(errors[0], /^Rejected OPEN_REQ: not an address this Host opens: https:\/\/host\.example\/admin$/);
+});
+
+// ---- What a hostile dashboard may try ----
+
+test('links: other schemes, other sites and tricks on the prefix are refused and reported', async (t) => {
+  const { ask, opened, errors } = linking(t, { links: ['https://shop.example.com/stores/', 'https://good.example'] });
+  const hostile = [
+    'javascript:alert(1)', 'JavaScript:alert(1)', ' javascript:alert(1)', 'java\tscript:alert(1)', 'javascript://shop.example.com/stores/%0aalert(1)',
+    'data:text/html,<script>alert(1)</script>', 'vbscript:x', 'file:///etc/passwd', 'blob:https://shop.example.com/x', 'ftp://shop.example.com/stores/',
+    'http://shop.example.com/stores/1',            // another scheme: another origin
+    'https://shop.example.com:8443/stores/1',      // another port
+    'https://shop.example.com/storesX/1',          // beside the folder of the prefix
+    'https://shop.example.com/stores/../admin',    // normalized: /admin
+    'https://shop.example.com/stores/%2e%2e/admin',
+    'https://shop.example.com.evil.com/stores/1',
+    'https://good.example.evil.com/',
+    'https://good.example@evil.com/',
+    'https://user:pass@shop.example.com/stores/1',
+    '//evil.com/stores/', 'https://evil.com/?https://shop.example.com/stores/',
+    'https://evil.com/https://shop.example.com/stores/',
+    '', 'x'.repeat(3000), 42, null, undefined, {}, ['https://shop.example.com/stores/1'], { toString: () => 'https://shop.example.com/stores/1' },
+  ];
+  for (const url of hostile) {
+    await ask(url);
+  }
+  assert.deepEqual(opened, []);
+  assert.equal(errors.length, hostile.length);
+  assert.ok(errors.every((message) => message.startsWith('Rejected OPEN_REQ: ')), errors.join('\n'));
+  // A path below the prefix that looks odd stays on the site and in the folder
+  await ask('https://shop.example.com/stores/@evil.com');
+  assert.equal(opened.at(-1)[0], 'https://shop.example.com/stores/@evil.com');
+  // A prefix without a path is the whole site, never a site whose name starts the same
+  await ask('https://good.example/anything');
+  assert.equal(opened.at(-1)[0], 'https://good.example/anything');
+  // A prefix without a final "/" stops at a segment
+  const segment = linking(t, { links: ['https://shop.example.com/stores'] });
+  for (const url of ['https://shop.example.com/stores', 'https://shop.example.com/stores/1', 'https://shop.example.com/storesX', 'https://shop.example.com/stores.evil']) {
+    await segment.ask(url);
+  }
+  assert.deepEqual(segment.urls(), ['https://shop.example.com/stores', 'https://shop.example.com/stores/1']);
+});
+
+test('links: one per second at most, the rest is dropped and reported', async (t) => {
+  const { ask, errors, urls } = linking(t);
+  for (let k = 0; k < 50; k += 1) {
+    await ask(`https://shop.example.com/stores/${k}`, { wait: 10 });
+  }
+  assert.deepEqual(urls(), ['https://shop.example.com/stores/0']);
+  assert.equal(errors.length, 49);
+  assert.match(errors[0], /^Rejected OPEN_REQ: too many links/);
+  // A refused request counts too: the Host never parses addresses in a loop
+  await ask('javascript:alert(1)', { wait: 1000 });
+  await ask('https://shop.example.com/stores/late', { wait: 500 });
+  await ask('https://shop.example.com/stores/later', { wait: 1000 });
+  assert.deepEqual(urls(), ['https://shop.example.com/stores/0', 'https://shop.example.com/stores/later']);
+});
+
+test('links: a function decides on each checked address; anything but true refuses', async (t) => {
+  const seen = [];
+  const { ask, urls, errors } = linking(t, { links: async (url) => { seen.push(url); return url.endsWith('/yes') ? true : 'yes'; } });
+  await ask('https://anywhere.example/yes');
+  await ask('https://anywhere.example/no');
+  await ask('javascript:alert(1)//yes');  // never reaches the function
+  assert.deepEqual(seen, ['https://anywhere.example/yes', 'https://anywhere.example/no']);
+  assert.deepEqual(urls(), ['https://anywhere.example/yes']);
+  assert.equal(errors.length, 2);
+  const failing = linking(t, { links: () => { throw new Error('policy service down'); } });
+  await failing.ask('https://anywhere.example/');
+  assert.deepEqual(failing.errors, ['Rejected OPEN_REQ: policy service down']);
+});
+
+test('links: nothing the frame sends can turn the option on', async (t) => {
+  const { bridge, sent, receive, opened } = linking(t, { links: undefined });
+  await receive({ type: 'STATE_SYNC', payload: { capabilities: { links: true } } });
+  await receive({ type: 'FILTER_SET', filters: {}, options: { links: true }, links: ['https://evil.com/'] });
+  await receive({ type: 'BRIDGE_READY', links: ['https://evil.com/'], capabilities: { links: true } });
+  await receive({ type: 'OPEN_REQ', url: 'https://evil.com/', links: ['https://evil.com/'] });
+  assert.equal(bridge.links, undefined);
+  assert.deepEqual(opened, []);
+  assert.ok(sent.every((message) => message.payload?.capabilities === undefined));
+});
+
+test('links: configure turns them on and off, and the frame is told at once', async () => {
+  const page = fakePage();
+  const dashboard = embed(page.container, { html: 'x', resolveQuery: async () => ({ rows: [] }) });
+  await page.receive({ type: 'BRIDGE_READY' });
+  assert.equal(page.sent.at(-1).payload.capabilities, undefined);
+  dashboard.configure({ links: ['https://shop.example.com/'] });
+  assert.deepEqual(page.sent.at(-1).payload.capabilities, { links: true });
+  dashboard.configure({ links: false });
+  assert.equal(page.sent.at(-1).payload.capabilities, undefined);
+  assert.throws(() => dashboard.configure({ links: 'https://shop.example.com/' }), /links must be a list/);
+  assert.throws(() => embed(fakePage().container, { html: 'x', links: ['data:,x'], resolveQuery: async () => ({ rows: [] }) }), /links/);
+});

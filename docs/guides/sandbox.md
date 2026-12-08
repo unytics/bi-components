@@ -170,6 +170,21 @@ embedDashboard(element, {
 
 `readUrlState` returns the filters, the period and the options written in the address; add your `variables` and `theme` to it. `writeUrlState` never writes those two: who is looking, and how, is not for a link. The address is written by anyone, like the dashboard: it only sets a selection, within limits, and its queries reach `resolveQuery` validated like the others. The format is the one of [`<url-state>`](../components.md#selection-in-the-address).
 
+### Links
+
+A frame cannot open a page: its sandbox has no `allow-popups`. A [`<data-table link="...">`](../components.md#data-table) therefore asks the Host, which opens the page in a new tab if the address starts with one of the prefixes you give. Without `links`, the tables write their values as text.
+
+``` js
+embedDashboard(element, {
+  html, resolveQuery,
+  links: ['https://shop.example.com/stores/', 'https://wiki.example.com/'],
+  // or a function, called with each checked address: return true to open it
+  // links: (url) => url.startsWith('https://shop.example.com/') && confirm(`Open ${url}?`),
+});
+```
+
+A prefix is an address of a site: its scheme, host and port must match, and the path must be the one of the prefix or below it. End it with `/` to allow a folder. An address relative to the dashboard is read against your page. The Host opens at most one link per second, in a tab that knows neither your page nor the dashboard (`noopener,noreferrer`). What it refuses is reported to `onRuntimeError`. See the [security model](security.md#links).
+
 ## 6. Give dashboards a look
 
 A frame starts empty: it gets the components, and what you add for every dashboard.
