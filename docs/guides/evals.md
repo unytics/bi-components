@@ -176,6 +176,8 @@ npx bi-components eval evals/public --answers my-answers --only en-26 --json
 
 `evals/answers/reference-run` has an answer for each. **They were written by an agent given only the system prompt of the set** (`--print-prompt`), as a model would be, without the code of the library or the expected queries. The same agent wrote the cases, so they are a baseline that checks the set and the runner, not a benchmark of a model: every one of them is valid and correct. A real model is measured with `--command` or `--hook`.
 
+`evals/answers/blind-run` is a second baseline: another agent got only the system prompt and the 50 questions, wrote the 50 dashboards in one go, and never saw the cases, the code or a validator. All 50 are valid, 49 send every expected query (`evals/results/blind-run.md`). The one miss, `en-34`, adds a breakdown by category to "revenue by country for Glasses and Sunglasses", a fair answer that the case does not accept yet. Both baselines come from the same kind of agent: the set needs runs of other models, with `--command` or `--hook`, to say more.
+
 ``` text
 | | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|

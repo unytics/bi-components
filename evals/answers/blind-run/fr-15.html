@@ -1,0 +1,7 @@
+<period-filter presets="30d:30 derniers jours, 90d:90 derniers jours, ytd:Depuis le début de l'année, 12m:12 derniers mois, all:Tout" default="ytd"></period-filter>
+<value-filter dimension="country" type="select" label="Pays" default="France"></value-filter>
+<value-filter dimension="channel" type="segmented" label="Canal" default="Store"></value-filter>
+<score-card measure="revenue" format="eur" title="Chiffre d'affaires" compare="year" compare-label="vs l'an dernier" sparkline="month"></score-card>
+<score-card measure="orders" format="int" title="Commandes" compare="year" compare-label="vs l'an dernier" sparkline="month"></score-card>
+<score-card measure="avg_order_value" format="eur" title="Panier moyen" compare="year" compare-label="vs l'an dernier" sparkline="month"></score-card>
+<bar-chart measure="revenue" by="category" format="eur" sort-by="revenue desc" horizontal title="Chiffre d'affaires par catégorie"></bar-chart>

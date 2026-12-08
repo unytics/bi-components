@@ -1,0 +1,2665 @@
+{
+  "summary": {
+    "model": "blind-run",
+    "set": "public",
+    "cases": 50,
+    "valid": 50,
+    "correct": 49,
+    "correctness": 0.987,
+    "rendered_without_error": 50,
+    "prompt_tokens": 4758,
+    "answer_tokens": 59,
+    "by_lang": {
+      "en": {
+        "cases": 35,
+        "valid": 35,
+        "correct": 34,
+        "correctness": 0.981,
+        "rendered_without_error": 35,
+        "prompt_tokens": 4757,
+        "answer_tokens": 55
+      },
+      "fr": {
+        "cases": 15,
+        "valid": 15,
+        "correct": 15,
+        "correctness": 1,
+        "rendered_without_error": 15,
+        "prompt_tokens": 4760,
+        "answer_tokens": 69
+      }
+    },
+    "by_level": {
+      "hard": {
+        "cases": 16,
+        "valid": 16,
+        "correct": 15,
+        "correctness": 0.958,
+        "rendered_without_error": 16,
+        "prompt_tokens": 4762,
+        "answer_tokens": 85
+      },
+      "medium": {
+        "cases": 19,
+        "valid": 19,
+        "correct": 19,
+        "correctness": 1,
+        "rendered_without_error": 19,
+        "prompt_tokens": 4757,
+        "answer_tokens": 55
+      },
+      "simple": {
+        "cases": 15,
+        "valid": 15,
+        "correct": 15,
+        "correctness": 1,
+        "rendered_without_error": 15,
+        "prompt_tokens": 4754,
+        "answer_tokens": 37
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "en-01",
+      "lang": "en",
+      "level": "simple",
+      "question": "What was our total revenue?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "revenue"
+          ]
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19009,
+      "answer_chars": 97,
+      "prompt_tokens": 4753,
+      "answer_tokens": 25
+    },
+    {
+      "id": "en-02",
+      "lang": "en",
+      "level": "simple",
+      "question": "How many orders did we get last month?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "orders period 2026-11-01..2026-11-30",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "comparison": "prev_period",
+          "period": "2026-11-01..2026-11-30"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19020,
+      "answer_chars": 224,
+      "prompt_tokens": 4755,
+      "answer_tokens": 56
+    },
+    {
+      "id": "en-03",
+      "lang": "en",
+      "level": "simple",
+      "question": "What is our average order value?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "avg_order_value",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ]
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19014,
+      "answer_chars": 111,
+      "prompt_tokens": 4754,
+      "answer_tokens": 28
+    },
+    {
+      "id": "en-04",
+      "lang": "en",
+      "level": "simple",
+      "question": "How many units have we sold this year?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "units period 2026-01-01..2026-12-31",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 3,
+      "sent": [
+        {
+          "measures": [
+            "units"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "units"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "units"
+          ],
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-12-01"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19020,
+      "answer_chars": 222,
+      "prompt_tokens": 4755,
+      "answer_tokens": 56
+    },
+    {
+      "id": "en-05",
+      "lang": "en",
+      "level": "simple",
+      "question": "What share of our revenue comes from the web?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "web_share, or revenue by channel",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 3,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "web_share"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "web_share"
+          ]
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19027,
+      "answer_chars": 208,
+      "prompt_tokens": 4757,
+      "answer_tokens": 52
+    },
+    {
+      "id": "en-06",
+      "lang": "en",
+      "level": "simple",
+      "question": "Revenue by country",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by country",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "revenue desc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19000,
+      "answer_chars": 129,
+      "prompt_tokens": 4750,
+      "answer_tokens": 33
+    },
+    {
+      "id": "en-07",
+      "lang": "en",
+      "level": "simple",
+      "question": "Show me sales by channel.",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by channel",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "sort": "revenue desc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19007,
+      "answer_chars": 116,
+      "prompt_tokens": 4752,
+      "answer_tokens": 29
+    },
+    {
+      "id": "en-08",
+      "lang": "en",
+      "level": "simple",
+      "question": "How is revenue split between product categories?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by category",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "sort": "revenue desc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19030,
+      "answer_chars": 112,
+      "prompt_tokens": 4758,
+      "answer_tokens": 28
+    },
+    {
+      "id": "en-09",
+      "lang": "en",
+      "level": "simple",
+      "question": "How many orders do we get per month?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "orders per month",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19018,
+      "answer_chars": 92,
+      "prompt_tokens": 4755,
+      "answer_tokens": 23
+    },
+    {
+      "id": "en-10",
+      "lang": "en",
+      "level": "simple",
+      "question": "Monthly revenue trend",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue per month",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19003,
+      "answer_chars": 94,
+      "prompt_tokens": 4751,
+      "answer_tokens": 24
+    },
+    {
+      "id": "en-11",
+      "lang": "en",
+      "level": "medium",
+      "question": "How does revenue this year compare with last year?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue compare year period 2026-01-01..2026-12-31",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 3,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "comparison": "yoy"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-12-01"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19032,
+      "answer_chars": 330,
+      "prompt_tokens": 4758,
+      "answer_tokens": 83
+    },
+    {
+      "id": "en-12",
+      "lang": "en",
+      "level": "medium",
+      "question": "Top 5 countries by revenue",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by country sort revenue desc limit 5",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "revenue desc",
+          "limit": 5
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19008,
+      "answer_chars": 147,
+      "prompt_tokens": 4752,
+      "answer_tokens": 37
+    },
+    {
+      "id": "en-13",
+      "lang": "en",
+      "level": "medium",
+      "question": "Which category sells the most units?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "units by category sort units desc",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "units"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "sort": "units desc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19018,
+      "answer_chars": 137,
+      "prompt_tokens": 4755,
+      "answer_tokens": 35
+    },
+    {
+      "id": "en-14",
+      "lang": "en",
+      "level": "medium",
+      "question": "Revenue by country, split by channel",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by country, channel",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country",
+            "channel"
+          ],
+          "sort": "revenue desc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19018,
+      "answer_chars": 176,
+      "prompt_tokens": 4755,
+      "answer_tokens": 44
+    },
+    {
+      "id": "en-15",
+      "lang": "en",
+      "level": "medium",
+      "question": "Weekly orders over the last 3 months",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "orders per week period 2026-09-01..2026-11-30|2026-09-02..2026-12-01",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "week"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "week",
+          "period": "2026-09-02..2026-12-01"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19018,
+      "answer_chars": 162,
+      "prompt_tokens": 4755,
+      "answer_tokens": 41
+    },
+    {
+      "id": "en-16",
+      "lang": "en",
+      "level": "medium",
+      "question": "Do new customers spend more per order than returning ones?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "avg_order_value by customer_type",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [
+            "customer_type"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [
+            "customer_type"
+          ],
+          "sort": "customer_type asc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19040,
+      "answer_chars": 295,
+      "prompt_tokens": 4760,
+      "answer_tokens": 74
+    },
+    {
+      "id": "en-17",
+      "lang": "en",
+      "level": "medium",
+      "question": "What is our revenue in France?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue where country=France",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 6,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "filters": {
+            "country": "France"
+          }
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "filters": {
+            "country": "France"
+          }
+        },
+        {
+          "dimensions": [
+            "country"
+          ],
+          "sort": "country asc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "filters": {
+            "country": "France"
+          }
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19012,
+      "answer_chars": 302,
+      "prompt_tokens": 4753,
+      "answer_tokens": 76
+    },
+    {
+      "id": "en-18",
+      "lang": "en",
+      "level": "medium",
+      "question": "How has the web share of revenue evolved month by month?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "web_share per month",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "web_share"
+          ],
+          "time": "month"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19038,
+      "answer_chars": 111,
+      "prompt_tokens": 4760,
+      "answer_tokens": 28
+    },
+    {
+      "id": "en-19",
+      "lang": "en",
+      "level": "medium",
+      "question": "What is the revenue of returning customers only?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue of returning customers",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 4,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "filters": {
+            "customer_type": "Returning"
+          }
+        },
+        {
+          "dimensions": [
+            "customer_type"
+          ],
+          "sort": "customer_type asc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "filters": {
+            "customer_type": "Returning"
+          }
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19030,
+      "answer_chars": 229,
+      "prompt_tokens": 4758,
+      "answer_tokens": 58
+    },
+    {
+      "id": "en-20",
+      "lang": "en",
+      "level": "medium",
+      "question": "Orders by country last quarter",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "orders by country period 2026-07-01..2026-09-30",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "orders desc"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "period": "2026-07-01..2026-09-30",
+          "sort": "orders desc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19012,
+      "answer_chars": 233,
+      "prompt_tokens": 4753,
+      "answer_tokens": 59
+    },
+    {
+      "id": "en-21",
+      "lang": "en",
+      "level": "medium",
+      "question": "A table with orders, units and revenue for each category",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "orders, units, revenue by category",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "orders",
+            "units",
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "orders",
+            "units",
+            "revenue"
+          ]
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19038,
+      "answer_chars": 206,
+      "prompt_tokens": 4760,
+      "answer_tokens": 52
+    },
+    {
+      "id": "en-22",
+      "lang": "en",
+      "level": "medium",
+      "question": "Revenue last month compared with the same month last year",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue compare year period 2026-11-01..2026-11-30",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 3,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "comparison": "yoy",
+          "sort": "channel asc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "comparison": "yoy",
+          "period": "2026-11-01..2026-11-30",
+          "sort": "channel asc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "comparison": "yoy",
+          "period": "2026-11-01..2026-11-30"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19039,
+      "answer_chars": 357,
+      "prompt_tokens": 4760,
+      "answer_tokens": 90
+    },
+    {
+      "id": "en-23",
+      "lang": "en",
+      "level": "medium",
+      "question": "Revenue per quarter",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue per quarter",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "quarter"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19001,
+      "answer_chars": 105,
+      "prompt_tokens": 4751,
+      "answer_tokens": 27
+    },
+    {
+      "id": "en-24",
+      "lang": "en",
+      "level": "medium",
+      "question": "How are order amounts distributed? Bins of 50 euros.",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "orders by order_amount",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [
+            "order_amount"
+          ],
+          "sort": "order_amount asc",
+          "limit": 1000,
+          "bins": {
+            "order_amount": 50
+          }
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19034,
+      "answer_chars": 152,
+      "prompt_tokens": 4759,
+      "answer_tokens": 38
+    },
+    {
+      "id": "en-25",
+      "lang": "en",
+      "level": "hard",
+      "question": "Monthly revenue for each channel",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by channel per month",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "time": "month"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19014,
+      "answer_chars": 128,
+      "prompt_tokens": 4754,
+      "answer_tokens": 32
+    },
+    {
+      "id": "en-26",
+      "lang": "en",
+      "level": "hard",
+      "question": "Top 3 categories by revenue in Germany",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by category where country=Germany sort revenue desc limit 3",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 3,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "sort": "revenue desc",
+          "limit": 3
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "filters": {
+            "country": "Germany"
+          },
+          "sort": "revenue desc",
+          "limit": 3
+        },
+        {
+          "dimensions": [
+            "country"
+          ],
+          "sort": "country asc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19020,
+      "answer_chars": 265,
+      "prompt_tokens": 4755,
+      "answer_tokens": 67
+    },
+    {
+      "id": "en-27",
+      "lang": "en",
+      "level": "hard",
+      "question": "How is web revenue in Spain doing this year compared with last year?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue, compare year, period 2026, where country=Spain and channel=Web",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 8,
+      "sent": [
+        {
+          "measures": [
+            "web_revenue"
+          ],
+          "time": "month",
+          "comparison": "yoy"
+        },
+        {
+          "measures": [
+            "web_revenue"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "web_revenue"
+          ],
+          "time": "month",
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "web_revenue"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "web_revenue"
+          ],
+          "time": "month",
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "Spain"
+          }
+        },
+        {
+          "measures": [
+            "web_revenue"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "Spain"
+          }
+        },
+        {
+          "dimensions": [
+            "country"
+          ],
+          "sort": "country asc"
+        },
+        {
+          "measures": [
+            "web_revenue"
+          ],
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "Spain"
+          }
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19050,
+      "answer_chars": 467,
+      "prompt_tokens": 4763,
+      "answer_tokens": 117
+    },
+    {
+      "id": "en-28",
+      "lang": "en",
+      "level": "hard",
+      "question": "Monthly orders from new customers in 2026, compared with the year before",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "orders per month compare year period 2026-01-01..2026-12-31 where customer_type=New",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 5,
+      "sent": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month",
+          "comparison": "yoy"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month",
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-11-30"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month",
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-11-30",
+          "filters": {
+            "customer_type": "New"
+          }
+        },
+        {
+          "dimensions": [
+            "customer_type"
+          ],
+          "sort": "customer_type asc"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-11-30",
+          "filters": {
+            "customer_type": "New"
+          }
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19054,
+      "answer_chars": 473,
+      "prompt_tokens": 4764,
+      "answer_tokens": 119
+    },
+    {
+      "id": "en-29",
+      "lang": "en",
+      "level": "hard",
+      "question": "Which countries had the highest average order over the last 12 months?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "avg_order_value by country period 2025-12-01..2026-11-30|2025-12-02..2026-12-01 sort avg_order_value desc",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "avg_order_value",
+            "orders"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "avg_order_value desc"
+        },
+        {
+          "measures": [
+            "avg_order_value",
+            "orders"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "period": "2025-12-02..2026-12-01",
+          "sort": "avg_order_value desc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19052,
+      "answer_chars": 254,
+      "prompt_tokens": 4763,
+      "answer_tokens": 64
+    },
+    {
+      "id": "en-30",
+      "lang": "en",
+      "level": "hard",
+      "question": "Revenue and orders per month on one chart",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue, orders per month",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue",
+            "orders"
+          ],
+          "time": "month"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19023,
+      "answer_chars": 144,
+      "prompt_tokens": 4756,
+      "answer_tokens": 36
+    },
+    {
+      "id": "en-31",
+      "lang": "en",
+      "level": "hard",
+      "question": "How has the share of each channel in revenue changed over time?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by channel per month|week|quarter",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "time": "month"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19045,
+      "answer_chars": 163,
+      "prompt_tokens": 4762,
+      "answer_tokens": 41
+    },
+    {
+      "id": "en-32",
+      "lang": "en",
+      "level": "hard",
+      "question": "A dashboard for the Store channel: revenue, orders and average order compared with last year, and revenue by country",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue compare year where channel=Store",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "orders compare year where channel=Store",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "avg_order_value compare year where channel=Store",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "revenue by country where channel=Store",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 14,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "period": "2026-01-01..2026-12-01",
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "channel": "Store"
+          },
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "channel": "Store"
+          }
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "channel": "Store"
+          }
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "channel": "Store"
+          }
+        },
+        {
+          "dimensions": [
+            "channel"
+          ],
+          "sort": "channel asc"
+        },
+        {
+          "measures": [
+            "revenue",
+            "orders",
+            "avg_order_value"
+          ],
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "channel": "Store"
+          }
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19098,
+      "answer_chars": 731,
+      "prompt_tokens": 4775,
+      "answer_tokens": 183
+    },
+    {
+      "id": "en-33",
+      "lang": "en",
+      "level": "hard",
+      "question": "The 10 best country and category pairs by revenue",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by country, category sort revenue desc limit 10",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country",
+            "category"
+          ],
+          "sort": "revenue desc",
+          "limit": 10
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19031,
+      "answer_chars": 179,
+      "prompt_tokens": 4758,
+      "answer_tokens": 45
+    },
+    {
+      "id": "en-34",
+      "lang": "en",
+      "level": "hard",
+      "question": "Revenue by country for Glasses and Sunglasses only",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 0.333,
+      "correct": false,
+      "expected": [
+        {
+          "label": "revenue by country where category=Glasses|Sunglasses",
+          "score": 0.333,
+          "missed": [
+            "dimensions",
+            "filters"
+          ]
+        }
+      ],
+      "queries": 3,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country",
+            "category"
+          ],
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country",
+            "category"
+          ],
+          "sort": "revenue desc"
+        },
+        {
+          "dimensions": [
+            "category"
+          ],
+          "sort": "category asc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19032,
+      "answer_chars": 295,
+      "prompt_tokens": 4758,
+      "answer_tokens": 74
+    },
+    {
+      "id": "en-35",
+      "lang": "en",
+      "level": "hard",
+      "question": "Units per week over the last 90 days, by channel",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "units by channel per week period 2026-09-02..2026-11-30|2026-09-03..2026-12-01",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "units"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "time": "week"
+        },
+        {
+          "measures": [
+            "units"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "time": "week",
+          "period": "2026-09-03..2026-12-01"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19030,
+      "answer_chars": 206,
+      "prompt_tokens": 4758,
+      "answer_tokens": 52
+    },
+    {
+      "id": "fr-01",
+      "lang": "fr",
+      "level": "simple",
+      "question": "Quel est le chiffre d'affaires total ?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "revenue"
+          ]
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19020,
+      "answer_chars": 108,
+      "prompt_tokens": 4755,
+      "answer_tokens": 27
+    },
+    {
+      "id": "fr-02",
+      "lang": "fr",
+      "level": "simple",
+      "question": "Combien de commandes le mois dernier ?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "orders period 2026-11-01..2026-11-30",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "comparison": "prev_period",
+          "period": "2026-11-01..2026-11-30"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19020,
+      "answer_chars": 282,
+      "prompt_tokens": 4755,
+      "answer_tokens": 71
+    },
+    {
+      "id": "fr-03",
+      "lang": "fr",
+      "level": "simple",
+      "question": "Chiffre d'affaires par pays",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by country",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "revenue desc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19009,
+      "answer_chars": 138,
+      "prompt_tokens": 4753,
+      "answer_tokens": 35
+    },
+    {
+      "id": "fr-04",
+      "lang": "fr",
+      "level": "simple",
+      "question": "Évolution mensuelle du chiffre d'affaires",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue per month",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19023,
+      "answer_chars": 120,
+      "prompt_tokens": 4756,
+      "answer_tokens": 30
+    },
+    {
+      "id": "fr-05",
+      "lang": "fr",
+      "level": "simple",
+      "question": "Panier moyen par canal",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "avg_order_value by channel",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "sort": "avg_order_value desc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19004,
+      "answer_chars": 145,
+      "prompt_tokens": 4751,
+      "answer_tokens": 37
+    },
+    {
+      "id": "fr-06",
+      "lang": "fr",
+      "level": "medium",
+      "question": "Chiffre d'affaires depuis le début de l'année, comparé à l'an dernier",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue compare year period 2026-01-01..2026-12-31",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 3,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "comparison": "yoy"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-12-01"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19051,
+      "answer_chars": 420,
+      "prompt_tokens": 4763,
+      "answer_tokens": 105
+    },
+    {
+      "id": "fr-07",
+      "lang": "fr",
+      "level": "medium",
+      "question": "Les 3 catégories qui vendent le plus d'unités",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "units by category sort units desc limit 3",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "units"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "sort": "units desc",
+          "limit": 3
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19027,
+      "answer_chars": 170,
+      "prompt_tokens": 4757,
+      "answer_tokens": 43
+    },
+    {
+      "id": "fr-08",
+      "lang": "fr",
+      "level": "medium",
+      "question": "Part du web dans le chiffre d'affaires, par pays",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "web_share by country",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "web_share",
+            "revenue",
+            "web_revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "web_share desc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19030,
+      "answer_chars": 194,
+      "prompt_tokens": 4758,
+      "answer_tokens": 49
+    },
+    {
+      "id": "fr-09",
+      "lang": "fr",
+      "level": "medium",
+      "question": "Commandes par semaine sur les 3 derniers mois",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "orders per week period 2026-09-01..2026-11-30|2026-09-02..2026-12-01",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "week"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "week",
+          "period": "2026-09-02..2026-12-01"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19027,
+      "answer_chars": 202,
+      "prompt_tokens": 4757,
+      "answer_tokens": 51
+    },
+    {
+      "id": "fr-10",
+      "lang": "fr",
+      "level": "medium",
+      "question": "Chiffre d'affaires en Italie par catégorie",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by category where country=Italy",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 3,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "filters": {
+            "country": "Italy"
+          },
+          "sort": "revenue desc"
+        },
+        {
+          "dimensions": [
+            "country"
+          ],
+          "sort": "country asc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19024,
+      "answer_chars": 243,
+      "prompt_tokens": 4756,
+      "answer_tokens": 61
+    },
+    {
+      "id": "fr-11",
+      "lang": "fr",
+      "level": "hard",
+      "question": "Chiffre d'affaires mensuel des clients fidèles (Returning)",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue per month of returning customers",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 3,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "filters": {
+            "customer_type": "Returning"
+          }
+        },
+        {
+          "dimensions": [
+            "customer_type"
+          ],
+          "sort": "customer_type asc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19040,
+      "answer_chars": 241,
+      "prompt_tokens": 4760,
+      "answer_tokens": 61
+    },
+    {
+      "id": "fr-12",
+      "lang": "fr",
+      "level": "hard",
+      "question": "Chiffre d'affaires mensuel comparé à l'année précédente, et le détail par canal",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue per month compare year",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "revenue by channel",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "comparison": "yoy"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "time": "month"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19061,
+      "answer_chars": 293,
+      "prompt_tokens": 4766,
+      "answer_tokens": 74
+    },
+    {
+      "id": "fr-13",
+      "lang": "fr",
+      "level": "hard",
+      "question": "Un tableau des commandes et des unités par pays et par canal",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "orders, units by country, channel",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 3,
+      "sent": [
+        {
+          "measures": [
+            "orders",
+            "units"
+          ],
+          "dimensions": [
+            "country",
+            "channel"
+          ],
+          "sort": "orders desc"
+        },
+        {
+          "measures": [
+            "orders",
+            "units"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "orders desc"
+        },
+        {
+          "measures": [
+            "orders",
+            "units"
+          ]
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19042,
+      "answer_chars": 201,
+      "prompt_tokens": 4761,
+      "answer_tokens": 51
+    },
+    {
+      "id": "fr-14",
+      "lang": "fr",
+      "level": "hard",
+      "question": "Le trimestre dernier, quel pays a le meilleur panier moyen sur le web ?",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "avg_order_value by country period 2026-07-01..2026-09-30 where channel=Web sort avg_order_value desc",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 4,
+      "sent": [
+        {
+          "measures": [
+            "avg_order_value",
+            "orders"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "avg_order_value desc"
+        },
+        {
+          "measures": [
+            "avg_order_value",
+            "orders"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "period": "2026-07-01..2026-09-30",
+          "sort": "avg_order_value desc"
+        },
+        {
+          "measures": [
+            "avg_order_value",
+            "orders"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "period": "2026-07-01..2026-09-30",
+          "filters": {
+            "channel": "Web"
+          },
+          "sort": "avg_order_value desc"
+        },
+        {
+          "dimensions": [
+            "channel"
+          ],
+          "sort": "channel asc"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19053,
+      "answer_chars": 442,
+      "prompt_tokens": 4764,
+      "answer_tokens": 111
+    },
+    {
+      "id": "fr-15",
+      "lang": "fr",
+      "level": "hard",
+      "question": "Les ventes en magasin en France : chiffre d'affaires, commandes et panier moyen comparés à l'an dernier, et le chiffre d'affaires par catégorie",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue compare year where country=France and channel=Store",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "orders compare year where country=France and channel=Store",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "avg_order_value compare year where country=France and channel=Store",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "revenue by category where country=France and channel=Store",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 19,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "time": "month"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "period": "2026-01-01..2026-12-01",
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "France"
+          },
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "France"
+          }
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "France"
+          }
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "France"
+          }
+        },
+        {
+          "dimensions": [
+            "country"
+          ],
+          "sort": "country asc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "France",
+            "channel": "Store"
+          },
+          "sort": "revenue desc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "France",
+            "channel": "Store"
+          }
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "France",
+            "channel": "Store"
+          }
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "time": "month",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "France",
+            "channel": "Store"
+          }
+        },
+        {
+          "dimensions": [
+            "channel"
+          ],
+          "sort": "channel asc"
+        },
+        {
+          "measures": [
+            "revenue",
+            "orders",
+            "avg_order_value"
+          ],
+          "comparison": "yoy",
+          "period": "2026-01-01..2026-12-01",
+          "filters": {
+            "country": "France",
+            "channel": "Store"
+          }
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 19125,
+      "answer_chars": 939,
+      "prompt_tokens": 4782,
+      "answer_tokens": 235
+    }
+  ]
+}
