@@ -45,6 +45,7 @@ nav:
       - React, Vue, Svelte: guides/frameworks.md
       - Python, FastAPI, Streamlit: guides/python.md
       - Observability: guides/observability.md
+      - Evaluations: guides/evals.md
       - MCP Apps, in Claude or ChatGPT: guides/mcp-apps.md
       - Install and versions: guides/install.md
     - Reference:

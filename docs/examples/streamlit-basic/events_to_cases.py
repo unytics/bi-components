@@ -6,13 +6,21 @@
 It reads the events of `app.py` (one JSON object per line, see the guide "Observability"): the `dashboard` event
 the application writes for its fixed dashboard, and the `answer` events of its conversation (the question, the
 dictionary), with the `query` events of the same session and dashboard.
-For each question it writes:
+For each question it writes a case in the format of `npx bi-components eval` (see the guide "Evaluations"):
 
     {
+      "id": "case-001",
       "question": "How is revenue doing in <name> since <date> compared with last year?",
       "dictionary": {"metrics": [...], "dimensions": [...]},
-      "expected": {"measures": ["revenue"], "dimensions": ["country"], "compare": "yoy", "period": {...}}
+      "expect": {"queries": [
+        {"measures": ["revenue"], "dimensions": [], "time": null, "comparison": "yoy",
+         "period": "2026-01-01..2026-11-29", "filtered": ["country"]}
+      ]}
     }
+
+One expected query per query the dashboard sent. The events hold the names of the filtered dimensions, never their
+values: `filtered` checks that the dimension is filtered, whatever the value. `dictionary` is what the model was
+given, for the record: the runner gives the model the file of measures of the set.
 
 The question is anonymised first (`anonymise`): e-mail addresses, codes such as store codes, amounts and dates,
 and every name listed with `--names` (one per line: people, stores, customers), are replaced by a placeholder.
@@ -28,7 +36,7 @@ import argparse
 import json
 import re
 import sys
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 
 # How `correction_message` of the package starts: a question that only sends errors back
@@ -56,29 +64,28 @@ def anonymise(question: str, names: list[str] = ()) -> str:
     return text
 
 
-def _ordered(values) -> list:
-    """Each value once, in the order first seen."""
-    return list(dict.fromkeys(values))
-
-
-def expected(queries: list[dict]) -> dict:
-    """What the dashboard asked, as a right answer must ask it too: the measures, the dimensions (by, breakdown,
-    rows of a table), the comparison and the period. The values of a filter (no measure) are left out."""
-    queries = [query for query in queries if query.get("measures")]
-    compares = _ordered(query["compare"] for query in queries if query.get("compare"))
-    ranges = Counter(tuple(query["date_range"]) for query in queries if query.get("date_range"))
-    granularities = _ordered(query["granularity"] for query in queries if query.get("granularity"))
-    period = {}
-    if ranges:
-        period["date_range"] = list(ranges.most_common(1)[0][0])
-    if granularities:
-        period["granularity"] = granularities[0] if len(granularities) == 1 else granularities
-    return {
-        "measures": _ordered(measure for query in queries for measure in query["measures"]),
-        "dimensions": _ordered(dimension for query in queries for dimension in query.get("dimensions") or []),
-        "compare": None if not compares else compares[0] if len(compares) == 1 else compares,
-        "period": period or None,
-    }
+def expected_queries(queries: list[dict]) -> list[dict]:
+    """What the dashboard asked, as a right answer must ask it too: one expected query per distinct query, with its
+    measures, dimensions, time, comparison, period and filtered dimensions. The values of a filter (no measure)
+    are left out."""
+    found = []
+    for query in queries:
+        if not query.get("measures"):
+            continue
+        item = {
+            "measures": list(query["measures"]),
+            "dimensions": list(query.get("dimensions") or []),
+            "time": query.get("granularity") or None,
+        }
+        if query.get("compare"):
+            item["comparison"] = query["compare"]
+        if query.get("date_range"):
+            item["period"] = "..".join(query["date_range"])
+        if query.get("filters"):
+            item["filtered"] = list(query["filters"])
+        if item not in found:
+            found.append(item)
+    return found
 
 
 def read_events(lines) -> list[dict]:
@@ -123,11 +130,13 @@ def cases(events: list[dict], names: list[str] = (), dictionary: dict | None = N
             built.append({
                 "question": anonymise(asked["question"], names),
                 "dictionary": dictionary if dictionary is not None else asked.get("dictionary"),
-                "expected": expected(queries),
+                "expect": {"queries": expected_queries(queries)},
             })
-    # The same question asked again (another visit, another viewer) is one case
-    unique = {json.dumps(case, sort_keys=True): case for case in built}
-    return list(unique.values())
+    # The same question asked again (another visit, another viewer) is one case: the first view that worked
+    unique = {}
+    for case in built:
+        unique.setdefault(case["question"], case)
+    return [{"id": f"case-{number:03d}", **case} for number, case in enumerate(unique.values(), start=1)]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -142,8 +151,8 @@ def main(argv: list[str] | None = None) -> int:
     with args.events.open(encoding="utf-8") as file:
         found = cases(read_events(file), names, dictionary)
     args.out.mkdir(parents=True, exist_ok=True)
-    for number, case in enumerate(found, start=1):
-        (args.out / f"case-{number:03d}.json").write_text(json.dumps(case, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    for case in found:
+        (args.out / f"{case['id']}.json").write_text(json.dumps(case, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{len(found)} case(s) written to {args.out}", file=sys.stderr)
     return 0
 

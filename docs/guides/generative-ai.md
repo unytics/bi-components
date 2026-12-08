@@ -120,6 +120,8 @@ npx bi-components validate dashboard.html --setup sandbox --measures measures.js
 dashboard.html:12  error  missing-attribute  <bar-chart> needs one of these attributes: measure, measures. "metric" is not "measure". As in <bar-chart measure="revenue" by="region" breakdown-by="channel" stacked sort-by="revenue desc" limit="10"></bar-chart>
 ```
 
+Which model, which prompt? [Evaluations](evals.md) measure it on a set of questions: how many dashboards pass the validator, how many send the queries a right answer sends, and what the prompt costs.
+
 ## A semantic layer, or SQL expressions
 
 Both work, with the same components and the same sandbox. You choose what the model is allowed to ask for:
