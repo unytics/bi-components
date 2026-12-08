@@ -1632,6 +1632,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector for your engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3305,6 +3333,7 @@ http://localhost:8000/api/queries: 10 passed, 1 failed, 0 skipped
 <span class="nx">report</span><span class="p">.</span><span class="nx">ok</span><span class="p">;</span><span class="w">       </span><span class="c1">// false when a case fails</span>
 <span class="nx">report</span><span class="p">.</span><span class="nx">results</span><span class="p">;</span><span class="w">  </span><span class="c1">// [{ id, title, status: 'pass' | 'fail' | 'skip', reason }]</span>
 </code></pre></div>
+<p>A connector built on <a href="../engines/">the layer of the engines</a> is tested the same way: serve it behind an endpoint, then run the command.</p>
 <p>The repository runs the same cases on its two engines at each change: the Python engine of a file of measures (<code>python/tests/test_conformance.py</code>) and the engine of the browser, on DuckDB-WASM (<code>tests/e2e/run.mjs</code>), on the orders of the examples.</p>
 
 

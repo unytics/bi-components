@@ -40,6 +40,7 @@
 - [A file of measures](https://unytics.io/bi-components/guides/measures/)
 - [MetricFlow (dbt)](https://unytics.io/bi-components/guides/metricflow/)
 - [Cube](https://unytics.io/bi-components/guides/cube/)
+- [Write a connector for your engine](https://unytics.io/bi-components/guides/engines/)
 
 ## Guides · Generative AI
 

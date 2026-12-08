@@ -16,7 +16,7 @@
         <link rel="prev" href="../metricflow/">
       
       
-        <link rel="next" href="../generative-ai/">
+        <link rel="next" href="../engines/">
       
       
         
@@ -1671,6 +1671,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector for your engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -3413,7 +3441,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span
 <li>Named queries, and <code>{"mode": "capabilities"}</code>.</li>
 </ul>
 <h3 id="comparisons-and-histograms">Comparisons and histograms<a class="headerlink" href="#comparisons-and-histograms" title="Permanent link">¶</a></h3>
-<p>A comparison is a second query to Cube on the period before, joined on the columns of the query, as the MetricFlow engine does. The period before is the one of the <a href="../contract/#comparison-methods">comparison methods</a>. <code>revenue_prev</code> and <code>revenue_variation</code> are added to each row. Cube has <code>compareDateRange</code>, which returns the rows of several periods in one request, but it does not move one period onto the other, and it applies the granularity, the order and the limit of the query to both: the engine sends two plain queries and joins them itself.</p>
+<p>A comparison is a second query to Cube on the period before, joined on the columns of the query, as the MetricFlow engine does: both use <a href="../engines/">the layer of the engines</a>. The period before is the one of the <a href="../contract/#comparison-methods">comparison methods</a>. <code>revenue_prev</code> and <code>revenue_variation</code> are added to each row. Cube has <code>compareDateRange</code>, which returns the rows of several periods in one request, but it does not move one period onto the other, and it applies the granularity, the order and the limit of the query to both: the engine sends two plain queries and joins them itself.</p>
 <p>When the periods of the period before are periods of the current one (a month a year before is a month), Cube groups both queries the same way, and any measure works. When they are not (a week a year before does not start on a Monday), Cube answers the period before by day, and the engine adds the days up again. A histogram is added up the same way, from each value of its dimension.</p>
 <p>Adding up again works for measures of type <code>sum</code>, <code>count</code>, <code>min</code> and <code>max</code>, and for a <code>number</code> measure that divides two of them, declared in its <code>meta</code>: <code>ratio: [revenue, orders]</code>. <code>/meta</code> says how a measure aggregates, not what a <code>number</code> measure computes: without <code>meta.ratio</code>, the engine cannot know. A <code>count_distinct</code>, an <code>avg</code>, a rolling window or a <code>number</code> measure without <code>meta.ratio</code> cannot be added up: such a query is refused.</p>
 <table>
@@ -3504,7 +3532,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span
 <li><code>toCubeQueries(spec, model, { rowLevelFilters, options, period })</code>: a QuerySpec of the components becomes the Cube queries that answer it, in order (the <code>query</code> of <code>POST /cubejs-api/v1/load</code>).</li>
 <li><code>fromCubeResults(spec, results, model, context)</code>: the answers of Cube, one per query, become <code>{ rows, meta }</code>: comparison columns aligned, bins, totals.</li>
 </ul>
-<p><code>model</code> is <code>cubeModel(meta, options)</code>, from the answer of <code>/meta</code>. A comparison without a period asks first for the first and last days of the data: <code>fromCubeResults</code> then gives <code>{ period }</code>, to pass back to <code>toCubeQueries</code>. <code>createCubeEngine({ url, token })</code> does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are in <a href="https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js"><code>src/connectors/comparisons.js</code></a>.</p>
+<p><code>model</code> is <code>cubeModel(meta, options)</code>, from the answer of <code>/meta</code>. A comparison without a period asks first for the first and last days of the data: <code>fromCubeResults</code> then gives <code>{ period }</code>, to pass back to <code>toCubeQueries</code>. <code>createCubeEngine({ url, token })</code> does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are <a href="../engines/">the layer of the engines</a>, <code>bi-components/engine-layer</code>.</p>
 <h3 id="the-example_1">The example<a class="headerlink" href="#the-example_1" title="Permanent link">¶</a></h3>
 <p><code>docs/examples/cube/static.html</code> is the dashboard of the example with <code>&lt;source-cube&gt;</code>, served by <code>app.py</code> at <code>/static</code>; <code>GET /cube-token?profile=western_europe</code> signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, <a href="../../examples/cube/">Cube from the browser</a> is the same dashboard, answered live by a Cube on Cloud Run.</p>
 <h2 id="cube-or-another-engine">Cube or another engine<a class="headerlink" href="#cube-or-another-engine" title="Permanent link">¶</a></h2>

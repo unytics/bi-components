@@ -1632,6 +1632,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector for your engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3189,7 +3217,7 @@
 <span class="kd">const</span><span class="w"> </span><span class="nx">validQuery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Ajv2020</span><span class="p">().</span><span class="nx">compile</span><span class="p">(</span><span class="nx">querySchema</span><span class="p">);</span>
 <span class="nx">validQuery</span><span class="p">({</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'semantic'</span><span class="p">,</span><span class="w"> </span><span class="nx">metrics</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'revenue'</span><span class="p">],</span><span class="w"> </span><span class="nx">limit</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="p">});</span><span class="w">  </span><span class="c1">// false: a limit is 1 or more</span>
 </code></pre></div>
-<p>To run the queries of the components against your engine and check every answer, use the conformance suite: <code>npx bi-components test-engine &lt;url&gt;</code>, see <a href="../conformance/">Test your engine</a>.</p>
+<p>To run the queries of the components against your engine and check every answer, use the conformance suite: <code>npx bi-components test-engine &lt;url&gt;</code>, see <a href="../conformance/">Test your engine</a>. For a semantic layer that answers simple queries only, <a href="../engines/">the layer of the engines</a> answers the rest of the contract: comparisons, histograms, the order.</p>
 <p>The schemas say what is accepted <strong>as written</strong>. The checks of the library (<code>sanitizeSpec</code>, <code>validate_spec</code>) are more lenient: they repair what they can, such as a limit written as text, and drop unknown fields. A query that follows the schema is one they keep as it is. What a schema cannot say stays in <a href="../query-engine/">the guide</a>: which names exist, what a comparison means, the rights of the viewer.</p>
 <p><strong>Versions.</strong> Both files follow contract <code>"1"</code>: <code>#/$defs/contract</code> holds it, and an engine says the one it follows in its capabilities. A new optional field keeps the version. A field removed or changed in a way an engine or a page would notice gives a new version, said in the changelog.</p>
 <h2 id="capabilities">Capabilities<a class="headerlink" href="#capabilities" title="Permanent link">¶</a></h2>
@@ -3315,7 +3343,7 @@
 <li><strong>Formats and labels.</strong> <code>meta.formats</code> and <code>meta.labels</code> of each answer, or <code>format</code> and <code>label</code> in the dictionary: the display follows your definitions.</li>
 </ul>
 <h2 id="comparison-methods">Comparison methods<a class="headerlink" href="#comparison-methods" title="Permanent link">¶</a></h2>
-<p>Four methods have one definition, in JavaScript (<a href="https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js"><code>src/connectors/comparisons.js</code></a>, <code>comparisonRange</code>) and in Python (<code>bi_components.comparisons.comparison_range</code>), checked on the same cases (<a href="https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json"><code>tests/fixtures/comparison_ranges.json</code></a>). <code>&lt;source-cube&gt;</code> and the Cube engine of the package use them; your engine may too.</p>
+<p>Four methods have one definition, in JavaScript (<a href="https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js"><code>src/connectors/comparisons.js</code></a>, <code>comparisonRange</code>) and in Python (<code>bi_components.comparisons.comparison_range</code>), checked on the same cases (<a href="https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json"><code>tests/fixtures/comparison_ranges.json</code></a>). <code>&lt;source-cube&gt;</code>, the Cube engine and the MetricFlow engine of the package use them, through <a href="../engines/">the layer of the engines</a>; your engine may too.</p>
 <table>
 <thead>
 <tr>
