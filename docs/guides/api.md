@@ -43,12 +43,12 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `filters.getOptions()` / `filters.setOption(key, value)` | Options of the page (`period_comparison_method`, `date_granularity`, or any key of your own). |
 | `variables` | Read-only values given by the Host, such as `locale`. |
 | `theme` | `{ mode: "light" \| "dark", palette: string[] }`. |
-| `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads). Returns `unsubscribe()`. |
+| `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads or prints). Returns `unsubscribe()`. |
 | `sync({ theme, variables, filters, dateRange, options })` | Pushes a state from outside: how a page of your own switches to dark mode, and what a Host's `setState` does in a frame. |
 | `registerSource(config)` | Static page only. Used by `<source-table>` / `<source-view>`: `{ name, url \| data \| sql, columns, dateColumn }`. |
 | `sql(query)` | Static page only. Runs raw SQL on the local database and returns the rows. |
 | `refresh()` | With `<source-api>` only. Every component asks again. |
-| `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'` or `'image/png'`; `content` is a string, the text of the CSV or the data URL of the image. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
+| `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'`, `'image/png'` or the Excel type (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `content` is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, `{ columns: [{ key, label, format }], rows }`, from which the file is written. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
 | `ready()` | Called automatically when every component has rendered once: a Host gets `onReady`, a page of your own the `dashboard-rendered` event on `document`. |
 
 The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`.
@@ -186,7 +186,8 @@ const dashboard = embedDashboard(container, options);
 | `comparisons` | The comparison methods you accept (`['yoy', 'mom', 'prev_period']`). |
 | `maxLimit` | The highest `limit` a query may ask (10000). |
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
-| `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
+| `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV, Excel and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
+| `print` | `false` by default. `true`: `print()` of the handle can ask the frame for a copy of the dashboard and print it. See [Print a dashboard](sandbox.md#print-a-dashboard) and [its checks](security.md#print). |
 | `onReady()` | The first render of the dashboard is done. |
 | `onStateChange(state)` | The viewer changed a filter, the period or an option. |
 | `onRuntimeError({ message, line, stack })` | A script of the dashboard failed. Text written by the dashboard: see the [security model](security.md#what-your-application-must-do). |
@@ -201,6 +202,7 @@ An unknown option is refused, with the list of those that exist.
 | `setState(partial)` | Pushes theme, filters, period, options or variables to the running dashboard. Nothing is reloaded. |
 | `load(html, state)` | Shows another dashboard. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by `state`. Answers to the previous dashboard never reach the new one. |
 | `configure(rules)` | Changes a rule for the next queries, for instance `{ maxLimit: 500 }` or another `resolveQuery`. |
+| `print()` | With the `print` option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for. |
 | `state` | The current state, including what the viewer selected. |
 | `iframe` | The element it created. |
 | `destroy()` | Removes the iframe and stops listening. |
@@ -309,13 +311,15 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | Message | Direction | Payload |
 |---|---|---|
 | `BRIDGE_READY` | frame → Host | the bridge is installed, waiting for the state |
-| `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, variables, theme } }`, with `capabilities: { downloads: true }` in the payload when the Host accepts downloads |
+| `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, variables, theme } }`, with `capabilities` in the payload when the Host accepts downloads or prints: `{ downloads: true, print: true }`, each key only when it is true |
 | `QUERY_REQ` | frame → Host | `{ reqId, spec }` |
 | `QUERY_RES` | Host → frame | `{ reqId, rows, meta }` or `{ reqId, error }` |
 | `FILTER_SET` | frame → Host | `{ filters, dateRange, options }` after a user interaction |
 | `DASHBOARD_READY` | frame → Host | initial render done |
 | `RUNTIME_ERROR` | frame → Host | `{ message, line, stack }` from `window.onerror` / unhandled rejections |
 | `DOWNLOAD_REQ` | frame → Host | `{ file: { name, type, content } }`: a file to save. Ignored unless the Host passed `downloads`; nothing is answered. |
+| `PRINT_REQ` | Host → frame | `{ reqId }`: asks for a copy of the dashboard to print. Sent only with the `print` option. |
+| `PRINT_RES` | frame → Host | `{ reqId, html }`: the copy, as HTML. Ignored unless it answers a pending `PRINT_REQ`; the Host [cleans it](security.md#print) before printing. |
 
 - **Batching**: queries for named measures without dimensions (score cards) that are identical apart from their metrics, issued within 4 ms, travel as one `QUERY_REQ` with all their metrics. Each caller gets back its own metric.
 - **Timeouts and replacement**: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.
