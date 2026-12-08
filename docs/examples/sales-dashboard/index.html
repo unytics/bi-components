@@ -35,21 +35,21 @@
     <period-filter max="2026-11-30" presets="all,30d,90d,365d,ytd"></period-filter>
     <value-filter dimension="channel" type="segmented" table="orders" label="Channel"></value-filter>
     <value-filter dimension="customer_type" type="select" table="orders" label="Customer"></value-filter>
-    <button class="plain" id="theme">Light / Dark</button>
-    <button class="plain" id="reset">Reset filters</button>
+    <button class="plain no-print" id="theme">Light / Dark</button>
+    <button class="plain no-print" id="reset">Reset filters</button>
   </div>
 
   <div class="grid cards">
     <div class="card"><score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur" compare="previous" sparkline="month"></score-card></div>
     <div class="card"><score-card title="Orders" table="orders" measure="count(*)" format="int" compare="previous" sparkline="month"></score-card></div>
     <div class="card"><score-card title="Average basket" table="orders" measure="avg(revenue)" format="eur" compare="previous" sparkline="month"></score-card></div>
-    <div class="card"><score-card title="Best month" table="orders" value="strftime(month, '%b %Y')" by="month" order_by="sum(revenue) desc"></score-card></div>
+    <div class="card"><score-card title="Best month" table="orders" measure="strftime(month, '%b %Y')" by="month" sort-by="sum(revenue) desc"></score-card></div>
   </div>
 
   <div class="grid">
     <div class="card">
       <h2>Revenue by country</h2>
-      <bar-chart table="orders" measure="sum(revenue)" by="country" order_by="sum(revenue) desc" format="eur" height="300px"></bar-chart>
+      <bar-chart table="orders" measure="sum(revenue)" by="country" sort-by="sum(revenue) desc" format="eur" height="300px"></bar-chart>
     </div>
     <div class="card">
       <h2>Revenue by month</h2>
@@ -70,7 +70,7 @@
         by="country"
         measure="sum(revenue) as revenue, count(*) as orders, round(avg(revenue), 2) as average, sum(quantity) as quantity"
         format="revenue:eur, orders:int, quantity:int"
-        order_by="revenue desc">
+        sort-by="revenue desc">
       </data-table>
     </div>
   </div>

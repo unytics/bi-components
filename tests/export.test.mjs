@@ -132,7 +132,7 @@ test('saveFile: a Blob of the text (or of the bytes of the image), given to a li
   assert.deepEqual([...csv.bytes.slice(0, 5)], [0xef, 0xbb, 0xbf, 0xc3, 0xa9]);  // the byte order mark, then "é" in UTF-8
   assert.equal(png.type, 'image/png');
   assert.deepEqual(png.bytes, pngBytes(PIXEL));
-  assert.throws(() => saveFile({ name: 'a.png', type: 'image/png', content: '<html>' }, doc), /Not a PNG/);
+  await assert.rejects(saveFile({ name: 'a.png', type: 'image/png', content: '<html>' }, doc), /Not a PNG/);
 });
 
 test('dashboard.download exists only when the connector can save a file', async () => {

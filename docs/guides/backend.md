@@ -259,6 +259,23 @@ Give filters a value at start with `default`, so that the first render already a
 
 A page has either a `<source-api>` or `<source-table>` elements, not both.
 
+## A PDF on the server
+
+To send a dashboard by e-mail or to archive it, print it in a headless browser. With [Playwright](https://playwright.dev/), open the page with the session of the person the PDF is for, wait for the first render, and print:
+
+``` js
+import { chromium } from 'playwright';
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ extraHTTPHeaders: { Authorization: `Bearer ${token}` } });
+await page.goto('https://your.app/dashboards/sales', { waitUntil: 'domcontentloaded' });
+await page.evaluate(() => new Promise((resolve) => document.addEventListener('dashboard-rendered', resolve, { once: true })));
+await page.pdf({ path: 'sales.pdf', format: 'A4', printBackground: true });
+await browser.close();
+```
+
+`page.pdf()` prints the page as `Ctrl` + `P` does: charts redrawn as drawings, every row of the tables, filters as text, light colours. See [Print](../components.md#print) for the classes that place the rest. The PDF holds what the token may see: give it the rights of the person who receives it.
+
 ## Go further
 
 - [Answer the queries](query-engine.md): the fields of a query, what `meta` holds, comparisons, time series, what to check.
