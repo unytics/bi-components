@@ -8,9 +8,9 @@ The tags are standard [custom elements](https://developer.mozilla.org/en-US/docs
 
 React and Vue also have components of their own, `bi-components/react` and `bi-components/vue`: typed props and callbacks, nothing else. They are thin: each one writes its tag.
 
-The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5.
+The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5 (SvelteKit 3).
 
-**Two complete apps**, in [React](../examples/react-app.md) and in [Vue](../examples/vue-app.md): Vite, the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React app](https://unytics.io/bi-components/examples/react/) · [Open the Vue app](https://unytics.io/bi-components/examples/vue/)
+**Three complete apps**, in [React](../examples/react-app.md), in [Vue](../examples/vue-app.md) and in [SvelteKit](../examples/svelte-app.md): Vite, the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React app](https://unytics.io/bi-components/examples/react/) · [Open the Vue app](https://unytics.io/bi-components/examples/vue/) · [Open the SvelteKit app](https://unytics.io/bi-components/examples/svelte/)
 
 ## React and Vue components
 
@@ -225,7 +225,7 @@ watchEffect(() => {
 
 ### Svelte
 
-Svelte needs no setting.
+Svelte needs no setting and no wrapper. A complete app, with both modes (tags on DuckDB-WASM, and a sandboxed dashboard answered by a server): [A SvelteKit app](../examples/svelte-app.md).
 
 ``` svelte
 <script>
@@ -245,6 +245,23 @@ Svelte needs no setting.
 <source-table bind:this={table} name="teams"></source-table>
 <bar-chart table="teams" measure="sum(points)" by="team"></bar-chart>
 ```
+
+- **Attributes** take values from the state of the component: `{measure}`, `title="{label} by country"`. The component asks again when its query changes.
+- **Events** of a tag are DOM events, written as for any element: `<source-table ondata-loaded={loaded}>`. The dashboard of the page says it is ready on the document: `<svelte:document ondashboard-ready={follow} />`, then `window.dashboard.subscribe(...)` gives each change of the selection.
+- **SvelteKit.** Server rendering and prerendering write the tags into the HTML; the browser draws them once the components are loaded. Import the components in `onMount`, which never runs on the server, or behind `browser` from `$app/environment`:
+
+``` svelte
+<script>
+  import { onMount } from 'svelte';
+  onMount(() => {
+    import('bi-components/components');
+  });
+</script>
+```
+
+An embedded dashboard is created in the browser too: in an [attachment](https://svelte.dev/docs/svelte/@attach) or an action, with `import('bi-components')` inside it (see [below](#a-sandboxed-dashboard-in-a-component)). With `adapter-static` and an app published under a path, set `paths.base`, and name the folder of `echarts.js` and `ssf.js` in `src/app.html` with `%sveltekit.assets%`. The [SvelteKit app](../examples/svelte-app.md) of the examples does all of this.
+
+No `bi-components/svelte` is needed: Svelte writes attributes and listens to events of custom elements as they are. Typed props would be its only gain.
 
 ## A sandboxed dashboard in a component
 
@@ -362,7 +379,7 @@ Without the wrappers, create the frame when the component is mounted, and destro
     <div use:sandbox style="height: 600px"></div>
     ```
 
-The [React app](../examples/react-app.md#sandbox-a-dashboard-someone-else-wrote) and the [Vue app](../examples/vue-app.md#sandbox-a-dashboard-someone-else-wrote) of the examples do this with a FastAPI server, and change the viewer with `setState`.
+The [React app](../examples/react-app.md#sandbox-a-dashboard-someone-else-wrote), the [Vue app](../examples/vue-app.md#sandbox-a-dashboard-someone-else-wrote) and the [SvelteKit app](../examples/svelte-app.md#sandbox-a-dashboard-someone-else-wrote) of the examples do this with a FastAPI server, and change the viewer with `setState`.
 
 To show another dashboard in the same frame, call `dashboard.load(otherHtml)` instead of creating a new one; `dashboard.setState(...)` changes the theme or the filters without reloading. See [Drive the dashboard](sandbox.md#5-drive-the-dashboard).
 

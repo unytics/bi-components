@@ -22,7 +22,7 @@ To build the Python package by hand, from the root of the repository: `npm ci &&
 
 Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../docs)) and pushes it to the `gh-pages` branch, on every push to `main` that touches `mkdocs.yml`, `docs/`, `src/` or the build (`scripts/build.mjs`, `scripts/mkdocs_hooks.py`, `package.json`, `package-lock.json`). No setup is needed: GitHub Pages serves that branch at `https://unytics.io/bi-components/`.
 
-It also builds the React and Vue apps of the examples with Vite (`npm run build:apps`), which the site serves at `/bi-components/examples/react/` and `/bi-components/examples/vue/`. Their sandbox mode calls the API of the playground at `../playground/api/queries`: the same address on `unytics.io`, through the Worker below.
+It also builds the React, Vue and SvelteKit apps of the examples with Vite (`npm run build:apps`), which the site serves at `/bi-components/examples/react/`, `/bi-components/examples/vue/` and `/bi-components/examples/svelte/`. Their sandbox mode calls the API of the playground at `../playground/api/queries`: the same address on `unytics.io`, through the Worker below.
 
 `docs/src` is a link to [`src/`](../../src) and `docs/dist` to `dist/`, built by the workflow: the modules are published with the site at `/bi-components/src/`, and the built files at `/bi-components/dist/` (`bi-components.js`, `bi-components-host.js`, `echarts.js`, `ssf.js`).
 
@@ -53,6 +53,8 @@ Builds one image from [`docs/examples/playground`](../../docs/examples/playgroun
 The two Streamlit services keep the names they were created with, so that no orphan service is left behind. All three use the same two service accounts.
 
 It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare), which forwards each of these addresses to its service (WebSockets included) and redirects the addresses that moved: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), and the examples that were renamed or removed. Other pages under `/bi-components/examples/` pass through to the static site.
+
+Cloudflare keeps nothing these services answer: the Worker asks the cache to bypass every request it forwards (a zone cache rule would otherwise keep, for instance, the playground's `api/config` for 2 hours after a deploy, whatever the service says), and the answers of APIs (`api/` of the playground, `_stcore/` of Streamlit, the whole of `cube-api/`) are sent with `Cache-Control: no-store`. The static site keeps the cache rules of the zone. After the deploy, the workflow purges the four applications from the Cloudflare cache, under `unytics.io` and under the address of each service (a `fetch()` from a Worker is cached under the address it fetches). It uses the same `CLOUDFLARE_API_TOKEN` as `publish-docs.yml`, with the **Cache Purge** permission; without it, the step only warns.
 
 GitHub authenticates to Google Cloud with **Workload Identity Federation**: no key is stored in GitHub, and only workflows of this repository running on `main` can deploy.
 

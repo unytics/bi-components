@@ -165,3 +165,38 @@ jobs:
           cube=$(origin "$CUBE_SERVICE")
           test -n "$playground" && test -n "$playground_streamlit" && test -n "$streamlit_basic" && test -n "$cube"
           npx --yes wrangler@4 deploy --var "PLAYGROUND_ORIGIN:$playground" --var "PLAYGROUND_STREAMLIT_ORIGIN:$playground_streamlit" --var "STREAMLIT_BASIC_ORIGIN:$streamlit_basic" --var "CUBE_ORIGIN:$cube"
+
+      # Answers kept by Cloudflare before the Worker bypassed its cache (or by any rule that still caches them) would
+      # be served instead of the new services for up to 2 hours. A fetch() from the Worker is cached under the URL
+      # of the service (*.run.app), not under unytics.io: both are purged. Same token and permission as the purge of
+      # publish-docs.yml ("Cache Purge" on the zone unytics.io); without it, the deploy is done and this step only warns.
+      - name: Purge the applications from the Cloudflare cache
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ZONE_NAME: unytics.io
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::warning::No CLOUDFLARE_API_TOKEN: the Cloudflare cache was not purged"; exit 0; }
+          api=https://api.cloudflare.com/client/v4
+          zone=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/zones?name=$ZONE_NAME" | python3 -c 'import json, sys; print(json.load(sys.stdin)["result"][0]["id"])') \
+            || { echo "::warning::Cloudflare cache not purged: the zone could not be read with this token"; exit 0; }
+          purge() {  # what (for the log), JSON body, then other bodies to try if the first is refused
+            what=$1; shift
+            for body in "$@"; do
+              answer=$(curl -sS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+                --data "$body" "$api/zones/$zone/purge_cache" || true)
+              if echo "$answer" | grep -q '"success": *true'; then echo "Cloudflare cache purged: $what"; return 0; fi
+              echo "Refused: $(echo "$answer" | python3 -c 'import json, sys; print([e.get("message") for e in json.load(sys.stdin).get("errors", [])])' 2>/dev/null || echo "$answer")"
+            done
+            echo "::warning::Cloudflare cache not purged ($what): the API token needs the Cache Purge permission (zone $ZONE_NAME)"
+          }
+          origin() { gcloud run services describe "$1" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' | sed 's|^https://||'; }
+          prefixes() {  # host -> JSON list of the prefixes of the four applications on that host
+            python3 -c 'import json, sys; host = sys.argv[1]; print(json.dumps([f"{host}/bi-components/examples/{app}" for app in sys.argv[2:]]))' \
+              "$1" playground playground-streamlit streamlit-basic cube-api
+          }
+          purge "unytics.io" "{\"prefixes\": $(prefixes "$ZONE_NAME")}"
+          for service in "$PLAYGROUND_SERVICE" "$PLAYGROUND_STREAMLIT_SERVICE" "$STREAMLIT_BASIC_SERVICE" "$CUBE_SERVICE"; do
+            host=$(origin "$service")
+            [ -n "$host" ] || { echo "::warning::No URL for $service: not purged"; continue; }
+            purge "the service $service (as fetched by the Worker)" "{\"hosts\": [\"$host\"]}" "{\"prefixes\": $(prefixes "$host")}"
+          done
