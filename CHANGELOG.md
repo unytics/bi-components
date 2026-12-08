@@ -2,7 +2,7 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
-## 1.7.0 / Not released yet
+## 1.7.0
 
 Dashboards on your metrics engine: the same tags with named measures on a file and on your API, and a site that says what the library is for. Nothing to change in a dashboard written for 1.6.
 
@@ -16,6 +16,11 @@ Dashboards on your metrics engine: the same tags with named measures on a file a
 
 - The site and the README describe BI Components as what it is: dashboards inside your own apps, answered by your own metrics engine, written by your apps, your developers and your LLM. It is not a BI tool and does not compete with one. "Answer the queries" is now [Your metrics engine](https://unytics.io/bi-components/guides/query-engine/).
 - The [security model](https://unytics.io/bi-components/guides/security/) says where the boundary is: generated code is isolated in the browser, no generated query runs on your server, and your engine checks every query. The checks made in the browser (`sanitizeSpec`, `validateTableSpec`) are a first line that gives the model a quick error, not the boundary. A new section lists what your engine must check.
+- Horizontal bar charts name their axes, as vertical ones do: the measure below its axis, the dimension above its labels (not in a panel of `repeat-by`). `hide-axis-names` hides both.
+
+### Fixed
+
+- Bar and line charts drew no label on a category axis (the countries, the categories) since 1.6.0, and their axis name was half hidden.
 
 ## 1.6.0
 
