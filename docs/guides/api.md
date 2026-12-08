@@ -293,6 +293,10 @@ mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/
 
 The page of that resource calls `showMcpDashboard(element, { resources, css, lang })`. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. Its queries go to the tool `run_queries` as `{ queries: { id: query } }`, and it expects `structuredContent: { answers: { id: { rows, meta } | { error } } }`. Other options: `queryTool` (`'run_queries'`), `timeoutMs` (30,000), `describe` (`true`: tell the model what is on screen after each change, with `describeView`), `onError(error)`.
 
+## `createConversation(options)`
+
+The conversation loop: `createConversation({ model, measures }).ask(question)` sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns `{ ok, html, reply, problems, warnings, corrections, attempts, history, id }`. Also `import { createConversation } from 'bi-components/conversation'`. The options, the events and the Python and Streamlit versions are in [The conversation loop](conversation.md).
+
 ## `validateDashboard(html, options)`
 
 Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of `<script>` blocks is not checked.

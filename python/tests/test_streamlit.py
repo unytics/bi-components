@@ -10,6 +10,7 @@ one more test mounts the real component in Streamlit's own test runner. What a b
 
 from __future__ import annotations
 
+import contextlib
 import importlib.metadata
 import importlib.util
 import inspect
@@ -197,6 +198,115 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual([element.value for element in test.markdown], ["after the dashboard"])
 
 
+class ConversationTest(unittest.TestCase):
+    """`conversation`: the turns kept in the session, a dashboard per right answer, the errors sent back."""
+
+    def fake(self, question=None, clicked=False):
+        """A stand-in for Streamlit that records what the script draws."""
+        drawn = []
+        st = types.SimpleNamespace(session_state=self.session)
+
+        def note(kind):
+            return lambda *args, **kwargs: drawn.append((kind, args[0] if args else None))
+
+        st.chat_message = lambda role: (drawn.append(("chat", role)), contextlib.nullcontext())[1]
+        st.spinner = lambda text: contextlib.nullcontext()
+        st.expander = lambda label: contextlib.nullcontext()
+        st.markdown, st.warning, st.error, st.code = note("markdown"), note("warning"), note("error"), note("code")
+        st.button = lambda label, key: (drawn.append(("button", label)), clicked)[1]
+        st.chat_input = lambda placeholder, key: question
+
+        def rerun():
+            raise Rerun
+
+        st.rerun = rerun
+        return st, drawn
+
+    def setUp(self):
+        self.session = {}
+        self.shown = []
+        self.events = []
+
+    def run_script(self, ask, question=None, clicked=False, **options):
+        st, drawn = self.fake(question, clicked)
+
+        def dashboard(html, **arguments):
+            self.shown.append({"html": html, **arguments})
+            arguments["on_event"]({"type": "query_refused", "dashboard": arguments["key"], "error": "Unknown metrics: margin"})
+
+        with mock.patch.dict(sys.modules, {"streamlit": st}), mock.patch.object(module, "dashboard", dashboard):
+            try:
+                module.conversation(ask, resolve_query=lambda spec: {"rows": []}, key="chat", on_event=self.events.append, **options)
+            except Rerun:
+                drawn.append(("rerun", None))
+        return drawn
+
+    def conversation(self, replies, **options):
+        from bi_components import Conversation
+
+        self.calls = []
+
+        def model(*, system, messages):
+            self.calls.append(messages)
+            return replies.pop(0)
+
+        validate = lambda html: {"errors": [] if "profit" not in html else [{"code": "unknown-measure", "line": 1, "message": "Unknown measure profit"}], "warnings": []}
+        return Conversation(model, system="S", validate=validate, id="c", **options)
+
+    def test_a_question_then_its_dashboard(self):
+        ask = self.conversation(["Revenue by country.\n```html\n<bar-chart measure='revenue' by='country'></bar-chart>\n```"])
+        drawn = self.run_script(ask, question="Revenue by country")
+        self.assertEqual(drawn[-1], ("rerun", None))
+        [turn] = self.session["bi_components.conversation.chat"]["turns"]
+        self.assertEqual(
+            turn,
+            {"id": "c-1", "question": "Revenue by country", "reply": "Revenue by country.", "html": "<bar-chart measure='revenue' by='country'></bar-chart>", "ok": True, "problems": [], "corrections": 0, "errors": []},
+        )
+        drawn = self.run_script(ask)
+        self.assertEqual(drawn[:4], [("chat", "user"), ("markdown", "Revenue by country"), ("chat", "assistant"), ("markdown", "Revenue by country.")])
+        self.assertEqual([(item["html"], item["key"]) for item in self.shown], [(turn["html"], "c-1")])
+        # What the dashboard showed is kept with its turn, and every event goes on to on_event
+        self.assertEqual(self.session["bi_components.conversation.chat"]["turns"][0]["errors"], ["Unknown metrics: margin"])
+        self.assertEqual(self.events, [{"type": "query_refused", "dashboard": "c-1", "error": "Unknown metrics: margin"}])
+
+    def test_the_errors_of_a_dashboard_go_back_to_the_model(self):
+        ask = self.conversation(["```html\n<score-card measure='revenue'></score-card>\n```", "```html\n<score-card measure='orders'></score-card>\n```"])
+        self.run_script(ask, question="Revenue")
+        drawn = self.run_script(ask)
+        self.assertIn(("button", "Send the errors to the model"), drawn)
+        drawn = self.run_script(ask, clicked=True)
+        self.assertEqual(drawn[-1], ("rerun", None))
+        self.assertEqual(self.calls[1][-1]["content"], "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- Unknown metrics: margin")
+        self.assertEqual(self.calls[1][:2], [{"role": "user", "content": "Revenue"}, {"role": "assistant", "content": "```html\n<score-card measure='revenue'></score-card>\n```"}])
+        self.assertEqual(len(self.session["bi_components.conversation.chat"]["turns"]), 2)
+
+    def test_a_dashboard_still_wrong_is_not_shown(self):
+        ask = self.conversation(["```html\n<score-card measure='profit'></score-card>\n```"], max_corrections=0)
+        self.run_script(ask, question="Profit")
+        drawn = self.run_script(ask, show_html=True)
+        self.assertEqual(self.shown, [])
+        self.assertIn(("warning", "This dashboard still has problems after the corrections:\n\n- Unknown measure profit"), drawn)
+        self.assertIn(("code", "<score-card measure='profit'></score-card>"), drawn)
+
+    def test_a_model_that_fails(self):
+        from bi_components import Conversation
+
+        def failing(**_):
+            raise ConnectionError("secret detail")
+
+        with self.assertLogs("bi_components", "ERROR"):
+            drawn = self.run_script(Conversation(failing, system="S"), question="Revenue")
+        self.assertIn(("error", "The model could not answer. Try again in a moment."), drawn)
+        self.assertNotIn("secret detail", json.dumps(drawn))
+        self.assertEqual(self.session["bi_components.conversation.chat"]["turns"], [])
+
+    def test_wrong_arguments(self):
+        with self.assertRaisesRegex(TypeError, "needs a Conversation"):
+            self.run_script(lambda question: None)
+        parameters = inspect.signature(module.conversation).parameters
+        self.assertEqual(list(parameters), ["ask", "resolve_query", "key", "height", "theme", "state", "on_event", "placeholder", "show_html"])
+
+
 class PackagingTest(unittest.TestCase):
 
     def test_the_component_loads_the_files_next_to_it_and_nothing_else(self):
@@ -220,7 +330,7 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(f"{manifest['project']['name']}.{component['name']}", module.COMPONENT)
         self.assertEqual(PACKAGE / component["asset_dir"], module.FRONTEND)
         # Both files travel in the wheel, and Streamlit only looks at packages that say they depend on it
-        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "pyproject.toml", "schema/*.json"])
+        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "frontend/*.txt", "pyproject.toml", "schema/*.json"])
         self.assertEqual(project["project"]["dependencies"], [])
         self.assertTrue(any(requirement.startswith("streamlit") for requirement in project["project"]["optional-dependencies"]["streamlit"]))
         self.assertEqual(project["project"]["requires-python"], ">=3.10")
@@ -235,7 +345,7 @@ class PackagingTest(unittest.TestCase):
     def build_script(self, root: Path):
         """setup.py of a copy of python/, imported: what every build of the package runs before setuptools.
         Imported, not run: the interpreter of the tests has no setuptools (pip gives it to a build only)."""
-        shutil.copytree(PYTHON, root / "python", ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", *module.BUILT_FILES))
+        shutil.copytree(PYTHON, root / "python", ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", *module.BUILT_FILES, "components-reference.txt"))
         spec = importlib.util.spec_from_file_location("bi_components_setup", root / "python" / "setup.py")
         script = importlib.util.module_from_spec(spec)
         with mock.patch.dict(sys.modules, {"setuptools": None}):  # importing it must not need setuptools
@@ -247,15 +357,16 @@ class PackagingTest(unittest.TestCase):
             root = Path(folder)
             (root / "package.json").write_text(json.dumps({"name": "bi-components", "version": "9.8.7"}), encoding="utf-8")
             (root / "dist").mkdir()
-            for name in module.BUILT_FILES:
-                (root / "dist" / name).write_text(f"// {name}", encoding="utf-8")
             script = self.build_script(root)
+            # The files of the Streamlit component, and the reference of the tags for the prompt of Conversation
+            self.assertEqual(script.BUILT_FILES, (*module.BUILT_FILES, "components-reference.txt"))
+            for name in script.BUILT_FILES:
+                (root / "dist" / name).write_text(f"// {name}", encoding="utf-8")
             self.assertEqual(script.version(), "9.8.7")
             # The libraries bi-components.js loads from its folder travel with it (src/libraries.js)
-            self.assertEqual(script.BUILT_FILES, module.BUILT_FILES)
             self.assertEqual(set(module.BUILT_FILES), {"bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js"})
             script.copy_built_files()
-            for name in module.BUILT_FILES:
+            for name in script.BUILT_FILES:
                 self.assertEqual((root / "python" / "src" / "bi_components" / "frontend" / name).read_text(encoding="utf-8"), f"// {name}")
 
     def test_the_build_copies_the_schemas_of_the_contract(self):
@@ -283,7 +394,7 @@ class PackagingTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "npm ci && npm run build"):
                 script.copy_built_files()
             # An older copy left in the package is not used in its place
-            for name in module.BUILT_FILES:
+            for name in script.BUILT_FILES:
                 (root / "python" / "src" / "bi_components" / "frontend" / name).write_text("// old", encoding="utf-8")
             with self.assertRaisesRegex(SystemExit, "npm ci && npm run build"):
                 script.copy_built_files()
@@ -294,7 +405,7 @@ class PackagingTest(unittest.TestCase):
             script = self.build_script(root)
             with self.assertRaisesRegex(SystemExit, "incomplete"):
                 script.copy_built_files()
-            for name in module.BUILT_FILES:
+            for name in script.BUILT_FILES:
                 (root / "python" / "src" / "bi_components" / "frontend" / name).write_text("// packed", encoding="utf-8")
             (root / "python" / "PKG-INFO").write_text("Metadata-Version: 2.1\nName: bi-components\nVersion: 9.8.7\n", encoding="utf-8")
             script.copy_built_files()

@@ -117,6 +117,8 @@
 .pg-composer-bar .pg-icon-btn { border: 1px solid var(--line); }
 .pg-model { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .pg-model i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+.pg-model[data-connected] i { background: #3f9b5c; }
+.pg-pending p { color: var(--muted); font-style: italic; }
 .pg-send { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--clay); color: #fff; transition: background .12s, opacity .12s; }
 .pg-send:hover { background: var(--clay-hover); }
 .pg-send:disabled { opacity: .45; cursor: default; }

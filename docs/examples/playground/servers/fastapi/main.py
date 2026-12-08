@@ -2,10 +2,12 @@
 
     uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000
 
-The page is static; it calls two endpoints:
+The page is static; it calls these endpoints:
 
     GET  api/config    what the interface shows (conversations, viewer profiles)
     POST api/queries   { "profile": ..., "queries": { id: query } }  ->  { "answers": { id: { rows, meta } | { error } } }
+    POST api/ask       { "question": ..., "history": [...] }  ->  a dashboard written by the model, checked
+                       (only when a model is connected: BIC_MODEL, see core/playground.py)
 
 Each query was already checked in the page by embedDashboard. It is checked again here (the page runs in
 the visitor's browser), then answered by DuckDB with the rights of the viewer.
@@ -90,6 +92,11 @@ def page_html() -> str:
 """
 
 
+class Question(BaseModel):
+    question: str
+    history: list[Any] = []
+
+
 class Batch(BaseModel):
     profile: str | None = None   # who is looking; a real application reads it from the signed-in session
     queries: dict[str, Any]
@@ -148,6 +155,17 @@ def queries(batch: Batch) -> dict:
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return {"answers": answers, "last_batch": figures}
+
+
+@router.post("/api/ask")
+def ask(body: Question) -> dict:
+    """The conversation loop of the package: the model writes, the validator checks, the model corrects."""
+    try:
+        return playground.ask(body.question, body.history)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @router.get("/health")
