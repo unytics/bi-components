@@ -828,6 +828,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../measures-and-sql/" class="md-nav__link">
         
   
@@ -1551,6 +1579,7 @@
 </tbody>
 </table>
 <p>Other arguments of <code>validate_spec</code>: <code>comparisons</code> (the values of <code>compare</code> you know), <code>time_column</code> (the name of the time column of a time series, <code>"date"</code>), <code>values_metric</code> (a metric to add when a filter asks for the values of a dimension), and <code>sanitize_params</code>, a function that gets the <a href="../query-engine/#your-own-parameters"><code>param-*</code> attributes</a> and returns those to keep. Without it they are dropped.</p>
+<p><code>answer_batch(body, resolve, capabilities=...)</code> also answers <code>{"mode": "capabilities"}</code> with what your engine accepts, built by <code>bi_components.capabilities(modes=[...], comparisons=[...], dictionary=...)</code>: see <a href="../contract/#capabilities">The contract</a>. The two JSON Schemas of the contract are in the package: <code>bi_components.contract.schema("query-spec")</code> and <code>schema("answer")</code>.</p>
 <p>For named measures, <code>load_measures("measures.yaml")</code> reads a <a href="../measures/">file of measures</a>, and its <code>.duckdb(connection)</code> is an engine that makes all these checks and looks the names up in the file.</p>
 <p>The package also exports <code>check_table_spec</code>, <code>validate_table_spec</code>, <code>validate_expression</code>, <code>check_expression</code>, <code>validate_expression_tree</code> and <code>applicable_filters</code>, the parts of the two functions above.</p>
 <p><code>check="ast"</code> and <code>dialect</code> need <a href="https://github.com/tobymao/sqlglot">sqlglot</a>: <code>pip install "bi-components[sqlglot]"</code>. Without it the word check works as before, and either option raises an <code>ImportError</code> that says what to install. Use <code>check="ast"</code> whenever your engine runs SQL expressions sent by a page.</p>

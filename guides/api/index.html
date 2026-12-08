@@ -826,6 +826,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../measures-and-sql/" class="md-nav__link">
         
   
@@ -2024,9 +2052,13 @@
 <td><code>dateColumns</code></td>
 <td><code>{ table: column }</code>, as <code>compileSQL</code> takes it: the date column of the tables the page does not declare (a Host, a backend).</td>
 </tr>
+<tr>
+<td><code>capabilities</code></td>
+<td>What the engine answered to <code>{ mode: 'capabilities' }</code>, from <a href="../contract/#reading-it"><code>fetchCapabilities</code></a>: the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when <code>dictionary</code> and <code>tables</code> are not given. <code>null</code> (an engine that does not answer): nothing more is checked.</td>
+</tr>
 </tbody>
 </table>
-<p>Every option is optional: the checks that need one are skipped without it. A <code>dictionary</code>, <code>tables</code> or <code>dateColumns</code> of another shape throws, and so does an unknown <code>setup</code>: a check is never skipped without a word. <code>ok</code> is <code>false</code> when there is an error. Each error and warning is an object a model can act on:</p>
+<p>Every option is optional: the checks that need one are skipped without it. A <code>dictionary</code>, <code>tables</code>, <code>dateColumns</code> or <code>capabilities</code> of another shape throws, and so does an unknown <code>setup</code>: a check is never skipped without a word. <code>ok</code> is <code>false</code> when there is an error. Each error and warning is an object a model can act on:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"missing-attribute"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"line"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span>
@@ -2077,7 +2109,19 @@
 </tr>
 <tr>
 <td><code>unknown-measure</code>, <code>unknown-dimension</code></td>
-<td>With <code>dictionary</code>: a name that is not in it.</td>
+<td>With <code>dictionary</code>, or the dictionary of <code>capabilities</code>: a name that is not in it.</td>
+</tr>
+<tr>
+<td><code>mode-not-accepted</code></td>
+<td>With <code>capabilities</code>: a tag with <code>table</code> for an engine that does not accept SQL expressions, or a measure (or a <code>&lt;value-filter&gt;</code> without <code>choices</code>) for one that does not accept named measures.</td>
+</tr>
+<tr>
+<td><code>comparison-not-accepted</code></td>
+<td>With <code>capabilities</code>: a <code>compare</code>, or a choice of <code>&lt;option-filter option="period_comparison_method"&gt;</code>, that is not one of its comparisons.</td>
+</tr>
+<tr>
+<td><code>unknown-param</code></td>
+<td>With <code>capabilities</code>: a <code>param-*</code> attribute it does not read.</td>
 </tr>
 <tr>
 <td><code>invalid-table-query</code></td>
@@ -2126,7 +2170,7 @@
 <p>The rules come from the <a href="../generative-ai/#the-system-prompt">manifest</a> of the library, so they follow each release. The same check as a command, for a server in another language or a test:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--dictionary<span class="w"> </span>dictionary.json<span class="w"> </span>--tables<span class="w"> </span>tables.json<span class="w"> </span>--json
 </code></pre></div>
-<p><code>--date-columns orders=date,returns=day</code> gives <code>dateColumns</code>, or a JSON file of it (<code>--date-columns dates.json</code>) for a date column written with a comma. <code>--measures measures.json</code> takes the dictionary from a <a href="../measures/">file of measures</a> in JSON, instead of <code>--dictionary</code>. <code>-</code> instead of the file reads the standard input. Without <code>--json</code>, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.</p>
+<p><code>--date-columns orders=date,returns=day</code> gives <code>dateColumns</code>, or a JSON file of it (<code>--date-columns dates.json</code>) for a date column written with a comma. <code>--measures measures.json</code> takes the dictionary from a <a href="../measures/">file of measures</a> in JSON, instead of <code>--dictionary</code>. <code>--capabilities capabilities.json</code> gives the <a href="../contract/#capabilities">capabilities</a> of the engine (its answer, or what it holds). <code>-</code> instead of the file reads the standard input. Without <code>--json</code>, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.</p>
 <h2 id="messages-between-a-frame-and-its-host">Messages between a frame and its Host<a class="headerlink" href="#messages-between-a-frame-and-its-host" title="Permanent link">¶</a></h2>
 <p>A sandboxed frame has no network. <code>iframe-bridge.js</code> implements <code>window.dashboard</code> with serialized <code>postMessage</code> messages only:</p>
 <table>

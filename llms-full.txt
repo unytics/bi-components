@@ -3013,6 +3013,8 @@ BI Components draws; **your engine answers**. This page is the contract between 
 
 A **query** is a JSON description of what a component shows: names and values, never SQL unless your engine accepts SQL expressions. An **answer** is `{ rows, meta }`. What happens in between is yours.
 
+The same contract is in two JSON Schemas, to test an engine against, and an engine may say what it accepts: see [The contract](contract.md).
+
 ## What stays in your engine
 
 The tags never say how a figure is computed. That is the point: your rules stay where they are, and neither a developer nor a model can rewrite them in a dashboard.
@@ -3274,6 +3276,155 @@ In Python, the package (`pip install bi-components`) makes the checks that do no
 For named measures, the package also has an engine to start from: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with `<source-table measures-file>`. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
 
 These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here.
+
+---
+
+Page: The contract
+Address: https://unytics.io/bi-components/guides/contract/
+
+# The contract
+
+[Your metrics engine](query-engine.md) explains what a tag asks and what your engine answers. The same contract is also two files, [JSON Schema](https://json-schema.org/) 2020-12:
+
+| File | What it describes |
+|---|---|
+| [`query-spec.schema.json`](https://unytics.io/bi-components/schema/query-spec.schema.json) | A query: the modes `semantic`, `table`, `named` and `capabilities`, filters and their conditions, the period, comparisons, bins, params, sort and limit. `#/$defs/batch` is the body of a request of `<source-api>`. |
+| [`answer.schema.json`](https://unytics.io/bi-components/schema/answer.schema.json) | An answer: `rows` and `meta` (formats, labels, time column, comparisons, bins), an error, or the capabilities of the engine. `#/$defs/batch` is the answer to a request of `<source-api>`. |
+
+They are published with the packages too: `bi-components/schema/query-spec.schema.json` in npm, `bi_components.contract.schema("query-spec")` in Python.
+
+Use them to test your engine. In Python:
+
+``` python
+import jsonschema
+from bi_components.contract import schema
+
+answer = engine.query({"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]})
+jsonschema.validate(answer, schema("answer"))
+```
+
+In JavaScript, with [Ajv](https://ajv.js.org/):
+
+``` js
+import Ajv2020 from 'ajv/dist/2020.js';
+import querySchema from 'bi-components/schema/query-spec.schema.json' with { type: 'json' };
+
+const validQuery = new Ajv2020().compile(querySchema);
+validQuery({ mode: 'semantic', metrics: ['revenue'], limit: 0 });  // false: a limit is 1 or more
+```
+
+The schemas say what is accepted **as written**. The checks of the library (`sanitizeSpec`, `validate_spec`) are more lenient: they repair what they can, such as a limit written as text, and drop unknown fields. A query that follows the schema is one they keep as it is. What a schema cannot say stays in [the guide](query-engine.md): which names exist, what a comparison means, the rights of the viewer.
+
+**Versions.** Both files follow contract `"1"`: `#/$defs/contract` holds it, and an engine says the one it follows in its capabilities. A new optional field keeps the version. A field removed or changed in a way an engine or a page would notice gives a new version, said in the changelog.
+
+## Capabilities
+
+An engine may answer one more query, `{ "mode": "capabilities" }`, with what it accepts:
+
+``` json
+{
+  "capabilities": {
+    "contract": "1",
+    "modes": ["semantic", "named"],
+    "comparisons": [
+      "yoy",
+      "prev_period",
+      { "name": "comparable_445", "label": "Comparable period (4-4-5 calendar)", "description": "Same weeks of the retail year before, comparable stores only" }
+    ],
+    "dialect": "bigquery",
+    "dictionary": {
+      "measures": [
+        { "name": "revenue", "label": "Revenue", "format": "eur", "description": "Tax included.", "synonyms": ["sales", "turnover"] },
+        { "name": "like_for_like_sales", "label": "Like-for-like sales", "format": "eur" }
+      ],
+      "dimensions": [
+        { "name": "store", "label": "Store" },
+        { "name": "city", "label": "City", "attribute_of": "store" },
+        { "name": "region", "label": "Region" }
+      ]
+    },
+    "params": {
+      "calendar": { "type": ["gregorian", "retail_445"], "label": "Calendar" },
+      "with_tax": { "type": "boolean" }
+    }
+  }
+}
+```
+
+| Field | | Used for |
+|---|---|---|
+| `contract` | `"1"` | Required. |
+| `modes` | Some of `semantic`, `table`, `named` | Required. A tag that needs another mode is an error of the validator: no `table="..."` for an engine that refuses SQL expressions. |
+| `comparisons` | Names, or `{ name, label, description }` | The values of `period_comparison_method` it knows: `compare="previous"` sends `prev_period`, and is an error if it is not in the list. |
+| `dialect` | `duckdb`, `bigquery`, `snowflake`... | The SQL of the expressions of `table` mode. |
+| `dictionary` | `{ measures, dimensions }`, as in [a file of measures](measures.md), without SQL | The names the validator checks, and suggests from synonyms. |
+| `params` | `{ name: { type, label, description } }` | The `param-*` attributes it reads. Another one is an error. |
+| `tables` | `{ table: [columns] }` | The tables and columns of `table` mode, checked as `validateDashboard(html, { tables })` does. |
+
+Everything but `contract` and `modes` can be left out, and what is left out is not checked. The query is optional: **an engine that does not answer it keeps working**. It refuses the mode as any unknown one, and nothing more is checked.
+
+### Answering it
+
+The engines of the library answer it: `load_measures(...).duckdb(connection)` and `combine_engines` in Python, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures, never its SQL nor its `where`.
+
+For an engine of your own, give what it accepts to `answer_batch`. It answers `{"mode": "capabilities"}` and sends the other queries to `resolve`:
+
+``` python
+from bi_components import answer_batch, capabilities
+
+CAPABILITIES = capabilities(
+    modes=["semantic"],
+    comparisons=["yoy", {"name": "comparable_445", "label": "Comparable period (4-4-5 calendar)"}],
+    dictionary={"measures": [{"name": "revenue", "format": "eur"}], "dimensions": [{"name": "store"}]},
+    params={"calendar": {"type": ["gregorian", "retail_445"]}},
+)
+
+@app.post("/api/queries")
+def queries(body: dict):
+    return answer_batch(body, resolve, capabilities=CAPABILITIES)
+```
+
+`capabilities(...)` checks the shape and adds `contract`. A `resolve` may also return `{"capabilities": ...}` itself. In a Host, `resolveQuery` returns the same object for `{ mode: 'capabilities' }`.
+
+### Reading it
+
+`fetchCapabilities` asks once, and gives `null` for an engine that does not answer (an error, an answer without capabilities, no answer in 10 seconds):
+
+``` js
+import { embedDashboard, fetchCapabilities, validateDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components-host.js';
+
+const capabilities = await fetchCapabilities(resolveQuery);  // or the address of a <source-api> endpoint:
+// await fetchCapabilities('/api/queries', { headers: { authorization: `Bearer ${token}` } });
+
+const { ok, errors } = validateDashboard(html, { setup: 'sandbox', capabilities });
+```
+
+With an address, it sends one request of `<source-api>`: `{ ...body, "queries": { "capabilities": { "mode": "capabilities" } } }`. Capabilities of a wrong shape throw a `TypeError`: that is a bug of the engine, not an old engine.
+
+`validateDashboard` then reports, with the line and a fix:
+
+- `mode-not-accepted`: a tag with `table` for an engine without `table`, or a measure or a `<value-filter>` without `choices` for an engine without `semantic`;
+- `comparison-not-accepted`: a `compare` or a choice of `<option-filter option="period_comparison_method">` the engine does not know;
+- `unknown-param`: a `param-*` the engine does not read;
+- `unknown-measure`, `unknown-dimension`: a name outside its dictionary, as with the `dictionary` option. A `dictionary` or `tables` given next to `capabilities` wins.
+
+Named queries come from scripts, which the validator does not read. From the command line, save the answer in a file: `npx bi-components validate dashboard.html --capabilities capabilities.json`.
+
+Give the same capabilities to the prompt of a model, so it is never told about a mode or a comparison the engine refuses: the dictionary with labels and descriptions is what [`measuresText`](measures.md) writes for a file of measures.
+
+## What an engine may customise
+
+The tags carry names and values; what they mean is the engine's. Without any change to the library:
+
+- **Comparable periods.** `period_comparison_method` is a name. Besides `yoy`, `mom` and `prev_period`, list your own in `comparisons` with a label, and offer them in the page: `<option-filter option="period_comparison_method" choices="year:Last year, comparable_445:Comparable period">`, with `compare` alone on the cards to follow it. Answer `<metric>_prev` (and `<metric>_variation` if you compute it) and name it in `meta.comparisons`, as for the others.
+- **Calendars and other rules, through `params`.** `<score-card measure="revenue" param-calendar="retail_445">` sends `params: { "calendar": "retail_445" }`: weeks, fiscal years, the comparable stores. List them in `params` of the capabilities. In a sandbox, `sanitizeParams` decides which ones reach `resolveQuery`.
+- **Variables.** The Host gives `variables` (`embedDashboard(container, { state: { variables: { locale: 'fr', region: 'emea' } } })`): who is looking, and how. They never travel in a query written by the page. Your `resolveQuery` reads them from `dashboard.state.variables` and passes them to the engine, as it does with the rights of the session.
+- **Options.** A switch of the page, `<option-filter option="exclude_discounts" type="toggle">`, is not part of a query: send `dashboard.state.options` (or `body` of `<source-api>`) next to it, see [Your own parameters](query-engine.md#your-own-parameters). The engine of a file of measures applies those named in its `params`.
+- **Formats and labels.** `meta.formats` and `meta.labels` of each answer, or `format` and `label` in the dictionary: the display follows your definitions.
+
+## Not in the contract
+
+The static page also uses two queries of its own, `{ "mode": "tables" }` and `{ "mode": "describe", "table": ... }`, which `<tables-list>`, `<table-columns>` and `<bar-chart-grid>` send to DuckDB in the browser. A server does not need to answer them.
 
 ---
 
@@ -4186,6 +4337,8 @@ A page runs in the browser of a visitor: anyone can send your endpoint any query
 | `answer_batch(body, resolve, max_queries=100, on_event=None)` | The body is a batch, of at most `max_queries` queries. A `QueryError` or a `ValueError` raised by `resolve` becomes the error of that query alone. Any other exception is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. Dates and `Decimal` values are made plain for JSON. `on_event` is called after each query, answered or refused, with its names and duration, never its rows: see [Observability](observability.md). | The HTTP layer: `answer_batch` takes a `dict` and returns one. Answer a `QueryError` it raises itself with a 400. |
 
 Other arguments of `validate_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_metric` (a metric to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](query-engine.md#your-own-parameters) and returns those to keep. Without it they are dropped.
+
+`answer_batch(body, resolve, capabilities=...)` also answers `{"mode": "capabilities"}` with what your engine accepts, built by `bi_components.capabilities(modes=[...], comparisons=[...], dictionary=...)`: see [The contract](contract.md#capabilities). The two JSON Schemas of the contract are in the package: `bi_components.contract.schema("query-spec")` and `schema("answer")`.
 
 For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file.
 
@@ -5199,8 +5352,9 @@ const { ok, errors, warnings } = validateDashboard(html, {
 | `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. `synonyms`, `{ turnover: "revenue" }`, is optional: a word of it gets its name suggested (`Did you mean "revenue"?`) before the closest spelling. `measuresDictionary(model)` of `src/measures.js` builds the whole dictionary from a [file of measures](measures.md). |
 | `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. So is a date column that comes from a `<source-table>` or from `dateColumns`. |
 | `dateColumns` | `{ table: column }`, as `compileSQL` takes it: the date column of the tables the page does not declare (a Host, a backend). |
+| `capabilities` | What the engine answered to `{ mode: 'capabilities' }`, from [`fetchCapabilities`](contract.md#reading-it): the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when `dictionary` and `tables` are not given. `null` (an engine that does not answer): nothing more is checked. |
 
-Every option is optional: the checks that need one are skipped without it. A `dictionary`, `tables` or `dateColumns` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
+Every option is optional: the checks that need one are skipped without it. A `dictionary`, `tables`, `dateColumns` or `capabilities` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
 
 ``` json
 {
@@ -5222,7 +5376,10 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare` on a chart) with `table`. |
 | `renamed` | A tag or an attribute of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`... The message gives the name to write. |
-| `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
+| `unknown-measure`, `unknown-dimension` | With `dictionary`, or the dictionary of `capabilities`: a name that is not in it. |
+| `mode-not-accepted` | With `capabilities`: a tag with `table` for an engine that does not accept SQL expressions, or a measure (or a `<value-filter>` without `choices`) for one that does not accept named measures. |
+| `comparison-not-accepted` | With `capabilities`: a `compare`, or a choice of `<option-filter option="period_comparison_method">`, that is not one of its comparisons. |
+| `unknown-param` | With `capabilities`: a `param-*` attribute it does not read. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
 | `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-view>`, `<source-api>`. |
 | `missing-date-column` | With `table`: `time` on a chart or a `<bar-chart-grid>`, `sparkline` or `compare` on a `<score-card>`, or a `sparkline` column in the `format` of a `<data-table>`, on a table with no date column. The date column is the `date-column` of the component, else of the `<source-table>` or `<source-view>` of that name, else of `dateColumns`. A table the page does not declare is checked only with `dateColumns`. |
@@ -5241,7 +5398,7 @@ The rules come from the [manifest](generative-ai.md#the-system-prompt) of the li
 npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json --tables tables.json --json
 ```
 
-`--date-columns orders=date,returns=day` gives `dateColumns`, or a JSON file of it (`--date-columns dates.json`) for a date column written with a comma. `--measures measures.json` takes the dictionary from a [file of measures](measures.md) in JSON, instead of `--dictionary`. `-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
+`--date-columns orders=date,returns=day` gives `dateColumns`, or a JSON file of it (`--date-columns dates.json`) for a date column written with a comma. `--measures measures.json` takes the dictionary from a [file of measures](measures.md) in JSON, instead of `--dictionary`. `--capabilities capabilities.json` gives the [capabilities](contract.md#capabilities) of the engine (its answer, or what it holds). `-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
 
 ## Messages between a frame and its Host
 
