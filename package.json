@@ -23,6 +23,7 @@
     "./components": "./dist/bi-components.js",
     "./manifest": "./src/manifest.js",
     "./validate": "./src/validate.js",
+    "./conversation": "./src/conversation.js",
     "./schema/*": "./schema/*",
     "./dist/*": "./dist/*",
     "./src/*": "./src/*"

@@ -48,5 +48,9 @@ export function showMcpDashboard(container, options = {}) {
 }
 export { mcpAppResource } from './mcp_app.js';
 
+// The conversation loop: createConversation({ model, measures }).ask(question) returns a dashboard that passes
+// validateDashboard, after at most two corrections. `model` is your function: no provider is built in.
+export { createConversation, systemPrompt, dictionaryText, extractHtml, correctionMessage } from './conversation.js';
+
 // What the viewer sees, as a short text for a model: describeView(dashboard.state, answers)
 export { describeView } from './host_view.js';

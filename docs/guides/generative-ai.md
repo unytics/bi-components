@@ -67,14 +67,14 @@ Things that work well in practice:
 
 ## Connect a model
 
-The loop to write is small:
+The library does the loop: [The conversation loop](conversation.md) (`createConversation` in JavaScript, `Conversation` in Python, `conversation` in Streamlit). You give it a function that calls your model. What it does:
 
 1. **Ask.** Send the conversation and the system prompt, with your dictionary filled in, to the model.
 2. **Extract.** Take the HTML block of its answer.
 3. **Show.** Give it to the dashboard you embedded: `dashboard.load(html)`.
 4. **Correct.** When a component reports an error (`onRuntimeError` for a script, the text of a refused query from your `resolveQuery`), send it back as the next message.
 
-Between 2 and 3, [check the HTML](#check-before-you-show): most mistakes are caught before the dashboard is displayed.
+Between 2 and 3, [check the HTML](#check-before-you-show): most mistakes are caught before the dashboard is displayed. The example below is that loop written by hand.
 
 Nothing else changes when the author is a model: the sandbox, the validation and your engine are those of the [sandbox setup](sandbox.md).
 

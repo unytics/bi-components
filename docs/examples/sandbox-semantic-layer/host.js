@@ -54,8 +54,8 @@ function log({ direction, message }, isError = false) {
   consoleElement.scrollTop = consoleElement.scrollHeight;
 }
 
-// BI Components (the components and ECharts) is in the file imported above, and copied in the srcdoc:
-// the iframe itself has no network access.
+// The frame loads bi-components.js next to the file imported above, and echarts.js from the same folder for its
+// charts: those files only, the iframe has no other network access.
 // Queries a dashboard can only ask by name: dashboard.query('region_profile'). The viewer's selection
 // (filters, period) comes with the name.
 const NAMED_QUERIES = {

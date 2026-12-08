@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { HostBridge, sanitizeSpec, sanitizeFilters, sanitizeDateRange, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard, buildPrintDocument, sanitizeTable, PRINT_SCRIPT, PRINT_SCRIPT_HASH } from '../src/connectors/host-bridge.js';
+import { HostBridge, sanitizeSpec, sanitizeFilters, sanitizeDateRange, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard, buildPrintDocument, sanitizeTable, PRINT_SCRIPT, PRINT_SCRIPT_HASH, libraryFiles } from '../src/connectors/host-bridge.js';
 import { sanitizeSnapshot, cleanCss } from '../src/snapshot.js';
 import * as published from '../src/bi-components-host.js';
+import { LIBRARY_FILES } from '../src/libraries.js';
 
 function setup(options = {}) {
   const sent = [];
@@ -281,6 +282,8 @@ const TAILWIND = `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`;
 // What every frame loads: bi-components.js, by its address (bi-components-host.js gives the one next to it)
 const BIC = `${CDN}/bi-components@1.3.0/dist/bi-components.js`;
 const COMPONENTS_TAG = `<script src="${BIC}" defer></script>`;  // no crossorigin: any server can give it
+// The libraries bi-components.js loads from its folder when a component needs them (src/libraries.js)
+const LIBS = [`${CDN}/bi-components@1.3.0/dist/echarts.js`, `${CDN}/bi-components@1.3.0/dist/ssf.js`];
 
 // The document of the dashboard, read back from the frame in the frame
 const inner = (srcdoc) => srcdoc.match(/<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="([^"]*)"><\/iframe>/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
@@ -294,7 +297,8 @@ const order = (html, texts) => {
 
 test('the frame loads bi-components.js, and may download nothing else', () => {
   const html = inner(buildSrcdoc({ body: '<bar-chart></bar-chart>', components: BIC }));
-  assert.deepEqual(scriptsOf(html), [BIC]);
+  assert.deepEqual(scriptsOf(html), [BIC, ...LIBS]);
+  assert.doesNotMatch(html, /<script src="[^"]*echarts\.js"/);  // allowed, loaded by the first chart only
   assert.deepEqual(stylesOf(html), []);
   assert.match(html, /connect-src 'none'/);
   assert.doesNotMatch(html, /data:text\/javascript/);
@@ -302,7 +306,7 @@ test('the frame loads bi-components.js, and may download nothing else', () => {
   order(html, ['Content-Security-Policy', '<meta name="bi-components" content="embedded">', 'RTCPeerConnection', COMPONENTS_TAG, '<body><bar-chart></bar-chart></body>']);
   // A relative address is read from the page of the Host; only an http(s) .js file is accepted
   const relative = inner(buildSrcdoc({ components: '../dist/bi-components.js', base: 'https://host.test/app/page.html' }));
-  assert.deepEqual(scriptsOf(relative), ['https://host.test/dist/bi-components.js']);
+  assert.deepEqual(scriptsOf(relative), ['https://host.test/dist/bi-components.js', 'https://host.test/dist/echarts.js', 'https://host.test/dist/ssf.js']);
   for (const [components, message] of [
     [undefined, /needs components: the address of bi-components\.js/],
     ['https://host.test/dist/', /address of bi-components\.js/],
@@ -311,6 +315,16 @@ test('the frame loads bi-components.js, and may download nothing else', () => {
   ]) {
     assert.throws(() => buildSrcdoc({ components, base: 'https://host.test/' }), message, String(components));
   }
+});
+
+test('a dashboard whose scripts use echarts gets echarts.js before bi-components.js, from the same folder', () => {
+  const custom = '<div id="c"></div><script type="module">window.echarts.init(document.getElementById("c"), "app");</script>';
+  const html = inner(buildSrcdoc({ body: custom, components: BIC, resources: [TAILWIND] }));
+  order(html, [`<script src="${TAILWIND}" crossorigin="anonymous"></script>`, `<script src="${LIBS[0]}" defer></script>`, COMPONENTS_TAG, '<body>']);
+  assert.deepEqual(scriptsOf(html), [TAILWIND, BIC, ...LIBS]);  // the same policy, with or without custom charts
+  // The files sit next to bi-components.js, whatever its address
+  assert.deepEqual(libraryFiles('https://host.test/static/v2/bic.js?v=3'), ['https://host.test/static/v2/echarts.js', 'https://host.test/static/v2/ssf.js']);
+  assert.deepEqual(LIBRARY_FILES, ['echarts.js', 'ssf.js']);
 });
 
 test('resources: the iframe downloads them, and its CSP names each of them', () => {
@@ -326,10 +340,10 @@ test('resources: the iframe downloads them, and its CSP names each of them', () 
     '<body>',
   ]);
   // Exact files, without the query string; never a whole domain. Both documents carry the same policy
-  assert.deepEqual(scriptsOf(html), [TAILWIND, BIC]);
+  assert.deepEqual(scriptsOf(html), [TAILWIND, BIC, ...LIBS]);
   assert.deepEqual(stylesOf(html), [DAISY]);
   assert.match(html, /connect-src 'none'/);
-  assert.deepEqual(scriptsOf(srcdoc), [TAILWIND, BIC]);
+  assert.deepEqual(scriptsOf(srcdoc), [TAILWIND, BIC, ...LIBS]);
   // A relative address is read from the page of the Host
   const relative = inner(buildSrcdoc({ components: BIC, resources: ['theme.css'], base: 'https://host.test/app/page.html' }));
   assert.deepEqual(stylesOf(relative), ['https://host.test/app/theme.css']);
@@ -386,8 +400,9 @@ function fakePage() {
 
 test('bi-components-host.js exports embedDashboard, restrictFilters and validateTableSpec; its frames load the bi-components.js next to it', () => {
   assert.deepEqual(Object.keys(published).sort(), [
-    'DashboardJsonError', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'embedDashboard', 'fetchCapabilities',
-    'mcpAppResource', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'validateDashboard', 'validateDashboardJson', 'validateTableSpec', 'writeUrlState',
+    'DashboardJsonError', 'correctionMessage', 'createConversation', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'dictionaryText',
+    'embedDashboard', 'extractHtml', 'fetchCapabilities', 'mcpAppResource', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
+    'validateDashboardJson', 'validateTableSpec', 'writeUrlState',
   ]);
   // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file
   assert.throws(() => published.embedDashboard(fakePage().container, { resolveQuery: async () => ({}) }), /address of one file/);
@@ -548,7 +563,7 @@ test('srcdoc: the dashboard sits in a second sandboxed frame, inside a document 
   assert.match(html, /^<!doctype html>\n<html>\n<head>\n<meta http-equiv="Content-Security-Policy" content="[^"]*frame-src 'none'/);
   assert.match(html, /<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="([^"]*)"><\/iframe>/, 'inner frame: scripts only');
   // ... and holds the dashboard document, attribute-escaped
-  assert.equal(inner(html), buildDashboardDocument({ body: '<p title="a &amp; b">"quoted"</p>', theme: 'dark', csp: buildCsp({ scripts: [BIC] }), head: [{ type: 'script', src: BIC, defer: true, cors: false }] }));
+  assert.equal(inner(html), buildDashboardDocument({ body: '<p title="a &amp; b">"quoted"</p>', theme: 'dark', csp: buildCsp({ scripts: [BIC, ...LIBS] }), head: [{ type: 'script', src: BIC, defer: true, cors: false }] }));
   assert.match(html, /event\.source === dashboard/);  // relay: only between the Host and that frame
   assert.match(html, /event\.source === parent/);
 });

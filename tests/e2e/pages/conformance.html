@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The conformance suite, against the engine of the browser</title>
+</head>
+<body>
+  <!-- The engine of the browser: a file of measures on DuckDB-WASM. window.testEngine() runs the cases of
+       `npx bi-components test-engine` (src/conformance.js) against it, through window.dashboard.query, and returns
+       the report. The Python engine runs the same cases in python/tests/test_conformance.py. -->
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date" measures-file="../../../docs/examples/data/measures.json"></source-table>
+  <score-card id="revenue" measure="revenue"></score-card>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+  <script type="module">
+    import { testEngine, functionEngine } from '../../../src/conformance.js';
+
+    window.testEngine = async () => {
+      const schema = await (await fetch('../../../schema/answer.schema.json')).json();
+      return testEngine(functionEngine((spec) => window.dashboard.query(spec)), { schema });
+    };
+  </script>
+</body>
+</html>

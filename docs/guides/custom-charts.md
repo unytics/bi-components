@@ -32,6 +32,26 @@ A script written this way works unchanged in a static page, with your backend, a
 
 Write it as a `<script type="module">`: it runs after `bi-components.js`, loaded with `defer`, so both globals are there.
 
+## Where ECharts comes from
+
+`bi-components.js` loads ECharts (`echarts.js`, next to it) when the first chart renders, so that a page without charts never downloads it. A script that uses `window.echarts` still finds it when it runs:
+
+- **in a sandboxed frame**, the Host sees `echarts` in the dashboard and puts `echarts.js` before `bi-components.js`;
+- **in a page of your own**, `bi-components.js` sees `echarts` in a script of the page and loads ECharts before it returns. It downloads it synchronously to do so, and the browser warns about it in the console. Load it yourself to avoid that, before `bi-components.js`:
+
+``` html
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/echarts.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js" defer></script>
+```
+
+A script added later (a framework, a page reached without reload) asks for it, and gets it once loaded, with the theme `app`:
+
+``` js
+const echarts = await BIComponents.echarts();
+```
+
+With the modules of `src/` (no build), ECharts comes with the modules, as before.
+
 ## Ask for data
 
 `dashboard.query` takes the same description a component sends, and returns `{ rows, meta }`:
@@ -92,7 +112,7 @@ In the copy a sandboxed dashboard [prints](sandbox.md#print-a-dashboard), a canv
 
 The same script, with two differences:
 
-- **Nothing can be imported.** The frame cannot download a module by its address. ECharts is already there; a library you want every dashboard to have goes in the [`resources`](sandbox.md#6-give-dashboards-a-look) of the Host, as a classic script.
+- **Nothing can be imported.** The frame cannot download a module by its address. ECharts is there for any dashboard that mentions `echarts`; a library you want every dashboard to have goes in the [`resources`](sandbox.md#6-give-dashboards-a-look) of the Host, as a classic script.
 - **A failure is reported to the Host**, through `onRuntimeError`, which is how a generated script gets corrected.
 
 The system prompt of the playground teaches a model these few lines: see [Generative AI](generative-ai.md#the-system-prompt). Every member of `window.dashboard` is listed in the [JavaScript API](api.md#windowdashboard).
