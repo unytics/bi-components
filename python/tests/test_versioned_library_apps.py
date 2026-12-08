@@ -1,4 +1,4 @@
-"""scripts/versioned_library.py and the React and Vue apps of the examples: in the site, an app names the versioned
+"""scripts/versioned_library.py and the React, Vue, SvelteKit and Docusaurus apps of the examples: in the site, an app names the versioned
 folder of the library, and its own copy of dist/ goes."""
 
 import sys
@@ -41,6 +41,24 @@ class AppsTest(unittest.TestCase):
             self.assertFalse((site / "examples/react/bi-components").exists())
             self.assertEqual(versioned_library.check_apps(site), [])
 
+    def test_each_prerendered_page_of_an_app_names_the_folder_from_where_it_is(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = self.site(tmp)
+            app = site / "examples/svelte"
+            (app / "bi-components").mkdir(parents=True)
+            (app / "bi-components/bi-components.js").write_text("")
+            (app / "index.html").write_text(INDEX)
+            (app / "sandbox").mkdir()
+            (app / "sandbox/index.html").write_text(INDEX.replace("./bi-components/", "../bi-components/"))
+            self.assertTrue(versioned_library.publish_app(site, "examples/svelte", f"{versioned_library.FOLDER}/0123456789ab"))
+            self.assertIn('content="../../assets/bi-components/0123456789ab/"', (app / "index.html").read_text())
+            self.assertIn('content="../../../assets/bi-components/0123456789ab/"', (app / "sandbox/index.html").read_text())
+            self.assertFalse((app / "bi-components").exists())
+            self.assertEqual([problem for problem in versioned_library.check_apps(site) if "svelte" in problem], [])
+            # A page left with the copy's address is reported
+            (app / "sandbox/index.html").write_text(INDEX.replace("./bi-components/", "../bi-components/"))
+            self.assertEqual([problem for problem in versioned_library.check_apps(site) if "svelte" in problem], ["examples/svelte/sandbox/index.html: its <meta name=\"bi-components-libraries\"> does not name a versioned folder"])
+
     def test_a_missing_app_is_a_problem_only_when_required(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp)
@@ -54,6 +72,34 @@ class AppsTest(unittest.TestCase):
             (site / "examples/react/index.html").write_text("<html><head></head></html>")
             with self.assertRaises(ValueError):
                 versioned_library.publish_app(site, "examples/react", "assets/bi-components/0123456789ab")
+
+    def test_each_page_of_a_docusaurus_site_names_the_folder_by_an_absolute_address(self):
+        # The site changes pages without loading them: the meta of the first page stays, and must hold on every page
+        with tempfile.TemporaryDirectory() as tmp:
+            site = self.site(tmp)
+            app = site / "examples/docusaurus"
+            (app / "bi-components").mkdir(parents=True)
+            page = '<html><head><meta name="bi-components-libraries" content="/bi-components/examples/docusaurus/bi-components/"></head></html>'
+            for name in ("index.html", "revenue/index.html", "404.html"):
+                (app / name).parent.mkdir(parents=True, exist_ok=True)
+                (app / name).write_text(page)
+            for name in ("examples/react", "examples/docusaurus"):
+                self.assertTrue(versioned_library.publish_app(site, name, f"{versioned_library.FOLDER}/0123456789ab"))
+            for name in ("index.html", "revenue/index.html", "404.html"):
+                self.assertIn('content="/bi-components/assets/bi-components/0123456789ab/"', (app / name).read_text())
+            self.assertFalse((app / "bi-components").exists())
+            self.assertEqual(versioned_library.check_apps(site), [])
+            (app / "revenue/index.html").write_text(page.replace("/bi-components/examples/docusaurus/bi-components/", "/bi-components/assets/bi-components/missing/"))
+            self.assertEqual(len(versioned_library.check_apps(site)), 1)
+
+    def test_an_absolute_meta_must_name_the_copy_of_the_app(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = self.site(tmp)
+            app = site / "examples/docusaurus"
+            app.mkdir(parents=True)
+            (app / "index.html").write_text('<html><head><meta name="bi-components-libraries" content="/elsewhere/"></head></html>')
+            with self.assertRaises(ValueError):
+                versioned_library.publish_app(site, "examples/docusaurus", "assets/bi-components/0123456789ab")
 
 
 if __name__ == "__main__":

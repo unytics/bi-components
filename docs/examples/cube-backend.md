@@ -12,7 +12,9 @@ dashboard.html ── POST /api/queries ──> app.py (FastAPI) ── /cubejs-
                                          applies the viewer's rights
 ```
 
-It needs a Cube server and a FastAPI server: it does not run on this site. To see Cube answer a page of this site, open [Cube from the browser](cube.md), where the page asks Cube itself with a token.
+[Try it online](https://unytics.io/bi-components/examples/cube-backend/app/){ .md-button .md-button--primary }
+
+Online, `app.py` runs on Cloud Run in front of the Cube of [Cube from the browser](cube.md), on the public sample orders. Choose who is viewing: the server applies the countries of the viewer. Its second page, `static`, sends the queries from the browser to Cube itself, with a token that `app.py` signs for the viewer. The secret of this Cube is the public one of the example: never use it for real data.
 
 ![The dashboard answered by Cube, viewed as Western Europe: four score cards, revenue by country with France, Germany and Spain only, revenue by week compared with last year, orders by category, order amounts, and a table by category](../assets/examples/cube-backend.webp)
 
@@ -71,4 +73,4 @@ Test the endpoint with the [conformance suite](../guides/conformance.md):
 npx bi-components test-engine http://127.0.0.1:8000/api/queries
 ```
 
-`CUBEJS_API_SECRET` is the secret Cube checks its tokens with. The example has a default one: set your own anywhere else, for Cube and for `app.py`.
+`CUBEJS_API_SECRET` is the secret Cube checks its tokens with. The example has a default one: set your own anywhere else, for Cube and for `app.py`. `CUBE_PUBLIC_URL` is the address of Cube's REST API from the browser, for the `static` page, and `BASE_URL_PATH` the path the app is served under (the online one: `bi-components/examples/cube-backend/app`). The pages use relative addresses.

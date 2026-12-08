@@ -18,11 +18,17 @@ in a folder named after their content, assets/bi-components/<hash>/, and point t
   the bi-components.js next to it;
 - the other scripts of the pages (`host.js`, `build/a2ui.js`) get `?v=<hash of the file>`.
 
-The React and Vue apps of the examples (APPS), built by Vite (scripts/build_apps.mjs) and copied into the site by
-mkdocs_hooks.py, bundle the components themselves under addresses Vite names after their content. They name the folder
-of bi-components.js, echarts.js and ssf.js once, in their index.html (`<meta name="bi-components-libraries"
-content="./bi-components/">`, a copy of dist/ made by their build): in the site, the meta names the folder of this
-deploy instead, and the copy goes. Their sandboxed frames load the bi-components.js of that folder.
+The React, Vue and SvelteKit apps of the examples (APPS), built by Vite (scripts/build_apps.mjs) and copied into the
+site by mkdocs_hooks.py, bundle their code under addresses Vite names after their content. They name the folder of
+bi-components.js, echarts.js and ssf.js once, in the <head> of each page (`<meta name="bi-components-libraries"
+content="./bi-components/">`, a copy of dist/ made by their build; SvelteKit prerenders one page per route): in the
+site, the meta names the folder of this deploy instead, and the copy goes. Their sandboxed frames load the
+bi-components.js of that folder.
+
+The Docusaurus site of the examples is built the same way (webpack), with one HTML file per page, each with the meta.
+Its meta is an absolute address (`content="/bi-components/examples/docusaurus/bi-components/"`): the site changes
+pages without loading them, and a relative address would be read from the next page. It stays absolute: the folder
+of this deploy under the same root (`/bi-components/assets/bi-components/<hash>/`).
 
 A page kept by a browser from an earlier deploy still names its own folder: the deploy keeps the folders of the
 last deploys (KEEP), read from the published branch (BIC_KEEP_VERSIONS_FROM=gh-pages, see publish-docs.yml).
@@ -63,7 +69,7 @@ SKIP = ("assets/", "dist/", "src/", "schema/")  # folders of the site whose file
 LIBRARIES_META = "bi-components-libraries"
 # Pages that must load the library from the folder (checked by `check`)
 # The apps of the examples (see the docstring), and the copy of dist/ each one carries
-APPS = ("examples/react", "examples/vue")
+APPS = ("examples/react", "examples/vue", "examples/svelte", "examples/docusaurus")
 APP_LIBRARY = "bi-components"
 LIBRARIES_TAG = re.compile(r"""(<meta\s+name=(["'])bi-components-libraries\2\s+content=)(["'])([^"']*)\3""", re.IGNORECASE)
 EXPECTED = ("index.html", "examples/cube/index.html", "examples/github-stars/index.html", "examples/sales-dashboard/index.html")
@@ -201,34 +207,60 @@ def publish(site: Path, dist: Path = ROOT / "dist", keep_from: str | None = None
     return name
 
 
+def _app_pages(site: Path, app: str) -> list[Path]:
+    """The HTML pages of an app: index.html, and the other prerendered pages of a SvelteKit app (sandbox/index.html) or
+    of the Docusaurus site (revenue/index.html, 404.html)."""
+    return sorted(path for path in (site / app).rglob("*.html") if APP_LIBRARY not in path.relative_to(site / app).parts[:1])
+
+
+def _app_target(content: str, app: str, page: str, folder: str) -> str:
+    """What the meta of `page` names instead of the copy of dist/ of the app: the folder of this deploy."""
+    if content.startswith("/"):
+        # /<root>/<app>/bi-components/ -> /<root>/<folder>/
+        suffix = f"/{app}/{APP_LIBRARY}/"
+        if not content.endswith(suffix):
+            raise ValueError(f"{page}: <meta name=\"bi-components-libraries\"> names {content}, not its copy of dist/ ({suffix})")
+        return f"{content[: -len(suffix)]}/{folder}/"
+    return _relative(folder, page) + "/"
+
+
 def publish_app(site: Path, app: str, folder: str) -> bool:
-    """Points the app at `folder`, and removes its own copy of dist/. False when the site has no such app."""
-    index = site / app / "index.html"
-    if not index.is_file():
+    """Points the pages of the app at `folder`, and removes its own copy of dist/. False when the site has no such app."""
+    if not (site / app / "index.html").is_file():
         return False
     shutil.rmtree(site / app / APP_LIBRARY, ignore_errors=True)
-    html = index.read_text(encoding="utf-8")
-    target = _relative(folder, f"{app}/index.html") + "/"
-    rewritten, count = LIBRARIES_TAG.subn(lambda match: f"{match.group(1)}{match.group(3)}{target}{match.group(3)}", html)
-    if count != 1:
-        raise ValueError(f"{app}/index.html: one <meta name=\"bi-components-libraries\"> expected, found {count}")
-    index.write_text(rewritten, encoding="utf-8")
+    for file in _app_pages(site, app):
+        page = file.relative_to(site).as_posix()
+        html = file.read_text(encoding="utf-8")
+        rewritten, count = LIBRARIES_TAG.subn(
+            lambda match: f"{match.group(1)}{match.group(3)}{_app_target(match.group(4), app, page, folder)}{match.group(3)}", html
+        )
+        if count != 1:
+            raise ValueError(f"{page}: one <meta name=\"bi-components-libraries\"> expected, found {count}")
+        file.write_text(rewritten, encoding="utf-8")
     return True
 
 
 def check_apps(site: Path, required: bool = False) -> list[str]:
-    """Each app of the site names a versioned folder, and carries no copy of dist/."""
+    """Each page of each app of the site names a versioned folder, and the app carries no copy of dist/."""
     problems = []
     for app in APPS:
-        index = site / app / "index.html"
-        if not index.is_file():
+        if not (site / app / "index.html").is_file():
             if required:
                 problems.append(f"{app}/index.html is missing: run `npm run build:apps` before `mkdocs build`")
             continue
-        match = LIBRARIES_TAG.search(index.read_text(encoding="utf-8"))
-        path = _resolve(match.group(4), f"{app}/index.html") if match else None
-        if not path or not path.startswith(FOLDER + "/") or not (site / path / "bi-components.js").is_file():
-            problems.append(f"{app}/index.html: its <meta name=\"bi-components-libraries\"> does not name a versioned folder")
+        for file in _app_pages(site, app):
+            page = file.relative_to(site).as_posix()
+            match = LIBRARIES_TAG.search(file.read_text(encoding="utf-8"))
+            content = match.group(4) if match else ""
+            if content.startswith("/"):
+                # An absolute address (Docusaurus): the folder is the end of it, under the root of the site
+                found = re.search(rf"/({re.escape(FOLDER)}/[^/]+)/$", content)
+                path = found.group(1) if found else None
+            else:
+                path = _resolve(content, page) if match else None
+            if not path or not path.startswith(FOLDER + "/") or not (site / path / "bi-components.js").is_file():
+                problems.append(f"{page}: its <meta name=\"bi-components-libraries\"> does not name a versioned folder")
         if (site / app / APP_LIBRARY).exists():
             problems.append(f"{app}/{APP_LIBRARY}/: the copy of dist/ of the app is still in the site")
     return problems
@@ -236,7 +268,7 @@ def check_apps(site: Path, required: bool = False) -> list[str]:
 
 def check(site: Path, apps: bool = False) -> list[str]:
     """What is wrong in a built site: a page that still loads src/ or dist/, a versioned address that is missing.
-    `apps`: the React and Vue apps must be in the site (the published one has them)."""
+    `apps`: the apps of the examples must be in the site (the published one has them)."""
     problems = check_apps(site, required=apps)
     pages_with_library = set()
     for file in sorted(site.rglob("*")):
@@ -278,7 +310,7 @@ def check(site: Path, apps: bool = False) -> list[str]:
 
 
 if __name__ == "__main__":
-    # python3 scripts/versioned_library.py site [--apps]   (--apps: the React and Vue apps must be there)
+    # python3 scripts/versioned_library.py site [--apps]   (--apps: the apps of the examples must be there)
     arguments = [argument for argument in sys.argv[1:] if argument != "--apps"]
     site = Path(arguments[0] if arguments else "site")
     found = check(site, apps="--apps" in sys.argv[1:])

@@ -14,9 +14,11 @@ nav:
     - 1 · Static page:
       # (a full address: a page named index.html would be taken as the page of the group itself)
       - Sales dashboard: https://unytics.io/bi-components/examples/sales-dashboard/
+      - Metrics explorer: https://unytics.io/bi-components/examples/metrics-explorer/
       - GitHub stars: examples/github-stars.md
       - Conference proposals: examples/conference-proposals.md
       - Cube from the browser: examples/cube.md
+      - Metrics documentation in Docusaurus: examples/docusaurus-site.md
     - 2 · Your backend:
       - Dashboard on a FastAPI backend: examples/fastapi-direct.md
       - Dashboard on Cube, through your backend: examples/cube-backend.md
@@ -29,9 +31,11 @@ nav:
       - A chat on the Vercel AI SDK: examples/ai-sdk.md
       - A chat on CopilotKit: examples/copilotkit.md
       - An MCP App, in Claude or ChatGPT: examples/mcp-app.md
-    - React and Vue apps:
+      - In Open WebUI: examples/open-webui.md
+    - React, Vue and Svelte apps:
       - A React app: examples/react-app.md
       - A Vue app: examples/vue-app.md
+      - A SvelteKit app: examples/svelte-app.md
     - Generative UI:
       - About these conversations: examples/generative-ui/README.md
       - A conversation in A2UI: examples/generative-ui/a2ui.html
@@ -165,10 +169,13 @@ exclude_docs: |
   /examples/playground/
   /examples/streamlit-basic/
   /examples/mcp-app/
+  /examples/open-webui/
   /examples/ai-sdk/
   /examples/copilotkit/
   /examples/cube/
   /examples/supabase/
   /examples/react/
   /examples/vue/
+  /examples/svelte/
+  /examples/docusaurus/
   /site_theme_overrides/

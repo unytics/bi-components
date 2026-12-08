@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metrics explorer · a static page · BI Components</title>
+  <link rel="stylesheet" href="../../src/layout.css">
+</head>
+<body>
+
+  <h1>Metrics explorer</h1>
+  <p>
+    One tag, <code>&lt;metrics-explorer&gt;</code>: every measure by every dimension. Click a value to filter, <kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + click to keep only this one.
+    Click the name of a leaderboard for every measure of a dimension, "Detail over time" for a measure period by period.
+    The measures are named in a file of measures (<code>data/measures.json</code>) and answered in your browser by DuckDB-WASM: no backend.
+    Inspired by the Explore dashboards of <a href="https://www.rilldata.com">Rill</a>.
+    <br><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/metrics-explorer">Source on GitHub</a> · <a href="https://unytics.io/bi-components/components/#metrics-explorer">Reference</a> · <a href="../">All examples</a>
+  </p>
+
+  <!-- Data: a CSV file, and the measures and dimensions it is read with -->
+  <source-table name="orders" url="../data/orders.csv" date-column="date" measures-file="../data/measures.json"></source-table>
+
+  <!-- The filters and the view of the explorer live in the address: copy it, open it in another tab -->
+  <url-state></url-state>
+
+  <period-filter max="2026-11-30" presets="all, 30d, 90d, 365d, ytd, last_quarter" default="last_quarter"></period-filter>
+
+  <metrics-explorer
+    measure="revenue, orders, avg_order_value, web_share"
+    by="country, channel, category, customer_type"
+    compare="previous">
+  </metrics-explorer>
+
+  <script type="module" src="../../src/bi-components.js"></script>
+
+</body>
+</html>

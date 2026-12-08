@@ -6,11 +6,21 @@
 
 An MCP server whose answers are dashboards, drawn in the conversation by clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps). Ask "show me revenue by country and by channel": the model writes a dashboard, the server checks it, and the client shows it. A click on a bar filters the other charts, and the model is told what is selected.
 
-It is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. It needs a client on the other side, Claude or ChatGPT: it does not run on this site. No key is needed to run the server.
+It is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. It needs a client on the other side, Claude or ChatGPT. No key is needed to run the server.
+
+**Try it online.** The server runs at this address, over streamable HTTP, read-only, on the public sample orders:
+
+```
+https://unytics.io/bi-components/examples/mcp-app/mcp
+```
+
+Add it in Claude or ChatGPT as a custom connector, with no authentication ([Connect it](#connect-it)), or open it with `npx @modelcontextprotocol/inspector`. Every session sees France, Germany, Italy and Spain only.
 
 **Not yet checked in a client.** The interface is tested against the specification, its SDK and a browser page that plays the client, with the policy the specification asks for. This page will show a dashboard in Claude or ChatGPT once a client is checked: see [What was tested](../guides/mcp-apps.md#what-was-tested).
 
 Without rights per user, `npx bi-components mcp` is the same server in one command, on your engine or a CSV file: see [In one command](../guides/mcp-apps.md#in-one-command-npx-bi-components-mcp). This example shows how to write your own.
+
+Open WebUI renders MCP Apps too, but asks the user to confirm each call of a tool by the interface, so each render of a dashboard: for Open WebUI, see [A dashboard in Open WebUI](open-webui.md).
 
 ## The tools
 
@@ -51,12 +61,13 @@ npm start          # MCP server on http://localhost:3001/mcp
 | `PORT` | `3001` by default. |
 | `BI_COMPONENTS_HOST` | The address of `bi-components-host.js` the interface loads, and its frames the `bi-components.js` next to it. jsDelivr, with a pinned version, by default. |
 | `APP_DOMAIN` | The origin of your app, given as `_meta.ui.domain`. ChatGPT asks for it to publish an app. |
+| `MCP_PATH` | The path of the endpoint: `/mcp` by default. The online server uses `/bi-components/examples/mcp-app/mcp`. |
 
 To try the tools without a client: `npx @modelcontextprotocol/inspector`, then connect to `http://localhost:3001/mcp`.
 
 ## Connect it
 
-Claude and ChatGPT reach a server on the internet, over HTTPS. For a test, expose the local server with a tunnel (`cloudflared tunnel --url http://localhost:3001`, or `ngrok http 3001`) and use the address it gives, followed by `/mcp`.
+Claude and ChatGPT reach a server on the internet, over HTTPS: the online one, `https://unytics.io/bi-components/examples/mcp-app/mcp`, or yours. For a test of yours, expose the local server with a tunnel (`cloudflared tunnel --url http://localhost:3001`, or `ngrok http 3001`) and use the address it gives, followed by `/mcp`.
 
 - **Claude** (claude.ai or Claude Desktop): Settings, Connectors, Add custom connector, then the address. In a conversation, turn the connector on.
 - **ChatGPT**: Settings, Apps, Advanced settings, turn developer mode on; then Create app, with the address and no authentication. In a conversation, choose the app.

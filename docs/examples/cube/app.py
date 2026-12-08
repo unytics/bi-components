@@ -18,6 +18,9 @@ of Cube could apply rules of its own.
 
     CUBE_URL             the Cube server (http://localhost:4000)
     CUBEJS_API_SECRET    the secret Cube checks the tokens with (the example's by default)
+    CUBE_PUBLIC_URL      the REST API of Cube as the browser reaches it, for /static (http://localhost:4000/cubejs-api/v1)
+    BASE_URL_PATH        the path the app is served under ('' by default; bi-components/examples/cube-backend/app
+                         on the site, Dockerfile.app). The pages use relative addresses.
 
 `npx bi-components test-engine http://127.0.0.1:8000/api/queries` runs the conformance suite against it.
 """
@@ -29,7 +32,7 @@ import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 HERE = Path(__file__).resolve().parent
@@ -57,6 +60,9 @@ PROFILES = {
     "unprovisioned": {"country": []},
 }
 
+# Where the browser reaches Cube's REST API, written in static.html
+CUBE_PUBLIC_URL = os.environ.get("CUBE_PUBLIC_URL", "http://localhost:4000/cubejs-api/v1")
+
 app = FastAPI()
 app.mount("/src", StaticFiles(directory=ROOT / "src"), name="src")  # the components, as ES modules
 
@@ -69,7 +75,7 @@ def page() -> str:
 @app.get("/static", response_class=HTMLResponse)
 def static_page() -> str:
     """The dashboard answered by Cube itself, from the browser: this server only gives the token."""
-    return (HERE / "static.html").read_text(encoding="utf-8")
+    return (HERE / "static.html").read_text(encoding="utf-8").replace("http://localhost:4000/cubejs-api/v1", CUBE_PUBLIC_URL)
 
 
 @app.get("/cube-token")
@@ -96,3 +102,12 @@ async def queries(request: Request) -> dict:
         return answer_batch(body, lambda spec: engine.query(spec, rights, security_context={"profile": profile}))
     except QueryError as error:  # not a batch
         raise HTTPException(400, str(error)) from None
+
+
+# Served under a path (https://unytics.io/bi-components/examples/cube-backend/app/): the app is mounted there, and
+# the path without its final slash leads to the page, whose relative addresses need it
+BASE_URL_PATH = os.environ.get("BASE_URL_PATH", "").strip("/")
+if BASE_URL_PATH:
+    inner, app = app, FastAPI()
+    app.add_api_route(f"/{BASE_URL_PATH}", lambda: RedirectResponse(f"/{BASE_URL_PATH}/", 308), include_in_schema=False)
+    app.mount(f"/{BASE_URL_PATH}", inner)

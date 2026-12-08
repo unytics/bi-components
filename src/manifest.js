@@ -414,6 +414,23 @@ export const MANIFEST = {
         compare,
       },
     },
+    'metrics-explorer': {
+      kind: 'explore',
+      summary: 'Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page.',
+      example: '<metrics-explorer measure="revenue, orders, avg_order_value" by="country, channel, category" compare="previous"></metrics-explorer>',
+      attributes: {
+        table,
+        measure: { ...measures, description: 'Several measures; without it, every one the engine declares (count(*) with table).' },
+        by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'A leaderboard per dimension; without it, every one the engine declares (the text columns with table).' },
+        time: { ...time, description: 'The grain of the time series (without a value: the date_granularity option; absent: from the period).' },
+        compare: { type: 'enum', values: COMPARISONS, open: true, description: 'The comparison shown at start, as compare above; the toolbar switches it.' },
+        limit: { ...limit, description: 'The values of each leaderboard (7).' },
+        format,
+        title,
+        where,
+        'date-column': dateColumn,
+      },
+    },
     'tables-list': {
       kind: 'explore',
       summary: 'Static page: the tables of the page.',

@@ -1,0 +1,100 @@
+<!doctype html>
+<!--
+  The page Open WebUI shows in the conversation, for a dashboard that passed the validator (server.py fills in
+  the settings). Written by the server, not by the model: the HTML of the model only ever runs in the frame that
+  embedDashboard creates, <iframe sandbox="allow-scripts"> with no network access.
+
+  This page runs in the frame of Open WebUI (sandbox="allow-scripts ...", an opaque origin). It holds the token of
+  the queries, which the frame of the dashboard never sees, and sends each batch of queries to the server.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard</title>
+<style>
+  html, body { margin: 0; background: transparent; }
+  #dashboard { min-height: 120px; }
+  .bic-error { font: 14px/1.4 system-ui, sans-serif; color: #b91c1c; padding: 8px 0; }
+</style>
+</head>
+<body>
+<div id="dashboard"></div>
+<script type="application/json" id="config">__CONFIG__</script>
+<script type="module">
+  const config = JSON.parse(document.getElementById('config').textContent);
+  const container = document.getElementById('dashboard');
+
+  // Open WebUI sets the height of its frame from this message (FullHeightIframe.svelte)
+  const reportHeight = () => parent.postMessage({ type: 'iframe:height', height: Math.ceil(document.documentElement.getBoundingClientRect().height) }, '*');
+  new ResizeObserver(reportHeight).observe(document.documentElement);
+
+  function fail(message) {
+    const error = document.createElement('p');
+    error.className = 'bic-error';
+    error.textContent = message;
+    container.replaceChildren(error);
+  }
+
+  // The queries of one render leave together: one request, answered by answer_batch on the server
+  let pending = new Map();
+  let timer = null;
+  let sequence = 0;
+  let dashboard;
+
+  async function send() {
+    timer = null;
+    const batch = pending;
+    pending = new Map();
+    const queries = Object.fromEntries([...batch].map(([id, query]) => [id, query.spec]));
+    try {
+      const response = await fetch(config.queries, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: config.token, queries, options: dashboard?.state.options ?? {} }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.detail || 'The queries were refused (' + response.status + ')');
+      for (const [id, query] of batch) {
+        const answer = body.answers?.[id];
+        if (answer && !answer.error) query.resolve(answer);
+        else query.reject(new Error(answer?.error || 'No answer'));
+      }
+    } catch (error) {
+      for (const query of batch.values()) query.reject(error);
+    }
+  }
+
+  function resolveQuery(spec) {
+    return new Promise((resolve, reject) => {
+      pending.set('q' + ++sequence, { spec, resolve, reject });
+      timer ??= setTimeout(send, 10);
+    });
+  }
+
+  // params of <option-filter>: plain values under plain names. The engine decides which it knows.
+  const plainParams = (params) => Object.fromEntries(Object.entries(params)
+    .filter(([name, value]) => /^\w{1,100}$/.test(name) && (typeof value === 'boolean' || typeof value === 'number' || (typeof value === 'string' && value.length <= 256)))
+    .slice(0, 50));
+
+  // --8<-- [start:embed]
+  try {
+    const { embedDashboard } = await import(config.host);
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    dashboard = embedDashboard(container, {
+      html: config.html,
+      resolveQuery,
+      sanitizeParams: plainParams,
+      timeColumn: 'date',
+      autoHeight: true,
+      lang: 'en',
+      theme: dark.matches ? 'dark' : 'light',
+    });
+    dark.addEventListener('change', () => dashboard.setState({ theme: { ...dashboard.state.theme, mode: dark.matches ? 'dark' : 'light' } }));
+  } catch (error) {
+    fail('The dashboard could not start: ' + error.message);
+  }
+  // --8<-- [end:embed]
+</script>
+</body>
+</html>

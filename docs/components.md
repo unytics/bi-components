@@ -14,7 +14,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
 | [Layout](#layout) | `<tab-group>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
-| [Explore a table](#explore-a-table) | `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
+| [Explore a table](#explore-a-table) | `<metrics-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 
 The examples of this page are live. They form one dashboard, a [static page](guides/static-page.md) on a CSV file of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
 
@@ -1112,7 +1112,73 @@ Sends the queries of the page to a [Supabase](guides/supabase.md) project, from 
 
 ## Explore a table
 
-Three components to look at a dataset before building its dashboard.
+Four components to look at a dataset, before or instead of building its dashboard.
+
+### Metrics explorer
+
+Every measure by every dimension, in one tag. On the left, a key figure per measure, with its change and a small line. In the middle, the selected measure over time. Below, a leaderboard per dimension: the value, its share of the total, its change (Δ) and its change in percent (Δ%).
+
+A click on a value filters the whole page; a second click removes it. Ctrl + click (Cmd + click on a Mac) keeps only this value. A leaderboard ignores the filter on its own dimension, so its other values stay visible, greyed.
+
+=== "Result"
+    <period-filter presets="all,90d,365d,ytd" max="2026-11-30" default="90d"></period-filter>
+
+    <metrics-explorer
+      table="orders"
+      measure="sum(revenue) as Revenue, count(*) as Orders, avg(revenue) as Basket"
+      by="country, channel, category, customer_type"
+      format="Revenue:eur, Basket:eur"
+      compare="previous">
+    </metrics-explorer>
+
+=== "HTML"
+    ``` html
+    <period-filter presets="all,90d,365d,ytd" max="2026-11-30" default="90d"></period-filter>
+
+    <metrics-explorer
+      table="orders"
+      measure="sum(revenue) as Revenue, count(*) as Orders, avg(revenue) as Basket"
+      by="country, channel, category, customer_type"
+      format="Revenue:eur, Basket:eur"
+      compare="previous">
+    </metrics-explorer>
+    ```
+
+With named measures, the tag is shorter. Without `measure` and `by`, it shows every measure and dimension your engine declares:
+
+``` html
+<metrics-explorer measure="revenue, orders, avg_order_value" by="country, channel, category" compare="previous"></metrics-explorer>
+<metrics-explorer></metrics-explorer>
+```
+
+Three views:
+
+- **Overview**: the key figures, the chart of the selected measure, the leaderboards. Click a key figure to change the measure of the chart and the leaderboards.
+- **A dimension**: click the name of a leaderboard. Every measure is a column. Sort on any column, search a value, select all the values shown, or exclude them.
+- **A measure**: click "Detail over time". A tall chart, and a table with one column per period. Choose a dimension in "Rows": a row per value, and a line per checked value.
+
+The toolbar switches the comparison on and off, chooses its method and the grain of the charts. With named measures, the methods are the ones your engine declares. With `table`, the explorer asks the same query for the period before, as a [score card](#score-card) does.
+
+A filter shows as a pill above the views. Click its text to switch between "keep these values" and "exclude these values"; the cross removes it. An exclusion is written as the values kept, so it works with every engine: the dimension must have at most 1,000 values, and the rows where it is empty are left out.
+
+With a [`<url-state>`](#selection-in-the-address) on the page, the view, the measure, the dimension, the sort, the comparison and the exclusions go in the address (`x.view=dimension&x.dimension=country`), next to the filters.
+
+Below 600 pixels wide, the key figures go two by two, the leaderboards one per row, and the Δ column is hidden (its value is in the tooltip of Δ%).
+
+??? info "Attributes of a metrics explorer"
+    | Attribute | |
+    |---|---|
+    | `measure` | Several measures. Without it, every measure the engine declares; `count(*)` with `table`. |
+    | `by` | A leaderboard per dimension. Without it, every dimension the engine declares; the text columns with `table`. |
+    | `time` | The grain of the charts at start: `day`, `week`, `month`, `quarter` or `year`. Absent, it follows the length of the period (days up to two months, then weeks, months, quarters). |
+    | `compare` | The comparison at start: `previous`, `year`, `month`, or a method your engine declares. Alone, it follows the option `period_comparison_method` of the page. Absent, no comparison until the viewer switches it on. |
+    | `limit` | The values of each leaderboard: 7. The table of a dimension shows 250. |
+    | `table`, `where`, `date-column` | As every component, with SQL expressions. A comparison and a chart need a date column. |
+    | `format`, `title` | As every component: `format="revenue:eur, margin:pct"`. |
+
+    The share of the total is shown only for a measure that adds up: in every leaderboard, no value is negative and the values add up to no more than the total. An average or a rate has no share.
+
+    Inspired by the Explore dashboards of [Rill](https://www.rilldata.com). Re-implemented here: no code of Rill is used.
 
 ### Bar chart grid
 

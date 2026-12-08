@@ -1,5 +1,5 @@
 # Runs on every pull request and every push to main: unit tests, the tests of the Python package and of the
-# playground, the browser tests in Chromium, Firefox and WebKit (the engine of Safari), and the React and Vue apps.
+# playground, the browser tests in Chromium, Firefox and WebKit (the engine of Safari), and the apps of the examples (React, Vue, SvelteKit, Docusaurus).
 name: Tests
 
 on:
@@ -60,6 +60,7 @@ jobs:
           DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
           DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
       - run: python -m unittest docs/examples/playground/test_playground.py
+      - run: python -m unittest docs/examples/open-webui/test_open_webui.py
 
   # The dbt project of the examples (docs/examples/metricflow): dbt builds it on DuckDB, the semantic manifest
   # it writes is the one in the repository, and MetricFlow gives the rows of the measures engine.
@@ -124,6 +125,15 @@ jobs:
           node tests/cube.live.mjs
       # The playground with Cube: the Host asks Cube for its sandboxed frame. The browser test answers it from
       # tests/fixtures/cube_playground.json; here it asks this Cube, and the recording must not change.
+      # The image of the app on Cloud Run (Dockerfile.app), under its path on the site, in front of this Cube
+      - name: The Cube app of the site (Dockerfile.app) in a browser
+        run: |
+          docker build -f docs/examples/cube/Dockerfile.app -t bi-components-cube-backend .
+          docker run -d --name cube-backend --network host -e PORT=8001 -e CUBE_URL=http://localhost:4000 \
+            -e CUBE_PUBLIC_URL=http://localhost:4000/cubejs-api/v1 bi-components-cube-backend
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8001/bi-components/examples/cube-backend/app/ >/dev/null && break; sleep 1; done
+          CUBE_BACKEND_URL=http://127.0.0.1:8001/bi-components/examples/cube-backend/app/ CI=1 node tests/example_apps.live.mjs \
+            || (docker logs cube-backend; exit 1)
       - name: The answers of the playground with Cube
         run: |
           npm run build
@@ -132,6 +142,41 @@ jobs:
         env:
           CUBE_URL: http://localhost:4000
           APP_URL: http://127.0.0.1:8000
+
+  # The example applications as Cloud Run runs them: the image of each, built and started here. The chats of the
+  # AI SDK and CopilotKit run in recorded mode (no key): a recorded question draws a dashboard in Chromium, its
+  # queries answered by DuckDB in the app. The MCP server lists and calls its tools over HTTP.
+  # (The Cube app is checked in the job cube, which has a Cube.)
+  example-apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and start the images
+        run: |
+          port=8081
+          for app in ai-sdk copilotkit mcp-app; do
+            docker build -f docs/examples/$app/Dockerfile -t bi-components-$app .
+            docker run -d --name $app -p $port:8080 bi-components-$app
+            port=$((port + 1))
+          done
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: The applications in a browser
+        run: node tests/example_apps.live.mjs
+        env:
+          CI: 1
+          AI_SDK_URL: http://localhost:8081/bi-components/examples/ai-sdk/live
+          COPILOTKIT_URL: http://localhost:8082/bi-components/examples/copilotkit/live
+          MCP_URL: http://localhost:8083/bi-components/examples/mcp-app/mcp
+      - name: Logs of the applications
+        if: always()
+        run: for app in ai-sdk copilotkit mcp-app; do echo "== $app"; docker logs $app 2>&1 | tail -50; done
 
   # <source-supabase> against a real Postgres and a real PostgREST (what a Supabase project runs): the roles and
   # auth.jwt() of Supabase (tests/fixtures/supabase/supabase.sql), sql/supabase/install.sql, the sample and its orders.
@@ -221,8 +266,9 @@ jobs:
           BROWSER: ${{ matrix.browser }}
           SHARD: ${{ matrix.shard }}/2
 
-  # The React and Vue apps of the examples (docs/examples/react, docs/examples/vue): built with Vite, then opened in
-  # Chromium. The static mode on DuckDB-WASM; the sandbox mode answered by the FastAPI server of the playground, as on unytics.io.
+  # The React, Vue and SvelteKit apps of the examples (docs/examples/react, docs/examples/vue, docs/examples/svelte): built
+  # with Vite, then opened in Chromium. The static mode on DuckDB-WASM; the sandbox mode answered by the FastAPI server of the playground, as on unytics.io.
+  # And the Docusaurus site of the examples (docs/examples/docusaurus): its MDX pages, their filters, its dark mode.
   apps:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -248,6 +294,8 @@ jobs:
           npm install --no-save playwright@1.63.0
           npx playwright install chromium
           node tests/apps.e2e.mjs
+          node tests/svelte.e2e.mjs
+          node tests/docusaurus.e2e.mjs
         env:
           API_URL: http://127.0.0.1:8001
       # The same apps as the site publishes them: copied by mkdocs_hooks.py, on the library of the site (versioned_library.py)
@@ -256,6 +304,8 @@ jobs:
           pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
           mkdocs build --strict && python3 scripts/versioned_library.py site --apps
           SITE=site node tests/apps.e2e.mjs
+          SITE=site node tests/svelte.e2e.mjs
+          SITE=site node tests/docusaurus.e2e.mjs
         env:
           API_URL: http://127.0.0.1:8001
 
@@ -299,7 +349,7 @@ jobs:
           node-version: 22
           cache: npm
       # And the conversations in A2UI, json-render and Markdoc (docs/examples/generative-ui/build), bundled with their packages,
-      # and the React and Vue apps, built with Vite (scripts/build_apps.mjs)
+      # and the apps of the examples: React, Vue and SvelteKit with Vite, the Docusaurus site (scripts/build_apps.mjs)
       - name: Build dist/, which the site publishes (docs/dist), and the bundled examples
         run: npm ci && npm run build && npm run build:examples && npm run build:apps
       - run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects

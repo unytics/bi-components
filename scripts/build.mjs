@@ -79,6 +79,15 @@ async function writeLibraries(outdir) {
   writeFileSync(path.join(outdir, LIBRARIES.ssf.file), `/*! SSF ${ssfVersion} (C) 2013-present SheetJS | Apache-2.0 | https://github.com/SheetJS/ssf */\n${ssf.code}`);
 }
 
+// An import() of an address known only when the code runs (DuckDB-WASM, from jsDelivr) is for the browser. A bundler
+// of an application that bundles bi-components.js (webpack: Docusaurus, Next.js) would otherwise take it for one of
+// its own modules, and replace it with one that fails ("Cannot find module"). esbuild drops the comments that tell
+// bundlers so when it minifies: they are put back here, in the built file.
+const LEAVE_TO_THE_BROWSER = '/* webpackIgnore: true */ /* @vite-ignore */ ';
+export function leaveImportsToTheBrowser(code) {
+  return code.replace(/\bimport\((?=\s*[A-Za-z_$][\w$]*\s*\))/g, `import(${LEAVE_TO_THE_BROWSER}`);
+}
+
 const version = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const banner = (what) => `/*! BI Components ${version} (${what}) | MIT | https://github.com/unytics/bi-components */`;
 const common = { bundle: true, minify: true, target: 'es2020', legalComments: 'inline', logLevel: 'warning', absWorkingDir: ROOT };
@@ -92,6 +101,8 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     plugins: [libraries],
     banner: { js: banner('the components; they load echarts.js (Apache ECharts, Apache-2.0) and ssf.js (SSF, Apache-2.0) from the same folder') },
   });
+  const components = path.join(outdir, 'bi-components.js');
+  writeFileSync(components, leaveImportsToTheBrowser(readFileSync(components, 'utf8')));
   await build({
     ...common,
     entryPoints: ['src/bi-components-host.js'],
