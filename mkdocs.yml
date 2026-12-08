@@ -41,6 +41,7 @@ nav:
       - Measures and SQL: guides/measures-and-sql.md
       - A file of measures: guides/measures.md
       - MetricFlow (dbt): guides/metricflow.md
+      - Cube: guides/cube.md
     - Generative AI:
       - Generative AI: guides/generative-ai.md
       - The conversation loop: guides/conversation.md
@@ -74,6 +75,11 @@ nav:
       - Rill: compare/rill.md
       - dbt Charts: compare/dbt-charts.md
       - Streamlit: compare/streamlit.md
+    - Embedded analytics:
+      - Luzmo: compare/luzmo.md
+      - Embeddable: compare/embeddable.md
+      - Metabase (embedded): compare/metabase.md
+      - Cube: compare/cube.md
     - Visualization libraries:
       - Mosaic: compare/mosaic.md
 theme:
@@ -170,4 +176,5 @@ exclude_docs: |
   /examples/copilotkit/
   /examples/a2ui/
   /examples/json-render/
+  /examples/cube/
   /site_theme_overrides/

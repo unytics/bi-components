@@ -83,7 +83,7 @@ Other arguments of `validate_spec`: `comparisons` (the values of `compare` you k
 
 `answer_batch(body, resolve, capabilities=...)` also answers `{"mode": "capabilities"}` with what your engine accepts, built by `bi_components.capabilities(modes=[...], comparisons=[...], dictionary=...)`: see [The contract](contract.md#capabilities). The two JSON Schemas of the contract are in the package: `bi_components.contract.schema("query-spec")` and `schema("answer")`.
 
-For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file. When the measures are dbt metrics, `bi_components.metricflow.metricflow_engine(dbt_project, connection)` makes the same checks and lets [MetricFlow](metricflow.md) compute them: `pip install "bi-components[metricflow]"`.
+For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file. When the measures are dbt metrics, `bi_components.metricflow.metricflow_engine(dbt_project, connection)` makes the same checks and lets [MetricFlow](metricflow.md) compute them: `pip install "bi-components[metricflow]"`. When they are in Cube, `bi_components.cube.cube_engine(url, api_secret=...)` makes the same checks and sends each query to [Cube](cube.md).
 
 The package also exports `check_table_spec`, `validate_table_spec`, `validate_expression`, `check_expression`, `validate_expression_tree` and `applicable_filters`, the parts of the two functions above.
 

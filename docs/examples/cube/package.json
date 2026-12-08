@@ -1,0 +1,12 @@
+{
+  "name": "bi-components-example-cube",
+  "private": true,
+  "description": "A Cube server on the orders of the examples, without Docker: npm install, then npm start (from this folder). See README.md.",
+  "scripts": {
+    "start": "cubejs-server"
+  },
+  "devDependencies": {
+    "@cubejs-backend/duckdb-driver": "1.8.37",
+    "@cubejs-backend/server": "1.8.37"
+  }
+}
