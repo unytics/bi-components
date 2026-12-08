@@ -37,7 +37,7 @@ class ShapeChart extends Chart {
       throw new Error(`<${this.localName}> needs a "by" attribute.`);
     }
     if (!this.multi_measures) {
-      checkSeriesOptions({ measures: splitList(this.attr('measure', 'value')), single: true, tag: this.localName });
+      checkSeriesOptions({ measures: splitList(this.attr('measure')), single: true, tag: this.localName });
     }
     checkChartAttributes(this.localName, attrs);
     const spec = chartQuery(this.localName, ChartElement.prototype.build_spec.call(this), attrs);
@@ -65,8 +65,9 @@ class ShapeChart extends Chart {
     return !this.hasAttribute('hide-axis-names');
   }
 
-  get text_color() {
-    return cssColor('--bic-fg', this.dashboard.theme.mode === 'dark' ? '#e5e7eb' : '#1f2937');
+  // The background of the page: white on a printed sheet
+  get background_color() {
+    return this.printing ? '#ffffff' : cssColor('--bic-bg', this.dashboard.theme.mode === 'dark' ? '#1d232a' : '#ffffff');
   }
 
 }
@@ -81,7 +82,7 @@ class ScatterChart extends ShapeChart {
 
   get default_sort() {
     // The points kept under `limit` are the biggest on X
-    return { sort_by: splitList(this.attr('measure', 'value'))[0] || null, sort_ascending: false };
+    return { sort_by: splitList(this.attr('measure'))[0] || null, sort_ascending: false };
   }
 
   generate_html({ rows, meta = {} }, spec) {
@@ -119,7 +120,7 @@ class ScatterChart extends ShapeChart {
       axisLabel: { formatter: (value) => formatValue(value, this.format_of(name, meta), { compact: true }) },
     });
     const truncated = spec.limit && rows.length >= spec.limit;
-    const muted = echarts.color.modifyAlpha(this.text_color, 0.65);
+    const muted = echarts.color.modifyAlpha(this.text_color(), 0.65);
     this.chart.setOption({
       animationDuration: 250,
       tooltip: { trigger: 'item', formatter: tooltip },
@@ -207,7 +208,7 @@ class HistogramChart extends ShapeChart {
     const labels = meta.labels || {};
     const format = this.format_of(measure, meta);
     const color = this.dashboard.theme.palette[0];
-    const background = cssColor('--bic-bg', this.dashboard.theme.mode === 'dark' ? '#1d232a' : '#ffffff');
+    const background = this.background_color;
     const bound = (value) => formatValue(value, undefined);
     this.chart.setOption({
       animationDuration: 250,
@@ -282,16 +283,15 @@ class HeatmapChart extends ShapeChart {
     const [first, second] = splitList(this.attr('by'));
     const timeKey = second ? null : meta.time_col || Object.keys(rows[0]).find((key) => key !== first && key !== measure);
     const [x, y] = second ? [first, second] : [timeKey, first];
-    const { xLabels, yLabels, cells, values, min, max } = heatmapCells(rows, { x, y, measure, sorted: !this.attr('sort-by', 'sort_by', 'order-by', 'order_by') });
+    const { xLabels, yLabels, cells, values, min, max } = heatmapCells(rows, { x, y, measure, sorted: !this.attr('sort-by') });
     // The first dimension: on X with two dimensions, on Y with time
     this.label_index = second ? 0 : 1;
     this.label_values = second ? values.x : values.y;
     const selection = this.selection;
     const labels = meta.labels || {};
     const format = this.format_of(measure, meta);
-    const dark = this.dashboard.theme.mode === 'dark';
     const primary = cssColor('--bic-primary', '#00bdd6');
-    const background = cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff');
+    const background = this.background_color;
     const name = (column) => (this.show_axis_names ? labels[column] || displayName(column) : undefined);
     const axis = (data, column) => ({ type: 'category', data, name: name(column), nameLocation: 'middle', nameGap: 28, splitArea: { show: false } });
     this.chart.setOption({
@@ -320,7 +320,7 @@ class HeatmapChart extends ShapeChart {
         itemHeight: 140,
         inRange: { color: [echarts.color.lerp(0.06, [background, primary]), primary] },
         formatter: (value) => formatValue(value, format, { compact: true }),
-        textStyle: { color: this.text_color },
+        textStyle: { color: this.text_color() },
       },
       series: [{
         type: 'heatmap',
@@ -328,7 +328,7 @@ class HeatmapChart extends ShapeChart {
         // A value in each cell when they are few enough to be read
         label: { show: cells.length < 200, formatter: (params) => formatValue(params.value[2], format, { compact: true }), fontSize: 11 },
         itemStyle: { borderColor: background, borderWidth: 1 },
-        emphasis: { itemStyle: { borderColor: this.text_color } },
+        emphasis: { itemStyle: { borderColor: this.text_color() } },
         data: cells.map((cell) => ({
           value: cell,
           itemStyle: selection.length && !selection.includes(cell[this.label_index]) ? { opacity: 0.25 } : undefined,
@@ -346,7 +346,7 @@ class HeatmapChart extends ShapeChart {
 class FunnelChart extends ShapeChart {
 
   get default_sort() {
-    return { sort_by: splitList(this.attr('measure', 'value'))[0] || null, sort_ascending: false };
+    return { sort_by: splitList(this.attr('measure'))[0] || null, sort_ascending: false };
   }
 
   generate_html({ rows, meta = {} }, spec) {
@@ -391,7 +391,7 @@ class FunnelChart extends ShapeChart {
         gap: 2,
         label: {
           position: 'right',
-          color: this.text_color,
+          color: this.text_color(),
           formatter: (params) => {
             const step = steps[params.dataIndex];
             const value = formatValue(step.value, format(params.dataIndex), { compact: true });
@@ -445,7 +445,7 @@ class WaterfallChart extends ShapeChart {
       start: cssColor('--bic-primary', '#00bdd6'),
       total: cssColor('--bic-primary', '#00bdd6'),
     };
-    const muted = echarts.color.modifyAlpha(this.text_color, 0.8);
+    const muted = echarts.color.modifyAlpha(this.text_color(), 0.8);
     const signed = (step, index) => {
       const text = formatValue(step.value, format_of(index), { compact: true });
       return ['up', 'down'].includes(step.kind) && step.value > 0 ? `+${text}` : text;

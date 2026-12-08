@@ -2423,6 +2423,10 @@ await check('chart types · waterfall: a start then changes, or one change per v
   await clickItem(page, page.mainFrame(), '#waterfall-by', 0, index);
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
   assert.match(await text(page, '#card'), new RegExp(`Orders ${countries[index][2] - countries[index][1]}$`));
+
+  step('each chart type prints as a vector drawing');
+  const printed = await page.evaluate(() => ['#scatter', '#histogram', '#heatmap', '#funnel', '#waterfall'].map((s) => window.bic.find(s).print_figure()?.slice(0, 4)));
+  assert.deepEqual(printed, ['<svg', '<svg', '<svg', '<svg', '<svg']);
   assert.deepEqual(page.problems, []);
   await page.close();
 });
