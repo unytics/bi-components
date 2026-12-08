@@ -122,7 +122,7 @@ Members hidden in Cube (`public: false`) are not offered. Segments, hierarchies 
 
 ### Comparisons and histograms
 
-A comparison is a second query to Cube on the period before, joined on the columns of the query, as the MetricFlow engine does. The period before is the one of the [comparison methods](contract.md#comparison-methods). `revenue_prev` and `revenue_variation` are added to each row. Cube has `compareDateRange`, which returns the rows of several periods in one request, but it does not move one period onto the other, and it applies the granularity, the order and the limit of the query to both: the engine sends two plain queries and joins them itself.
+A comparison is a second query to Cube on the period before, joined on the columns of the query, as the MetricFlow engine does: both use [the layer of the engines](engines.md). The period before is the one of the [comparison methods](contract.md#comparison-methods). `revenue_prev` and `revenue_variation` are added to each row. Cube has `compareDateRange`, which returns the rows of several periods in one request, but it does not move one period onto the other, and it applies the granularity, the order and the limit of the query to both: the engine sends two plain queries and joins them itself.
 
 When the periods of the period before are periods of the current one (a month a year before is a month), Cube groups both queries the same way, and any measure works. When they are not (a week a year before does not start on a Monday), Cube answers the period before by day, and the engine adds the days up again. A histogram is added up the same way, from each value of its dimension.
 
@@ -203,7 +203,7 @@ The mapping is two pure functions, with no network, for a Node server, an MCP se
 - `toCubeQueries(spec, model, { rowLevelFilters, options, period })`: a QuerySpec of the components becomes the Cube queries that answer it, in order (the `query` of `POST /cubejs-api/v1/load`).
 - `fromCubeResults(spec, results, model, context)`: the answers of Cube, one per query, become `{ rows, meta }`: comparison columns aligned, bins, totals.
 
-`model` is `cubeModel(meta, options)`, from the answer of `/meta`. A comparison without a period asks first for the first and last days of the data: `fromCubeResults` then gives `{ period }`, to pass back to `toCubeQueries`. `createCubeEngine({ url, token })` does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are in [`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js).
+`model` is `cubeModel(meta, options)`, from the answer of `/meta`. A comparison without a period asks first for the first and last days of the data: `fromCubeResults` then gives `{ period }`, to pass back to `toCubeQueries`. `createCubeEngine({ url, token })` does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are [the layer of the engines](engines.md), `bi-components/engine-layer`.
 
 ### The example
 

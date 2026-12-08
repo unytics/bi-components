@@ -16,14 +16,14 @@ A query from a page is checked as the measures engine checks it (`validate_spec`
 `restrict_filters`), then MetricFlow writes the SQL. Filter values become SQL literals, escaped here, in the
 `where` of MetricFlow: never SQL from the page. What MetricFlow cannot answer is refused with a `QueryError`.
 
-A comparison (`period_comparison_method`) is a second query on the period before, joined in Python, as the
-measures engine joins it in SQL. See https://unytics.io/bi-components/guides/metricflow/
+What MetricFlow does not answer in one query (a comparison, weeks a year before, a histogram) is the layer of
+the engines (`bi_components.engine_layer`): simple queries, written here as MetricFlow queries, and their rows
+joined there. See https://unytics.io/bi-components/guides/metricflow/
 """
 
 from __future__ import annotations
 
 import datetime
-import functools
 import json
 import logging
 import math
@@ -32,13 +32,12 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ._js import QueryError, fail
-from .batch import plain
 from .contract import COMPARISON_LABELS, CONTRACT, is_capabilities_query
+from .engine_layer import answer_query
 from .measures import NAME, PARAM_TYPES, measures_text, sanitize_params
 from .spec import restrict_filters, validate_spec
 
 try:
-    from dateutil.relativedelta import relativedelta  # a dependency of MetricFlow
     from metricflow.data_table.mf_table import MetricFlowDataTable
     from metricflow.engine.metricflow_engine import MetricFlowEngine as _MetricFlow
     from metricflow.engine.metricflow_engine import MetricFlowQueryRequest
@@ -60,8 +59,8 @@ QUERY_KEYS = {
     "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options", "bins",
 }
 METRIC_TIME = "metric_time"
-# How a day of the period before is moved onto the current period (as `COMPARISONS` of the measures engine)
-SHIFTS = {"yoy": lambda days: relativedelta(years=1), "mom": lambda days: relativedelta(months=1), "prev_period": lambda days: datetime.timedelta(days=days)}
+# The comparisons of the measures engine, computed by the layer of the engines
+COMPARISONS = list(COMPARISON_LABELS)
 # Aggregations whose results can be added up again: a total of daily totals, the smallest of daily minimums
 ADDITIVE = {"sum": "sum", "count": "sum", "sum_boolean": "sum", "min": "min", "max": "max"}
 # Engines whose text literals read a backslash as an escape: it is doubled there
@@ -160,60 +159,6 @@ def _filter_text(item: Any) -> str:
     if isinstance(item, float) and item.is_integer():
         return str(int(item))
     return str(item)
-
-
-# ---------------------------------------------------------------------------------------------- dates
-
-def _truncate(day: datetime.date, granularity: str) -> datetime.date:
-    """The first day of the period of a day, as `date_trunc` of DuckDB (weeks start on Monday)."""
-    if granularity == "week":
-        return day - datetime.timedelta(days=day.weekday())
-    if granularity == "month":
-        return day.replace(day=1)
-    if granularity == "quarter":
-        return day.replace(month=3 * ((day.month - 1) // 3) + 1, day=1)
-    if granularity == "year":
-        return day.replace(month=1, day=1)
-    return day
-
-
-def _as_day(value: Any) -> datetime.date | None:
-    if isinstance(value, datetime.datetime):
-        return value.date()
-    if isinstance(value, datetime.date):
-        return value
-    if isinstance(value, str):
-        return datetime.date.fromisoformat(value[:10])
-    return None
-
-
-def _days_before(start: datetime.date, end: datetime.date, shift: Any) -> tuple[datetime.date, datetime.date]:
-    """The days whose shifted day falls in [start, end]: the period before. `2024-02-29 + 1 year` is
-    `2025-02-28`, as in DuckDB, so both ends are moved one day at a time until they are exact."""
-    one = datetime.timedelta(days=1)
-    first, last = start - shift, end - shift
-    while first + shift < start:
-        first += one
-    while (first - one) + shift >= start:
-        first -= one
-    while last + shift > end:
-        last -= one
-    while (last + one) + shift <= end:
-        last += one
-    return first, last
-
-
-def _aligned(comparison: str, granularity: str | None, days: int) -> bool:
-    """Whether the periods of the period before, moved by the comparison, are periods of the current one:
-    then MetricFlow can group the period before at the same granularity. A month moved by a year is a month;
-    a week moved by a year is not a week."""
-    if granularity in (None, "day"):
-        return True
-    if comparison == "yoy":
-        return granularity in ("month", "quarter", "year")
-    if comparison == "mom":
-        return granularity == "month"
-    return granularity == "week" and days % 7 == 0
 
 
 # ---------------------------------------------------------------------------------------------- the engine
@@ -412,7 +357,7 @@ class MetricFlowEngine:
             fail("params must be an object")
         raw = {**raw, "params": {**from_options, **(params or {})}}
         raw.pop("options", None)
-        spec = validate_spec(raw, max_limit=self.max_limit, comparisons=list(SHIFTS), time_column=self.time_column,
+        spec = validate_spec(raw, max_limit=self.max_limit, comparisons=COMPARISONS, time_column=self.time_column,
                              sanitize_params=lambda asked: sanitize_params(self.params, asked))
 
         def known(names: list[str] | None, allowed: Iterable[str], label: str) -> list[str]:
@@ -472,6 +417,11 @@ class MetricFlowEngine:
 
     # ------------------------------------------------------------------------------------- running
 
+    @property
+    def layer(self) -> dict[str, Any]:
+        """MetricFlow as the layer of the engines reads it (`bi_components.engine_layer`)."""
+        return {"name": "MetricFlow", "time_column": self.time_column, "measures": self.metrics, "dimensions": self.dimensions}
+
     def _run(self, metrics: list[str], group_by: list[str], where: list[str], order_by: list[str] | None = None, limit: int | None = None) -> list[dict]:
         """One MetricFlow query. Returns the rows by the names of MetricFlow."""
         request = MetricFlowQueryRequest.create(
@@ -492,155 +442,40 @@ class MetricFlowEngine:
         table = self.client.query(statement.sql, statement.bind_parameter_set)
         return [dict(zip(table.column_names, row)) for row in table.rows]
 
-    def _data_period(self, metrics: list[str]) -> tuple[datetime.date, datetime.date] | tuple[None, None]:
-        """The first and last days of the metrics: the period of a comparison asked without a period."""
-        days = [_as_day(row[f"{METRIC_TIME}__day"]) for row in self._run(metrics, [f"{METRIC_TIME}__day"], [])]
-        days = [day for day in days if day is not None]
-        return (min(days), max(days)) if days else (None, None)
+    def _rows(self, simple: dict) -> list[dict]:
+        """The rows of a simple query of the layer, by the names of the components. Its period is a `where` on
+        the day of `metric_time`; its time column, `metric_time` at its grain."""
+        where = self._where(simple["filters"], simple["params"])
+        if simple["date_range"]:
+            where += [f"{{{{ TimeDimension('{METRIC_TIME}', 'day') }}}} {operator} '{day}'" for day, operator in zip(simple["date_range"], (">=", "<="))]
+        time_name = f"{METRIC_TIME}__{simple['date_granularity']}" if simple["date_granularity"] else None
+        group_by = [*([time_name] if time_name else []), *(self.dimensions[name]["group_by"] for name in simple["dimensions"])]
 
-    def _rows(self, spec: dict, where: list[str], period: tuple | None, shift: Any = None, aligned: bool = True,
-              order_by: list[str] | None = None, limit: int | None = None) -> list[dict]:
-        """The rows of a query, by the names of the components. `shift`: the rows of the period before,
-        moved onto the current one. MetricFlow groups them at the granularity of the query when the periods
-        match (`aligned`), else by day, and they are added up again here; so are the bins of a histogram."""
-        metrics, dimensions, granularity = spec["metrics"], spec["dimensions"], spec["date_granularity"]
-        bins = spec.get("bins") or {}
-        if period is not None:
-            where = [*where, *(f"{{{{ TimeDimension('{METRIC_TIME}', 'day') }}}} {operator} '{day.isoformat()}'" for day, operator in zip(period, (">=", "<=")))]
-        by_python = bool(bins) or not aligned
-        grain = "day" if not aligned else granularity
-        asked = list(metrics)
-        if by_python:  # what each metric is added up from
-            for name in metrics:
-                parts = self.metrics[name]["parts"]
-                if parts is None:
-                    reason = "a histogram (bins)" if bins else f"this comparison by {granularity}"
-                    fail(f"MetricFlow cannot answer {reason} with {name}: only sums, counts, minimums, maximums and their ratios can be added up again")
-            asked = list(dict.fromkeys(part for name in metrics for part in (self.metrics[name]["parts"].get("ratio") or [name])))
-        time_name = f"{METRIC_TIME}__{grain}" if grain else None
-        group_by = [*([time_name] if time_name else []), *(self.dimensions[name]["group_by"] for name in dimensions)]
-        found = self._run(asked, group_by, where, None if by_python else order_by, None if by_python else limit)
+        def metricflow_name(column: str) -> str:
+            if column == self.time_column:
+                return time_name
+            return self.dimensions[column]["group_by"] if column in self.dimensions else column
 
-        def renamed(row: dict) -> dict:
-            out = {}
-            if time_name:
-                day = _as_day(row.get(time_name))
-                if day is not None and shift is not None:
-                    day = _truncate(day + shift, granularity)
-                out[self.time_column] = day.isoformat() if day is not None else None
-            for name in dimensions:
-                value = row.get(self.dimensions[name]["group_by"])
-                if name in bins and value is not None:
-                    if not isinstance(value, (int, float)) or isinstance(value, bool):
-                        fail(f"bins: {name} is not a number")
-                    value = float(math.floor(value / bins[name]) * bins[name])
-                out[name] = value
-            for name in asked:
-                out[name] = row.get(name)
-            return out
-
-        rows = [renamed(row) for row in found]
-        if not by_python:
-            return [{key: row[key] for key in [*([self.time_column] if granularity else []), *dimensions, *metrics]} for row in rows]
-        groups: dict[tuple, dict] = {}
-        columns = [*([self.time_column] if granularity else []), *dimensions]
-        for row in rows:
-            key = tuple(json.dumps(plain(row[column])) for column in columns)
-            group = groups.get(key)
-            if group is None:
-                groups[key] = dict(row)
-                continue
-            for name in asked:
-                how = self.metrics[name]["parts"]["add"]
-                values = [value for value in (group[name], row[name]) if value is not None]
-                group[name] = None if not values else sum(values) if how == "sum" else min(values) if how == "min" else max(values)
-        result = []
-        for group in groups.values():
-            out = {column: group[column] for column in columns}
-            for name in metrics:
-                ratio = self.metrics[name]["parts"].get("ratio")
-                if ratio:
-                    numerator, denominator = group[ratio[0]], group[ratio[1]]
-                    out[name] = None if numerator is None or denominator in (None, 0) else float(numerator) / float(denominator)
-                else:
-                    out[name] = group[name]
-            result.append(out)
-        return result
+        order_by = [("-" if direction == "desc" else "") + metricflow_name(column) for column, direction in simple["order"]]
+        found = self._run(simple["metrics"], group_by, where, order_by or None, simple["limit"])
+        rows = []
+        for row in found:
+            out = {self.time_column: row.get(time_name)} if time_name else {}
+            out.update({name: row.get(self.dimensions[name]["group_by"]) for name in simple["dimensions"]})
+            out.update({name: row.get(name) for name in simple["metrics"]})
+            rows.append(out)
+        return rows
 
     def query(self, payload: Any, row_level_filters: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
         measures engine (`DuckDBEngine.query`) does, with the same arguments.
 
-        `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts."""
+        `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What
+        MetricFlow does not answer in one query (comparisons, weeks a year before, bins) is
+        `bi_components.engine_layer`."""
         if is_capabilities_query(payload):
             return {"capabilities": self.capabilities}
         spec = self.check(payload, options)
-        filters = restrict_filters(spec["filters"], row_level_filters)
-        where = self._where(filters, spec["params"])
-        metrics, dimensions = spec["metrics"], spec["dimensions"]
-        granularity, comparison = spec["date_granularity"], spec["period_comparison_method"]
-        columns = [*([self.time_column] if granularity else []), *dimensions]
-
-        # The order of the measures engine: by the time, else by the first dimension, then by the other columns
-        sort_by = spec["sort_by"] or (self.time_column if granularity else (dimensions[0] if dimensions else None))
-        ascending = spec["sort_ascending"] or spec["sort_by"] is None
-        order = [sort_by, *(column for column in columns if column != sort_by)] if sort_by else []
-
-        def metricflow_name(column: str) -> str:
-            if column == self.time_column:
-                return f"{METRIC_TIME}__{granularity}"
-            return self.dimensions[column]["group_by"] if column in self.dimensions else column
-
-        order_by = [("" if ascending or index else "-") + metricflow_name(column) for index, column in enumerate(order)]
-
-        period = spec["date_range"]
-        if comparison and metrics and period is None:
-            first, last = self._data_period(metrics)
-            period = (first, last) if first is not None else None
-        rows = self._rows(spec, where, period, order_by=order_by, limit=spec["limit"])
-        rows = _sorted(rows, order, ascending)[: spec["limit"] or None]
-
-        meta: dict[str, Any] = {
-            "formats": {name: self.metrics[name]["format"] for name in metrics if self.metrics[name]["format"]},
-            "labels": {name: (self.metrics.get(name) or self.dimensions.get(name))["label"] for name in [*metrics, *dimensions] if (self.metrics.get(name) or self.dimensions.get(name))["label"]},
-        }
-        if comparison and metrics:
-            days = (period[1] - period[0]).days + 1 if period else 0
-            shift = SHIFTS[comparison](days)
-            if period is None:
-                before = []
-            else:
-                before = self._rows(spec, where, _days_before(period[0], period[1], shift), shift=shift, aligned=_aligned(comparison, granularity, days))
-            previous = {tuple(json.dumps(plain(row[column])) for column in columns): row for row in before}
-            for row in rows:
-                match = previous.get(tuple(json.dumps(plain(row[column])) for column in columns), {})
-                for name in metrics:
-                    current, last = row[name], match.get(name)
-                    row[f"{name}_prev"] = last
-                    row[f"{name}_variation"] = None if current is None or last is None or last == 0 else (float(current) - float(last)) / abs(float(last))
-            meta["comparisons"] = {name: f"{name}_prev" for name in metrics}
-        if granularity:
-            meta["time_col"] = self.time_column
-        if spec.get("bins"):
-            meta["bins"] = dict(spec["bins"])
-        return {"rows": [{key: plain(value) for key, value in row.items()} for row in rows], "meta": meta}
-
-
-def _sorted(rows: list[dict], order: list[str], ascending: bool) -> list[dict]:
-    """The rows by the first column (ascending or not), then by the others ascending, missing values last:
-    the `order by` of the measures engine."""
-    if not order:
-        return rows
-
-    def compare(left: dict, right: dict) -> int:
-        for index, column in enumerate(order):
-            a, b = left.get(column), right.get(column)
-            if a == b:
-                continue
-            if a is None or b is None:
-                return 1 if a is None else -1
-            result = -1 if a < b else 1
-            return result if ascending or index else -result
-        return 0
-
-    return sorted(rows, key=functools.cmp_to_key(compare))
+        spec = {**spec, "filters": restrict_filters(spec["filters"], row_level_filters)}
+        self._where(spec["filters"], spec["params"])  # a value refused before any query
+        return answer_query(spec, self.layer, self._rows)

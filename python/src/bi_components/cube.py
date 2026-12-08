@@ -15,16 +15,15 @@ A query from a page is checked as the measures engine checks it (`validate_spec`
 values are values of Cube filters, which Cube binds as parameters: the page never writes SQL. What Cube refuses
 comes back as a `QueryError`, with its message.
 
-A comparison (`period_comparison_method`) is a second query on the period before, joined in Python, as the
-MetricFlow engine does. Cube's own `compareDateRange` gives the rows of two periods but does not move one
-onto the other. See https://unytics.io/bi-components/guides/cube/
+What Cube does not answer in one query (a comparison, weeks a year before, a histogram) is the layer of the
+engines (`bi_components.engine_layer`): simple queries, written here as Cube queries, and their rows joined
+there, as for MetricFlow. See https://unytics.io/bi-components/guides/cube/
 """
 
 from __future__ import annotations
 
 import base64
 import datetime
-import functools
 import hashlib
 import hmac
 import json
@@ -37,10 +36,9 @@ import urllib.request
 from typing import Any, Callable, Iterable
 
 from ._js import QueryError, fail
-from .batch import plain
-from .comparisons import COMPARISON_METHODS, aligned_periods, period_before, shift_of
-from .comparisons import truncate as _truncate
+from .comparisons import COMPARISON_METHODS
 from .contract import CONTRACT, is_capabilities_query
+from .engine_layer import answer_query
 from .measures import NAME, PARAM_TYPES, measures_text, sanitize_params
 from .spec import restrict_filters, validate_spec
 
@@ -136,17 +134,6 @@ def cube_engine(url: str = "http://localhost:4000", **options: Any) -> "CubeEngi
 
 
 # ---------------------------------------------------------------------------------------------- dates
-
-def _as_day(value: Any) -> datetime.date | None:
-    """A day of Cube (`2026-03-01T00:00:00.000`) as a date."""
-    if isinstance(value, datetime.datetime):
-        return value.date()
-    if isinstance(value, datetime.date):
-        return value
-    if isinstance(value, str) and len(value) >= 10:
-        return datetime.date.fromisoformat(value[:10])
-    return None
-
 
 def _filter_text(item: Any) -> str:
     """A filter value as the text Cube takes, written as JavaScript writes it (`_filter_values` of the
@@ -518,107 +505,58 @@ class CubeEngine:
             return None
         return int(number) if integer and number.is_integer() else number
 
-    def _data_period(self, metrics: list[str], filters: list[dict], security_context: dict | None) -> tuple:
-        """The first and last days of the measures: the period of a comparison asked without a period. Two
-        queries of one row each: the first day, and the last."""
-        member = self.time_dimension
-        days = []
-        for direction in ("asc", "desc"):
-            query = {
-                "measures": [self.metrics[name]["member"] for name in metrics],
-                "timeDimensions": [{"dimension": member, "granularity": "day"}],
-                "order": [[member, direction]], "limit": 1,
-            }
-            if filters:
-                query["filters"] = filters
-            days += [_as_day(row.get(f"{member}.day")) for row in self._load(query, security_context)]
-        days = [day for day in days if day is not None]
-        return (min(days), max(days)) if days else (None, None)
+    @property
+    def layer(self) -> dict[str, Any]:
+        """Cube as the layer of the engines reads it (`bi_components.engine_layer`)."""
+        self._read_meta()
+        return {"name": "Cube", "time_column": self.time_column, "measures": self.metrics, "dimensions": self.dimensions,
+                "row_limit": self.row_limit, "ratio_hint": " (meta.ratio)"}
 
-    def _rows(self, spec: dict, filters: list[dict], period: tuple | None, security_context: dict | None, shift: Callable | None = None,
-              aligned: bool = True, order: list[list[str]] | None = None, limit: int | None = None) -> list[dict]:
-        """The rows of a query, by the names of the components. `shift`: the rows of the period before, moved
-        onto the current one. Cube groups them at the granularity of the query when the periods match
-        (`aligned`), else by day, and they are added up again here; so are the bins of a histogram."""
-        metrics, dimensions, granularity = spec["metrics"], spec["dimensions"], spec["date_granularity"]
-        bins = spec.get("bins") or {}
-        by_python = bool(bins) or not aligned
-        grain = "day" if not aligned else granularity
-        asked = list(metrics)
-        if by_python:  # what each measure is added up from
-            for name in metrics:
-                if self.metrics[name]["parts"] is None:
-                    reason = "a histogram (bins)" if bins else f"this comparison by {granularity}"
-                    fail(f"Cube cannot answer {reason} with {name} here: only sums, counts, minimums, maximums and their ratios (meta.ratio) can be added up again")
-            asked = list(dict.fromkeys(part for name in metrics for part in (self.metrics[name]["parts"].get("ratio") or [name])))
-        query: dict[str, Any] = {"measures": [self.metrics[name]["member"] for name in asked],
-                                 "dimensions": [self.dimensions[name]["member"] for name in dimensions]}
-        if grain or period is not None:
+    def cube_query(self, simple: dict) -> dict[str, Any]:
+        """A simple query of the layer as a Cube query: members, `timeDimensions`, `filters`, `order`, `limit`.
+        The queries of the first and last days have no `dimensions`."""
+
+        def member(column: str) -> str:
+            if column == self.time_column:
+                return self.time_dimension
+            return (self.dimensions.get(column) or self.metrics[column])["member"]
+
+        query: dict[str, Any] = {"measures": [self.metrics[name]["member"] for name in simple["metrics"]]}
+        if simple["role"] not in ("first_day", "last_day"):
+            query["dimensions"] = [self.dimensions[name]["member"] for name in simple["dimensions"]]
+        if simple["date_granularity"] or simple["date_range"]:
             time_dimension: dict[str, Any] = {"dimension": self.time_dimension}
-            if grain:
-                time_dimension["granularity"] = grain
-            if period is not None:
-                time_dimension["dateRange"] = [day.isoformat() for day in period]
+            if simple["date_granularity"]:
+                time_dimension["granularity"] = simple["date_granularity"]
+            if simple["date_range"]:
+                time_dimension["dateRange"] = list(simple["date_range"])
             query["timeDimensions"] = [time_dimension]
+        filters = self._filters(simple["filters"], simple["params"])
         if filters:
             query["filters"] = filters
-        if order and not by_python:
-            query["order"] = order
-        query["limit"] = limit if limit and not by_python else self.row_limit
-        found = self._load(query, security_context)
-        if len(found) >= self.row_limit and query["limit"] == self.row_limit:
-            fail(f"More than {self.row_limit} rows: ask for fewer (a coarser time, fewer dimensions, a filter)")
+        if simple["order"]:
+            query["order"] = [[member(column), direction] for column, direction in simple["order"]]
+        query["limit"] = simple["limit"]
+        return query
 
-        time_key = f"{self.time_dimension}.{grain}" if grain else None
+    def _run(self, simple: dict, security_context: dict | None) -> list[dict]:
+        """The rows of a simple query, by the names of the components: numbers as numbers."""
+        found = self._load(self.cube_query(simple), security_context)
+        time_key = f"{self.time_dimension}.{simple['date_granularity']}" if simple["date_granularity"] else None
 
         def renamed(row: dict) -> dict:
             out = {}
             if time_key:
-                day = _as_day(row.get(time_key))
-                if day is not None and shift is not None:
-                    day = _truncate(shift(day, 1), granularity)
-                out[self.time_column] = day.isoformat() if day is not None else None
-            for name in dimensions:
+                out[self.time_column] = row.get(time_key)
+            for name in simple["dimensions"]:
                 item = self.dimensions[name]
                 value = row.get(item["member"])
-                if item["type"] == "number":
-                    value = self._number(value, False)
-                if name in bins and value is not None:
-                    if not isinstance(value, (int, float)) or isinstance(value, bool):
-                        fail(f"bins: {name} is not a number")
-                    value = float(math.floor(value / bins[name]) * bins[name])
-                out[name] = value
-            for name in asked:
+                out[name] = self._number(value, False) if item["type"] == "number" else value
+            for name in simple["metrics"]:
                 out[name] = self._number(row.get(self.metrics[name]["member"]), self.metrics[name]["integer"])
             return out
 
-        rows = [renamed(row) for row in found]
-        columns = [*([self.time_column] if granularity else []), *dimensions]
-        if not by_python:
-            return [{key: row[key] for key in [*columns, *metrics]} for row in rows]
-        groups: dict[tuple, dict] = {}
-        for row in rows:
-            key = tuple(json.dumps(plain(row[column])) for column in columns)
-            group = groups.get(key)
-            if group is None:
-                groups[key] = dict(row)
-                continue
-            for name in asked:
-                how = self.metrics[name]["parts"]["add"]
-                values = [value for value in (group[name], row[name]) if value is not None]
-                group[name] = None if not values else sum(values) if how == "sum" else min(values) if how == "min" else max(values)
-        result = []
-        for group in groups.values():
-            out = {column: group[column] for column in columns}
-            for name in metrics:
-                ratio = self.metrics[name]["parts"].get("ratio")
-                if ratio:
-                    numerator, denominator = group[ratio[0]], group[ratio[1]]
-                    out[name] = None if numerator is None or denominator in (None, 0) else float(numerator) / float(denominator)
-                else:
-                    out[name] = group[name]
-            result.append(out)
-        return result
+        return [renamed(row) for row in found]
 
     def query(self, payload: Any, row_level_filters: dict | None = None, *, options: dict | None = None,
               security_context: dict | None = None) -> dict[str, Any]:
@@ -629,78 +567,12 @@ class CubeEngine:
         - `security_context`: claims added to the token of this query, for the rules Cube applies itself
           (`query_rewrite`, `access_policy`). Needs `api_secret`.
 
-        `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts."""
+        `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What Cube
+        does not answer in one query (comparisons, weeks a year before, bins) is `bi_components.engine_layer`."""
         if is_capabilities_query(payload):
             return {"capabilities": self.capabilities}
         if security_context and not self.api_secret:
             raise TypeError("security_context needs api_secret: the engine signs the token of each query")
         spec = self.check(payload, options)
-        filters = self._filters(restrict_filters(spec["filters"], row_level_filters), spec["params"])
-        metrics, dimensions = spec["metrics"], spec["dimensions"]
-        granularity, comparison = spec["date_granularity"], spec["period_comparison_method"]
-        columns = [*([self.time_column] if granularity else []), *dimensions]
-
-        # The order of the measures engine: by the time, else by the first dimension, then by the other columns
-        sort_by = spec["sort_by"] or (self.time_column if granularity else (dimensions[0] if dimensions else None))
-        ascending = spec["sort_ascending"] or spec["sort_by"] is None
-        sort_order = [sort_by, *(column for column in columns if column != sort_by)] if sort_by else []
-
-        def member(column: str) -> str:
-            if column == self.time_column:
-                return self.time_dimension
-            return (self.dimensions.get(column) or self.metrics[column])["member"]
-
-        order = [[member(column), "asc" if ascending or index else "desc"] for index, column in enumerate(sort_order)]
-
-        period = spec["date_range"]
-        if comparison and metrics and period is None:
-            first, last = self._data_period(metrics, filters, security_context)
-            period = (first, last) if first is not None else None
-        rows = self._rows(spec, filters, period, security_context, order=order, limit=spec["limit"])
-        rows = _sorted(rows, sort_order, ascending)[: spec["limit"] or None]
-
-        meta: dict[str, Any] = {
-            "formats": {name: self.metrics[name]["format"] for name in metrics if self.metrics[name]["format"]},
-            "labels": {name: (self.metrics.get(name) or self.dimensions.get(name))["label"] for name in [*metrics, *dimensions] if (self.metrics.get(name) or self.dimensions.get(name))["label"]},
-        }
-        if comparison and metrics:
-            days = (period[1] - period[0]).days + 1 if period else 0
-            shift = shift_of(comparison, days)
-            if period is None:
-                before = []
-            else:
-                before = self._rows(spec, filters, period_before(period[0], period[1], shift), security_context, shift=shift,
-                                    aligned=aligned_periods(comparison, granularity, days))
-            previous = {tuple(json.dumps(plain(row[column])) for column in columns): row for row in before}
-            for row in rows:
-                match = previous.get(tuple(json.dumps(plain(row[column])) for column in columns), {})
-                for name in metrics:
-                    current, last = row[name], match.get(name)
-                    row[f"{name}_prev"] = last
-                    row[f"{name}_variation"] = None if current is None or last is None or last == 0 else (float(current) - float(last)) / abs(float(last))
-            meta["comparisons"] = {name: f"{name}_prev" for name in metrics}
-        if granularity:
-            meta["time_col"] = self.time_column
-        if spec.get("bins"):
-            meta["bins"] = dict(spec["bins"])
-        return {"rows": [{key: plain(value) for key, value in row.items()} for row in rows], "meta": meta}
-
-
-def _sorted(rows: list[dict], order: list[str], ascending: bool) -> list[dict]:
-    """The rows by the first column (ascending or not), then by the others ascending, missing values last:
-    the `order by` of the measures engine. Cube sorts too, but a comparison or a histogram is joined here."""
-    if not order:
-        return rows
-
-    def compare(left: dict, right: dict) -> int:
-        for index, column in enumerate(order):
-            a, b = left.get(column), right.get(column)
-            if a == b:
-                continue
-            if a is None or b is None:
-                return 1 if a is None else -1
-            result = -1 if a < b else 1
-            return result if ascending or index else -result
-        return 0
-
-    return sorted(rows, key=functools.cmp_to_key(compare))
+        spec = {**spec, "filters": restrict_filters(spec["filters"], row_level_filters)}
+        return answer_query(spec, self.layer, lambda simple: self._run(simple, security_context))

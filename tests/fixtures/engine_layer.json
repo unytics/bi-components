@@ -1,0 +1,276 @@
+{
+ "about": "The layer of the engines (src/connectors/engine_layer.js, python/src/bi_components/engine_layer.py): for each query of the components (spec, already checked) and engine (the top `engine`, changed by the case's `engine`), the simple queries it plans, step by step, the rows the engine gives to each, the period found after a step of first and last days, and the answer (or the error, a regular expression). Read by tests/engine_layer.test.mjs and python/tests/test_engine_layer.py. The engine of each language takes the same keys, in camelCase in JavaScript.",
+ "engine": {
+  "name": "Engine",
+  "time_column": "date",
+  "measures": {
+   "revenue": {"parts": {"add": "sum"}, "label": "Revenue", "format": "eur"},
+   "orders": {"parts": {"add": "sum"}, "label": "Orders", "format": "int"},
+   "biggest": {"parts": {"add": "max"}},
+   "aov": {"parts": {"ratio": ["revenue", "orders"]}, "label": "Average order value", "format": "eur"},
+   "customers": {"parts": null, "label": "Customers"}
+  },
+  "dimensions": {"country": {"label": "Country"}, "channel": {}, "amount": {"label": "Amount"}},
+  "row_limit": 1000,
+  "ratio_hint": ""
+ },
+ "cases": [
+  {
+   "name": "totals: one query, the rows as they are, meta from the engine",
+   "spec": {"mode": "semantic", "metrics": ["revenue", "customers"]},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue", "customers"], "dimensions": [], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"revenue": 120.5, "customers": 3}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"revenue": 120.5, "customers": 3}
+   ], "meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue", "customers": "Customers"}}}
+  },
+  {
+   "name": "dimensions: the order of the measures engine and the limit, even if the engine ignores them",
+   "spec": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country", "channel"], "sort_by": "revenue", "limit": 2},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue"], "dimensions": ["country", "channel"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["revenue", "desc"], ["country", "asc"], ["channel", "asc"]], "limit": 2}
+    ], "rows": [
+     [{"country": "Spain", "channel": "Web", "revenue": 10}, {"country": "France", "channel": "Web", "revenue": 30}, {"country": "France", "channel": "Store", "revenue": 30}, {"country": null, "channel": "Web", "revenue": null}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"country": "France", "channel": "Store", "revenue": 30},
+    {"country": "France", "channel": "Web", "revenue": 30}
+   ], "meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue", "country": "Country"}}}
+  },
+  {
+   "name": "values of a dimension: no measure, sorted by the dimension",
+   "spec": {"mode": "semantic", "dimensions": ["country"]},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": [], "dimensions": ["country"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["country", "asc"]], "limit": 1000}
+    ], "rows": [
+     [{"country": "Spain"}, {"country": "France"}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"country": "France"},
+    {"country": "Spain"}
+   ], "meta": {"formats": {}, "labels": {"country": "Country"}}}
+  },
+  {
+   "name": "values of a dimension, for an engine that cannot ask without a measure: the measure is asked, then dropped",
+   "engine": {"values_measure": "orders"},
+   "spec": {"mode": "semantic", "dimensions": ["country"]},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["orders"], "dimensions": ["country"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["country", "asc"]], "limit": 1000}
+    ], "rows": [
+     [{"country": "Spain", "orders": 2}, {"country": "France", "orders": 1}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"country": "France"},
+    {"country": "Spain"}
+   ], "meta": {"formats": {}, "labels": {"country": "Country"}}}
+  },
+  {
+   "name": "a time series: the days of the engine as text, sorted by the time",
+   "spec": {"mode": "semantic", "metrics": ["revenue"], "date_granularity": "month", "date_range": ["2026-01-15", "2026-03-10"]},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue"], "dimensions": [], "date_granularity": "month", "date_range": ["2026-01-15", "2026-03-10"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000}
+    ], "rows": [
+     [{"date": "2026-03-01T00:00:00.000", "revenue": 3}, {"date": "2026-01-01T00:00:00.000", "revenue": 1}, {"date": "2026-02-01", "revenue": 2}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"date": "2026-01-01", "revenue": 1},
+    {"date": "2026-02-01", "revenue": 2},
+    {"date": "2026-03-01", "revenue": 3}
+   ], "meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue"}, "time_col": "date"}}
+  },
+  {
+   "name": "a comparison by month, a year before: two queries at the same grain, joined on the month and the dimension",
+   "spec": {"mode": "semantic", "metrics": ["revenue", "aov"], "dimensions": ["channel"], "date_granularity": "month", "date_range": ["2026-01-01", "2026-02-28"], "period_comparison_method": "yoy"},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue", "aov"], "dimensions": ["channel"], "date_granularity": "month", "date_range": ["2026-01-01", "2026-02-28"], "filters": {}, "params": {}, "order": [["date", "asc"], ["channel", "asc"]], "limit": 1000},
+     {"role": "compared", "metrics": ["revenue", "aov"], "dimensions": ["channel"], "date_granularity": "month", "date_range": ["2025-01-01", "2025-02-28"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"date": "2026-01-01", "channel": "Web", "revenue": 120, "aov": 12}, {"date": "2026-02-01", "channel": "Web", "revenue": 50, "aov": 10}, {"date": "2026-02-01", "channel": "Store", "revenue": 0, "aov": null}],
+     [{"date": "2025-01-01", "channel": "Web", "revenue": 100, "aov": 10}, {"date": "2025-02-01", "channel": "Web", "revenue": 0, "aov": null}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"date": "2026-01-01", "channel": "Web", "revenue": 120, "aov": 12, "revenue_prev": 100, "revenue_variation": 0.2, "aov_prev": 10, "aov_variation": 0.2},
+    {"date": "2026-02-01", "channel": "Store", "revenue": 0, "aov": null, "revenue_prev": null, "revenue_variation": null, "aov_prev": null, "aov_variation": null},
+    {"date": "2026-02-01", "channel": "Web", "revenue": 50, "aov": 10, "revenue_prev": 0, "revenue_variation": null, "aov_prev": null, "aov_variation": null}
+   ], "meta": {"formats": {"revenue": "eur", "aov": "eur"}, "labels": {"revenue": "Revenue", "aov": "Average order value"}, "comparisons": {"revenue": "revenue_prev", "aov": "aov_prev"}, "time_col": "date"}}
+  },
+  {
+   "name": "a comparison by week, a year before: the period before asked by day, its days moved onto the weeks of the current period and added up again, ratios from their parts",
+   "spec": {"mode": "semantic", "metrics": ["revenue", "aov"], "date_granularity": "week", "date_range": ["2026-01-05", "2026-01-18"], "period_comparison_method": "yoy"},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue", "aov"], "dimensions": [], "date_granularity": "week", "date_range": ["2026-01-05", "2026-01-18"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000},
+     {"role": "compared", "metrics": ["revenue", "orders"], "dimensions": [], "date_granularity": "day", "date_range": ["2025-01-05", "2025-01-18"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"date": "2026-01-05", "revenue": 70, "aov": 7}, {"date": "2026-01-12", "revenue": 80, "aov": 8}],
+     [{"date": "2025-01-05", "revenue": 10, "orders": 1}, {"date": "2025-01-06", "revenue": 20, "orders": 4}, {"date": "2025-01-11", "revenue": 30, "orders": 5}, {"date": "2025-01-12", "revenue": 40, "orders": null}, {"date": "2025-01-18", "revenue": 5, "orders": 1}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"date": "2026-01-05", "revenue": 70, "aov": 7, "revenue_prev": 60, "revenue_variation": 0.16666666666666666, "aov_prev": 6, "aov_variation": 0.16666666666666666},
+    {"date": "2026-01-12", "revenue": 80, "aov": 8, "revenue_prev": 45, "revenue_variation": 0.7777777777777778, "aov_prev": 45, "aov_variation": -0.8222222222222222}
+   ], "meta": {"formats": {"revenue": "eur", "aov": "eur"}, "labels": {"revenue": "Revenue", "aov": "Average order value"}, "comparisons": {"revenue": "revenue_prev", "aov": "aov_prev"}, "time_col": "date"}}
+  },
+  {
+   "name": "a comparison with the same weekdays, 364 days before: weeks are weeks, one query each",
+   "spec": {"mode": "semantic", "metrics": ["revenue"], "date_granularity": "week", "date_range": ["2026-03-02", "2026-03-15"], "period_comparison_method": "yoy_364"},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue"], "dimensions": [], "date_granularity": "week", "date_range": ["2026-03-02", "2026-03-15"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000},
+     {"role": "compared", "metrics": ["revenue"], "dimensions": [], "date_granularity": "week", "date_range": ["2025-03-03", "2025-03-16"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"date": "2026-03-02", "revenue": 2}, {"date": "2026-03-09", "revenue": 4}],
+     [{"date": "2025-03-03", "revenue": 1}, {"date": "2025-03-10", "revenue": 0}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"date": "2026-03-02", "revenue": 2, "revenue_prev": 1, "revenue_variation": 1},
+    {"date": "2026-03-09", "revenue": 4, "revenue_prev": 0, "revenue_variation": null}
+   ], "meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue"}, "comparisons": {"revenue": "revenue_prev"}, "time_col": "date"}}
+  },
+  {
+   "name": "a comparison without a period: the first and last days, then the whole data and the year before it",
+   "spec": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "period_comparison_method": "yoy", "filters": {"channel": "Web"}},
+   "steps": [
+    {"queries": [
+     {"role": "first_day", "metrics": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {"channel": "Web"}, "params": {}, "order": [["date", "asc"]], "limit": 1},
+     {"role": "last_day", "metrics": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {"channel": "Web"}, "params": {}, "order": [["date", "desc"]], "limit": 1}
+    ], "rows": [
+     [{"date": "2025-06-01T00:00:00.000", "revenue": 1}],
+     [{"date": "2026-11-29T00:00:00.000", "revenue": 1}]
+    ], "period": ["2025-06-01", "2026-11-29"]},
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2025-06-01", "2026-11-29"], "filters": {"channel": "Web"}, "params": {}, "order": [["country", "asc"]], "limit": 1000},
+     {"role": "compared", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2024-06-01", "2025-11-29"], "filters": {"channel": "Web"}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"country": "France", "revenue": 300}, {"country": "Spain", "revenue": 100}],
+     [{"country": "France", "revenue": 150}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"country": "France", "revenue": 300, "revenue_prev": 150, "revenue_variation": 1},
+    {"country": "Spain", "revenue": 100, "revenue_prev": null, "revenue_variation": null}
+   ], "meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue", "country": "Country"}, "comparisons": {"revenue": "revenue_prev"}}}
+  },
+  {
+   "name": "a comparison without a period, and no data: one query, nothing to compare with",
+   "spec": {"mode": "semantic", "metrics": ["revenue"], "period_comparison_method": "prev_period"},
+   "steps": [
+    {"queries": [
+     {"role": "first_day", "metrics": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1},
+     {"role": "last_day", "metrics": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {}, "params": {}, "order": [["date", "desc"]], "limit": 1}
+    ], "rows": [
+     [],
+     []
+    ], "period": null},
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue"], "dimensions": [], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"revenue": null}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"revenue": null, "revenue_prev": null, "revenue_variation": null}
+   ], "meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue"}, "comparisons": {"revenue": "revenue_prev"}}}
+  },
+  {
+   "name": "a histogram: values cut into bins, added up again, sorted and cut after",
+   "spec": {"mode": "semantic", "metrics": ["orders", "aov", "biggest"], "dimensions": ["amount"], "bins": {"amount": 100}, "sort_by": "orders", "limit": 2},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["orders", "revenue", "biggest"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"amount": 30, "revenue": 30, "orders": 1, "biggest": 30}, {"amount": 90.5, "revenue": 181, "orders": 2, "biggest": 90.5}, {"amount": 150, "revenue": 300, "orders": 2, "biggest": 150}, {"amount": 420, "revenue": 420, "orders": 1, "biggest": 420}, {"amount": null, "revenue": 5, "orders": 1, "biggest": 5}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"amount": 0, "orders": 3, "aov": 70.33333333333333, "biggest": 90.5},
+    {"amount": 100, "orders": 2, "aov": 150, "biggest": 150}
+   ], "meta": {"formats": {"orders": "int", "aov": "eur"}, "labels": {"orders": "Orders", "aov": "Average order value", "amount": "Amount"}, "bins": {"amount": 100}}}
+  },
+  {
+   "name": "a comparison the engine computes itself (native): one query, the variation added",
+   "engine": {"native": {"comparisons": ["retail_445"]}},
+   "spec": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "date_range": ["2026-02-01", "2026-02-28"], "period_comparison_method": "retail_445"},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2026-02-01", "2026-02-28"], "filters": {}, "params": {}, "order": [["country", "asc"]], "limit": 1000, "period_comparison_method": "retail_445"}
+    ], "rows": [
+     [{"country": "France", "revenue": 120, "revenue_prev": 100}, {"country": "Spain", "revenue": 50, "revenue_prev": null}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"country": "France", "revenue": 120, "revenue_prev": 100, "revenue_variation": 0.2},
+    {"country": "Spain", "revenue": 50, "revenue_prev": null, "revenue_variation": null}
+   ], "meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue", "country": "Country"}, "comparisons": {"revenue": "revenue_prev"}}}
+  },
+  {
+   "name": "a histogram the engine cuts itself (native): bins sent, rows as they are",
+   "engine": {"native": {"bins": true}},
+   "spec": {"mode": "semantic", "metrics": ["orders"], "dimensions": ["amount"], "bins": {"amount": 100}},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["orders"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["amount", "asc"]], "limit": 1000, "bins": {"amount": 100}}
+    ], "rows": [
+     [{"amount": 100, "orders": 2}, {"amount": 0, "orders": 3}]
+    ]}
+   ],
+   "answer": {"rows": [
+    {"amount": 0, "orders": 3},
+    {"amount": 100, "orders": 2}
+   ], "meta": {"formats": {"orders": "int"}, "labels": {"orders": "Orders", "amount": "Amount"}, "bins": {"amount": 100}}}
+  },
+  {
+   "name": "refused before any query: a histogram of a measure that cannot be added up again",
+   "spec": {"mode": "semantic", "metrics": ["customers"], "dimensions": ["amount"], "bins": {"amount": 100}},
+   "steps": [],
+   "error": "Engine cannot answer a histogram \\(bins\\) with customers"
+  },
+  {
+   "name": "refused before any query: a comparison by week a year before of a measure that cannot be added up again",
+   "spec": {"mode": "semantic", "metrics": ["customers"], "date_granularity": "week", "date_range": ["2026-01-05", "2026-02-01"], "period_comparison_method": "yoy"},
+   "steps": [],
+   "error": "cannot answer this comparison by week with customers"
+  },
+  {
+   "name": "refused, never cut: rows that reach the row limit of a query grouped again",
+   "engine": {"row_limit": 2},
+   "spec": {"mode": "semantic", "metrics": ["orders"], "dimensions": ["amount"], "bins": {"amount": 100}},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["orders"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 2}
+    ], "rows": [
+     [{"amount": 1, "orders": 1}, {"amount": 2, "orders": 1}]
+    ]}
+   ],
+   "error": "More than 2 rows"
+  },
+  {
+   "name": "refused: a bin of a value that is not a number",
+   "spec": {"mode": "semantic", "metrics": ["orders"], "dimensions": ["amount"], "bins": {"amount": 100}},
+   "steps": [
+    {"queries": [
+     {"role": "rows", "metrics": ["orders"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
+    ], "rows": [
+     [{"amount": "cheap", "orders": 1}]
+    ]}
+   ],
+   "error": "bins: amount is not a number"
+  }
+ ]
+}

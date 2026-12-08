@@ -1,9 +1,8 @@
-// What an engine without SQL does to its rows to answer the components: periods compared, days grouped again
-// into weeks, months or bins, rows sorted as the measures engine sorts them. Pure functions on plain rows, no
-// network, nothing of Cube: the Cube connector (cube.js) uses them, and a later engine (MetricFlow in the
-// browser) can too. Days are "YYYY-MM-DD" text, computed in UTC.
+// The period a period is compared with, by each comparison method, and the periods of a time series. Pure
+// functions on days, "YYYY-MM-DD" text computed in UTC. The layer of the engines (engine_layer.js) uses them to
+// compare periods; the components use them to show the period compared with.
 //
-// The port of the same helpers of python/src/bi_components/cube.py; tests/fixtures/cube_cases.json checks both.
+// The port of python/src/bi_components/comparisons.py; tests/fixtures/comparison_ranges.json checks both.
 
 const DAY_MS = 86400000;
 const toDate = (day) => new Date(`${day}T00:00:00Z`);
@@ -125,82 +124,4 @@ export function alignedPeriods(comparison, granularity, days) {
     return granularity === 'week';
   }
   return granularity === 'week' && days % 7 === 0;
-}
-
-// A value of a histogram: the start of its bin
-export const binOf = (value, width) => Math.floor(value / width) * width;
-
-const keyOf = (row, columns) => JSON.stringify(columns.map((column) => row[column] ?? null));
-
-// Rows added up again on `columns`: several rows of a group become one. `parts[name]` says how a measure is
-// added up: { add: 'sum' | 'min' | 'max' }, or { ratio: [a, b] }, a ratio of two measures added up first.
-// `asked`: the measures the rows hold (the parts of the ratios); `metrics`: the measures the answer gives.
-export function regroup(rows, columns, asked, metrics, parts) {
-  const groups = new Map();
-  for (const row of rows) {
-    const id = keyOf(row, columns);
-    const group = groups.get(id);
-    if (!group) {
-      groups.set(id, { ...row });
-      continue;
-    }
-    for (const name of asked) {
-      const how = parts[name].add;
-      const values = [group[name], row[name]].filter((value) => value !== null && value !== undefined);
-      group[name] = !values.length ? null : how === 'sum' ? values[0] + (values[1] ?? 0) : how === 'min' ? Math.min(...values) : Math.max(...values);
-    }
-  }
-  return [...groups.values()].map((group) => {
-    const out = Object.fromEntries(columns.map((column) => [column, group[column]]));
-    for (const name of metrics) {
-      const ratio = parts[name].ratio;
-      if (ratio) {
-        const [numerator, denominator] = [group[ratio[0]], group[ratio[1]]];
-        out[name] = numerator === null || numerator === undefined || !denominator ? null : numerator / denominator;
-      }
-      else {
-        out[name] = group[name];
-      }
-    }
-    return out;
-  });
-}
-
-// The rows of the current period with `<measure>_prev` and `<measure>_variation`, from the rows of the period
-// before (already moved onto the current one), matched on `columns`. Changes the rows; returns meta.comparisons.
-export function joinComparison(rows, before, columns, metrics) {
-  const previous = new Map(before.map((row) => [keyOf(row, columns), row]));
-  for (const row of rows) {
-    const match = previous.get(keyOf(row, columns)) || {};
-    for (const name of metrics) {
-      const current = row[name];
-      const last = match[name] ?? null;
-      row[`${name}_prev`] = last;
-      row[`${name}_variation`] = current === null || current === undefined || last === null || last === 0 ? null : (current - last) / Math.abs(last);
-    }
-  }
-  return Object.fromEntries(metrics.map((name) => [name, `${name}_prev`]));
-}
-
-// The rows by the first column (ascending or not), then by the others ascending, missing values last: the
-// `order by` of the measures engine.
-export function sortRows(rows, order, ascending) {
-  if (!order.length) {
-    return rows;
-  }
-  return [...rows].sort((left, right) => {
-    for (const [index, column] of order.entries()) {
-      const a = left[column] ?? null;
-      const b = right[column] ?? null;
-      if (a === b) {
-        continue;
-      }
-      if (a === null || b === null) {
-        return a === null ? 1 : -1;
-      }
-      const result = a < b ? -1 : 1;
-      return ascending || index ? result : -result;
-    }
-    return 0;
-  });
 }

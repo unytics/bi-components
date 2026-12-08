@@ -88,4 +88,6 @@ report.ok;       // false when a case fails
 report.results;  // [{ id, title, status: 'pass' | 'fail' | 'skip', reason }]
 ```
 
+A connector built on [the layer of the engines](engines.md) is tested the same way: serve it behind an endpoint, then run the command.
+
 The repository runs the same cases on its two engines at each change: the Python engine of a file of measures (`python/tests/test_conformance.py`) and the engine of the browser, on DuckDB-WASM (`tests/e2e/run.mjs`), on the orders of the examples.

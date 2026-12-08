@@ -44,6 +44,7 @@
     "./conversation": "./src/conversation.js",
     "./cube": "./src/connectors/cube.js",
     "./comparisons": "./src/connectors/comparisons.js",
+    "./engine-layer": "./src/connectors/engine_layer.js",
     "./schema/*": "./schema/*",
     "./dist/*": "./dist/*",
     "./src/*": "./src/*"
