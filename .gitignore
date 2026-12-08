@@ -5,3 +5,6 @@ tests/e2e/.vendor/
 docs/examples/playground/.vendor_cache/
 __pycache__/
 dist/
+docs/examples/a2ui/app.bundle.js
+docs/examples/json-render/app.bundle.js
+.scratch/

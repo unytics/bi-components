@@ -1,0 +1,169 @@
+// The catalogs of generative UI frameworks (packages/a2ui, packages/json-render): written from the manifest,
+// accepted by the packages of A2UI and json-render, and checked by the validator of the library, each problem
+// with the id of the component the agent gave. In a browser: tests/e2e/run.mjs ("a2ui", "json-render").
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MANIFEST } from '../src/manifest.js';
+import { dashboardToHtml } from '../src/dashboard_json.js';
+import { catalogComponents, propDescription, propsToNode } from '../packages/catalog_core.js';
+import { a2uiCatalog, a2uiToDashboardJson, validateA2ui, CATALOG_ID, DICTIONARY_SLOT, problemsText } from '../packages/a2ui/index.js';
+import { biComponents, biRules, validateSpec, specToDashboardJson } from '../packages/json-render/index.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+const json = (file) => JSON.parse(read(file));
+const measures = json('docs/examples/data/measures.json');
+const A2UI_MESSAGE = json('docs/examples/a2ui/agent-message.json');
+const A2UI_REFUSED = json('docs/examples/a2ui/agent-message-unknown-measure.json');
+const SPEC = json('docs/examples/json-render/agent-spec.json');
+const SPEC_REFUSED = json('docs/examples/json-render/agent-spec-unknown-measure.json');
+const EXAMPLE_CATALOG = 'https://unytics.io/bi-components/examples/a2ui/catalog.json';
+
+test('the components of the catalogs: the tags an agent places, with named measures only', () => {
+  const components = catalogComponents();
+  const names = components.map((component) => component.name);
+  assert.ok(names.includes('BarChart') && names.includes('ScoreCard') && names.includes('DataTable') && names.includes('PeriodFilter'));
+  for (const left of ['SourceApi', 'SourceTable', 'SourceView', 'UrlState', 'TablesList', 'TableColumns', 'BarChartGrid']) {
+    assert.ok(!names.includes(left), `${left} is the application's`);
+  }
+  for (const component of components) {
+    assert.ok(MANIFEST.tags[component.tag], component.tag);
+    for (const prop of component.props) {
+      assert.ok(!['table', 'sql'].includes(prop.definition.type) && prop.definition.only !== 'table' && !prop.definition.internal, `${component.name}.${prop.name}`);
+      assert.match(prop.name, /^[a-z][A-Za-z0-9]*$/);
+    }
+  }
+  const bar = components.find((component) => component.name === 'BarChart');
+  assert.ok(bar.props.some((prop) => prop.name === 'breakdownBy' && prop.attribute === 'breakdown-by'));
+  assert.deepEqual(bar.requires, [['measure', 'measureOption']]);
+});
+
+test('props become the attributes of the tag', () => {
+  const bar = catalogComponents().find((component) => component.name === 'BarChart');
+  const { node } = propsToNode(bar, { measure: ['revenue', 'orders'], by: 'country', breakdownBy: null, horizontal: true, stacked: false, params: { scope: 'lfl' }, span: 2 });
+  assert.deepEqual(node, { tag: 'bar-chart', measure: 'revenue, orders', by: 'country', horizontal: true, 'param-scope': 'lfl', class: 'col-span-2' });
+  assert.equal(propDescription('sort-by', MANIFEST.tags['bar-chart'].attributes['sort-by']), 'A measure or a dimension, with an optional direction: sortBy: "revenue desc".');
+});
+
+test('A2UI: the catalog in the package is the one the manifest gives (npm run build writes it)', () => {
+  assert.deepEqual(json('packages/a2ui/bi-components.catalog.json'), a2uiCatalog());
+  const catalog = a2uiCatalog();
+  assert.equal(catalog.catalogId, CATALOG_ID);
+  assert.equal(catalog.protocolVersion, '1.0');
+  assert.ok(catalog.instructions.endsWith(DICTIONARY_SLOT));
+  assert.deepEqual(catalog.components.BarChart.properties.component, { const: 'BarChart' });
+  assert.deepEqual(catalog.components.Dashboard.required, ['component', 'children']);
+});
+
+test('A2UI: with the measures of an application, its dictionary and its names', () => {
+  const catalog = a2uiCatalog({ catalogId: EXAMPLE_CATALOG, measures });
+  assert.equal(catalog.catalogId, EXAMPLE_CATALOG);
+  assert.match(catalog.instructions, /- web_share: Web share, pct\./);
+  assert.ok(!catalog.instructions.includes(DICTIONARY_SLOT));
+  assert.deepEqual(catalog.$defs.Measure.enum, measures.measures.map((item) => item.name));
+  assert.deepEqual(catalog.components.ScoreCard.properties.measure, { $ref: '#/$defs/Measure' });
+  assert.deepEqual(catalog.components.BarChart.properties.measure, { anyOf: [{ $ref: '#/$defs/Measure' }, { type: 'array', items: { $ref: '#/$defs/Measure' }, minItems: 1 }] });
+});
+
+test('A2UI: @a2ui/web_core loads the catalog, and its schemas accept what the agent writes', async () => {
+  const { Catalog } = await import('@a2ui/web_core');
+  const loaded = Catalog.fromJson(a2uiCatalog({ catalogId: EXAMPLE_CATALOG, measures }));
+  assert.equal(loaded.id, EXAMPLE_CATALOG);
+  assert.ok(loaded.components.has('Dashboard') && loaded.components.has('BarChart'));
+  const bar = loaded.components.get('BarChart').schema;
+  assert.ok(bar.safeParse({ measure: ['revenue', 'orders'], by: 'country', horizontal: true }).success);
+  assert.ok(!bar.safeParse({ measure: 'gross_margin', by: 'country' }).success, 'a measure out of the dictionary');
+});
+
+test('A2UI: the recorded message of the example passes, and gives the tags', () => {
+  const result = validateA2ui(A2UI_MESSAGE, { catalogId: EXAMPLE_CATALOG, measures });
+  assert.deepEqual(result.errors, []);
+  assert.ok(result.ok);
+  const html = dashboardToHtml(a2uiToDashboardJson(A2UI_MESSAGE));
+  assert.match(html, /^<div class="grid grid-cols-2 gap-4">/);
+  assert.match(html, /<h2>Sales this year<\/h2>/);
+  assert.match(html, /<p>Revenue is up on last year/);
+  assert.match(html, /<bar-chart title="Revenue by country" measure="revenue" by="country" horizontal><\/bar-chart>/);
+  assert.match(html, /<data-table measure="revenue, orders, web_share" by="category" totals class="col-span-2"><\/data-table>/);
+});
+
+test('A2UI: problems go back with the id of their component, in the words of the catalog', () => {
+  const result = validateA2ui(A2UI_REFUSED, { catalogId: EXAMPLE_CATALOG, measures });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.errors.map((error) => [error.surfaceId, error.componentId, error.code, error.prop]), [
+    ['margin', 'margin_card', 'unknown-measure', 'measure'],
+    ['margin', 'by_country', 'unknown-dimension', 'by'],
+  ]);
+  assert.match(result.errors[1].message, /Did you mean "country"\?/);
+  assert.match(problemsText(result.errors), /^The components have problems[^\n]*\n- margin_card: "gross_margin" is not a measure/);
+
+  const surface = (components) => [{ version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components } }];
+  const check = (components) => validateA2ui(surface(components), { measures }).errors.map((error) => `${error.componentId}: ${error.message}`);
+  assert.deepEqual(check([
+    { id: 'root', component: 'Dashboard', children: ['chart'] },
+    { id: 'chart', component: 'BarChart', measure: 'revenue', by: 'country', breakdwnBy: 'channel' },
+  ]), ['chart: BarChart has no "breakdwnBy" attribute: it is ignored. Did you mean "breakdownBy"?']);
+  assert.deepEqual(check([
+    { id: 'root', component: 'Dashboard', children: ['chart'] },
+    { id: 'chart', component: 'BarGraph', measure: 'revenue' },
+    { id: 'lost', component: 'ScoreCard', measure: 'revenue' },
+  ]).map((line) => line.slice(0, 50)), [
+    'chart: BarGraph is not a component of this catalog',
+    'lost: ScoreCard "lost" is in no Dashboard: give it',
+  ]);
+  assert.deepEqual(check([{ id: 'main', component: 'Dashboard', children: [] }]), ['null: the surface has no component with the id "root"']);
+});
+
+test('json-render: the definitions, the catalog of @json-render/core and its prompt', async () => {
+  const definitions = biComponents({ measures });
+  assert.deepEqual(Object.keys(definitions), ['Dashboard', ...catalogComponents().map((component) => component.name)]);
+  assert.deepEqual(definitions.Dashboard.slots, ['default']);
+  const bar = definitions.BarChart.props;
+  assert.ok(bar.safeParse({ measure: ['revenue', 'orders'], by: 'country', horizontal: true, stacked: null }).success);
+  assert.ok(!bar.safeParse({ measure: 'gross_margin' }).success, 'a measure out of the dictionary');
+  assert.ok(biComponents().BarChart.props.safeParse({ measure: 'gross_margin' }).success, 'without a dictionary, any name: the validator decides');
+
+  const { defineCatalog } = await import('@json-render/core');
+  const { schema } = await import('@json-render/react/schema');
+  const catalog = defineCatalog(schema, { components: definitions });
+  assert.ok(catalog.validate(SPEC).success);
+  const prompt = catalog.prompt({ customRules: biRules({ measures }) });
+  assert.match(prompt, /- BarChart: \{ measure\?: "revenue" \| "orders"/);
+  assert.match(prompt, /never write a figure/);
+  assert.match(prompt, /- web_share: Web share, pct\./);
+  assert.match(biRules({ reference: true }).join('\n'), /breakdownBy \(a text\): A second dimension/);
+});
+
+test('json-render: the recorded spec of the example passes; problems come back with the key of their element', () => {
+  const result = validateSpec(SPEC, { measures });
+  assert.deepEqual(result.errors, []);
+  assert.match(dashboardToHtml(specToDashboardJson(SPEC)), /<score-card title="Revenue" measure="revenue" compare="year"><\/score-card>/);
+  const refused = validateSpec(SPEC_REFUSED, { measures });
+  assert.deepEqual(refused.errors.map((error) => [error.componentId, error.code]), [['margin_card', 'unknown-measure'], ['by_country', 'unknown-dimension']]);
+  assert.deepEqual(validateSpec({ elements: {} }).errors.map((error) => error.message), ['a spec is { root, elements }']);
+  // An element of another catalog (a Card of shadcn): left to it, what it holds is checked
+  const mixed = validateSpec({ root: 'card', elements: {
+    card: { type: 'Card', props: { title: 'Sales' }, children: ['dashboard'] },
+    dashboard: { type: 'Dashboard', props: {}, children: ['revenue'] },
+    revenue: { type: 'ScoreCard', props: { measure: 'revenu' }, children: [] },
+  } }, { measures });
+  assert.deepEqual(mixed.errors.map((error) => [error.componentId, error.code]), [['revenue', 'unknown-measure']]);
+});
+
+test('installing bi-components pulls none of A2UI, Lit, React, Zod or json-render', () => {
+  const pkg = json('package.json');
+  assert.equal(pkg.dependencies, undefined);
+  for (const name of ['@a2ui/web_core', 'lit', 'zod', '@json-render/core', '@json-render/react', 'react']) {
+    assert.ok(pkg.peerDependencies[name], name);
+    assert.equal(pkg.peerDependenciesMeta[name]?.optional, true, name);
+  }
+  assert.equal(pkg.exports['./a2ui'], './packages/a2ui/index.js');
+  assert.equal(pkg.exports['./json-render/react'], './packages/json-render/react.js');
+  // The pure modules import no framework: an agent in Node checks messages with bi-components alone
+  for (const file of ['packages/a2ui/index.js', 'packages/catalog_core.js']) {
+    assert.doesNotMatch(read(file), /from '(@a2ui|lit|zod|react|@json-render)/, file);
+  }
+});

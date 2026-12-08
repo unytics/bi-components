@@ -4137,6 +4137,91 @@ for (const framework of ['react', 'vue']) {
   });
 }
 
+// The catalogs of generative UI frameworks: the examples of docs/examples/a2ui and docs/examples/json-render,
+// bundled as an application would be, fed by a recorded message of an agent, answered by DuckDB-WASM
+const generativeBundles = {};
+function bundleExample(name) {
+  generativeBundles[name] ||= createRequire(import.meta.url)('esbuild').build({
+    entryPoints: [path.join(ROOT, `docs/examples/${name}/app.js`)],
+    outfile: path.join(ROOT, `tests/e2e/.vendor/${name}_app.js`),
+    bundle: true, format: 'esm', platform: 'browser', logLevel: 'error',
+    define: { 'process.env.NODE_ENV': '"development"' },
+  });
+  return generativeBundles[name];
+}
+
+async function openExample(name, query = '') {
+  await bundleExample(name);
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+  await page.route('**/app.bundle.js', (route) => route.fulfill({
+    status: 200, contentType: 'text/javascript', body: readFileSync(path.join(ROOT, `tests/e2e/.vendor/${name}_app.js`)),
+  }));
+  await page.goto(`${url}/docs/examples/${name}/index.html${query}`);
+  return page;
+}
+
+// The tags drawn inside the elements of the framework, all answered
+async function exampleTags(page, count) {
+  await page.waitForFunction((expected) => {
+    const tags = [...document.querySelectorAll('score-card, bar-chart, line-chart, data-table, value-filter')];
+    return tags.length === expected && tags.every((element) => element.dataset.state === 'ready');
+  }, count, { timeout: 30000 });
+}
+
+for (const [name, framework] of [['a2ui', 'A2UI, Lit renderer'], ['json-render', 'json-render, React']]) {
+  await check(`${name} · ${framework}: the recorded message drawn, its queries answered, a filter sent to the agent`, async () => {
+    const page = await openExample(name);
+    await exampleTags(page, 6);
+    await page.evaluate(HELPERS);
+
+    step('the components of the agent are the tags, with the props as attributes');
+    if (name === 'a2ui') {
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('[data-a2ui-id]')].map((element) => `${element.localName}#${element.dataset.a2uiId}`)), [
+        'period-filter#period', 'value-filter#channel', 'score-card#revenue', 'score-card#basket', 'bar-chart#by_country', 'line-chart#trend', 'data-table#by_category',
+      ]);
+      assert.match(await page.locator('a2ui-basic-text, [class*="text"]').first().innerText(), /Revenue is up on last year/);
+    }
+    assert.equal(await page.locator('bar-chart').getAttribute('horizontal'), '');
+    assert.equal(await page.locator('data-table').getAttribute('measure'), 'revenue, orders, web_share');
+
+    step('the figures come from the engine of the page (DuckDB-WASM on the orders)');
+    assert.match(await text(page, 'score-card'), /^Revenue €[\d,]+/);
+    assert.equal(await page.evaluate(() => window.bic.find('data-table').shadowRoot.querySelectorAll('tbody tr').length), 4);
+
+    step('a click on a filter: the components ask again, the agent is told');
+    const before = await text(page, 'score-card');
+    await page.locator('value-filter button', { hasText: 'Web' }).click();
+    await page.waitForFunction(() => (window.example.outbound || window.example.told).length > 0);
+    await exampleTags(page, 6);
+    assert.notEqual(await text(page, 'score-card'), before);
+    if (name === 'a2ui') {
+      const [message] = await page.evaluate(() => window.example.outbound);
+      assert.equal(message.version, '1.0');
+      assert.deepEqual({ ...message.action, timestamp: undefined }, { name: 'filtersChanged', surfaceId: 'sales', sourceComponentId: 'root', timestamp: undefined, context: { filters: { channel: 'Web' } } });
+    }
+    else {
+      assert.deepEqual(await page.evaluate(() => window.example.told), [{ filters: { channel: 'Web' } }]);
+    }
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+
+  await check(`${name} · ${framework}: an unknown measure is refused by the validator, with the id of its component`, async () => {
+    const page = await openExample(name, name === 'a2ui' ? '?message=unknown-measure' : '?spec=unknown-measure');
+    await page.waitForFunction(() => window.example?.problems);
+    assert.deepEqual(await page.evaluate(() => window.example.problems.map((problem) => [problem.componentId, problem.code])), [
+      ['margin_card', 'unknown-measure'], ['by_country', 'unknown-dimension'],
+    ]);
+    assert.match(await page.locator('#problems').innerText(), /- margin_card: "gross_margin" is not a measure the server knows/);
+    assert.equal(await page.locator('score-card, bar-chart').count(), 0, 'nothing is drawn');
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+}
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;
