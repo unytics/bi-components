@@ -18,7 +18,7 @@ import { drawPanels, panelsCss } from './panels.js';
 // (DaisyUI colors are written in oklch).
 let colorContext;  // one canvas for every conversion
 
-function cssColor(variable, fallback) {
+export function cssColor(variable, fallback) {
   const probe = document.createElement('span');
   probe.style.cssText = `display: none; color: var(${variable}, ${fallback})`;
   document.documentElement.append(probe);

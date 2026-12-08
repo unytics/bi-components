@@ -2187,6 +2187,91 @@ await check('small multiples in a sandboxed frame: the Host receives the query o
 });
 
 // ---------------------------------------------------------------------------
+// Chart types: <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>
+// ---------------------------------------------------------------------------
+
+// Clicks on the item `dataIndex` of the series `seriesIndex` of a chart, at the pixel ECharts drew it
+async function clickItem(page, frame, selector, seriesIndex, dataIndex) {
+  const point = await frame.evaluate(([s, si, di]) => {
+    const element = window.bic.find(s);
+    element.scrollIntoView({ block: 'center' });
+    const box = element.contentElement.getBoundingClientRect();
+    const data = element.chart.getModel().getSeriesByIndex(si).getData();
+    const layout = data.getItemLayout(di);
+    const middle = (points) => [points.reduce((sum, p) => sum + p[0], 0) / points.length, points.reduce((sum, p) => sum + p[1], 0) / points.length];
+    // A point: [x, y]; a funnel step: its corners; a rectangle (a bar, a cell): its middle
+    const [x, y] = Array.isArray(layout) ? layout
+      : layout?.points ? middle(layout.points)
+      : layout ? [layout.x + layout.width / 2, layout.y + layout.height / 2]
+      : (() => { const rect = data.getItemGraphicEl(di).getBoundingRect(); const t = data.getItemGraphicEl(di).getComputedTransform(); return t ? [rect.x + rect.width / 2 + t[4], rect.y + rect.height / 2 + t[5]] : [rect.x + rect.width / 2, rect.y + rect.height / 2]; })();
+    return { x: box.x + x, y: box.y + y };
+  }, [selector, seriesIndex, dataIndex]);
+  const offset = frame === page.mainFrame() ? { x: 0, y: 0 } : await (await frame.frameElement()).boundingBox();
+  await page.mouse.click(offset.x + point.x, offset.y + point.y);
+  await settle(frame);
+}
+
+await check('chart types · scatter: points, sizes and colors, a click filters, the limit is said under the chart', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
+  await settle(page);
+  const all = await states(page);
+  assert.deepEqual(all, ['score-card:ready', 'scatter-chart:ready', 'scatter-chart:ready', 'scatter-chart:error']);
+  assert.match(await text(page, '#refused-scatter'), /<scatter-chart> takes two measures, X then Y/);
+
+  step('one series per weekday, one point per day');
+  const scatter = await page.evaluate(() => {
+    const option = window.bic.find('#scatter').chart.getOption();
+    return { names: option.series.map((series) => series.name), points: option.series.reduce((total, series) => total + series.data.length, 0), legend: option.legend[0].show !== false };
+  });
+  assert.equal(scatter.names.length, 7);
+  assert.ok(scatter.legend);
+  const days = await page.evaluate(() => window.dashboard.query({ mode: 'table', table: 'orders', metrics: ['count(distinct date) as days'], dimensions: [], filters: {} }));
+  assert.equal(scatter.points, Number(days.rows[0]['count(distinct date) as days']));
+  assert.equal(await page.evaluate(() => window.bic.find('#scatter-limit').chart.getOption().graphic[0].elements[0].style.text), 'The first 20 points by count(*)');
+
+  step('a click on a point filters on its day');
+  // The point farthest from the others: nothing is drawn over it
+  const [seriesIndex, dataIndex, [orders, , , day]] = await page.evaluate(() => {
+    const chart = window.bic.find('#scatter').chart;
+    const items = chart.getOption().series.flatMap((series, si) => series.data.map((point, di) => [si, di, point, chart.getModel().getSeriesByIndex(si).getData().getItemLayout(di)]));
+    const distance = ([, , , a]) => Math.min(...items.map(([, , , b]) => (a === b ? Infinity : Math.hypot(a[0] - b[0], a[1] - b[1]))));
+    return items.sort((a, b) => distance(b) - distance(a))[0].slice(0, 3);
+  });
+  await clickItem(page, page.mainFrame(), '#scatter', seriesIndex, dataIndex);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('date')), day);
+  assert.match(await text(page, '#card'), new RegExp(`Orders ${orders}$`));
+  // The chart keeps every point, the others faded
+  assert.equal(await page.evaluate(() => window.bic.find('#scatter').chart.getOption().series.reduce((total, series) => total + series.data.length, 0)), scatter.points);
+  await page.evaluate(() => window.dashboard.filters.set('date', null));
+  await settle(page);
+
+  step('dark theme: drawn again');
+  await page.evaluate(() => window.dashboard.sync({ theme: { mode: 'dark' } }));
+  await settle(page);
+  assert.ok((await states(page)).slice(0, 3).every((state) => state.endsWith(':ready')));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('chart types · in a sandboxed frame: every tag renders, a click filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types_sandbox.html`);
+  await page.waitForFunction(() => window.specs?.length > 0);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.ok((await states(frame)).every((state) => state.endsWith(':ready')), (await states(frame)).join(' '));
+
+  step('scatter: the size is a third measure, a click filters');
+  const scatter = (await page.evaluate(() => window.specs)).find((spec) => spec.dimensions[0] === 'country');
+  assert.deepEqual(scatter.metrics, ['count(*) as orders', 'sum(revenue) as revenue', 'sum(quantity) as units']);
+  await clickItem(page, frame, '#scatter', 0, 0);
+  assert.ok(await frame.evaluate(() => window.dashboard.filters.get('country')), 'a country is selected');
+  await frame.evaluate(() => window.dashboard.filters.set('country', null));
+  await settle(frame);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// ---------------------------------------------------------------------------
 // Download (attribute `download`, option `downloads` of embedDashboard)
 // ---------------------------------------------------------------------------
 

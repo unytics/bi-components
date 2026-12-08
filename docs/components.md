@@ -8,7 +8,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 
 | | Tags |
 |---|---|
-| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` |
+| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` |
 | [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
@@ -255,6 +255,40 @@ The share of each value of a dimension. A doughnut is a pie with a hole.
 
     <doughnut-chart table="orders" measure="sum(revenue)" by="customer_type" format="eur" height="260px"></doughnut-chart>
     ```
+
+### Scatter chart
+
+One point per value of `by`, placed by two measures: `measure="x, y"`. `size` is a third measure, the area of each point. `color` is a column that describes `by` (the region of a store, the weekday of a date): one color per value, with a legend. A click on a point filters on its value of `by`.
+
+=== "Result"
+    <scatter-chart
+      table="orders"
+      by="date"
+      measure="count(*) as orders, sum(revenue) as revenue"
+      size="sum(quantity) as units"
+      color="strftime(date, '%a') as weekday"
+      format="revenue:eur"
+      height="320px">
+    </scatter-chart>
+
+=== "HTML"
+    ``` html
+    <scatter-chart
+      table="orders"
+      by="date"
+      measure="count(*) as orders, sum(revenue) as revenue"
+      size="sum(quantity) as units"
+      color="strftime(date, '%a') as weekday"
+      format="revenue:eur"
+      height="320px">
+    </scatter-chart>
+    ```
+
+The chart asks for 2000 points at most, the biggest on X first: `limit` and `sort-by` change both. When the answer reaches the limit, a line under the chart says so. With named measures, `color` is an attribute of the dimension of `by`:
+
+``` html
+<scatter-chart by="store" measure="revenue, margin_rate" size="orders" color="region"></scatter-chart>
+```
 
 ## Key figures
 

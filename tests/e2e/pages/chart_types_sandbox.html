@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Chart types, in a sandboxed frame</title>
+  <style>
+    body { margin: 0; }
+    #sandbox { height: 1400px; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+
+  <!-- The data lives on the Host side only -->
+  <source-table name="orders" url="../data/orders_sample.parquet" columns="*, date_trunc('week', date)::date as week" date-column="date"></source-table>
+
+  <!-- The dashboard given to the frame -->
+  <template id="dashboard-template">
+    <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
+    <scatter-chart id="scatter" table="orders" by="country" measure="count(*) as orders, sum(revenue) as revenue" size="sum(quantity) as units" height="240px"></scatter-chart>
+  </template>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module">
+    import { embedDashboard, validateTableSpec } from '../../../dist/bi-components-host.js';
+
+    const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
+    const tables = { orders: columns.map((column) => column.column_name) };
+    window.specs = [];
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      title: 'Chart types',
+      // The queries of the frame, checked then run by the DuckDB-WASM of this page
+      async resolveQuery(spec) {
+        validateTableSpec(spec, tables);
+        window.specs.push(spec);
+        const { rows } = await window.dashboard.query(spec);
+        return { rows, meta: {} };
+      },
+    });
+  </script>
+</body>
+</html>

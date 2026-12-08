@@ -185,7 +185,7 @@ test('a tag only lists the attributes it honours', () => {
   assert.deepEqual(MANIFEST.tags['bar-chart'].attributes.format.draws, ['line', 'right']);
   assert.deepEqual(MANIFEST.tags['data-table'].attributes.format.draws, ['bar', 'heatmap', 'delta']);
   assert.deepEqual(MANIFEST.tags['pie-chart'].attributes.format.draws, []);
-  // several measures on bars, lines, areas and tables only
-  assert.deepEqual(tags.filter(([, tag]) => shown(tag) && tag.attributes.measure?.type === 'measures').map(([name]) => name), ['bar-chart', 'line-chart', 'area-chart', 'data-table']);
+  // several measures on bars, lines, areas, scatters, funnels, waterfalls and tables only
+  assert.deepEqual(tags.filter(([, tag]) => shown(tag) && tag.attributes.measure?.type === 'measures').map(([name]) => name), ['bar-chart', 'line-chart', 'area-chart', 'scatter-chart', 'data-table']);
   assert.deepEqual(MANIFEST.tags['bar-chart-grid'].requires, [['measure']]);
 });

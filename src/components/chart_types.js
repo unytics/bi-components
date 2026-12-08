@@ -1,0 +1,147 @@
+// The chart types beyond bars, lines, areas and pies: <scatter-chart>, <histogram-chart>, <heatmap-chart>,
+// <funnel-chart> and <waterfall-chart>. Each extends `Chart` (src/components/echarts.js): it keeps its ECharts
+// instance, its theme, its click on a value of `by`, its download and its states, and draws its own shape.
+// What it draws is computed by the pure functions of src/components/chart_shapes.js, tested in Node.
+
+import { ChartElement, t } from './base_chart.js';
+import { Chart, cssColor, echarts } from './echarts.js';
+import { escapeHtml, formatValue, parseFormat } from '../format.js';
+import { displayName, splitList } from '../query_spec.js';
+import { checkSeriesOptions, namesMeasure } from './series.js';
+import { chartQuery, checkChartAttributes, measureName, pointSize, scatterPoints } from './chart_shapes.js';
+
+
+// What the five tags share
+class ShapeChart extends Chart {
+
+  get multi_measures() {
+    return true;
+  }
+
+  get attributes_object() {
+    return Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
+  }
+
+  // The query of the tag, after its checks: an error is shown in the component, before any query
+  build_spec() {
+    const attrs = this.attributes_object;
+    checkChartAttributes(this.localName, attrs);
+    const spec = chartQuery(this.localName, ChartElement.prototype.build_spec.call(this), attrs);
+    checkSeriesOptions({ measures: spec.metrics, named: parseFormat(this.getAttribute('format')).entries.map((entry) => entry.column) });
+    return spec;
+  }
+
+  // The columns of the CSV: dimensions, attributes, measures
+  export_columns(result, spec) {
+    return ChartElement.prototype.export_columns.call(this, result, spec);
+  }
+
+  // format="eur, margin_rate:pct": the format of a measure, else the one of the chart, else the server's
+  format_of(name, meta = {}) {
+    const { shared, entries } = parseFormat(this.getAttribute('format'));
+    const own = entries.find((entry) => entry.format !== null && namesMeasure(entry.column, name));
+    return own?.format ?? shared ?? meta.formats?.[name];
+  }
+
+  get selection() {
+    return this.by ? [].concat(this.dashboard.filters.get(this.by) ?? []).map(String) : [];
+  }
+
+  get show_axis_names() {
+    return !this.hasAttribute('hide-axis-names');
+  }
+
+  get text_color() {
+    return cssColor('--bic-fg', this.dashboard.theme.mode === 'dark' ? '#e5e7eb' : '#1f2937');
+  }
+
+}
+
+
+// <scatter-chart by="store" measure="revenue, margin_rate" size="orders" color="region">
+class ScatterChart extends ShapeChart {
+
+  get default_sort() {
+    // The points kept under `limit` are the biggest on X
+    return { sort_by: splitList(this.attr('measure', 'value'))[0] || null, sort_ascending: false };
+  }
+
+  generate_html({ rows, meta = {} }, spec) {
+    if (!this.chart) {
+      this.mount_chart();
+    }
+    const [x, y] = spec.metrics;
+    const size = (this.getAttribute('size') || '').trim() ? spec.metrics[2] : null;
+    const color = (this.getAttribute('color') || '').trim() || null;
+    const by = this.by;
+    const { groups, labelValues, maxSize } = scatterPoints(rows, { by, x, y, size, color });
+    this.label_values = labelValues;
+    this.label_index = 3;  // a point is [x, y, size, label]
+    const selection = this.selection;
+    const palette = this.dashboard.theme.palette;
+    const count = groups.reduce((total, group) => total + group.points.length, 0);
+    const labels = meta.labels || {};
+    const line = (name, value, format) => `${escapeHtml(measureName(name, labels))}: <b>${escapeHtml(formatValue(value, format))}</b>`;
+    const tooltip = (params) => {
+      const [px, py, psize, label] = params.value;
+      return [
+        `<b>${escapeHtml(label)}</b>`,
+        line(x, px, this.format_of(x, meta)),
+        line(y, py, this.format_of(y, meta)),
+        ...(size ? [line(size, psize, this.format_of(size, meta))] : []),
+        ...(color ? [`${escapeHtml(labels[color] || displayName(color))}: ${escapeHtml(params.seriesName)}`] : []),
+      ].join('<br>');
+    };
+    const axis = (name) => ({
+      type: 'value',
+      scale: true,
+      name: this.show_axis_names ? measureName(name, labels) : undefined,
+      nameLocation: 'middle',
+      nameGap: 34,
+      axisLabel: { formatter: (value) => formatValue(value, this.format_of(name, meta), { compact: true }) },
+    });
+    const truncated = spec.limit && rows.length >= spec.limit;
+    const muted = echarts.color.modifyAlpha(this.text_color, 0.65);
+    this.chart.setOption({
+      animationDuration: 250,
+      tooltip: { trigger: 'item', formatter: tooltip },
+      legend: color ? { type: 'scroll', top: 0 } : { show: false },
+      grid: { containLabel: true, left: 24, right: 24, top: color ? 40 : 30, bottom: truncated ? 48 : 30 },
+      xAxis: axis(x),
+      yAxis: { ...axis(y), nameLocation: 'end', nameGap: 12, nameTextStyle: { align: 'left' } },
+      series: groups.map((group, k) => {
+        const base = palette[k % palette.length];
+        return {
+          type: 'scatter',
+          name: group.name ?? measureName(y, labels),
+          large: count > 1000,
+          largeThreshold: 1000,
+          symbolSize: size ? (value) => pointSize(value[2], maxSize) : 9,
+          itemStyle: {
+            color: selection.length ? (params) => (selection.includes(String(params.value[3])) ? base : echarts.color.modifyAlpha(base, 0.2)) : base,
+            opacity: 0.8,
+          },
+          data: group.points.map((point) => [point.x, point.y, point.size, point.label]),
+        };
+      }),
+      // The rows reached `limit`: there may be more points than drawn
+      graphic: truncated ? [{
+        type: 'text',
+        left: 'center',
+        bottom: 4,
+        silent: true,
+        style: {
+          text: t(`Les ${formatValue(spec.limit, 'int')} premiers points par ${displayName(spec.sort_by || '')}`, `The first ${formatValue(spec.limit, 'int')} points by ${displayName(spec.sort_by || '')}`),
+          fill: muted,
+          fontSize: 11,
+        },
+      }] : [],
+    }, true);
+  }
+
+}
+
+
+customElements.define('scatter-chart', ScatterChart);
+
+export { ShapeChart, ScatterChart };

@@ -39,7 +39,7 @@ const BY_MISTAKES = ['group-by', 'group_by', 'groupby', 'dimension', 'dimensions
 // attributes shared by several tags. Two definitions with the same description are shown once too: `measure`
 // is one measure on a pie, a list on a bar chart, and one line in the reference.
 const table = { type: 'table', description: 'The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database.' };
-const MEASURE = 'What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line and area charts and tables take several, separated by commas: measure="revenue, margin_rate".';
+const MEASURE = 'What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate".';
 const measure = { type: 'measure', mistakes: MEASURE_MISTAKES, description: MEASURE };
 const measures = { type: 'measures', mistakes: MEASURE_MISTAKES, description: MEASURE };
 const by = { type: 'dimension', mistakes: BY_MISTAKES, description: 'The dimension to split by. Clicking one of its values filters the other components.' };
@@ -77,6 +77,11 @@ const SERIES_CHART = {
 };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure']];
+
+// The chart types of src/components/chart_types.js: the attributes of a query, without time series, comparison or
+// stacking (a heatmap takes time back, with its own meaning)
+const { time: _shapeTime, compare: _shapeCompare, ...SHAPE_QUERY } = QUERY;
+const SHAPE_CHART = { ...SHAPE_QUERY, height, 'hide-axis-names': hideAxisNames };
 
 const maxHeight = { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' };
 
@@ -151,6 +156,18 @@ export const MANIFEST = {
       example: '<doughnut-chart measure="revenue" by="channel"></doughnut-chart>',
       requires: MEASURE_REQUIRED,
       attributes: { ...CHART },
+    },
+    'scatter-chart': {
+      kind: 'chart',
+      summary: 'One point per value of by, placed by two measures, X then Y. 2000 points at most, unless limit says otherwise.',
+      example: '<scatter-chart measure="revenue, margin_rate" by="store" size="orders" color="region"></scatter-chart>',
+      requires: [['by'], ['measure']],
+      attributes: {
+        ...SHAPE_CHART,
+        measure: measures,
+        size: { type: 'measure', description: 'A third measure: the area of each point.' },
+        color: { type: 'dimension', description: 'A column that describes by (the region of a store): one color per value, with a legend.' },
+      },
     },
     'score-card': {
       kind: 'value',
