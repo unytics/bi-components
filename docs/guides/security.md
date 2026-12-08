@@ -27,7 +27,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Attack | Stopped by |
 |---|---|
 | Read the Host page, its cookies, storage or tokens | `sandbox="allow-scripts"` without `allow-same-origin`: the dashboard has its own empty origin. `embedDashboard` creates the iframe itself, with this attribute and no other. |
-| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js` and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. |
+| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js`, the libraries next to it (`echarts.js`, `ssf.js`) and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. |
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose policy is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
@@ -197,19 +197,20 @@ In an [MCP App](mcp-apps.md) the Host is the interface the client shows, `showMc
 `embedDashboard` writes two documents in the iframe it creates, one inside the other. The outer one only holds a second sandboxed frame and forwards the messages; it is what stops a dashboard from navigating away with data. The inner one is the dashboard:
 
 ``` html
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://.../bi-components.js ...">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://.../bi-components.js https://.../echarts.js https://.../ssf.js ...">
 <meta name="bi-components" content="embedded">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css" crossorigin="anonymous">
 <style>/* your css */</style>
 <script>/* removes what a policy does not cover: WebRTC, nested frames */</script>
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" crossorigin="anonymous"></script>
+<script src="https://unytics.io/bi-components/dist/echarts.js" defer></script>         <!-- only when the dashboard mentions echarts -->
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>   <!-- BI Components -->
 <body>... the dashboard ...</body>
 ```
 
-- **The policy comes first**, before any byte of the dashboard. It lists the address of `bi-components.js` and those of `resources`, and nothing else: not their domain, not another version, not another file.
+- **The policy comes first**, before any byte of the dashboard. It lists the address of `bi-components.js`, of the two libraries in its folder (`echarts.js`, `ssf.js`: `bi-components.js` loads them when a component needs them), and those of `resources`, and nothing else: not their domain, not another version, not another file.
 - **The marker says where the components run.** `embedDashboard` writes it, you never do. `bi-components.js` reads it: in a frame it asks the Host for data, and never starts DuckDB-WASM. A script of the dashboard could remove it, since it runs first: the frame would then fail to download DuckDB-WASM, which its policy does not allow, and only break itself.
-- **The components are one classic script.** It has nothing to import, so nothing has to be resolved in the frame, and it needs no particular header from the server that serves it.
+- **The components are classic scripts.** They have nothing to import, so nothing has to be resolved in the frame, and they need no particular header from the server that serves them.
 - **A resource must be served with `Access-Control-Allow-Origin`**, as jsDelivr and GitHub Pages do: a sandboxed frame has no origin of its own, so every request it makes for a resource is a cross-origin one.
 
 The frame gets the components of a dashboard: charts, score cards, tables, filters. It does not get `<source-table>`, `<source-api>` nor DuckDB: in a frame the data stays with the Host.
@@ -218,12 +219,12 @@ The frame gets the components of a dashboard: charts, score cards, tables, filte
 
 A dashboard can already run any script of its own, so giving it a library gives it no new power. What matters is the network: which requests the frame can make, and who receives them.
 
-The frame can request `bi-components.js` and the files of [`resources`](sandbox.md#6-give-dashboards-a-look), nothing else. Two things remain:
+The frame can request `bi-components.js`, `echarts.js` and `ssf.js` from the folder of `bi-components.js`, and the files of [`resources`](sandbox.md#6-give-dashboards-a-look), nothing else. Two things remain:
 
-- **The servers of these files see the viewer's address**, as for any page that uses a CDN. `bi-components.js` is usually answered by the browser cache.
+- **The servers of these files see the viewer's address**, as for any page that uses a CDN. `bi-components.js` and its libraries are usually answered by the browser cache.
 - **A dashboard can add a query string to an allowed address** (`.../bi-components.js?anything`): a policy does not compare query strings. Those bytes reach the logs of that server, which the author of the dashboard cannot read.
 
-Serve the files from your own domain (the `components` option for `bi-components.js`) to keep third parties out: nobody outside your application then knows a dashboard was opened. Only list files served as they are: an address whose answer depends on its query string must not be given to the frame.
+Serve the files from your own domain (the `components` option for `bi-components.js`, with its folder) to keep third parties out: nobody outside your application then knows a dashboard was opened. Only list files served as they are: an address whose answer depends on its query string must not be given to the frame.
 
 To give every dashboard a small stylesheet without another request, put its text in `css`.
 

@@ -58,6 +58,7 @@ There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<s
 - **Props are the attributes.** In camelCase (`breakdownBy`) or as in HTML (`breakdown-by`). `true` writes an attribute with no value (`horizontal`, `compare`), `false` or `undefined` none, a number its text, an object its JSON (`body={{ workspace }}`).
 - **Types.** Each prop has the type and the description of its attribute, from the [manifest](generative-ai.md#the-system-prompt): an editor completes `measure`, `breakdownBy`, `compare="year"`, and TypeScript refuses an attribute that does not exist. No `.d.ts` to write.
 - **The components are imported for you**, once, by the first wrapper on screen, in the browser only: server rendering (Next.js, Nuxt) writes the tags, and the browser draws them. A page that already loads `bi-components.js` with a `<script>` tag keeps it.
+- **ECharts** is loaded when the first chart renders, as with `import 'bi-components/components'`: from jsDelivr, or the `window.echarts` of the page. See [Install and versions](install.md#a-host-with-npm).
 - **Vue needs no setting**: no `isCustomElement` in `vite.config.js`.
 
 | Component | Props besides the attributes |
@@ -86,7 +87,7 @@ Import the components once, in the entry point of the application:
 import 'bi-components/components';
 ```
 
-The file holds the components and ECharts: about 400 KB compressed. To keep it out of the first download, import it when it is needed, as a separate file:
+The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders (from jsDelivr, or the `window.echarts` of the page: see [Install and versions](install.md#a-host-with-npm)). To keep the components out of the first download too, import them when they are needed, as a separate file:
 
 ``` js
 import('bi-components/components');
@@ -251,7 +252,7 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
           ref={dashboard}
           html={html}
           resolveQuery={resolveQuery}
-          components={new URL('bi-components/components', import.meta.url).href}
+          components="/bi-components/bi-components.js"
           resources={['/brand/bi-components-theme.css']}
           theme={dark ? 'dark' : 'light'}
           onStateChange={(state) => console.log(state.filters)}
@@ -268,7 +269,7 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
     import { SandboxedDashboard } from 'bi-components/vue';
 
     defineProps(['html', 'resolveQuery', 'dark']);
-    const components = new URL('bi-components/components', import.meta.url).href;
+    const components = '/bi-components/bi-components.js';   // node_modules/bi-components/dist/, copied to your public folder
     </script>
 
     <template>
@@ -284,6 +285,7 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
 - The other options are read once. Give the component another `key` to start again with new ones.
 - The `<div>` is 600px high, unless `autoHeight`; `style` changes it.
 - The module of the Host is imported when the first sandbox is shown.
+- `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](install.md#a-host-with-npm).
 
 Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address: `components` gives the one your bundler serves, as in [Install and versions](install.md#a-host-with-npm).
 

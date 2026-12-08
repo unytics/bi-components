@@ -186,7 +186,7 @@ BI Components is a format for the answer of a model you run. The model writes a 
 
 Rill is one Go binary with a Svelte web application. `rill start` runs a project on your machine with an embedded DuckDB, and is meant for the people who build dashboards. To share them, you deploy to Rill Cloud, which runs the project, refreshes its data on a schedule, and serves the dashboards, the APIs, the alerts and the chat. Its documentation describes no self-hosted Rill Cloud.
 
-BI Components is one JavaScript file, about 400 KB compressed with ECharts. It is served by a CDN or bundled by your application. What answers the queries is DuckDB-WASM in the browser, or the backend you already run, with [one more endpoint](../guides/backend.md).
+BI Components is one JavaScript file, about 70 kB compressed, which loads ECharts (about 370 kB) for the first chart. It is served by a CDN or bundled by your application. What answers the queries is DuckDB-WASM in the browser, or the backend you already run, with [one more endpoint](../guides/backend.md).
 
 ## What Rill has that BI Components does not
 

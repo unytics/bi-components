@@ -1,22 +1,27 @@
-// Builds the two published files:
+// Builds the published files:
 //
-// - dist/bi-components.js: every component, ECharts and ssf, as a classic script that starts itself
-//   (src/bi-components.js). A page of your own loads it with a <script> tag; each frame of embedDashboard too.
+// - dist/bi-components.js: every component, as a classic script that starts itself (src/bi-components.js). A page
+//   of your own loads it with a <script> tag; each frame of embedDashboard too.
+// - dist/echarts.js and dist/ssf.js: Apache ECharts (whole) and SSF, as classic scripts. bi-components.js loads
+//   them from its own folder when a component needs them (src/libraries.js): ECharts for the first chart.
 // - dist/bi-components-host.js: embedDashboard and restrictFilters, a small module (src/bi-components-host.js). By default,
-//   its frames load the bi-components.js next to it.
+//   its frames load the bi-components.js next to it, and may load the libraries next to that.
 //
-//   npm run build
+//   npm run build                  builds, and fails when bi-components.js grew by more than 5% (scripts/sizes.json)
+//   npm run build -- --sizes       builds, and records the new sizes in scripts/sizes.json: commit it on purpose
 //
 // The modules of src/ stay usable as they are, without any build, in a page of your own: they import
 // their libraries from jsDelivr. Here the same addresses are taken from node_modules, so the built file
 // holds exactly the versions written in the code.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
+import { gzipSync } from 'node:zlib';
+import { build, transform } from 'esbuild';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
 import { wrapperTypes } from './wrapper_types.mjs';
+import { LIBRARIES } from '../src/libraries.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(ROOT, 'package.json'));
@@ -38,13 +43,37 @@ export function installed(url) {
   return file === '/+esm' ? require.resolve(name) : path.join(path.dirname(manifest), file);
 }
 
+// ECharts, which src/components/echarts.js imports for the modules used without a build, is not in the bundle: an
+// empty module takes its place, and bi-components.js loads dist/echarts.js when the first chart renders.
+const ECHARTS_MODULE = 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
+
 const libraries = {
   name: 'libraries-from-node-modules',
   setup(build) {
-    // DuckDB-WASM stays on jsDelivr: imported when a page reads a file, never in a frame
-    build.onResolve({ filter: /^https?:\/\// }, (args) => (args.path.includes('/@duckdb/') ? { path: args.path, external: true } : { path: installed(args.path) }));
+    build.onResolve({ filter: /^https?:\/\// }, (args) => {
+      // DuckDB-WASM stays on jsDelivr: imported when a page reads a file, never in a frame
+      if (args.path.includes('/@duckdb/')) {
+        return { path: args.path, external: true };
+      }
+      if (args.path === ECHARTS_MODULE) {
+        installed(args.path);  // the version written in the code is the one installed
+        return { path: args.path, namespace: 'loaded-on-demand' };
+      }
+      return { path: installed(args.path) };
+    });
+    // (`init` is what echarts.js looks at: undefined, the library is not here)
+    build.onLoad({ filter: /.*/, namespace: 'loaded-on-demand' }, () => ({ contents: 'export const init = undefined;', loader: 'js' }));
   },
 };
+
+// dist/echarts.js and dist/ssf.js: the files of node_modules at the versions of src/libraries.js. ECharts is its
+// own minified file, with its license; SSF is minified here, and keeps its global `SSF` (a classic script).
+async function writeLibraries(outdir) {
+  copyFileSync(installed(LIBRARIES.echarts.cdn), path.join(outdir, LIBRARIES.echarts.file));
+  const ssf = await transform(readFileSync(installed(LIBRARIES.ssf.cdn), 'utf8'), { minify: true, target: 'es2015', legalComments: 'none' });
+  const ssfVersion = LIBRARIES.ssf.cdn.match(/@(\d+\.\d+\.\d+)\//)[1];
+  writeFileSync(path.join(outdir, LIBRARIES.ssf.file), `/*! SSF ${ssfVersion} (C) 2013-present SheetJS | Apache-2.0 | https://github.com/SheetJS/ssf */\n${ssf.code}`);
+}
 
 const version = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const banner = (what) => `/*! BI Components ${version} (${what}) | MIT | https://github.com/unytics/bi-components */`;
@@ -57,7 +86,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     outfile: path.join(outdir, 'bi-components.js'),
     format: 'iife',
     plugins: [libraries],
-    banner: { js: banner('the components, with Apache ECharts (Apache-2.0) and SSF (Apache-2.0)') },
+    banner: { js: banner('the components; they load echarts.js (Apache ECharts, Apache-2.0) and ssf.js (SSF, Apache-2.0) from the same folder') },
   });
   await build({
     ...common,
@@ -72,10 +101,55 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   writeFileSync(path.join(outdir, 'components-reference.txt'), componentsReference(MANIFEST, { version }));
   // The attributes of the tags for the types of the React and Vue wrappers (packages/), kept in the repository
   writeFileSync(path.join(ROOT, 'packages', 'attributes.d.ts'), wrapperTypes(MANIFEST));
+  await writeLibraries(outdir);
   return outdir;
+}
+
+// ---------------------------------------------------------------------------
+// The weight of each file, compressed as a server sends it (gzip). scripts/sizes.json records it; the build fails
+// when bi-components.js grows by more than 5%, and the weights are published in docs/guides/install.md.
+// ---------------------------------------------------------------------------
+
+export const SIZES_FILE = path.join(ROOT, 'scripts', 'sizes.json');
+export const WATCHED = 'bi-components.js';
+export const TOLERANCE = 0.05;
+const MEASURED = ['bi-components.js', ...Object.values(LIBRARIES).map((library) => library.file), 'bi-components-host.js'];
+
+export function measure(outdir) {
+  return Object.fromEntries(MEASURED.map((name) => {
+    const bytes = readFileSync(path.join(outdir, name));
+    return [name, { bytes: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length }];
+  }));
+}
+
+// null when the size is within the tolerance, else the message of the failure
+export function sizeProblem(sizes, recorded, { watched = WATCHED, tolerance = TOLERANCE } = {}) {
+  const before = recorded?.[watched]?.gzip;
+  const now = sizes[watched]?.gzip;
+  if (!before || !now || now <= before * (1 + tolerance)) {
+    return null;
+  }
+  const kb = (value) => `${(value / 1000).toFixed(1)} kB`;
+  return `${watched} weighs ${kb(now)} compressed, ${((now / before - 1) * 100).toFixed(1)}% more than the ${kb(before)} recorded in scripts/sizes.json (at most ${tolerance * 100}%). `
+    + 'If the growth is wanted, record it on purpose: npm run build -- --sizes, and commit scripts/sizes.json.';
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const outdir = await buildAll();
-  console.log(`Built ${path.relative(ROOT, outdir)}/bi-components.js, bi-components-host.js, bi-components.manifest.json, components-reference.txt and packages/attributes.d.ts`);
+  const sizes = measure(outdir);
+  for (const [name, { bytes, gzip }] of Object.entries(sizes)) {
+    console.log(`${path.relative(ROOT, outdir)}/${name}: ${(bytes / 1000).toFixed(1)} kB, ${(gzip / 1000).toFixed(1)} kB compressed`);
+  }
+  console.log('Also built bi-components.manifest.json, components-reference.txt and packages/attributes.d.ts');
+  if (process.argv.includes('--sizes')) {
+    writeFileSync(SIZES_FILE, `${JSON.stringify(sizes, null, 2)}\n`);
+    console.log(`Recorded in ${path.relative(ROOT, SIZES_FILE)}`);
+  }
+  else {
+    const problem = sizeProblem(sizes, JSON.parse(readFileSync(SIZES_FILE, 'utf8')));
+    if (problem) {
+      console.error(problem);
+      process.exit(1);
+    }
+  }
 }

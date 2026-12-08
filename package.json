@@ -33,6 +33,7 @@
       "default": "./packages/vue/index.js"
     },
     "./theme.css": "./src/theme.css",
+    "./conversation": "./src/conversation.js",
     "./schema/*": "./schema/*",
     "./dist/*": "./dist/*",
     "./src/*": "./src/*"

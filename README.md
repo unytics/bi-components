@@ -83,7 +83,7 @@ embedDashboard(document.getElementById('dashboard'), {
 });
 ```
 
-The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` (once for all the dashboards of the page). Its queries are checked in the page first (plain names and values, SQL expressions without statements or unsafe functions), a quick error for the model. They are then answered by your `resolveQuery`: your engine, on the server, refuses what it does not know and applies the viewer's rights. That is the boundary. → [Sandbox guide](https://unytics.io/bi-components/guides/sandbox/)
+The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` and the libraries next to it (once for all the dashboards of the page). Its queries are checked in the page first (plain names and values, SQL expressions without statements or unsafe functions), a quick error for the model. They are then answered by your `resolveQuery`: your engine, on the server, refuses what it does not know and applies the viewer's rights. That is the boundary. → [Sandbox guide](https://unytics.io/bi-components/guides/sandbox/)
 
 ### Where to get the files
 
@@ -167,7 +167,7 @@ The [playground](https://unytics.io/bi-components/examples/playground/) shows th
 ## Run it locally
 
 ```bash
-npm ci && npm run build          # writes dist/bi-components.js and bi-components-host.js, which the examples use
+npm ci && npm run build          # writes dist/: bi-components.js, bi-components-host.js, echarts.js, ssf.js
 python3 -m http.server 8000
 ```
 
@@ -190,7 +190,7 @@ python3 -m unittest docs/examples/playground/test_playground.py
 
 ## How it is built
 
-No framework: standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components) written as plain ES modules, [Apache ECharts](https://echarts.apache.org/) for the charts and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) to query files in the browser. `npm run build` bundles the components and ECharts into `dist/bi-components.js`, and `embedDashboard` into `dist/bi-components-host.js`; DuckDB-WASM is downloaded from jsDelivr only by pages that query a table.
+No framework: standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components) written as plain ES modules, [Apache ECharts](https://echarts.apache.org/) for the charts and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) to query files in the browser. `npm run build` bundles the components into `dist/bi-components.js`, which loads ECharts (`dist/echarts.js`) when the first chart renders, and `embedDashboard` into `dist/bi-components-host.js`; DuckDB-WASM is downloaded from jsDelivr only by pages that query a table.
 
 Inspiration: [Evidence](https://evidence.dev/), [Rill Data](https://www.rilldata.com/), [Mosaic](https://idl.uw.edu/mosaic/), [Lightdash](http://lightdash.com/).
 

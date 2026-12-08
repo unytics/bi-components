@@ -12,13 +12,18 @@ Streamlit page (trusted)                         Sandboxed iframe (untrusted das
         v                                                   |  the answers
   resolve_query: validate, row-level security, DuckDB ------+
 
-Every event (the dashboard loaded, each query answered or refused, the first figure...) is printed as one line of
-JSON, and appended to the file named by BIC_EVENTS_FILE when it is set. `events_to_cases.py`, next to this file,
-turns that file into evaluation cases. See the guide "Observability".
+The third tab is a conversation: a question, a dashboard written by a model, checked by the validator and corrected
+before it is shown (`bi_components.streamlit.conversation`). The model is `toy_model.py`, which needs no key; set
+BIC_MODEL to "module:function" to use your own (see the README).
+
+Every event (the dashboard loaded, each query answered or refused, the first figure, each question and correction
+of the conversation...) is printed as one line of JSON, and appended to the file named by BIC_EVENTS_FILE when it is
+set. `events_to_cases.py`, next to this file, turns that file into evaluation cases. See the guide "Observability".
 """
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import sys
@@ -27,12 +32,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import streamlit as st
-from bi_components.streamlit import dashboard
+from bi_components import Conversation
+from bi_components.streamlit import conversation, dashboard
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "playground"))  # the engine is shared with the playground
 
-from core.semantic_engine import semantic_engine  # noqa: E402
+from core.semantic_engine import MODEL, semantic_engine  # noqa: E402
+from toy_model import toy_model  # noqa: E402
 
 EXAMPLES = HERE.parent
 st.set_page_config(page_title="BI Components in Streamlit", layout="wide")
@@ -92,6 +99,14 @@ def dashboard_html() -> str:
 engine = orders_engine()
 
 
+def language_model():
+    """BIC_MODEL="my_models:ask" names your function model(system=..., messages=...) -> text; without it, the toy model."""
+    if not os.environ.get("BIC_MODEL"):
+        return toy_model, "a toy model (no key needed)"
+    module, _, function = os.environ["BIC_MODEL"].partition(":")
+    return getattr(importlib.import_module(module), function), os.environ["BIC_MODEL"]
+
+
 def log_event(event: dict) -> None:
     """One line of JSON per event: on the console, and in BIC_EVENTS_FILE when it is set. The events hold no
     data row: names of measures and dimensions, counts, durations, errors."""
@@ -131,7 +146,7 @@ if st.session_state.get("logged") != key:
     st.session_state["logged"] = key
     log_event({"type": "dashboard", "session": session, "dashboard": key, "question": QUESTION, "html": DASHBOARD, "dictionary": engine.dictionary})
 
-dashboard_tab, source_tab = st.tabs(["Dashboard", "Its HTML"])
+dashboard_tab, source_tab, ask_tab = st.tabs(["Dashboard", "Its HTML", "Ask a question"])
 with source_tab:
     st.code(DASHBOARD, language="html")
 with dashboard_tab:
@@ -150,4 +165,25 @@ with dashboard_tab:
         key=key,
         # Each event, with `dashboard` set to the key: the queries from Python, the rest from the browser
         on_event=lambda event: log_event({**event, "session": session}),
+    )
+
+with ask_tab:
+    model, model_name = language_model()
+    st.caption(f"The model is {model_name}. Its dashboards are checked before they are shown, and corrected by the model when they are wrong.")
+
+    def log_conversation(event: dict) -> None:
+        # The answer, with the dictionary the model was given: with the queries of its dashboard, an evaluation case
+        log_event({**event, "session": session, **({"dictionary": engine.dictionary} if event["type"] == "answer" else {})})
+
+    conversation(
+        # Created at each run: the conversation itself is kept in the session. `id`: the events of one visit together
+        Conversation(model, measures=MODEL, on_event=log_conversation, id=f"{session}-{key}"),
+        resolve_query=resolve_query,
+        height=560,
+        theme="dark" if dark else "light",
+        state={"date_range": ["2026-06-01", "2026-11-29"], "variables": {"profile": profile, "locale": "en-GB"}},
+        key=f"conversation-{key}",  # a conversation per viewer, as the dashboard
+        on_event=lambda event: log_event({**event, "session": session}),
+        placeholder="Revenue by country compared with last year, orders by month...",
+        show_html=True,
     )

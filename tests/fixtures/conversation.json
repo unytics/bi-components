@@ -1,0 +1,632 @@
+{
+  "extract": [
+    {
+      "name": "a block of html between sentences",
+      "text": "Here is revenue by country.\n\n```html\n<bar-chart measure=\"revenue\" by=\"country\"></bar-chart>\n```\n\nClick a bar to filter.",
+      "html": "<bar-chart measure=\"revenue\" by=\"country\"></bar-chart>",
+      "reply": "Here is revenue by country.\n\nClick a bar to filter."
+    },
+    {
+      "name": "the last html block when there are two",
+      "text": "First:\n```html\n<score-card measure=\"orders\"></score-card>\n```\nBetter:\n```HTML\n<score-card measure=\"revenue\"></score-card>\n```",
+      "html": "<score-card measure=\"revenue\"></score-card>",
+      "reply": "First:\n\nBetter:"
+    },
+    {
+      "name": "a fence without a language, starting with a tag",
+      "text": "Done.\n```\n<line-chart measure=\"revenue\" time=\"month\"></line-chart>\n```",
+      "html": "<line-chart measure=\"revenue\" time=\"month\"></line-chart>",
+      "reply": "Done."
+    },
+    {
+      "name": "a fence of another language is not the dashboard",
+      "text": "Run this:\n```sql\nselect 1\n```",
+      "html": null,
+      "reply": "Run this:\n```sql\nselect 1\n```"
+    },
+    {
+      "name": "an answer that is only HTML",
+      "text": "  <score-card measure=\"revenue\"></score-card>\n",
+      "html": "<score-card measure=\"revenue\"></score-card>",
+      "reply": ""
+    },
+    {
+      "name": "no HTML at all",
+      "text": "Which country do you mean?",
+      "html": null,
+      "reply": "Which country do you mean?"
+    },
+    {
+      "name": "a block cut by the end of the answer",
+      "text": "Here it is.\n```html\n<div class=\"grid\">\n<score-card measure=\"revenue\"></score-card>",
+      "html": "<div class=\"grid\">\n<score-card measure=\"revenue\"></score-card>",
+      "reply": "Here it is."
+    },
+    {
+      "name": "nothing",
+      "text": "",
+      "html": null,
+      "reply": ""
+    }
+  ],
+  "correction": [
+    {
+      "name": "validator problems, with and without a line",
+      "problems": [
+        {
+          "code": "unknown-name",
+          "line": 3,
+          "message": "Unknown metric \"turnover\". Did you mean \"revenue\"?"
+        },
+        {
+          "code": "no-html",
+          "line": null,
+          "message": "The answer has no HTML block."
+        }
+      ],
+      "message": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- line 3: Unknown metric \"turnover\". Did you mean \"revenue\"?\n- The answer has no HTML block."
+    },
+    {
+      "name": "texts shown by the dashboard",
+      "problems": [
+        "Unknown metrics: profit_margin",
+        "x is not defined"
+      ],
+      "message": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- Unknown metrics: profit_margin\n- x is not defined"
+    },
+    {
+      "name": "one text",
+      "problems": "Access denied",
+      "message": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- Access denied"
+    },
+    {
+      "name": "each line once",
+      "problems": [
+        {
+          "line": 2,
+          "message": "Unknown measure \"x\""
+        },
+        {
+          "line": 2,
+          "message": "Unknown measure \"x\""
+        },
+        "Access denied",
+        "Access denied"
+      ],
+      "message": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- line 2: Unknown measure \"x\"\n- Access denied"
+    }
+  ],
+  "dictionary_text": [
+    {
+      "name": "a file of measures",
+      "source": {
+        "measures": {
+          "version": 1,
+          "table": "orders",
+          "time_column": "date",
+          "dimensions": [
+            {
+              "name": "country",
+              "label": "Country",
+              "synonyms": [
+                "market"
+              ]
+            }
+          ],
+          "measures": [
+            {
+              "name": "revenue",
+              "sql": "sum(revenue)",
+              "label": "Revenue",
+              "format": "eur",
+              "description": "Revenue of the orders",
+              "synonyms": [
+                "turnover"
+              ]
+            },
+            {
+              "name": "orders",
+              "sql": "count(*)",
+              "format": "int"
+            }
+          ],
+          "params": {
+            "exclude_discounts": {
+              "type": "boolean",
+              "where": "discount = 0",
+              "description": "Leaves out discounted orders."
+            }
+          }
+        }
+      },
+      "text": "Measures:\n- revenue: Revenue, eur. Revenue of the orders. Also: turnover.\n- orders: int.\n\nDimensions:\n- country: Country. Also: market.\n\nTime column: date.\n\nParams:\n- exclude_discounts: true or false. Leaves out discounted orders."
+    },
+    {
+      "name": "the capabilities of an engine",
+      "source": {
+        "capabilities": {
+          "contract": "1",
+          "modes": [
+            "semantic"
+          ],
+          "comparisons": [],
+          "dictionary": {
+            "measures": [
+              {
+                "name": "revenue",
+                "label": "Revenue",
+                "format": "eur",
+                "synonyms": [
+                  "turnover"
+                ]
+              }
+            ],
+            "dimensions": [
+              {
+                "name": "store",
+                "label": "Store"
+              },
+              {
+                "name": "store_city",
+                "attribute_of": "store"
+              }
+            ]
+          },
+          "params": {
+            "with_tax": {
+              "type": "boolean",
+              "label": "With tax"
+            }
+          }
+        }
+      },
+      "text": "Measures:\n- revenue: Revenue, eur. Also: turnover.\n\nDimensions:\n- store: Store.\n\nAttributes, shown next to their dimension:\n- store_city: describes store.\n\nParams:\n- with_tax: With tax, true or false."
+    },
+    {
+      "name": "a dictionary of names",
+      "source": {
+        "dictionary": {
+          "metrics": [
+            "revenue",
+            "orders"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "attributes": [
+            "country_code"
+          ],
+          "synonyms": {
+            "turnover": "revenue",
+            "sales": "revenue"
+          }
+        }
+      },
+      "text": "Measures:\n- revenue. Also: turnover, sales.\n- orders.\n\nDimensions:\n- country.\n- country_code."
+    },
+    {
+      "name": "nothing",
+      "source": {},
+      "text": ""
+    }
+  ],
+  "prompt": [
+    {
+      "name": "instructions, reference and dictionary",
+      "options": {
+        "instructions": "You write dashboards.\n",
+        "reference": "# Tags\n\n<score-card measure=\"M\">",
+        "dictionary": "Measures:\n- revenue."
+      },
+      "prompt": "You write dashboards.\n\n# Tags\n\n<score-card measure=\"M\">\n\n## Data dictionary\n\nMeasures:\n- revenue."
+    },
+    {
+      "name": "no dictionary",
+      "options": {
+        "instructions": "You write dashboards.",
+        "reference": "# Tags"
+      },
+      "prompt": "You write dashboards.\n\n# Tags\n\n## Data dictionary\n\nNo dictionary was given."
+    }
+  ],
+  "ask": [
+    {
+      "name": "a right dashboard at once",
+      "options": {
+        "dictionary": {
+          "metrics": [
+            "revenue",
+            "orders"
+          ],
+          "dimensions": [
+            "country",
+            "channel"
+          ],
+          "attributes": [],
+          "synonyms": {
+            "turnover": "revenue"
+          }
+        }
+      },
+      "question": "Revenue by country",
+      "history": [],
+      "replies": [
+        "Revenue by country.\n```html\n<bar-chart measure=\"revenue\" by=\"country\"></bar-chart>\n```"
+      ],
+      "expected": {
+        "id": "c-1",
+        "ok": true,
+        "html": "<bar-chart measure=\"revenue\" by=\"country\"></bar-chart>",
+        "reply": "Revenue by country.",
+        "corrections": 0,
+        "problems": [],
+        "calls": [
+          [
+            {
+              "role": "user",
+              "content": "Revenue by country"
+            }
+          ]
+        ],
+        "history": [
+          {
+            "role": "user",
+            "content": "Revenue by country"
+          },
+          {
+            "role": "assistant",
+            "content": "Revenue by country.\n```html\n<bar-chart measure=\"revenue\" by=\"country\"></bar-chart>\n```"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an unknown measure, corrected once",
+      "options": {
+        "dictionary": {
+          "metrics": [
+            "revenue",
+            "orders"
+          ],
+          "dimensions": [
+            "country",
+            "channel"
+          ],
+          "attributes": [],
+          "synonyms": {
+            "turnover": "revenue"
+          }
+        }
+      },
+      "question": "Turnover by channel",
+      "history": [],
+      "replies": [
+        "Here.\n```html\n<bar-chart measure=\"turnover\" by=\"channel\"></bar-chart>\n```",
+        "Fixed.\n```html\n<bar-chart measure=\"revenue\" by=\"channel\"></bar-chart>\n```"
+      ],
+      "expected": {
+        "id": "c-1",
+        "ok": true,
+        "html": "<bar-chart measure=\"revenue\" by=\"channel\"></bar-chart>",
+        "reply": "Fixed.",
+        "corrections": 1,
+        "problems": [],
+        "calls": [
+          [
+            {
+              "role": "user",
+              "content": "Turnover by channel"
+            }
+          ],
+          [
+            {
+              "role": "user",
+              "content": "Turnover by channel"
+            },
+            {
+              "role": "assistant",
+              "content": "Here.\n```html\n<bar-chart measure=\"turnover\" by=\"channel\"></bar-chart>\n```"
+            },
+            {
+              "role": "user",
+              "content": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- line 1: \"turnover\" is not a measure the server knows. Did you mean \"revenue\"? The measures are: revenue, orders."
+            }
+          ]
+        ],
+        "history": [
+          {
+            "role": "user",
+            "content": "Turnover by channel"
+          },
+          {
+            "role": "assistant",
+            "content": "Fixed.\n```html\n<bar-chart measure=\"revenue\" by=\"channel\"></bar-chart>\n```"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an unknown attribute, then no HTML, then right",
+      "options": {
+        "dictionary": {
+          "metrics": [
+            "revenue",
+            "orders"
+          ],
+          "dimensions": [
+            "country",
+            "channel"
+          ],
+          "attributes": [],
+          "synonyms": {
+            "turnover": "revenue"
+          }
+        }
+      },
+      "question": "Orders by country",
+      "history": [
+        {
+          "role": "user",
+          "content": "Revenue"
+        },
+        {
+          "role": "assistant",
+          "content": "```html\n<score-card measure=\"revenue\"></score-card>\n```"
+        }
+      ],
+      "replies": [
+        "```html\n<bar-chart measure=\"orders\" by=\"country\" group-by=\"channel\"></bar-chart>\n```",
+        "Sorry, which chart?",
+        "```html\n<bar-chart measure=\"orders\" by=\"country\"></bar-chart>\n```"
+      ],
+      "expected": {
+        "id": "c-2",
+        "ok": true,
+        "html": "<bar-chart measure=\"orders\" by=\"country\"></bar-chart>",
+        "reply": "",
+        "corrections": 2,
+        "problems": [],
+        "calls": [
+          [
+            {
+              "role": "user",
+              "content": "Orders by country"
+            }
+          ],
+          [
+            {
+              "role": "user",
+              "content": "Orders by country"
+            },
+            {
+              "role": "assistant",
+              "content": "```html\n<bar-chart measure=\"orders\" by=\"country\" group-by=\"channel\"></bar-chart>\n```"
+            },
+            {
+              "role": "user",
+              "content": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- line 1: <bar-chart> has no \"group-by\" attribute: it is ignored. Did you mean \"by\"?"
+            }
+          ],
+          [
+            {
+              "role": "user",
+              "content": "Orders by country"
+            },
+            {
+              "role": "assistant",
+              "content": "```html\n<bar-chart measure=\"orders\" by=\"country\" group-by=\"channel\"></bar-chart>\n```"
+            },
+            {
+              "role": "user",
+              "content": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- line 1: <bar-chart> has no \"group-by\" attribute: it is ignored. Did you mean \"by\"?"
+            },
+            {
+              "role": "assistant",
+              "content": "Sorry, which chart?"
+            },
+            {
+              "role": "user",
+              "content": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- The answer has no HTML block."
+            }
+          ]
+        ],
+        "history": [
+          {
+            "role": "user",
+            "content": "Orders by country"
+          },
+          {
+            "role": "assistant",
+            "content": "```html\n<bar-chart measure=\"orders\" by=\"country\"></bar-chart>\n```"
+          }
+        ]
+      }
+    },
+    {
+      "name": "still wrong after the corrections",
+      "options": {
+        "dictionary": {
+          "metrics": [
+            "revenue",
+            "orders"
+          ],
+          "dimensions": [
+            "country",
+            "channel"
+          ],
+          "attributes": [],
+          "synonyms": {
+            "turnover": "revenue"
+          }
+        },
+        "maxCorrections": 1
+      },
+      "question": "Profit",
+      "history": [],
+      "replies": [
+        "```html\n<score-card measure=\"profit\"></score-card>\n```",
+        "```html\n<score-card measure=\"profit\"></score-card>\n```"
+      ],
+      "expected": {
+        "id": "c-1",
+        "ok": false,
+        "html": "<score-card measure=\"profit\"></score-card>",
+        "reply": "",
+        "corrections": 1,
+        "problems": [
+          "unknown-measure"
+        ],
+        "calls": [
+          [
+            {
+              "role": "user",
+              "content": "Profit"
+            }
+          ],
+          [
+            {
+              "role": "user",
+              "content": "Profit"
+            },
+            {
+              "role": "assistant",
+              "content": "```html\n<score-card measure=\"profit\"></score-card>\n```"
+            },
+            {
+              "role": "user",
+              "content": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- line 1: \"profit\" is not a measure the server knows. The measures are: revenue, orders."
+            }
+          ]
+        ],
+        "history": [
+          {
+            "role": "user",
+            "content": "Profit"
+          },
+          {
+            "role": "assistant",
+            "content": "```html\n<score-card measure=\"profit\"></score-card>\n```"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no correction allowed",
+      "options": {
+        "dictionary": {
+          "metrics": [
+            "revenue",
+            "orders"
+          ],
+          "dimensions": [
+            "country",
+            "channel"
+          ],
+          "attributes": [],
+          "synonyms": {
+            "turnover": "revenue"
+          }
+        },
+        "maxCorrections": 0
+      },
+      "question": "Hello",
+      "history": [],
+      "replies": [
+        "Hello! What would you like to see?"
+      ],
+      "expected": {
+        "id": "c-1",
+        "ok": false,
+        "html": null,
+        "reply": "Hello! What would you like to see?",
+        "corrections": 0,
+        "problems": [
+          "no-html"
+        ],
+        "calls": [
+          [
+            {
+              "role": "user",
+              "content": "Hello"
+            }
+          ]
+        ],
+        "history": [
+          {
+            "role": "user",
+            "content": "Hello"
+          },
+          {
+            "role": "assistant",
+            "content": "Hello! What would you like to see?"
+          }
+        ]
+      }
+    },
+    {
+      "name": "what a sandboxed frame refuses",
+      "options": {
+        "dictionary": {
+          "metrics": [
+            "revenue",
+            "orders"
+          ],
+          "dimensions": [
+            "country",
+            "channel"
+          ],
+          "attributes": [],
+          "synonyms": {
+            "turnover": "revenue"
+          }
+        }
+      },
+      "question": "Revenue in France",
+      "history": [],
+      "replies": [
+        "```html\n<score-card measure=\"revenue\" where=\"country = 'France'\"></score-card>\n```",
+        "```html\n<score-card measure=\"revenue\"></score-card>\n```"
+      ],
+      "expected": {
+        "id": "c-1",
+        "ok": true,
+        "html": "<score-card measure=\"revenue\"></score-card>",
+        "reply": "",
+        "corrections": 1,
+        "problems": [],
+        "calls": [
+          [
+            {
+              "role": "user",
+              "content": "Revenue in France"
+            }
+          ],
+          [
+            {
+              "role": "user",
+              "content": "Revenue in France"
+            },
+            {
+              "role": "assistant",
+              "content": "```html\n<score-card measure=\"revenue\" where=\"country = 'France'\"></score-card>\n```"
+            },
+            {
+              "role": "user",
+              "content": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- line 1: \"where\" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end).\n- line 1: \"where\" only works with table=\"...\", where measure and by are SQL expressions. Remove it, or add table."
+            }
+          ]
+        ],
+        "history": [
+          {
+            "role": "user",
+            "content": "Revenue in France"
+          },
+          {
+            "role": "assistant",
+            "content": "```html\n<score-card measure=\"revenue\"></score-card>\n```"
+          }
+        ]
+      }
+    }
+  ]
+}

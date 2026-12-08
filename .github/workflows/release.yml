@@ -48,7 +48,7 @@ jobs:
           awk -v version="$VERSION" '/^## /{ printing = ($2 == version) ; next } printing' CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
           test "$(node -p 'require("./package.json").version')" = "$VERSION" || { echo "package.json is not at $VERSION"; exit 1; }
-      # First, because a version published on npm cannot be replaced: dist/bi-components.js and bi-components-host.js
+      # First, because a version published on npm cannot be replaced: dist/ (bi-components.js, bi-components-host.js, echarts.js, ssf.js)
       - name: Publish on npm
         run: |
           # Already there (a rerun after the next step failed): go on to the tag and the release
@@ -61,7 +61,7 @@ jobs:
       # this workflow (pypi.org > the project > Settings > Publishing: GitHub Actions, unytics/bi-components,
       # release.yml, no environment). `id-token: write`, above, is what it needs.
       # uv is the frontend; the backend stays setuptools, because setup.py takes the version of package.json and
-      # copies dist/bi-components.js and bi-components-host.js, built above, into the package.
+      # copies the built files of dist/, built above, into the package.
       - uses: astral-sh/setup-uv@v6
       - name: Build the Python package
         run: |

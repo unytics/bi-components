@@ -32,9 +32,11 @@ nav:
       - 2 · Your backend: guides/backend.md
       - 3 · Sandbox: guides/sandbox.md
     - Generative AI: guides/generative-ai.md
+    - The conversation loop: guides/conversation.md
     - Go further:
       - Your metrics engine: guides/query-engine.md
       - The contract: guides/contract.md
+      - Test your engine: guides/conformance.md
       - Measures and SQL: guides/measures-and-sql.md
       - A file of measures: guides/measures.md
       - Charts in your docs: guides/docs-pages.md

@@ -1,11 +1,26 @@
 # Install and versions
 
-There is nothing to build. BI Components is two files, and you load one of them:
+There is nothing to build. You load one file, and it loads the others it needs from its own folder:
 
 | File | You load it | For |
 |---|---|---|
-| `bi-components.js` | `<script src="..." defer>` | The components, in a page of your own: setups [1](static-page.md) and [2](backend.md). 1.2 MB, about 330 KB compressed, ECharts included. |
-| `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: setup [3](sandbox.md). 15 KB. Each frame then loads `bi-components.js` by itself. |
+| `bi-components.js` | `<script src="..." defer>` | The components, in a page of your own: setups [1](static-page.md) and [2](backend.md). |
+| `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: setup [3](sandbox.md). Each frame then loads `bi-components.js` by itself. |
+| `echarts.js` | Never: `bi-components.js` does | [Apache ECharts](https://echarts.apache.org/), whole, loaded when the first chart renders. A page with only score cards, tables and filters never downloads it. |
+| `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
+
+Their weight, in version 1.8.0:
+
+| File | Size | Compressed (gzip) |
+|---|---|---|
+| `bi-components.js` | 199 kB | 68 kB |
+| `echarts.js` | 1,122 kB | 369 kB |
+| `ssf.js` | 24 kB | 8 kB |
+| `bi-components-host.js` | 109 kB | 39 kB |
+
+A page of score cards and tables downloads 68 kB compressed (76 kB with a spreadsheet format), and a page with charts 437 kB. Until 1.7.0, `bi-components.js` held ECharts and SSF, and every page downloaded 454 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
+
+**Keep the files together.** `bi-components.js` loads `echarts.js` and `ssf.js` from the folder it comes from. Copy the whole `dist/` folder, not one file: a chart next to a `bi-components.js` copied alone shows *bi-components.js loads echarts.js from the same folder: copy it next to it*.
 
 ## From a CDN
 
@@ -61,7 +76,9 @@ embedDashboard(element, {
 });
 ```
 
-A sandboxed frame loads `bi-components.js` by its address, as a classic script: it cannot use the modules of your bundle. Tell `embedDashboard` where your application serves that file with `components`. The line above works with bundlers that copy assets (Vite, webpack 5); otherwise copy `node_modules/bi-components/dist/bi-components.js` to your public folder and give its address.
+A sandboxed frame loads `bi-components.js` by its address, as a classic script: it cannot use the modules of your bundle. Tell `embedDashboard` where your application serves that file with `components`. The frame may also load `echarts.js` and `ssf.js` from the same folder, and nothing else: copy the folder `node_modules/bi-components/dist/` to your public folder, and give the address of the `bi-components.js` in it. A bundler that copies one asset (`new URL('bi-components/components', import.meta.url)` in Vite or webpack 5) copies `bi-components.js` alone: its charts then cannot load ECharts.
+
+In a page of your own, `import 'bi-components/components'` puts the components in your bundle. They do not know a folder of their own there: they load ECharts and SSF from jsDelivr (the same files as `echarts.js` and `ssf.js`, from the packages `echarts` and `ssf`). To serve ECharts yourself, load your copy before your bundle: `<script src="/vendor/echarts.js"></script>`. The components use the `window.echarts` they find.
 
 ## Versions
 
@@ -73,7 +90,9 @@ Pin a version for anything that must not change.
 
 | | From | When |
 |---|---|---|
-| `bi-components.js`, with ECharts | Where you load it from | Always. Once for every frame of a Host. |
+| `bi-components.js` | Where you load it from | Always. Once for every frame of a Host. |
+| `echarts.js` | The folder of `bi-components.js` | When the first chart renders, or before the scripts of the page when they use `window.echarts` ([custom charts](custom-charts.md)). Once. |
+| `ssf.js` | The folder of `bi-components.js` | When a score card has a spreadsheet format. Once. |
 | DuckDB-WASM | jsDelivr | In a static page only, when the first `<source-table>` loads. |
 | The Parquet and JSON readers of DuckDB | `extensions.duckdb.org` | The first time a static page reads such a file. CSV files and records pushed by a script need none. |
 | The `resources` of a Host | The addresses you list | In each sandboxed frame. |
@@ -82,7 +101,7 @@ A page with `<source-api>`, and a sandboxed frame, download neither DuckDB-WASM 
 
 ### Serving everything yourself
 
-Download `bi-components.js` and `bi-components-host.js` (from the addresses above, or from `dist/` in the npm package) and serve them from your own domain, in the same folder. A sandbox then reaches no third party, provided its `resources` are yours too.
+Copy the `dist/` folder (from the npm package, or each file from the addresses above: `bi-components.js`, `bi-components-host.js`, `echarts.js`, `ssf.js`) and serve it from your own domain, as it is. A sandbox then reaches no third party, provided its `resources` are yours too.
 
 In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloaded from there by the library itself.
 
@@ -96,7 +115,7 @@ In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloade
 
 To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.7.0/src/bi-components.js`.
 
-These modules import ECharts from jsDelivr. To serve it from your own domain, redirect its address with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the script:
+These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the script:
 
 ``` html
 <script type="importmap">
