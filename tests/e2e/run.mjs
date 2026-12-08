@@ -4471,7 +4471,7 @@ await check('markdoc · a page the check refuses: Markdoc and the validator, eac
   await page.close();
 });
 
-// The live conversations of the site (docs/examples/generative-ui), on the bundles of `npm run build:examples`:
+// The live conversations of the site (docs/examples/generative-ui: A2UI, json-render, Markdoc), on the bundles of `npm run build:examples`:
 // five recorded turns drawn by the real renderers, a reply refused by the validator, a filter sent to the agent
 const CONVERSATION_TAGS = 'score-card, line-chart, area-chart, bar-chart, doughnut-chart, scatter-chart, histogram-chart, data-table';
 async function conversationTags(page, count) {
@@ -4551,6 +4551,100 @@ for (const [name, framework] of [['a2ui', 'A2UI, Lit renderer'], ['json-render',
     await page.locator(name === 'a2ui' ? 'a2ui-basic-button button' : '.app-button').click();
     await page.waitForFunction(() => window.example.actions.length === 2);
     assert.match(await page.locator('.turn[data-action="askAgent"] .entry--action pre').textContent(), /Explain the difference between the countries/);
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+}
+
+await check('conversation · Markdoc: prose and tags, each answer checked by validateMarkdoc and rendered by Markdoc, a filter sent to the agent', async () => {
+  const bundle = path.join(ROOT, 'docs/examples/generative-ui/build/markdoc.js');
+  assert.ok(existsSync(bundle), `${bundle} is missing: run npm run build:examples`);
+  const page = await open(context, `${url}/docs/examples/generative-ui/markdoc.html`);
+  step('the four turns of the viewer, the same questions as in A2UI and json-render');
+  await page.waitForFunction(() => window.example?.turns?.length === 4 && window.example.turns.every((turn) => turn.replies.at(-1)?.state === 'rendered'), null, { timeout: 60000 });
+  await conversationTags(page, 10);
+  await page.evaluate(HELPERS);
+  assert.deepEqual(await page.evaluate(() => window.example.turns.map((turn) => turn.user)), [
+    'How are sales doing this year?', 'Where does the revenue come from?', 'Do the countries with a bigger basket sell more? And how big is an order?', 'I want to look at one channel and one period.',
+  ]);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.turn')].map((turn) => turn.querySelectorAll('.entry--agent').length)), [1, 1, 2, 1, 0]);
+  const counts = await page.evaluate((selector) => {
+    const found = {};
+    document.querySelectorAll(`${selector}, period-filter, value-filter, inline-value`).forEach((element) => { found[element.localName] = (found[element.localName] || 0) + 1; });
+    return found;
+  }, CONVERSATION_TAGS);
+  assert.deepEqual(counts, {
+    'score-card': 3, 'line-chart': 1, 'bar-chart': 1, 'doughnut-chart': 1, 'area-chart': 1, 'scatter-chart': 1, 'histogram-chart': 1, 'data-table': 1, 'period-filter': 1, 'value-filter': 1, 'inline-value': 3,
+  });
+
+  step('prose around the figures: the values in the sentences are computed too');
+  // The text of a paragraph, with what each <inline-value> shows (in its shadow root)
+  const prose = (selector) => page.evaluate((s) => [...document.querySelector(s).childNodes]
+    .map((node) => (node.localName === 'inline-value' ? node.shadowRoot.querySelector('.bic-body').textContent.trim() : node.textContent)).join('').replace(/[\u00a0\u202f]/g, ' '), selector);
+  await page.waitForFunction(() => [...document.querySelectorAll('inline-value')].every((element) => element.dataset.state === 'ready'));
+  assert.match(await prose('.turn[data-turn="1"] .surface p'), /^Revenue is €1,121,103, from 3,836 orders\./);
+  assert.match(await text(page, 'score-card'), /^Revenue €1,121,103/);
+  assert.equal(await page.locator('bar-chart').getAttribute('horizontal'), '');
+  assert.equal(await page.locator('bar-chart').getAttribute('breakdown-by'), 'channel');
+  assert.equal(await page.locator('scatter-chart').getAttribute('measure'), 'avg_order_value, orders');
+  assert.equal(await page.evaluate(() => window.bic.find('data-table').shadowRoot.querySelectorAll('tbody tr').length), 4);
+  assert.equal(await page.evaluate(() => window.bic.find('scatter-chart').chart.getOption().series[0].data.length), 5);
+
+  step('what the agent sent: the Markdoc text, under each answer');
+  assert.equal(await page.locator('.entry--agent details.sent').count(), 5);
+  assert.match(await page.locator('.entry--agent details.sent summary').first().textContent(), /Markdoc/);
+  assert.match(await page.locator('.entry--agent details.sent pre').first().textContent(), /^Revenue is \{% inline-value measure="revenue" format="eur" \/%\}/);
+
+  step('the check refuses the first answer of the third turn, the problem goes back to the agent with its line');
+  assert.deepEqual(await page.evaluate(() => window.example.problems.map((problem) => [problem.line, problem.code])), [[3, 'unknown-measure']]);
+  assert.equal(await page.locator('.turn[data-turn="3"] .entry--agent').first().getAttribute('data-state'), 'refused');
+  assert.match(await page.locator('.turn[data-turn="3"] .entry--validator').innerText(), /- line 3: "avg_basket" is not a measure the server knows/);
+
+  step('a click on a filter: every answer asks again, the action goes to the agent, its answer is drawn');
+  await page.locator('value-filter button', { hasText: 'Web' }).click();
+  await page.waitForFunction(() => window.example.actions.length > 0 && window.example.turns.length === 5);
+  await conversationTags(page, 13);
+  const payload = JSON.parse(await page.locator('.turn[data-turn="5"] .entry--action pre').textContent());
+  assert.deepEqual(payload.action, 'filtersChanged');
+  assert.deepEqual(payload.params.filters, { channel: 'Web' });
+  assert.equal(await page.locator('.turn[data-turn="5"] .entry--agent').getAttribute('data-state'), 'rendered');
+  assert.match(await text(page, 'score-card', 3), /^Revenue of the selection €346,136/);
+  await page.waitForFunction(() => [...document.querySelectorAll('inline-value')].every((element) => element.dataset.state === 'ready'));
+  assert.match(await prose('.turn[data-turn="5"] .surface p'), /€346,136 of revenue/);
+  assert.match(await prose('.turn[data-turn="1"] .surface p'), /^Revenue is €346,136/, 'the sentences of the first answer follow the filter');
+
+  step('a tag of the application, next to those of BI Components: a button that asks the agent');
+  await page.locator('.app-button').click();
+  await page.waitForFunction(() => window.example.actions.length === 2);
+  assert.match(await page.locator('.turn[data-action="askAgent"] .entry--action pre').textContent(), /Explain the difference between the countries/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// On a phone, the three key figures of the first answer stay in their cards: none runs into the next one
+for (const name of ['a2ui', 'json-render', 'markdoc']) {
+  await check(`conversation · ${name} on a phone (360 to 430 pixels): the key figures never overlap`, async () => {
+    const page = await open(context, `${url}/docs/examples/generative-ui/${name}.html`);
+    await page.waitForFunction(() => window.example?.turns?.length >= 1 && document.querySelectorAll('score-card').length >= 3
+      && [...document.querySelectorAll('score-card')].slice(0, 3).every((element) => element.dataset.state === 'ready'), null, { timeout: 60000 });
+    for (const width of [360, 390, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForTimeout(100);
+      const boxes = await page.evaluate(() => [...document.querySelectorAll('score-card')].slice(0, 3).map((card) => {
+        const range = document.createRange();
+        range.selectNodeContents(card.shadowRoot.querySelector('.value'));
+        const { left, right, top, bottom } = range.getBoundingClientRect();
+        const cell = card.getBoundingClientRect();
+        return { left, right, top, bottom, cellLeft: cell.left, cellRight: cell.right };
+      }));
+      for (const [index, box] of boxes.entries()) {
+        assert.ok(box.right <= box.cellRight + 1 && box.left >= box.cellLeft - 1, `${width}px: the figure ${index + 1} stays in its card (${JSON.stringify(box)})`);
+        for (const other of boxes.slice(index + 1)) {
+          const apart = box.right <= other.left + 1 || other.right <= box.left + 1 || box.bottom <= other.top + 1 || other.bottom <= box.top + 1;
+          assert.ok(apart, `${width}px: two figures overlap (${JSON.stringify([box, other])})`);
+        }
+      }
+    }
     assert.deepEqual(page.problems, []);
     await page.close();
   });

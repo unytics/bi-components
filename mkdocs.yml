@@ -28,6 +28,7 @@ nav:
     - Generative UI:
       - A conversation in A2UI: examples/generative-ui/a2ui.html
       - A conversation in json-render: examples/generative-ui/json-render.html
+      - A conversation in Markdoc: examples/generative-ui/markdoc.html
   - Components: components.md
   - Guides:
     - Get started: guides/index.md

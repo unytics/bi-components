@@ -56,7 +56,7 @@ jobs:
         run: node --test tests/preview_worker.test.mjs
 
       # The site serves /dist/bi-components.js (docs/dist is a link to dist/), built from this branch
-      # and the conversations in A2UI and json-render, bundled with their packages (docs/examples/generative-ui/build)
+      # and the conversations in A2UI, json-render and Markdoc, bundled with their packages (docs/examples/generative-ui/build)
       - name: Build dist/ and the bundled examples
         run: npm ci && npm run build && npm run build:examples
 
