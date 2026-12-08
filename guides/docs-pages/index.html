@@ -628,6 +628,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/docusaurus-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metrics documentation in Docusaurus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2409,10 +2437,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#in-docusaurus-hugo-jekyll" class="md-nav__link">
+  <a href="#in-docusaurus" class="md-nav__link">
     <span class="md-ellipsis">
       
-        In Docusaurus, Hugo, Jekyll
+        In Docusaurus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-hugo-jekyll" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In Hugo, Jekyll
       
     </span>
   </a>
@@ -3507,10 +3546,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#in-docusaurus-hugo-jekyll" class="md-nav__link">
+  <a href="#in-docusaurus" class="md-nav__link">
     <span class="md-ellipsis">
       
-        In Docusaurus, Hugo, Jekyll
+        In Docusaurus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-hugo-jekyll" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In Hugo, Jekyll
       
     </span>
   </a>
@@ -3572,7 +3622,7 @@
 
 <h1 id="charts-in-your-docs">Charts in your docs<a class="headerlink" href="#charts-in-your-docs" title="Permanent link">¶</a></h1>
 <p>The tags work in any page that accepts HTML, and that includes the Markdown of a documentation site: MkDocs, Docusaurus, Hugo, Jekyll, a wiki. No plugin, no build step: the figures in the page are live, and filter each other.</p>
-<p>This site is an example: it is written with MkDocs, and its <a href="../../">home page</a> and <a href="../../components/">components page</a> hold dashboards on a CSV file.</p>
+<p>This site is an example: it is written with MkDocs, and its <a href="../../">home page</a> and <a href="../../components/">components page</a> hold dashboards on a CSV file. Another one is written with Docusaurus: <a href="../../examples/docusaurus-site/">metrics documentation</a>, <a href="https://unytics.io/bi-components/examples/docusaurus/">live</a>.</p>
 <h2 id="in-mkdocs">In MkDocs<a class="headerlink" href="#in-mkdocs" title="Permanent link">¶</a></h2>
 <p>Write the tags in the Markdown file, and load the script once, in the page or in the theme:</p>
 <div class="highlight"><pre><span></span><code><span class="gh"># Orders of the week</span>
@@ -3592,8 +3642,105 @@ The figures below are read from <span class="sb">`orders.parquet`</span>, publis
 <li>The addresses of the files are relative to the page as it is served. MkDocs serves <code>guide.md</code> at <code>guide/</code>: one more <code>../</code> than in the Markdown folder.</li>
 <li>With the instant navigation of Material for MkDocs, the components follow the change of page: a <code>&lt;source-table&gt;</code> of the new page loads its data.</li>
 </ul>
-<h2 id="in-docusaurus-hugo-jekyll">In Docusaurus, Hugo, Jekyll<a class="headerlink" href="#in-docusaurus-hugo-jekyll" title="Permanent link">¶</a></h2>
-<p>The same tags in the Markdown or the template of the page. In MDX (Docusaurus), write the attributes as in HTML, and load the script once in the configuration (<code>scripts</code> in <code>docusaurus.config.js</code>).</p>
+<h2 id="in-docusaurus">In Docusaurus<a class="headerlink" href="#in-docusaurus" title="Permanent link">¶</a></h2>
+<p>A page of <a href="https://docusaurus.io">Docusaurus</a> is MDX: Markdown with React components. Use the React components of the library, <code>bi-components/react</code>. <a href="../../examples/docusaurus-site/">Example</a>: a site of metrics documentation, <a href="https://unytics.io/bi-components/examples/docusaurus/">live</a>.</p>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>bi-components
+</code></pre></div>
+<div class="highlight"><span class="filename">docs/revenue.mdx</span><pre><span></span><code># Revenue
+
+The money the shop makes from its orders, before returns.
+
+&lt;Metrics&gt;
+  &lt;ValueFilter dimension="channel" type="segmented" /&gt;
+  &lt;ScoreCard measure="revenue" compare="year" sparkline="week" /&gt;
+  &lt;LineChart measure="revenue" time="week" compare="year" /&gt;
+  &lt;BarChart measure="revenue" by="country" sortBy="revenue" horizontal /&gt;
+&lt;/Metrics&gt;
+</code></pre></div>
+<p><code>&lt;Metrics&gt;</code> is a component of the site: the data source of the page, in the browser only.</p>
+<div class="highlight"><span class="filename">src/components/Metrics.jsx</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">BrowserOnly</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@docusaurus/BrowserOnly'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">useBaseUrl</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@docusaurus/useBaseUrl'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useColorMode</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@docusaurus/theme-common'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useEffect</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Dashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">SourceTable</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/react'</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">FollowColorMode</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">colorMode</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useColorMode</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="o">?</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="nx">colorMode</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">colorMode</span><span class="p">]);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Metrics</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">orders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useBaseUrl</span><span class="p">(</span><span class="s1">'/data/orders.parquet'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">measures</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useBaseUrl</span><span class="p">(</span><span class="s1">'/data/measures.json'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">BrowserOnly</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">minHeight</span><span class="o">:</span><span class="w"> </span><span class="s1">'30rem'</span><span class="w"> </span><span class="p">}}</span><span class="w"> </span><span class="p">/&gt;}&gt;</span>
+<span class="w">      </span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Dashboard</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">SourceTable</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"orders"</span><span class="w"> </span><span class="na">url</span><span class="o">=</span><span class="p">{</span><span class="nx">orders</span><span class="p">}</span><span class="w"> </span><span class="na">dateColumn</span><span class="o">=</span><span class="s">"date"</span><span class="w"> </span><span class="na">measuresFile</span><span class="o">=</span><span class="p">{</span><span class="nx">measures</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">FollowColorMode</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">          </span><span class="p">{</span><span class="nx">children</span><span class="p">}</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">Dashboard</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">)}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">BrowserOnly</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>To use the components in every MDX page without importing them, add them to <code>src/theme/MDXComponents.js</code> (<a href="https://docusaurus.io/docs/markdown-features/react#mdx-component-scope">swizzling</a>):</p>
+<div class="highlight"><span class="filename">src/theme/MDXComponents.js</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">MDXComponents</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@theme-original/MDXComponents'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">BarChart</span><span class="p">,</span><span class="w"> </span><span class="nx">LineChart</span><span class="p">,</span><span class="w"> </span><span class="nx">ScoreCard</span><span class="p">,</span><span class="w"> </span><span class="nx">ValueFilter</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/react'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Metrics</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@site/src/components/Metrics'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">MDXComponents</span><span class="p">,</span><span class="w"> </span><span class="nx">Metrics</span><span class="p">,</span><span class="w"> </span><span class="nx">BarChart</span><span class="p">,</span><span class="w"> </span><span class="nx">LineChart</span><span class="p">,</span><span class="w"> </span><span class="nx">ScoreCard</span><span class="p">,</span><span class="w"> </span><span class="nx">ValueFilter</span><span class="w"> </span><span class="p">};</span>
+</code></pre></div>
+<p><strong>The data.</strong> Put the files in <code>static/</code> (here <code>static/data/</code>): Docusaurus serves them under the <code>baseUrl</code> of the site, which <code>useBaseUrl</code> adds. A <a href="../measures/">file of measures</a> next to the data defines each figure once; the components name measures, never SQL. To answer from your server instead, put a <code>&lt;SourceApi url="/api/queries" /&gt;</code> in <code>&lt;Metrics&gt;</code>: the pages do not change.</p>
+<p><strong>The filters</strong> inside <code>&lt;Metrics&gt;</code> apply to every figure inside it: one <code>&lt;Metrics&gt;</code> per page. Docusaurus changes pages without loading them, and the data stays loaded: a filter chosen on a page stays on the next one. To start each page from its own defaults, clear them when the page is left:</p>
+<div class="highlight"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">FiltersOfThePage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">useLayoutEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="o">?</span><span class="p">.</span><span class="nx">filters</span><span class="p">.</span><span class="nx">clear</span><span class="p">();</span>
+<span class="w">    </span><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="o">?</span><span class="p">.</span><span class="nx">filters</span><span class="p">.</span><span class="nx">setDateRange</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[]);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>Light and dark.</strong> Docusaurus writes <code>data-theme="dark"</code> on <code>&lt;html&gt;</code>, as the components expect. Give the <code>--bic-*</code> variables of the <a href="../customization/#the-theme-file">theme file</a> the colours of Infima, the CSS of Docusaurus, in <code>src/css/custom.css</code>: they follow the switch of the navbar. The charts are drawn on a canvas, so <code>FollowColorMode</code> above tells them: <code>dashboard.sync({ theme: { mode } })</code> draws them again, with no new query.</p>
+<div class="highlight"><span class="filename">src/css/custom.css</span><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nv">--bic-bg</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--ifm-background-surface-color</span><span class="p">);</span>
+<span class="w">  </span><span class="nv">--bic-fg</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--ifm-font-color-base</span><span class="p">);</span>
+<span class="w">  </span><span class="nv">--bic-muted</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--ifm-color-emphasis-</span><span class="mi">700</span><span class="p">);</span>
+<span class="w">  </span><span class="nv">--bic-border</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--ifm-color-emphasis-</span><span class="mi">300</span><span class="p">);</span>
+<span class="w">  </span><span class="nv">--bic-primary</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--ifm-color-primary</span><span class="p">);</span>
+<span class="w">  </span><span class="nv">--bic-font</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--ifm-font-family-base</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>Server rendering.</strong> <code>docusaurus build</code> renders each page to HTML in Node, where the components cannot run:</p>
+<ul>
+<li>The wrappers of <code>bi-components/react</code> are safe there: they write their tags, and import the components in the browser, in an effect. <code>&lt;BrowserOnly&gt;</code> (or <code>useIsBrowser()</code> in a component of yours) goes further and leaves the figures out of the HTML: nothing of them is worth prerendering, and the <code>fallback</code> keeps their height, so the page does not jump.</li>
+<li>
+<p>Never <code>import 'bi-components/components'</code> at the top of a file that is rendered in Node: the build stops on <code>document is not defined</code>. Import it in an effect, or in a <a href="https://docusaurus.io/docs/advanced/client#client-modules">client module</a> behind a test, since client modules run in Node too when the site is built:</p>
+<div class="highlight"><span class="filename">src/bi-components.js (in clientModules of docusaurus.config.js)</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">ExecutionEnvironment</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@docusaurus/ExecutionEnvironment'</span><span class="p">;</span>
+
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">ExecutionEnvironment</span><span class="p">.</span><span class="nx">canUseDOM</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">import</span><span class="p">(</span><span class="s1">'bi-components/components'</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+</li>
+<li>
+<p>The HTML of a page, and its search index, hold the text, not the figures. Write in the text what a reader must find with a search: the definition of a metric, its rules. The example reads them from the file of measures when the site is built.</p>
+</li>
+</ul>
+<p><strong>ECharts and SSF.</strong> Bundled by webpack, the components cannot tell where <code>echarts.js</code> and <code>ssf.js</code> are, and load them from jsDelivr (the console says so once). To serve them with the site, copy them from <code>node_modules/bi-components/dist/</code> to <code>static/</code>, in a folder named after the version, and name it in every page:</p>
+<div class="highlight"><span class="filename">docusaurus.config.js</span><pre><span></span><code><span class="nx">headTags</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">tagName</span><span class="o">:</span><span class="w"> </span><span class="s1">'meta'</span><span class="p">,</span><span class="w"> </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'bi-components-libraries'</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="s1">'/bi-components/1.9.0/'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="p">],</span>
+</code></pre></div>
+<p>An absolute address: Docusaurus keeps the <code>&lt;head&gt;</code> of the first page, and a relative address would be read from the next one.</p>
+<p><strong>A versioned address in production.</strong> <code>npm install bi-components</code> writes the version in <code>package-lock.json</code>, and webpack names the bundle after its content: a new version is a new address. Do the same for anything you load by its address: a folder named after the version, as above, or jsDelivr with a version (<code>https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js</code>). An address without a version, such as <code>https://unytics.io/bi-components/dist/bi-components.js</code>, changes with each release, and a browser may keep an old copy for hours.</p>
+<p><strong>Without React.</strong> The tags also work as they are in MDX, with the attributes written as in HTML: <code>&lt;score-card measure="revenue" compare="year"&gt;&lt;/score-card&gt;</code>. Load the script once, with a version, in <code>scripts</code> of <code>docusaurus.config.js</code>: <code>{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js', defer: true }</code>.</p>
+<h2 id="in-hugo-jekyll">In Hugo, Jekyll<a class="headerlink" href="#in-hugo-jekyll" title="Permanent link">¶</a></h2>
+<p>The same tags in the Markdown or the template of the page, and the script once in the layout, with a version.</p>
 <h2 id="in-markdoc">In Markdoc<a class="headerlink" href="#in-markdoc" title="Permanent link">¶</a></h2>
 <p><a href="https://markdoc.dev">Markdoc</a> does not let HTML through: a <code>&lt;bar-chart&gt;</code> in a Markdoc page is shown as text. Write the tags as Markdoc tags instead, with the config of <code>bi-components/markdoc</code>:</p>
 <div class="highlight"><pre><span></span><code>{% score-card measure="revenue" compare=true /%}

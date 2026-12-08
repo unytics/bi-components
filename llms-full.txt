@@ -1520,6 +1520,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 | See what generative BI looks like: a chat, the dashboards a model wrote, the rights of the viewer | the [playground](#playground) |
 | Put a dashboard in a page you write, on a file | the [sales dashboard](sales-dashboard/index.html) |
 | Use the components in a React, Vue or SvelteKit app, and show dashboards written by someone else | the [React app](react-app.md), the [Vue app](vue-app.md) or the [SvelteKit app](svelte-app.md) |
+| Show live figures in the pages of a documentation site | [metrics documentation in Docusaurus](docusaurus-site.md) |
 | Answer the queries with your own server | the [dashboard on a FastAPI backend](fastapi-direct.md) |
 | Show a dashboard a model wrote, in your app | a [Host with a semantic layer](sandbox-semantic-layer/host.html), then the [playground](#playground) |
 | Let an agent place charts among the other components of its interface (A2UI, json-render) or in its text (Markdoc) | the [generative UI conversations](generative-ui/README.md) |
@@ -1556,6 +1557,7 @@ You write the dashboard, the browser answers: `<source-table>` loads a file into
 | [Sales dashboard](sales-dashboard/index.html) | The reference page: one HTML file on a CSV file. Score cards, bar, line and pie charts, a table with several measures, period and dimension filters, a light and dark switch, cross-filtering with click and `Ctrl` / `Cmd` + click. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard) |
 | [GitHub stars](github-stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md) |
 | [Conference proposals](conference-proposals.md) | A nested JSON answer made flat by a SQL view, and a grid of charts to explore it. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
+| [Metrics documentation in Docusaurus](docusaurus-site.md) ([open it](https://unytics.io/bi-components/examples/docusaurus/)) | A Docusaurus site whose MDX pages say what each metric of the shop means, and show it: score cards, a line chart compared with the year before, breakdowns, a table, filters for each page, and the light and dark mode of the site. `bi-components/react` in the browser only, on DuckDB-WASM and the file of measures, whose definitions the pages print. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus) |
 | [Cube from the browser](cube.md) | Named measures answered by [Cube](../guides/cube.md#from-the-browser), queried by the page itself with `<source-cube>`. Two viewer profiles, each a token: Cube applies its countries. Public tokens, on public sample data. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) |
 
 ## 2 · Your backend
@@ -1955,6 +1957,306 @@ The "Western Europe" token carries `"countries": ["France", "Germany", "Spain"]`
     document.querySelector('source-cube').setAttribute('token', event.target.value);
   });
 </script>
+
+---
+
+Page: Metrics documentation in Docusaurus
+Address: https://unytics.io/bi-components/examples/docusaurus-site/
+
+# Metrics documentation in Docusaurus
+
+<span class="setup__tag">1 · Static page</span>
+
+[Open the site](https://unytics.io/bi-components/examples/docusaurus/){ .md-button .md-button--primary } [Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus){ .md-button }
+
+A small [Docusaurus](https://docusaurus.io) 3 site that documents the metrics of a shop. Each page is MDX: text that says what a metric means, and its figures, live, drawn by the React components of BI Components (`bi-components/react`).
+
+- **Shop metrics**: the key figures of the last 90 days, compared with a year before, and a period filter.
+- **Revenue**: the definition of `revenue`, read from the file of measures, then score cards, a line chart compared with the year before, and two breakdowns. A filter of channel, and a click on a bar, filter every figure of the page.
+- **By country**: a period, a channel and a customer type, a table of four measures by country, and a chart.
+
+The figures are answered in the browser: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures.md) says what `revenue`, `avg_order_value` or `web_share` mean. No server. The same file gives the definitions printed on the pages, so a page cannot say one thing and show another.
+
+The switch of the navbar turns the site dark, and the figures with it. The guide: [Charts in your docs: in Docusaurus](../guides/docs-pages.md#in-docusaurus).
+
+## A page
+
+An MDX page writes the components as JSX, inside `<Metrics>`, the dashboard of the page:
+
+``` mdx title="docs/revenue.mdx"
+---
+title: Revenue
+---
+
+# Revenue
+
+The money the shop makes from its orders, before returns. It is the first figure of every report.
+
+<Definition measure="revenue" />
+
+## Figures
+
+<Metrics minHeight="44rem">
+  <div className="metrics__filters">
+    <PeriodFilter presets="90d,365d,ytd,all" max="2026-11-29" default="90d" />
+    <ValueFilter dimension="channel" type="segmented" label="Channel" />
+  </div>
+  <div className="metrics__kpis">
+    <ScoreCard measure="revenue" compare="year" sparkline="week" />
+    <ScoreCard measure="orders" compare="year" />
+    <ScoreCard measure="avg_order_value" compare="year" />
+  </div>
+  <LineChart title="Revenue by week, compared with the same weeks a year before" measure="revenue" time="week" compare="year" height="300px" />
+  <div className="metrics__row">
+    <BarChart title="Revenue by country" measure="revenue" by="country" sortBy="revenue" horizontal height="280px" />
+    <BarChart title="Revenue by category and channel" measure="revenue" by="category" breakdownBy="channel" stacked sortBy="revenue" height="280px" />
+  </div>
+</Metrics>
+
+Click a bar to filter the other figures of the page by its country or its category.
+
+## How to read it
+
+- **Revenue is counted on the day of the order**, not of the payment.
+- **The web share** is the share of revenue made on the website: <code>web_share</code> in `measures.json`.
+- **A fall of the average order** with a rise of orders often means more small orders on marketplaces: look at the breakdown by channel.
+```
+
+- **No import in the page.** `src/theme/MDXComponents.js` gives every MDX page the components it may use.
+- **Named measures.** The components ask for `revenue` by name, with no `table` and no SQL: the file of measures answers. The same page would work on [your backend](../guides/backend.md) with `<SourceApi>` in place of `<SourceTable>`.
+- **One dashboard per page.** The filters inside `<Metrics>` apply to every figure inside it.
+
+``` js title="src/theme/MDXComponents.js"
+// The components every MDX page of the site may use without importing them: the dashboard of the page, the
+// definition of a measure, and the components of BI Components (bi-components/react).
+import MDXComponents from '@theme-original/MDXComponents';
+import { BarChart, DataTable, LineChart, PeriodFilter, ScoreCard, ValueFilter, InlineValue } from 'bi-components/react';
+import Metrics from '@site/src/components/Metrics';
+import Definition from '@site/src/components/Definition';
+
+export default {
+  ...MDXComponents,
+  Metrics, Definition,
+  BarChart, DataTable, LineChart, PeriodFilter, ScoreCard, ValueFilter, InlineValue,
+};
+```
+
+## The dashboard of a page
+
+`<Metrics>` declares the data, once for the page, and follows the switch of the navbar:
+
+``` jsx title="src/components/Metrics.jsx"
+// The dashboard of a page: the data source, shared by every figure of the page, and the light or dark mode of
+// the site. In MDX:
+//
+//   <Metrics>
+//     <ValueFilter dimension="channel" type="segmented" />
+//     <ScoreCard measure="revenue" compare="year" />
+//   </Metrics>
+//
+// One <Metrics> per page: its filters apply to every figure inside it.
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import { useColorMode } from '@docusaurus/theme-common';
+import { useEffect, useLayoutEffect } from 'react';
+import { Dashboard, SourceTable } from 'bi-components/react';
+
+// Light or dark, as the switch of the navbar says. The components read the --bic-* variables of custom.css, which
+// follow data-theme on their own; the charts are drawn on a canvas, and are told.
+function FollowColorMode() {
+  const { colorMode } = useColorMode();
+  useEffect(() => {
+    window.dashboard?.sync({ theme: { mode: colorMode } });
+  }, [colorMode]);
+  return null;
+}
+
+// The filters of a page are those of that page. The data and its dashboard stay while the site is open (Docusaurus
+// changes pages without loading them): what the reader chose on a page is cleared when they leave it, and the next
+// page starts from its own defaults (default="90d").
+function FiltersOfThePage() {
+  useLayoutEffect(() => () => {
+    window.dashboard?.filters.clear();
+    window.dashboard?.filters.setDateRange(null);
+  }, []);
+  return null;
+}
+
+export default function Metrics({ children, minHeight = '20rem' }) {
+  // The files of static/ (here, the sample data of the examples), under the baseUrl of the site
+  const orders = useBaseUrl('/orders.csv');
+  const measures = useBaseUrl('/measures.json');
+  // In the browser only: the static HTML of the page holds the text, and a frame of the same height where the
+  // figures will be. The components need a browser (DuckDB-WASM, canvas), and nothing of them is worth prerendering.
+  return (
+    <BrowserOnly fallback={<div className="metrics metrics--waiting" style={{ minHeight }} />}>
+      {() => (
+        <Dashboard>
+          <SourceTable name="orders" url={orders} dateColumn="date" measuresFile={measures} />
+          <FollowColorMode />
+          <FiltersOfThePage />
+          <div className="metrics">{children}</div>
+        </Dashboard>
+      )}
+    </BrowserOnly>
+  );
+}
+```
+
+- **In the browser only.** Docusaurus renders each page to HTML when the site is built, in Node. `<BrowserOnly>` keeps the components out of that HTML: the text and the definitions are in it, the figures come in the browser, in a frame of the same height so that the page does not jump.
+- **`useBaseUrl`.** The site is served under `/bi-components/examples/docusaurus/`: the addresses of the files of `static/` take its `baseUrl`.
+- **The filters of a page.** Docusaurus changes pages without loading them: the data and its dashboard stay. What the reader chose on a page is cleared when they leave it, so the next page starts from its own defaults.
+- **Light and dark.** The components read the `--bic-*` variables of the page, which follow the switch on their own (below). The charts are drawn on a canvas: `dashboard.sync({ theme: { mode } })` draws them again in the other mode. Nothing is asked again.
+
+## The definitions
+
+`<Definition measure="revenue">` reads `measures.json` when the site is built: the definition is in the HTML of the page, and in its search index.
+
+``` jsx title="src/components/Definition.jsx"
+// What a measure means, read from the file of measures that answers the figures of the page (measures.json):
+// the definition on the page and the figures can never disagree. Read when the site is built: it is in the
+// static HTML of the page, and in its search index.
+import measures from '../../../data/measures.json';
+
+const byName = (list, name) => list.find((item) => item.name === name);
+
+// The SQL of a measure, with its filter (web_revenue: the revenue of the orders on the Web)
+function sqlOf(measure) {
+  return measure.filter ? `${measure.sql} filter (where ${measure.filter})` : measure.sql;
+}
+
+export default function Definition({ measure: name }) {
+  const measure = byName(measures.measures, name);
+  if (!measure) {
+    throw new Error(`No measure "${name}" in measures.json`);
+  }
+  const parts = [...measure.sql.matchAll(/\{(\w+)\}/g)].map((match) => byName(measures.measures, match[1])).filter(Boolean);
+  return (
+    <dl className="definition">
+      <dt>Name</dt>
+      <dd><code>{measure.name}</code></dd>
+      {measure.description && (<><dt>Meaning</dt><dd>{measure.description}</dd></>)}
+      <dt>Computed as</dt>
+      <dd>
+        <code>{sqlOf(measure)}</code>
+        {parts.length > 0 && (
+          <ul>
+            {parts.map((part) => <li key={part.name}><code>{part.name}</code>: <code>{sqlOf(part)}</code></li>)}
+          </ul>
+        )}
+      </dd>
+      <dt>Format</dt>
+      <dd><code>{measure.format}</code></dd>
+      {measure.synonyms && (<><dt>Also called</dt><dd>{measure.synonyms.join(', ')}</dd></>)}
+      <dt>By</dt>
+      <dd>{measures.dimensions.filter((dimension) => !dimension.sql).map((dimension) => dimension.label).join(', ')}, and time ({measures.time_column})</dd>
+    </dl>
+  );
+}
+```
+
+## The look
+
+The `--bic-*` variables of the [theme file](../guides/customization.md#the-theme-file) take the colours of Infima, the CSS of Docusaurus. Infima changes its variables with `data-theme="dark"`, so the components change with them.
+
+``` css title="src/css/custom.css"
+--8<-- "docs/examples/docusaurus/src/css/custom.css:1:40"
+```
+
+## The configuration
+
+``` js title="docusaurus.config.js"
+// A Docusaurus site of metrics documentation: each page says what a metric means, and shows it, live.
+// The figures are drawn in the browser by BI Components, on the sample orders of the examples (DuckDB-WASM), with
+// the file of measures of the examples: the definitions on the page and the figures come from the same file.
+//
+//   npm install && npm start          http://localhost:3000/bi-components/examples/docusaurus/
+//   npm run build && npm run serve    the built site (dist/)
+//
+// Published at https://unytics.io/bi-components/examples/docusaurus/ with the documentation of BI Components.
+import { themes } from 'prism-react-renderer';
+
+// The address of the site: the one of unytics.io, which `npm start` uses too
+const BASE_URL = '/bi-components/examples/docusaurus/';
+
+/** @type {import('@docusaurus/types').Config} */
+export default {
+  title: 'Shop metrics',
+  tagline: 'What each metric of the shop means, with its figures',
+  url: 'https://unytics.io',
+  baseUrl: BASE_URL,
+  trailingSlash: true,
+  onBrokenLinks: 'throw',
+  i18n: { defaultLocale: 'en', locales: ['en'] },
+
+  // The sample data of the examples (orders.csv, measures.json), served at the root of the site. In your own
+  // site, put your files in static/.
+  staticDirectories: ['static', '../data'],
+
+  headTags: [
+    // Where bi-components.js loads echarts.js and ssf.js from: the copy of dist/ that `npm run copy-library` puts
+    // in static/ (without it, they come from jsDelivr and the console says so). On unytics.io, the documentation
+    // site points this at its own versioned folder (scripts/versioned_library.py).
+    { tagName: 'meta', attributes: { name: 'bi-components-libraries', content: `${BASE_URL}bi-components/` } },
+  ],
+
+  presets: [
+    [
+      'classic',
+      /** @type {import('@docusaurus/preset-classic').Options} */
+      ({
+        docs: { routeBasePath: '/', sidebarPath: './sidebars.js' },
+        blog: false,
+        theme: { customCss: './src/css/custom.css' },
+      }),
+    ],
+  ],
+
+  themeConfig: {
+    colorMode: { respectPrefersColorScheme: true },
+    navbar: {
+      title: 'Shop metrics',
+      items: [
+        { href: 'https://unytics.io/bi-components/guides/docs-pages/#in-docusaurus', label: 'How it is made', position: 'right' },
+        { href: 'https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus', label: 'Source', position: 'right' },
+      ],
+    },
+    footer: {
+      style: 'light',
+      copyright: 'An example of <a href="https://unytics.io/bi-components/">BI Components</a>: sample orders of a shop, not real data.',
+    },
+    prism: { theme: themes.github, darkTheme: themes.dracula },
+  },
+};
+```
+
+- **ECharts and SSF.** The components are bundled with the site by webpack, so `bi-components.js` cannot tell where its libraries are. The `<meta name="bi-components-libraries">` of every page names a copy of the `dist/` folder of the package, which `npm run build` puts in `static/bi-components/`. Without it, they come from jsDelivr, and the console says so once.
+- **On this site**, the meta names the library of the documentation instead, at an address that changes with each version: a browser never keeps an old copy. It is an absolute address: Docusaurus changes pages without loading them, and keeps the meta of the first page.
+- **The data.** `staticDirectories` serves the sample data of the examples (`../data`) at the root of the site. In your site, put your files in `static/`.
+
+## Run it locally
+
+From a clone of the repository: the site takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your site, `"bi-components": "1.9.0"`).
+
+```bash
+npm ci && npm run build          # at the root: dist/
+cd docs/examples/docusaurus
+npm ci
+npm start                        # http://localhost:3000/bi-components/examples/docusaurus/
+```
+
+`npm run build` writes the site in `dist/`, and `npm run serve` serves it.
+
+| File | |
+|---|---|
+| [`docs/`](https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus/docs) | The three pages, in MDX. |
+| [`src/components/Metrics.jsx`](https://github.com/unytics/bi-components/blob/main/docs/examples/docusaurus/src/components/Metrics.jsx) | The dashboard of a page: the data, in the browser only, and the light or dark mode. |
+| [`src/components/Definition.jsx`](https://github.com/unytics/bi-components/blob/main/docs/examples/docusaurus/src/components/Definition.jsx) | The definition of a measure, from `measures.json`. |
+| [`src/theme/MDXComponents.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/docusaurus/src/theme/MDXComponents.js) | The components the MDX pages use without importing them. |
+| [`src/css/custom.css`](https://github.com/unytics/bi-components/blob/main/docs/examples/docusaurus/src/css/custom.css) | The `--bic-*` variables, from the colours of Docusaurus; the grid of the figures. |
+| [`docusaurus.config.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/docusaurus/docusaurus.config.js) | The `baseUrl`, the meta of the libraries, the data. |
+
+The tests of the repository build the site and open it in Chromium (`tests/docusaurus.e2e.mjs`): each page renders its figures, a filter changes them, a page reached by a link of the sidebar renders, and the switch of the navbar turns the components and the charts dark.
 
 ---
 
@@ -7742,6 +8044,8 @@ The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5 
 
 **Three complete apps**, in [React](../examples/react-app.md), in [Vue](../examples/vue-app.md) and in [SvelteKit](../examples/svelte-app.md): Vite, the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React app](https://unytics.io/bi-components/examples/react/) · [Open the Vue app](https://unytics.io/bi-components/examples/vue/) · [Open the SvelteKit app](https://unytics.io/bi-components/examples/svelte/)
 
+In a documentation site built with React, the same components go in the pages: [Docusaurus](docs-pages.md#in-docusaurus), with a [site of metrics documentation](../examples/docusaurus-site.md) as an example.
+
 ## React and Vue components
 
 ``` bash
@@ -8760,7 +9064,7 @@ Address: https://unytics.io/bi-components/guides/docs-pages/
 
 The tags work in any page that accepts HTML, and that includes the Markdown of a documentation site: MkDocs, Docusaurus, Hugo, Jekyll, a wiki. No plugin, no build step: the figures in the page are live, and filter each other.
 
-This site is an example: it is written with MkDocs, and its [home page](../index.md) and [components page](../components.md) hold dashboards on a CSV file.
+This site is an example: it is written with MkDocs, and its [home page](../index.md) and [components page](../components.md) hold dashboards on a CSV file. Another one is written with Docusaurus: [metrics documentation](../examples/docusaurus-site.md), [live](https://unytics.io/bi-components/examples/docusaurus/).
 
 ## In MkDocs
 
@@ -8784,9 +9088,130 @@ The figures below are read from `orders.parquet`, published every night.
 - The addresses of the files are relative to the page as it is served. MkDocs serves `guide.md` at `guide/`: one more `../` than in the Markdown folder.
 - With the instant navigation of Material for MkDocs, the components follow the change of page: a `<source-table>` of the new page loads its data.
 
-## In Docusaurus, Hugo, Jekyll
+## In Docusaurus
 
-The same tags in the Markdown or the template of the page. In MDX (Docusaurus), write the attributes as in HTML, and load the script once in the configuration (`scripts` in `docusaurus.config.js`).
+A page of [Docusaurus](https://docusaurus.io) is MDX: Markdown with React components. Use the React components of the library, `bi-components/react`. [Example](../examples/docusaurus-site.md): a site of metrics documentation, [live](https://unytics.io/bi-components/examples/docusaurus/).
+
+``` bash
+npm install bi-components
+```
+
+``` mdx title="docs/revenue.mdx"
+# Revenue
+
+The money the shop makes from its orders, before returns.
+
+<Metrics>
+  <ValueFilter dimension="channel" type="segmented" />
+  <ScoreCard measure="revenue" compare="year" sparkline="week" />
+  <LineChart measure="revenue" time="week" compare="year" />
+  <BarChart measure="revenue" by="country" sortBy="revenue" horizontal />
+</Metrics>
+```
+
+`<Metrics>` is a component of the site: the data source of the page, in the browser only.
+
+``` jsx title="src/components/Metrics.jsx"
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import { useColorMode } from '@docusaurus/theme-common';
+import { useEffect } from 'react';
+import { Dashboard, SourceTable } from 'bi-components/react';
+
+function FollowColorMode() {
+  const { colorMode } = useColorMode();
+  useEffect(() => {
+    window.dashboard?.sync({ theme: { mode: colorMode } });
+  }, [colorMode]);
+  return null;
+}
+
+export default function Metrics({ children }) {
+  const orders = useBaseUrl('/data/orders.parquet');
+  const measures = useBaseUrl('/data/measures.json');
+  return (
+    <BrowserOnly fallback={<div style={{ minHeight: '30rem' }} />}>
+      {() => (
+        <Dashboard>
+          <SourceTable name="orders" url={orders} dateColumn="date" measuresFile={measures} />
+          <FollowColorMode />
+          {children}
+        </Dashboard>
+      )}
+    </BrowserOnly>
+  );
+}
+```
+
+To use the components in every MDX page without importing them, add them to `src/theme/MDXComponents.js` ([swizzling](https://docusaurus.io/docs/markdown-features/react#mdx-component-scope)):
+
+``` js title="src/theme/MDXComponents.js"
+import MDXComponents from '@theme-original/MDXComponents';
+import { BarChart, LineChart, ScoreCard, ValueFilter } from 'bi-components/react';
+import Metrics from '@site/src/components/Metrics';
+
+export default { ...MDXComponents, Metrics, BarChart, LineChart, ScoreCard, ValueFilter };
+```
+
+**The data.** Put the files in `static/` (here `static/data/`): Docusaurus serves them under the `baseUrl` of the site, which `useBaseUrl` adds. A [file of measures](measures.md) next to the data defines each figure once; the components name measures, never SQL. To answer from your server instead, put a `<SourceApi url="/api/queries" />` in `<Metrics>`: the pages do not change.
+
+**The filters** inside `<Metrics>` apply to every figure inside it: one `<Metrics>` per page. Docusaurus changes pages without loading them, and the data stays loaded: a filter chosen on a page stays on the next one. To start each page from its own defaults, clear them when the page is left:
+
+``` jsx
+function FiltersOfThePage() {
+  useLayoutEffect(() => () => {
+    window.dashboard?.filters.clear();
+    window.dashboard?.filters.setDateRange(null);
+  }, []);
+  return null;
+}
+```
+
+**Light and dark.** Docusaurus writes `data-theme="dark"` on `<html>`, as the components expect. Give the `--bic-*` variables of the [theme file](customization.md#the-theme-file) the colours of Infima, the CSS of Docusaurus, in `src/css/custom.css`: they follow the switch of the navbar. The charts are drawn on a canvas, so `FollowColorMode` above tells them: `dashboard.sync({ theme: { mode } })` draws them again, with no new query.
+
+``` css title="src/css/custom.css"
+:root {
+  --bic-bg: var(--ifm-background-surface-color);
+  --bic-fg: var(--ifm-font-color-base);
+  --bic-muted: var(--ifm-color-emphasis-700);
+  --bic-border: var(--ifm-color-emphasis-300);
+  --bic-primary: var(--ifm-color-primary);
+  --bic-font: var(--ifm-font-family-base);
+}
+```
+
+**Server rendering.** `docusaurus build` renders each page to HTML in Node, where the components cannot run:
+
+- The wrappers of `bi-components/react` are safe there: they write their tags, and import the components in the browser, in an effect. `<BrowserOnly>` (or `useIsBrowser()` in a component of yours) goes further and leaves the figures out of the HTML: nothing of them is worth prerendering, and the `fallback` keeps their height, so the page does not jump.
+- Never `import 'bi-components/components'` at the top of a file that is rendered in Node: the build stops on `document is not defined`. Import it in an effect, or in a [client module](https://docusaurus.io/docs/advanced/client#client-modules) behind a test, since client modules run in Node too when the site is built:
+
+    ``` js title="src/bi-components.js (in clientModules of docusaurus.config.js)"
+    import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
+
+    if (ExecutionEnvironment.canUseDOM) {
+      import('bi-components/components');
+    }
+    ```
+
+- The HTML of a page, and its search index, hold the text, not the figures. Write in the text what a reader must find with a search: the definition of a metric, its rules. The example reads them from the file of measures when the site is built.
+
+**ECharts and SSF.** Bundled by webpack, the components cannot tell where `echarts.js` and `ssf.js` are, and load them from jsDelivr (the console says so once). To serve them with the site, copy them from `node_modules/bi-components/dist/` to `static/`, in a folder named after the version, and name it in every page:
+
+``` js title="docusaurus.config.js"
+headTags: [
+  { tagName: 'meta', attributes: { name: 'bi-components-libraries', content: '/bi-components/1.9.0/' } },
+],
+```
+
+An absolute address: Docusaurus keeps the `<head>` of the first page, and a relative address would be read from the next one.
+
+**A versioned address in production.** `npm install bi-components` writes the version in `package-lock.json`, and webpack names the bundle after its content: a new version is a new address. Do the same for anything you load by its address: a folder named after the version, as above, or jsDelivr with a version (`https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js`). An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours.
+
+**Without React.** The tags also work as they are in MDX, with the attributes written as in HTML: `<score-card measure="revenue" compare="year"></score-card>`. Load the script once, with a version, in `scripts` of `docusaurus.config.js`: `{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js', defer: true }`.
+
+## In Hugo, Jekyll
+
+The same tags in the Markdown or the template of the page, and the script once in the layout, with a version.
 
 ## In Markdoc
 

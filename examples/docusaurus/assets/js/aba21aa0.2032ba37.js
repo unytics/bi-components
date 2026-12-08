@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(self.webpackChunkbi_components_docusaurus_example)?self.webpackChunkbi_components_docusaurus_example:self.webpackChunkbi_components_docusaurus_example=[]).push([[742],{7093(e){e.exports=JSON.parse('{"name":"docusaurus-plugin-content-docs","id":"default"}')}}]);
