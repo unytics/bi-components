@@ -27,6 +27,8 @@ classifiers = [
 streamlit = ["streamlit>=1.56"]
 # `load_measures` of a file in YAML. A file in JSON needs nothing.
 yaml = ["PyYAML>=6"]
+# `compile_sql(..., check="ast")`, the check of each expression on its syntax tree, and `dialect="snowflake"`.
+sqlglot = ["sqlglot>=26"]
 
 [project.urls]
 Documentation = "https://unytics.io/bi-components/guides/python/"

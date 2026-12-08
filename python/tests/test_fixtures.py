@@ -2,8 +2,8 @@
 
     python3 -m unittest discover python/tests
 
-The same files are read by tests/sql_compiler.test.mjs, tests/host_bridge.test.mjs, tests/query_spec.test.mjs and
-tests/measures.test.mjs.
+The same files are read by tests/sql_compiler.test.mjs, tests/host_bridge.test.mjs, tests/query_spec.test.mjs,
+tests/measures.test.mjs and tests/events.test.mjs.
 A case is a call and what it gives: a value, or `error`, the whole message it is refused with. A case added
 for one language fails in the other until it is ported.
 """
@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, measures, spec as spec_module, sql  # noqa: E402
+from bi_components import QueryError, batch, measures, spec as spec_module, sql  # noqa: E402
 
 FIXTURES = HERE.parents[1] / "tests" / "fixtures"
 
@@ -92,8 +92,14 @@ class FixturesTest(unittest.TestCase):
                 self.assertEqual(model.prompt_text(), fixture["text"])
                 self.assertEqual(model.capabilities(), fixture["capabilities"])
 
+    def test_events(self):
+        # What an event says of a query (`describeQuery` of src/events.js): its names, never its values
+        for fixture in fixtures("events"):
+            with self.subTest(fixture["name"]):
+                self.assertEqual(batch.describe_query(fixture["spec"]), fixture["event"])
+
     def test_every_file_is_read(self):
-        read = {"compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures"}
+        read = {"compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures", "events"}
         self.assertEqual({path.stem for path in FIXTURES.glob("*.json")}, read)
 
 
