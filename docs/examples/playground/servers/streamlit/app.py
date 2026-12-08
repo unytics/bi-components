@@ -73,7 +73,7 @@ result = _INTERFACE(
 question = result.ask if isinstance(result.ask, dict) else None
 if question and isinstance(question.get("id"), str) and question["id"] not in state.answers:
     try:
-        answer = playground.ask(question.get("question"), question.get("history") or [])
+        answer = playground.ask(question.get("question"), question.get("history") or [], engine_id=question.get("engine"))
     except LookupError:
         answer = {"error": "No model is connected."}
     except ValueError as error:

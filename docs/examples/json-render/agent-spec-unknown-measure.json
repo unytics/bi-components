@@ -1,8 +1,0 @@
-{
-  "root": "dashboard",
-  "elements": {
-    "dashboard": { "type": "Dashboard", "props": {}, "children": ["margin_card", "by_country"] },
-    "margin_card": { "type": "ScoreCard", "props": { "title": "Gross margin", "measure": "gross_margin", "compare": "year" }, "children": [] },
-    "by_country": { "type": "BarChart", "props": { "measure": "revenue", "by": "contry" }, "children": [] }
-  }
-}

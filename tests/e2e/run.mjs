@@ -2020,6 +2020,89 @@ await check('url-state: the example keeps its selection in the address; a sandbo
   await built.close();
 });
 
+// The playground with Cube: the Host asks Cube for a sandboxed dashboard, with the token of the viewer, as a Host with
+// DuckDB-WASM does; the frame keeps connect-src 'none'. Cube is answered here from tests/fixtures/cube_playground.json,
+// by the token's viewer and the query. To record it again from a Cube of docs/examples/cube:
+// CUBE_RECORD=http://localhost:4000/cubejs-api/v1 ONLY="the Host asks Cube"
+await check('playground with Cube: the Host asks Cube for a sandboxed dashboard, with the token of the viewer', async () => {
+  const fixturePath = path.join(ROOT, 'tests/fixtures/cube_playground.json');
+  const fixture = JSON.parse((await import('node:fs')).readFileSync(fixturePath, 'utf8'));
+  const record = process.env.CUBE_RECORD;
+  if (record) {
+    fixture.answers = {};
+  }
+  // json.dumps(query, sort_keys=True) of Python, as the keys of tests/fixtures/cube_answers.json
+  const pythonJson = (value) => (Array.isArray(value) ? `[${value.map(pythonJson).join(', ')}]`
+    : value && typeof value === 'object' ? `{${Object.keys(value).sort().map((name) => `${JSON.stringify(name)}: ${pythonJson(value[name])}`).join(', ')}}`
+      : JSON.stringify(value));
+  const profileOf = (token) => JSON.parse(Buffer.from(String(token).split('.')[1] || '', 'base64url').toString() || '{}').profile;
+  const asked = [];
+  const missing = [];
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  // Every request a frame of the dashboard makes, other than the files its policy names (scripts)
+  const fromFrames = [];
+  page.on('request', (request) => {
+    if (request.frame() !== page.mainFrame() && !['script', 'stylesheet', 'document'].includes(request.resourceType())) {
+      fromFrames.push(`${request.resourceType()} ${request.url()}`);
+    }
+  });
+  await page.route('**/fake-cube/cubejs-api/v1/**', async (route) => {
+    const request = route.request();
+    const headers = { 'content-type': 'application/json' };
+    const token = request.headers().authorization;
+    const pathName = new URL(request.url()).pathname.split('/').pop();
+    const query = request.method() === 'POST' ? JSON.parse(request.postData()).query : null;
+    const key = `${profileOf(token)} ${pathName}${query ? ` ${pythonJson(query)}` : ''}`;
+    asked.push({ key, host: request.frame() === page.mainFrame() });
+    if (record) {
+      const answer = await (await fetch(`${record}/${pathName}`, { method: request.method(), headers: { authorization: token, 'content-type': 'application/json' }, body: request.postData() || undefined })).json();
+      fixture.answers[key] = pathName === 'meta' ? answer : { data: answer.data };
+    }
+    if (!Object.hasOwn(fixture.answers, key)) {
+      missing.push(key);
+      return route.fulfill({ status: 400, headers, body: JSON.stringify({ error: `Not in cube_playground.json: ${key.slice(0, 200)}` }) });
+    }
+    return route.fulfill({ status: 200, headers, body: JSON.stringify(fixture.answers[key]) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/cube_sandbox_host.html`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(missing, []);
+  // The frame has no network: its policy says connect-src 'none', it holds no token, and Cube is asked by the Host only
+  const policy = await frame.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]').getAttribute('content'));
+  assert.match(policy, /connect-src 'none'/);
+  assert.equal(await frame.evaluate((tokens) => Object.values(tokens).some((token) => document.documentElement.outerHTML.includes(token)), fixture.tokens), false);
+  assert.ok(asked.length > 3 && asked.every((request) => request.host), JSON.stringify(asked.slice(0, 3)));
+  assert.deepEqual(fromFrames, []);
+  assert.ok((await page.evaluate(() => window.hostQueries.length)) > 3);  // every query went through the checks of the Host
+  const revenue = await text(frame, 'score-card');
+  assert.match(revenue, /^Revenue €[\d,]+ [+−-]?[\d.]+%/);  // compared with the same weekdays 364 days before (yoy_364)
+  assert.ok(asked.some((request) => request.key.startsWith('global_hq load') && request.key.includes('"dateRange": ["2025-06-02", "2025-11-30"]')), 'yoy_364: the period 364 days before');
+  const countries = () => frame.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data);
+  assert.deepEqual((await countries()).length, 5);
+
+  step('another viewer: another token on the Host, and Cube keeps the rows of its countries');
+  await page.evaluate(() => window.viewAs('western_europe'));
+  for (let i = 0; i < 100 && !asked.some((request) => request.key.startsWith('western_europe load')); i += 1) {
+    await page.waitForTimeout(100);
+  }
+  await settle(frame);
+  assert.deepEqual(missing, []);
+  assert.deepEqual((await countries()).sort(), ['France', 'Germany', 'Spain']);
+  assert.notEqual(await text(frame, 'score-card'), revenue);
+  assert.ok(asked.every((request) => request.host));
+  assert.deepEqual(fromFrames, []);
+  assert.deepEqual(page.problems, []);
+  if (record) {
+    const sorted = Object.fromEntries(Object.keys(fixture.answers).sort().map((key) => [key, fixture.answers[key]]));
+    (await import('node:fs')).writeFileSync(fixturePath, `${JSON.stringify({ ...fixture, answers: sorted }, null, 1)}\n`);
+  }
+  await page.close();
+});
+
 // What a chart draws, read from its ECharts option
 const drawing = (frame, selector) => frame.evaluate((s) => {
   const chart = window.bic.find(s).chart;
@@ -4350,126 +4433,6 @@ for (const framework of ['react', 'vue']) {
     await page.close();
   });
 }
-
-// The catalogs of generative UI frameworks: the examples of docs/examples/a2ui and docs/examples/json-render,
-// bundled as an application would be, fed by a recorded message of an agent, answered by DuckDB-WASM
-const generativeBundles = {};
-function bundleExample(name) {
-  generativeBundles[name] ||= createRequire(import.meta.url)('esbuild').build({
-    entryPoints: [path.join(ROOT, `docs/examples/${name}/app.js`)],
-    outfile: path.join(ROOT, `tests/e2e/.vendor/${name}_app.js`),
-    bundle: true, format: 'esm', platform: 'browser', logLevel: 'error',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
-  return generativeBundles[name];
-}
-
-async function openExample(name, query = '') {
-  await bundleExample(name);
-  const page = await context.newPage();
-  page.problems = [];
-  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
-  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
-  await page.route('**/app.bundle.js', (route) => route.fulfill({
-    status: 200, contentType: 'text/javascript', body: readFileSync(path.join(ROOT, `tests/e2e/.vendor/${name}_app.js`)),
-  }));
-  await page.goto(`${url}/docs/examples/${name}/index.html${query}`);
-  return page;
-}
-
-// The tags drawn inside the elements of the framework, all answered
-async function exampleTags(page, count) {
-  await page.waitForFunction((expected) => {
-    const tags = [...document.querySelectorAll('score-card, bar-chart, line-chart, data-table, value-filter')];
-    return tags.length === expected && tags.every((element) => element.dataset.state === 'ready');
-  }, count, { timeout: 30000 });
-}
-
-for (const [name, framework] of [['a2ui', 'A2UI, Lit renderer'], ['json-render', 'json-render, React']]) {
-  await check(`${name} · ${framework}: the recorded message drawn, its queries answered, a filter sent to the agent`, async () => {
-    const page = await openExample(name);
-    await exampleTags(page, 6);
-    await page.evaluate(HELPERS);
-
-    step('the components of the agent are the tags, with the props as attributes');
-    if (name === 'a2ui') {
-      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('[data-a2ui-id]')].map((element) => `${element.localName}#${element.dataset.a2uiId}`)), [
-        'period-filter#period', 'value-filter#channel', 'score-card#revenue', 'score-card#basket', 'bar-chart#by_country', 'line-chart#trend', 'data-table#by_category',
-      ]);
-      assert.match(await page.locator('a2ui-basic-text, [class*="text"]').first().innerText(), /Revenue is up on last year/);
-    }
-    assert.equal(await page.locator('bar-chart').getAttribute('horizontal'), '');
-    assert.equal(await page.locator('data-table').getAttribute('measure'), 'revenue, orders, web_share');
-
-    step('the figures come from the engine of the page (DuckDB-WASM on the orders)');
-    assert.match(await text(page, 'score-card'), /^Revenue €[\d,]+/);
-    assert.equal(await page.evaluate(() => window.bic.find('data-table').shadowRoot.querySelectorAll('tbody tr').length), 4);
-
-    step('a click on a filter: the components ask again, the agent is told');
-    const before = await text(page, 'score-card');
-    await page.locator('value-filter button', { hasText: 'Web' }).click();
-    await page.waitForFunction(() => (window.example.outbound || window.example.told).length > 0);
-    await exampleTags(page, 6);
-    assert.notEqual(await text(page, 'score-card'), before);
-    if (name === 'a2ui') {
-      const [message] = await page.evaluate(() => window.example.outbound);
-      assert.equal(message.version, '1.0');
-      assert.deepEqual({ ...message.action, timestamp: undefined }, { name: 'filtersChanged', surfaceId: 'sales', sourceComponentId: 'root', timestamp: undefined, context: { filters: { channel: 'Web' } } });
-    }
-    else {
-      assert.deepEqual(await page.evaluate(() => window.example.told), [{ filters: { channel: 'Web' } }]);
-    }
-    assert.deepEqual(page.problems, []);
-    await page.close();
-  });
-
-  await check(`${name} · ${framework}: an unknown measure is refused by the validator, with the id of its component`, async () => {
-    const page = await openExample(name, name === 'a2ui' ? '?message=unknown-measure' : '?spec=unknown-measure');
-    await page.waitForFunction(() => window.example?.problems);
-    assert.deepEqual(await page.evaluate(() => window.example.problems.map((problem) => [problem.componentId, problem.code])), [
-      ['margin_card', 'unknown-measure'], ['by_country', 'unknown-dimension'],
-    ]);
-    assert.match(await page.locator('#problems').innerText(), /- margin_card: "gross_margin" is not a measure the server knows/);
-    assert.equal(await page.locator('score-card, bar-chart').count(), 0, 'nothing is drawn');
-    assert.deepEqual(page.problems, []);
-    await page.close();
-  });
-}
-
-// Markdoc (docs/examples/markdoc): a Markdoc page with the tags of BI Components, checked and rendered by Markdoc,
-// drawn by the components, answered by DuckDB-WASM
-await check('markdoc · a Markdoc page rendered to the elements of BI Components, its queries answered', async () => {
-  const page = await openExample('markdoc');
-  await page.waitForFunction(() => {
-    const tags = [...document.querySelectorAll('#page score-card, #page bar-chart, #page inline-value')];
-    return tags.length === 3 && tags.every((element) => element.dataset.state === 'ready');
-  }, null, { timeout: 30000 });
-  await page.evaluate(HELPERS);
-
-  step('the tags are the elements, with the attributes as HTML has them');
-  assert.equal(await page.locator('#page bar-chart').getAttribute('horizontal'), '');
-  assert.equal(await page.locator('#page score-card').getAttribute('compare'), '');
-  assert.equal(await page.locator('#page line-chart').getAttribute('measure'), 'revenue, orders');
-  assert.equal(await page.locator('#page tab-group section').count(), 2);
-
-  step('the figures come from the engine of the page (DuckDB-WASM on the orders)');
-  assert.match(await text(page, 'score-card'), /^Revenue €[\d,]+/);
-  assert.match(await text(page, 'inline-value'), /€[\d,]+/);
-  assert.deepEqual(page.problems, []);
-  await page.close();
-});
-
-await check('markdoc · a page the check refuses: Markdoc and the validator, each problem with its line', async () => {
-  const page = await openExample('markdoc', '?doc=wrong-attribute');
-  await page.waitForFunction(() => window.example?.problems);
-  assert.deepEqual(await page.evaluate(() => window.example.problems.map((problem) => [problem.line, problem.code])), [
-    [5, 'unknown-measure'], [7, 'attribute-undefined'], [7, 'attribute-type-invalid'],
-  ]);
-  assert.match(await page.locator('#problems').innerText(), /line 7: Invalid attribute: 'group-by'. Did you mean 'by'\?/);
-  assert.equal(await page.locator('#page score-card, #page bar-chart').count(), 0, 'nothing is drawn');
-  assert.deepEqual(page.problems, []);
-  await page.close();
-});
 
 // The live conversations of the site (docs/examples/generative-ui: A2UI, json-render, Markdoc), on the bundles of `npm run build:examples`:
 // five recorded turns drawn by the real renderers, a reply refused by the validator, a filter sent to the agent

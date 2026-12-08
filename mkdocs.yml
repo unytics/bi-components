@@ -26,6 +26,7 @@ nav:
       - Host with a semantic layer: examples/sandbox-semantic-layer/host.html
       - Host with direct queries: examples/sandbox-direct-queries/host.html
     - Generative UI:
+      - About these conversations: examples/generative-ui/README.md
       - A conversation in A2UI: examples/generative-ui/a2ui.html
       - A conversation in json-render: examples/generative-ui/json-render.html
       - A conversation in Markdoc: examples/generative-ui/markdoc.html
@@ -156,8 +157,5 @@ exclude_docs: |
   /examples/mcp-app/
   /examples/ai-sdk/
   /examples/copilotkit/
-  /examples/a2ui/
-  /examples/json-render/
-  /examples/markdoc/
   /examples/cube/
   /site_theme_overrides/

@@ -254,6 +254,22 @@ embedDashboard(element, {
 - Map the daisyUI colours to the `--bic-*` variables once, as above: see [Colors](customization.md#colors).
 - The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see [the system prompt](generative-ai.md#the-system-prompt). It costs more characters than the one line on `layout.css`, and the Tailwind runtime is a script that compiles classes in each frame.
 
+## An engine in the browser: DuckDB-WASM, Cube
+
+The frame never calls an engine itself, even one that runs in the browser. Your page does, in `resolveQuery`, after the checks of `embedDashboard`. With Cube, the token of the viewer stays on your page:
+
+``` js
+import { createCubeEngine } from 'bi-components/cube';
+
+const cube = createCubeEngine({ url: 'https://cube.example.com/cubejs-api/v1', token: tokenOfTheViewer });
+const dashboard = embedDashboard(container, {
+  html,
+  resolveQuery: (spec) => cube.query(spec, { options: dashboard.state.options }),
+});
+```
+
+The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](cube.md#in-a-sandboxed-frame), and [`docs/examples/sandbox-direct-queries`](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) for DuckDB-WASM.
+
 ## What a dashboard can and cannot do
 
 | It can | It cannot |

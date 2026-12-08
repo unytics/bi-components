@@ -122,6 +122,13 @@ jobs:
           npm install --no-save playwright@1.63.0
           npx playwright install chromium
           node tests/cube.live.mjs
+      # The playground with Cube: the Host asks Cube for its sandboxed frame. The browser test answers it from
+      # tests/fixtures/cube_playground.json; here it asks this Cube, and the recording must not change.
+      - name: The answers of the playground with Cube
+        run: |
+          npm run build
+          CUBE_RECORD=http://localhost:4000/cubejs-api/v1 ONLY="the Host asks Cube" node tests/e2e/run.mjs
+          git diff --exit-code tests/fixtures/cube_playground.json
         env:
           CUBE_URL: http://localhost:4000
           APP_URL: http://127.0.0.1:8000

@@ -359,6 +359,153 @@
      }
     }
    }
+  },
+  "playground-cube": {
+   "setup": "sandbox",
+   "capabilities": {
+    "contract": "1",
+    "modes": [
+     "semantic"
+    ],
+    "comparisons": [
+     {
+      "name": "yoy",
+      "label": "Same period, a year before"
+     },
+     {
+      "name": "mom",
+      "label": "Same period, a month before"
+     },
+     {
+      "name": "prev_period",
+      "label": "The period just before"
+     },
+     {
+      "name": "yoy_364",
+      "label": "Same weekdays, 364 days before"
+     }
+    ],
+    "dictionary": {
+     "measures": [
+      {
+       "name": "revenue",
+       "label": "Revenue",
+       "format": "eur",
+       "description": "Revenue of the orders, before discounts.",
+       "synonyms": [
+        "sales",
+        "turnover"
+       ]
+      },
+      {
+       "name": "net_revenue",
+       "label": "Net revenue",
+       "format": "eur",
+       "description": "Revenue minus discounts."
+      },
+      {
+       "name": "discounts",
+       "label": "Discounts",
+       "format": "eur",
+       "description": "Discounts given on the orders."
+      },
+      {
+       "name": "orders",
+       "label": "Orders",
+       "format": "int",
+       "description": "Number of orders.",
+       "synonyms": [
+        "order_count"
+       ]
+      },
+      {
+       "name": "units",
+       "label": "Units",
+       "format": "int",
+       "description": "Number of items sold.",
+       "synonyms": [
+        "quantity"
+       ]
+      },
+      {
+       "name": "countries",
+       "label": "Countries",
+       "format": "int",
+       "description": "Number of countries with an order."
+      },
+      {
+       "name": "avg_order_value",
+       "label": "Average order value",
+       "format": "eur",
+       "description": "Revenue divided by orders, computed on the whole group.",
+       "synonyms": [
+        "aov",
+        "basket"
+       ]
+      },
+      {
+       "name": "discount_rate",
+       "label": "Discount rate",
+       "format": "pct",
+       "description": "Discounts as a share of revenue."
+      },
+      {
+       "name": "web_revenue",
+       "label": "Web revenue",
+       "format": "eur",
+       "description": "Revenue of the orders placed on the Web."
+      },
+      {
+       "name": "web_share",
+       "label": "Web share",
+       "format": "pct",
+       "description": "Share of the revenue made on the Web."
+      }
+     ],
+     "dimensions": [
+      {
+       "name": "country",
+       "label": "Country",
+       "description": "Country of the customer.",
+       "synonyms": [
+        "market"
+       ]
+      },
+      {
+       "name": "channel",
+       "label": "Channel",
+       "description": "Where the order was placed: Web, Store or Marketplace.",
+       "synonyms": [
+        "sales_channel"
+       ]
+      },
+      {
+       "name": "category",
+       "label": "Category",
+       "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+       "synonyms": [
+        "product_category"
+       ]
+      },
+      {
+       "name": "customer_type",
+       "label": "Customer type",
+       "description": "New or Returning."
+      },
+      {
+       "name": "order_amount",
+       "label": "Order amount",
+       "description": "The revenue of one order, a number: for a histogram, with bin-width."
+      },
+      {
+       "name": "has_discount",
+       "label": "Has a discount",
+       "description": "Whether the order got a discount (true or false)."
+      }
+     ]
+    },
+    "params": {}
+   }
   }
  },
  "cases": [
@@ -3442,6 +3589,34 @@
    "warnings": []
   },
   {
+   "name": "date-column in a sandbox: a column name",
+   "html": "<line-chart table=\"orders\" measure=\"sum(revenue) as revenue\" time=\"month\" date-column=\"ordered_at\"></line-chart>",
+   "options": "sandbox",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "date-column in a sandbox: an expression is refused",
+   "html": "<line-chart table=\"orders\" measure=\"sum(revenue) as revenue\" time=\"month\" date-column=\"cast(ordered_at as date)\"></line-chart>",
+   "options": "sandbox",
+   "errors": [
+    {
+     "code": "not-allowed-in-sandbox",
+     "line": 1,
+     "tag": "line-chart",
+     "attribute": "date-column",
+     "message": "date-column=\"cast(ordered_at as date)\" is refused in a sandboxed dashboard: write the name of a column (letters, digits and _), not an expression."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "date-column outside a sandbox: an expression is accepted",
+   "html": "<source-table name=\"orders\" url=\"orders.parquet\"></source-table>\n<line-chart table=\"orders\" measure=\"sum(revenue) as revenue\" time=\"month\" date-column=\"cast(ordered_at as date)\"></line-chart>",
+   "errors": [],
+   "warnings": []
+  },
+  {
    "name": "dateColumns",
    "html": "<line-chart table=\"orders\" measure=\"sum(revenue) as revenue\" time=\"month\"></line-chart>",
    "options": {
@@ -4654,6 +4829,20 @@
    "warnings": []
   },
   {
+   "name": "playground: cube-weekdays: Weekly sales",
+   "html": "<h1>Weekly sales</h1>\n<period-filter presets=\"30d,90d,ytd,last_quarter\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<line-chart measure=\"revenue\" time=\"week\" compare=\"year\" title=\"Weekly revenue vs last year\" height=\"280px\"></line-chart>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue by country\" height=\"260px\"></bar-chart>\n  <data-table by=\"category\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Categories\"></data-table>\n</div>\n",
+   "options": "playground-cube",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "playground: cube-weekdays: Weekly sales",
+   "html": "<h1>Weekly sales</h1>\n<period-filter presets=\"30d,90d,ytd,last_quarter\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<option-filter option=\"period_comparison_method\" type=\"segmented\" label=\"Compare with\" default=\"yoy_364\" choices=\"yoy_364:Same weekdays, yoy:Same dates, prev_period:Previous period\"></option-filter>\n<score-card measure=\"revenue\" compare></score-card>\n<score-card measure=\"orders\" compare></score-card>\n<score-card measure=\"avg_order_value\" compare></score-card>\n<line-chart measure=\"revenue\" time=\"week\" compare title=\"Weekly revenue\" height=\"280px\"></line-chart>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue by country\" height=\"260px\"></bar-chart>\n  <data-table by=\"category\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Categories\"></data-table>\n</div>\n",
+   "options": "playground-cube",
+   "errors": [],
+   "warnings": []
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},
@@ -5443,18 +5632,6 @@
    "warnings": []
   },
   {
-   "file": "docs/examples/a2ui/index.html",
-   "options": {},
-   "errors": [],
-   "warnings": [
-    {
-     "code": "no-component",
-     "line": 1,
-     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
-    }
-   ]
-  },
-  {
    "file": "docs/examples/cube/dashboard.html",
    "options": {},
    "errors": [],
@@ -5483,30 +5660,6 @@
    "options": {},
    "errors": [],
    "warnings": []
-  },
-  {
-   "file": "docs/examples/json-render/index.html",
-   "options": {},
-   "errors": [],
-   "warnings": [
-    {
-     "code": "no-component",
-     "line": 1,
-     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
-    }
-   ]
-  },
-  {
-   "file": "docs/examples/markdoc/index.html",
-   "options": {},
-   "errors": [],
-   "warnings": [
-    {
-     "code": "no-component",
-     "line": 1,
-     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
-    }
-   ]
   },
   {
    "file": "docs/examples/sales-dashboard/index.html",

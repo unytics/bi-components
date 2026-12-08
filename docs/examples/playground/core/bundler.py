@@ -4,6 +4,8 @@
 
 - where the page imports `embedDashboard` from: `bi-components-host.js`, by its address. Each frame then loads
   the `bi-components.js` next to it (the components), which loads `echarts.js` from the same folder for the charts;
+- where the page imports the Cube engine from, when Cube is chosen: `src/connectors/cube.js` of the same build
+  (the site and npm publish `src/` next to `dist/`);
 - the stylesheets and scripts every dashboard gets (`resources` of `embedDashboard`), which the frame downloads;
 - two fonts.
 
@@ -20,6 +22,7 @@ import re
 import urllib.request
 from pathlib import Path
 from typing import Callable
+from urllib.parse import urljoin
 
 HERE = Path(__file__).resolve().parent
 PLAYGROUND = HERE.parent
@@ -45,6 +48,12 @@ def host_address(url: str = COMPONENTS_URL) -> str:
     if not re.fullmatch(r"https?://[^/?#]+/(?:[^?#]*/)?bi-components\.js", url):
         raise ValueError(f"Give the full address of bi-components.js, got {url!r}")
     return url[: -len("bi-components.js")] + "bi-components-host.js"
+
+
+def cube_address(url: str = COMPONENTS_URL) -> str:
+    """The address of the Cube engine (`createCubeEngine`), published with the same build: `src/connectors/cube.js`,
+    next to the folder `dist/` of `bi-components.js`. The page imports it to ask Cube itself, never the frame."""
+    return urljoin(host_address(url), "../src/connectors/cube.js")
 
 
 def frame_resources(resources) -> list[str]:
@@ -92,6 +101,7 @@ def build_host_component_js(
     return (
         template.read_text(encoding="utf-8")
         .replace("__BI_COMPONENTS_HOST__", host_address(url))
+        .replace("__BI_COMPONENTS_CUBE__", cube_address(url))
         .replace("__RESOURCES__", json.dumps(frame_resources(resources)))
         .replace("__FONT_FACES__", json.dumps(font_faces(cache_dir, fetch_bytes)))
     )

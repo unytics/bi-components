@@ -61,6 +61,21 @@ class ValidateSpecTest(unittest.TestCase):
         self.assertEqual(validate_spec({"mode": "semantic", "metrics": ["revenue"], "limit": 5.0})["limit"], 5)  # JSON: 5.0 is 5
 
 
+    def test_date_column_is_kept_and_checked_against_the_columns(self):
+        # date-column on a component in a sandbox: dropped, the period would apply to another column, silently
+        tables = {"orders": ["ordered_at", "shipped_at", "revenue"]}
+        raw = {"mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "date_column": "shipped_at", "date_range": ["2026-01-01", "2026-01-31"], "date_granularity": "month"}
+        spec = validate_spec(raw)
+        self.assertEqual(spec["date_column"], "shipped_at")
+        sql = compile_sql(spec, tables=tables, date_columns={"orders": "ordered_at"})
+        self.assertIn("cast(shipped_at as date) between date '2026-01-01' and date '2026-01-31'", sql)
+        self.assertIn("date_trunc('month', shipped_at)", sql)
+        self.assertNotIn("ordered_at", sql)
+        unknown = validate_spec({**raw, "date_column": "salary", "date_granularity": None})
+        with self.assertRaisesRegex(QueryError, "salary"):
+            compile_sql(unknown, tables=tables)
+
+
 class RestrictFiltersTest(unittest.TestCase):
 
     def test_allowed_values_written_in_python(self):

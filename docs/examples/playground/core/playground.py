@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import importlib
+import json
 import os
 import re
 import time
@@ -15,6 +16,7 @@ from functools import lru_cache
 from typing import Any, Callable
 
 from bi_components import Conversation, QueryError
+from bi_components.cube import cube_engine
 
 from .bundler import FRONTEND, REPO_ROOT, build_host_component_js, components_url
 from .conversations import CONVERSATIONS
@@ -32,10 +34,24 @@ DASHBOARD_RESOURCES: list[str] = []
 
 # Who is looking, and what they may see. In a real application this comes from the signed-in user;
 # here the visitor picks a profile in the account menu, and the rules are applied on the server.
+#
+# With Cube, the rules are Cube's: each profile has a token carrying its countries, which Cube adds to every query
+# (queryRewrite in docs/examples/cube/cube.js). These tokens are public, signed with the public secret of the
+# example (dev-secret-for-the-example), and only because the data is the public sample orders: the first two are
+# the tokens of docs/examples/cube.md. With your data, your backend signs a short token for the signed-in viewer.
 PROFILES = {
-    "global_hq": {"name": "Global HQ", "initials": "HQ", "description": "Sees every country", "row_level_filters": {}},
-    "western_europe": {"name": "Western Europe", "initials": "WE", "description": "France, Germany and Spain only", "row_level_filters": {"country": ["France", "Germany", "Spain"]}},
-    "unprovisioned": {"name": "Unprovisioned", "initials": "?", "description": "No country granted: refused everywhere", "row_level_filters": {"country": []}},
+    "global_hq": {
+        "name": "Global HQ", "initials": "HQ", "description": "Sees every country", "row_level_filters": {},
+        "cube_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM",
+    },
+    "western_europe": {
+        "name": "Western Europe", "initials": "WE", "description": "France, Germany and Spain only", "row_level_filters": {"country": ["France", "Germany", "Spain"]},
+        "cube_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoid2VzdGVybl9ldXJvcGUiLCJjb3VudHJpZXMiOlsiRnJhbmNlIiwiR2VybWFueSIsIlNwYWluIl0sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.hG05DRURgXk3mk2o1-a8ktymbHtibmpALehZ8NhXDTQ",
+    },
+    "unprovisioned": {
+        "name": "Unprovisioned", "initials": "?", "description": "No country granted: refused everywhere", "row_level_filters": {"country": []},
+        "cube_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoidW5wcm92aXNpb25lZCIsImNvdW50cmllcyI6W10sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.fLlEODFMkuaN1c6M1AmDCof_sWerJ6IGp4yfwTUXDMI",
+    },
 }
 NO_ACCESS = {"country": []}  # an unknown profile sees nothing
 
@@ -46,7 +62,17 @@ ENGINES = {
     "measures": {"name": "File of measures", "description": "measures.yaml, compiled to SQL by the Python package"},
     "metricflow": {"name": "MetricFlow", "description": "The semantic layer of dbt, on the dbt project of the examples"},
     "dbt_sl": {"name": "dbt Semantic Layer", "description": "The same dbt project, served by dbt Cloud"},
+    "cube": {"name": "Cube", "description": "Asked by this page, with the token of the viewer"},
 }
+
+# Cube, the semantic layer, on the same orders (docs/examples/cube): the Cube of https://unytics.io/bi-components/examples/cube/.
+# It is not an engine of this server: the page asks it from the visitor's browser, as a Host with DuckDB-WASM does.
+# Each query of the frame is checked by embedDashboard, then sent to Cube with the token of the viewer
+# (createCubeEngine); the frame keeps no network access and never sees a token. CUBE_URL gives another Cube, e.g. http://localhost:4000/cubejs-api/v1 (docs/examples/cube/README.md).
+CUBE_URL = os.environ.get("CUBE_URL", "https://unytics.io/bi-components/examples/cube-api/v1").rstrip("/")
+# Its data model, as its /meta answers it (the one of tests/fixtures/cube_answers.json: test_playground.py checks
+# they match): what a model is told it may use. After a change of docs/examples/cube/model, record it again.
+CUBE_META = FRONTEND.parent / "core" / "cube_meta.json"
 
 
 @lru_cache(maxsize=1)
@@ -66,11 +92,26 @@ def engines() -> dict:
     return _engines()[0]
 
 
-def engine_choices() -> list[dict]:
-    """What the account menu offers: the engines that run here, then those that do not, disabled with the reason."""
+def engine_choices(asked_by_the_page: list[dict] = ()) -> list[dict]:
+    """What the account menu offers: the engines that run here, those the page asks itself (Cube), then those that
+    cannot run here, disabled with the reason."""
     running, off = _engines()
-    return [{"id": engine_id, **ENGINES[engine_id]} for engine_id in running] + [
+    return [{"id": engine_id, **ENGINES[engine_id]} for engine_id in running] + list(asked_by_the_page) + [
         {"id": engine_id, **ENGINES[engine_id], "disabled": reason} for engine_id, reason in off.items()]
+
+
+@lru_cache(maxsize=1)
+def cube():
+    """The engine of the Python package on the /meta of Cube: never called, it only reads the data model, for the
+    prompt and the validator. The queries of the dashboards go to Cube from the page, in the browser."""
+    meta = json.loads(CUBE_META.read_text(encoding="utf-8"))
+    return cube_engine(CUBE_URL, transport=lambda path, query, headers: meta if path == "meta" else {"error": "Asked by the browser"})
+
+
+def cube_capabilities() -> dict:
+    """What Cube answers to {"mode": "capabilities"}: its measures and dimensions, and the comparison methods it
+    declares (prev_period, yoy, mom, yoy_364). A model is told these, and the validator checks against them."""
+    return cube().capabilities
 
 
 def engine(engine_id: str | None = None):
@@ -94,12 +135,25 @@ def interface_css() -> str:
     return (FRONTEND / "playground_ui.css").read_text(encoding="utf-8")
 
 
-@lru_cache(maxsize=1)
-def system_prompt() -> str:
-    """The instructions a model would receive: the grammar of the components and the data dictionary,
-    written from measures.yaml."""
+@lru_cache(maxsize=4)
+def system_prompt(engine_id: str | None = None) -> str:
+    """The instructions a model would receive: the grammar of the components and the data dictionary, written
+    from measures.yaml; with Cube, from the data model of Cube and the comparisons it declares."""
     template = (FRONTEND.parent / "core" / "system_prompt.md").read_text(encoding="utf-8")
-    return template.replace("{{dictionary}}", MODEL.prompt_text())
+    if engine_id != "cube":
+        return template.replace("{{dictionary}}", MODEL.prompt_text())
+    comparisons = cube_capabilities()["comparisons"]
+    dictionary = "\n\n".join([
+        cube().prompt_text(),
+        "Comparisons Cube answers (compare=\"NAME\", or a choice of option-filter option=\"period_comparison_method\"):\n"
+        + "\n".join(f"- {item['name']}: {item['label']}" for item in comparisons)
+        + "\nNo other comparison. year, month and previous are yoy, mom and prev_period.",
+        "No params: no option-filter other than period_comparison_method and date_granularity.",
+    ])
+    # The switch of the template is a param of the file of measures; Cube's switch is its comparisons
+    switch = re.search(r"^Business switch .*$", template, re.MULTILINE)[0]
+    template = template.replace(switch, 'Comparison switch     <option-filter option="period_comparison_method" type="segmented" choices="yoy_364:Same weekdays, yoy:Same dates"></option-filter>')
+    return template.replace("{{dictionary}}", dictionary)
 
 
 # ---------------------------------------------------------------- a model, when one is connected
@@ -119,9 +173,12 @@ def language_model() -> tuple[Callable[..., str], str] | None:
     return getattr(importlib.import_module(module), function), name
 
 
-def conversation(model: Callable[..., str], on_event: Callable[[dict], Any] | None = None) -> Conversation:
-    """The loop of the package with the prompt of the playground: the answers are checked against measures.yaml,
-    and the problems go back to the model before anything is shown."""
+def conversation(model: Callable[..., str], on_event: Callable[[dict], Any] | None = None, engine_id: str | None = None) -> Conversation:
+    """The loop of the package with the prompt of the playground: the answers are checked against measures.yaml
+    (with Cube, against what Cube declares: its names and its comparisons), and the problems go back to the model
+    before anything is shown."""
+    if engine_id == "cube":
+        return Conversation(model, capabilities=cube_capabilities(), system=system_prompt("cube"), on_event=on_event)
     return Conversation(model, measures=MODEL, system=system_prompt(), on_event=on_event)
 
 
@@ -136,7 +193,7 @@ def _history(history: Any) -> list[dict]:
     return history
 
 
-def ask(question: Any, history: Any = (), on_event: Callable[[dict], Any] | None = None) -> dict:
+def ask(question: Any, history: Any = (), on_event: Callable[[dict], Any] | None = None, engine_id: Any = None) -> dict:
     """One question to the connected model. What the page shows: the reply, the dashboard when it passed the
     validator, the problems when it did not, and the history to send with the next question.
     Raises LookupError when no model is connected, ValueError for what the page should not have sent."""
@@ -145,7 +202,7 @@ def ask(question: Any, history: Any = (), on_event: Callable[[dict], Any] | None
         raise LookupError("No model is connected: set BIC_MODEL")
     if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
         raise ValueError(f"question is a text of at most {MAX_QUESTION} characters")
-    answer = conversation(found[0], on_event).ask(question.strip(), _history(list(history) if isinstance(history, (list, tuple)) else history))
+    answer = conversation(found[0], on_event, "cube" if engine_id == "cube" else None).ask(question.strip(), _history(list(history) if isinstance(history, (list, tuple)) else history))
     title = re.search(r"<h1[^>]*>([^<]{1,120})</h1>", answer["html"] or "")
     return {
         "ok": answer["ok"],
@@ -181,8 +238,10 @@ def static_data(server: str) -> dict:
             "url": contact_url or f"{REPO_URL}/issues",
             "label": os.environ.get("CONTACT_LABEL", "Get in touch") if contact_url else "Open an issue on GitHub",
         },
-        "profiles": [{"id": profile_id, **{key: profile[key] for key in ("name", "initials", "description")}} for profile_id, profile in PROFILES.items()],
-        "engines": engine_choices(),
+        # The token of each profile for Cube: public tokens of public data (see PROFILES). The rules stay on the server.
+        "profiles": [{"id": profile_id, **{key: profile[key] for key in ("name", "initials", "description", "cube_token")}} for profile_id, profile in PROFILES.items()],
+        # Cube is asked by the page: its address, and the prompt a model gets for it
+        "engines": engine_choices([{"id": "cube", **ENGINES["cube"], "url": CUBE_URL, "system_prompt": system_prompt("cube")}]),
         "date_range": ["2026-06-01", "2026-11-29"],  # whole weeks, up to the last day of data
     }
 

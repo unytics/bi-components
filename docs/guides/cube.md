@@ -209,6 +209,36 @@ The mapping is two pure functions, with no network, for a Node server, an MCP se
 
 `docs/examples/cube/static.html` is the dashboard of the example with `<source-cube>`, served by `app.py` at `/static`; `GET /cube-token?profile=western_europe` signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, [Cube from the browser](../examples/cube.md) is the same dashboard, answered live by a Cube on Cloud Run.
 
+### In a sandboxed frame
+
+A dashboard written by a model runs in a sandboxed frame with no network ([Sandbox](sandbox.md)). It never calls Cube and never sees a token: your page, the Host, asks Cube for it, as a Host with DuckDB-WASM does.
+
+``` js
+import { embedDashboard } from 'bi-components';
+import { createCubeEngine } from 'bi-components/cube';
+
+const cube = createCubeEngine({ url: 'https://cube.example.com/cubejs-api/v1', token: tokenOfTheViewer });
+const dashboard = embedDashboard(container, {
+  html,  // written by the model: no <source-cube>, no token
+  resolveQuery: (spec) => cube.query(spec, { options: dashboard.state.options }),
+});
+```
+
+```
+sandboxed frame                 your page                                  Cube
+dashboard  -- each query -->    embedDashboard checks it (sanitizeSpec)
+                                cube.query(spec), Authorization: <token> -->  checks the signature, queryRewrite
+           <-- rows ---------                                          <--  rows of the viewer
+another viewer: another token on your page, then dashboard.setState(...): the frame asks again
+```
+
+- **The frame** keeps `connect-src 'none'`: no request leaves it. Every query goes through the checks of your page (`sanitizeSpec`, the comparisons it allows) before Cube sees it.
+- **The token** stays on your page. `token` can be a function (`tokenFetcher('/cube-token')`) to sign a short one for the signed-in viewer. Another viewer: build the engine with their token (one engine per token reads `/meta` once), and call `dashboard.setState(...)` so the frame asks again.
+- **CORS**: the requests come from your page, so Cube allows its origin, as for `<source-cube>`. Never `'null'`: that is the origin of any sandboxed frame or local file.
+- **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the conversation loop (`Conversation(model, capabilities=...)`): the prompt lists them, and the validator refuses a comparison Cube does not declare.
+
+The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu, then change the viewer. Its code: [`docs/examples/playground`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground).
+
 ## Cube or another engine
 
 Cube is one of the engines BI Components can sit on. Use it when your measures are already in Cube, or when you want its caching, pre-aggregations and access policies behind your dashboards. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/cube.md).
