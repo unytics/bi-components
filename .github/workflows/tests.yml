@@ -1,5 +1,5 @@
 # Runs on every pull request and every push to main: unit tests, the tests of the Python package and of the
-# playground, the browser tests in Chromium, Firefox and WebKit (the engine of Safari), and the apps of the examples (React, Vue, Docusaurus).
+# playground, the browser tests in Chromium, Firefox and WebKit (the engine of Safari), and the apps of the examples (React, Vue, SvelteKit, Docusaurus).
 name: Tests
 
 on:
@@ -163,8 +163,8 @@ jobs:
           BROWSER: ${{ matrix.browser }}
           SHARD: ${{ matrix.shard }}/2
 
-  # The React and Vue apps of the examples (docs/examples/react, docs/examples/vue): built with Vite, then opened in
-  # Chromium. The static mode on DuckDB-WASM; the sandbox mode answered by the FastAPI server of the playground, as on unytics.io.
+  # The React, Vue and SvelteKit apps of the examples (docs/examples/react, docs/examples/vue, docs/examples/svelte): built
+  # with Vite, then opened in Chromium. The static mode on DuckDB-WASM; the sandbox mode answered by the FastAPI server of the playground, as on unytics.io.
   # And the Docusaurus site of the examples (docs/examples/docusaurus): its MDX pages, their filters, its dark mode.
   apps:
     runs-on: ubuntu-latest
@@ -191,6 +191,7 @@ jobs:
           npm install --no-save playwright@1.63.0
           npx playwright install chromium
           node tests/apps.e2e.mjs
+          node tests/svelte.e2e.mjs
           node tests/docusaurus.e2e.mjs
         env:
           API_URL: http://127.0.0.1:8001
@@ -200,6 +201,7 @@ jobs:
           pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
           mkdocs build --strict && python3 scripts/versioned_library.py site --apps
           SITE=site node tests/apps.e2e.mjs
+          SITE=site node tests/svelte.e2e.mjs
           SITE=site node tests/docusaurus.e2e.mjs
         env:
           API_URL: http://127.0.0.1:8001
@@ -244,7 +246,7 @@ jobs:
           node-version: 22
           cache: npm
       # And the conversations in A2UI, json-render and Markdoc (docs/examples/generative-ui/build), bundled with their packages,
-      # and the apps of the examples: React and Vue with Vite, the Docusaurus site (scripts/build_apps.mjs)
+      # and the apps of the examples: React, Vue and SvelteKit with Vite, the Docusaurus site (scripts/build_apps.mjs)
       - name: Build dist/, which the site publishes (docs/dist), and the bundled examples
         run: npm ci && npm run build && npm run build:examples && npm run build:apps
       - run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects

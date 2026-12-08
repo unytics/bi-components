@@ -18,11 +18,12 @@ in a folder named after their content, assets/bi-components/<hash>/, and point t
   the bi-components.js next to it;
 - the other scripts of the pages (`host.js`, `build/a2ui.js`) get `?v=<hash of the file>`.
 
-The React and Vue apps of the examples (APPS), built by Vite (scripts/build_apps.mjs) and copied into the site by
-mkdocs_hooks.py, bundle the components themselves under addresses Vite names after their content. They name the folder
-of bi-components.js, echarts.js and ssf.js once, in their index.html (`<meta name="bi-components-libraries"
-content="./bi-components/">`, a copy of dist/ made by their build): in the site, the meta names the folder of this
-deploy instead, and the copy goes. Their sandboxed frames load the bi-components.js of that folder.
+The React, Vue and SvelteKit apps of the examples (APPS), built by Vite (scripts/build_apps.mjs) and copied into the
+site by mkdocs_hooks.py, bundle their code under addresses Vite names after their content. They name the folder of
+bi-components.js, echarts.js and ssf.js once, in the <head> of each page (`<meta name="bi-components-libraries"
+content="./bi-components/">`, a copy of dist/ made by their build; SvelteKit prerenders one page per route): in the
+site, the meta names the folder of this deploy instead, and the copy goes. Their sandboxed frames load the
+bi-components.js of that folder.
 
 The Docusaurus site of the examples is built the same way (webpack), with one HTML file per page, each with the meta.
 Its meta is an absolute address (`content="/bi-components/examples/docusaurus/bi-components/"`): the site changes
@@ -68,7 +69,7 @@ SKIP = ("assets/", "dist/", "src/", "schema/")  # folders of the site whose file
 LIBRARIES_META = "bi-components-libraries"
 # Pages that must load the library from the folder (checked by `check`)
 # The apps of the examples (see the docstring), and the copy of dist/ each one carries
-APPS = ("examples/react", "examples/vue", "examples/docusaurus")
+APPS = ("examples/react", "examples/vue", "examples/svelte", "examples/docusaurus")
 APP_LIBRARY = "bi-components"
 LIBRARIES_TAG = re.compile(r"""(<meta\s+name=(["'])bi-components-libraries\2\s+content=)(["'])([^"']*)\3""", re.IGNORECASE)
 EXPECTED = ("index.html", "examples/cube/index.html", "examples/github-stars/index.html", "examples/sales-dashboard/index.html")
@@ -207,8 +208,9 @@ def publish(site: Path, dist: Path = ROOT / "dist", keep_from: str | None = None
 
 
 def _app_pages(site: Path, app: str) -> list[Path]:
-    """The HTML files of an app that name the folder of the library: index.html, and each page of a site."""
-    return [file for file in sorted((site / app).rglob("*.html")) if LIBRARIES_TAG.search(file.read_text(encoding="utf-8"))]
+    """The HTML pages of an app: index.html, and the other prerendered pages of a SvelteKit app (sandbox/index.html) or
+    of the Docusaurus site (revenue/index.html, 404.html)."""
+    return sorted(path for path in (site / app).rglob("*.html") if APP_LIBRARY not in path.relative_to(site / app).parts[:1])
 
 
 def _app_target(content: str, app: str, page: str, folder: str) -> str:
@@ -223,15 +225,11 @@ def _app_target(content: str, app: str, page: str, folder: str) -> str:
 
 
 def publish_app(site: Path, app: str, folder: str) -> bool:
-    """Points the app at `folder`, and removes its own copy of dist/. False when the site has no such app."""
-    index = site / app / "index.html"
-    if not index.is_file():
+    """Points the pages of the app at `folder`, and removes its own copy of dist/. False when the site has no such app."""
+    if not (site / app / "index.html").is_file():
         return False
     shutil.rmtree(site / app / APP_LIBRARY, ignore_errors=True)
-    pages = _app_pages(site, app)
-    if index not in pages:
-        raise ValueError(f"{app}/index.html: one <meta name=\"bi-components-libraries\"> expected, found 0")
-    for file in pages:
+    for file in _app_pages(site, app):
         page = file.relative_to(site).as_posix()
         html = file.read_text(encoding="utf-8")
         rewritten, count = LIBRARIES_TAG.subn(
@@ -247,23 +245,20 @@ def check_apps(site: Path, required: bool = False) -> list[str]:
     """Each page of each app of the site names a versioned folder, and the app carries no copy of dist/."""
     problems = []
     for app in APPS:
-        index = site / app / "index.html"
-        if not index.is_file():
+        if not (site / app / "index.html").is_file():
             if required:
                 problems.append(f"{app}/index.html is missing: run `npm run build:apps` before `mkdocs build`")
             continue
-        pages = _app_pages(site, app)
-        if index not in pages:
-            problems.append(f"{app}/index.html: no <meta name=\"bi-components-libraries\">")
-        for file in pages:
+        for file in _app_pages(site, app):
             page = file.relative_to(site).as_posix()
-            content = LIBRARIES_TAG.search(file.read_text(encoding="utf-8")).group(4)
+            match = LIBRARIES_TAG.search(file.read_text(encoding="utf-8"))
+            content = match.group(4) if match else ""
             if content.startswith("/"):
-                # An absolute address: the folder is the end of it, under the root of the site
+                # An absolute address (Docusaurus): the folder is the end of it, under the root of the site
                 found = re.search(rf"/({re.escape(FOLDER)}/[^/]+)/$", content)
                 path = found.group(1) if found else None
             else:
-                path = _resolve(content, page)
+                path = _resolve(content, page) if match else None
             if not path or not path.startswith(FOLDER + "/") or not (site / path / "bi-components.js").is_file():
                 problems.append(f"{page}: its <meta name=\"bi-components-libraries\"> does not name a versioned folder")
         if (site / app / APP_LIBRARY).exists():
@@ -273,7 +268,7 @@ def check_apps(site: Path, required: bool = False) -> list[str]:
 
 def check(site: Path, apps: bool = False) -> list[str]:
     """What is wrong in a built site: a page that still loads src/ or dist/, a versioned address that is missing.
-    `apps`: the apps of the examples (React, Vue, Docusaurus) must be in the site (the published one has them)."""
+    `apps`: the apps of the examples must be in the site (the published one has them)."""
     problems = check_apps(site, required=apps)
     pages_with_library = set()
     for file in sorted(site.rglob("*")):
