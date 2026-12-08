@@ -43,7 +43,7 @@ import { answerQuery } from 'bi-components/engine-layer';
 const answer = await answerQuery(spec, { name: 'My engine', timeColumn: 'date', measures, dimensions }, async (simple) => rowsOf(simple));
 ```
 
-`answer_query` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), and returns `{"rows", "meta"}`, the answer of [the contract](contract.md). Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
+`answer_query` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns `{"rows", "meta"}`, the answer of [the contract](contract.md). Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
 
 ## A simple query
 
@@ -99,6 +99,7 @@ What the layer needs to know, in a dict (Python) or an object (JavaScript, in ca
 
 - **A comparison** (`compare="year"`): a second query on the period compared with, as the [comparison methods](contract.md#comparison-methods) define it (`yoy`, `mom`, `prev_period`, `yoy_364`). Its rows are moved onto the current period and joined on the columns: `revenue_prev`, `revenue_variation`.
 - **A comparison whose periods do not match**: a week a year before does not start on a Monday, a month before a quarter is not a quarter. The period compared with is asked by day, and its days are added up again into the periods of the query, from `parts`. A measure without `parts` is refused, before any query.
+- **Several days compared with one day**: by day, `mom` moves 30 and 31 March both onto 30 April, and `yoy` moves 28 and 29 February 2024 both onto 28 February 2025. The rows of those days are added up again from `parts`, as the measures engine does: their sum, their minimum or maximum, a ratio of their summed parts. A measure without `parts` (a distinct count) cannot be added up: the layer asks it again for those days together, one more `compared` query for each such day (no `date_granularity`, a `date_range` of two to four days), and gives that value. It is the number the measures engine computes: 4 customers over 30 and 31 March, not 2 + 3 when one customer bought on both days. The value of one of the days, or of the last one, would be a number no engine gives; an empty value would hide a day the engine can answer. Mom by day finds about five such days a year, yoy one each leap year; beyond 31 in one query, the query is refused, before any query: ask for a shorter period.
 - **A comparison without a period**: the first and last days of the data first (with the filters), then the whole data and the period before it.
 - **A histogram** (`bins`): the values of the dimension, cut into bins and added up again.
 - **The order** of the [measures engine](measures.md): by `sort_by`, else the time, else the first dimension, then by the other columns, missing values last. Then the limit.
