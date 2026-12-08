@@ -26,13 +26,13 @@ from __future__ import annotations
 import datetime
 import json
 import logging
-import math
 import threading
 from pathlib import Path
 from typing import Any, Iterable
 
 from ._js import QueryError, fail
 from .contract import COMPARISON_LABELS, CONTRACT, is_capabilities_query
+from ._metricflow_where import metricflow_where, number_literal, text_literal
 from .engine_layer import answer_query
 from .measures import NAME, PARAM_TYPES, measures_text, sanitize_params
 from .spec import restrict_filters, validate_spec
@@ -63,9 +63,6 @@ METRIC_TIME = "metric_time"
 COMPARISONS = list(COMPARISON_LABELS)
 # Aggregations whose results can be added up again: a total of daily totals, the smallest of daily minimums
 ADDITIVE = {"sum": "sum", "count": "sum", "sum_boolean": "sum", "min": "min", "max": "max"}
-# Engines whose text literals read a backslash as an escape: it is doubled there
-BACKSLASH_ESCAPES = {"BigQuery", "Databricks", "Snowflake", "ClickHouse"}
-TEXT_TYPES = {"BigQuery": "STRING", "Databricks": "STRING"}
 # MetricFlow resets global counters when it writes a query: one query is written at a time
 _WRITING = threading.Lock()
 
@@ -134,31 +131,8 @@ def metricflow_engine(manifest: Any, connection: Any = None, **options: Any) -> 
 
 # ---------------------------------------------------------------------------------------------- SQL literals
 
-def _text_literal(value: str, engine: str) -> str:
-    """A text as a SQL literal in a `where` of MetricFlow. Quotes are doubled (backslashes too where the
-    engine reads them as escapes), and every `{` closes the literal, so that no `{{`, `{%` or `{#` reaches
-    the Jinja of MetricFlow: `a{{b` is written `'a{' || '{b'`."""
-    if "\x00" in value:
-        fail("A filter value holds a NUL character")
-    escaped = value.replace("'", "''")
-    if engine in BACKSLASH_ESCAPES:
-        escaped = escaped.replace("\\", "\\\\")
-    return "'" + escaped.replace("{", "{' || '") + "'"
-
-
-def _number_literal(value: Any) -> str:
-    if not (isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)):
-        fail("Invalid number in a filter")
-    return repr(int(value)) if float(value).is_integer() and abs(value) < 2**53 else repr(float(value))
-
-
-def _filter_text(item: Any) -> str:
-    """Filter values as text, as JavaScript writes them (`_filter_values` of the measures engine)."""
-    if isinstance(item, bool):
-        return "true" if item else "false"
-    if isinstance(item, float) and item.is_integer():
-        return str(int(item))
-    return str(item)
+# Written once for MetricFlow and the dbt Semantic Layer (bi_components._metricflow_where)
+_text_literal, _number_literal = text_literal, number_literal
 
 
 # ---------------------------------------------------------------------------------------------- the engine
@@ -386,34 +360,9 @@ class MetricFlowEngine:
 
     def _where(self, filters: dict[str, Any], params: dict[str, Any]) -> list[str]:
         """The filters and params of a query, as filters of MetricFlow. Names come from the manifest, values
-        are literals written by `_text_literal` and `_number_literal`."""
-        text_type = TEXT_TYPES.get(self._dialect, "VARCHAR")
-        where = []
-        for name, value in filters.items():
-            if name not in self.dimensions:  # a dimension of the rights of the viewer
-                fail(f"Unknown dimension in filters: {str(name)[:100]}")
-            column = "{{ Dimension('" + self.dimensions[name]["group_by"] + "') }}"
-            as_text = f"CAST({column} AS {text_type})"
-            if isinstance(value, dict):  # a condition, checked by validate_spec: {"between": [a, b]} or {"contains": "text"}
-                if "contains" in value:
-                    needle = f"LOWER({_text_literal(value['contains'], self._dialect)})"
-                    haystack = f"LOWER({as_text})"
-                    where.append(f"STRPOS({haystack}, {needle}) > 0" if self._dialect == "BigQuery" else f"POSITION({needle} IN {haystack}) > 0")
-                else:
-                    for end, operator in zip(value["between"], (">=", "<=")):
-                        if end is not None:
-                            literal = _text_literal(end, self._dialect) if isinstance(end, str) else _number_literal(end)
-                            where.append(f"{column} {operator} {literal}")
-                continue
-            values = value if isinstance(value, list) else [value]
-            where.append(f"{as_text} IN ({', '.join(_text_literal(_filter_text(item), self._dialect) for item in values)})")
-        for name, value in params.items():
-            condition = self.params[name]["where"]
-            if "{value}" in condition:
-                literal = _number_literal(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else _text_literal(str(value), self._dialect)
-                condition = condition.replace("{value}", literal)
-            where.append(condition)
-        return where
+        are literals (`bi_components._metricflow_where`)."""
+        dimensions = {name: item["group_by"] for name, item in self.dimensions.items()}
+        return metricflow_where(filters, params, dimensions, {name: item["where"] for name, item in self.params.items()}, self._dialect)
 
     # ------------------------------------------------------------------------------------- running
 

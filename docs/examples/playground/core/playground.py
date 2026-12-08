@@ -18,7 +18,7 @@ from bi_components import Conversation, QueryError
 
 from .bundler import FRONTEND, REPO_ROOT, build_host_component_js, components_url
 from .conversations import CONVERSATIONS
-from .semantic_engine import MODEL, metricflow_engine, orders_connection, semantic_engine
+from .semantic_engine import MODEL, dbt_semantic_layer_engine, metricflow_engine, orders_connection, semantic_engine
 
 DOCS_URL = "https://unytics.io/bi-components/"
 REPO_URL = "https://github.com/unytics/bi-components"
@@ -45,16 +45,32 @@ ORDERS_CSV = REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 ENGINES = {
     "measures": {"name": "File of measures", "description": "measures.yaml, compiled to SQL by the Python package"},
     "metricflow": {"name": "MetricFlow", "description": "The semantic layer of dbt, on the dbt project of the examples"},
+    "dbt_sl": {"name": "dbt Semantic Layer", "description": "The same dbt project, served by dbt Cloud"},
 }
 
 
 @lru_cache(maxsize=1)
-def engines() -> dict:
-    """The engines that can run here, on one DuckDB database: MetricFlow only when it is installed and the
-    semantic manifest of docs/examples/metricflow is there."""
+def _engines() -> tuple[dict, dict]:
+    """({id: engine} for the engines that can run here, {id: why not} for the others). The file of measures and
+    MetricFlow share one DuckDB database; MetricFlow only when it is installed and the semantic manifest of
+    docs/examples/metricflow is there. The dbt Semantic Layer only when the server has its token."""
     connection = orders_connection(ORDERS_CSV)
-    found = {"measures": semantic_engine(ORDERS_CSV, connection), "metricflow": metricflow_engine(ORDERS_CSV, connection)}
-    return {engine_id: engine for engine_id, engine in found.items() if engine is not None}
+    dbt_sl, why_not = dbt_semantic_layer_engine()
+    found = {"measures": semantic_engine(ORDERS_CSV, connection), "metricflow": metricflow_engine(ORDERS_CSV, connection), "dbt_sl": dbt_sl}
+    off = {"dbt_sl": why_not} if dbt_sl is None else {}
+    return {engine_id: engine for engine_id, engine in found.items() if engine is not None}, off
+
+
+def engines() -> dict:
+    """The engines that can run here: `{id: engine}`."""
+    return _engines()[0]
+
+
+def engine_choices() -> list[dict]:
+    """What the account menu offers: the engines that run here, then those that do not, disabled with the reason."""
+    running, off = _engines()
+    return [{"id": engine_id, **ENGINES[engine_id]} for engine_id in running] + [
+        {"id": engine_id, **ENGINES[engine_id], "disabled": reason} for engine_id, reason in off.items()]
 
 
 def engine(engine_id: str | None = None):
@@ -166,7 +182,7 @@ def static_data(server: str) -> dict:
             "label": os.environ.get("CONTACT_LABEL", "Get in touch") if contact_url else "Open an issue on GitHub",
         },
         "profiles": [{"id": profile_id, **{key: profile[key] for key in ("name", "initials", "description")}} for profile_id, profile in PROFILES.items()],
-        "engines": [{"id": engine_id, **ENGINES[engine_id]} for engine_id in engines()],
+        "engines": engine_choices(),
         "date_range": ["2026-06-01", "2026-11-29"],  # whole weeks, up to the last day of data
     }
 

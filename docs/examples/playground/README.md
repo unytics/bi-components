@@ -4,7 +4,7 @@ What a "chat with your data" product looks like once a model writes the dashboar
 
 **Live:** <https://unytics.io/bi-components/examples/playground/>
 
-No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a semantic engine on the server, with the rights of the person looking at it: the file of measures `core/measures.yaml` on DuckDB, or [MetricFlow](../../guides/metricflow.md), the semantic layer of dbt, on the dbt project [`docs/examples/metricflow`](../metricflow), which has the same names.
+No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a semantic engine on the server, with the rights of the person looking at it: the file of measures `core/measures.yaml` on DuckDB, or [MetricFlow](../../guides/metricflow.md), the semantic layer of dbt, on the dbt project [`docs/examples/metricflow`](../metricflow), which has the same names, or the [dbt Semantic Layer](../../guides/dbt-semantic-layer.md) of a dbt account that deploys that project.
 
 ## Two interchangeable servers: run one
 
@@ -33,7 +33,7 @@ playground/
 ├── core/                what any server needs; no web framework in it
 │   ├── playground.py        viewer profiles, what the interface shows, how a batch of queries is answered, the model
 │   ├── measures.yaml        the measures, dimensions and params: what the engine answers and what a model reads
-│   ├── semantic_engine.py   loads the data into DuckDB, for the two engines of the Python package: measures.yaml, MetricFlow
+│   ├── semantic_engine.py   loads the data into DuckDB, for the engines of the Python package: measures.yaml, MetricFlow; and the dbt Semantic Layer when the server has its token
 │   ├── bundler.py           the code of the interface, with where it imports BI Components from
 │   ├── conversations.py     the recorded conversations and the HTML of each dashboard
 │   ├── system_prompt.md     what a model is given: the components, one line on the layout, and the data dictionary
@@ -54,7 +54,7 @@ Neither server imports the other. Each one imports `core/` and serves `frontend/
 - **"A report with tabs and a ranking"**: a row of figures, a `<tab-group>`, and a ranking with progress bars written as a short script; no CSS and one class (`bic-row`).
 - **"When the model invents a measure"**: the unknown name is refused and shown in the component, then corrected at the next turn.
 - **"Stress test"**: a dashboard that tries to leave its sandbox and to read what it should not.
-- **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, or MetricFlow when it is installed: the same dashboards, the same figures), light / dark, and the figures of the last batch of queries.
+- **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, MetricFlow when it is installed, or the dbt Semantic Layer when the server has `DBT_SL_TOKEN` and `DBT_SL_ENVIRONMENT_ID`, and `DBT_SL_HOST` outside the US: the same dashboards, the same figures; without them, the choice is shown disabled, with the reason), light / dark, and the figures of the last batch of queries.
 - **A phone**: the conversation, the sidebar and the dashboard take the screen in turn.
 
 Without `BIC_MODEL` ([Connecting a model](#connecting-a-model)), "New chat" and the reply box open a dialog saying that no model is connected, with a contact button (`CONTACT_URL` and `CONTACT_LABEL` environment variables; the issues of the repository when unset).

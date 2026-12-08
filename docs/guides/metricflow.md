@@ -1,5 +1,8 @@
 # MetricFlow, the semantic layer of dbt
 
+!!! note "Your project runs in dbt Cloud?"
+    This page runs MetricFlow in your server, on a semantic manifest. When dbt serves the metrics (the dbt Semantic Layer), use [the dbt Semantic Layer engine](dbt-semantic-layer.md): same arguments, same answers.
+
 Your metrics are defined in dbt, with [MetricFlow](https://docs.getdbt.com/docs/build/about-metricflow). The components ask for them by name, and the Python package answers with MetricFlow:
 
 ``` python

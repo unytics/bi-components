@@ -33,6 +33,9 @@ sqlglot = ["sqlglot>=26"]
 # `bi_components.metricflow`: MetricFlow, the semantic layer of dbt, answering the queries. Its Python API
 # changes between minor versions: the engine is tested with this one.
 metricflow = ["metricflow>=0.214,<0.215", "duckdb>=1.1"]
+# `bi_components.dbt_semantic_layer`: the dbt Semantic Layer (dbt's hosted MetricFlow) answering the queries, with
+# the Python client of dbt Labs on its GraphQL API. dbt-sl-sdk supports Python 3.9 to 3.13.
+dbt = ["dbt-sl-sdk[sync]>=0.13,<0.14"]
 
 [project.urls]
 Documentation = "https://unytics.io/bi-components/guides/python/"

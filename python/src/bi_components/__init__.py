@@ -15,7 +15,9 @@
 - `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app, and
   `bi_components.streamlit.conversation` a conversation with its dashboards;
 - `bi_components.metricflow.metricflow_engine` answers the queries with MetricFlow, the semantic layer of dbt
-  (`pip install "bi-components[metricflow]"`).
+  (`pip install "bi-components[metricflow]"`), `bi_components.cube.cube_engine` with Cube, and
+  `bi_components.dbt_semantic_layer.dbt_semantic_layer_engine` with the dbt Semantic Layer
+  (`pip install "bi-components[dbt]"`).
 
 No dependency (PyYAML for a file of measures in YAML: `pip install "bi-components[yaml]"`; sqlglot for
 `compile_sql(..., check="ast", dialect=...)` and the SQL of `validate_dashboard`: `pip install "bi-components[sqlglot]"`). The first three are ports of the JavaScript of the library (`src/connectors/`), and run the

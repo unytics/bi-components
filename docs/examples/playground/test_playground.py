@@ -379,37 +379,86 @@ class ServersTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             playground.answer_batch({str(index): {} for index in range(playground.MAX_QUERIES_PER_BATCH + 1)}, "global_hq")
 
+    COMPARED = {
+        **BATCH,
+        "series": {"mode": "semantic", "metrics": ["revenue", "discount_rate"], "date_granularity": "month", "period_comparison_method": "yoy", "date_range": ["2026-06-01", "2026-11-29"]},
+        "params": {"mode": "semantic", "metrics": ["net_revenue"], "dimensions": ["channel"], "params": {"exclude_discounts": True}},
+    }
+
+    def assert_same_answers(self, engine_id):
+        """The engine answers the batch as the file of measures does, for each viewer."""
+        for profile in ("global_hq", "western_europe", "unprovisioned"):
+            with self.subTest(engine=engine_id, profile=profile):
+                measures, figures = playground.answer_batch(self.COMPARED, profile, "measures")
+                other, other_figures = playground.answer_batch(self.COMPARED, profile, engine_id)
+                self.assertEqual((figures["engine"], other_figures["engine"]), ("File of measures", playground.ENGINES[engine_id]["name"]))
+                self.assertEqual(measures.keys(), other.keys())
+                for query_id, answer in measures.items():
+                    if "error" in answer:
+                        self.assertIn("error", other[query_id])
+                        continue
+                    self.assertEqual(len(answer["rows"]), len(other[query_id]["rows"]), query_id)
+                    for row, theirs in zip(answer["rows"], other[query_id]["rows"]):
+                        self.assertEqual(row.keys(), theirs.keys())
+                        for key, value in row.items():
+                            if isinstance(value, float):
+                                self.assertAlmostEqual(value, theirs[key], places=6, msg=f"{query_id}.{key}")
+                            else:
+                                self.assertEqual(value, theirs[key], f"{query_id}.{key}")
+
     def test_the_engines_give_the_same_answers(self):
         data = playground.static_data(server="X")
         self.assertEqual(data["engines"][0]["id"], "measures")  # the default, always there
         if "metricflow" not in playground.engines():
             self.skipTest('MetricFlow is not installed: pip install "./python[metricflow]"')
-        self.assertEqual([engine["id"] for engine in data["engines"]], ["measures", "metricflow"])
-        batch = {
-            **self.BATCH,
-            "series": {"mode": "semantic", "metrics": ["revenue", "discount_rate"], "date_granularity": "month", "period_comparison_method": "yoy", "date_range": ["2026-06-01", "2026-11-29"]},
-            "params": {"mode": "semantic", "metrics": ["net_revenue"], "dimensions": ["channel"], "params": {"exclude_discounts": True}},
-        }
-        for profile in ("global_hq", "western_europe", "unprovisioned"):
-            with self.subTest(profile=profile):
-                measures, figures = playground.answer_batch(batch, profile, "measures")
-                metricflow, metricflow_figures = playground.answer_batch(batch, profile, "metricflow")
-                self.assertEqual((figures["engine"], metricflow_figures["engine"]), ("File of measures", "MetricFlow"))
-                self.assertEqual(measures.keys(), metricflow.keys())
-                for query_id, answer in measures.items():
-                    if "error" in answer:
-                        self.assertIn("error", metricflow[query_id])
-                        continue
-                    self.assertEqual(len(answer["rows"]), len(metricflow[query_id]["rows"]), query_id)
-                    for row, other in zip(answer["rows"], metricflow[query_id]["rows"]):
-                        self.assertEqual(row.keys(), other.keys())
-                        for key, value in row.items():
-                            if isinstance(value, float):
-                                self.assertAlmostEqual(value, other[key], places=6, msg=f"{query_id}.{key}")
-                            else:
-                                self.assertEqual(value, other[key], f"{query_id}.{key}")
+        self.assertEqual([engine["id"] for engine in data["engines"]][:2], ["measures", "metricflow"])
+        self.assert_same_answers("metricflow")
         # Another value is the default engine, never an error
         self.assertEqual(playground.answer_batch(self.BATCH, "global_hq", "sql")[1]["engine"], "File of measures")
+
+    def test_the_dbt_semantic_layer_is_offered_only_with_its_token(self):
+        without = {key: value for key, value in os.environ.items() if not key.startswith("DBT_SL_")}
+        with mock.patch.dict(os.environ, without, clear=True):
+            playground._engines.cache_clear()
+            try:
+                choices = playground.static_data(server="X")["engines"]
+                self.assertNotIn("dbt_sl", playground.engines())
+                self.assertEqual(choices[-1], {"id": "dbt_sl", **playground.ENGINES["dbt_sl"], "disabled": "Off on this server: it needs DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID"})
+                # Asked anyway: the default engine answers
+                self.assertEqual(playground.answer_batch(self.BATCH, "global_hq", "dbt_sl")[1]["engine"], "File of measures")
+            finally:
+                playground._engines.cache_clear()
+        try:
+            import bi_components.dbt_semantic_layer  # noqa: F401
+        except ImportError:
+            self.skipTest('dbt-sl-sdk is not installed: pip install "./python[dbt]"')
+        settings = {**without, "DBT_SL_TOKEN": "dbtc_not-a-real-token", "DBT_SL_ENVIRONMENT_ID": "12345"}
+        with mock.patch.dict(os.environ, settings, clear=True):
+            playground._engines.cache_clear()
+            try:
+                choices = {item["id"]: item for item in playground.static_data(server="X")["engines"]}
+                self.assertEqual(choices["dbt_sl"], {"id": "dbt_sl", **playground.ENGINES["dbt_sl"]})  # on, and nothing asked of dbt yet
+                self.assertNotIn("dbtc_not-a-real-token", json.dumps(playground.static_data(server="X")))
+            finally:
+                playground._engines.cache_clear()
+
+    def test_the_dbt_semantic_layer_gives_the_same_answers(self):
+        """With a fake API of dbt whose rows MetricFlow computes (python/tests/test_dbt_semantic_layer.py)."""
+        sys.path.insert(0, str(bundler.REPO_ROOT / "python" / "tests"))
+        try:
+            import test_dbt_semantic_layer as fake
+        finally:
+            sys.path.pop(0)
+        if fake.dbt_sl is None or fake.MetricFlowEngine is None:
+            self.skipTest('dbt-sl-sdk or MetricFlow is not installed: pip install "./python[metricflow,dbt]"')
+        from core.semantic_engine import dbt_semantic_layer_engine
+
+        with mock.patch.dict(os.environ, {"DBT_SL_TOKEN": "dbtc_not-a-real-token", "DBT_SL_ENVIRONMENT_ID": "12345"}):
+            dbt, why_not = dbt_semantic_layer_engine(transport=fake.FakeSemanticLayer(fake.metricflow_backend(fake.orders_connection())))
+        self.assertIsNone(why_not)
+        running, _ = playground._engines()
+        with mock.patch.object(playground, "_engines", return_value=({**running, "dbt_sl": dbt}, {})):
+            self.assert_same_answers("dbt_sl")
 
     def test_static_data_names_the_server_and_hides_the_rules(self):
         data = playground.static_data(server="X")
