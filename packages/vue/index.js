@@ -109,7 +109,7 @@ export const {
   PeriodFilter, ValueFilter, OptionFilter, UrlState,
   TabGroup,
   SourceView,
-  BarChartGrid, TablesList, TableColumns,
+  BarChartGrid, MetricsExplorer, TablesList, TableColumns,
 } = COMPONENTS;
 
 // The events of the dashboard of the page (the tags of this app, with <SourceApi> or <SourceTable>):

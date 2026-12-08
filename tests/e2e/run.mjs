@@ -4613,6 +4613,300 @@ for (const name of ['a2ui', 'json-render', 'markdoc']) {
   });
 }
 
+// ---- <metrics-explorer> ----
+
+// The explorer of a page, its shadow root pierced by Playwright's locators
+const explorerOf = (page) => page.locator('metrics-explorer');
+const explorerRows = (page, dimension) => page.evaluate((name) => [...window.bic.find('metrics-explorer').shadowRoot.querySelectorAll(`tr[data-action="value"][data-dimension="${name}"]`)]
+  .map((row) => `${row.querySelector('.mx-name, th')?.textContent.trim()}${row.classList.contains('selected') ? ' ✓' : ''}${row.classList.contains('excluded') ? ' ✗' : ''}`), dimension);
+
+await check('explorer · overview: key figures, leaderboards, a click filters the page, Ctrl + click, exclude, the address', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/metrics_explorer.html`);
+  await settle(page);
+  const explorer = explorerOf(page);
+  assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+  assert.equal(await explorer.locator('.mx-kpi').count(), 4);
+  assert.match(await explorer.locator('.mx-kpi').first().textContent(), /Revenue\s*€190\.5K\s*\+€5,951\s*\+3\.2%/);
+  assert.equal(await explorer.locator('.mx-board').count(), 4);
+  assert.deepEqual(await explorerRows(page, 'country'), ['France', 'Germany', 'Italy', 'Spain', 'Belgium']);
+  // Revenue adds up: the share of total is shown; the main chart has the comparison line
+  assert.match(await explorer.locator('.mx-board').first().textContent(), /France\s*€64K\s*33\.6%\s*-€3,688\s*-5\.4%/);
+  assert.equal(await explorer.locator('.mx-chart path.mx-prev').count(), 1);
+  assert.match(await text(page, '#orders'), /644/);
+
+  step('a click adds a value, another one too');
+  await explorer.locator('tr[data-action="value"]', { hasText: 'Spain' }).click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Spain');
+  assert.match(await text(page, '#orders'), /98/);
+  // The leaderboard of the dimension keeps its other values, greyed; the others follow the filter
+  assert.deepEqual(await explorerRows(page, 'country'), ['France ✗', 'Germany ✗', 'Italy ✗', 'Spain ✓', 'Belgium ✗']);
+  await explorer.locator('tr[data-action="value"]', { hasText: 'Italy' }).click();
+  await settle(page);
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.get('country')), ['Spain', 'Italy']);
+  assert.match(await explorer.locator('.mx-pill').first().textContent(), /Country\s*Spain, Italy/);
+
+  step('Ctrl + click: only this value');
+  await explorer.locator('tr[data-action="value"]', { hasText: 'France' }).click({ modifiers: ['Control'] });
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'France');
+  assert.match(new URL(page.url()).search, /f\.country=France/);
+
+  step('the keyboard: Enter on a row');
+  await explorer.locator('tr[data-action="value"]', { hasText: 'Web' }).focus();
+  await page.keyboard.press('Enter');
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
+
+  step('exclude: the pill switches, the filter keeps the other values');
+  await explorer.locator('.mx-pill', { hasText: 'Country' }).locator('[data-action="pill-mode"]').click();
+  // The values of the dimension are asked first: the filter changes after them
+  await page.waitForFunction(() => Array.isArray(window.dashboard.filters.get('country')));
+  await settle(page);
+  assert.deepEqual((await page.evaluate(() => window.dashboard.filters.get('country'))).sort(), ['Belgium', 'Germany', 'Italy', 'Spain']);
+  assert.deepEqual(await explorerRows(page, 'country'), ['France ✗', 'Germany', 'Italy', 'Spain', 'Belgium']);
+  assert.match(await explorer.locator('.mx-pill', { hasText: 'Country' }).textContent(), /France/);
+  assert.match(new URL(page.url()).search, /x\.exclude=country/);
+
+  step('the address restores the selection and the exclusion');
+  await page.reload();
+  await settle(page);
+  assert.deepEqual((await page.evaluate(() => window.dashboard.filters.get('country'))).sort(), ['Belgium', 'Germany', 'Italy', 'Spain']);
+  assert.deepEqual(await explorerRows(page, 'country'), ['France ✗', 'Germany', 'Italy', 'Spain', 'Belgium']);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
+
+  step('a pill removes its filter; Clear filters the others');
+  await explorer.locator('.mx-pill', { hasText: 'Channel' }).locator('[data-action="remove-filter"]').click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), undefined);
+  await explorer.locator('[data-action="clear"]').click();
+  await settle(page);
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), {});
+  assert.doesNotMatch(new URL(page.url()).search, /x\.exclude|f\.country/);
+  assert.match(await text(page, '#orders'), /644/);
+
+  step('another measure for the leaderboards');
+  await explorer.locator('.mx-kpi', { hasText: 'Orders' }).click();
+  await settle(page);
+  assert.match(await explorer.locator('.mx-chart-title, h3, .mx-panel-title').first().textContent(), /Orders/);
+  assert.match(new URL(page.url()).search, /x\.measure=orders/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('explorer · dimension detail: every measure as a column, sort, search, select all, back with Escape', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/metrics_explorer.html`);
+  await settle(page);
+  const explorer = explorerOf(page);
+  await explorer.locator('[data-action="open-dimension"]').first().click();
+  await settle(page);
+  assert.match(new URL(page.url()).search, /x\.view=dimension&x\.dimension=country/);
+  const headers = await explorer.locator('.mx-table thead th').allTextContents();
+  assert.deepEqual(headers.map((one) => one.replace(/[↑↓]/g, '').trim()), ['', 'Country', 'Revenue', '%', 'Δ', 'Δ%', 'Orders', 'Average order', 'Web share']);
+  assert.deepEqual(await explorerRows(page, 'country'), ['France', 'Germany', 'Italy', 'Spain', 'Belgium']);
+
+  step('sort on Δ%, then the other way');
+  await explorer.locator('[data-action="sort-table"][data-key="ratio"]').click();
+  await settle(page);
+  assert.deepEqual(await explorerRows(page, 'country'), ['Italy', 'Spain', 'Germany', 'Belgium', 'France']);
+  await explorer.locator('[data-action="sort-table"][data-key="ratio"]').click();
+  await settle(page);
+  assert.deepEqual(await explorerRows(page, 'country'), ['France', 'Belgium', 'Germany', 'Spain', 'Italy']);
+  assert.match(new URL(page.url()).search, /x\.sort=ratio%3Aasc|x\.sort=ratio:asc/);
+
+  step('a measure header: the rows sorted on it');
+  await explorer.locator('[data-action="measure-header"]', { hasText: 'Average order' }).click();
+  await settle(page);
+  assert.deepEqual(await explorerRows(page, 'country'), ['Italy', 'Spain', 'Belgium', 'Germany', 'France']);
+
+  step('search, then select all');
+  await explorer.locator('[data-action="search"]').fill('an');
+  await page.waitForTimeout(400);
+  await settle(page);
+  assert.deepEqual((await explorerRows(page, 'country')).sort(), ['France', 'Germany']);
+  await explorer.locator('[data-action="select-all"]').click();
+  await settle(page);
+  assert.deepEqual([].concat(await page.evaluate(() => window.dashboard.filters.get('country'))).sort(), ['France', 'Germany']);
+
+  step('Exclude: the checked values are taken out');
+  await explorer.locator('[data-action="exclude-mode"]').click();
+  await page.waitForFunction(() => [].concat(window.dashboard.filters.get('country')).length === 3);
+  await settle(page);
+  assert.deepEqual((await page.evaluate(() => window.dashboard.filters.get('country'))).sort(), ['Belgium', 'Italy', 'Spain']);
+
+  step('Escape goes back to the overview');
+  await explorer.locator('[data-action="search"]').focus();
+  await page.keyboard.press('Escape');
+  await settle(page);
+  assert.equal(await explorer.locator('.mx-board').count(), 4);
+  assert.doesNotMatch(new URL(page.url()).search, /x\.view/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('explorer · measure focus: a tall chart, a table by period, rows by a dimension, comparison and grain', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/metrics_explorer.html?x.view=measure&x.measure=revenue&x.rows=country`);
+  await settle(page);
+  const explorer = explorerOf(page);
+  // Opened from the address: the view, its measure and its rows
+  assert.equal(await explorer.locator('[data-action="rows"]').inputValue(), 'country');
+  const table = explorer.locator('.mx-time-table');
+  assert.deepEqual(await table.locator('tbody th').allTextContents().then((all) => all.map((one) => one.trim())), ['Total', 'France', 'Germany', 'Italy', 'Spain', 'Belgium']);
+  assert.match(await table.locator('tbody tr').first().textContent(), /Total\s*€190\.5K\s*\+3\.2%/);
+
+  step('a value checked draws its own line');
+  assert.equal(await explorer.locator('.mx-chart path.mx-line').count(), 1);
+  await table.locator('tr[data-action="value"]', { hasText: 'Spain' }).click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Spain');
+  assert.ok(await explorer.locator('.mx-chart path.mx-line').count() >= 2);
+
+  step('the grain: months, three columns for a quarter');
+  await explorer.locator('[data-action="grain"]').selectOption('month');
+  await settle(page);
+  assert.equal(await table.locator('thead th').count(), 3 + 3);  // the dimension, Total, Δ%, then three months
+  assert.match(new URL(page.url()).search, /x\.grain=month/);
+
+  step('another comparison, then none');
+  await explorer.locator('[data-action="compare-method"]').selectOption('yoy');
+  await settle(page);
+  assert.match(await explorer.locator('.mx-toolbar, [part="toolbar"]').first().textContent(), /Jul 1 – Sep 30, 2025/);
+  assert.match(new URL(page.url()).search, /x\.compare=yoy/);
+  await explorer.locator('[data-action="compare-toggle"]').uncheck();
+  await settle(page);
+  assert.equal(await explorer.locator('.mx-chart path.mx-prev').count(), 0);
+  assert.doesNotMatch(await table.textContent(), /Δ%/);
+  assert.match(new URL(page.url()).search, /x\.compare=none/);
+
+  step('back');
+  await explorer.locator('[data-action="back"]').click();
+  await settle(page);
+  assert.equal(await explorer.locator('.mx-board').count(), 4);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('explorer · on a phone (390 px): stacked, no sideways scroll, every name of a leaderboard readable', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/metrics_explorer.html`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await settle(page);
+  const explorer = explorerOf(page);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0);
+  const boxes = await page.evaluate(() => {
+    const root = window.bic.find('metrics-explorer').shadowRoot;
+    const kpis = [...root.querySelectorAll('.mx-kpi')].map((one) => one.getBoundingClientRect());
+    const boards = [...root.querySelectorAll('.mx-board')].map((one) => one.getBoundingClientRect());
+    const names = [...root.querySelectorAll('.mx-board .mx-name')].map((one) => one.closest('td').getBoundingClientRect().width);
+    return { kpis: kpis.map((box) => [Math.round(box.left), Math.round(box.top)]), boards: boards.map((box) => Math.round(box.left)), names };
+  });
+  // Two key figures a row, one leaderboard a row
+  assert.equal(boxes.kpis[0][1], boxes.kpis[1][1]);
+  assert.ok(boxes.kpis[2][1] > boxes.kpis[0][1]);
+  assert.equal(new Set(boxes.boards).size, 1);
+  assert.ok(Math.min(...boxes.names) >= 80, `the names have room: ${boxes.names}`);
+  // Controls big enough for a finger
+  const small = await page.evaluate(() => [...window.bic.find('metrics-explorer').shadowRoot.querySelectorAll('select, .mx-kpi, tr[data-action="value"]')]
+    .filter((one) => one.getBoundingClientRect().height < 30).length);
+  assert.equal(small, 0);
+  await explorer.locator('tr[data-action="value"]', { hasText: 'Spain' }).click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('explorer · a table and SQL expressions: the comparison computed by the explorer, the same figures', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/metrics_explorer_table.html`);
+  await settle(page);
+  const explorer = explorerOf(page);
+  assert.equal(await explorer.locator('.mx-kpi').count(), 3);
+  // As the engine of named measures computes them (the overview check)
+  assert.match(await explorer.locator('.mx-kpi').first().textContent(), /Revenue\s*€190\.5K\s*\+€5,951\s*\+3\.2%/);
+  assert.match(await explorer.locator('.mx-kpi').nth(1).textContent(), /Orders\s*644/);
+  assert.match(await explorer.locator('.mx-board').first().textContent(), /France\s*€64K\s*33\.6%\s*-€3,688\s*-5\.4%/);
+  await explorer.locator('tr[data-action="value"]', { hasText: 'Store' }).click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Store');
+  await explorer.locator('[data-action="open-dimension"]').nth(1).click();
+  await settle(page);
+  assert.deepEqual(await explorerRows(page, 'channel'), ['Store ✓', 'Web ✗', 'Marketplace ✗']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('explorer · an HTTP API: names and comparisons from its capabilities, the queries of a view in one request', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(error.message));
+  const requests = [];
+  const countries = { France: 500, Spain: 300, Italy: 200 };
+  await page.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => {
+      if (spec.mode === 'capabilities') {
+        return [id, { rows: [], meta: {}, capabilities: {
+          comparisons: [{ name: 'yoy', label: 'Year before' }, { name: 'wow', label: 'Week before' }],
+          dictionary: { measures: [{ name: 'sales', label: 'Sales' }], dimensions: [{ name: 'country', label: 'Market' }] },
+        } }];
+      }
+      const meta = { comparisons: spec.period_comparison_method ? { sales: 'sales_prev' } : {}, time_col: 'period', formats: { sales: 'int' } };
+      const prev = (value) => (spec.period_comparison_method ? { sales_prev: value / 2 } : {});
+      if (spec.dimensions?.includes('country')) {
+        const kept = Object.entries(countries).filter(([name]) => !spec.filters?.country || [].concat(spec.filters.country).includes(name));
+        return [id, { rows: kept.map(([country, sales]) => ({ country, sales, ...prev(sales) })), meta }];
+      }
+      const total = Object.entries(countries).filter(([name]) => !spec.filters?.country || [].concat(spec.filters.country).includes(name)).reduce((sum, [, sales]) => sum + sales, 0);
+      // A time series: three periods
+      if (spec.date_granularity) {
+        return [id, { rows: ['2026-09-01', '2026-10-01', '2026-11-01'].map((period, index) => ({ period, sales: total * (index + 1) / 6, ...prev(total * (index + 1) / 6) })), meta }];
+      }
+      return [id, { rows: [{ sales: total, ...prev(total) }], meta }];
+    }));
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/metrics_explorer_api.html`);
+  await settle(page);
+  const explorer = explorerOf(page);
+  assert.deepEqual(page.problems, []);
+  // The capabilities, then every query of the overview at once
+  assert.ok(requests.length <= 3, `${requests.length} requests`);
+  assert.ok(Object.keys(requests.at(-1).queries).length >= 2);
+  // No compare attribute and no option of the page: no comparison until the viewer asks one
+  assert.match(await explorer.locator('.mx-kpi').first().textContent(), /Sales\s*1,000\s*$/);
+  assert.match(await explorer.locator('.mx-board').first().textContent(), /Market/);
+  await explorer.locator('[data-action="compare-toggle"]').check();
+  await settle(page);
+  assert.match(await explorer.locator('.mx-kpi').first().textContent(), /Sales\s*1,000\s*\+500\s*\+100%/);
+  // The comparisons the engine declares, with its labels
+  assert.deepEqual(await explorer.locator('[data-action="compare-method"] option').allTextContents(), ['Year before', 'Week before']);
+  const sent = Object.values(requests.at(-1).queries);
+  assert.ok(sent.every((spec) => spec.period_comparison_method === 'yoy'), JSON.stringify(sent));
+  await explorer.locator('[data-action="compare-method"]').selectOption('wow');
+  await settle(page);
+  assert.ok(Object.values(requests.at(-1).queries).every((spec) => spec.period_comparison_method === 'wow'));
+  const before = requests.length;
+  await explorer.locator('tr[data-action="value"]', { hasText: 'Spain' }).click();
+  await settle(page);
+  assert.ok(requests.length - before <= 2, `${requests.length - before} requests for a click`);
+  assert.match(await explorer.locator('.mx-kpi').first().textContent(), /300/);
+  await page.close();
+});
+
+await check('explorer · the example of the site, with the whole library: the comparisons of the file of measures', async () => {
+  const page = await open(context, `${url}/docs/examples/metrics-explorer/index.html`);
+  await settle(page);
+  const explorer = explorerOf(page);
+  // The capabilities may be asked before the file of measures is read: the switch is there all the same
+  assert.equal(await explorer.locator('[data-action="compare-toggle"]').isChecked(), true);
+  assert.equal(await explorer.locator('[data-action="compare-method"] option').count(), 3);
+  assert.match(await explorer.locator('.mx-kpi').first().textContent(), /Revenue\s*€190\.5K\s*\+€5,951\s*\+3\.2%/);
+  // A change that rounds to zero reads "no change", never "-0%"
+  assert.doesNotMatch(await explorer.locator('.mx-kpis, [part="measures"]').first().textContent(), /-0%/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

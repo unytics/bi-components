@@ -30,6 +30,7 @@ export declare const UrlState: Tag<A.UrlStateAttributes>;
 export declare const TabGroup: Tag<A.TabGroupAttributes>;
 export declare const SourceView: Tag<A.SourceViewAttributes>;
 export declare const BarChartGrid: Tag<A.BarChartGridAttributes>;
+export declare const MetricsExplorer: Tag<A.MetricsExplorerAttributes>;
 export declare const TablesList: Tag<A.TablesListAttributes>;
 export declare const TableColumns: Tag<A.TableColumnsAttributes>;
 

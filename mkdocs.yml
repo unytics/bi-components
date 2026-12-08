@@ -14,6 +14,7 @@ nav:
     - 1 · Static page:
       # (a full address: a page named index.html would be taken as the page of the group itself)
       - Sales dashboard: https://unytics.io/bi-components/examples/sales-dashboard/
+      - Metrics explorer: https://unytics.io/bi-components/examples/metrics-explorer/
       - GitHub stars: examples/github-stars.md
       - Conference proposals: examples/conference-proposals.md
       - Cube from the browser: examples/cube.md

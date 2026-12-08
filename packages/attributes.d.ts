@@ -614,6 +614,30 @@ export interface BarChartGridAttributes {
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
 }
 
+/** <metrics-explorer>: Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page. */
+export interface MetricsExplorerAttributes {
+  /** The table to query: measure and by are then SQL, computed by the database. */
+  table?: string;
+  /** Several measures; without it, every one the engine declares (count(*) with table). */
+  measure?: string;
+  /** A leaderboard per dimension; without it, every one the engine declares (the text columns with table). */
+  by?: string;
+  /** The grain of the time series (without a value: the date_granularity option; absent: from the period). */
+  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
+  /** The comparison shown at start, as compare above; the toolbar switches it. */
+  compare?: 'year' | 'month' | 'previous' | (string & {});
+  /** The values of each leaderboard (7). */
+  limit?: number | string;
+  /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
+  format?: string;
+  /** A title above the component. */
+  title?: string;
+  /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
+  where?: string;
+  /** The column the period of the page and time apply to, when it is not the one of the table. */
+  dateColumn?: string;
+}
+
 /** <tables-list>: Static page: the tables of the page. */
 export interface TablesListAttributes {
   /** A title above the component. */
@@ -661,6 +685,7 @@ export interface TagAttributes {
   'source-api': SourceApiAttributes;
   'source-cube': SourceCubeAttributes;
   'bar-chart-grid': BarChartGridAttributes;
+  'metrics-explorer': MetricsExplorerAttributes;
   'tables-list': TablesListAttributes;
   'table-columns': TableColumnsAttributes;
 }

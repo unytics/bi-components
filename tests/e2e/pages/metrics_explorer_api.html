@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Metrics explorer: named measures of an HTTP API, its names and comparisons read from its capabilities</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <period-filter max="2026-11-30" default="2026-09-01, 2026-11-30"></period-filter>
+  <!-- No measure, no dimension: the dictionary of the engine gives them -->
+  <metrics-explorer></metrics-explorer>
+  <source-api url="/fake-api/queries"></source-api>
+</body>
+</html>
