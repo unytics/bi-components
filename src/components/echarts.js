@@ -89,8 +89,9 @@ const SELECT_ICON = 'path://M432.45,595.444c0,2.177-4.661,6.82-11.305,6.82c-6.47
 
 class Chart extends ChartElement {
 
+  // Each tag says its own: bar, line, pie or doughnut
   get chart_type() {
-    return this.getAttribute('type') || 'bar';
+    return 'bar';
   }
 
   get is_horizontal() {
@@ -159,7 +160,7 @@ class Chart extends ChartElement {
   // breakdown, then each measure with its comparison.
   export_columns({ rows, meta = {} }, spec) {
     const metrics = spec.metrics || [];
-    const breakdown = this.attr('breakdown-by', 'breakdown_by', 'repeat-by');
+    const breakdown = this.attr('breakdown-by', 'repeat-by');
     const label = this.by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !metrics.includes(key) && key !== breakdown);
     const compared = (metric) => [meta.comparisons?.[metric]].filter((column) => column && rows.some((row) => row[column] !== undefined));
     return [label, breakdown, ...metrics.flatMap((metric) => [metric, ...compared(metric)])].filter(Boolean);
@@ -238,13 +239,13 @@ class Chart extends ChartElement {
   build_spec() {
     const spec = super.build_spec();
     if (!this.multi_measures) {
-      checkSeriesOptions({ measures: splitList(this.attr('measure', 'value')), repeat: this.repeat_by, single: true, tag: this.localName });
+      checkSeriesOptions({ measures: splitList(this.attr('measure')), repeat: this.repeat_by, single: true, tag: this.localName });
       return spec;
     }
     const { named, references } = this.series_options;
     checkSeriesOptions({
       measures: spec.metrics,
-      breakdown: this.attr('breakdown-by', 'breakdown_by'),
+      breakdown: this.attr('breakdown-by'),
       repeat: this.repeat_by,
       named,
       references,
@@ -267,7 +268,7 @@ class Chart extends ChartElement {
     const metrics = spec.metrics;
     const metric = metrics[0];
     const by = this.by;
-    const breakdown = this.attr('breakdown-by', 'breakdown_by');
+    const breakdown = this.attr('breakdown-by');
     // Time series (time="month") have no `by`: the engine names the time column.
     const has_by = Boolean(by);
     const label_key = has_by ? by : (meta.time_col || Object.keys(rows[0]).find((key) => !metrics.includes(key) && key !== breakdown));
@@ -459,7 +460,7 @@ class BarChart extends Chart {
 
   get default_sort() {
     // Horizontal bars are rankings: biggest values first (with several measures, of the first one)
-    const measure = splitList(this.attr('measure', 'value'))[0];
+    const measure = splitList(this.attr('measure'))[0];
     return this.is_horizontal ? { sort_by: measure, sort_ascending: false } : super.default_sort;
   }
 
@@ -486,7 +487,6 @@ class PieChart extends Chart {
 }
 
 
-customElements.define('generic-chart', Chart);
 customElements.define('line-chart', LineChart);
 customElements.define('area-chart', AreaChart);
 customElements.define('bar-chart', BarChart);

@@ -1023,7 +1023,7 @@
   
 
 
-<h1 id="conference-proposals"><strong><inline-value table="proposals" value="conference_name"></inline-value></strong> Conference Proposals<a class="headerlink" href="#conference-proposals" title="Permanent link">¶</a></h1>
+<h1 id="conference-proposals"><strong><inline-value table="proposals" measure="conference_name"></inline-value></strong> Conference Proposals<a class="headerlink" href="#conference-proposals" title="Permanent link">¶</a></h1>
 <p><span class="setup__tag">1 · Static page</span></p>
 <p><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md">Source on GitHub</a> · <a href="../../guides/static-page/#load-your-data">Guide</a></p>
 <p>Proposals sent to a conference, read from an API that answers nested JSON. A <code>&lt;source-view&gt;</code> makes it flat with SQL, and a <code>&lt;bar-chart-grid&gt;</code> shows one chart per dimension: click a bar to filter the others.</p>
@@ -1063,7 +1063,7 @@
 <p><score-card
       title="Nb Proposals"
       table="proposals"
-      value="count(distinct id)"
+      measure="count(distinct id)"
       format='#,##0'>
     </score-card></p>
 </li>
@@ -1071,7 +1071,7 @@
 <p><score-card
       title="Nb Speakers"
       table="proposals"
-      value="count(distinct speaker_id)"
+      measure="count(distinct speaker_id)"
       format='#,##0'>
     </score-card></p>
 </li>
@@ -1079,7 +1079,7 @@
 <p><score-card
       title="Nb Companies"
       table="proposals"
-      value="count(distinct speaker_company)"
+      measure="count(distinct speaker_company)"
       format='#,##0'>
     </score-card></p>
 </li>
@@ -1092,13 +1092,12 @@
     limit="10"
     horizontal>
 </bar-chart-grid></p>
-<script type="module" src="../../src/connectors/duckdb.js"></script>
+<script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
 <script type="module" src="../../src/components/source_tables.js"></script>
 <script type="module" src="../../src/components/echarts.js"></script>
 <script type="module" src="../../src/components/bar_chart_grid.js"></script>
 <script type="module" src="../../src/components/datatable.js"></script>
 <script type="module" src="../../src/components/score_cards.js"></script>
-<script type="module" src="../../src/components/date_range_picker.js"></script>
 
 
 

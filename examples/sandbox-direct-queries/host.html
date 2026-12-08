@@ -68,7 +68,7 @@
     <div class="grid">
       <div class="card">
         <h2>Revenue by country</h2>
-        <bar-chart table="orders" measure="sum(revenue)" by="country" order_by="sum(revenue) desc" format="eur" height="280px"></bar-chart>
+        <bar-chart table="orders" measure="sum(revenue)" by="country" sort-by="sum(revenue) desc" format="eur" height="280px"></bar-chart>
       </div>
       <div class="card">
         <h2>Revenue by month and category</h2>
@@ -76,7 +76,7 @@
       </div>
       <div class="card wide">
         <h2>Detail by category</h2>
-        <data-table table="orders" by="category" measure="sum(revenue) as revenue, count(*) as orders, round(avg(revenue), 2) as average" format="revenue:eur" order_by="revenue desc"></data-table>
+        <data-table table="orders" by="category" measure="sum(revenue) as revenue, count(*) as orders, round(avg(revenue), 2) as average" format="revenue:eur" sort-by="revenue desc"></data-table>
       </div>
       <div class="card wide">
         <h2>Refused by the Host: a sub-query hidden in a measure</h2>

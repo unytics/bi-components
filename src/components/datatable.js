@@ -335,6 +335,5 @@ class TablesList extends DataTable {
 
 
 customElements.define('data-table', DataTable);
-customElements.define('table-chart', class extends DataTable {});  // historical name
 customElements.define('table-columns', TableColumns);
 customElements.define('tables-list', TablesList);

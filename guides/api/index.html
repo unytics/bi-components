@@ -1469,7 +1469,7 @@
 <td><code>period_comparison_method</code> (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>)</td>
 </tr>
 <tr>
-<td><code>sort-by</code> (or <code>order_by</code>), <code>sort-asc</code>, <code>limit</code></td>
+<td><code>sort-by</code> (<code>"revenue desc"</code>), <code>limit</code></td>
 <td><code>sort_by</code>, <code>sort_ascending</code>, <code>limit</code></td>
 </tr>
 <tr>
@@ -1845,7 +1845,7 @@
 <span class="w">  </span><span class="nt">"line"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"tag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bar-chart"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"attribute"</span><span class="p">:</span><span class="w"> </span><span class="s2">"measure"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;bar-chart&gt; needs one of these attributes: measure, measures. \"metric\" is not \"measure\". As in &lt;bar-chart measure=\"revenue\" by=\"region\" breakdown-by=\"channel\" stacked sort-by=\"revenue desc\" limit=\"10\"&gt;&lt;/bar-chart&gt;"</span>
+<span class="w">  </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;bar-chart&gt; needs a \"measure\" attribute. \"metric\" is not \"measure\". As in &lt;bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"&gt;&lt;/bar-chart&gt;"</span>
 <span class="p">}</span>
 </code></pre></div>
 <table>
@@ -1870,7 +1870,7 @@
 </tr>
 <tr>
 <td><code>missing-attribute</code></td>
-<td>A tag without an attribute it needs: <code>measure</code> on a chart, <code>dimension</code> or <code>option</code> on a <code>&lt;value-filter&gt;</code>. When an unknown attribute looks like it (<code>metric</code>), the message says so.</td>
+<td>A tag without an attribute it needs: <code>measure</code> on a chart, <code>dimension</code> on a <code>&lt;value-filter&gt;</code>, <code>option</code> on an <code>&lt;option-filter&gt;</code>. When an unknown attribute looks like it (<code>metric</code>), the message says so.</td>
 </tr>
 <tr>
 <td><code>several-measures</code></td>
@@ -1882,7 +1882,11 @@
 </tr>
 <tr>
 <td><code>wrong-mode</code></td>
-<td>An attribute for SQL expressions (<code>where</code>, <code>date-column</code>...) without <code>table</code>, or an attribute for named measures (<code>compare</code>, <code>granularity</code>) with <code>table</code>.</td>
+<td>An attribute for SQL expressions (<code>where</code>, <code>date-column</code>...) without <code>table</code>, or an attribute for named measures (<code>compare</code> on a chart) with <code>table</code>.</td>
+</tr>
+<tr>
+<td><code>renamed</code></td>
+<td>A tag or an attribute of an earlier version, which no component reads any more: <code>measures</code>, <code>&lt;ui-filter&gt;</code>, <code>value</code>, <code>order_by</code>, <code>&lt;table-chart&gt;</code>... The message gives the name to write.</td>
 </tr>
 <tr>
 <td><code>unknown-measure</code>, <code>unknown-dimension</code></td>
@@ -1917,10 +1921,6 @@
 <tr>
 <td><code>unknown-tag</code></td>
 <td>A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake.</td>
-</tr>
-<tr>
-<td><code>deprecated</code></td>
-<td>A historical tag or spelling. The message gives the current one.</td>
 </tr>
 <tr>
 <td><code>no-component</code></td>

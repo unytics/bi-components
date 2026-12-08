@@ -21,9 +21,6 @@
         },
         "measure": {
           "type": "measures",
-          "aliases": [
-            "value"
-          ],
           "mistakes": [
             "metric",
             "metrics",
@@ -45,20 +42,7 @@
         },
         "sort-by": {
           "type": "text",
-          "aliases": [
-            "sort_by",
-            "order-by",
-            "order_by"
-          ],
           "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "sort-asc": {
-          "type": "boolean",
-          "aliases": [
-            "sort_asc"
-          ],
-          "internal": true,
-          "description": "Historical: the direction of sort-by."
         },
         "limit": {
           "type": "integer",
@@ -90,9 +74,6 @@
         "date-column": {
           "type": "sql",
           "only": "table",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
         "time": {
@@ -143,17 +124,11 @@
         },
         "breakdown-by": {
           "type": "dimension",
-          "aliases": [
-            "breakdown_by"
-          ],
           "description": "A second dimension: one series per value. With one measure only."
         },
         "breakdown-limit": {
           "type": "integer",
           "only": "table",
-          "aliases": [
-            "breakdown_limit"
-          ],
           "description": "With breakdown-by: how many series to keep, the biggest first (6)."
         },
         "stacked": {
@@ -193,9 +168,6 @@
         },
         "measure": {
           "type": "measures",
-          "aliases": [
-            "value"
-          ],
           "mistakes": [
             "metric",
             "metrics",
@@ -217,20 +189,7 @@
         },
         "sort-by": {
           "type": "text",
-          "aliases": [
-            "sort_by",
-            "order-by",
-            "order_by"
-          ],
           "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "sort-asc": {
-          "type": "boolean",
-          "aliases": [
-            "sort_asc"
-          ],
-          "internal": true,
-          "description": "Historical: the direction of sort-by."
         },
         "limit": {
           "type": "integer",
@@ -262,9 +221,6 @@
         "date-column": {
           "type": "sql",
           "only": "table",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
         "time": {
@@ -315,17 +271,11 @@
         },
         "breakdown-by": {
           "type": "dimension",
-          "aliases": [
-            "breakdown_by"
-          ],
           "description": "A second dimension: one series per value. With one measure only."
         },
         "breakdown-limit": {
           "type": "integer",
           "only": "table",
-          "aliases": [
-            "breakdown_limit"
-          ],
           "description": "With breakdown-by: how many series to keep, the biggest first (6)."
         },
         "stacked": {
@@ -361,9 +311,6 @@
         },
         "measure": {
           "type": "measures",
-          "aliases": [
-            "value"
-          ],
           "mistakes": [
             "metric",
             "metrics",
@@ -385,20 +332,7 @@
         },
         "sort-by": {
           "type": "text",
-          "aliases": [
-            "sort_by",
-            "order-by",
-            "order_by"
-          ],
           "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "sort-asc": {
-          "type": "boolean",
-          "aliases": [
-            "sort_asc"
-          ],
-          "internal": true,
-          "description": "Historical: the direction of sort-by."
         },
         "limit": {
           "type": "integer",
@@ -430,9 +364,6 @@
         "date-column": {
           "type": "sql",
           "only": "table",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
         "time": {
@@ -483,17 +414,11 @@
         },
         "breakdown-by": {
           "type": "dimension",
-          "aliases": [
-            "breakdown_by"
-          ],
           "description": "A second dimension: one series per value. With one measure only."
         },
         "breakdown-limit": {
           "type": "integer",
           "only": "table",
-          "aliases": [
-            "breakdown_limit"
-          ],
           "description": "With breakdown-by: how many series to keep, the biggest first (6)."
         },
         "stacked": {
@@ -529,9 +454,6 @@
         },
         "measure": {
           "type": "measure",
-          "aliases": [
-            "value"
-          ],
           "mistakes": [
             "metric",
             "metrics",
@@ -553,20 +475,7 @@
         },
         "sort-by": {
           "type": "text",
-          "aliases": [
-            "sort_by",
-            "order-by",
-            "order_by"
-          ],
           "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "sort-asc": {
-          "type": "boolean",
-          "aliases": [
-            "sort_asc"
-          ],
-          "internal": true,
-          "description": "Historical: the direction of sort-by."
         },
         "limit": {
           "type": "integer",
@@ -595,9 +504,6 @@
         "date-column": {
           "type": "sql",
           "only": "table",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
         "time": {
@@ -664,9 +570,6 @@
         },
         "measure": {
           "type": "measure",
-          "aliases": [
-            "value"
-          ],
           "mistakes": [
             "metric",
             "metrics",
@@ -688,20 +591,7 @@
         },
         "sort-by": {
           "type": "text",
-          "aliases": [
-            "sort_by",
-            "order-by",
-            "order_by"
-          ],
           "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "sort-asc": {
-          "type": "boolean",
-          "aliases": [
-            "sort_asc"
-          ],
-          "internal": true,
-          "description": "Historical: the direction of sort-by."
         },
         "limit": {
           "type": "integer",
@@ -730,9 +620,6 @@
         "date-column": {
           "type": "sql",
           "only": "table",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
         "time": {
@@ -780,189 +667,6 @@
           "only": "table",
           "internal": true,
           "description": "Each value as a share of the total."
-        }
-      }
-    },
-    "generic-chart": {
-      "kind": "chart",
-      "internal": true,
-      "summary": "The chart the others are made from: type=\"bar\", \"line\", \"pie\" or \"doughnut\".",
-      "example": "<generic-chart type=\"bar\" measure=\"revenue\" by=\"region\"></generic-chart>",
-      "requires": [
-        [
-          "measure"
-        ]
-      ],
-      "attributes": {
-        "table": {
-          "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
-        },
-        "measure": {
-          "type": "measures",
-          "aliases": [
-            "value"
-          ],
-          "mistakes": [
-            "metric",
-            "metrics",
-            "y"
-          ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
-        },
-        "by": {
-          "type": "dimension",
-          "mistakes": [
-            "group-by",
-            "group_by",
-            "groupby",
-            "dimension",
-            "dimensions",
-            "x"
-          ],
-          "description": "The dimension to split by. Clicking one of its values filters the other components."
-        },
-        "sort-by": {
-          "type": "text",
-          "aliases": [
-            "sort_by",
-            "order-by",
-            "order_by"
-          ],
-          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "sort-asc": {
-          "type": "boolean",
-          "aliases": [
-            "sort_asc"
-          ],
-          "internal": true,
-          "description": "Historical: the direction of sort-by."
-        },
-        "limit": {
-          "type": "integer",
-          "description": "The number of rows."
-        },
-        "format": {
-          "type": "formats",
-          "values": [
-            "eur",
-            "pct",
-            "int",
-            "dec"
-          ],
-          "draws": [
-            "line",
-            "right"
-          ],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap and delta (cells). Key figures take one format, or a spreadsheet pattern such as #,##0."
-        },
-        "title": {
-          "type": "text",
-          "description": "A title above the component."
-        },
-        "where": {
-          "type": "sql",
-          "only": "table",
-          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
-        },
-        "date-column": {
-          "type": "sql",
-          "only": "table",
-          "aliases": [
-            "date_column"
-          ],
-          "description": "The column the period of the page and time apply to, when it is not the one of the table."
-        },
-        "time": {
-          "type": "enum",
-          "values": [
-            "day",
-            "week",
-            "month",
-            "quarter",
-            "year",
-            "auto"
-          ],
-          "description": "A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or \"auto\"), follows the date_granularity option of the page."
-        },
-        "compare": {
-          "type": "enum",
-          "values": [
-            "year",
-            "month",
-            "previous",
-            "auto"
-          ],
-          "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
-        },
-        "download": {
-          "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
-        },
-        "height": {
-          "type": "css-length",
-          "description": "The height of the chart (400px)."
-        },
-        "hide-axis-names": {
-          "type": "boolean",
-          "description": "No name on the axes."
-        },
-        "select_tool": {
-          "type": "text",
-          "internal": true,
-          "description": "Set by <bar-chart-grid> on its charts."
-        },
-        "normalized": {
-          "type": "boolean",
-          "only": "table",
-          "internal": true,
-          "description": "Each value as a share of the total."
-        },
-        "breakdown-by": {
-          "type": "dimension",
-          "aliases": [
-            "breakdown_by"
-          ],
-          "description": "A second dimension: one series per value. With one measure only."
-        },
-        "breakdown-limit": {
-          "type": "integer",
-          "only": "table",
-          "aliases": [
-            "breakdown_limit"
-          ],
-          "description": "With breakdown-by: how many series to keep, the biggest first (6)."
-        },
-        "stacked": {
-          "type": "enum",
-          "values": [
-            "percent"
-          ],
-          "description": "With breakdown-by or several measures: the series are added up. Without a value, their values; with \"percent\", their shares: each bar or point adds up to 100 %."
-        },
-        "reference": {
-          "type": "text",
-          "description": "Dashed lines across the chart, each at a value with an optional label: reference=\"100000:Target\", or reference=\"80000:Minimum, 100000:Target\"."
-        },
-        "repeat-by": {
-          "type": "dimension",
-          "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
-        },
-        "horizontal": {
-          "type": "boolean",
-          "description": "Horizontal bars: a ranking, the biggest values first."
-        },
-        "type": {
-          "type": "enum",
-          "values": [
-            "bar",
-            "line",
-            "pie",
-            "doughnut"
-          ],
-          "description": "The kind of chart (bar)."
         }
       }
     },
@@ -982,9 +686,6 @@
         },
         "measure": {
           "type": "measure",
-          "aliases": [
-            "value"
-          ],
           "mistakes": [
             "metric",
             "metrics",
@@ -1006,20 +707,7 @@
         },
         "sort-by": {
           "type": "text",
-          "aliases": [
-            "sort_by",
-            "order-by",
-            "order_by"
-          ],
           "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "sort-asc": {
-          "type": "boolean",
-          "aliases": [
-            "sort_asc"
-          ],
-          "internal": true,
-          "description": "Historical: the direction of sort-by."
         },
         "limit": {
           "type": "integer",
@@ -1037,9 +725,6 @@
         "date-column": {
           "type": "sql",
           "only": "table",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
         "download": {
@@ -1088,11 +773,6 @@
         "target": {
           "type": "text",
           "description": "A number to reach, and its name after a colon: target=\"1200000:Budget\". A progress bar and \"82% of Budget\" under the value."
-        },
-        "style_value": {
-          "type": "text",
-          "internal": true,
-          "description": "Historical: CSS of the value."
         }
       }
     },
@@ -1112,9 +792,6 @@
         },
         "measure": {
           "type": "measure",
-          "aliases": [
-            "value"
-          ],
           "mistakes": [
             "metric",
             "metrics",
@@ -1136,20 +813,7 @@
         },
         "sort-by": {
           "type": "text",
-          "aliases": [
-            "sort_by",
-            "order-by",
-            "order_by"
-          ],
           "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "sort-asc": {
-          "type": "boolean",
-          "aliases": [
-            "sort_asc"
-          ],
-          "internal": true,
-          "description": "Historical: the direction of sort-by."
         },
         "limit": {
           "type": "integer",
@@ -1167,9 +831,6 @@
         "date-column": {
           "type": "sql",
           "only": "table",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
         "download": {
@@ -1196,9 +857,6 @@
         },
         "measure": {
           "type": "measures",
-          "aliases": [
-            "value"
-          ],
           "mistakes": [
             "metric",
             "metrics",
@@ -1220,20 +878,7 @@
         },
         "sort-by": {
           "type": "text",
-          "aliases": [
-            "sort_by",
-            "order-by",
-            "order_by"
-          ],
           "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "sort-asc": {
-          "type": "boolean",
-          "aliases": [
-            "sort_asc"
-          ],
-          "internal": true,
-          "description": "Historical: the direction of sort-by."
         },
         "limit": {
           "type": "integer",
@@ -1266,141 +911,6 @@
         "date-column": {
           "type": "sql",
           "only": "table",
-          "aliases": [
-            "date_column"
-          ],
-          "description": "The column the period of the page and time apply to, when it is not the one of the table."
-        },
-        "compare": {
-          "type": "enum",
-          "values": [
-            "year",
-            "month",
-            "previous",
-            "auto"
-          ],
-          "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
-        },
-        "download": {
-          "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
-        },
-        "attributes": {
-          "type": "dimensions",
-          "description": "Columns that describe a dimension: attributes=\"city, manager\"."
-        },
-        "max-height": {
-          "type": "css-length",
-          "description": "The height from which the table scrolls, under a fixed header."
-        },
-        "totals": {
-          "type": "boolean",
-          "description": "A total row, computed by the engine on everything the table covers, not on the rows loaded."
-        },
-        "search": {
-          "type": "boolean",
-          "description": "A search box above the table. It filters the rows loaded, on the text of their cells."
-        },
-        "page-size": {
-          "type": "integer",
-          "description": "The rows loaded are shown by pages of this size, with previous and next buttons."
-        }
-      }
-    },
-    "table-chart": {
-      "kind": "table",
-      "deprecated": true,
-      "replacedBy": "data-table",
-      "summary": "The historical name of <data-table>.",
-      "example": "<table-chart by=\"store\" measure=\"revenue, orders\"></table-chart>",
-      "requires": [
-        [
-          "measure",
-          "by",
-          "attributes"
-        ]
-      ],
-      "attributes": {
-        "table": {
-          "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
-        },
-        "measure": {
-          "type": "measures",
-          "aliases": [
-            "value"
-          ],
-          "mistakes": [
-            "metric",
-            "metrics",
-            "y"
-          ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
-        },
-        "by": {
-          "type": "dimensions",
-          "mistakes": [
-            "group-by",
-            "group_by",
-            "groupby",
-            "dimension",
-            "dimensions",
-            "x"
-          ],
-          "description": "One or several dimensions: by=\"country, channel\". A click on a row filters on the first."
-        },
-        "sort-by": {
-          "type": "text",
-          "aliases": [
-            "sort_by",
-            "order-by",
-            "order_by"
-          ],
-          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "sort-asc": {
-          "type": "boolean",
-          "aliases": [
-            "sort_asc"
-          ],
-          "internal": true,
-          "description": "Historical: the direction of sort-by."
-        },
-        "limit": {
-          "type": "integer",
-          "description": "The number of rows."
-        },
-        "format": {
-          "type": "formats",
-          "values": [
-            "eur",
-            "pct",
-            "int",
-            "dec"
-          ],
-          "draws": [
-            "bar",
-            "heatmap",
-            "delta"
-          ],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap and delta (cells). Key figures take one format, or a spreadsheet pattern such as #,##0."
-        },
-        "title": {
-          "type": "text",
-          "description": "A title above the component."
-        },
-        "where": {
-          "type": "sql",
-          "only": "table",
-          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
-        },
-        "date-column": {
-          "type": "sql",
-          "only": "table",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
         "compare": {
@@ -1444,27 +954,6 @@
       "kind": "filter",
       "summary": "The period of the page: presets and two dates.",
       "example": "<period-filter presets=\"all,30d,90d,365d,ytd\" default=\"90d\"></period-filter>",
-      "attributes": {
-        "presets": {
-          "type": "text",
-          "description": "Among all, 7d, 30d, 90d, 365d (any number of days), mtd and ytd."
-        },
-        "max": {
-          "type": "text",
-          "description": "The last day of the presets, when it is not today: YYYY-MM-DD."
-        },
-        "default": {
-          "type": "text",
-          "description": "The period at start: a preset, or two dates separated by a comma."
-        }
-      }
-    },
-    "date-range-picker": {
-      "kind": "filter",
-      "deprecated": true,
-      "replacedBy": "period-filter",
-      "summary": "The historical name of <period-filter>.",
-      "example": "<date-range-picker></date-range-picker>",
       "attributes": {
         "presets": {
           "type": "text",
@@ -1614,9 +1103,6 @@
         },
         "date-column": {
           "type": "sql",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page applies to."
         },
         "format": {
@@ -1648,9 +1134,6 @@
         },
         "date-column": {
           "type": "sql",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page applies to."
         }
       }
@@ -1733,9 +1216,6 @@
         },
         "sort-by": {
           "type": "text",
-          "aliases": [
-            "order_by"
-          ],
           "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
         },
         "limit": {
@@ -1850,22 +1330,6 @@
         "max-height": {
           "type": "css-length",
           "description": "The height from which the table scrolls, under a fixed header."
-        }
-      }
-    },
-    "unytics-app": {
-      "kind": "source",
-      "deprecated": true,
-      "summary": "Historical: the page of a Unytics application.",
-      "example": "<unytics-app dataset=\"sales\"></unytics-app>",
-      "attributes": {
-        "dataset": {
-          "type": "text",
-          "description": "Historical."
-        },
-        "tables": {
-          "type": "text",
-          "description": "Historical."
         }
       }
     }
