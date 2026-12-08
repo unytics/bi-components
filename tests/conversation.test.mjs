@@ -165,7 +165,7 @@ test('a refused query or a runtime error goes back as the next question', async 
 });
 
 test('bi-components-host.js exports the conversation loop', async () => {
-  const host = await import('../dist/bi-components-host.js');
+  const host = await import('../src/bi-components-host.js');
   for (const name of ['createConversation', 'systemPrompt', 'dictionaryText', 'extractHtml', 'correctionMessage']) {
     assert.equal(typeof host[name], 'function', name);
   }
