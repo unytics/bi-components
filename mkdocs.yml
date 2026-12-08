@@ -44,6 +44,7 @@ nav:
       - Custom charts and scripts: guides/custom-charts.md
       - Theme, formats, language: guides/customization.md
       - React, Vue, Svelte: guides/frameworks.md
+      - A2UI and json-render catalogs: guides/generative-ui-catalogs.md
       - Many apps, one engine: guides/platform.md
       - Python, FastAPI, Streamlit: guides/python.md
       - Observability: guides/observability.md
@@ -58,7 +59,7 @@ nav:
     - Building it yourself: compare/build-it-yourself.md
     - A chart written by the model: compare/llm-charts.md
     - Claude and ChatGPT: compare/assistants.md
-    - A2UI, CopilotKit, AI SDK: compare/generative-ui.md
+    - A2UI, json-render, CopilotKit, AI SDK: compare/generative-ui.md
     - Streamlit: compare/streamlit.md
     - nao: compare/nao.md
     - Lightdash: compare/lightdash.md
@@ -124,7 +125,7 @@ extra:
       path: compare/llm-charts/
     - name: Claude and ChatGPT
       path: compare/assistants/
-    - name: A2UI, CopilotKit, AI SDK
+    - name: A2UI, json-render, CopilotKit, AI SDK
       path: compare/generative-ui/
     - name: dbt Charts
       path: compare/dbt-charts/
@@ -160,4 +161,6 @@ exclude_docs: |
   /examples/mcp-app/
   /examples/ai-sdk/
   /examples/copilotkit/
+  /examples/a2ui/
+  /examples/json-render/
   /site_theme_overrides/

@@ -32,6 +32,11 @@
       "types": "./packages/vue/index.d.ts",
       "default": "./packages/vue/index.js"
     },
+    "./a2ui": "./packages/a2ui/index.js",
+    "./a2ui/lit": "./packages/a2ui/lit.js",
+    "./a2ui/catalog.json": "./packages/a2ui/bi-components.catalog.json",
+    "./json-render": "./packages/json-render/index.js",
+    "./json-render/react": "./packages/json-render/react.js",
     "./theme.css": "./src/theme.css",
     "./conversation": "./src/conversation.js",
     "./schema/*": "./schema/*",
@@ -47,7 +52,12 @@
   },
   "peerDependencies": {
     "react": ">=18",
-    "vue": ">=3.3"
+    "vue": ">=3.3",
+    "@a2ui/web_core": ">=0.17",
+    "lit": ">=3",
+    "zod": ">=4",
+    "@json-render/core": ">=0.23",
+    "@json-render/react": ">=0.23"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -55,20 +65,41 @@
     },
     "vue": {
       "optional": true
+    },
+    "@a2ui/web_core": {
+      "optional": true
+    },
+    "lit": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    },
+    "@json-render/core": {
+      "optional": true
+    },
+    "@json-render/react": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "@a2ui/lit": "0.17.0",
+    "@a2ui/web_core": "0.17.0",
     "@duckdb/duckdb-wasm": "1.32.0",
+    "@json-render/core": "0.23.2",
+    "@json-render/react": "0.23.2",
     "@tailwindcss/browser": "4.3.5",
     "@types/react": "19.3.3",
     "ajv": "8.20.0",
     "daisyui": "5.8.3",
     "echarts": "6.1.0",
     "esbuild": "^0.25.0",
+    "lit": "3.3.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "ssf": "0.11.2",
     "typescript": "5.9.3",
-    "vue": "3.5.47"
+    "vue": "3.5.47",
+    "zod": "4.3.6"
   }
 }
