@@ -6,7 +6,10 @@ import { useDuckDB } from '../connectors/duckdb-wasm.js';
 
 
 // <source-table name="stocks" url="stocks.parquet" columns="*, Close as stock_value" date-column="Date">
-// Parquet, CSV and JSON urls are supported. Without `url`, set `element.data = [records]` then call `element.load(true)`.
+// Parquet, CSV and JSON urls are supported. `measures-file="measures.json"` gives the file of measures of the table:
+// components without `table` then ask for its measures by name (measure="revenue"), as they would a backend.
+// Without `url`, set `element.data = [records]` then call `element.load(true)` (and `element.measures = {...}`
+// for a file of measures given as an object).
 // Changing an attribute (another `url`, other `columns`) loads the table again and refreshes its components.
 class SourceTable extends HTMLElement {
 
@@ -43,6 +46,7 @@ class SourceTable extends HTMLElement {
       columns: this.columns,
       dateColumn: this.getAttribute('date-column') || undefined,
       format: this.getAttribute('format') || undefined,
+      measures: this.measures || this.getAttribute('measures-file') || undefined,
       force: force_reload,
     });
     this.dispatchEvent(new CustomEvent(`data-loaded:${this.name}`, { bubbles: true, composed: true }));

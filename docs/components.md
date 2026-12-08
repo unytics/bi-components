@@ -33,7 +33,7 @@ The examples of this page are live. They form one dashboard, a [static page](gui
 </source-table>
 ```
 
-With `table`, `measure` and `by` are SQL expressions: `<bar-chart table="orders" measure="sum(revenue)" by="country">`. Without `table`, they are names your server knows: `<bar-chart measure="revenue" by="country">`. See [Three ways to ask for data](guides/index.md#three-ways-to-ask-for-data). The examples below use SQL expressions, since this page has no server; the [dashboard on a FastAPI backend](examples/fastapi-direct.md) uses named measures.
+With `table`, `measure` and `by` are SQL expressions: `<bar-chart table="orders" measure="sum(revenue)" by="country">`. Without `table`, they are names of measures and dimensions: `<bar-chart measure="revenue" by="country">`, answered by your engine, or in a static page by a [file of measures](guides/measures-and-sql.md) next to the data. The two work on a file as on an API: see [Measures and SQL](guides/measures-and-sql.md). The examples below use SQL expressions; the [dashboard on a FastAPI backend](examples/fastapi-direct.md) and the [home page](index.md) use named measures.
 
 The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `format`...) are at the [end of the page](#attributes-of-every-component).
 
@@ -988,8 +988,9 @@ Loads a file, or records given by a script, into the database of the browser: th
     | `columns` | The columns to keep or compute, as in a SQL `select`. `*` by default. |
     | `date-column` | The column the period of the page applies to. |
     | `format` | `parquet`, `csv`, `tsv` or `json`, when the address does not end with it. |
+    | `measures-file` | A [file of measures](guides/measures.md) in JSON, for this table. Components without `table` then ask for its measures and dimensions by name: `<bar-chart measure="revenue" by="country">`, as they would a backend. The file needs no `table`: it is the table of this element. Without `time_column`, it takes `date-column`. |
 
-    Without `url`: set `element.data = records`, then call `element.load(true)`. It emits `data-loaded` when its data is ready.
+    Without `url`: set `element.data = records`, then call `element.load(true)`; `element.measures = { ... }` gives a file of measures as an object. It emits `data-loaded` when its data is ready.
 
 ### Source view
 

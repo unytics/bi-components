@@ -653,6 +653,49 @@ await check('attributes changed after the first render: every component follows 
   await page.close();
 });
 
+await check('named measures on a file: <source-table measures-file>, the same tags as with a backend, next to SQL expressions', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/measures_file.html`);
+  await settle(page);
+  const all = await states(page);
+  assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
+  const sql = (query) => page.evaluate(async (q) => window.dashboard.sql(q), query);
+  const ask = (spec) => page.evaluate(async (s) => window.dashboard.query(s), spec);
+
+  step('the measures of the file, computed as the SQL says');
+  const [{ revenue, orders }] = await sql('select sum(revenue) as revenue, count(*) as orders from orders');
+  const [{ web }] = await sql("select sum(revenue) filter (where channel = 'Web') as web from orders");
+  const answer = await ask({ mode: 'semantic', metrics: ['revenue', 'orders', 'web_share'] });
+  assert.ok(Math.abs(answer.rows[0].revenue - revenue) < 1e-6 && answer.rows[0].orders === orders);
+  assert.ok(Math.abs(answer.rows[0].web_share - web / revenue) < 1e-9);
+  assert.deepEqual(answer.meta.formats, { revenue: 'eur', orders: 'int', web_share: 'pct' });
+  assert.match(await text(page, '#revenue'), /^Revenue €1,121,103/);
+  const countries = (await sql('select count(distinct country) as n from orders'))[0].n;
+  assert.equal(await page.evaluate(() => window.bic.find('#countries').chart.getOption().xAxis[0].data.length), countries);
+
+  step('a click on a chart of named measures filters the chart of SQL expressions, and back');
+  await clickChart(page, page.mainFrame(), '#countries', 'Germany');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  const [{ glasses }] = await sql("select sum(revenue) as glasses from orders where country = 'Germany' and category = 'Glasses'");
+  const categories = await page.evaluate(() => { const option = window.bic.find('#categories').chart.getOption(); return Object.fromEntries(option.xAxis[0].data.map((name, i) => [name, option.series[0].data[i]])); });
+  assert.ok(Math.abs((categories.Glasses?.value ?? categories.Glasses) - glasses) < 1e-6, JSON.stringify(categories));
+  await clickChart(page, page.mainFrame(), '#categories', 'Glasses');
+  const [{ both }] = await sql("select count(*) as both from orders where country = 'Germany' and category = 'Glasses'");
+  const row = await page.evaluate(() => window.dashboard.query({ mode: 'semantic', metrics: ['orders'] }));
+  assert.equal(row.rows[0].orders, both);
+
+  step('an option of the page named in params of the file is a param');
+  await page.evaluate(() => { window.dashboard.filters.set('country', null); window.dashboard.filters.set('category', null); });
+  await page.locator('#returning input').click();
+  await settle(page);
+  const [{ returning }] = await sql("select count(*) as returning from orders where customer_type = 'Returning'");
+  assert.equal((await ask({ mode: 'semantic', metrics: ['orders'] })).rows[0].orders, returning);
+
+  step('a name the file does not know is refused, with a message to show');
+  await assert.rejects(ask({ mode: 'semantic', metrics: ['salary'] }), /Unknown metrics: salary/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('sandbox: the iframe cannot navigate itself away, and frames added to it are removed', async () => {
   const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/host.html`);
   const outside = [];
