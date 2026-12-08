@@ -87,9 +87,9 @@ const BASE_CSS = `
   .bic-body { position: relative; min-height: 2.4em; }
   /* An answer computed from a view written in the dashboard (meta.certified false), not from a measure of the engine.
      ::part(badge) restyles it; the texts 'badge.exploratory' and 'badge.exploratory_title' (src/i18n.js) rename it */
-  .bic-badges { display: flex; margin: -.15em 0 .4em; }
-  .bic-badges[hidden] { display: none; }
-  .bic-badge {
+  .bic-marks { display: flex; margin: -.15em 0 .4em; }
+  .bic-marks[hidden] { display: none; }
+  .bic-mark {
     font-size: .6875em; line-height: 1.5; padding: 0 .55em; border-radius: 999px; white-space: nowrap;
     color: var(--bic-muted, inherit); border: 1px dashed color-mix(in srgb, currentColor 45%, transparent);
   }
@@ -297,7 +297,7 @@ class ChartElement extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style></style>
       <div class="bic-title" part="title" hidden></div>
-      <div class="bic-badges" part="badges" hidden><span class="bic-badge" part="badge"></span></div>
+      <div class="bic-marks" part="badges" hidden><span class="bic-mark" part="badge"></span></div>
       <div class="bic-body" part="body">
         <div class="bic-content" part="content"></div>
         <div class="bic-overlay" part="overlay" hidden></div>
@@ -306,7 +306,7 @@ class ChartElement extends HTMLElement {
     this.styleElement = this.shadowRoot.querySelector('style');
     this.styleElement.textContent = BASE_CSS + this.css;
     this.titleElement = this.shadowRoot.querySelector('.bic-title');
-    this.badgesElement = this.shadowRoot.querySelector('.bic-badges');
+    this.badgesElement = this.shadowRoot.querySelector('.bic-marks');
     this.contentElement = this.shadowRoot.querySelector('.bic-content');
     this.overlayElement = this.shadowRoot.querySelector('.bic-overlay');
   }

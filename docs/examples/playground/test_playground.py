@@ -423,7 +423,7 @@ class ServersTest(unittest.TestCase):
         if "metricflow" not in playground.engines():
             self.skipTest('MetricFlow is not installed: pip install "./python[metricflow]"')
         ids = [engine["id"] for engine in data["engines"]]
-        self.assertEqual([engine_id for engine_id in ids if engine_id != "dbt_sl"], ["measures", "metricflow", "cube"])
+        self.assertEqual([engine_id for engine_id in ids if engine_id != "dbt_sl"], ["measures", "metricflow", "explore", "cube"])
         self.assertIn("dbt_sl", ids)  # on with its token, else disabled, with the reason
         self.assert_same_answers("metricflow")
         # Another value is the default engine, never an error
