@@ -38,6 +38,7 @@ Business switch       <option-filter option="exclude_discounts" type="toggle" la
   A target: reference="100000:Target" on a bar, line or area chart.
 - time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
+- Values on the marks: labels (each value), labels="total" (stacked bars), labels="last" (name at the end of each line).
 - Clicking a bar, a point or a table row filters the other components. You have nothing to code for that.
 
 ## Custom charts

@@ -1,7 +1,7 @@
 // src/components/series.js turns the rows of an answer into the series of a chart. No browser needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axisBounds, buildSeries, checkSeriesOptions, parseReferences, roundBeyond, toPercent } from '../src/components/series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, parseLabels, parseReferences, roundBeyond, stackTotals, toPercent } from '../src/components/series.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 
 const MONTHS = [
@@ -151,4 +151,39 @@ test('a chart with several measures: sort-by on an alias, and the default sort o
   const ranking = buildQuerySpec({ measure: 'revenue, margin_rate', by: 'country' }, {}, { multi: true, defaultSort: { sort_by: 'revenue', sort_ascending: false } });
   assert.equal(ranking.sort_by, 'revenue');
   assert.equal(ranking.sort_ascending, false);
+});
+
+test('parseLabels: labels alone, "last" or "total"; anything else is refused with the attribute named', () => {
+  assert.equal(parseLabels(null), null);
+  assert.equal(parseLabels(undefined), null);
+  assert.equal(parseLabels(''), 'value');
+  assert.equal(parseLabels(' last '), 'last');
+  assert.equal(parseLabels('total'), 'total');
+  assert.throws(() => parseLabels('all'), /^Error: labels="all": write labels alone/);
+});
+
+test('checkSeriesOptions: labels="last" on lines only, labels="total" with stacked only', () => {
+  checkSeriesOptions({ measures: ['revenue'], type: 'line', labels: 'last' });
+  checkSeriesOptions({ measures: ['revenue'], type: 'bar', labels: 'total', stacked: true });
+  checkSeriesOptions({ measures: ['revenue'], type: 'pie', labels: 'value', single: true });
+  assert.throws(() => checkSeriesOptions({ measures: ['revenue'], type: 'bar', labels: 'last', tag: 'bar-chart' }), /labels="last" .* not <bar-chart>/);
+  assert.throws(() => checkSeriesOptions({ measures: ['revenue'], type: 'bar', labels: 'total' }), /labels="total" .* needs stacked/);
+  assert.throws(() => checkSeriesOptions({ measures: ['revenue'], type: 'pie', labels: 'total', stacked: true }), /a pie does not have/);
+});
+
+test('stackTotals: the total of each label on the last series of its stack that has a value there', () => {
+  const series = [
+    { name: 'Web', stack: 'total', values: [1, 2, null] },
+    { name: 'Store', stack: 'total', values: [3, null, null] },
+    { name: 'Target', stack: null, values: [9, 9, 9] },
+    { name: 'Right', stack: 'right', values: [5, 6, 7] },
+  ];
+  assert.deepEqual(stackTotals(series), [
+    [null, 2, null],
+    [4, null, null],
+    [null, null, null],  // outside a stack: no total
+    [5, 6, 7],           // each stack has its own
+  ]);
+  // In percent, the total is the one of the raw values
+  assert.deepEqual(stackTotals(toPercent([{ stack: 'total', values: [1] }, { stack: 'total', values: [3] }])), [[null], [4]]);
 });

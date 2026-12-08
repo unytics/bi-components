@@ -67,6 +67,7 @@ const height = { type: 'css-length', description: 'The height of the chart (400p
 const hideAxisNames = { type: 'boolean', description: 'No name on the axes.' };
 const stacked = { type: 'enum', values: ['percent'], description: 'With breakdown-by or several measures: the series are added up. Without a value, their values; with "percent", their shares: each bar or point adds up to 100 %.' };
 const reference = { type: 'text', description: 'Dashed lines across the chart, each at a value with an optional label: reference="100000:Target", or reference="80000:Minimum, 100000:Target".' };
+const labels = { type: 'enum', values: ['last', 'total'], description: 'Values on the marks: labels alone writes each value (on a pie, with its share), "last" the name and last value at the end of each line instead of a legend, "total" the total above each stack.' };
 const download = { type: 'text', description: 'A download button on the component: download alone offers every format it has (csv, and png for a chart), download="csv" that one only.' };
 const selectTool = { type: 'text', internal: true, description: 'Set by <bar-chart-grid> on its charts.' };
 
@@ -75,7 +76,10 @@ QUERY.download = download;
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
 const SERIES_CHART = {
   ...CHART, measure: measures, format: seriesFormat, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, reference,
+  labels,
 };
+// What a pie takes of the settings of a chart
+const PIE_CHART = { ...CHART, labels };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure']];
 
@@ -141,14 +145,14 @@ export const MANIFEST = {
       summary: 'The share of each value of a dimension.',
       example: '<pie-chart measure="revenue" by="channel"></pie-chart>',
       requires: MEASURE_REQUIRED,
-      attributes: { ...CHART },
+      attributes: { ...PIE_CHART },
     },
     'doughnut-chart': {
       kind: 'chart',
       summary: 'A pie chart with a hole.',
       example: '<doughnut-chart measure="revenue" by="channel"></doughnut-chart>',
       requires: MEASURE_REQUIRED,
-      attributes: { ...CHART },
+      attributes: { ...PIE_CHART },
     },
     'generic-chart': {
       kind: 'chart',

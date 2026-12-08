@@ -51,6 +51,7 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
     | `format` | One format for every measure, `format="eur"`, or one per measure, with how it is drawn: `format="revenue:eur, margin_rate:pct:line:right"`. `line`: drawn as a line over the bars (`<bar-chart>`). `right`: on a second value axis, on the right. |
     | `horizontal` | `<bar-chart>` only: horizontal bars, a ranking with the biggest values first. |
     | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. |
+    | `labels` | The values on the marks: `labels`, `labels="last"` (lines), `labels="total"` (stacks). See [settings of a chart](#settings-of-a-chart). |
 
 ### Bar chart
 
@@ -145,6 +146,32 @@ Compares a measure across the values of a dimension. `horizontal` makes a rankin
     - With several measures, `compare` draws no comparison period: the legend would be unreadable.
     - Horizontal bars are sorted on the first measure. Clicking a bar or a point filters on the value of `by`, whichever series it belongs to.
     - A pie shows one measure: `measure` with several names is refused on `<pie-chart>` and `<doughnut-chart>`.
+
+### Settings of a chart
+
+Each setting is one attribute, on `<bar-chart>`, `<line-chart>` and `<area-chart>`. A value the chart cannot read is an error shown in the chart, before any query.
+
+`labels` writes the values on the marks, in the format of their measure. `labels="total"` writes the total of each stack above it; `labels="last"` writes the name and the last value at the end of each line, instead of a legend:
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked labels="total"></bar-chart>
+
+    <line-chart table="orders" measure="sum(revenue)" time="quarter" breakdown-by="channel" format="eur" height="280px" labels="last"></line-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked labels="total"></bar-chart>
+
+    <line-chart table="orders" measure="sum(revenue)" time="quarter" breakdown-by="channel" format="eur" height="280px" labels="last"></line-chart>
+    ```
+
+??? note "Rules of the settings"
+    - `labels` alone: above a bar, right of a horizontal bar, inside a stacked one. Above 60 labels on the axis, one value in two is written. On a pie, the value and the share of each slice.
+    - `labels="last"` is for lines and areas; `labels="total"` needs `stacked`.
 
 ### Line chart
 

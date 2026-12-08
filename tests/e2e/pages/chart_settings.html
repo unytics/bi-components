@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Settings of a chart: labels, axis, colors, annotations, tooltip, legend</title>
+</head>
+<body>
+  <source-table name="orders" url="../data/orders_sample.parquet" columns="*, date_trunc('week', date)::date as week" date-column="date"></source-table>
+
+  <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
+
+  <!-- labels -->
+  <bar-chart id="labels" table="orders" measure="sum(revenue) as revenue" by="country" format="eur" labels height="240px"></bar-chart>
+  <bar-chart id="totals" table="orders" measure="sum(revenue) as revenue" by="country" breakdown-by="channel" stacked labels="total" format="eur" height="240px"></bar-chart>
+  <line-chart id="last" table="orders" measure="sum(revenue) as revenue" by="week" breakdown-by="channel" labels="last" format="eur" height="240px"></line-chart>
+  <pie-chart id="pie" table="orders" measure="sum(revenue)" by="channel" labels format="eur" height="240px"></pie-chart>
+
+  <!-- refused, each with a message -->
+  <bar-chart id="refused-labels" table="orders" measure="sum(revenue)" by="country" labels="all" height="80px"></bar-chart>
+  <bar-chart id="refused-last" table="orders" measure="sum(revenue)" by="country" labels="last" height="80px"></bar-chart>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+</body>
+</html>

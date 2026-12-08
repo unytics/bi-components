@@ -29,7 +29,8 @@ export function parseReferences(raw) {
 // - breakdown: its `breakdown-by`
 // - named: the measures named in `format`; references: the values of `reference`
 // - single: the tag takes one measure only (pies), `tag` names it in the message
-export function checkSeriesOptions({ measures = [], breakdown, named = [], references = [], single = false, tag = 'chart' }) {
+// - type: bar, line or pie (a doughnut is a pie); labels: parseLabels(labels); stacked: the attribute is there
+export function checkSeriesOptions({ measures = [], breakdown, named = [], references = [], single = false, tag = 'chart', type = 'bar', labels = null, stacked = false }) {
   if (single && measures.length > 1) {
     throw new Error(`<${tag}> shows one measure: write measure="${measures[0]}" instead of measure="${measures.join(', ')}".`);
   }
@@ -45,6 +46,31 @@ export function checkSeriesOptions({ measures = [], breakdown, named = [], refer
   if (references.some((reference) => !Number.isFinite(reference.value))) {
     throw new Error('reference takes numbers, each with an optional label: reference="100000", or reference="80000:Minimum, 100000:Target".');
   }
+  if (labels === 'last' && type !== 'line') {
+    throw new Error(`labels="last" writes the name of each line at its end: it is for <line-chart> and <area-chart>, not <${tag}>. Write labels alone for the values.`);
+  }
+  if (labels === 'total' && (type === 'pie' || !stacked)) {
+    throw new Error(`labels="total" writes the total of each stack: it needs stacked${type === 'pie' ? ', which a pie does not have' : ''}. Write labels alone for the values.`);
+  }
+}
+
+
+// labels: the values on the marks. labels alone -> "value" (each value), "last" (the name and the last value
+// at the end of each line), "total" (the total of each stack). No attribute -> null.
+export const LABELS = ['last', 'total'];
+
+export function parseLabels(raw) {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  const word = raw.trim();
+  if (word === '') {
+    return 'value';
+  }
+  if (!LABELS.includes(word)) {
+    throw new Error(`labels="${raw}": write labels alone (each value), labels="last" (the name of each line at its end) or labels="total" (the total of each stack).`);
+  }
+  return word;
 }
 
 
@@ -116,6 +142,33 @@ export function toPercent(series) {
     raw: item.values,
     values: item.values.map((value, index) => (value === null || value === undefined ? null : sums.get(item.stack)[index] ? Number(value) / sums.get(item.stack)[index] : 0)),
   }));
+}
+
+
+// `labels="total"`: the total of each stack, written above its last series. Gives one list per series, with the
+// total at the labels where that series is the last of its stack to have a value, and null elsewhere. The values
+// added are the raw ones (`raw`, kept by toPercent): a stack in percent shows its amount.
+export function stackTotals(series) {
+  const totals = series.map((item) => item.values.map(() => null));
+  const stacks = [...new Set(series.filter((item) => item.stack).map((item) => item.stack))];
+  for (const stack of stacks) {
+    const members = series.map((item, index) => [item, index]).filter(([item]) => item.stack === stack);
+    members[0][0].values.forEach((_, label) => {
+      let sum = 0;
+      let top = -1;
+      for (const [item, index] of members) {
+        const value = (item.raw || item.values)[label];
+        if (value !== null && value !== undefined) {
+          sum += Number(value) || 0;
+          top = index;
+        }
+      }
+      if (top !== -1) {
+        totals[top][label] = sum;
+      }
+    });
+  }
+  return totals;
 }
 
 

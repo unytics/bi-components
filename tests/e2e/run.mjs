@@ -1849,6 +1849,59 @@ await check('several measures in a chart, in a sandboxed frame: the Host receive
 });
 
 // ---------------------------------------------------------------------------
+// Settings of a chart: labels, axis, colors, annotations, tooltip, legend
+// ---------------------------------------------------------------------------
+
+await check('chart settings: labels, axis, colors, annotations, tooltip, a legend that filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_settings.html`);
+  await settle(page);
+  const all = await states(page);
+  const refused = all.filter((state) => state.endsWith(':error')).length;
+  assert.ok(all.slice(0, all.length - refused).every((state) => state.endsWith(':ready')), all.join(' '));
+  const option = (selector) => page.evaluate((s) => {
+    const { series, legend, yAxis, xAxis, tooltip } = window.bic.find(s).chart.getOption();
+    return { series, legend: legend[0], yAxis, xAxis, tooltip: tooltip[0] };
+  }, selector);
+  // A formatter of the option, called in the page (functions do not leave it)
+  const call = (selector, path, ...args) => page.evaluate(([s, p, a]) => {
+    const target = p.reduce((value, key) => value[key], window.bic.find(s).chart.getOption());
+    return target(...a);
+  }, [selector, path, args]);
+
+  step('labels: each value, in the format of the measure');
+  const labels = await option('#labels');
+  assert.equal(labels.series[0].label.show, true);
+  assert.equal(labels.series[0].label.position, 'top');
+  assert.equal(await call('#labels', ['series', 0, 'label', 'formatter'], { value: 12345, dataIndex: 0 }), '€12.3K');
+
+  step('labels="total": the total above each stack, on its last series');
+  const totals = await option('#totals');
+  assert.equal(totals.series.length, 3);
+  const written = [];
+  for (let k = 0; k < totals.series.length; k++) {
+    if (totals.series[k].label?.show) {
+      written.push(await call('#totals', ['series', k, 'label', 'formatter'], { dataIndex: 0 }));
+    }
+  }
+  assert.equal(written.filter(Boolean).length, 1, written.join(' | '));
+  assert.match(written.find(Boolean), /^€\d/);
+
+  step('labels="last": the name at the end of each line, and no legend');
+  const last = await option('#last');
+  assert.ok(last.series.every((series) => series.endLabel?.show));
+  assert.equal(last.legend.show, false);
+
+  step('labels on a pie: the value and the share');
+  assert.match(await call('#pie', ['series', 0, 'label', 'formatter'], { name: 'Web', value: 1000, percent: 25 }), /^Web\n€1K · 25%$/);
+
+  step('what a chart cannot read is said in it');
+  assert.match(await text(page, '#refused-labels'), /labels="all": write labels alone/);
+  assert.match(await text(page, '#refused-last'), /labels="last" .* not <bar-chart>/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// ---------------------------------------------------------------------------
 // Download (attribute `download`, option `downloads` of embedDashboard)
 // ---------------------------------------------------------------------------
 
