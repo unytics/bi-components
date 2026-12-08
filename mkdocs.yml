@@ -100,7 +100,8 @@ theme:
     - navigation.tabs
     - navigation.tabs.sticky
     - navigation.tracking
-    - navigation.prune
+    # Not navigation.prune: it turns every section outside the current page into a link to its first
+    # page, so in the mobile drawer a section can never be opened to reach its other pages
 markdown_extensions:
   - attr_list
   - md_in_html
