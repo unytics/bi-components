@@ -696,77 +696,77 @@
 </tr>
 <tr>
 <td>2</td>
-<td><a href="#2-the-contract-as-a-file-json-schema-capabilities">The contract as a file: JSON Schema, capabilities</a></td>
+<td>~~<a href="#2-the-contract-as-a-file-json-schema-capabilities">The contract as a file: JSON Schema, capabilities</a>~~ <strong>Done</strong></td>
 <td>The contract is the product</td>
 <td>M</td>
 <td></td>
 </tr>
 <tr>
 <td>3</td>
-<td><a href="#3-a-conformance-suite-for-engines">A conformance suite for engines</a></td>
+<td>~~<a href="#3-a-conformance-suite-for-engines">A conformance suite for engines</a>~~ <strong>Done</strong></td>
 <td>"Is my engine right?" in one command</td>
 <td>M</td>
 <td>2</td>
 </tr>
 <tr>
 <td>4</td>
-<td><a href="#4-evaluations-on-real-questions">Evaluations on real questions</a></td>
+<td>~~<a href="#4-evaluations-on-real-questions">Evaluations on real questions</a>~~ <strong>Done</strong></td>
 <td>Measure the promise made to LLMs</td>
 <td>L</td>
 <td></td>
 </tr>
 <tr>
 <td>5</td>
-<td><a href="#5-freeze-the-grammar-then-reduce-it">Freeze the grammar, then reduce it</a></td>
+<td><a href="#5-freeze-the-grammar-then-reduce-it">Freeze the grammar, then reduce it</a> <strong>In review: #72</strong></td>
 <td>Every attribute costs tokens and mistakes</td>
 <td>M</td>
 <td>4</td>
 </tr>
 <tr>
 <td>6</td>
-<td><a href="#6-a-stronger-server-side-check-of-sql-expressions">A stronger server-side check of SQL expressions</a></td>
+<td>~~<a href="#6-a-stronger-server-side-check-of-sql-expressions">A stronger server-side check of SQL expressions</a>~~ <strong>Done</strong></td>
 <td>The engine is the boundary: give it a better tool</td>
 <td>M</td>
 <td></td>
 </tr>
 <tr>
 <td>7</td>
-<td><a href="#7-the-conversation-loop-packaged">The conversation loop, packaged</a></td>
+<td>~~<a href="#7-the-conversation-loop-packaged">The conversation loop, packaged</a>~~ <strong>Done</strong></td>
 <td>Each app should not rewrite prompt, validate, render, correct</td>
 <td>L</td>
 <td>4</td>
 </tr>
 <tr>
 <td>8</td>
-<td><a href="#8-observability">Observability</a></td>
+<td>~~<a href="#8-observability">Observability</a>~~ <strong>Done</strong></td>
 <td>The raw material of evaluations and of the case for investing</td>
 <td>M</td>
 <td></td>
 </tr>
 <tr>
 <td>9</td>
-<td><a href="#9-a-kit-for-the-teams-that-build-business-apps">A kit for the teams that build business apps</a></td>
+<td>~~<a href="#9-a-kit-for-the-teams-that-build-business-apps">A kit for the teams that build business apps</a>~~ <strong>Done</strong></td>
 <td>Two or three apps of other teams, without help</td>
 <td>M</td>
 <td>1, 7</td>
 </tr>
 <tr>
 <td>10</td>
-<td><a href="#10-a-lighter-bundle">A lighter bundle</a></td>
+<td>~~<a href="#10-a-lighter-bundle">A lighter bundle</a>~~ <strong>Done</strong></td>
 <td>450 kB on store networks</td>
 <td>L</td>
 <td></td>
 </tr>
 <tr>
 <td>11</td>
-<td><a href="#11-currencies-languages-accessibility">Currencies, languages, accessibility</a></td>
+<td>~~<a href="#11-currencies-languages-accessibility">Currencies, languages, accessibility</a>~~ <strong>Done</strong></td>
 <td>French-speaking stores, other currencies, screen readers</td>
 <td>M</td>
 <td>5</td>
 </tr>
 <tr>
 <td>12</td>
-<td><a href="#12-bridges-a2ui-copilotkit-ai-sdk-an-mcp-server">Bridges: A2UI, CopilotKit, AI SDK, an MCP server</a></td>
+<td>~~<a href="#12-bridges-a2ui-copilotkit-ai-sdk-an-mcp-server">Bridges: A2UI, CopilotKit, AI SDK, an MCP server</a>~~ <strong>Done</strong></td>
 <td>Be the data component they do not have</td>
 <td>L</td>
 <td>2</td>
@@ -783,6 +783,7 @@
 <li><strong>Done when</strong> <code>npm install bi-components@1.7.0</code> and <code>pip install bi-components==1.7.0</code> both work, and the docs pin 1.7.0.</li>
 </ul>
 <h3 id="2-the-contract-as-a-file-json-schema-capabilities">2 · The contract as a file: JSON Schema, capabilities<a class="headerlink" href="#2-the-contract-as-a-file-json-schema-capabilities" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026</strong> (#60). <code>schema/query-spec.schema.json</code> and <code>schema/answer.schema.json</code>, and <code>{"mode": "capabilities"}</code> answered by the engines of a file of measures, in Python and in the browser.</p>
 <p>The contract between the tags and the engine is spread over <a href="../guides/query-engine/">Your metrics engine</a>, <a href="../guides/backend/">Your backend</a> and <a href="../guides/sandbox/">Sandbox</a>. Make it a file.</p>
 <ul>
 <li><code>schema/query-spec.schema.json</code> and <code>schema/answer.schema.json</code>, versioned (<code>"contract": "1"</code>), published with the package and on the site. They cover the three modes, filters and their conditions, comparisons, bins, params and options, and <code>rows</code> with <code>meta</code> (formats, labels, time column, comparisons, bins, errors).</li>
@@ -791,6 +792,7 @@
 <li><strong>Done when</strong> the schemas are tested against the fixtures shared by JavaScript and Python, the guide links them, and <code>validateDashboard</code> can take the capabilities.</li>
 </ul>
 <h3 id="3-a-conformance-suite-for-engines">3 · A conformance suite for engines<a class="headerlink" href="#3-a-conformance-suite-for-engines" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026</strong> (#63). <code>npx bi-components test-engine &lt;url&gt;</code> reads the capabilities and prints what passes, fails or is skipped, and why. CI runs it on the Python and the browser engines.</p>
 <p><code>npx bi-components test-engine http://localhost:8000/api/queries</code> sends a fixed set of queries and checks the answers against the schema and against expected shapes: a key figure, rows by dimension, a time series, a comparison with <code>&lt;m&gt;_prev</code> and <code>&lt;m&gt;_variation</code>, sort and limit, values of a dimension, totals, an unknown name refused with a readable error, a batch with one failing query.</p>
 <ul>
 <li>The suite reads the capabilities (item 2) and skips what the engine does not claim.</li>
@@ -798,6 +800,7 @@
 <li><strong>Done when</strong> a team can run it on its own engine and get a list of what passes and what fails, with the reason.</li>
 </ul>
 <h3 id="4-evaluations-on-real-questions">4 · Evaluations on real questions<a class="headerlink" href="#4-evaluations-on-real-questions" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026</strong> (#68). <code>npx bi-components eval</code>, a public set of 50 generated questions (35 English, 15 French; the private set was dropped: too few logged questions), two recorded runs replayed in CI. A blind run by an agent given only the prompt: 50/50 valid, 49/50 correct. No real model has been run yet.</p>
 <p>The promise "a model writes these tags correctly" is not measured. The first user of the library has what nobody else has: real questions from people in stores and at headquarters.</p>
 <ul>
 <li>A format for a case: the question, the dictionary given to the model, and what a right answer must contain (measures, dimensions, a comparison, a period). Expected answers are checked on the queries the dashboard sends, not on its HTML text.</li>
@@ -806,6 +809,7 @@
 <li><strong>Done when</strong> the public set runs in CI on each change of the reference or the grammar, and gives one table per model.</li>
 </ul>
 <h3 id="5-freeze-the-grammar-then-reduce-it">5 · Freeze the grammar, then reduce it<a class="headerlink" href="#5-freeze-the-grammar-then-reduce-it" title="Permanent link">¶</a></h3>
+<p><strong>In review: #72</strong>, not merged. The obvious reductions bring the reference from 17,145 to 16,468 characters with no loss of score; the 14,000 target needs the debatable ones, which the maintainer decides (see <code>docs/todo/grammar-reduction.md</code> in that PR).</p>
 <p>The reference for a model grew from 12,000 to about 20,000 characters, and small languages hide in attributes (<code>format="m:pct:bad&lt;0.1:good&gt;=0.3"</code>, <code>axis="0..1, right 0..1"</code>).</p>
 <ul>
 <li>Freeze: no new attribute without a case of the evaluation that needs it.</li>
@@ -813,6 +817,7 @@
 <li><strong>Done when</strong> the reference is back under a budget decided with item 4 (target 14,000 characters), with no loss of score.</li>
 </ul>
 <h3 id="6-a-stronger-server-side-check-of-sql-expressions">6 · A stronger server-side check of SQL expressions<a class="headerlink" href="#6-a-stronger-server-side-check-of-sql-expressions" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026</strong> (#58). <code>compile_sql(check="ast")</code> with sqlglot, and <code>dialect=</code> for other databases.</p>
 <p>The engine is the boundary. <code>compile_sql</code> checks words against a list of columns and safe functions. A check on the syntax tree is stronger.</p>
 <ul>
 <li>In the Python package, an optional <code>sqlglot</code> check: parse each expression, allow only column references of the exposed table, literals, operators and an allow-list of functions; refuse anything else, whatever its spelling.</li>
@@ -820,6 +825,7 @@
 <li><strong>Done when</strong> the shared fixtures of refused expressions all fail with it, the <a href="../guides/measures-and-sql/">Measures and SQL</a> guide shows it, and the <a href="../guides/security/">security model</a> recommends it.</li>
 </ul>
 <h3 id="7-the-conversation-loop-packaged">7 · The conversation loop, packaged<a class="headerlink" href="#7-the-conversation-loop-packaged" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026</strong> (#64, #71). <code>createConversation</code> in JavaScript, <code>Conversation</code> in Python and <code>bi_components.streamlit.conversation</code>. The Python validator is native (#71): no Node.js.</p>
 <p>Today the loop (prompt, generate, validate, give the errors back, render, correct) is written once in the playground and again in each app.</p>
 <ul>
 <li>A small JavaScript module and a Python helper: <code>conversation.ask(question, history)</code> returns a dashboard that passes the validator, after at most N corrections, with the errors seen on the way. The model call is a function the app gives: no provider is built in.</li>
@@ -827,6 +833,7 @@
 <li><strong>Done when</strong> the playground and the Streamlit example use it, and an app adds a conversation in about twenty lines.</li>
 </ul>
 <h3 id="8-observability">8 · Observability<a class="headerlink" href="#8-observability" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026</strong> (#59). <code>onEvent</code> / <code>bic:event</code> / <code>on_event</code>, and the guide Observability.</p>
 <p>The evaluations need examples, and the case for investing needs figures.</p>
 <ul>
 <li>Events from the Host and from <code>answer_batch</code>: a dashboard generated, a validator error, a query refused by the engine and why, a correction, the time to the first figure. One callback (<code>onEvent</code> in JavaScript, <code>on_event</code> in Python), with no data rows in the events.</li>
@@ -834,6 +841,7 @@
 <li><strong>Done when</strong> the Streamlit example logs the events and a short script turns them into evaluation cases.</li>
 </ul>
 <h3 id="9-a-kit-for-the-teams-that-build-business-apps">9 · A kit for the teams that build business apps<a class="headerlink" href="#9-a-kit-for-the-teams-that-build-business-apps" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026</strong> (#66). <code>theme.css</code>, <code>bi-components/react</code> and <code>bi-components/vue</code>, and the guide Many apps, one engine.</p>
 <p>What a second team needs to ship without the data team in its code:</p>
 <ul>
 <li><strong>A theme as a file</strong>: the CSS variables, a palette and fonts, loaded once, applied in the page and in sandboxed frames.</li>
@@ -842,6 +850,7 @@
 <li><strong>Done when</strong> a new app shows a dashboard on the shared engine in less than a day, following the guide alone.</li>
 </ul>
 <h3 id="10-a-lighter-bundle">10 · A lighter bundle<a class="headerlink" href="#10-a-lighter-bundle" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026</strong> (#62, #70). <code>bi-components.js</code> is 68 kB compressed (454 kB before); <code>echarts.js</code> and <code>ssf.js</code> load on demand; the synchronous load was removed (#70).</p>
 <p><code>bi-components.js</code> weighs about 450 kB compressed, most of it the full ECharts.</p>
 <ul>
 <li>Build ECharts with only the charts and components used, and load the rarer charts (heatmap, funnel, waterfall, small multiples) on demand.</li>
@@ -850,6 +859,7 @@
 <li><strong>Done when</strong> a page with score cards, bars and lines loads under 250 kB compressed, with no change to the tags.</li>
 </ul>
 <h3 id="11-currencies-languages-accessibility">11 · Currencies, languages, accessibility<a class="headerlink" href="#11-currencies-languages-accessibility" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026</strong> (#61). Currencies (ISO 4217), English and French, and accessibility.</p>
 <ul>
 <li><strong>Currencies</strong>: <code>eur</code> is the only named currency. Add <code>currency:USD</code> (any ISO code), formatted by the locale of the page.</li>
 <li><strong>Languages</strong>: the texts of the interface (period presets, "Total", "Previous period", empty states, errors shown to viewers) come from one dictionary, with English and French shipped, and a way for an app to give its own.</li>
@@ -857,6 +867,7 @@
 <li><strong>Done when</strong> a dashboard of the playground reads in French with no English left, and a screen reader announces each chart.</li>
 </ul>
 <h3 id="12-bridges-a2ui-copilotkit-ai-sdk-an-mcp-server">12 · Bridges: A2UI, CopilotKit, AI SDK, an MCP server<a class="headerlink" href="#12-bridges-a2ui-copilotkit-ai-sdk-an-mcp-server" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026</strong> (#67, #69, #74). The JSON form of the tags, <code>npx bi-components mcp</code>, AI SDK and CopilotKit examples (#67); catalogs for A2UI 1.0 and json-render (#69) and live conversations on the site (#74).</p>
 <p>BI Components should be the data component that generative UI frameworks do not have. See <a href="../compare/generative-ui/">A2UI, CopilotKit, AI SDK</a>.</p>
 <ul>
 <li><strong>A JSON form of the tags</strong>, one to one with the HTML (<code>{"type": "bar-chart", "measure": "revenue", "by": "country"}</code>), and a renderer. It is what an A2UI catalog entry or a tool result needs.</li>
