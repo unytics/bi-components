@@ -1399,8 +1399,9 @@ Business switch       &lt;option-filter option="exclude_discounts" type="toggle"
 - Colors on thresholds, in a table or on a key figure: format="M:pct:bad&lt;0.1:warn&lt;0.2:good&gt;=0.3" (the first rule that matches).
 - One small chart per value, with the same axes: &lt;line-chart measure="M" time="month" repeat-by="D"&gt;&lt;/line-chart&gt; (one measure, no breakdown-by).
 - Presets: all, today, yesterday, 7d, 30d (any number of days), 3m, 12m (months), wtd, mtd, qtd, ytd, last_week, last_month, last_quarter, last_year.
-- A measure the viewer chooses: &lt;option-filter option="metric" type="segmented" choices="M1:Label 1, M2:Label 2" default="M1"&gt;&lt;/option-filter&gt;
-  then measure-option="metric" on the chart instead of measure (by-option the same for by).
+- A measure the viewer chooses: a &lt;select&gt; that sets the attribute, and the chart queries again:
+  &lt;select onchange="document.querySelector('#trend').setAttribute('measure', this.value)"&gt;&lt;option value="M1"&gt;Label 1&lt;/option&gt;&lt;option value="M2"&gt;Label 2&lt;/option&gt;&lt;/select&gt;
+  &lt;line-chart id="trend" measure="M1" time="month"&gt;&lt;/line-chart&gt; (by the same way; or one chart per dimension).
 - time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
 - Values on the marks: labels (each value), labels="total" (stacked bars), labels="last" (name at the end of each line).
@@ -1447,6 +1448,13 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 </tbody>
 </table>
 <p>Both files of the first two rows are in the npm package, so jsDelivr serves the ones of a fixed version: <code>https://cdn.jsdelivr.net/npm/bi-components@&lt;version&gt;/dist/components-reference.txt</code>.</p>
+<p>The file has the whole grammar. When you know what your engine accepts, give the model only that: a model is never told about what its engine refuses.</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">MANIFEST</span><span class="p">,</span><span class="w"> </span><span class="nx">componentsReference</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/manifest'</span><span class="p">;</span>
+
+<span class="c1">// capabilities: what your engine answers to { "mode": "capabilities" } (fetchCapabilities)</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">reference</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">componentsReference</span><span class="p">(</span><span class="nx">MANIFEST</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">capabilities</span><span class="p">,</span><span class="w"> </span><span class="nx">setup</span><span class="o">:</span><span class="w"> </span><span class="s1">'sandbox'</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>For an engine of named measures, it leaves out <code>table</code>, <code>where</code>, <code>date-column</code>, <code>bins</code>, the sources, <code>&lt;tables-list&gt;</code> and <code>&lt;table-columns&gt;</code>: about 2,400 characters. With <code>setup: 'sandbox'</code>, for a dashboard in a sandboxed frame, it leaves out what the frame refuses or ignores: the sources, <code>where</code> and <code>&lt;url-state&gt;</code> (the app keeps the selection in its address). In Python: <code>components_reference(capabilities=..., setup="sandbox")</code>. The conversation loop, the MCP server and the evaluations do it for you.</p>
 <p>Things that work well in practice:</p>
 <ul>
 <li><strong>Give labels and units</strong> with each measure (<code>avg_order_value: Average order value (eur)</code>), so the model picks the right one from a business question.</li>

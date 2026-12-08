@@ -80,8 +80,34 @@ const V1_ATTRIBUTES = {
   date_column: 'date-column="..."',
   style_value: null,
 };
+// What 1.8.0 removed to shorten the grammar (docs/todo/grammar-reduction.md). No component reads them either.
+// A value of an attribute: attribute -> value -> what to write instead.
+const REMOVED_VALUES = {
+  time: { auto: 'time alone, which follows the date_granularity option of the page' },
+  compare: { auto: 'compare alone, which follows the period_comparison_method option of the page' },
+  sparkline: { auto: 'sparkline alone, which follows the date_granularity option of the page' },
+};
+// An attribute some tags had: tag -> attribute -> what to do instead. An attribute that did nothing on its tag is a
+// warning (the dashboard showed the same without it); one that did something is an error.
+// '*': every tag that asks for a measure (they all had it); 'chart': every chart.
+const NO_AXIS = { level: 'warning', instead: 'a pie has no axis, so it did nothing. Remove it' };
+// A component queries again when an attribute changes: a script of the page sets the attribute itself
+const setFromScript = (attribute, instead) => ({ level: 'error', instead: `write ${instead}, or set ${attribute} from a script of the page (element.setAttribute('${attribute}', value)): the component queries again` });
+const REMOVED_ATTRIBUTES = {
+  '*': {
+    'measure-option': setFromScript('measure', 'measure="..."'),
+    'by-option': setFromScript('by', 'one chart per dimension'),
+    'breakdown-by-option': setFromScript('breakdown-by', 'one chart per dimension'),
+  },
+  chart: { 'hide-axis-names': { level: 'warning', instead: 'the chart shows the names of its axes. Remove it' } },
+  'pie-chart': { 'hide-axis-names': NO_AXIS },
+  'doughnut-chart': { 'hide-axis-names': NO_AXIS },
+};
+const removedAttribute = (tag, attribute, definition) => [tag, ...(definition.kind === 'chart' ? ['chart'] : []), ...(definition.attributes.measure ? ['*'] : [])]
+  .map((key) => (Object.hasOwn(REMOVED_ATTRIBUTES, key) && Object.hasOwn(REMOVED_ATTRIBUTES[key], attribute) ? REMOVED_ATTRIBUTES[key][attribute] : null))
+  .find(Boolean) ?? null;
 // The attribute an old name stands for: written, it counts as present (one error, not a second one for a missing measure)
-const STANDS_FOR = { measures: 'measure', value: 'measure' };
+const STANDS_FOR = { measures: 'measure', value: 'measure', 'measure-option': 'measure' };
 
 function oldTag(name) {
   if (Object.hasOwn(RENAMED_TAGS, name)) {
@@ -464,6 +490,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     if (sandbox && tag.kind === 'source') {
       error('not-allowed-in-sandbox', offset, name, null, `<${name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host. Remove it.`);
     }
+    // <url-state>: the frame cannot read or write the address of the page. The app keeps the selection there.
+    if (sandbox && tag.sandbox === 'ignored') {
+      warning('ignored-in-sandbox', offset, name, null, `<${name}> has no effect in a sandboxed dashboard: the app keeps the selection in the address (readUrlState and writeUrlState). Remove it.`);
+    }
 
     // The attributes as the components read them: the first of a name wins, as in a browser
     const known = spellings(tag);
@@ -493,6 +523,14 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
         continue;
       }
       if (!known.has(attribute)) {
+        const removed = removedAttribute(name, attribute, tag);
+        if (removed) {
+          (removed.level === 'warning' ? warning : error)(removed.level === 'warning' ? 'ignored-attribute' : 'renamed', at, name, attribute, `"${attribute}" was removed from <${name}> in 1.8.0: ${removed.instead}.`);
+          if (STANDS_FOR[attribute]) {
+            present.add(STANDS_FOR[attribute]);
+          }
+          continue;
+        }
         if (oldAttribute(attribute)) {
           error('renamed', at, name, attribute, oldAttribute(attribute));
           if (STANDS_FOR[attribute]) {
@@ -530,7 +568,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       const trimmed = value.trim();
       // An enum without a value is the default of the component: <line-chart time>
       const wrong = definition.type === 'enum' && trimmed && (definition.list ? splitList(trimmed) : [trimmed]).find((word) => !definition.values.includes(word));
-      if (wrong) {
+      if (wrong && Object.hasOwn(REMOVED_VALUES, current) && Object.hasOwn(REMOVED_VALUES[current], wrong)) {
+        error('renamed', at, name, attribute, `${attribute}="${wrong}" was removed in 1.8.0: write ${REMOVED_VALUES[current][wrong]}.`);
+      }
+      else if (wrong) {
         const suggestion = closest(wrong, definition.values);
         error('invalid-value', at, name, attribute, `${attribute}="${value}" is not a value of "${attribute}" on <${name}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}The values are: ${definition.values.join(', ')}.`);
       }
@@ -599,10 +640,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
         const example = tag.example ? ` As in ${tag.example}` : '';
         const written = members.flatMap((member) => (writtenFor[member] || []).map((attribute) => `"${attribute}" is not "${member}"`));
         const hint = written.length ? ` ${written.join(', ')}.` : '';
-        // measure-option stands for measure: the message names the attribute to write
-        const named = members.filter((member) => !member.endsWith('-option'));
-        const shown = named.length ? named : members;
-        error('missing-attribute', offset, name, shown[0], `<${name}> needs ${shown.length > 1 ? `one of these attributes: ${shown.join(', ')}` : `a "${shown[0]}" attribute`}.${hint}${example}`);
+        error('missing-attribute', offset, name, members[0], `<${name}> needs ${members.length > 1 ? `one of these attributes: ${members.join(', ')}` : `a "${members[0]}" attribute`}.${hint}${example}`);
       }
     }
 
@@ -724,7 +762,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   function checkModes(tagName, tag, attrs, present, hasTable, offset, offsets) {
     const modes = engine.modes;
     const type = (attrs.type || 'select').trim();
-    const asksMeasures = present.has('measure-option') || Object.entries(tag.attributes).some(([attribute, definition]) => (definition.type === 'measure' || definition.type === 'measures') && !definition.internal && present.has(attribute));
+    const asksMeasures = Object.entries(tag.attributes).some(([attribute, definition]) => (definition.type === 'measure' || definition.type === 'measures') && !definition.internal && present.has(attribute));
     // <value-filter dimension="..."> without choices reads the values of its dimension from the engine
     const asksValues = tag.kind === 'filter' && present.has('dimension') && !present.has('choices') && Boolean(tag.attributes.choices?.types?.includes(type));
     if (hasTable && !modes.includes('table')) {

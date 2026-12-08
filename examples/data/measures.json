@@ -2,7 +2,7 @@
   "version": 1,
   "time_column": "date",
   "dimensions": [
-    { "name": "country", "label": "Country", "description": "Country of the customer.", "synonyms": ["market"] },
+    { "name": "country", "label": "Country", "description": "Country of the customer: Belgium, France, Germany, Italy or Spain.", "synonyms": ["market"] },
     { "name": "channel", "label": "Channel", "description": "Where the order was placed: Web, Store or Marketplace." },
     { "name": "category", "label": "Category", "description": "Product category: Glasses, Sunglasses, Lenses or Accessories." },
     { "name": "customer_type", "label": "Customer type", "description": "New or Returning." },
@@ -17,6 +17,6 @@
     { "name": "web_share", "sql": "{web_revenue} / nullif({revenue}, 0)", "label": "Web share", "format": "pct", "description": "Share of the revenue made on the Web." }
   ],
   "params": {
-    "returning_only": { "type": "boolean", "where": "customer_type = 'Returning'", "label": "Returning customers only" }
+    "returning_only": { "type": "boolean", "where": "customer_type = 'Returning'", "label": "Returning customers only", "description": "The same as a filter on customer_type = Returning: use one or the other." }
   }
 }

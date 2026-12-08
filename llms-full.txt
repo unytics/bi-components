@@ -276,7 +276,7 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
 ## Charts
 
 ??? info "Attributes of bar, line and area charts"
-    Charts take `height` (`400px` by default) and `hide-axis-names`. Without `sort-by`, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.
+    Charts take `height` (`400px` by default). Without `sort-by`, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.
 
     | Attribute | |
     |---|---|
@@ -525,12 +525,12 @@ A trend. `time="month"` gives the measure per month: with `table`, on the date c
     <line-chart table="orders" measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) as Web" by="month" format="eur" height="280px"></line-chart>
     ```
 
-A `title`, a `where` for this chart only, a `reference`, no axis names (`hide-axis-names`), and `breakdown-limit` to keep the biggest series:
+A `title`, a `where` for this chart only, a `reference`, and `breakdown-limit` to keep the biggest series:
 
 === "Result"
     <div class="grid" markdown>
 
-    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px" hide-axis-names></line-chart>
+    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px"></line-chart>
 
     <line-chart title="The 2 biggest countries" table="orders" measure="sum(revenue)" by="month" breakdown-by="country" breakdown-limit="2" format="eur" height="260px"></line-chart>
 
@@ -538,7 +538,7 @@ A `title`, a `where` for this chart only, a `reference`, no axis names (`hide-ax
 
 === "HTML"
     ``` html
-    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px" hide-axis-names></line-chart>
+    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px"></line-chart>
 
     <line-chart title="The 2 biggest countries" table="orders" measure="sum(revenue)" by="month" breakdown-by="country" breakdown-limit="2" format="eur" height="260px"></line-chart>
     ```
@@ -1158,24 +1158,35 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 
 How your server reads an option of your own: [Your own parameters](guides/query-engine.md#your-own-parameters).
 
-An option can also choose what a component shows. `measure-option="metric"` takes the measure from the option `metric`; `by-option` and `breakdown-by-option` do the same for `by` and `breakdown-by`. While the option has no value, the component uses its own `measure` (or `by`), or waits.
+### What the viewer chooses to see
+
+A component queries again when one of its attributes changes. On a page written by hand, a `<select>` and a line of script (or Alpine.js) let the viewer choose the measure or the dimension of a chart:
 
 === "Result"
-    <option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter>
+    <select onchange="document.querySelector('#chosen-measure').setAttribute('measure', this.value)">
+      <option value="sum(revenue) as Revenue">Revenue</option>
+      <option value="count(*) as Orders">Orders</option>
+    </select>
 
-    <line-chart table="orders" measure-option="metric" time="month" height="300px"></line-chart>
+    <line-chart id="chosen-measure" table="orders" measure="sum(revenue) as Revenue" time="month" height="300px"></line-chart>
 
 === "HTML"
     ``` html
-    <option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter>
-    <line-chart table="orders" measure-option="metric" time="month"></line-chart>
+    <select onchange="document.querySelector('#sales').setAttribute('measure', this.value)">
+      <option value="sum(revenue) as Revenue">Revenue</option>
+      <option value="count(*) as Orders">Orders</option>
+    </select>
+    <line-chart id="sales" table="orders" measure="sum(revenue) as Revenue" time="month"></line-chart>
 
-    <!-- With named measures -->
-    <option-filter option="metric" type="segmented" choices="revenue:Revenue, orders:Orders, margin_rate:Margin" default="revenue"></option-filter>
-    <line-chart measure-option="metric" time="month"></line-chart>
+    <!-- The dimension, with named measures -->
+    <select onchange="document.querySelector('#split').setAttribute('by', this.value)">
+      <option value="country">Country</option>
+      <option value="category">Category</option>
+    </select>
+    <bar-chart id="split" measure="revenue" by="country"></bar-chart>
     ```
 
-The option holds one measure: `choices="revenue, orders"` is two choices. With `table`, it holds an SQL expression, checked as any other.
+A choice made this way is not part of the selection of the dashboard, as a filter or an option is: `<url-state>` and `writeUrlState` do not keep it in the address, and the Host is not told about it. To keep it in a link, show one chart per measure or per dimension. (`measure-option`, `by-option` and `breakdown-by-option` were removed in 1.8.0.)
 
 ### Selection in the address
 
@@ -1204,7 +1215,7 @@ With `<url-state>`, the filters, the period and the options live in the address 
 
     The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
 
-    In a [sandbox](guides/sandbox.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there, and the Host uses `readUrlState` and `writeUrlState`.
+    In a [sandbox](guides/sandbox.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
 
 ## Data sources
 
@@ -1316,7 +1327,6 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     | `measure` | What to compute. Several, separated by commas, for the columns of a `<data-table>` and the [series](#several-measures) of a bar, line or area chart. | ✓ | ✓ |
     | `by` | The dimension to split by. Clicking one of its values filters the other components. | ✓ | ✓ |
     | `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
-    | `measure-option`, `by-option`, `breakdown-by-option` | The name of an option of the page whose value replaces `measure`, `by` or `breakdown-by`: see [Option of the page](#option-of-the-page). | ✓ | ✓ |
     | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. | ✓ | ✓ |
     | `limit` | The number of rows. | ✓ | ✓ |
     | `format` | `eur`, `pct`, `int`, `dec`, or a currency: `usd`, `gbp`, any code of ISO 4217, or `currency:USD`. See [number formats](guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:usd, margin_rate:pct"`). Numbers are written in the language of the page. With named measures, your server can give it. | ✓ | ✓ |
@@ -2691,7 +2701,7 @@ To log what happens (each query answered or refused, the time to the first figur
 
 ### The selection in the address
 
-A frame cannot read or write the address of your page, and `<url-state>` does nothing in it. Two functions do it on your side, so a viewer can share a view as a link:
+A frame cannot read or write the address of your page, and `<url-state>` does nothing in it (the validator warns, with `setup: 'sandbox'`). Two functions do it on your side, so a viewer can share a view as a link:
 
 ``` js
 import { embedDashboard, readUrlState, writeUrlState } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
@@ -3951,8 +3961,9 @@ Business switch       <option-filter option="exclude_discounts" type="toggle" la
 - Colors on thresholds, in a table or on a key figure: format="M:pct:bad<0.1:warn<0.2:good>=0.3" (the first rule that matches).
 - One small chart per value, with the same axes: <line-chart measure="M" time="month" repeat-by="D"></line-chart> (one measure, no breakdown-by).
 - Presets: all, today, yesterday, 7d, 30d (any number of days), 3m, 12m (months), wtd, mtd, qtd, ytd, last_week, last_month, last_quarter, last_year.
-- A measure the viewer chooses: <option-filter option="metric" type="segmented" choices="M1:Label 1, M2:Label 2" default="M1"></option-filter>
-  then measure-option="metric" on the chart instead of measure (by-option the same for by).
+- A measure the viewer chooses: a <select> that sets the attribute, and the chart queries again:
+  <select onchange="document.querySelector('#trend').setAttribute('measure', this.value)"><option value="M1">Label 1</option><option value="M2">Label 2</option></select>
+  <line-chart id="trend" measure="M1" time="month"></line-chart> (by the same way; or one chart per dimension).
 - time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
 - Values on the marks: labels (each value), labels="total" (stacked bars), labels="last" (name at the end of each line).
@@ -3985,6 +3996,17 @@ Its "Components" section is written by hand for the playground. For your own pro
 | [`llms.txt`](https://unytics.io/bi-components/llms.txt), [`llms-full.txt`](https://unytics.io/bi-components/llms-full.txt) | This documentation as plain text, for an agent that codes with BI Components: the list of pages, and all of them in one file. |
 
 Both files of the first two rows are in the npm package, so jsDelivr serves the ones of a fixed version: `https://cdn.jsdelivr.net/npm/bi-components@<version>/dist/components-reference.txt`.
+
+The file has the whole grammar. When you know what your engine accepts, give the model only that: a model is never told about what its engine refuses.
+
+``` js
+import { MANIFEST, componentsReference } from 'bi-components/manifest';
+
+// capabilities: what your engine answers to { "mode": "capabilities" } (fetchCapabilities)
+const reference = componentsReference(MANIFEST, { capabilities, setup: 'sandbox' });
+```
+
+For an engine of named measures, it leaves out `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>` and `<table-columns>`: about 2,400 characters. With `setup: 'sandbox'`, for a dashboard in a sandboxed frame, it leaves out what the frame refuses or ignores: the sources, `where` and `<url-state>` (the app keeps the selection in its address). In Python: `components_reference(capabilities=..., setup="sandbox")`. The conversation loop, the MCP server and the evaluations do it for you.
 
 Things that work well in practice:
 
@@ -4135,7 +4157,7 @@ Keep the key of your provider on your server: in a browser, `model` calls your o
 
 ## What `ask` does
 
-1. Sends the **system prompt** and the conversation to `model`. The prompt has three parts: short instructions, the [reference of the tags](https://unytics.io/bi-components/dist/components-reference.txt), and your data dictionary.
+1. Sends the **system prompt** and the conversation to `model`. The prompt has three parts: short instructions, the [reference of the tags](https://unytics.io/bi-components/dist/components-reference.txt), and your data dictionary. The reference leaves out what the sandboxed frame refuses or ignores (the sources, `where`, `<url-state>`), and with `capabilities` what your engine refuses: for an engine of named measures, `table`, `date-column`, `bins`.
 2. Takes the **HTML block** of the answer: the last ` ```html ` block, or the answer itself when it is only HTML. The text around it is the `reply`.
 3. **Validates** it with [`validateDashboard`](generative-ai.md#check-before-you-show), with your names and `setup: 'sandbox'`. An unknown tag or attribute is a problem too: a model has none of its own.
 4. When there are problems, sends them back as the next message, and goes back to 1. **Two corrections** at most (`maxCorrections`).
@@ -4172,7 +4194,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 |---|---|
 | `model` | Your function `({ system, messages }) => text`. Required. |
 | `measures` | The JSON of a [file of measures](measures.md): names, labels, descriptions and synonyms for the prompt and the validator. |
-| `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](contract.md)). |
+| `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](contract.md)). The reference in the prompt then leaves out what the engine refuses. |
 | `dictionary` | Or the names alone: `{ metrics, dimensions, attributes, synonyms }`. |
 | `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
 | `system` | Replace the whole system prompt. The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) gives its own. |
@@ -4246,7 +4268,7 @@ npx bi-components eval evals/public --command "./ask-my-model.sh" --model my-mod
 
 | | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All | 50 | ... | ... | ... | ... | 4758 | ... |
+| All | 50 | ... | ... | ... | ... | 3765 | ... |
 | EN | 35 | ... |
 | FR | 15 | ... |
 | hard | 16 | ... |
@@ -4352,7 +4374,7 @@ evals/public/
 
 | Key | |
 |---|---|
-| `prompt` | The system prompt. `{{reference}}` becomes the reference of the components ([`components-reference.txt`](generative-ai.md#the-system-prompt)), `{{dictionary}}` the text of the file of measures ([`measuresText`](measures.md#the-text-for-a-model)), `{{today}}` the day below. |
+| `prompt` | The system prompt. `{{reference}}` becomes the reference of the components ([`components-reference.txt`](generative-ai.md#the-system-prompt)) without what an engine of named measures and a sandboxed frame refuse (`table`, `where`, the sources, `<url-state>`), `{{dictionary}}` the text of the file of measures ([`measuresText`](measures.md#the-text-for-a-model)), `{{today}}` the day below. |
 | `measures` | A [file of measures](measures.md), in JSON: the dictionary given to the model and to the validator, and what DuckDB answers. A case can give its own with `"measures": "other.json"`. |
 | `data` | The tables DuckDB reads (CSV, Parquet), by name. Not needed with `engine`. |
 | `engine` | The address of your engine, as `--engine`. |
@@ -4413,10 +4435,12 @@ npx bi-components eval evals/public --answers my-answers --only en-26 --json
 
 `evals/answers/blind-run` is a second baseline: another agent got only the system prompt and the 50 questions, wrote the 50 dashboards in one go, and never saw the cases, the code or a validator. All 50 are valid, 49 send every expected query (`evals/results/blind-run.md`). The one miss, `en-34`, adds a breakdown by category to "revenue by country for Glasses and Sunglasses", a fair answer that the case does not accept yet. Both baselines come from the same kind of agent: the set needs runs of other models, with `--command` or `--hook`, to say more.
 
+Both were written with the prompt of 1.7.0, about 4,760 tokens. Since 1.8.0 the reference in the prompt leaves out what the engine of the set and its sandbox refuse (`table`, `where`, the sources, `<url-state>`), and the prompt is about 3,770 tokens: the answers are replayed with it, not written again.
+
 ``` text
 | | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All | 50 | 50 (100 %) | 50 (100 %) | 1.00 | 50 | 4758 | 57 |
+| All | 50 | 50 (100 %) | 50 (100 %) | 1.00 | 50 | 3765 | 57 |
 ```
 
 The continuous integration of the repository runs the public set on these answers on each pull request, and fails when an answer that was valid in `evals/results/reference-run.json` is not anymore: a change of the grammar or of the validator broke what a model wrote. When such a change is wanted, update the answers and the results:
@@ -4724,7 +4748,7 @@ It speaks over the standard input and output, as a local client starts it. In Cl
 { "mcpServers": { "dashboards": { "command": "npx", "args": ["bi-components", "mcp", "--engine", "https://example.com/api/queries"] } } }
 ```
 
-- **The engine.** Each render sends one `POST` of `{ queries }`, as [`<source-api>`](backend.md) does, with the headers you give. At start, the server asks `{ "mode": "capabilities" }` once: the names, tables and comparisons of the engine go into `bi_components_reference`, and `show_dashboard` refuses a dashboard the engine would refuse. An engine that does not answer it still works; the model is then not told its names.
+- **The engine.** Each render sends one `POST` of `{ queries }`, as [`<source-api>`](backend.md) does, with the headers you give. At start, the server asks `{ "mode": "capabilities" }` once: the names, tables and comparisons of the engine go into `bi_components_reference`, whose reference of the tags leaves out what the engine refuses (`table` and `where` for an engine of named measures), and `show_dashboard` refuses a dashboard the engine would refuse. An engine that does not answer it still works; the model is then not told its names.
 - **No engine yet?** `--csv orders.csv` queries a file with DuckDB in the process, with SQL expressions on its columns. Add `--measures measures.json` (a [file of measures](measures.md), in JSON) for named measures instead. DuckDB is not a dependency of the package: `npx -p bi-components -p @duckdb/node-api bi-components mcp --csv orders.csv --measures measures.json`.
 - **Over HTTP**, for a client on the internet: `--port 3001` serves `http://127.0.0.1:3001/mcp`, without sessions (each `POST` is answered as JSON). Put it behind HTTPS, or a tunnel for a test, as for the example below. A request from a page of another origin is refused.
 - `--script` gives the address of `bi-components-host.js` the interface loads (jsDelivr, the version of the package, by default) and `--domain` the origin of your app. `npx bi-components mcp --help` lists the options.
@@ -4788,7 +4812,7 @@ What the library and the example are tested for:
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
 2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js` and `ssf.js` next to it, from `https://cdn.jsdelivr.net`. A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client.
 3. **Calls of `run_queries`.** A client "MAY" ask the user before a call of the interface, or limit them. A dashboard makes one call per render and one per click.
-4. **The length of the reference.** It is about 11,000 characters, returned by a tool rather than written in a description.
+4. **The length of the reference.** It is about 14,000 characters for an engine of named measures, 16,500 with everything, returned by a tool rather than written in a description.
 
 The example's [README](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check each of them in a client. This page will name the clients and their dates once they are checked.
 
@@ -6911,7 +6935,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `several-measures` | Several measures on a component that shows one, or not two on a `<scatter-chart>`, or one on a `<funnel-chart>` or a `<waterfall-chart>` without `by`. |
 | `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare` on a chart) with `table`. |
-| `renamed` | A tag or an attribute of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`... The message gives the name to write. |
+| `renamed` | A tag, an attribute or a value of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`, `time="auto"`... The message gives what to write. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`, or the dictionary of `capabilities`: a name that is not in it. |
 | `mode-not-accepted` | With `capabilities`: a tag with `table` for an engine that does not accept SQL expressions, or a measure (or a `<value-filter>` without `choices`) for one that does not accept named measures. |
 | `comparison-not-accepted` | With `capabilities`: a `compare`, or a choice of `<option-filter option="period_comparison_method">`, that is not one of its comparisons. |
@@ -6923,6 +6947,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | Warning | Case |
 |---|---|
 | `external-resource` | With `setup: 'sandbox'`: a `<script src>`, `<link href>`, `<img src>` or `<iframe src>` with an address, which the frame cannot load. |
+| `ignored-in-sandbox` | With `setup: 'sandbox'`: a `<url-state>`, which does nothing in a frame. The app keeps the selection in its address with `readUrlState` and `writeUrlState`. |
 | `period-ignored` | A `<period-filter>` in the page, and a component with `table` whose table has no date column (same rule as `missing-date-column`): the period does not filter it. |
 | `unknown-attribute` | An attribute the tag does not have, close to one it has (`group-by` for `by`, `granularty`): it is read by nobody. Any other attribute is accepted without a word (`onclick`, `x-data`, `hx-get`): the page may use it. |
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
@@ -8112,7 +8137,7 @@ Not counting what makes Evidence a platform (hosting, sign-in, a warehouse, conn
 
 - Scatter, bubble, heatmap, funnel, histogram, waterfall, sankey, treemap, radar, calendar heatmap, sparkline chart, maps.
 - Annotations beyond a reference line: an area (a promotion), a point with a label.
-- Tags for the usual settings: subtitle, information icon, data labels, axis bounds and titles, missing values, zoom. BI Components has only `title`, `height` and `hide-axis-names`.
+- Tags for the usual settings: subtitle, information icon, data labels, axis bounds and titles, missing values, zoom. BI Components has only `title` and `height`.
 - More rows in a tooltip: measures that are not drawn.
 
 **Tables**

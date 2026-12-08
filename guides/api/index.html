@@ -1998,7 +1998,7 @@
 </tr>
 <tr>
 <td><code>renamed</code></td>
-<td>A tag or an attribute of an earlier version, which no component reads any more: <code>measures</code>, <code>&lt;ui-filter&gt;</code>, <code>value</code>, <code>order_by</code>, <code>&lt;table-chart&gt;</code>... The message gives the name to write.</td>
+<td>A tag, an attribute or a value of an earlier version, which no component reads any more: <code>measures</code>, <code>&lt;ui-filter&gt;</code>, <code>value</code>, <code>order_by</code>, <code>&lt;table-chart&gt;</code>, <code>time="auto"</code>... The message gives what to write.</td>
 </tr>
 <tr>
 <td><code>unknown-measure</code>, <code>unknown-dimension</code></td>
@@ -2041,6 +2041,10 @@
 <tr>
 <td><code>external-resource</code></td>
 <td>With <code>setup: 'sandbox'</code>: a <code>&lt;script src&gt;</code>, <code>&lt;link href&gt;</code>, <code>&lt;img src&gt;</code> or <code>&lt;iframe src&gt;</code> with an address, which the frame cannot load.</td>
+</tr>
+<tr>
+<td><code>ignored-in-sandbox</code></td>
+<td>With <code>setup: 'sandbox'</code>: a <code>&lt;url-state&gt;</code>, which does nothing in a frame. The app keeps the selection in its address with <code>readUrlState</code> and <code>writeUrlState</code>.</td>
 </tr>
 <tr>
 <td><code>period-ignored</code></td>

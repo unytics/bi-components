@@ -59,9 +59,9 @@ class InlineValue extends ChartElement {
 }
 
 
-// `sparkline` alone (or `sparkline="auto"`) follows the option of the page, as `choice()` does in buildQuerySpec.
+// `sparkline` alone follows the option of the page, as `choice()` does in buildQuerySpec.
 // `value` is undefined when the attribute is absent.
-const follow = (value, option) => (value === undefined ? null : value === '' || value === 'auto' ? (option ?? null) : value);
+const follow = (value, option) => (value === undefined ? null : value === '' ? (option ?? null) : value);
 
 // A rule colors the value: the color of its level, 14 % of it behind, as the badge
 const RULE_CSS = ['good:success:#15803d', 'bad:error:#b91c1c', 'warn:warning:#b45309'].map((rule) => {

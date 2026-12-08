@@ -5,28 +5,24 @@ Without table, measure and by are names the server knows. With table="...", they
 
 ## Shared attributes
 
-- table: The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database.
+- table: The table to query: measure and by are then SQL, computed by the database.
 - measure: What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate".
 - by: The dimension to split by. Clicking one of its values filters the other components.
 - sort-by: A measure or a dimension, with an optional direction: sort-by="revenue desc".
 - limit: The number of rows.
-- format: eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.
+- format: eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.
 - title: A title above the component.
 - where: An SQL condition for this component only. Refused in a sandboxed dashboard. Only with table.
 - date-column: The column the period of the page and time apply to, when it is not the one of the table. Only with table.
-- time (day | week | month | quarter | year | auto): A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or "auto"), follows the date_granularity option of the page.
-- compare (year | month | previous | auto): A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. Only without table.
-- measure-option: The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it.
-- by-option: Like measure-option, for by.
-- download: A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download="csv" that one only.
+- time (day | week | month | quarter | year): A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page.
+- compare (year | month | previous): A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. Only without table.
+- download: A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only.
 - height: The height of the chart (400px).
-- hide-axis-names: No name on the axes.
 - breakdown-by: A second dimension: one series per value. With one measure only.
 - breakdown-limit: With breakdown-by: how many series to keep, the biggest first (6). Only with table.
-- stacked (percent): With breakdown-by or several measures: the series are added up. Without a value, their values; with "percent", their shares: each bar or point adds up to 100 %.
-- reference: Dashed lines across the chart, each at a value with an optional label, or a band for a range: reference="100000:Target", reference="80000:Minimum, 100000:Target", reference="80000..100000:Target zone".
+- stacked (percent): With breakdown-by or several measures: the series add up. Without a value, their values; "percent": their shares of 100 %.
+- reference: Dashed lines across the chart at values, with labels, or a band: reference="80000:Minimum, 100000:Target", reference="80000..100000:Target zone".
 - repeat-by: Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by.
-- breakdown-by-option: Like measure-option, for breakdown-by.
 - labels (last | total): Values on the marks: labels alone writes each value (on a pie, with its share), "last" the name and last value at the end of each line instead of a legend, "total" the total above each stack.
 - axis: Bounds and scale of the value axis: axis="0..120000", axis="..1" (a maximum only), axis="log"; a second group for the right axis: axis="0..150000, right 0..1".
 - colors: A color per series, by measure, value of breakdown-by or slice: colors="Web:#2563eb, Store:#f59e0b"; or the palette of the chart: colors="#2563eb, #f59e0b". #rgb, #rrggbb, a CSS color name or var(--name).
@@ -39,7 +35,7 @@ Without table, measure and by are names the server knows. With table="...", they
 
 <bar-chart measure="revenue, margin_rate" by="region" format="revenue:eur, margin_rate:pct:line:right" sort-by="revenue desc" limit="10"></bar-chart>
 <bar-chart>: Compares a measure across the values of a dimension.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, measure-option, by-option, download, height, hide-axis-names, breakdown-by, breakdown-limit, stacked, reference, repeat-by, breakdown-by-option, labels, axis, colors, annotations, tooltip.
+Shared attributes: all except max-height.
 - horizontal: Horizontal bars: a ranking, the biggest values first.
 
 <line-chart measure="revenue" time="month" compare="year" reference="100000:Target"></line-chart>
@@ -52,7 +48,7 @@ Shared attributes: as <bar-chart>.
 
 <pie-chart measure="revenue" by="channel"></pie-chart>
 <pie-chart>: The share of each value of a dimension.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, measure-option, by-option, download, height, hide-axis-names, labels, colors, tooltip.
+Shared attributes: all except breakdown-by, breakdown-limit, stacked, reference, repeat-by, axis, annotations, max-height.
 
 <doughnut-chart measure="revenue" by="channel"></doughnut-chart>
 <doughnut-chart>: A pie chart with a hole.
@@ -60,27 +56,27 @@ Shared attributes: as <pie-chart>.
 
 <scatter-chart measure="revenue, margin_rate" by="store" size="orders" color="region"></scatter-chart>
 <scatter-chart>: One point per value of by, placed by two measures, X then Y. 2000 points at most, unless limit says otherwise.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, measure-option, by-option, download, height, hide-axis-names.
+Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, download, height.
 - size: A third measure: the area of each point.
 - color: A column that describes by (the region of a store): one color per value, with a legend.
 
 <histogram-chart table="orders" by="revenue" bins="20"></histogram-chart>
 <histogram-chart>: How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins.
-Shared attributes: table, format, title, where, date-column, measure-option, by-option, download, height, hide-axis-names.
-- measure: What each bar shows: count(*) by default with table; required without.
+Shared attributes: table, format, title, where, date-column, download, height.
+- measure: What each bar shows: count(*) by default with table; without table, required: a measure that counts, such as orders.
 - by: The number to cut into bins: an amount, a duration.
 - bins: About how many bins (20): the width is a round number read from the bounds of by. Only with table.
 - bin-width: The width of each bin: bin-width="50". Required without table.
 
 <heatmap-chart by="weekday, hour" measure="orders"></heatmap-chart>
 <heatmap-chart>: A measure for each pair of values of two dimensions, as shades of a color.
-Shared attributes: table, measure, sort-by, limit, format, title, where, date-column, measure-option, by-option, download, height, hide-axis-names.
+Shared attributes: table, measure, sort-by, limit, format, title, where, date-column, download, height.
 - by: Two dimensions, X then Y: by="weekday, hour". Or one, with time: by="store" time="month". A click filters on the first.
-- time (day | week | month | quarter | year | auto): With one dimension in by: time on X, the values of by on Y.
+- time (day | week | month | quarter | year): With one dimension in by: time on X, the values of by on Y.
 
 <funnel-chart measure="visits, carts, orders"></funnel-chart>
 <funnel-chart>: The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, measure-option, by-option, download, height.
+Shared attributes: as <scatter-chart>.
 
 <waterfall-chart measure="revenue_2025, price_effect, volume_effect" total="Revenue 2026"></waterfall-chart>
 <waterfall-chart>: A bridge: a start, then changes up and down, and their total. Or one change per value of by, in its order.
@@ -91,38 +87,38 @@ Shared attributes: as <scatter-chart>.
 
 <score-card measure="revenue" compare="year" compare-label="vs last year" sparkline="month" target="1200000:Budget"></score-card>
 <score-card>: A key figure with its title and, on demand, its variation, its trend and its progress to a target.
-Shared attributes: table, measure, by, sort-by, limit, format, where, date-column, measure-option, by-option, download, title.
-- compare (year | month | previous | auto): A badge with the variation against the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. With table, it needs a selected period and a date column.
+Shared attributes: table, measure, by, sort-by, limit, format, where, date-column, download, title.
+- compare (year | month | previous): A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column.
 - compare-label: A short text after the badge: compare-label="vs last year".
 - good (up | down | none): Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.
-- sparkline (day | week | month | quarter | year | auto): A small line under the value: the measure per day, week, month, quarter or year. Without a value (or "auto"), follows the date_granularity option of the page (month). With table, on the date column.
+- sparkline (day | week | month | quarter | year): A small line under the value, per grain as time (without a value: the date_granularity option, else month).
 - target: A number to reach, and its name after a colon: target="1200000:Budget". A progress bar and "82% of Budget" under the value.
 
 <inline-value measure="revenue" format="eur"></inline-value>
 <inline-value>: A value alone, to put in a sentence.
-Shared attributes: table, measure, by, sort-by, limit, format, where, date-column, measure-option, by-option, download.
+Shared attributes: table, measure, by, sort-by, limit, format, where, date-column, download.
 
 ## Tables
 
 <data-table by="store" measure="revenue, growth" format="revenue:eur:bar, growth:pct:delta" sort-by="revenue desc" limit="20"></data-table>
 <data-table>: A table: dimensions, attributes, then measures. A click on a header sorts, a click on a row filters.
-Shared attributes: table, measure, sort-by, limit, format, title, where, date-column, compare, measure-option, by-option, download, max-height.
+Shared attributes: table, measure, sort-by, limit, format, title, where, date-column, compare, download, max-height.
 - by: One or several dimensions: by="country, channel". A click on a row filters on the first.
 - attributes: Columns that describe a dimension: attributes="city, manager".
 - totals: A total row, computed by the engine on everything the table covers, not on the rows loaded. With breakdown-by, a Total column too.
 - breakdown-by: A dimension in columns: a group of columns per value, a column per measure in each.
 - breakdown-limit: With breakdown-by: how many values to show in columns, the biggest first with table (12).
-- subtotals: With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes.
+- subtotals: With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes. With totals, the total row too.
 - search: A search box above the table. It filters the rows loaded, on the text of their cells.
 - page-size: The rows loaded are shown by pages of this size, with previous and next buttons.
-- sparkline (day | week | month | quarter | year | auto): The grain of the sparkline columns of format. Without it (or "auto"), the date_granularity option of the page (month). With table, on the date column.
+- sparkline (day | week | month | quarter | year): The grain of the sparkline columns of format, as time (without a value: the date_granularity option, else month).
 - link: A link per row: link="https://shop.example.com/stores/{store}". Each {column} is the value of the row; the first column named shows it. http, https or relative only. In a sandboxed dashboard, only if the Host allows the address.
 
 ## Filters
 
 <period-filter presets="all,30d,90d,365d,ytd" default="90d"></period-filter>
 <period-filter>: The period of the page: presets and two dates.
-- presets: Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd".
+- presets: Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd". Without a label, it is written in the language of the page.
 - max: The last day of the presets, when it is not today: YYYY-MM-DD.
 - default: The period at start: a preset, or two dates separated by a comma.
 - required: The components wait for a period: a message asks for one.
@@ -139,7 +135,7 @@ Shared attributes: format.
 - searchable: A list with a search field, for many values: type, then arrows and Enter.
 - depends-on: The values offered follow the filters on these dimensions: depends-on="country". "*": every other filter and the period.
 - value: For a toggle: the value it filters on.
-- min: type="range": the bounds (min, max) and step of the slider. Without table, min and max are needed.
+- min: type="range": the lowest value. Without table, min and max are needed.
 - max: type="range": the highest value.
 - step: type="range": the step.
 - required: The components wait for a value: a message asks for one. Not an access rule.
@@ -167,7 +163,7 @@ Shared attributes: format.
 - columns: The columns to keep or compute, as in an SQL select. * by default.
 - date-column: The column the period of the page applies to.
 - format (parquet | csv | tsv | json): When the address does not end with it.
-- measures-file: A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name, measure="revenue" by="country".
+- measures-file: A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name.
 
 <source-view name="top_stores">select store, sum(revenue) as revenue from orders group by 1</source-view>
 <source-view>: Static page: an SQL query on the source tables, used as table="name".

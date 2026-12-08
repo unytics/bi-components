@@ -938,7 +938,7 @@
 <h2 id="charts">Charts<a class="headerlink" href="#charts" title="Permanent link">¶</a></h2>
 <details class="info">
 <summary>Attributes of bar, line and area charts</summary>
-<p>Charts take <code>height</code> (<code>400px</code> by default) and <code>hide-axis-names</code>. Without <code>sort-by</code>, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.</p>
+<p>Charts take <code>height</code> (<code>400px</code> by default). Without <code>sort-by</code>, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.</p>
 <table>
 <thead>
 <tr>
@@ -1236,17 +1236,17 @@
 </div>
 </div>
 </div>
-<p>A <code>title</code>, a <code>where</code> for this chart only, a <code>reference</code>, no axis names (<code>hide-axis-names</code>), and <code>breakdown-limit</code> to keep the biggest series:</p>
+<p>A <code>title</code>, a <code>where</code> for this chart only, a <code>reference</code>, and <code>breakdown-limit</code> to keep the biggest series:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="11:2"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><input id="__tabbed_11_2" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Result</label><label for="__tabbed_11_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="grid" markdown>
-<p><line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px" hide-axis-names></line-chart></p>
+<p><line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px"></line-chart></p>
 <p><line-chart title="The 2 biggest countries" table="orders" measure="sum(revenue)" by="month" breakdown-by="country" breakdown-limit="2" format="eur" height="260px"></line-chart></p>
 </div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">title</span><span class="o">=</span><span class="s">"Web revenue"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"month"</span> <span class="na">where</span><span class="o">=</span><span class="s">"channel = 'Web'"</span> <span class="na">reference</span><span class="o">=</span><span class="s">"20000:Target"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span> <span class="na">hide-axis-names</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">title</span><span class="o">=</span><span class="s">"Web revenue"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"month"</span> <span class="na">where</span><span class="o">=</span><span class="s">"channel = 'Web'"</span> <span class="na">reference</span><span class="o">=</span><span class="s">"20000:Target"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">title</span><span class="o">=</span><span class="s">"The 2 biggest countries"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"month"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">breakdown-limit</span><span class="o">=</span><span class="s">"2"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -2049,25 +2049,35 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <span class="p">&lt;</span><span class="nt">option-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"exclude_discounts"</span> <span class="na">type</span><span class="o">=</span><span class="s">"toggle"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Exclude discounted orders"</span><span class="p">&gt;&lt;/</span><span class="nt">option-filter</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>How your server reads an option of your own: <a href="../guides/query-engine/#your-own-parameters">Your own parameters</a>.</p>
-<p>An option can also choose what a component shows. <code>measure-option="metric"</code> takes the measure from the option <code>metric</code>; <code>by-option</code> and <code>breakdown-by-option</code> do the same for <code>by</code> and <code>breakdown-by</code>. While the option has no value, the component uses its own <code>measure</code> (or <code>by</code>), or waits.</p>
+<h3 id="what-the-viewer-chooses-to-see">What the viewer chooses to see<a class="headerlink" href="#what-the-viewer-chooses-to-see" title="Permanent link">¶</a></h3>
+<p>A component queries again when one of its attributes changes. On a page written by hand, a <code>&lt;select&gt;</code> and a line of script (or Alpine.js) let the viewer choose the measure or the dimension of a chart:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="32:2"><input checked="checked" id="__tabbed_32_1" name="__tabbed_32" type="radio" /><input id="__tabbed_32_2" name="__tabbed_32" type="radio" /><div class="tabbed-labels"><label for="__tabbed_32_1">Result</label><label for="__tabbed_32_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p><option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter></p>
-<p><line-chart table="orders" measure-option="metric" time="month" height="300px"></line-chart></p>
+<p><select onchange="document.querySelector('#chosen-measure').setAttribute('measure', this.value)">
+  <option value="sum(revenue) as Revenue">Revenue</option>
+  <option value="count(*) as Orders">Orders</option>
+</select></p>
+<p><line-chart id="chosen-measure" table="orders" measure="sum(revenue) as Revenue" time="month" height="300px"></line-chart></p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">option-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"metric"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="na">choices</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders"</span> <span class="na">default</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue"</span> <span class="na">label</span><span class="o">=</span><span class="s">""</span><span class="p">&gt;&lt;/</span><span class="nt">option-filter</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure-option</span><span class="o">=</span><span class="s">"metric"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">select</span> <span class="na">onchange</span><span class="o">=</span><span class="s">"document.querySelector('#sales').setAttribute('measure', this.value)"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">option</span> <span class="na">value</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue"</span><span class="p">&gt;</span>Revenue<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">option</span> <span class="na">value</span><span class="o">=</span><span class="s">"count(*) as Orders"</span><span class="p">&gt;</span>Orders<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">id</span><span class="o">=</span><span class="s">"sales"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 
-<span class="cm">&lt;!-- With named measures --&gt;</span>
-<span class="p">&lt;</span><span class="nt">option-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"metric"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="na">choices</span><span class="o">=</span><span class="s">"revenue:Revenue, orders:Orders, margin_rate:Margin"</span> <span class="na">default</span><span class="o">=</span><span class="s">"revenue"</span><span class="p">&gt;&lt;/</span><span class="nt">option-filter</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure-option</span><span class="o">=</span><span class="s">"metric"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+<span class="cm">&lt;!-- The dimension, with named measures --&gt;</span>
+<span class="p">&lt;</span><span class="nt">select</span> <span class="na">onchange</span><span class="o">=</span><span class="s">"document.querySelector('#split').setAttribute('by', this.value)"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">option</span> <span class="na">value</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;</span>Country<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">option</span> <span class="na">value</span><span class="o">=</span><span class="s">"category"</span><span class="p">&gt;</span>Category<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">id</span><span class="o">=</span><span class="s">"split"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
 </div>
 </div>
-<p>The option holds one measure: <code>choices="revenue, orders"</code> is two choices. With <code>table</code>, it holds an SQL expression, checked as any other.</p>
+<p>A choice made this way is not part of the selection of the dashboard, as a filter or an option is: <code>&lt;url-state&gt;</code> and <code>writeUrlState</code> do not keep it in the address, and the Host is not told about it. To keep it in a link, show one chart per measure or per dimension. (<code>measure-option</code>, <code>by-option</code> and <code>breakdown-by-option</code> were removed in 1.8.0.)</p>
 <h3 id="selection-in-the-address">Selection in the address<a class="headerlink" href="#selection-in-the-address" title="Permanent link">¶</a></h3>
 <p>With <code>&lt;url-state&gt;</code>, the filters, the period and the options live in the address of the page. A viewer filters, copies the address and sends it: the link opens the same view. A reload keeps the view too. It changes the address, so it is not live on this page.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">url-state</span><span class="p">&gt;&lt;/</span><span class="nt">url-state</span><span class="p">&gt;</span>
@@ -2103,7 +2113,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li>The sort order of a table and other choices made inside one component are not in the address.</li>
 </ul>
 <p>The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.</p>
-<p>In a <a href="../guides/sandbox/#the-selection-in-the-address">sandbox</a> the frame cannot read the address: the tag does nothing there, and the Host uses <code>readUrlState</code> and <code>writeUrlState</code>.</p>
+<p>In a <a href="../guides/sandbox/#the-selection-in-the-address">sandbox</a> the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses <code>readUrlState</code> and <code>writeUrlState</code>. A model writing a sandboxed dashboard is not told about it.</p>
 </details>
 <h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">¶</a></h2>
 <p>Invisible elements that say where the data comes from. A page has either <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code> elements, or one <code>&lt;source-api&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers.</p>
@@ -2266,12 +2276,6 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <tr>
 <td><code>breakdown-by</code></td>
 <td>A second dimension: one series per value.</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td><code>measure-option</code>, <code>by-option</code>, <code>breakdown-by-option</code></td>
-<td>The name of an option of the page whose value replaces <code>measure</code>, <code>by</code> or <code>breakdown-by</code>: see <a href="#option-of-the-page">Option of the page</a>.</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 </tr>

@@ -11,14 +11,13 @@
       "example": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
       "requires": [
         [
-          "measure",
-          "measure-option"
+          "measure"
         ]
       ],
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measures",
@@ -61,7 +60,7 @@
             "line",
             "right"
           ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -70,6 +69,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -84,41 +84,27 @@
             "week",
             "month",
             "quarter",
-            "year",
-            "auto"
+            "year"
           ],
-          "description": "A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or \"auto\"), follows the date_granularity option of the page."
+          "description": "A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page."
         },
         "compare": {
           "type": "enum",
           "values": [
             "year",
             "month",
-            "previous",
-            "auto"
+            "previous"
           ],
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
-        },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
+          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
-        },
-        "hide-axis-names": {
-          "type": "boolean",
-          "description": "No name on the axes."
         },
         "select_tool": {
           "type": "text",
@@ -145,19 +131,15 @@
           "values": [
             "percent"
           ],
-          "description": "With breakdown-by or several measures: the series are added up. Without a value, their values; with \"percent\", their shares: each bar or point adds up to 100 %."
+          "description": "With breakdown-by or several measures: the series add up. Without a value, their values; \"percent\": their shares of 100 %."
         },
         "reference": {
           "type": "text",
-          "description": "Dashed lines across the chart, each at a value with an optional label, or a band for a range: reference=\"100000:Target\", reference=\"80000:Minimum, 100000:Target\", reference=\"80000..100000:Target zone\"."
+          "description": "Dashed lines across the chart at values, with labels, or a band: reference=\"80000:Minimum, 100000:Target\", reference=\"80000..100000:Target zone\"."
         },
         "repeat-by": {
           "type": "dimension",
           "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
-        },
-        "breakdown-by-option": {
-          "type": "text",
-          "description": "Like measure-option, for breakdown-by."
         },
         "labels": {
           "type": "enum",
@@ -195,14 +177,13 @@
       "example": "<line-chart measure=\"revenue\" time=\"month\" compare=\"year\" reference=\"100000:Target\"></line-chart>",
       "requires": [
         [
-          "measure",
-          "measure-option"
+          "measure"
         ]
       ],
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measures",
@@ -245,7 +226,7 @@
             "line",
             "right"
           ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -254,6 +235,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -268,41 +250,27 @@
             "week",
             "month",
             "quarter",
-            "year",
-            "auto"
+            "year"
           ],
-          "description": "A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or \"auto\"), follows the date_granularity option of the page."
+          "description": "A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page."
         },
         "compare": {
           "type": "enum",
           "values": [
             "year",
             "month",
-            "previous",
-            "auto"
+            "previous"
           ],
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
-        },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
+          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
-        },
-        "hide-axis-names": {
-          "type": "boolean",
-          "description": "No name on the axes."
         },
         "select_tool": {
           "type": "text",
@@ -329,19 +297,15 @@
           "values": [
             "percent"
           ],
-          "description": "With breakdown-by or several measures: the series are added up. Without a value, their values; with \"percent\", their shares: each bar or point adds up to 100 %."
+          "description": "With breakdown-by or several measures: the series add up. Without a value, their values; \"percent\": their shares of 100 %."
         },
         "reference": {
           "type": "text",
-          "description": "Dashed lines across the chart, each at a value with an optional label, or a band for a range: reference=\"100000:Target\", reference=\"80000:Minimum, 100000:Target\", reference=\"80000..100000:Target zone\"."
+          "description": "Dashed lines across the chart at values, with labels, or a band: reference=\"80000:Minimum, 100000:Target\", reference=\"80000..100000:Target zone\"."
         },
         "repeat-by": {
           "type": "dimension",
           "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
-        },
-        "breakdown-by-option": {
-          "type": "text",
-          "description": "Like measure-option, for breakdown-by."
         },
         "labels": {
           "type": "enum",
@@ -375,14 +339,13 @@
       "example": "<area-chart measure=\"revenue\" time=\"month\" breakdown-by=\"channel\" stacked=\"percent\"></area-chart>",
       "requires": [
         [
-          "measure",
-          "measure-option"
+          "measure"
         ]
       ],
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measures",
@@ -425,7 +388,7 @@
             "line",
             "right"
           ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -434,6 +397,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -448,41 +412,27 @@
             "week",
             "month",
             "quarter",
-            "year",
-            "auto"
+            "year"
           ],
-          "description": "A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or \"auto\"), follows the date_granularity option of the page."
+          "description": "A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page."
         },
         "compare": {
           "type": "enum",
           "values": [
             "year",
             "month",
-            "previous",
-            "auto"
+            "previous"
           ],
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
-        },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
+          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
-        },
-        "hide-axis-names": {
-          "type": "boolean",
-          "description": "No name on the axes."
         },
         "select_tool": {
           "type": "text",
@@ -509,19 +459,15 @@
           "values": [
             "percent"
           ],
-          "description": "With breakdown-by or several measures: the series are added up. Without a value, their values; with \"percent\", their shares: each bar or point adds up to 100 %."
+          "description": "With breakdown-by or several measures: the series add up. Without a value, their values; \"percent\": their shares of 100 %."
         },
         "reference": {
           "type": "text",
-          "description": "Dashed lines across the chart, each at a value with an optional label, or a band for a range: reference=\"100000:Target\", reference=\"80000:Minimum, 100000:Target\", reference=\"80000..100000:Target zone\"."
+          "description": "Dashed lines across the chart at values, with labels, or a band: reference=\"80000:Minimum, 100000:Target\", reference=\"80000..100000:Target zone\"."
         },
         "repeat-by": {
           "type": "dimension",
           "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
-        },
-        "breakdown-by-option": {
-          "type": "text",
-          "description": "Like measure-option, for breakdown-by."
         },
         "labels": {
           "type": "enum",
@@ -555,14 +501,13 @@
       "example": "<pie-chart measure=\"revenue\" by=\"channel\"></pie-chart>",
       "requires": [
         [
-          "measure",
-          "measure-option"
+          "measure"
         ]
       ],
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measure",
@@ -602,7 +547,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -611,6 +556,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -625,41 +571,27 @@
             "week",
             "month",
             "quarter",
-            "year",
-            "auto"
+            "year"
           ],
-          "description": "A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or \"auto\"), follows the date_granularity option of the page."
+          "description": "A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page."
         },
         "compare": {
           "type": "enum",
           "values": [
             "year",
             "month",
-            "previous",
-            "auto"
+            "previous"
           ],
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
-        },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
+          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
-        },
-        "hide-axis-names": {
-          "type": "boolean",
-          "description": "No name on the axes."
         },
         "select_tool": {
           "type": "text",
@@ -696,14 +628,13 @@
       "example": "<doughnut-chart measure=\"revenue\" by=\"channel\"></doughnut-chart>",
       "requires": [
         [
-          "measure",
-          "measure-option"
+          "measure"
         ]
       ],
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measure",
@@ -743,7 +674,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -752,6 +683,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -766,41 +698,27 @@
             "week",
             "month",
             "quarter",
-            "year",
-            "auto"
+            "year"
           ],
-          "description": "A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or \"auto\"), follows the date_granularity option of the page."
+          "description": "A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page."
         },
         "compare": {
           "type": "enum",
           "values": [
             "year",
             "month",
-            "previous",
-            "auto"
+            "previous"
           ],
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
-        },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
+          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
-        },
-        "hide-axis-names": {
-          "type": "boolean",
-          "description": "No name on the axes."
         },
         "select_tool": {
           "type": "text",
@@ -846,7 +764,7 @@
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measures",
@@ -886,7 +804,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -895,6 +813,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -902,25 +821,13 @@
           "only": "table",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
-        },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
-        },
-        "hide-axis-names": {
-          "type": "boolean",
-          "description": "No name on the axes."
         },
         "size": {
           "type": "measure",
@@ -936,6 +843,7 @@
       "kind": "chart",
       "summary": "How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins.",
       "example": "<histogram-chart table=\"orders\" by=\"revenue\" bins=\"20\"></histogram-chart>",
+      "semanticExample": "<histogram-chart measure=\"orders\" by=\"order_amount\" bin-width=\"50\"></histogram-chart>",
       "requires": [
         [
           "by"
@@ -944,7 +852,7 @@
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measure",
@@ -953,7 +861,7 @@
             "metrics",
             "y"
           ],
-          "description": "What each bar shows: count(*) by default with table; required without."
+          "description": "What each bar shows: count(*) by default with table; without table, required: a measure that counts, such as orders."
         },
         "by": {
           "type": "dimension",
@@ -976,7 +884,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -985,6 +893,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -992,25 +901,13 @@
           "only": "table",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
-        },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
-        },
-        "hide-axis-names": {
-          "type": "boolean",
-          "description": "No name on the axes."
         },
         "bins": {
           "type": "integer",
@@ -1038,7 +935,7 @@
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measure",
@@ -1078,7 +975,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -1087,6 +984,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -1094,25 +992,13 @@
           "only": "table",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
-        },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
-        },
-        "hide-axis-names": {
-          "type": "boolean",
-          "description": "No name on the axes."
         },
         "time": {
           "type": "enum",
@@ -1121,8 +1007,7 @@
             "week",
             "month",
             "quarter",
-            "year",
-            "auto"
+            "year"
           ],
           "description": "With one dimension in by: time on X, the values of by on Y."
         }
@@ -1134,14 +1019,13 @@
       "example": "<funnel-chart measure=\"visits, carts, orders\"></funnel-chart>",
       "requires": [
         [
-          "measure",
-          "measure-option"
+          "measure"
         ]
       ],
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measures",
@@ -1181,7 +1065,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -1190,6 +1074,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -1197,17 +1082,9 @@
           "only": "table",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
-        },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
@@ -1221,14 +1098,13 @@
       "example": "<waterfall-chart measure=\"revenue_2025, price_effect, volume_effect\" total=\"Revenue 2026\"></waterfall-chart>",
       "requires": [
         [
-          "measure",
-          "measure-option"
+          "measure"
         ]
       ],
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measures",
@@ -1268,7 +1144,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -1277,6 +1153,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -1284,25 +1161,13 @@
           "only": "table",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
-        },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
           "description": "The height of the chart (400px)."
-        },
-        "hide-axis-names": {
-          "type": "boolean",
-          "description": "No name on the axes."
         },
         "total": {
           "type": "text",
@@ -1316,14 +1181,13 @@
       "example": "<score-card measure=\"revenue\" compare=\"year\" compare-label=\"vs last year\" sparkline=\"month\" target=\"1200000:Budget\"></score-card>",
       "requires": [
         [
-          "measure",
-          "measure-option"
+          "measure"
         ]
       ],
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measure",
@@ -1356,11 +1220,12 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -1368,17 +1233,9 @@
           "only": "table",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
-        },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "title": {
           "type": "text",
@@ -1389,10 +1246,9 @@
           "values": [
             "year",
             "month",
-            "previous",
-            "auto"
+            "previous"
           ],
-          "description": "A badge with the variation against the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page. With table, it needs a selected period and a date column."
+          "description": "A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column."
         },
         "compare-label": {
           "type": "text",
@@ -1414,10 +1270,9 @@
             "week",
             "month",
             "quarter",
-            "year",
-            "auto"
+            "year"
           ],
-          "description": "A small line under the value: the measure per day, week, month, quarter or year. Without a value (or \"auto\"), follows the date_granularity option of the page (month). With table, on the date column."
+          "description": "A small line under the value, per grain as time (without a value: the date_granularity option, else month)."
         },
         "target": {
           "type": "text",
@@ -1431,14 +1286,13 @@
       "example": "<inline-value measure=\"revenue\" format=\"eur\"></inline-value>",
       "requires": [
         [
-          "measure",
-          "measure-option"
+          "measure"
         ]
       ],
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measure",
@@ -1471,11 +1325,12 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -1483,17 +1338,9 @@
           "only": "table",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
-        },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         }
       }
     },
@@ -1505,15 +1352,13 @@
         [
           "measure",
           "by",
-          "attributes",
-          "measure-option",
-          "by-option"
+          "attributes"
         ]
       ],
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measures",
@@ -1558,7 +1403,7 @@
             "delta",
             "sparkline"
           ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -1567,6 +1412,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -1579,23 +1425,14 @@
           "values": [
             "year",
             "month",
-            "previous",
-            "auto"
+            "previous"
           ],
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
-        },
-        "measure-option": {
-          "type": "text",
-          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
-        },
-        "by-option": {
-          "type": "text",
-          "description": "Like measure-option, for by."
+          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
         },
         "attributes": {
           "type": "dimensions",
@@ -1619,7 +1456,7 @@
         },
         "subtotals": {
           "type": "boolean",
-          "description": "With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes."
+          "description": "With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes. With totals, the total row too."
         },
         "search": {
           "type": "boolean",
@@ -1636,10 +1473,9 @@
             "week",
             "month",
             "quarter",
-            "year",
-            "auto"
+            "year"
           ],
-          "description": "The grain of the sparkline columns of format. Without it (or \"auto\"), the date_granularity option of the page (month). With table, on the date column."
+          "description": "The grain of the sparkline columns of format, as time (without a value: the date_granularity option, else month)."
         },
         "link": {
           "type": "text",
@@ -1654,7 +1490,7 @@
       "attributes": {
         "presets": {
           "type": "text",
-          "description": "Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets=\"last_month:Previous month, ytd\"."
+          "description": "Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets=\"last_month:Previous month, ytd\". Without a label, it is written in the language of the page."
         },
         "max": {
           "type": "text",
@@ -1758,7 +1594,7 @@
           "types": [
             "range"
           ],
-          "description": "type=\"range\": the bounds (min, max) and step of the slider. Without table, min and max are needed."
+          "description": "type=\"range\": the lowest value. Without table, min and max are needed."
         },
         "max": {
           "type": "text",
@@ -1776,7 +1612,7 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.",
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.",
           "types": [
             "range"
           ]
@@ -1831,6 +1667,7 @@
     "url-state": {
       "kind": "filter",
       "summary": "A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.",
+      "sandbox": "ignored",
       "example": "<url-state></url-state>",
       "attributes": {
         "prefix": {
@@ -1850,6 +1687,7 @@
     "source-table": {
       "kind": "source",
       "summary": "Static page: a file queried in the browser, used as table=\"name\"; with measures-file, its named measures too.",
+      "sandbox": "refused",
       "example": "<source-table name=\"orders\" url=\"orders.parquet\" date-column=\"date\" measures-file=\"measures.json\"></source-table>",
       "requires": [
         [
@@ -1885,13 +1723,14 @@
         },
         "measures-file": {
           "type": "url",
-          "description": "A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name, measure=\"revenue\" by=\"country\"."
+          "description": "A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name."
         }
       }
     },
     "source-view": {
       "kind": "source",
       "summary": "Static page: an SQL query on the source tables, used as table=\"name\".",
+      "sandbox": "refused",
       "example": "<source-view name=\"top_stores\">select store, sum(revenue) as revenue from orders group by 1</source-view>",
       "content": "sql",
       "requires": [
@@ -1913,6 +1752,7 @@
     "source-api": {
       "kind": "source",
       "summary": "Your backend: the queries of the page go to this address, one POST per batch.",
+      "sandbox": "refused",
       "example": "<source-api url=\"/api/queries\"></source-api>",
       "requires": [
         [
@@ -1943,6 +1783,7 @@
       "kind": "explore",
       "summary": "One bar chart per dimension, to explore a table.",
       "example": "<bar-chart-grid table=\"orders\" measure=\"count(*)\" by=\"channel, country\" horizontal limit=\"8\"></bar-chart-grid>",
+      "semanticExample": "<bar-chart-grid measure=\"orders\" by=\"channel, country\" horizontal limit=\"8\"></bar-chart-grid>",
       "requires": [
         [
           "measure"
@@ -1951,7 +1792,7 @@
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "measure": {
           "type": "measure",
@@ -2007,7 +1848,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -2016,6 +1857,7 @@
         "where": {
           "type": "sql",
           "only": "table",
+          "sandbox": "refused",
           "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
         },
         "date-column": {
@@ -2028,17 +1870,17 @@
           "values": [
             "year",
             "month",
-            "previous",
-            "auto"
+            "previous"
           ],
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
+          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         }
       }
     },
     "tables-list": {
       "kind": "explore",
       "summary": "Static page: the tables of the page.",
+      "only": "table",
       "example": "<tables-list></tables-list>",
       "attributes": {
         "title": {
@@ -2059,7 +1901,7 @@
             "delta",
             "sparkline"
           ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "max-height": {
           "type": "css-length",
@@ -2070,6 +1912,7 @@
     "table-columns": {
       "kind": "explore",
       "summary": "Static page: the columns of a table and their types.",
+      "only": "table",
       "example": "<table-columns table=\"orders\"></table-columns>",
       "requires": [
         [
@@ -2079,7 +1922,7 @@
       "attributes": {
         "table": {
           "type": "table",
-          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+          "description": "The table to query: measure and by are then SQL, computed by the database."
         },
         "title": {
           "type": "text",
@@ -2099,7 +1942,7 @@
             "delta",
             "sparkline"
           ],
-          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "max-height": {
           "type": "css-length",

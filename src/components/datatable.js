@@ -31,7 +31,7 @@ import { measureCells, pageGrid, pivotCsv, pivotGrid, pivotSpecs, rowDimensions,
 // A flag is on when the attribute is there, unless it says "false"
 const on = (value) => value !== undefined && value !== 'false';
 
-// `sparkline` alone, "auto" or absent: the option of the page, else month
+// `sparkline` alone or absent: the option of the page, else month
 const GRAINS = ['day', 'week', 'month', 'quarter', 'year'];
 const SPARKLINE_WIDTH = 80;
 const SPARKLINE_HEIGHT = 20;

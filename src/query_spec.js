@@ -78,14 +78,14 @@ export const isAggregate = (expression) => AGGREGATE.test(expression || '');
 export const COMPARISONS = { year: 'yoy', month: 'mom', previous: 'prev_period' };
 
 // The comparison of a component: `value` is its `compare` attribute (undefined when absent), `option` the
-// `period_comparison_method` option of the page, which `compare` alone (or "auto") follows. An option may hold
+// `period_comparison_method` option of the page, which `compare` alone follows. An option may hold
 // a word of `compare` or a name of the engine.
 export function comparisonMethod(value, option) {
   if (value === undefined || value === null) {
     return null;
   }
   const word = value.trim();
-  if (word === '' || word === 'auto') {
+  if (word === '') {
     return option === null || option === undefined ? null : COMPARISONS[option] ?? option;
   }
   if (!Object.hasOwn(COMPARISONS, word)) {
@@ -159,44 +159,6 @@ export function selectedValues(filter) {
 }
 
 
-// measure-option="metric": the measure is the value of the option `metric` of the page, set by an
-// <option-filter>. The same for by and breakdown-by. While the option has no value, the attribute itself is used.
-export const OPTION_ATTRIBUTES = { measure: 'measure-option', by: 'by-option', 'breakdown-by': 'breakdown-by-option' };
-
-// The value an `*-option` attribute gives: `attribute` is measure, by or breakdown-by. Undefined when the
-// component has no such attribute, or when its option has no value.
-export function optionValue(attrs, attribute, options) {
-  const option = (attrs[OPTION_ATTRIBUTES[attribute]] ?? '').trim();
-  const value = option ? options?.[option] : undefined;
-  return value === undefined || value === null || value === '' ? undefined : String(value);
-}
-
-// The attributes, with the values of their `*-option` in place
-export function resolveOptions(attrs, options) {
-  const resolved = { ...attrs };
-  for (const attribute of Object.keys(OPTION_ATTRIBUTES)) {
-    const value = optionValue(attrs, attribute, options);
-    if (value !== undefined) {
-      resolved[attribute] = value;
-    }
-  }
-  return resolved;
-}
-
-// The option a component waits for: it has measure-option (or by-option, breakdown-by-option), the option has
-// no value, and the attribute itself is not there either. Null when it waits for nothing.
-export function waitingOption(attrs, options) {
-  for (const [attribute, holder] of Object.entries(OPTION_ATTRIBUTES)) {
-    const option = (attrs[holder] ?? '').trim();
-    const written = attrs[attribute] ?? (attribute === 'measure' ? attrs.value : attribute === 'breakdown-by' ? attrs.breakdown_by : undefined);
-    if (option && optionValue(attrs, attribute, options) === undefined && (written === undefined || written === null || !String(written).trim())) {
-      return option;
-    }
-  }
-  return null;
-}
-
-
 // Builds the QuerySpec of a component.
 // - attrs: { [attribute name]: value } (as written in the HTML)
 // - state: { filters, dateRange, options } (from window.dashboard.filters)
@@ -207,9 +169,7 @@ export function waitingOption(attrs, options) {
 // - excludeBreakdownFilter: nor the one on its breakdown-by (charts: every series stays, the selection highlighted)
 // - defaultBreakdownLimit: how many values of `breakdown-by` to keep when `breakdown-limit` is not given
 //   (6 series on a chart, 12 columns in a table: a year of months)
-export function buildQuerySpec(written, state = {}, { multi = false, defaultSort = {}, excludeOwnFilter = true, excludeBreakdownFilter = false, defaultBreakdownLimit = 6 } = {}) {
-  // measure-option, by-option, breakdown-by-option: the value of the option replaces the attribute
-  const attrs = resolveOptions(written, state.options);
+export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort = {}, excludeOwnFilter = true, excludeBreakdownFilter = false, defaultBreakdownLimit = 6 } = {}) {
   const get = (...names) => {
     for (const name of names) {
       if (attrs[name] !== undefined && attrs[name] !== null) {
@@ -222,13 +182,13 @@ export function buildQuerySpec(written, state = {}, { multi = false, defaultSort
     const value = get(...names);
     return value !== undefined && value !== 'false';
   };
-  // `time` alone (or `time="auto"`) follows the global option; `time="month"` forces a value.
+  // `time` alone follows the global option; `time="month"` forces a value.
   const choice = (attribute, option, fallback = null) => {
     const value = get(attribute);
     if (value === undefined) {
       return null;
     }
-    return value === '' || value === 'auto' ? (state.options?.[option] ?? fallback) : value;
+    return value === '' ? (state.options?.[option] ?? fallback) : value;
   };
 
   // Extension point: `param-*` attributes travel as-is in `spec.params`, for whatever the connector

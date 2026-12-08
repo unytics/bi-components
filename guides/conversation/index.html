@@ -1244,7 +1244,7 @@
 <p>Keep the key of your provider on your server: in a browser, <code>model</code> calls your own endpoint, which calls the model.</p>
 <h2 id="what-ask-does">What <code>ask</code> does<a class="headerlink" href="#what-ask-does" title="Permanent link">¶</a></h2>
 <ol>
-<li>Sends the <strong>system prompt</strong> and the conversation to <code>model</code>. The prompt has three parts: short instructions, the <a href="https://unytics.io/bi-components/dist/components-reference.txt">reference of the tags</a>, and your data dictionary.</li>
+<li>Sends the <strong>system prompt</strong> and the conversation to <code>model</code>. The prompt has three parts: short instructions, the <a href="https://unytics.io/bi-components/dist/components-reference.txt">reference of the tags</a>, and your data dictionary. The reference leaves out what the sandboxed frame refuses or ignores (the sources, <code>where</code>, <code>&lt;url-state&gt;</code>), and with <code>capabilities</code> what your engine refuses: for an engine of named measures, <code>table</code>, <code>date-column</code>, <code>bins</code>.</li>
 <li>Takes the <strong>HTML block</strong> of the answer: the last <code>```html</code> block, or the answer itself when it is only HTML. The text around it is the <code>reply</code>.</li>
 <li><strong>Validates</strong> it with <a href="../generative-ai/#check-before-you-show"><code>validateDashboard</code></a>, with your names and <code>setup: 'sandbox'</code>. An unknown tag or attribute is a problem too: a model has none of its own.</li>
 <li>When there are problems, sends them back as the next message, and goes back to 1. <strong>Two corrections</strong> at most (<code>maxCorrections</code>).</li>
@@ -1323,7 +1323,7 @@
 </tr>
 <tr>
 <td><code>capabilities</code></td>
-<td>Or what your engine answers to <code>{ "mode": "capabilities" }</code> (<a href="../contract/">the contract</a>).</td>
+<td>Or what your engine answers to <code>{ "mode": "capabilities" }</code> (<a href="../contract/">the contract</a>). The reference in the prompt then leaves out what the engine refuses.</td>
 </tr>
 <tr>
 <td><code>dictionary</code></td>

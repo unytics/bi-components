@@ -1230,7 +1230,7 @@
 
 | | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All | 50 | ... | ... | ... | ... | 4758 | ... |
+| All | 50 | ... | ... | ... | ... | 3765 | ... |
 | EN | 35 | ... |
 | FR | 15 | ... |
 | hard | 16 | ... |
@@ -1378,7 +1378,7 @@ npx<span class="w"> </span>playwright<span class="w"> </span>install<span class=
 <tbody>
 <tr>
 <td><code>prompt</code></td>
-<td>The system prompt. <code>{{reference}}</code> becomes the reference of the components (<a href="../generative-ai/#the-system-prompt"><code>components-reference.txt</code></a>), <code>{{dictionary}}</code> the text of the file of measures (<a href="../measures/#the-text-for-a-model"><code>measuresText</code></a>), <code>{{today}}</code> the day below.</td>
+<td>The system prompt. <code>{{reference}}</code> becomes the reference of the components (<a href="../generative-ai/#the-system-prompt"><code>components-reference.txt</code></a>) without what an engine of named measures and a sandboxed frame refuse (<code>table</code>, <code>where</code>, the sources, <code>&lt;url-state&gt;</code>), <code>{{dictionary}}</code> the text of the file of measures (<a href="../measures/#the-text-for-a-model"><code>measuresText</code></a>), <code>{{today}}</code> the day below.</td>
 </tr>
 <tr>
 <td><code>measures</code></td>
@@ -1482,9 +1482,10 @@ npx<span class="w"> </span>playwright<span class="w"> </span>install<span class=
 <p><code>evals/public</code> has 50 questions on the sample orders of this site (<code>docs/examples/data</code>): 35 in English and 15 in French, from one key figure ("What was our total revenue?") to a comparison with last year, a top N, a period, two filters and a breakdown over time ("Monthly orders from new customers in 2026, compared with the year before").</p>
 <p><code>evals/answers/reference-run</code> has an answer for each. <strong>They were written by an agent given only the system prompt of the set</strong> (<code>--print-prompt</code>), as a model would be, without the code of the library or the expected queries. The same agent wrote the cases, so they are a baseline that checks the set and the runner, not a benchmark of a model: every one of them is valid and correct. A real model is measured with <code>--command</code> or <code>--hook</code>.</p>
 <p><code>evals/answers/blind-run</code> is a second baseline: another agent got only the system prompt and the 50 questions, wrote the 50 dashboards in one go, and never saw the cases, the code or a validator. All 50 are valid, 49 send every expected query (<code>evals/results/blind-run.md</code>). The one miss, <code>en-34</code>, adds a breakdown by category to "revenue by country for Glasses and Sunglasses", a fair answer that the case does not accept yet. Both baselines come from the same kind of agent: the set needs runs of other models, with <code>--command</code> or <code>--hook</code>, to say more.</p>
+<p>Both were written with the prompt of 1.7.0, about 4,760 tokens. Since 1.8.0 the reference in the prompt leaves out what the engine of the set and its sandbox refuse (<code>table</code>, <code>where</code>, the sources, <code>&lt;url-state&gt;</code>), and the prompt is about 3,770 tokens: the answers are replayed with it, not written again.</p>
 <div class="highlight"><pre><span></span><code>| | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All | 50 | 50 (100 %) | 50 (100 %) | 1.00 | 50 | 4758 | 57 |
+| All | 50 | 50 (100 %) | 50 (100 %) | 1.00 | 50 | 3765 | 57 |
 </code></pre></div>
 <p>The continuous integration of the repository runs the public set on these answers on each pull request, and fails when an answer that was valid in <code>evals/results/reference-run.json</code> is not anymore: a change of the grammar or of the validator broke what a model wrote. When such a change is wanted, update the answers and the results:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>evals/public<span class="w"> </span>--answers<span class="w"> </span>evals/answers/reference-run<span class="w"> </span>--model<span class="w"> </span>reference-run<span class="w"> </span>--out<span class="w"> </span>evals/results
