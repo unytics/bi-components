@@ -1,7 +1,7 @@
 // Bundles the examples that import npm packages (A2UI, Lit, json-render, React, Markdoc), for the documentation site and
 // to run them locally. The bundles are not committed (.gitignore): the docs jobs run this after `npm run build`.
 //
-// - docs/examples/generative-ui/build/: the two conversation pages of the site (a2ui.html, json-render.html).
+// - docs/examples/generative-ui/build/: the three conversation pages of the site (a2ui.html, json-render.html, markdoc.html).
 //   Code splitting: the components of BI Components (dist/bi-components.js) are a chunk of their own, loaded
 //   when the first surface is drawn, and only these pages load the renderers.
 // - docs/examples/{a2ui,json-render,markdoc}/app.bundle.js: the examples of the repository,
@@ -22,7 +22,7 @@ export async function buildExamples() {
   const folder = 'docs/examples/generative-ui';
   await build({
     ...common,
-    entryPoints: [`${folder}/a2ui.js`, `${folder}/json-render.js`],
+    entryPoints: [`${folder}/a2ui.js`, `${folder}/json-render.js`, `${folder}/markdoc.js`],
     outdir: path.join(ROOT, folder, 'build'),
     splitting: true,
     chunkNames: 'chunks/[name]-[hash]',

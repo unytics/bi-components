@@ -16,11 +16,12 @@ const read = (file) => readFileSync(new URL(file, ROOT), 'utf8');
 const NOT_DASHBOARDS = {
   // A server: it names <source-api> in a comment
   'docs/examples/playground/servers/fastapi/main.py': true,
-  // Applications on A2UI and json-render: they name the tags in comments, and write them from the props
+  // Applications on A2UI, json-render and Markdoc: they name the tags in comments, and write them from the props or the text
   'docs/examples/a2ui/app.js': true,
   'docs/examples/json-render/app.js': true,
   'docs/examples/generative-ui/a2ui.js': true,
   'docs/examples/generative-ui/json-render.js': true,
+  'docs/examples/generative-ui/markdoc.js': true,
   // A text about the components, where tags are named without their attributes. Its HTML blocks are checked.
   'docs/examples/playground/core/system_prompt.md': 'blocks',
   'docs/examples/README.md': 'blocks',

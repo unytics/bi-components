@@ -65,14 +65,15 @@ Files of the semantic layer example:
 - `presets.js`: the dashboards given to the frame.
 - `mock_semantic_backend.js`: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: [MetricFlow](../guides/metricflow.md), the semantic layer of dbt, or a [file of measures](../guides/measures.md); the playground runs on both.
 
-## Generative UI: A2UI and json-render
+## Generative UI: A2UI, json-render and Markdoc
 
-An agent places the components of BI Components next to the other components of its interface, with the [catalogs](../guides/generative-ui-catalogs.md) for A2UI and json-render. The agent names measures; the engine of the page answers. No model and no key: the conversations are recorded.
+An agent places the components of BI Components next to the other components of its interface, with the [catalogs](../guides/generative-ui-catalogs.md) for A2UI and json-render, or writes them as tags in a text, with the [Markdoc tags](../guides/generative-ui-catalogs.md#markdoc). The agent names measures; the engine of the page answers. No model and no key: the conversations are recorded. The three pages have the same questions, to compare them.
 
 | Example | What it shows | Source |
 |---|---|---|
 | [A conversation in A2UI](generative-ui/a2ui.html) | Five turns drawn by the Lit renderer of A2UI, the components of BI Components next to `Card`, `Column`, `Row`, `Text` and `Button` of the basic catalog: key figures with a comparison, bar, line, area, doughnut, scatter, histogram, a table, a period filter and a value filter. Under each answer, the A2UI messages the agent sent. A reply with an unknown measure is refused by the validator, and the problem goes back to the agent with the id of its component. A filter sends an A2UI action to the agent, shown in the transcript, then its recorded answer is drawn. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui) |
 | [A conversation in json-render](generative-ui/json-render.html) | The same conversation as json-render specs, drawn by its React renderer, next to components of the application (`Card`, `Stack`, `Text`, `Button`). The filter sends an action of the catalog. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui) |
+| [A conversation in Markdoc](generative-ui/markdoc.html) | The same questions, answered in Markdoc: sentences, with the tags of BI Components where a figure, a chart, a table or a filter is needed, and figures inside the sentences (`{% inline-value %}`). Each answer is checked with `validateMarkdoc` and rendered to HTML by Markdoc. Under each answer, the Markdoc text the agent sent. The refused reply comes back to the agent with its line in the text. A button is a tag of the application (`{% ask-agent %}`), next to the tags of BI Components. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui) |
 
 ## Run them locally
 
@@ -86,7 +87,7 @@ npm ci && npm run build
 python3 -m http.server 8000
 ```
 
-The conversations in A2UI and json-render are bundled with their packages: run `npm run build:examples` too.
+The conversations in A2UI, json-render and Markdoc are bundled with their packages: run `npm run build:examples` too.
 
 Then open <http://localhost:8000/docs/examples/sales-dashboard/>, <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html> or <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>.
 

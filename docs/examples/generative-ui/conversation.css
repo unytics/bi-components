@@ -1,4 +1,4 @@
-/* The transcript of the two conversation pages (a2ui.html, json-render.html), on the shared look of the examples */
+/* The transcript of the three conversation pages (a2ui.html, json-render.html, markdoc.html), on the shared look of the examples */
 body { max-width: 1100px; margin: 0 auto; }
 .switch { display: inline-flex; border: 1px solid var(--bic-border); border-radius: .5rem; overflow: hidden; margin: .25rem 0 1rem; }
 .switch a { padding: .35rem .8rem; text-decoration: none; color: inherit; background: var(--bic-bg); }
@@ -30,3 +30,12 @@ footer { margin-top: 2rem; }
 .app-stack--horizontal { flex-direction: row; align-items: center; flex-wrap: wrap; }
 .app-text { margin: 0; }
 .app-text--caption { font-size: .85rem; opacity: .7; }
+/* A Markdoc answer: prose, and the components in the flow of the text. Key figures side by side, charts two by
+   two where there is room; each wraps to the next line rather than get narrower than it can show */
+.surface--markdoc > article { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: flex-start; }
+.surface--markdoc > article > * { flex: 1 1 100%; min-width: 0; margin: 0; }
+.surface--markdoc > article > score-card { flex: 1 1 9rem; }
+.surface--markdoc > article > :is(bar-chart, doughnut-chart, pie-chart, scatter-chart, histogram-chart) { flex: 1 1 22rem; }
+.surface--markdoc > article > :is(period-filter, value-filter) { flex: 0 1 auto; }
+.surface--markdoc inline-value { font-weight: 600; }
+.surface--markdoc .app-button { margin-left: .5rem; }
