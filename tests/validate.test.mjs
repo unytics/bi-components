@@ -260,6 +260,25 @@ test('invalid-value: the settings of a chart, with the message of the chart', ()
   assert.match(labels.message, /The values are: last, total\./);
 });
 
+test('invalid-value: format takes a currency, short or with currency:, and reports a code that is not one', () => {
+  for (const html of [
+    '<bar-chart measure="revenue" by="region" format="usd"></bar-chart>',
+    '<bar-chart measure="revenue" by="region" format="currency:USD"></bar-chart>',
+    '<data-table by="region" measure="revenue, orders" format="revenue:currency:gbp:bar, orders:int"></data-table>',
+    '<data-table by="region" measure="revenue" format="revenue:JPY:delta"></data-table>',
+    '<score-card measure="revenue" format="chf:bad<0"></score-card>',
+    '<score-card measure="revenue" format="currency:EUR"></score-card>',
+  ]) {
+    assert.deepEqual(codes(html, { dictionary: DICTIONARY }), [], html);
+  }
+  const unknown = '"XYZ" is not a currency code of ISO 4217 (USD, EUR, GBP, JPY...)';
+  assert.equal(only('<bar-chart measure="revenue" by="region" format="currency:XYZ"></bar-chart>').message, `"currency:XYZ" in format: ${unknown}.`);
+  assert.equal(only('<data-table by="region" measure="revenue" format="revenue:currency:XYZ"></data-table>').message, `"currency:XYZ" in format: ${unknown}.`);
+  assert.equal(only('<score-card measure="revenue" format="currency:XYZ"></score-card>').message, `"currency:XYZ" in format: ${unknown}.`);
+  assert.equal(only('<data-table by="region" measure="revenue" format="revenue:currency"></data-table>').message, '"currency" in format: currency needs its code: currency:USD.');
+  assert.match(only('<bar-chart measure="revenue" by="region" format="usx"></bar-chart>').message, /"usx" is not a format of format on <bar-chart>\. .*a currency \(usd, gbp, currency:USD\)/);
+});
+
 test('invalid-value: format, the number format and how the tag draws it', () => {
   const ok = '<data-table by="region" measure="revenue, orders" format="revenue:eur:bar, orders:heatmap"></data-table>';
   assert.deepEqual(codes(ok), []);

@@ -12,11 +12,11 @@
 // looked up in the file, and values are written as SQL literals, quoted.
 import { sanitizeSpec, restrictFilters } from './host-bridge.js';
 import { measuresDictionary, measuresCapabilities } from '../measures.js';
+import { isNumberFormat } from '../format.js';
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/;
 const TABLE = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*){0,2}$/;
 const REFERENCE = /\{([^{}]*)\}/g;
-const NAMED_FORMATS = ['eur', 'pct', 'int', 'dec'];
 const PARAM_TYPES = ['boolean', 'string', 'number'];
 const KEYS = {
   file: ['version', 'table', 'sql', 'time_column', 'dimensions', 'measures', 'params'],
@@ -185,8 +185,8 @@ export function loadMeasures(data, { source = 'The file of measures', defaults =
       return;
     }
     const format = item.format;
-    if (format !== undefined && format !== null && !(typeof format === 'string' && (NAMED_FORMATS.includes(format) || format.includes('0') || format.includes('#')))) {
-      errors.push(`${where}: format ${json(format)} is not eur, pct, int, dec or a spreadsheet pattern such as #,##0.00`);
+    if (format !== undefined && format !== null && !(typeof format === 'string' && (isNumberFormat(format) || format.includes('0') || format.includes('#')))) {
+      errors.push(`${where}: format ${json(format)} is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00`);
     }
     measures[name] = item;
   });

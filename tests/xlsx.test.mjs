@@ -132,8 +132,12 @@ test('xlsx: number formats of the components, and a spreadsheet pattern as it is
   assert.equal(numberFormat('int'), '#,##0');
   assert.equal(numberFormat('dec'), '#,##0.00');
   assert.equal(numberFormat('$#,##0.0,"k"'), '$#,##0.0,"k"');
+  // A currency: its symbol, or its code, with its digits
+  assert.equal(numberFormat('usd'), '#,##0.00 "$"');
+  assert.equal(numberFormat('currency:JPY'), '#,##0 "¥"');
+  assert.equal(numberFormat('chf'), '#,##0.00 "CHF"');
   // What Excel could not read is left out: the file would open with a "repair" message
-  for (const format of ['usd', 'bar', '#,##0 "€', '', null, 42, 'x'.repeat(101) + '0', '0\u0000']) {
+  for (const format of ['currency:XYZ', 'bar', '#,##0 "€', '', null, 42, 'x'.repeat(101) + '0', '0\u0000']) {
     assert.equal(numberFormat(format), null, String(format));
   }
   const files = unzip(await toXlsx({
@@ -146,7 +150,8 @@ test('xlsx: number formats of the components, and a spreadsheet pattern as it is
   assert.match(styles, /<numFmt numFmtId="165" formatCode="0.0%"\/>/);
   assert.match(styles, /<numFmt numFmtId="166" formatCode="&lt;&quot;&amp;&quot;&gt;0"\/>/, 'escaped for XML');
   const [, , , , r, p, k, u] = cells(files['xl/worksheets/sheet1.xml']);
-  assert.deepEqual([r.attributes, p.attributes, k.attributes, u.attributes], ['s="2"', 's="3"', 's="4"', '']);
+  assert.match(styles, /<numFmt numFmtId="167" formatCode="#,##0.00 &quot;\$&quot;"\/>/, 'a currency');
+  assert.deepEqual([r.attributes, p.attributes, k.attributes, u.attributes], ['s="2"', 's="3"', 's="4"', 's="5"']);
 });
 
 test('xlsx: accents and other scripts as UTF-8; XML characters escaped; what XML cannot hold left out', async () => {
