@@ -11,11 +11,12 @@ Releases are made on purpose, not on every push to `main`. Set the version in `p
 The workflow runs the unit tests and builds `dist/bi-components.js` and `dist/bi-components-host.js`, then:
 
 - publishes the package `bi-components` on npm, served by jsDelivr at `https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components.js`. No token: npm trusts this workflow (Trusted Publishing, set on npmjs.com in the settings of the package), and attaches provenance to the version;
+- publishes the Python package `bi-components` on PyPI (`pip install bi-components`), built and published with [uv](https://docs.astral.sh/uv/): `uv build python`, then `uv publish`. No token either: PyPI trusts this workflow (Trusted Publishing, set on pypi.org in the settings of the project). The package takes its version from `package.json` (one number for npm and PyPI) and carries `dist/bi-components.js` and `dist/bi-components-host.js`, built just before;
 - creates the tag `v1.7.0` and the GitHub release, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.7.0/src/...`.
 
-A version already on npm is skipped, so a run that failed after publishing can be run again.
+Each step skips what is already published (a version on npm, files on PyPI, a release), so a run that failed half way, or a version published before PyPI was set up, can be run again with the same version.
 
-The Python package (`python/`) is not published yet: the steps are in the workflow, commented. To turn them on, reserve the name `bi-components` on PyPI and set up Trusted Publishing for this workflow there, then uncomment them. The package takes its version from `package.json`: one number for npm and PyPI.
+To build the Python package by hand, from the root of the repository: `npm ci && npm run build`, then `uv build python`. The files are in `python/dist/`.
 
 ## `publish-docs.yml`: documentation site
 
