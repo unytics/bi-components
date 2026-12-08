@@ -27,7 +27,7 @@
             "metrics",
             "y"
           ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
         },
         "by": {
           "type": "dimension",
@@ -211,7 +211,7 @@
             "metrics",
             "y"
           ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
         },
         "by": {
           "type": "dimension",
@@ -391,7 +391,7 @@
             "metrics",
             "y"
           ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
         },
         "by": {
           "type": "dimension",
@@ -571,7 +571,7 @@
             "metrics",
             "y"
           ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
         },
         "by": {
           "type": "dimension",
@@ -712,7 +712,7 @@
             "metrics",
             "y"
           ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
         },
         "by": {
           "type": "dimension",
@@ -831,6 +831,485 @@
         }
       }
     },
+    "scatter-chart": {
+      "kind": "chart",
+      "summary": "One point per value of by, placed by two measures, X then Y. 2000 points at most, unless limit says otherwise.",
+      "example": "<scatter-chart measure=\"revenue, margin_rate\" by=\"store\" size=\"orders\" color=\"region\"></scatter-chart>",
+      "requires": [
+        [
+          "by"
+        ],
+        [
+          "measure"
+        ]
+      ],
+      "attributes": {
+        "table": {
+          "type": "table",
+          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "measures",
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+        },
+        "by": {
+          "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
+          "description": "The dimension to split by. Clicking one of its values filters the other components."
+        },
+        "sort-by": {
+          "type": "text",
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "The number of rows."
+        },
+        "format": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "draws": [],
+          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap and delta (cells). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "sql",
+          "only": "table",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "sql",
+          "only": "table",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+        },
+        "height": {
+          "type": "css-length",
+          "description": "The height of the chart (400px)."
+        },
+        "hide-axis-names": {
+          "type": "boolean",
+          "description": "No name on the axes."
+        },
+        "size": {
+          "type": "measure",
+          "description": "A third measure: the area of each point."
+        },
+        "color": {
+          "type": "dimension",
+          "description": "A column that describes by (the region of a store): one color per value, with a legend."
+        }
+      }
+    },
+    "histogram-chart": {
+      "kind": "chart",
+      "summary": "How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins.",
+      "example": "<histogram-chart table=\"orders\" by=\"revenue\" bins=\"20\"></histogram-chart>",
+      "requires": [
+        [
+          "by"
+        ]
+      ],
+      "attributes": {
+        "table": {
+          "type": "table",
+          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "measure",
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
+          "description": "What each bar shows: count(*) by default with table; required without."
+        },
+        "by": {
+          "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
+          "description": "The number to cut into bins: an amount, a duration."
+        },
+        "format": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "draws": [],
+          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap and delta (cells). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "sql",
+          "only": "table",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "sql",
+          "only": "table",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+        },
+        "height": {
+          "type": "css-length",
+          "description": "The height of the chart (400px)."
+        },
+        "hide-axis-names": {
+          "type": "boolean",
+          "description": "No name on the axes."
+        },
+        "bins": {
+          "type": "integer",
+          "only": "table",
+          "description": "About how many bins (20): the width is a round number read from the bounds of by."
+        },
+        "bin-width": {
+          "type": "text",
+          "description": "The width of each bin: bin-width=\"50\". Required without table."
+        }
+      }
+    },
+    "heatmap-chart": {
+      "kind": "chart",
+      "summary": "A measure for each pair of values of two dimensions, as shades of a color.",
+      "example": "<heatmap-chart by=\"weekday, hour\" measure=\"orders\"></heatmap-chart>",
+      "requires": [
+        [
+          "by"
+        ],
+        [
+          "measure"
+        ]
+      ],
+      "attributes": {
+        "table": {
+          "type": "table",
+          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "measure",
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+        },
+        "by": {
+          "type": "dimensions",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
+          "description": "Two dimensions, X then Y: by=\"weekday, hour\". Or one, with time: by=\"store\" time=\"month\". A click filters on the first."
+        },
+        "sort-by": {
+          "type": "text",
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "The number of rows."
+        },
+        "format": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "draws": [],
+          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap and delta (cells). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "sql",
+          "only": "table",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "sql",
+          "only": "table",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+        },
+        "height": {
+          "type": "css-length",
+          "description": "The height of the chart (400px)."
+        },
+        "hide-axis-names": {
+          "type": "boolean",
+          "description": "No name on the axes."
+        },
+        "time": {
+          "type": "enum",
+          "values": [
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "auto"
+          ],
+          "description": "With one dimension in by: time on X, the values of by on Y."
+        }
+      }
+    },
+    "funnel-chart": {
+      "kind": "chart",
+      "summary": "The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).",
+      "example": "<funnel-chart measure=\"visits, carts, orders\"></funnel-chart>",
+      "requires": [
+        [
+          "measure",
+          "measure-option"
+        ]
+      ],
+      "attributes": {
+        "table": {
+          "type": "table",
+          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "measures",
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+        },
+        "by": {
+          "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
+          "description": "The dimension to split by. Clicking one of its values filters the other components."
+        },
+        "sort-by": {
+          "type": "text",
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "The number of rows."
+        },
+        "format": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "draws": [],
+          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap and delta (cells). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "sql",
+          "only": "table",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "sql",
+          "only": "table",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+        },
+        "height": {
+          "type": "css-length",
+          "description": "The height of the chart (400px)."
+        }
+      }
+    },
+    "waterfall-chart": {
+      "kind": "chart",
+      "summary": "A bridge: a start, then changes up and down, and their total. Or one change per value of by, in its order.",
+      "example": "<waterfall-chart measure=\"revenue_2025, price_effect, volume_effect\" total=\"Revenue 2026\"></waterfall-chart>",
+      "requires": [
+        [
+          "measure",
+          "measure-option"
+        ]
+      ],
+      "attributes": {
+        "table": {
+          "type": "table",
+          "description": "The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database."
+        },
+        "measure": {
+          "type": "measures",
+          "mistakes": [
+            "metric",
+            "metrics",
+            "y"
+          ],
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+        },
+        "by": {
+          "type": "dimension",
+          "mistakes": [
+            "group-by",
+            "group_by",
+            "groupby",
+            "dimension",
+            "dimensions",
+            "x"
+          ],
+          "description": "The dimension to split by. Clicking one of its values filters the other components."
+        },
+        "sort-by": {
+          "type": "text",
+          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "The number of rows."
+        },
+        "format": {
+          "type": "formats",
+          "values": [
+            "eur",
+            "pct",
+            "int",
+            "dec"
+          ],
+          "draws": [],
+          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap and delta (cells). Key figures take one format, or a spreadsheet pattern such as #,##0."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
+        },
+        "where": {
+          "type": "sql",
+          "only": "table",
+          "description": "An SQL condition for this component only. Refused in a sandboxed dashboard."
+        },
+        "date-column": {
+          "type": "sql",
+          "only": "table",
+          "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
+        "download": {
+          "type": "text",
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
+        },
+        "height": {
+          "type": "css-length",
+          "description": "The height of the chart (400px)."
+        },
+        "hide-axis-names": {
+          "type": "boolean",
+          "description": "No name on the axes."
+        },
+        "total": {
+          "type": "text",
+          "description": "A last bar with the sum: total alone, or total=\"Revenue 2026\" to name it."
+        }
+      }
+    },
     "score-card": {
       "kind": "value",
       "summary": "A key figure with its title and, on demand, its variation, its trend and its progress to a target.",
@@ -853,7 +1332,7 @@
             "metrics",
             "y"
           ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
         },
         "by": {
           "type": "dimension",
@@ -968,7 +1447,7 @@
             "metrics",
             "y"
           ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
         },
         "by": {
           "type": "dimension",
@@ -1043,7 +1522,7 @@
             "metrics",
             "y"
           ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
         },
         "by": {
           "type": "dimensions",
@@ -1460,7 +1939,7 @@
             "metrics",
             "y"
           ],
-          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line and area charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
+          "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
         },
         "by": {
           "type": "dimensions",

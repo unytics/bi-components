@@ -683,7 +683,7 @@
 <tbody>
 <tr>
 <td><a href="#charts">Charts</a></td>
-<td><code>&lt;bar-chart&gt;</code> <code>&lt;line-chart&gt;</code> <code>&lt;area-chart&gt;</code> <code>&lt;pie-chart&gt;</code> <code>&lt;doughnut-chart&gt;</code></td>
+<td><code>&lt;bar-chart&gt;</code> <code>&lt;line-chart&gt;</code> <code>&lt;area-chart&gt;</code> <code>&lt;pie-chart&gt;</code> <code>&lt;doughnut-chart&gt;</code> <code>&lt;scatter-chart&gt;</code> <code>&lt;histogram-chart&gt;</code> <code>&lt;heatmap-chart&gt;</code> <code>&lt;funnel-chart&gt;</code> <code>&lt;waterfall-chart&gt;</code></td>
 </tr>
 <tr>
 <td><a href="#key-figures">Key figures</a></td>
@@ -1105,10 +1105,143 @@
 </div>
 </div>
 </div>
+<h3 id="scatter-chart">Scatter chart<a class="headerlink" href="#scatter-chart" title="Permanent link">¶</a></h3>
+<p>One point per value of <code>by</code>, placed by two measures: <code>measure="x, y"</code>. <code>size</code> is a third measure, the area of each point. <code>color</code> is a column that describes <code>by</code> (the region of a store, the weekday of a date): one color per value, with a legend. A click on a point filters on its value of <code>by</code>.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="15:2"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><input id="__tabbed_15_2" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">Result</label><label for="__tabbed_15_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><scatter-chart
+  table="orders"
+  by="date"
+  measure="count(*) as orders, sum(revenue) as revenue"
+  size="sum(quantity) as units"
+  color="strftime(date, '%a') as weekday"
+  format="revenue:eur"
+  height="320px">
+</scatter-chart></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">scatter-chart</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"date"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"count(*) as orders, sum(revenue) as revenue"</span>
+  <span class="na">size</span><span class="o">=</span><span class="s">"sum(quantity) as units"</span>
+  <span class="na">color</span><span class="o">=</span><span class="s">"strftime(date, '%a') as weekday"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"revenue:eur"</span>
+  <span class="na">height</span><span class="o">=</span><span class="s">"320px"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">scatter-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>The chart asks for 2000 points at most, the biggest on X first: <code>limit</code> and <code>sort-by</code> change both. When the answer reaches the limit, a line under the chart says so. With named measures, <code>color</code> is an attribute of the dimension of <code>by</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">scatter-chart</span> <span class="na">by</span><span class="o">=</span><span class="s">"store"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, margin_rate"</span> <span class="na">size</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">color</span><span class="o">=</span><span class="s">"region"</span><span class="p">&gt;&lt;/</span><span class="nt">scatter-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+<h3 id="histogram">Histogram<a class="headerlink" href="#histogram" title="Permanent link">¶</a></h3>
+<p>How the values of a number spread: <code>by</code> is cut into bins of the same width, and each bar counts the rows of its bin (<code>count(*)</code> by default with <code>table</code>), or shows <code>measure</code>. The engine computes the bins: the browser never has the rows.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="16:2"><input checked="checked" id="__tabbed_16_1" name="__tabbed_16" type="radio" /><input id="__tabbed_16_2" name="__tabbed_16" type="radio" /><div class="tabbed-labels"><label for="__tabbed_16_1">Result</label><label for="__tabbed_16_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="grid" markdown>
+<p><histogram-chart table="orders" by="revenue" bins="20" height="260px"></histogram-chart></p>
+<p><histogram-chart table="orders" by="revenue" measure="sum(quantity) as units" bin-width="250" height="260px"></histogram-chart></p>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">histogram-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">bins</span><span class="o">=</span><span class="s">"20"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;&lt;/</span><span class="nt">histogram-chart</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">histogram-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(quantity) as units"</span> <span class="na">bin-width</span><span class="o">=</span><span class="s">"250"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;&lt;/</span><span class="nt">histogram-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>bin-width</code> gives the width. <code>bins</code> (with <code>table</code> only, 20 by default) asks for about this many bins: the chart first reads the smallest and the biggest value of <code>by</code>, with the filters of the page, then picks a round width (1, 2 or 5 times a power of ten). With named measures, <code>bin-width</code> and <code>measure</code> are required:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">histogram-chart</span> <span class="na">by</span><span class="o">=</span><span class="s">"basket_amount"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">bin-width</span><span class="o">=</span><span class="s">"50"</span><span class="p">&gt;&lt;/</span><span class="nt">histogram-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>The query carries <code>bins: { "basket_amount": 50 }</code>, and a server that computes them answers <code>meta.bins</code> (see <a href="../guides/query-engine/#a-histogram">the query engine guide</a>). Without <code>meta.bins</code> in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar does not filter the page yet.</p>
+<h3 id="heatmap">Heatmap<a class="headerlink" href="#heatmap" title="Permanent link">¶</a></h3>
+<p>A measure for each pair of values of two dimensions, as shades from the background to the primary color: <code>by="weekday, hour"</code> puts the first on X and the second on Y. With one dimension and <code>time</code>, time is on X and the values of <code>by</code> on Y. The cells show their value when there are fewer than 200. A click filters on the first dimension.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="17:2"><input checked="checked" id="__tabbed_17_1" name="__tabbed_17" type="radio" /><input id="__tabbed_17_2" name="__tabbed_17" type="radio" /><div class="tabbed-labels"><label for="__tabbed_17_1">Result</label><label for="__tabbed_17_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="grid" markdown>
+<p><heatmap-chart table="orders" by="country, category" measure="sum(revenue)" format="eur" height="260px"></heatmap-chart></p>
+<p><heatmap-chart table="orders" by="category" time="month" measure="count(*)" height="260px"></heatmap-chart></p>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">heatmap-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country, category"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;&lt;/</span><span class="nt">heatmap-chart</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">heatmap-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"category"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;&lt;/</span><span class="nt">heatmap-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>The labels of each axis go A to Z, or in the order of <code>sort-by</code>. Day names sort as text (Friday, Monday...): use a number that sorts, such as <code>dayofweek(date)</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">heatmap-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"dayofweek(date) as weekday, channel"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span><span class="p">&gt;&lt;/</span><span class="nt">heatmap-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+<h3 id="funnel">Funnel<a class="headerlink" href="#funnel" title="Permanent link">¶</a></h3>
+<p>The steps of a process, each with its value and its share of the first step; the tooltip adds the share of the step before. Two forms: several measures and no <code>by</code>, each measure a step in the order written; or one measure by a dimension, one step per value, the biggest first or in the order of <code>sort-by</code>. With <code>by</code>, a click on a step filters on it.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="18:2"><input checked="checked" id="__tabbed_18_1" name="__tabbed_18" type="radio" /><input id="__tabbed_18_2" name="__tabbed_18" type="radio" /><div class="tabbed-labels"><label for="__tabbed_18_1">Result</label><label for="__tabbed_18_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="grid" markdown>
+<p><funnel-chart
+  table="orders"
+  measure="count(*) as orders, sum(case when quantity > 1 then 1 else 0 end) as several_items, sum(case when quantity > 2 then 1 else 0 end) as three_or_more"
+  height="260px">
+</funnel-chart></p>
+<p><funnel-chart table="orders" by="channel" measure="count(*)" height="260px"></funnel-chart></p>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">funnel-chart</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"count(*) as orders, sum(case when quantity &gt; 1 then 1 else 0 end) as several_items, sum(case when quantity &gt; 2 then 1 else 0 end) as three_or_more"</span>
+  <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">funnel-chart</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">funnel-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;&lt;/</span><span class="nt">funnel-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>With named measures: <code>&lt;funnel-chart measure="visits, carts, orders"&gt;</code>, or <code>&lt;funnel-chart by="step" measure="users" sort-by="step_order"&gt;</code> where <code>step_order</code> is a column that gives the order of the steps.</p>
+<h3 id="waterfall">Waterfall<a class="headerlink" href="#waterfall" title="Permanent link">¶</a></h3>
+<p>A bridge: how a figure goes from one value to another. Two forms: several measures and no <code>by</code>, the first measure the start and the others changes, in the order written; or one measure by a dimension, one change per value, in the order of <code>by</code> or of <code>sort-by</code>. A change up is green, a change down red, the start and the total in the primary color. <code>total</code> adds a last bar with the sum: <code>total</code> alone names it "Total", <code>total="Margin"</code> names it. With <code>by</code>, a click on a bar filters on its value; the total filters nothing.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="19:2"><input checked="checked" id="__tabbed_19_1" name="__tabbed_19" type="radio" /><input id="__tabbed_19_2" name="__tabbed_19" type="radio" /><div class="tabbed-labels"><label for="__tabbed_19_1">Result</label><label for="__tabbed_19_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="grid" markdown>
+<p><waterfall-chart
+  table="orders"
+  measure="sum(revenue) as revenue, -sum(revenue) * 0.55 as cost_of_goods, -sum(revenue) * 0.15 as marketing, -sum(quantity) * 4 as shipping"
+  total="Margin"
+  format="eur"
+  height="260px">
+</waterfall-chart></p>
+<p><waterfall-chart table="orders" by="channel" measure="sum(revenue)" total format="eur" height="260px"></waterfall-chart></p>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">waterfall-chart</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as revenue, -sum(revenue) * 0.55 as cost_of_goods, -sum(revenue) * 0.15 as marketing, -sum(quantity) * 4 as shipping"</span>
+  <span class="na">total</span><span class="o">=</span><span class="s">"Margin"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span>
+  <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">waterfall-chart</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">waterfall-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">total</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;&lt;/</span><span class="nt">waterfall-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>With named measures: <code>&lt;waterfall-chart measure="revenue_2025, price_effect, volume_effect, mix_effect" total="Revenue 2026"&gt;</code>, or <code>&lt;waterfall-chart by="month" measure="net_new_customers" total&gt;</code>.</p>
 <h2 id="key-figures">Key figures<a class="headerlink" href="#key-figures" title="Permanent link">¶</a></h2>
 <h3 id="score-card">Score card<a class="headerlink" href="#score-card" title="Permanent link">¶</a></h3>
 <p>One figure with its title. Without <code>title</code>, the name of the measure is used, or the label your server gives.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="15:2"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><input id="__tabbed_15_2" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">Result</label><label for="__tabbed_15_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="20:2"><input checked="checked" id="__tabbed_20_1" name="__tabbed_20" type="radio" /><input id="__tabbed_20_2" name="__tabbed_20" type="radio" /><div class="tabbed-labels"><label for="__tabbed_20_1">Result</label><label for="__tabbed_20_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="grid cards kpis" markdown>
@@ -1134,7 +1267,7 @@
 </div>
 </div>
 <p><code>compare</code> adds a colored badge with the variation against the period before, <code>sparkline</code> a small line with the measure over time, <code>target</code> the progress to a number. Change the period: the badges follow. Choose <code>all</code> and they disappear: there is nothing to compare with.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="16:2"><input checked="checked" id="__tabbed_16_1" name="__tabbed_16" type="radio" /><input id="__tabbed_16_2" name="__tabbed_16" type="radio" /><div class="tabbed-labels"><label for="__tabbed_16_1">Result</label><label for="__tabbed_16_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="21:2"><input checked="checked" id="__tabbed_21_1" name="__tabbed_21" type="radio" /><input id="__tabbed_21_2" name="__tabbed_21" type="radio" /><div class="tabbed-labels"><label for="__tabbed_21_1">Result</label><label for="__tabbed_21_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30" default="90d"></period-filter></p>
@@ -1206,7 +1339,7 @@
 </details>
 <h3 id="inline-value">Inline value<a class="headerlink" href="#inline-value" title="Permanent link">¶</a></h3>
 <p>The figure alone, to place in a sentence or a title. Like a score card, it takes a spreadsheet pattern in <code>format</code>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="17:2"><input checked="checked" id="__tabbed_17_1" name="__tabbed_17" type="radio" /><input id="__tabbed_17_2" name="__tabbed_17" type="radio" /><div class="tabbed-labels"><label for="__tabbed_17_1">Result</label><label for="__tabbed_17_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="22:2"><input checked="checked" id="__tabbed_22_1" name="__tabbed_22" type="radio" /><input id="__tabbed_22_2" name="__tabbed_22" type="radio" /><div class="tabbed-labels"><label for="__tabbed_22_1">Result</label><label for="__tabbed_22_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p>The shop took <strong><inline-value table="orders" measure="count(*)" format="int"></inline-value></strong> orders from <strong><inline-value table="orders" measure="count(distinct country)"></inline-value></strong> countries, for <strong><inline-value table="orders" measure="sum(quantity)" format="#,##0"></inline-value></strong> items.</p>
@@ -1222,7 +1355,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <h2 id="tables">Tables<a class="headerlink" href="#tables" title="Permanent link">¶</a></h2>
 <h3 id="data-table">Data table<a class="headerlink" href="#data-table" title="Permanent link">¶</a></h3>
 <p>Dimensions, then measures, in the declared order. Click a column header to sort, click a row to filter the other components (<code>Ctrl</code> / <code>Cmd</code> + click to select several rows).</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="18:2"><input checked="checked" id="__tabbed_18_1" name="__tabbed_18" type="radio" /><input id="__tabbed_18_2" name="__tabbed_18" type="radio" /><div class="tabbed-labels"><label for="__tabbed_18_1">Result</label><label for="__tabbed_18_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="23:2"><input checked="checked" id="__tabbed_23_1" name="__tabbed_23" type="radio" /><input id="__tabbed_23_2" name="__tabbed_23" type="radio" /><div class="tabbed-labels"><label for="__tabbed_23_1">Result</label><label for="__tabbed_23_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><data-table
@@ -1246,7 +1379,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </div>
 </div>
 <p><code>format</code> also draws the cells: a <code>bar</code>, a <code>heatmap</code> or a <code>delta</code>. Below, with a total row (<code>totals</code>), a <code>search</code> box and pages of eight rows (<code>page-size</code>). "Web vs Store" compares the revenue of the web shop with the revenue of the stores: −25 % means the web sells a quarter less.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="19:2"><input checked="checked" id="__tabbed_19_1" name="__tabbed_19" type="radio" /><input id="__tabbed_19_2" name="__tabbed_19" type="radio" /><div class="tabbed-labels"><label for="__tabbed_19_1">Result</label><label for="__tabbed_19_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="24:2"><input checked="checked" id="__tabbed_24_1" name="__tabbed_24" type="radio" /><input id="__tabbed_24_2" name="__tabbed_24" type="radio" /><div class="tabbed-labels"><label for="__tabbed_24_1">Result</label><label for="__tabbed_24_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><data-table
@@ -1360,7 +1493,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>One cell format per column. The number format may be left out (<code>Price:heatmap</code>), and the order of the two words does not matter. Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the <a href="../guides/customization/">theme</a>.</p>
 </details>
 <p>A pivot table puts the values of a dimension in columns: <code>breakdown-by</code>, the same attribute as on charts. With <code>totals</code>, the "Total" column at the right is each row without the breakdown, and the total row is each column without the rows. Every number is computed by the engine: the price of a row in the "Total" column is the price of all its orders, not a sum of prices.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="20:2"><input checked="checked" id="__tabbed_20_1" name="__tabbed_20" type="radio" /><input id="__tabbed_20_2" name="__tabbed_20" type="radio" /><div class="tabbed-labels"><label for="__tabbed_20_1">Result</label><label for="__tabbed_20_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="25:2"><input checked="checked" id="__tabbed_25_1" name="__tabbed_25" type="radio" /><input id="__tabbed_25_2" name="__tabbed_25" type="radio" /><div class="tabbed-labels"><label for="__tabbed_25_1">Result</label><label for="__tabbed_25_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><data-table
@@ -1386,7 +1519,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </div>
 </div>
 <p><code>subtotals</code> adds a row before each group of the first dimension, computed by the engine too. Click its arrow to close or open the group; click the row itself to filter on its value, as on any row.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="21:2"><input checked="checked" id="__tabbed_21_1" name="__tabbed_21" type="radio" /><input id="__tabbed_21_2" name="__tabbed_21" type="radio" /><div class="tabbed-labels"><label for="__tabbed_21_1">Result</label><label for="__tabbed_21_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="26:2"><input checked="checked" id="__tabbed_26_1" name="__tabbed_26" type="radio" /><input id="__tabbed_26_2" name="__tabbed_26" type="radio" /><div class="tabbed-labels"><label for="__tabbed_26_1">Result</label><label for="__tabbed_26_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><data-table
@@ -1427,7 +1560,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>Filters apply to the whole page: every component asks again with the new selection.</p>
 <h3 id="period">Period<a class="headerlink" href="#period" title="Permanent link">¶</a></h3>
 <p>Quick presets and two dates. It applies to the tables that declare a <code>date-column</code>, or is sent to your server.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="22:2"><input checked="checked" id="__tabbed_22_1" name="__tabbed_22" type="radio" /><input id="__tabbed_22_2" name="__tabbed_22" type="radio" /><div class="tabbed-labels"><label for="__tabbed_22_1">Result</label><label for="__tabbed_22_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="27:2"><input checked="checked" id="__tabbed_27_1" name="__tabbed_27" type="radio" /><input id="__tabbed_27_2" name="__tabbed_27" type="radio" /><div class="tabbed-labels"><label for="__tabbed_27_1">Result</label><label for="__tabbed_27_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><period-filter presets="all, last_month, this_quarter, last_quarter, ytd, last_year, 90d" max="2026-11-30"></period-filter></p>
@@ -1504,7 +1637,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </details>
 <h3 id="dimension-filter">Dimension filter<a class="headerlink" href="#dimension-filter" title="Permanent link">¶</a></h3>
 <p><code>&lt;value-filter&gt;</code> filters one dimension: buttons (<code>type="segmented"</code>), a list (<code>type="select"</code>, with <code>multiple</code> for several values) or a checkbox (<code>type="toggle"</code>); a number between two bounds (<code>type="range"</code>) or a text the values contain (<code>type="text"</code>). A long list takes <code>searchable</code>, and a list can follow another filter with <code>depends-on</code>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="23:2"><input checked="checked" id="__tabbed_23_1" name="__tabbed_23" type="radio" /><input id="__tabbed_23_2" name="__tabbed_23" type="radio" /><div class="tabbed-labels"><label for="__tabbed_23_1">Result</label><label for="__tabbed_23_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="28:2"><input checked="checked" id="__tabbed_28_1" name="__tabbed_28" type="radio" /><input id="__tabbed_28_2" name="__tabbed_28" type="radio" /><div class="tabbed-labels"><label for="__tabbed_28_1">Result</label><label for="__tabbed_28_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><value-filter dimension="channel" type="segmented" choices="Web:Online, Store:In store, Marketplace" label="Channel"></value-filter></p>
@@ -1522,7 +1655,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </div>
 </div>
 <p><code>searchable</code> replaces the list by a search field: type a few letters (case and accents do not matter), move with the arrows, choose with Enter, close with Escape. With <code>multiple</code>, the chosen values are chips, removed by a click or by Backspace. The list draws the first 200 matches. <code>depends-on="country"</code> reads the values with the filters on <code>country</code> (a list of cities in the selected countries), and again when they change; a selected value that is no longer offered is removed. <code>depends-on="*"</code> follows every other filter and the period.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="24:2"><input checked="checked" id="__tabbed_24_1" name="__tabbed_24" type="radio" /><input id="__tabbed_24_2" name="__tabbed_24" type="radio" /><div class="tabbed-labels"><label for="__tabbed_24_1">Result</label><label for="__tabbed_24_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="29:2"><input checked="checked" id="__tabbed_29_1" name="__tabbed_29" type="radio" /><input id="__tabbed_29_2" name="__tabbed_29" type="radio" /><div class="tabbed-labels"><label for="__tabbed_29_1">Result</label><label for="__tabbed_29_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><value-filter dimension="country" type="select" table="orders" label="Country" searchable></value-filter></p>
@@ -1601,7 +1734,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </table>
 </details>
 <p><code>type="range"</code> filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. <code>type="text"</code> keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: <code>{"between": [10, 100]}</code> (<code>null</code> for an open end) and <code>{"contains": "dup"}</code>. A server receives them in its filters: see <a href="../guides/query-engine/#what-your-server-must-check">What your server must check</a>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="25:2"><input checked="checked" id="__tabbed_25_1" name="__tabbed_25" type="radio" /><input id="__tabbed_25_2" name="__tabbed_25" type="radio" /><div class="tabbed-labels"><label for="__tabbed_25_1">Result</label><label for="__tabbed_25_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="30:2"><input checked="checked" id="__tabbed_30_1" name="__tabbed_30" type="radio" /><input id="__tabbed_30_2" name="__tabbed_30" type="radio" /><div class="tabbed-labels"><label for="__tabbed_30_1">Result</label><label for="__tabbed_30_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter></p>
@@ -1637,7 +1770,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </code></pre></div>
 <p>How your server reads an option of your own: <a href="../guides/query-engine/#your-own-parameters">Your own parameters</a>.</p>
 <p>An option can also choose what a component shows. <code>measure-option="metric"</code> takes the measure from the option <code>metric</code>; <code>by-option</code> and <code>breakdown-by-option</code> do the same for <code>by</code> and <code>breakdown-by</code>. While the option has no value, the component uses its own <code>measure</code> (or <code>by</code>), or waits.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="26:2"><input checked="checked" id="__tabbed_26_1" name="__tabbed_26" type="radio" /><input id="__tabbed_26_2" name="__tabbed_26" type="radio" /><div class="tabbed-labels"><label for="__tabbed_26_1">Result</label><label for="__tabbed_26_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="31:2"><input checked="checked" id="__tabbed_31_1" name="__tabbed_31" type="radio" /><input id="__tabbed_31_2" name="__tabbed_31" type="radio" /><div class="tabbed-labels"><label for="__tabbed_31_1">Result</label><label for="__tabbed_31_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter></p>
@@ -1772,7 +1905,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>Three components to look at a dataset before building its dashboard.</p>
 <h3 id="bar-chart-grid">Bar chart grid<a class="headerlink" href="#bar-chart-grid" title="Permanent link">¶</a></h3>
 <p>One small chart per dimension, all filtering each other. Without <code>by</code>, every text column of the table gets its chart. <code>time</code> adds line charts above the bars, one per grain: <code>time="month"</code>, or <code>time="week, month"</code>. With SQL expressions, on the date column of the grid or of its <code>&lt;source-table&gt;</code>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="27:2"><input checked="checked" id="__tabbed_27_1" name="__tabbed_27" type="radio" /><input id="__tabbed_27_2" name="__tabbed_27" type="radio" /><div class="tabbed-labels"><label for="__tabbed_27_1">Result</label><label for="__tabbed_27_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="32:2"><input checked="checked" id="__tabbed_32_1" name="__tabbed_32" type="radio" /><input id="__tabbed_32_2" name="__tabbed_32" type="radio" /><div class="tabbed-labels"><label for="__tabbed_32_1">Result</label><label for="__tabbed_32_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><bar-chart-grid
@@ -1800,7 +1933,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>With SQL expressions, each chart shows shares of the total, and the tool at its top right breaks the other charts down by its dimension.</p>
 <h3 id="tables-and-columns">Tables and columns<a class="headerlink" href="#tables-and-columns" title="Permanent link">¶</a></h3>
 <p>In a static page, <code>&lt;tables-list&gt;</code> lists the tables of the page and <code>&lt;table-columns&gt;</code> the columns of one:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="28:2"><input checked="checked" id="__tabbed_28_1" name="__tabbed_28" type="radio" /><input id="__tabbed_28_2" name="__tabbed_28" type="radio" /><div class="tabbed-labels"><label for="__tabbed_28_1">Result</label><label for="__tabbed_28_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="33:2"><input checked="checked" id="__tabbed_33_1" name="__tabbed_33" type="radio" /><input id="__tabbed_33_2" name="__tabbed_33" type="radio" /><div class="tabbed-labels"><label for="__tabbed_33_1">Result</label><label for="__tabbed_33_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><tables-list></tables-list></p>
@@ -1937,7 +2070,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </details>
 <h3 id="download">Download<a class="headerlink" href="#download" title="Permanent link">¶</a></h3>
 <p><code>download</code> adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. <code>download</code> alone offers every format the component has; <code>download="csv"</code> that one only, <code>download="csv, xlsx"</code> those two.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="29:2"><input checked="checked" id="__tabbed_29_1" name="__tabbed_29" type="radio" /><input id="__tabbed_29_2" name="__tabbed_29" type="radio" /><div class="tabbed-labels"><label for="__tabbed_29_1">Result</label><label for="__tabbed_29_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="34:2"><input checked="checked" id="__tabbed_34_1" name="__tabbed_34" type="radio" /><input id="__tabbed_34_2" name="__tabbed_34" type="radio" /><div class="tabbed-labels"><label for="__tabbed_34_1">Result</label><label for="__tabbed_34_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="grid" markdown>

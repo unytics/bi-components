@@ -6,7 +6,7 @@ Without table, measure and by are names the server knows. With table="...", they
 ## Shared attributes
 
 - table: The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database.
-- measure: What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line and area charts and tables take several, separated by commas: measure="revenue, margin_rate".
+- measure: What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate".
 - by: The dimension to split by. Clicking one of its values filters the other components.
 - sort-by: A measure or a dimension, with an optional direction: sort-by="revenue desc".
 - limit: The number of rows.
@@ -44,11 +44,11 @@ Shared attributes: table, measure, by, sort-by, limit, format, title, where, dat
 
 <line-chart measure="revenue" time="month" compare="year" reference="100000:Target"></line-chart>
 <line-chart>: A trend over time.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, measure-option, by-option, download, height, hide-axis-names, breakdown-by, breakdown-limit, stacked, reference, repeat-by, breakdown-by-option, labels, axis, colors, annotations, tooltip.
+Shared attributes: as <bar-chart>.
 
 <area-chart measure="revenue" time="month" breakdown-by="channel" stacked="percent"></area-chart>
 <area-chart>: A line chart whose series are filled: volumes over time, and with stacked their sum or their shares.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, measure-option, by-option, download, height, hide-axis-names, breakdown-by, breakdown-limit, stacked, reference, repeat-by, breakdown-by-option, labels, axis, colors, annotations, tooltip.
+Shared attributes: as <bar-chart>.
 
 <pie-chart measure="revenue" by="channel"></pie-chart>
 <pie-chart>: The share of each value of a dimension.
@@ -56,7 +56,36 @@ Shared attributes: table, measure, by, sort-by, limit, format, title, where, dat
 
 <doughnut-chart measure="revenue" by="channel"></doughnut-chart>
 <doughnut-chart>: A pie chart with a hole.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, measure-option, by-option, download, height, hide-axis-names, labels, colors, tooltip.
+Shared attributes: as <pie-chart>.
+
+<scatter-chart measure="revenue, margin_rate" by="store" size="orders" color="region"></scatter-chart>
+<scatter-chart>: One point per value of by, placed by two measures, X then Y. 2000 points at most, unless limit says otherwise.
+Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, measure-option, by-option, download, height, hide-axis-names.
+- size: A third measure: the area of each point.
+- color: A column that describes by (the region of a store): one color per value, with a legend.
+
+<histogram-chart table="orders" by="revenue" bins="20"></histogram-chart>
+<histogram-chart>: How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins.
+Shared attributes: table, format, title, where, date-column, measure-option, by-option, download, height, hide-axis-names.
+- measure: What each bar shows: count(*) by default with table; required without.
+- by: The number to cut into bins: an amount, a duration.
+- bins: About how many bins (20): the width is a round number read from the bounds of by. Only with table.
+- bin-width: The width of each bin: bin-width="50". Required without table.
+
+<heatmap-chart by="weekday, hour" measure="orders"></heatmap-chart>
+<heatmap-chart>: A measure for each pair of values of two dimensions, as shades of a color.
+Shared attributes: table, measure, sort-by, limit, format, title, where, date-column, measure-option, by-option, download, height, hide-axis-names.
+- by: Two dimensions, X then Y: by="weekday, hour". Or one, with time: by="store" time="month". A click filters on the first.
+- time (day | week | month | quarter | year | auto): With one dimension in by: time on X, the values of by on Y.
+
+<funnel-chart measure="visits, carts, orders"></funnel-chart>
+<funnel-chart>: The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).
+Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, measure-option, by-option, download, height.
+
+<waterfall-chart measure="revenue_2025, price_effect, volume_effect" total="Revenue 2026"></waterfall-chart>
+<waterfall-chart>: A bridge: a start, then changes up and down, and their total. Or one change per value of by, in its order.
+Shared attributes: as <scatter-chart>.
+- total: A last bar with the sum: total alone, or total="Revenue 2026" to name it.
 
 ## Key figures
 

@@ -1369,7 +1369,7 @@
 <tbody>
 <tr>
 <td><code>validate_spec(raw, max_limit=10000)</code></td>
-<td>The shape of the query: a known <code>mode</code>, lists of at most 50 names, filter values that are plain and short, dates as <code>YYYY-MM-DD</code>, a <code>limit</code> between 1 and <code>max_limit</code>, a sort on a column of the query. Unknown fields are dropped. In table mode: a plain table name, and expressions with no statement, sub-query, comment or unsafe function.</td>
+<td>The shape of the query: a known <code>mode</code>, lists of at most 50 names, filter values that are plain and short, dates as <code>YYYY-MM-DD</code>, a <code>limit</code> between 1 and <code>max_limit</code>, a sort on a column of the query, <code>bins</code> on one dimension of the query with a width above 0. Unknown fields are dropped. In table mode: a plain table name, and expressions with no statement, sub-query, comment or unsafe function.</td>
 <td>Which measures, dimensions, tables and named queries exist.</td>
 </tr>
 <tr>
@@ -1379,7 +1379,7 @@
 </tr>
 <tr>
 <td><code>compile_sql(spec, tables=..., date_columns=...)</code></td>
-<td>With <code>tables</code>: the table is one of them, and every word of every expression is one of its columns or a safe function. Values are written as escaped literals.</td>
+<td>With <code>tables</code>: the table is one of them, and every word of every expression is one of its columns or a safe function. Values are written as escaped literals. <code>bins</code> (a <a href="../query-engine/#a-histogram">histogram</a>) groups its dimension by <code>floor(x / width) * width</code>.</td>
 <td>Running the SQL. Without <code>tables</code> nothing is checked: only for queries your own code wrote.</td>
 </tr>
 <tr>

@@ -29,6 +29,7 @@ else {
 
 // The components wait for `window.dashboard` (the "dashboard-ready" event): its connector may come after them
 import './components/echarts.js';
+import './components/chart_types.js';
 import './components/score_cards.js';
 import './components/datatable.js';
 import './components/filters.js';

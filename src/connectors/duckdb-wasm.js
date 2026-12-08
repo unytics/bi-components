@@ -267,7 +267,8 @@ class DuckDBEngine {
     const filters = applicableFilters(spec.filters, await this.columnsOf(spec.table));
     const sql = compileSQL({ ...spec, filters }, { dateColumns: this.dateColumns });
     try {
-      return { rows: await this.sql(sql), meta: { sql } };
+      // `meta.bins`: this engine computed the bins a histogram asked for (compileSQL)
+      return { rows: await this.sql(sql), meta: { sql, ...(spec.bins ? { bins: { ...spec.bins } } : {}) } };
     }
     catch (error) {
       console.error('ERROR in QUERY\n' + sql);

@@ -1399,6 +1399,7 @@
 <li>every query is rebuilt from a strict schema: names as lists of strings, primitives or one of two conditions in <code>filters</code> (see below), a bounded <code>limit</code>, <code>sort_by</code> among the returned columns; unknown fields are dropped;</li>
 <li>a named query has a plain name (letters, digits, <code>_</code>), and comes with the filters and period of the viewer as the Host holds them, not as the dashboard describes them;</li>
 <li>with SQL expressions (<code>mode: 'table'</code>), the table is a plain name and each expression is one expression: no statement or sub-query (<code>select</code>, <code>union</code>, <code>attach</code>, <code>pragma</code>...), no comment, no <code>;</code>, no quote outside string literals, no call to a function outside a list of safe ones (aggregates, dates, text, math), no <code>current_user</code> and the like. Any other word is a column name;</li>
+<li><code>bins</code> (a histogram) names one dimension of the query and a width that is a number above 0, or the query is refused: a frame cannot ask for a width of 0. A tiny width still makes many groups, so the bounded <code>limit</code> matters;</li>
 <li><code>params</code> are dropped unless your <code>sanitizeParams</code> accepts them.</li>
 </ul>
 <p>A filter may be a condition: <code>{ "between": [from, to] }</code> or <code>{ "contains": "text" }</code>. Two threats come with it, and each has its answer:</p>

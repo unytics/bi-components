@@ -205,7 +205,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 
 | | Tags |
 |---|---|
-| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` |
+| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` `<funnel-chart>` `<waterfall-chart>` |
 | [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
@@ -574,6 +574,158 @@ The share of each value of a dimension. A doughnut is a pie with a hole.
 
     <doughnut-chart table="orders" measure="sum(revenue)" by="customer_type" format="eur" height="260px"></doughnut-chart>
     ```
+
+### Scatter chart
+
+One point per value of `by`, placed by two measures: `measure="x, y"`. `size` is a third measure, the area of each point. `color` is a column that describes `by` (the region of a store, the weekday of a date): one color per value, with a legend. A click on a point filters on its value of `by`.
+
+=== "Result"
+    <scatter-chart
+      table="orders"
+      by="date"
+      measure="count(*) as orders, sum(revenue) as revenue"
+      size="sum(quantity) as units"
+      color="strftime(date, '%a') as weekday"
+      format="revenue:eur"
+      height="320px">
+    </scatter-chart>
+
+=== "HTML"
+    ``` html
+    <scatter-chart
+      table="orders"
+      by="date"
+      measure="count(*) as orders, sum(revenue) as revenue"
+      size="sum(quantity) as units"
+      color="strftime(date, '%a') as weekday"
+      format="revenue:eur"
+      height="320px">
+    </scatter-chart>
+    ```
+
+The chart asks for 2000 points at most, the biggest on X first: `limit` and `sort-by` change both. When the answer reaches the limit, a line under the chart says so. With named measures, `color` is an attribute of the dimension of `by`:
+
+``` html
+<scatter-chart by="store" measure="revenue, margin_rate" size="orders" color="region"></scatter-chart>
+```
+
+### Histogram
+
+How the values of a number spread: `by` is cut into bins of the same width, and each bar counts the rows of its bin (`count(*)` by default with `table`), or shows `measure`. The engine computes the bins: the browser never has the rows.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <histogram-chart table="orders" by="revenue" bins="20" height="260px"></histogram-chart>
+
+    <histogram-chart table="orders" by="revenue" measure="sum(quantity) as units" bin-width="250" height="260px"></histogram-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <histogram-chart table="orders" by="revenue" bins="20" height="260px"></histogram-chart>
+
+    <histogram-chart table="orders" by="revenue" measure="sum(quantity) as units" bin-width="250" height="260px"></histogram-chart>
+    ```
+
+`bin-width` gives the width. `bins` (with `table` only, 20 by default) asks for about this many bins: the chart first reads the smallest and the biggest value of `by`, with the filters of the page, then picks a round width (1, 2 or 5 times a power of ten). With named measures, `bin-width` and `measure` are required:
+
+``` html
+<histogram-chart by="basket_amount" measure="orders" bin-width="50"></histogram-chart>
+```
+
+The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](guides/query-engine.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar does not filter the page yet.
+
+### Heatmap
+
+A measure for each pair of values of two dimensions, as shades from the background to the primary color: `by="weekday, hour"` puts the first on X and the second on Y. With one dimension and `time`, time is on X and the values of `by` on Y. The cells show their value when there are fewer than 200. A click filters on the first dimension.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <heatmap-chart table="orders" by="country, category" measure="sum(revenue)" format="eur" height="260px"></heatmap-chart>
+
+    <heatmap-chart table="orders" by="category" time="month" measure="count(*)" height="260px"></heatmap-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <heatmap-chart table="orders" by="country, category" measure="sum(revenue)" format="eur" height="260px"></heatmap-chart>
+
+    <heatmap-chart table="orders" by="category" time="month" measure="count(*)" height="260px"></heatmap-chart>
+    ```
+
+The labels of each axis go A to Z, or in the order of `sort-by`. Day names sort as text (Friday, Monday...): use a number that sorts, such as `dayofweek(date)`:
+
+``` html
+<heatmap-chart table="orders" by="dayofweek(date) as weekday, channel" measure="count(*)"></heatmap-chart>
+```
+
+### Funnel
+
+The steps of a process, each with its value and its share of the first step; the tooltip adds the share of the step before. Two forms: several measures and no `by`, each measure a step in the order written; or one measure by a dimension, one step per value, the biggest first or in the order of `sort-by`. With `by`, a click on a step filters on it.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <funnel-chart
+      table="orders"
+      measure="count(*) as orders, sum(case when quantity > 1 then 1 else 0 end) as several_items, sum(case when quantity > 2 then 1 else 0 end) as three_or_more"
+      height="260px">
+    </funnel-chart>
+
+    <funnel-chart table="orders" by="channel" measure="count(*)" height="260px"></funnel-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <funnel-chart
+      table="orders"
+      measure="count(*) as orders, sum(case when quantity > 1 then 1 else 0 end) as several_items, sum(case when quantity > 2 then 1 else 0 end) as three_or_more"
+      height="260px">
+    </funnel-chart>
+
+    <funnel-chart table="orders" by="channel" measure="count(*)" height="260px"></funnel-chart>
+    ```
+
+With named measures: `<funnel-chart measure="visits, carts, orders">`, or `<funnel-chart by="step" measure="users" sort-by="step_order">` where `step_order` is a column that gives the order of the steps.
+
+### Waterfall
+
+A bridge: how a figure goes from one value to another. Two forms: several measures and no `by`, the first measure the start and the others changes, in the order written; or one measure by a dimension, one change per value, in the order of `by` or of `sort-by`. A change up is green, a change down red, the start and the total in the primary color. `total` adds a last bar with the sum: `total` alone names it "Total", `total="Margin"` names it. With `by`, a click on a bar filters on its value; the total filters nothing.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <waterfall-chart
+      table="orders"
+      measure="sum(revenue) as revenue, -sum(revenue) * 0.55 as cost_of_goods, -sum(revenue) * 0.15 as marketing, -sum(quantity) * 4 as shipping"
+      total="Margin"
+      format="eur"
+      height="260px">
+    </waterfall-chart>
+
+    <waterfall-chart table="orders" by="channel" measure="sum(revenue)" total format="eur" height="260px"></waterfall-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <waterfall-chart
+      table="orders"
+      measure="sum(revenue) as revenue, -sum(revenue) * 0.55 as cost_of_goods, -sum(revenue) * 0.15 as marketing, -sum(quantity) * 4 as shipping"
+      total="Margin"
+      format="eur"
+      height="260px">
+    </waterfall-chart>
+
+    <waterfall-chart table="orders" by="channel" measure="sum(revenue)" total format="eur" height="260px"></waterfall-chart>
+    ```
+
+With named measures: `<waterfall-chart measure="revenue_2025, price_effect, volume_effect, mix_effect" total="Revenue 2026">`, or `<waterfall-chart by="month" measure="net_new_customers" total>`.
 
 ## Key figures
 
@@ -1821,6 +1973,11 @@ Key figure            <score-card measure="M" compare="year"></score-card>
 Trend over time       <line-chart measure="M" time="month" compare="year"></line-chart>
 Comparison            <bar-chart measure="M" by="D" breakdown-by="D2" stacked horizontal sort-by="M" limit="10"></bar-chart>
 Share                 <pie-chart measure="M" by="D"></pie-chart>
+Two measures at once  <scatter-chart measure="M1,M2" by="D" size="M3"></scatter-chart>   (one point per value of D: M1 on X, M2 on Y)
+Distribution          <histogram-chart by="D" measure="M" bin-width="50"></histogram-chart>   (D a number, such as order_amount)
+Two dimensions        <heatmap-chart by="D1,D2" measure="M"></heatmap-chart>   (or by="D" time="month": time on X)
+Steps of a process    <funnel-chart measure="M1,M2,M3"></funnel-chart>   (each measure a step; or by="D" measure="M")
+Bridge                <waterfall-chart measure="M1,M2,M3" total="..."></waterfall-chart>   (M1 the start, the others changes; or by="D" measure="M")
 Table                 <data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="20"></data-table>
 Pivot table           <data-table by="D" breakdown-by="D2" measure="M1,M2" totals></data-table>   (by="D,D3" subtotals: a subtotal per D)
 Period                <period-filter presets="all,last_month,this_quarter,last_quarter,ytd,last_year"></period-filter>
@@ -2886,6 +3043,18 @@ A score card with `sparkline` sends one more query for the line under its value,
 
 So a card sends up to three queries: its value, the comparison and the sparkline. They leave together: one request with `<source-api>`. An error on the comparison or on the sparkline leaves the value in place, without that part.
 
+### A histogram
+
+`<histogram-chart by="basket_amount" measure="orders" bin-width="50">` sends `bins: { "basket_amount": 50 }`, with `dimensions: ["basket_amount"]`, a sort on it and `limit: 1000`. Group the dimension by bins of this width, `floor(basket_amount / 50) * 50`: its value in a row is the start of its bin. Answer one row per bin, sorted by it, and say that you computed them in `meta.bins`:
+
+``` json
+{ "rows": [{ "basket_amount": 0, "orders": 412 }, { "basket_amount": 50, "orders": 980 }], "meta": { "bins": { "basket_amount": 50 } } }
+```
+
+`bins` names one dimension of the query and a number above 0; refuse anything else. A server that ignores the field answers one row per value: without `meta.bins`, the chart says the server does not compute bins instead of drawing them. If your engine cannot cut a dimension into bins, refuse the query with a message. With `table`, `compileSQL` and `compile_sql` write the expression, and `sanitizeSpec` and `validate_spec` check the field. A tiny width makes many groups: keep a cap on `limit`.
+
+With `table` and `bins="20"` instead of a width, the chart first sends `metrics: ["min(amount) as min", "max(amount) as max"]` with no dimension and the filters of the chart, then picks a round width.
+
 ### The values of a dimension
 
 `<value-filter dimension="channel">` without `choices` asks which values exist: `metrics: []`, `dimensions: ["channel"]`, no filter and no period (with `depends-on`, the filters it depends on). Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
@@ -3679,9 +3848,9 @@ A page runs in the browser of a visitor: anyone can send your endpoint any query
 
 | Function | It checks | It leaves to you |
 |---|---|---|
-| `validate_spec(raw, max_limit=10000)` | The shape of the query: a known `mode`, lists of at most 50 names, filter values that are plain and short, dates as `YYYY-MM-DD`, a `limit` between 1 and `max_limit`, a sort on a column of the query. Unknown fields are dropped. In table mode: a plain table name, and expressions with no statement, sub-query, comment or unsafe function. | Which measures, dimensions, tables and named queries exist. |
+| `validate_spec(raw, max_limit=10000)` | The shape of the query: a known `mode`, lists of at most 50 names, filter values that are plain and short, dates as `YYYY-MM-DD`, a `limit` between 1 and `max_limit`, a sort on a column of the query, `bins` on one dimension of the query with a width above 0. Unknown fields are dropped. In table mode: a plain table name, and expressions with no statement, sub-query, comment or unsafe function. | Which measures, dimensions, tables and named queries exist. |
 | `restrict_filters(filters, {"region": [...]})` | Row-level security. The values asked are intersected with the allowed ones, so a click on an allowed value still narrows the result. A condition (`{"between": [a, b]}`, `{"contains": "text"}`) on a limited dimension becomes the allowed values that pass it. Refused: only values outside the allowed ones, or a user allowed nothing (an empty list never means "no restriction"). | Who the user is, and what they may see. |
-| `compile_sql(spec, tables=..., date_columns=...)` | With `tables`: the table is one of them, and every word of every expression is one of its columns or a safe function. Values are written as escaped literals. | Running the SQL. Without `tables` nothing is checked: only for queries your own code wrote. |
+| `compile_sql(spec, tables=..., date_columns=...)` | With `tables`: the table is one of them, and every word of every expression is one of its columns or a safe function. Values are written as escaped literals. `bins` (a [histogram](query-engine.md#a-histogram)) groups its dimension by `floor(x / width) * width`. | Running the SQL. Without `tables` nothing is checked: only for queries your own code wrote. |
 | `answer_batch(body, resolve, max_queries=100)` | The body is a batch, of at most `max_queries` queries. A `QueryError` or a `ValueError` raised by `resolve` becomes the error of that query alone. Any other exception is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. Dates and `Decimal` values are made plain for JSON. | The HTTP layer: `answer_batch` takes a `dict` and returns one. Answer a `QueryError` it raises itself with a 400. |
 
 Other arguments of `validate_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_metric` (a metric to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](query-engine.md#your-own-parameters) and returns those to keep. Without it they are dropped.
@@ -4005,6 +4174,7 @@ Before `resolveQuery` sees a query:
 - every query is rebuilt from a strict schema: names as lists of strings, primitives or one of two conditions in `filters` (see below), a bounded `limit`, `sort_by` among the returned columns; unknown fields are dropped;
 - a named query has a plain name (letters, digits, `_`), and comes with the filters and period of the viewer as the Host holds them, not as the dashboard describes them;
 - with SQL expressions (`mode: 'table'`), the table is a plain name and each expression is one expression: no statement or sub-query (`select`, `union`, `attach`, `pragma`...), no comment, no `;`, no quote outside string literals, no call to a function outside a list of safe ones (aggregates, dates, text, math), no `current_user` and the like. Any other word is a column name;
+- `bins` (a histogram) names one dimension of the query and a width that is a number above 0, or the query is refused: a frame cannot ask for a width of 0. A tiny width still makes many groups, so the bounded `limit` matters;
 - `params` are dropped unless your `sanitizeParams` accepts them.
 
 A filter may be a condition: `{ "between": [from, to] }` or `{ "contains": "text" }`. Two threats come with it, and each has its answer:
@@ -4469,7 +4639,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `unclosed-tag` | A component, or another custom element, without its closing tag. |
 | `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
 | `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` on a `<value-filter>`, `option` on an `<option-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
-| `several-measures` | Several measures on a component that shows one. |
+| `several-measures` | Several measures on a component that shows one, or not two on a `<scatter-chart>`, or one on a `<funnel-chart>` or a `<waterfall-chart>` without `by`. |
 | `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare` on a chart) with `table`. |
 | `renamed` | A tag or an attribute of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`... The message gives the name to write. |
