@@ -1420,6 +1420,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#an-engine-the-frame-asks-itself" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An engine the frame asks itself
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-a-dashboard-can-and-cannot-do" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3268,6 +3279,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#an-engine-the-frame-asks-itself" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An engine the frame asks itself
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-a-dashboard-can-and-cannot-do" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3554,6 +3576,16 @@
 <li>Map the daisyUI colours to the <code>--bic-*</code> variables once, as above: see <a href="../customization/#colors">Colors</a>.</li>
 <li>The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see <a href="../generative-ai/#the-system-prompt">the system prompt</a>. It costs more characters than the one line on <code>layout.css</code>, and the Tailwind runtime is a script that compiles classes in each frame.</li>
 </ul>
+<h2 id="an-engine-the-frame-asks-itself">An engine the frame asks itself<a class="headerlink" href="#an-engine-the-frame-asks-itself" title="Permanent link">¶</a></h2>
+<p>With Cube, the frame can send its queries to Cube, with the token of the viewer, instead of asking your page. Name Cube with <code>connect</code>, and put a <code>&lt;source-cube&gt;</code> in front of each dashboard:</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">cube</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'https://cube.example.com/cubejs-api/v1'</span><span class="p">;</span>
+<span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">html</span><span class="o">:</span><span class="w"> </span><span class="sb">`&lt;source-cube url="</span><span class="si">${</span><span class="nx">cube</span><span class="si">}</span><span class="sb">" token="</span><span class="si">${</span><span class="nx">tokenOfTheViewer</span><span class="si">}</span><span class="sb">"&gt;&lt;/source-cube&gt;\n</span><span class="si">${</span><span class="nx">html</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">connect</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="sb">`</span><span class="si">${</span><span class="nx">cube</span><span class="si">}</span><span class="sb">/`</span><span class="p">],</span><span class="w">             </span><span class="c1">// the frame may call this address, and no other</span>
+<span class="w">  </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">'Cube answers'</span><span class="p">);</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+<p>The state, the theme, downloads and print still go through your page. Without <code>connect</code>, a <code>&lt;source-cube&gt;</code> in a dashboard is ignored. See <a href="../cube/#in-a-sandboxed-frame">Cube: in a sandboxed frame</a>.</p>
 <h2 id="what-a-dashboard-can-and-cannot-do">What a dashboard can and cannot do<a class="headerlink" href="#what-a-dashboard-can-and-cannot-do" title="Permanent link">¶</a></h2>
 <table>
 <thead>

@@ -3421,7 +3421,7 @@
 </tr>
 <tr>
 <td>Send data out with <code>fetch</code>, images, CSS, fonts, forms, beacons</td>
-<td>The content security policy of the dashboard (<code>default-src 'none'</code>, <code>connect-src 'none'</code>, <code>form-action 'none'</code>). The frame downloads <code>bi-components.js</code>, the libraries next to it (<code>echarts.js</code>, <code>ssf.js</code>) and the <a href="#what-the-frame-can-reach">files the Host gives it</a>: the policy names each file, and no other address can be requested.</td>
+<td>The content security policy of the dashboard (<code>default-src 'none'</code>, <code>connect-src 'none'</code>, <code>form-action 'none'</code>). The frame downloads <code>bi-components.js</code>, the libraries next to it (<code>echarts.js</code>, <code>ssf.js</code>) and the <a href="#what-the-frame-can-reach">files the Host gives it</a>: the policy names each file, and no other address can be requested. A Host whose dashboards <a href="../cube/#in-a-sandboxed-frame">ask Cube themselves</a> names Cube with <code>connect</code>: the frame can then call that address, with the token of its viewer, and no other.</td>
 </tr>
 <tr>
 <td>Navigate itself to <code>https://evil.example/?data=...</code></td>

@@ -1904,6 +1904,8 @@ The components of this page send their queries straight to [Cube](https://cube.d
 
 <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
 
+The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) uses this Cube too: choose Cube in its account menu, and the dashboards a model writes ask Cube from their sandboxed frame, with the same tokens ([how](../guides/cube.md#in-a-sandboxed-frame)).
+
 The "Western Europe" token carries `"countries": ["France", "Germany", "Spain"]`: Cube adds them as a filter to every query (`queryRewrite` in [`cube.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/cube/cube.js)). The country filter of the page cannot show another country: the page would need another token.
 
 <script type="module" src="../../src/bi-components.js"></script>
@@ -2939,6 +2941,21 @@ embedDashboard(element, {
 - Both are a single file with no dependency, and work in the sandbox as they are.
 - Map the daisyUI colours to the `--bic-*` variables once, as above: see [Colors](customization.md#colors).
 - The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see [the system prompt](generative-ai.md#the-system-prompt). It costs more characters than the one line on `layout.css`, and the Tailwind runtime is a script that compiles classes in each frame.
+
+## An engine the frame asks itself
+
+With Cube, the frame can send its queries to Cube, with the token of the viewer, instead of asking your page. Name Cube with `connect`, and put a `<source-cube>` in front of each dashboard:
+
+``` js
+const cube = 'https://cube.example.com/cubejs-api/v1';
+embedDashboard(container, {
+  html: `<source-cube url="${cube}" token="${tokenOfTheViewer}"></source-cube>\n${html}`,
+  connect: [`${cube}/`],             // the frame may call this address, and no other
+  resolveQuery: async () => { throw new Error('Cube answers'); },
+});
+```
+
+The state, the theme, downloads and print still go through your page. Without `connect`, a `<source-cube>` in a dashboard is ignored. See [Cube: in a sandboxed frame](cube.md#in-a-sandboxed-frame).
 
 ## What a dashboard can and cannot do
 
@@ -4248,6 +4265,25 @@ The mapping is two pure functions, with no network, for a Node server, an MCP se
 ### The example
 
 `docs/examples/cube/static.html` is the dashboard of the example with `<source-cube>`, served by `app.py` at `/static`; `GET /cube-token?profile=western_europe` signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, [Cube from the browser](../examples/cube.md) is the same dashboard, answered live by a Cube on Cloud Run.
+
+### In a sandboxed frame
+
+A dashboard written by a model runs in a sandboxed frame with no network ([Sandbox](sandbox.md)). With Cube, the frame can still ask Cube itself, so your backend only signs tokens:
+
+```
+your page                        sandboxed frame                       Cube
+embedDashboard({ connect })  ->  <source-cube url token> + dashboard
+                                 each query, Authorization: <token>  ->  checks the signature, queryRewrite
+                                 rows of the viewer                  <-
+another viewer: load() again with their token
+```
+
+- **Your page** writes `<source-cube url="..." token="...">` in front of the dashboard, with the token of the viewer, and gives `connect: ['https://cube.example.com/cubejs-api/v1/']` to `embedDashboard`. The policy of the frame then lets it call that address, and no other. The model never writes the tag nor sees the token.
+- **The frame** keeps everything else: the state, the theme, downloads and print go through your page, as before. Without `connect`, a `<source-cube>` is ignored and your page answers.
+- **CORS**: a sandboxed frame has no origin of its own; its requests say `Origin: null`. Cube must allow `'null'` in `http.cors`, as the example does. Any sandboxed frame or local file sends it: CORS does not protect Cube there, the token does.
+- **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the conversation loop (`Conversation(model, capabilities=...)`): the prompt lists them, and the validator refuses a comparison Cube does not declare.
+
+The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu, then change the viewer. Its code: [`docs/examples/playground`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground).
 
 ## Cube or another engine
 
@@ -6873,7 +6909,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Attack | Stopped by |
 |---|---|
 | Read the Host page, its cookies, storage or tokens | `sandbox="allow-scripts"` without `allow-same-origin`: the dashboard has its own empty origin. `embedDashboard` creates the iframe itself, with this attribute and no other. |
-| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js`, the libraries next to it (`echarts.js`, `ssf.js`) and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. |
+| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js`, the libraries next to it (`echarts.js`, `ssf.js`) and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. A Host whose dashboards [ask Cube themselves](cube.md#in-a-sandboxed-frame) names Cube with `connect`: the frame can then call that address, with the token of its viewer, and no other. |
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose policy is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
@@ -7462,6 +7498,7 @@ const dashboard = embedDashboard(container, options);
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
+| `connect` | Addresses the scripts of the frame may call (none by default): an https origin, a folder ending with `/`, or one address. For a dashboard that asks [Cube itself](cube.md#in-a-sandboxed-frame), through a `<source-cube>` you put in front of it. |
 | `css` | Your own rules, placed after the stylesheets. |
 | `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](layout.md). |
 | `theme` | `'light'` or `'dark'` at start. |

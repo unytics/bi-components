@@ -3563,6 +3563,21 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span
 <p><code>model</code> is <code>cubeModel(meta, options)</code>, from the answer of <code>/meta</code>. A comparison without a period asks first for the first and last days of the data: <code>fromCubeResults</code> then gives <code>{ period }</code>, to pass back to <code>toCubeQueries</code>. <code>createCubeEngine({ url, token })</code> does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are <a href="../engines/">the layer of the engines</a>, <code>bi-components/engine-layer</code>.</p>
 <h3 id="the-example_1">The example<a class="headerlink" href="#the-example_1" title="Permanent link">¶</a></h3>
 <p><code>docs/examples/cube/static.html</code> is the dashboard of the example with <code>&lt;source-cube&gt;</code>, served by <code>app.py</code> at <code>/static</code>; <code>GET /cube-token?profile=western_europe</code> signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, <a href="../../examples/cube/">Cube from the browser</a> is the same dashboard, answered live by a Cube on Cloud Run.</p>
+<h3 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h3>
+<p>A dashboard written by a model runs in a sandboxed frame with no network (<a href="../sandbox/">Sandbox</a>). With Cube, the frame can still ask Cube itself, so your backend only signs tokens:</p>
+<div class="highlight"><pre><span></span><code>your page                        sandboxed frame                       Cube
+embedDashboard({ connect })  -&gt;  &lt;source-cube url token&gt; + dashboard
+                                 each query, Authorization: &lt;token&gt;  -&gt;  checks the signature, queryRewrite
+                                 rows of the viewer                  &lt;-
+another viewer: load() again with their token
+</code></pre></div>
+<ul>
+<li><strong>Your page</strong> writes <code>&lt;source-cube url="..." token="..."&gt;</code> in front of the dashboard, with the token of the viewer, and gives <code>connect: ['https://cube.example.com/cubejs-api/v1/']</code> to <code>embedDashboard</code>. The policy of the frame then lets it call that address, and no other. The model never writes the tag nor sees the token.</li>
+<li><strong>The frame</strong> keeps everything else: the state, the theme, downloads and print go through your page, as before. Without <code>connect</code>, a <code>&lt;source-cube&gt;</code> is ignored and your page answers.</li>
+<li><strong>CORS</strong>: a sandboxed frame has no origin of its own; its requests say <code>Origin: null</code>. Cube must allow <code>'null'</code> in <code>http.cors</code>, as the example does. Any sandboxed frame or local file sends it: CORS does not protect Cube there, the token does.</li>
+<li><strong>The model</strong> is told what Cube declares: <code>{ mode: 'capabilities' }</code> gives its measures, its dimensions and its comparisons (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, <code>yoy_364</code>). Give them to the conversation loop (<code>Conversation(model, capabilities=...)</code>): the prompt lists them, and the validator refuses a comparison Cube does not declare.</li>
+</ul>
+<p>The <a href="https://unytics.io/bi-components/examples/playground/?c=cube-weekdays">playground</a> does this: choose Cube in the account menu, then change the viewer. Its code: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground"><code>docs/examples/playground</code></a>.</p>
 <h2 id="cube-or-another-engine">Cube or another engine<a class="headerlink" href="#cube-or-another-engine" title="Permanent link">¶</a></h2>
 <p>Cube is one of the engines BI Components can sit on. Use it when your measures are already in Cube, or when you want its caching, pre-aggregations and access policies behind your dashboards. Cube also has its own embedded analytics and AI features: see <a href="../../compare/cube/">the comparison</a>.</p>
 
