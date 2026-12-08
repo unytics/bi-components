@@ -21,16 +21,8 @@ class ShapeChart extends Chart {
     return true;
   }
 
-  // The attributes, with measure and by as their option makes them (measure-option="metric")
   get attributes_object() {
-    const attrs = Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
-    for (const name of ['measure', 'by']) {
-      const value = this.attr(name);
-      if (value !== undefined) {
-        attrs[name] = value;
-      }
-    }
-    return attrs;
+    return Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
   }
 
   // A tag that draws the values of `by` cannot draw without it

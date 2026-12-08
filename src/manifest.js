@@ -80,25 +80,20 @@ const tooltip = { type: 'measures', description: 'Measures shown in the tooltip,
 const download = { type: 'text', description: 'A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only.' };
 const selectTool = { type: 'text', internal: true, description: 'Set by <bar-chart-grid> on its charts.' };
 
-// A switch for the viewer: <option-filter option="metric" choices="revenue, orders"> and measure-option="metric"
-const measureOption = { type: 'text', description: 'The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it.' };
-const byOption = { type: 'text', description: 'Like measure-option, for by.' };
-const breakdownByOption = { type: 'text', description: 'Like measure-option, for breakdown-by.' };
 
-const QUERY = { table, measure, by, 'sort-by': sortBy, limit, format, title, where, 'date-column': dateColumn, time, compare, 'measure-option': measureOption, 'by-option': byOption };
+const QUERY = { table, measure, by, 'sort-by': sortBy, limit, format, title, where, 'date-column': dateColumn, time, compare };
 QUERY.download = download;
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
 const SERIES_CHART = {
   ...CHART, measure: measures, format: seriesFormat, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, reference,
   'repeat-by': repeatBy,
-  'breakdown-by-option': breakdownByOption,
   labels, axis, colors, annotations, tooltip,
 };
 // What a pie takes of the settings of a chart: no axis
 const { 'hide-axis-names': _pieAxes, ...PIE_BASE } = CHART;
 const PIE_CHART = { ...PIE_BASE, labels, colors, tooltip };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
-const MEASURE_REQUIRED = [['measure', 'measure-option']];
+const MEASURE_REQUIRED = [['measure']];
 
 // The chart types of src/components/chart_types.js: the attributes of a query, without time series, comparison or
 // stacking (a heatmap takes time back, with its own meaning)
@@ -271,7 +266,7 @@ export const MANIFEST = {
       kind: 'table',
       summary: 'A table: dimensions, attributes, then measures. A click on a header sorts, a click on a row filters.',
       example: '<data-table by="store" measure="revenue, growth" format="revenue:eur:bar, growth:pct:delta" sort-by="revenue desc" limit="20"></data-table>',
-      requires: [['measure', 'by', 'attributes', 'measure-option', 'by-option']],
+      requires: [['measure', 'by', 'attributes']],
       attributes: { ...DATA_TABLE },
     },
     'period-filter': {

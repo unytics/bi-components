@@ -3545,22 +3545,23 @@ await check('filters · calendar presets, two filters with a default, the measur
   assert.equal(await page.evaluate(() => window.bic.find('#channel').shadowRoot.querySelector('select').selectedOptions[0].textContent), 'Web');
   assert.equal(await page.evaluate(() => window.bic.find('#category').shadowRoot.querySelector('select').selectedOptions[0].textContent), 'Glasses');
 
-  step('measure-option without a value for its option: the card waits, without a query');
-  assert.equal(await page.evaluate(() => window.bic.find('#total').dataset.state), 'loading');
-  assert.deepEqual(await page.evaluate(() => window.queries.filter((query) => query.metrics.length === 0 && query.dimensions.length === 0)), []);
-
-  step('a measure chosen: the card asks for it');
-  const choose = (id, label) => page.evaluate(([i, l]) => [...window.bic.find(i).shadowRoot.querySelectorAll('button')].find((button) => button.textContent === l).click(), [id, label]);
-  await choose('#metric', 'Orders');
+  step('a measure chosen by a script of the page: the card asks for it');
+  await page.selectOption('#metric', 'count(*) as Orders');
+  await page.waitForFunction(() => window.queries.some((query) => query.metrics[0] === 'count(*) as Orders' && !query.dimensions.length));
   await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
   const orders = Number(await page.evaluate(async () => (await window.dashboard.sql("select count(*) as n from orders where channel = 'Web' and category = 'Glasses' and date between '2026-07-01' and '2026-09-30'"))[0].n));
   assert.match(await text(page, '#total'), new RegExp(orders.toLocaleString('en-US')));
-  await choose('#metric', 'Revenue');
+  await page.selectOption('#metric', 'sum(revenue) as Revenue');
   await page.waitForFunction(() => window.queries.at(-1).metrics[0] === 'sum(revenue) as Revenue');
 
-  step('a dimension chosen: the chart shows it, and a click filters it');
-  assert.deepEqual(await page.evaluate(() => window.bic.find('#split').chart.getOption().xAxis[0].data), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
-  await choose('#axis', 'Category');
+  step('a dimension chosen by a script of the page: the chart queries again and draws it');
+  await page.selectOption('#axis', 'country');
+  await page.waitForFunction(() => window.bic.find('#split').chart?.getOption().xAxis[0].data.includes('Germany'));
+  assert.ok(await page.evaluate(() => window.queries.some((query) => query.metrics[0] === 'count(*) as Orders' && query.dimensions[0] === 'country')));
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getOptions().axis), undefined, 'not an option of the page');
+
+  step('and back: a click filters the dimension drawn');
+  await page.selectOption('#axis', 'category');
   await page.waitForFunction(() => window.bic.find('#split').chart?.getOption().xAxis[0].data.includes('Lenses'));
   await page.waitForTimeout(400);
   await clickChart(page, page.mainFrame(), '#split', 'Lenses');

@@ -38,7 +38,7 @@ test('the components of the catalogs: the tags an agent places, with named measu
   }
   const bar = components.find((component) => component.name === 'BarChart');
   assert.ok(bar.props.some((prop) => prop.name === 'breakdownBy' && prop.attribute === 'breakdown-by'));
-  assert.deepEqual(bar.requires, [['measure', 'measureOption']]);
+  assert.deepEqual(bar.requires, [['measure']]);
 });
 
 test('props become the attributes of the tag', () => {

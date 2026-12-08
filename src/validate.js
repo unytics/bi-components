@@ -89,14 +89,24 @@ const REMOVED_VALUES = {
 };
 // An attribute some tags had: tag -> attribute -> what to do instead. An attribute that did nothing on its tag is a
 // warning (the dashboard showed the same without it); one that did something is an error.
+// '*': every tag that asks for a measure (they all had it).
 const NO_AXIS = { level: 'warning', instead: 'a pie has no axis, so it did nothing. Remove it' };
+// A component queries again when an attribute changes: a script of the page sets the attribute itself
+const setFromScript = (attribute, instead) => ({ level: 'error', instead: `write ${instead}, or set ${attribute} from a script of the page (element.setAttribute('${attribute}', value)): the component queries again` });
 const REMOVED_ATTRIBUTES = {
+  '*': {
+    'measure-option': setFromScript('measure', 'measure="..."'),
+    'by-option': setFromScript('by', 'one chart per dimension'),
+    'breakdown-by-option': setFromScript('breakdown-by', 'one chart per dimension'),
+  },
   'pie-chart': { 'hide-axis-names': NO_AXIS },
   'doughnut-chart': { 'hide-axis-names': NO_AXIS },
 };
-const removedAttribute = (tag, attribute) => (Object.hasOwn(REMOVED_ATTRIBUTES, tag) && Object.hasOwn(REMOVED_ATTRIBUTES[tag], attribute) ? REMOVED_ATTRIBUTES[tag][attribute] : null);
+const removedAttribute = (tag, attribute, definition) => [tag, ...(definition.attributes.measure ? ['*'] : [])]
+  .map((key) => (Object.hasOwn(REMOVED_ATTRIBUTES, key) && Object.hasOwn(REMOVED_ATTRIBUTES[key], attribute) ? REMOVED_ATTRIBUTES[key][attribute] : null))
+  .find(Boolean) ?? null;
 // The attribute an old name stands for: written, it counts as present (one error, not a second one for a missing measure)
-const STANDS_FOR = { measures: 'measure', value: 'measure' };
+const STANDS_FOR = { measures: 'measure', value: 'measure', 'measure-option': 'measure' };
 
 function oldTag(name) {
   if (Object.hasOwn(RENAMED_TAGS, name)) {
@@ -512,9 +522,12 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
         continue;
       }
       if (!known.has(attribute)) {
-        const removed = removedAttribute(name, attribute);
+        const removed = removedAttribute(name, attribute, tag);
         if (removed) {
           (removed.level === 'warning' ? warning : error)(removed.level === 'warning' ? 'ignored-attribute' : 'renamed', at, name, attribute, `"${attribute}" was removed from <${name}> in 1.8.0: ${removed.instead}.`);
+          if (STANDS_FOR[attribute]) {
+            present.add(STANDS_FOR[attribute]);
+          }
           continue;
         }
         if (oldAttribute(attribute)) {
@@ -626,10 +639,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
         const example = tag.example ? ` As in ${tag.example}` : '';
         const written = members.flatMap((member) => (writtenFor[member] || []).map((attribute) => `"${attribute}" is not "${member}"`));
         const hint = written.length ? ` ${written.join(', ')}.` : '';
-        // measure-option stands for measure: the message names the attribute to write
-        const named = members.filter((member) => !member.endsWith('-option'));
-        const shown = named.length ? named : members;
-        error('missing-attribute', offset, name, shown[0], `<${name}> needs ${shown.length > 1 ? `one of these attributes: ${shown.join(', ')}` : `a "${shown[0]}" attribute`}.${hint}${example}`);
+        error('missing-attribute', offset, name, members[0], `<${name}> needs ${members.length > 1 ? `one of these attributes: ${members.join(', ')}` : `a "${members[0]}" attribute`}.${hint}${example}`);
       }
     }
 
@@ -751,7 +761,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   function checkModes(tagName, tag, attrs, present, hasTable, offset, offsets) {
     const modes = engine.modes;
     const type = (attrs.type || 'select').trim();
-    const asksMeasures = present.has('measure-option') || Object.entries(tag.attributes).some(([attribute, definition]) => (definition.type === 'measure' || definition.type === 'measures') && !definition.internal && present.has(attribute));
+    const asksMeasures = Object.entries(tag.attributes).some(([attribute, definition]) => (definition.type === 'measure' || definition.type === 'measures') && !definition.internal && present.has(attribute));
     // <value-filter dimension="..."> without choices reads the values of its dimension from the engine
     const asksValues = tag.kind === 'filter' && present.has('dimension') && !present.has('choices') && Boolean(tag.attributes.choices?.types?.includes(type));
     if (hasTable && !modes.includes('table')) {

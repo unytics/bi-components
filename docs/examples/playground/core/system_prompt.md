@@ -49,8 +49,9 @@ Business switch       <option-filter option="exclude_discounts" type="toggle" la
 - Colors on thresholds, in a table or on a key figure: format="M:pct:bad<0.1:warn<0.2:good>=0.3" (the first rule that matches).
 - One small chart per value, with the same axes: <line-chart measure="M" time="month" repeat-by="D"></line-chart> (one measure, no breakdown-by).
 - Presets: all, today, yesterday, 7d, 30d (any number of days), 3m, 12m (months), wtd, mtd, qtd, ytd, last_week, last_month, last_quarter, last_year.
-- A measure the viewer chooses: <option-filter option="metric" type="segmented" choices="M1:Label 1, M2:Label 2" default="M1"></option-filter>
-  then measure-option="metric" on the chart instead of measure (by-option the same for by).
+- A measure the viewer chooses: a <select> that sets the attribute, and the chart queries again:
+  <select onchange="document.querySelector('#trend').setAttribute('measure', this.value)"><option value="M1">Label 1</option><option value="M2">Label 2</option></select>
+  <line-chart id="trend" measure="M1" time="month"></line-chart> (by the same way; or one chart per dimension).
 - time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
 - Values on the marks: labels (each value), labels="total" (stacked bars), labels="last" (name at the end of each line).

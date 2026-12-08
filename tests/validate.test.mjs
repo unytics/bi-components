@@ -385,8 +385,12 @@ test('missing-attribute: the groups come from the manifest', () => {
   const manifest = { tags: { 'my-chart': { kind: 'chart', attributes: { metric: { type: 'measure' }, 'metric-option': { type: 'text' } }, requires: [['metric', 'metric-option']] } } };
   assert.deepEqual(codes('<my-chart></my-chart>', { manifest }), ['missing-attribute']);
   assert.deepEqual(codes('<my-chart metric-option="kpi"></my-chart>', { manifest }), []);
-  // measure-option stands for measure, by-option for by on a table
-  assert.deepEqual(codes('<line-chart measure-option="metric" time="month"></line-chart><data-table by-option="axis"></data-table><score-card measure-option="metric"></score-card>'), []);
+  // measure-option, by-option, breakdown-by-option were removed in 1.8.0: the validator says what to write instead
+  assert.deepEqual(codes('<data-table by-option="axis"></data-table>'), ['renamed', 'missing-attribute']);
+  const measureOption = only('<line-chart measure-option="metric" time="month"></line-chart>');
+  assert.equal(measureOption.code, 'renamed');
+  assert.match(measureOption.message, /"measure-option" was removed from <line-chart> in 1\.8\.0: write measure="\.\.\.", or set measure from a script of the page \(element\.setAttribute\('measure', value\)\)/);
+  assert.match(only('<bar-chart measure="revenue" by="region" by-option="axis"></bar-chart>').message, /"by-option" was removed from <bar-chart> in 1\.8\.0: write one chart per dimension, or set by from a script of the page \(element\.setAttribute\('by', value\)\)/);
 });
 
 test('several-measures: one measure on a component that shows one', () => {

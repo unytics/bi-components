@@ -28,10 +28,6 @@ export interface BarChartAttributes {
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
   /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
@@ -48,8 +44,6 @@ export interface BarChartAttributes {
   reference?: string;
   /** Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by. */
   repeatBy?: string;
-  /** Like measure-option, for breakdown-by. */
-  breakdownByOption?: string;
   /** Values on the marks: labels alone writes each value (on a pie, with its share), "last" the name and last value at the end of each line instead of a legend, "total" the total above each stack. */
   labels?: 'last' | 'total' | true | (string & {});
   /** Bounds and scale of the value axis: axis="0..120000", axis="..1" (a maximum only), axis="log"; a second group for the right axis: axis="0..150000, right 0..1". */
@@ -88,10 +82,6 @@ export interface LineChartAttributes {
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
   /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
@@ -108,8 +98,6 @@ export interface LineChartAttributes {
   reference?: string;
   /** Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by. */
   repeatBy?: string;
-  /** Like measure-option, for breakdown-by. */
-  breakdownByOption?: string;
   /** Values on the marks: labels alone writes each value (on a pie, with its share), "last" the name and last value at the end of each line instead of a legend, "total" the total above each stack. */
   labels?: 'last' | 'total' | true | (string & {});
   /** Bounds and scale of the value axis: axis="0..120000", axis="..1" (a maximum only), axis="log"; a second group for the right axis: axis="0..150000, right 0..1". */
@@ -146,10 +134,6 @@ export interface AreaChartAttributes {
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
   /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
@@ -166,8 +150,6 @@ export interface AreaChartAttributes {
   reference?: string;
   /** Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by. */
   repeatBy?: string;
-  /** Like measure-option, for breakdown-by. */
-  breakdownByOption?: string;
   /** Values on the marks: labels alone writes each value (on a pie, with its share), "last" the name and last value at the end of each line instead of a legend, "total" the total above each stack. */
   labels?: 'last' | 'total' | true | (string & {});
   /** Bounds and scale of the value axis: axis="0..120000", axis="..1" (a maximum only), axis="log"; a second group for the right axis: axis="0..150000, right 0..1". */
@@ -204,10 +186,6 @@ export interface PieChartAttributes {
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
   /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
@@ -244,10 +222,6 @@ export interface DoughnutChartAttributes {
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
   /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
@@ -280,10 +254,6 @@ export interface ScatterChartAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
@@ -312,10 +282,6 @@ export interface HistogramChartAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
@@ -348,10 +314,6 @@ export interface HeatmapChartAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
@@ -382,10 +344,6 @@ export interface FunnelChartAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
@@ -412,10 +370,6 @@ export interface WaterfallChartAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** The height of the chart (400px). */
@@ -444,10 +398,6 @@ export interface ScoreCardAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** A title above the component. */
@@ -482,10 +432,6 @@ export interface InlineValueAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
 }
@@ -512,10 +458,6 @@ export interface DataTableAttributes {
   dateColumn?: string;
   /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
-  /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
-  measureOption?: string;
-  /** Like measure-option, for by. */
-  byOption?: string;
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
   /** Columns that describe a dimension: attributes="city, manager". */

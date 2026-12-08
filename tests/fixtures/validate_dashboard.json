@@ -2589,7 +2589,36 @@
   {
    "name": "measure-option stands for measure",
    "html": "<line-chart measure-option=\"metric\" time=\"month\"></line-chart><data-table by-option=\"axis\"></data-table><score-card measure-option=\"metric\"></score-card>",
-   "errors": [],
+   "errors": [
+    {
+     "code": "renamed",
+     "line": 1,
+     "tag": "line-chart",
+     "attribute": "measure-option",
+     "message": "\"measure-option\" was removed from <line-chart> in 1.8.0: write measure=\"...\", or set measure from a script of the page (element.setAttribute('measure', value)): the component queries again."
+    },
+    {
+     "code": "renamed",
+     "line": 1,
+     "tag": "data-table",
+     "attribute": "by-option",
+     "message": "\"by-option\" was removed from <data-table> in 1.8.0: write one chart per dimension, or set by from a script of the page (element.setAttribute('by', value)): the component queries again."
+    },
+    {
+     "code": "missing-attribute",
+     "line": 1,
+     "tag": "data-table",
+     "attribute": "measure",
+     "message": "<data-table> needs one of these attributes: measure, by, attributes. As in <data-table by=\"store\" measure=\"revenue, growth\" format=\"revenue:eur:bar, growth:pct:delta\" sort-by=\"revenue desc\" limit=\"20\"></data-table>"
+    },
+    {
+     "code": "renamed",
+     "line": 1,
+     "tag": "score-card",
+     "attribute": "measure-option",
+     "message": "\"measure-option\" was removed from <score-card> in 1.8.0: write measure=\"...\", or set measure from a script of the page (element.setAttribute('measure', value)): the component queries again."
+    }
+   ],
    "warnings": []
   },
   {
@@ -2624,7 +2653,7 @@
      "line": 1,
      "tag": "my-chart",
      "attribute": "metric",
-     "message": "<my-chart> needs a \"metric\" attribute."
+     "message": "<my-chart> needs one of these attributes: metric, metric-option."
     }
    ],
    "warnings": []
@@ -3551,6 +3580,42 @@
      "message": "\"hide-axis-names\" was removed from <pie-chart> in 1.8.0: a pie has no axis, so it did nothing. Remove it."
     }
    ]
+  },
+  {
+   "name": "removed in 1.8.0: measure-option, by-option and breakdown-by-option",
+   "html": "<option-filter option=\"axis\" choices=\"region, channel\"></option-filter>\n<bar-chart measure=\"revenue\" by=\"region\" by-option=\"axis\"></bar-chart>\n<line-chart measure=\"revenue\" time=\"month\" breakdown-by-option=\"axis\"></line-chart>\n<period-filter by-option=\"axis\"></period-filter>\n<score-card measure-option=\"kpi\"></score-card>\n<bar-chart table=\"orders\" measure-option=\"kpi\" by=\"region\"></bar-chart>",
+   "options": "dictionary",
+   "errors": [
+    {
+     "code": "renamed",
+     "line": 2,
+     "tag": "bar-chart",
+     "attribute": "by-option",
+     "message": "\"by-option\" was removed from <bar-chart> in 1.8.0: write one chart per dimension, or set by from a script of the page (element.setAttribute('by', value)): the component queries again."
+    },
+    {
+     "code": "renamed",
+     "line": 3,
+     "tag": "line-chart",
+     "attribute": "breakdown-by-option",
+     "message": "\"breakdown-by-option\" was removed from <line-chart> in 1.8.0: write one chart per dimension, or set breakdown-by from a script of the page (element.setAttribute('breakdown-by', value)): the component queries again."
+    },
+    {
+     "code": "renamed",
+     "line": 5,
+     "tag": "score-card",
+     "attribute": "measure-option",
+     "message": "\"measure-option\" was removed from <score-card> in 1.8.0: write measure=\"...\", or set measure from a script of the page (element.setAttribute('measure', value)): the component queries again."
+    },
+    {
+     "code": "renamed",
+     "line": 6,
+     "tag": "bar-chart",
+     "attribute": "measure-option",
+     "message": "\"measure-option\" was removed from <bar-chart> in 1.8.0: write measure=\"...\", or set measure from a script of the page (element.setAttribute('measure', value)): the component queries again."
+    }
+   ],
+   "warnings": []
   },
   {
    "name": "where on a page",

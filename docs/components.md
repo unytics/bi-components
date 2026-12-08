@@ -922,24 +922,35 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 
 How your server reads an option of your own: [Your own parameters](guides/query-engine.md#your-own-parameters).
 
-An option can also choose what a component shows. `measure-option="metric"` takes the measure from the option `metric`; `by-option` and `breakdown-by-option` do the same for `by` and `breakdown-by`. While the option has no value, the component uses its own `measure` (or `by`), or waits.
+### What the viewer chooses to see
+
+A component queries again when one of its attributes changes. On a page written by hand, a `<select>` and a line of script (or Alpine.js) let the viewer choose the measure or the dimension of a chart:
 
 === "Result"
-    <option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter>
+    <select onchange="document.querySelector('#chosen-measure').setAttribute('measure', this.value)">
+      <option value="sum(revenue) as Revenue">Revenue</option>
+      <option value="count(*) as Orders">Orders</option>
+    </select>
 
-    <line-chart table="orders" measure-option="metric" time="month" height="300px"></line-chart>
+    <line-chart id="chosen-measure" table="orders" measure="sum(revenue) as Revenue" time="month" height="300px"></line-chart>
 
 === "HTML"
     ``` html
-    <option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter>
-    <line-chart table="orders" measure-option="metric" time="month"></line-chart>
+    <select onchange="document.querySelector('#sales').setAttribute('measure', this.value)">
+      <option value="sum(revenue) as Revenue">Revenue</option>
+      <option value="count(*) as Orders">Orders</option>
+    </select>
+    <line-chart id="sales" table="orders" measure="sum(revenue) as Revenue" time="month"></line-chart>
 
-    <!-- With named measures -->
-    <option-filter option="metric" type="segmented" choices="revenue:Revenue, orders:Orders, margin_rate:Margin" default="revenue"></option-filter>
-    <line-chart measure-option="metric" time="month"></line-chart>
+    <!-- The dimension, with named measures -->
+    <select onchange="document.querySelector('#split').setAttribute('by', this.value)">
+      <option value="country">Country</option>
+      <option value="category">Category</option>
+    </select>
+    <bar-chart id="split" measure="revenue" by="country"></bar-chart>
     ```
 
-The option holds one measure: `choices="revenue, orders"` is two choices. With `table`, it holds an SQL expression, checked as any other.
+A choice made this way is not part of the selection of the dashboard, as a filter or an option is: `<url-state>` and `writeUrlState` do not keep it in the address, and the Host is not told about it. To keep it in a link, show one chart per measure or per dimension. (`measure-option`, `by-option` and `breakdown-by-option` were removed in 1.8.0.)
 
 ### Selection in the address
 
@@ -1080,7 +1091,6 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     | `measure` | What to compute. Several, separated by commas, for the columns of a `<data-table>` and the [series](#several-measures) of a bar, line or area chart. | ✓ | ✓ |
     | `by` | The dimension to split by. Clicking one of its values filters the other components. | ✓ | ✓ |
     | `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
-    | `measure-option`, `by-option`, `breakdown-by-option` | The name of an option of the page whose value replaces `measure`, `by` or `breakdown-by`: see [Option of the page](#option-of-the-page). | ✓ | ✓ |
     | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. | ✓ | ✓ |
     | `limit` | The number of rows. | ✓ | ✓ |
     | `format` | `eur`, `pct`, `int`, `dec`, or a currency: `usd`, `gbp`, any code of ISO 4217, or `currency:USD`. See [number formats](guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:usd, margin_rate:pct"`). Numbers are written in the language of the page. With named measures, your server can give it. | ✓ | ✓ |
