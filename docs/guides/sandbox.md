@@ -39,8 +39,8 @@ Someone else writes the dashboard: a language model, or one of your users. Its H
 
 ``` html
 <h1>Sales overview</h1>
-<date-range-filter presets="30d,90d,365d,ytd"></date-range-filter>
-<score-card measure="revenue" compare="yoy"></score-card>
+<period-filter presets="30d,90d,365d,ytd"></period-filter>
+<score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 ```
 

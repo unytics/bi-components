@@ -27,7 +27,7 @@ function create(parentElement, data) {
       const rpcId = `r${++inst.rpcSeq}`;
       const answer = new Promise((resolve, reject) => inst.inFlight.set(rpcId, { resolve, reject }));
       // A named query comes with the filters and period of the viewer. The options of the page
-      // (<ui-filter option="...">) are not part of a query: they travel next to it, for Python to read.
+      // (<option-filter option="...">) are not part of a query: they travel next to it, for Python to read.
       const { options } = inst.dashboard.state;
       inst.unsettledSpecs.set(rpcId, Object.keys(options).length ? { ...spec, options: { ...options } } : spec);
       // Fixed window, never restarted by a new query: charts (t = 0) and batched score cards (t = 4 ms)

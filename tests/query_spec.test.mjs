@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseMeasures, parseSort, buildQuerySpec, isAggregate, splitAlias, displayName } from '../src/query_spec.js';
+import { parseMeasures, parseSort, buildQuerySpec, comparisonMethod, isAggregate, splitAlias, displayName } from '../src/query_spec.js';
 
 test('parseMeasures ignores commas inside SQL parentheses', () => {
   assert.deepEqual(parseMeasures('sum(ca), round(avg(marge), 2)'), ['sum(ca)', 'round(avg(marge), 2)']);
@@ -56,7 +56,7 @@ test('table attribute -> mode "table"', () => {
 });
 
 test('charts keep a single measure, tables accept several', () => {
-  const attrs = { table: 't', measures: 'sum(a), round(avg(b), 2)', by: 'x' };
+  const attrs = { table: 't', measure: 'sum(a), round(avg(b), 2)', by: 'x' };
   assert.deepEqual(buildQuerySpec(attrs, {}, { multi: true }).metrics, ['sum(a)', 'round(avg(b), 2)']);
   assert.deepEqual(buildQuerySpec({ table: 't', measure: 'round(avg(b), 2)' }).metrics, ['round(avg(b), 2)']);
   assert.deepEqual(buildQuerySpec({ table: 't', value: 'max(nb_stars)' }).metrics, ['max(nb_stars)']);  // v1 <score-card value="...">
@@ -64,7 +64,7 @@ test('charts keep a single measure, tables accept several', () => {
 
 test('no table attribute -> mode "semantic", aligned with the Python signature', () => {
   const spec = buildQuerySpec(
-    { measure: 'revenue', by: 'region', 'breakdown-by': 'channel', compare: 'yoy', 'sort-by': 'revenue', limit: '5' },
+    { measure: 'revenue', by: 'region', 'breakdown-by': 'channel', compare: 'year', 'sort-by': 'revenue', limit: '5' },
     { filters: { brand: 'Vision Plus', region: 'Bretagne' }, dateRange: ['2026-01-01', '2026-11-30'] },
   );
   assert.deepEqual(spec, {
@@ -95,7 +95,7 @@ test('semantic score card: null dimensions / filters, only documented attributes
 
 test('semantic data table: attributes and several measures', () => {
   const spec = buildQuerySpec(
-    { by: 'store_code', attributes: 'city,brand', measures: 'revenue,gross_margin,average_basket', 'sort-by': 'city' },
+    { by: 'store_code', attributes: 'city,brand', measure: 'revenue,gross_margin,average_basket', 'sort-by': 'city' },
     {}, { multi: true },
   );
   assert.deepEqual(spec.dimensions, ['store_code']);
@@ -104,14 +104,39 @@ test('semantic data table: attributes and several measures', () => {
   assert.equal(spec.sort_ascending, true);  // sorting on a non-metric column goes A -> Z
 });
 
-test('granularity / compare: explicit value, or global option when the attribute is empty', () => {
+test('time / compare: explicit value, or global option when the attribute is empty', () => {
   const options = { date_granularity: 'week', period_comparison_method: 'mom' };
-  assert.equal(buildQuerySpec({ measure: 'm', granularity: 'month' }, { options }).date_granularity, 'month');
-  assert.equal(buildQuerySpec({ measure: 'm', granularity: '' }, { options }).date_granularity, 'week');
-  assert.equal(buildQuerySpec({ measure: 'm', granularity: '' }, {}).date_granularity, 'month');
+  assert.equal(buildQuerySpec({ measure: 'm', time: 'month' }, { options }).date_granularity, 'month');
+  assert.equal(buildQuerySpec({ measure: 'm', time: '' }, { options }).date_granularity, 'week');
+  assert.equal(buildQuerySpec({ measure: 'm', time: 'auto' }, {}).date_granularity, 'month');
   assert.equal(buildQuerySpec({ measure: 'm' }, { options }).date_granularity, null);
   assert.equal(buildQuerySpec({ measure: 'm', compare: '' }, { options }).period_comparison_method, 'mom');
   assert.equal(buildQuerySpec({ measure: 'm' }, { options }).period_comparison_method, null);
+  // The old attribute is read by nobody
+  assert.equal(buildQuerySpec({ measure: 'm', granularity: 'month' }, { options }).date_granularity, null);
+});
+
+test('compare: words in the page, the names of the engines on the wire', () => {
+  const method = (compare, option) => buildQuerySpec({ measure: 'm', compare }, { options: { period_comparison_method: option } }).period_comparison_method;
+  assert.equal(method('year'), 'yoy');
+  assert.equal(method('month'), 'mom');
+  assert.equal(method('previous'), 'prev_period');
+  // An option of the page may hold a word or a name of the engine
+  assert.equal(method('', 'previous'), 'prev_period');
+  assert.equal(method('auto', 'yoy'), 'yoy');
+  assert.equal(method('', undefined), null);
+  // The names of 1.5 are refused in the attribute: the component says what to write
+  assert.throws(() => method('yoy'), /compare="yoy": write compare="year", "month" or "previous"/);
+  assert.equal(comparisonMethod(undefined, 'yoy'), null);
+});
+
+test('time with table: the engine truncates the date column', () => {
+  const spec = buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', time: 'month' }, {});
+  assert.equal(spec.date_granularity, 'month');
+  assert.deepEqual(spec.dimensions, []);
+  assert.equal(buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', time: '' }, { options: { date_granularity: 'week' } }).date_granularity, 'week');
+  // Without time, the field is not there: a server written for 1.5 gets the same query as before
+  assert.equal('date_granularity' in buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'country' }, {}), false);
 });
 
 test('sort-asc attribute and default sort', () => {
@@ -130,7 +155,7 @@ test('splitAlias only reads a trailing, top-level alias', () => {
 });
 
 test('order_by may name the alias of a measure or dimension', () => {
-  const attrs = { table: 'orders', by: "date_trunc('month', date) as Month", measures: 'sum(revenue) as Total, count(*)' };
+  const attrs = { table: 'orders', by: "date_trunc('month', date) as Month", measure: 'sum(revenue) as Total, count(*)' };
   const byMeasure = buildQuerySpec({ ...attrs, order_by: 'total desc' }, {}, { multi: true });
   assert.equal(byMeasure.sort_by, 'sum(revenue) as Total');
   assert.equal(byMeasure.sort_ascending, false);

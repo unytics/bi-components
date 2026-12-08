@@ -73,10 +73,32 @@ const AGGREGATE = /\b(sum|avg|mean|min|max|count|median|mode|any_value|first|las
 export const isAggregate = (expression) => AGGREGATE.test(expression || '');
 
 
+// compare="year | month | previous": the period one year before, one month before, or just before. The query
+// keeps the names its engines know (`period_comparison_method`).
+export const COMPARISONS = { year: 'yoy', month: 'mom', previous: 'prev_period' };
+
+// The comparison of a component: `value` is its `compare` attribute (undefined when absent), `option` the
+// `period_comparison_method` option of the page, which `compare` alone (or "auto") follows. An option may hold
+// a word of `compare` or a name of the engine.
+export function comparisonMethod(value, option) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  const word = value.trim();
+  if (word === '' || word === 'auto') {
+    return option === null || option === undefined ? null : COMPARISONS[option] ?? option;
+  }
+  if (!Object.hasOwn(COMPARISONS, word)) {
+    throw new Error(`compare="${value}": write compare="year", "month" or "previous" (or compare alone, to follow the page).`);
+  }
+  return COMPARISONS[word];
+}
+
+
 // Builds the QuerySpec of a component.
 // - attrs: { [attribute name]: value } (as written in the HTML)
 // - state: { filters, dateRange, options } (from window.dashboard.filters)
-// - multi: several measures allowed (<data-table> only)
+// - multi: several measures allowed (measure="a, b": tables, and bar, line and area charts)
 // - defaultSort: { sort_by, sort_ascending } used when no sort attribute is given
 // - excludeOwnFilter: the filter on the component's own dimension is not applied to it,
 //   so a clicked chart keeps showing every value (with the selection highlighted).
@@ -93,7 +115,7 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
     const value = get(...names);
     return value !== undefined && value !== 'false';
   };
-  // `compare` alone (or `compare="auto"`) follows the global option; `compare="yoy"` forces a value.
+  // `time` alone (or `time="auto"`) follows the global option; `time="month"` forces a value.
   const choice = (attribute, option, fallback = null) => {
     const value = get(attribute);
     if (value === undefined) {
@@ -113,7 +135,7 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
   }
   const withParams = (spec) => (Object.keys(params).length ? { ...spec, params } : spec);
 
-  const rawMeasures = get('measures') ?? get('measure') ?? get('value') ?? '';
+  const rawMeasures = get('measure', 'value') ?? '';
   const metrics = multi ? parseMeasures(rawMeasures) : [rawMeasures.trim()].filter(Boolean);
   const dimensions = splitList(get('by'));
   const breakdown = (get('breakdown-by', 'breakdown_by') || '').trim() || null;
@@ -131,7 +153,7 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
     sort_ascending = defaultSort.sort_ascending ?? null;
   }
   if (sort_by !== null) {
-    // order_by="Total desc" where measures="sum(revenue) as Total": sort on the column that carries the alias
+    // order_by="Total desc" where measure="sum(revenue) as Total": sort on the column that carries the alias
     const aliased = [...metrics, ...dimensions, ...attributes].find((column) => splitAlias(column).alias?.toLowerCase() === sort_by.toLowerCase());
     sort_by = aliased || sort_by;
   }
@@ -145,6 +167,8 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
 
   const limit = parseInt(get('limit'), 10) || null;
   const date_range = state.dateRange || null;
+  // time="month": a time series. With table, the engine truncates the date column of the table.
+  const date_granularity = choice('time', 'date_granularity', 'month');
 
   if (table) {
     const spec = {
@@ -167,6 +191,9 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
     if (get('date-column', 'date_column')) {
       spec.date_column = get('date-column', 'date_column');
     }
+    if (date_granularity) {
+      spec.date_granularity = date_granularity;
+    }
     if (breakdown) {
       spec.breakdown_limit = parseInt(get('breakdown-limit', 'breakdown_limit'), 10) || 6;
     }
@@ -182,10 +209,10 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
     metrics,
     dimensions: semanticDimensions.length ? semanticDimensions : null,
     attributes: attributes.length ? attributes : null,
-    date_granularity: choice('granularity', 'date_granularity', 'month'),
+    date_granularity,
     date_range,
     filters: Object.keys(filters).length ? filters : null,
-    period_comparison_method: choice('compare', 'period_comparison_method'),
+    period_comparison_method: comparisonMethod(get('compare'), state.options?.period_comparison_method),
     sort_by,
     sort_ascending,
     limit,

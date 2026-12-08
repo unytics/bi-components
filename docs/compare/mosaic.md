@@ -58,7 +58,7 @@ Revenue by country and by month, on a CSV file, with a filter on the channel. Bo
       columns="*, date_trunc('month', date) as month">
     </source-table>
 
-    <ui-filter table="orders" dimension="channel"></ui-filter>
+    <value-filter table="orders" dimension="channel"></value-filter>
     <bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
     <line-chart table="orders" measure="sum(revenue)" by="month"></line-chart>
 
@@ -120,7 +120,7 @@ The Mosaic version says more: which selection each chart follows, which gesture 
 
 Mosaic follows the grammar of graphics: a plot is a stack of marks, each with its data, its channels (`x`, `y`, `fill`) and its transforms, plus interactors and scales. vgplot adds this to Observable Plot. It can draw almost anything, and each mark is a client that queries on its own. It takes learning: `rectY`, `intervalX`, `xDomain: Fixed`.
 
-BI Components has a short list of finished charts. `<bar-chart measure="sum(revenue)" by="country">` cannot be layered with anything, and has few settings. A person, or a model, gets it right the first time, and the things a business dashboard always needs are attributes: `compare="yoy"`, `format="eur"`, `granularity="month"`.
+BI Components has a short list of finished charts. `<bar-chart measure="sum(revenue)" by="country">` cannot be layered with anything, and has few settings. A person, or a model, gets it right the first time, and the things a business dashboard always needs are attributes: `compare="year"`, `format="eur"`, `time="month"`.
 
 Mosaic has a declarative format too, close in spirit to a page of tags:
 

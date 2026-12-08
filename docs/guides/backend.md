@@ -23,13 +23,13 @@ Add `<source-api>` with the address of your endpoint. The components below name 
 ``` html
 <source-api url="/api/queries"></source-api>
 
-<date-range-filter presets="30d,90d,365d,ytd" default="90d"></date-range-filter>
-<ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
+<period-filter presets="30d,90d,365d,ytd" default="90d"></period-filter>
+<value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
 
 <score-card measure="revenue"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
-<line-chart measure="revenue" granularity="month" breakdown-by="channel"></line-chart>
-<data-table by="category" measures="revenue, orders" sort-by="revenue"></data-table>
+<line-chart measure="revenue" time="month" breakdown-by="channel"></line-chart>
+<data-table by="category" measure="revenue, orders" sort-by="revenue"></data-table>
 
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
@@ -144,7 +144,7 @@ It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main
 - **The viewer's rights are added to every query**, whatever it asked.
 - **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
 
-It leaves out comparisons with a previous period (`compare="yoy"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Answer the queries](query-engine.md) describes every field of a query and of an answer, in any language; in Python, [a file of measures](measures.md) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
+It leaves out comparisons with a previous period (`compare="year"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Answer the queries](query-engine.md) describes every field of a query and of an answer, in any language; in Python, [a file of measures](measures.md) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
 
 ## 3. SQL expressions and named queries
 
@@ -215,7 +215,7 @@ The library does exactly this, and builds the SQL (DuckDB dialect) from the quer
     }
     ```
 
-It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition): the page filters with `<ui-filter>` and clicks instead. `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of step 2 already turns it into the error of that query. In another language, apply the same rules with a SQL parser before writing the query.
+It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition): the page filters with `<value-filter>` and clicks instead. `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of step 2 already turns it into the error of that query. In another language, apply the same rules with a SQL parser before writing the query.
 
 The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](python.md).
 
@@ -253,8 +253,8 @@ Each `<source-api>` added to a page installs a new dashboard, with an empty sele
 Give filters a value at start with `default`, so that the first render already asks for the right period:
 
 ``` html
-<date-range-filter presets="30d,90d,365d" default="90d"></date-range-filter>
-<ui-filter option="period_comparison_method" type="segmented" options="prev_period:vs previous period, yoy:vs last year" default="yoy"></ui-filter>
+<period-filter presets="30d,90d,365d" default="90d"></period-filter>
+<option-filter option="period_comparison_method" type="segmented" choices="prev_period:vs previous period, yoy:vs last year" default="yoy"></option-filter>
 ```
 
 A page has either a `<source-api>` or `<source-table>` elements, not both.

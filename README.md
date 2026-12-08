@@ -60,7 +60,7 @@ Save it as an `.html` file and open it: a click on a bar filters the rest of the
 ``` html
 <source-api url="/api/queries"></source-api>
 
-<score-card measure="revenue" compare="yoy"></score-card>
+<score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
@@ -104,21 +104,21 @@ A model that was given the [system prompt](https://github.com/unytics/bi-compone
 ``` html
 <h1>Sales overview</h1>
 <div class="toolbar">
-  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
-  <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
+  <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
 </div>
 <div class="grid cards">
-  <score-card measure="revenue" compare="yoy"></score-card>
-  <score-card measure="orders" compare="yoy"></score-card>
-  <score-card measure="avg_order_value" compare="yoy"></score-card>
+  <score-card measure="revenue" compare="year"></score-card>
+  <score-card measure="orders" compare="year"></score-card>
+  <score-card measure="avg_order_value" compare="year"></score-card>
 </div>
 <div class="card wide">
   <h2>Revenue per month</h2>
-  <line-chart measure="revenue" granularity="month" compare="yoy"></line-chart>
+  <line-chart measure="revenue" time="month" compare="year"></line-chart>
 </div>
 <div class="card wide">
   <h2>By country</h2>
-  <data-table by="country" measures="revenue,orders,avg_order_value" sort-by="revenue"></data-table>
+  <data-table by="country" measure="revenue,orders,avg_order_value" sort-by="revenue"></data-table>
 </div>
 ```
 

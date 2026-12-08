@@ -88,7 +88,8 @@ test('every tag and attribute is well formed', () => {
       assert.ok(types.includes(definition.type), `${name} ${attribute}: type`);
       assert.ok(definition.description, `${name} ${attribute}: description`);
       assert.equal(['enum', 'formats'].includes(definition.type), Array.isArray(definition.values), `${name} ${attribute}: values go with enum and formats`);
-      assert.ok(definition.cells === undefined || (definition.type === 'formats' && Array.isArray(definition.cells)), `${name} ${attribute}: cells go with formats`);
+      assert.ok(definition.draws === undefined || (definition.type === 'formats' && Array.isArray(definition.draws)), `${name} ${attribute}: draws go with formats`);
+      assert.ok(definition.list === undefined || definition.type === 'enum', `${name} ${attribute}: list goes with enum`);
       assert.ok([undefined, 'table', 'semantic'].includes(definition.only), `${name} ${attribute}: only`);
     }
   }
@@ -146,7 +147,21 @@ test('the reference for a model is short and leaves out what is deprecated, inte
   for (const hidden of ['select_tool', 'style_value', 'breakdown_by', 'order_by', 'sort-asc']) {
     assert.ok(!reference.includes(hidden), hidden);
   }
-  assert.match(reference, /^- compare \(yoy \| mom \| prev_period \| auto\)/m);
+  assert.match(reference, /^- compare \(year \| month \| previous \| auto\)/m);
+});
+
+test('the reference says each thing once: one format line, no attribute that repeats a measure name', () => {
+  const reference = componentsReference(MANIFEST);
+  assert.equal(reference.match(/^- format:/gm).length, 1);
+  for (const removed of ['measures', 'formats', 'lines', 'right-axis', 'reference-line', 'reference-label', 'target-label', 'granularity', 'sparkline-granularity', 'sparkline-by', 'time-by', 'options']) {
+    assert.doesNotMatch(reference, new RegExp(`^- ${removed}[ :]`, 'm'), removed);
+    for (const [name, tag] of tags) {
+      assert.ok(!(removed in tag.attributes), `${name} ${removed}`);
+    }
+  }
+  for (const removed of ['ui-filter', 'date-range-filter', 'simple-value', 'tables-list-chart', 'table-description-chart']) {
+    assert.ok(!MANIFEST.tags[removed], removed);
+  }
 });
 
 test('the reference is the same from the published JSON manifest', () => {
@@ -156,12 +171,17 @@ test('the reference is the same from the published JSON manifest', () => {
 
 test('a tag only lists the attributes it honours', () => {
   const has = (tag, attribute) => attribute in MANIFEST.tags[tag].attributes;
-  // a table formats each column (formats) and has no time column; a value alone has no title and no variation
-  assert.deepEqual(['format', 'granularity'].filter((name) => has('data-table', name)), []);
-  assert.deepEqual(['title', 'compare'].filter((name) => has('simple-value', name)), []);
-  // only key figures run spreadsheet patterns
-  assert.doesNotMatch(MANIFEST.tags['bar-chart'].attributes.format.description, /pattern/);
-  assert.match(MANIFEST.tags['score-card'].attributes.format.description, /pattern/);
+  // a table has no time column; a value alone has no title, no variation and no time series
+  assert.deepEqual(['time'].filter((name) => has('data-table', name)), []);
+  assert.deepEqual(['title', 'compare', 'time'].filter((name) => has('inline-value', name)), []);
+  assert.deepEqual(['time'].filter((name) => has('score-card', name)), []);
+  // only key figures run spreadsheet patterns (one format); charts and tables draw their own words
+  assert.equal(MANIFEST.tags['score-card'].attributes.format.type, 'format');
+  assert.deepEqual(MANIFEST.tags['bar-chart'].attributes.format.draws, ['line', 'right']);
+  assert.deepEqual(MANIFEST.tags['data-table'].attributes.format.draws, ['bar', 'heatmap', 'delta']);
+  assert.deepEqual(MANIFEST.tags['pie-chart'].attributes.format.draws, []);
+  // several measures on bars, lines, areas and tables only
+  assert.deepEqual(tags.filter(([, tag]) => shown(tag) && tag.attributes.measure?.type === 'measures').map(([name]) => name), ['bar-chart', 'line-chart', 'area-chart', 'data-table']);
   // the grid forwards these names only
   assert.deepEqual(MANIFEST.tags['bar-chart-grid'].requires, [['measure']]);
   assert.equal(MANIFEST.tags['bar-chart-grid'].attributes.measure.aliases, undefined);

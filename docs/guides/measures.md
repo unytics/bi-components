@@ -118,7 +118,7 @@ def queries(body: dict):
 3. applies the rights of the viewer with `restrict_filters`, failing closed;
 4. writes DuckDB SQL where every value is a query parameter.
 
-`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page (`<ui-filter option="exclude_discounts">`): those named in `params` are applied as params, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query, where the engine reads them too.
+`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page (`<option-filter option="exclude_discounts">`): those named in `params` are applied as params, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query, where the engine reads them too.
 
 `model.duckdb(connection, named_queries={"category_mix": {...}})` also answers [named queries](query-engine.md#three-kinds-of-queries), whose definition stays on the server.
 

@@ -4,9 +4,9 @@
 
 const TOOLBAR = `
   <div class="toolbar">
-    <date-range-filter max="2026-11-30" presets="all,30d,90d,365d,ytd"></date-range-filter>
-    <ui-filter dimension="channel" type="segmented" options="Store, Click & Collect, Web" label="Channel"></ui-filter>
-    <ui-filter dimension="brand" type="select" label="Brand"></ui-filter>
+    <period-filter max="2026-11-30" presets="all,30d,90d,365d,ytd"></period-filter>
+    <value-filter dimension="channel" type="segmented" choices="Store, Click & Collect, Web" label="Channel"></value-filter>
+    <value-filter dimension="brand" type="select" label="Brand"></value-filter>
   </div>
 `;
 
@@ -20,16 +20,16 @@ export const PRESETS = [
       <p class="lead">Click a region or a table row to filter (Ctrl / Cmd + click to select several).</p>
       ${TOOLBAR}
       <div class="grid cards">
-        <div class="card"><score-card measure="revenue" compare="yoy"></score-card></div>
-        <div class="card"><score-card measure="gross_margin" compare="yoy"></score-card></div>
-        <div class="card"><score-card measure="margin_rate" compare="yoy"></score-card></div>
-        <div class="card"><score-card measure="average_basket" compare="yoy"></score-card></div>
-        <div class="card"><score-card measure="sales_count" compare="yoy"></score-card></div>
+        <div class="card"><score-card measure="revenue" compare="year"></score-card></div>
+        <div class="card"><score-card measure="gross_margin" compare="year"></score-card></div>
+        <div class="card"><score-card measure="margin_rate" compare="year"></score-card></div>
+        <div class="card"><score-card measure="average_basket" compare="year"></score-card></div>
+        <div class="card"><score-card measure="sales_count" compare="year"></score-card></div>
       </div>
       <div class="grid">
         <div class="card">
           <h2>Monthly revenue vs last year</h2>
-          <line-chart measure="revenue" granularity="month" compare="yoy" height="300px"></line-chart>
+          <line-chart measure="revenue" time="month" compare="year" height="300px"></line-chart>
         </div>
         <div class="card">
           <h2>Revenue by region and channel</h2>
@@ -37,7 +37,7 @@ export const PRESETS = [
         </div>
         <div class="card wide">
           <h2>Top stores</h2>
-          <data-table by="store_code" attributes="city,brand" measures="revenue,gross_margin,average_basket" sort-by="revenue" limit="12"></data-table>
+          <data-table by="store_code" attributes="city,brand" measure="revenue,gross_margin,average_basket" sort-by="revenue" limit="12"></data-table>
         </div>
       </div>
     `,
@@ -51,12 +51,12 @@ export const PRESETS = [
       <p class="lead">The scatter plot and the radar are custom ECharts charts: same <code>window.dashboard</code> API, same <code>"app"</code> theme.</p>
       ${TOOLBAR}
       <div class="toolbar">
-        <ui-filter option="date_granularity" type="segmented" options="week:Week, month:Month, quarter:Quarter" label="Granularity"></ui-filter>
+        <option-filter option="date_granularity" type="segmented" choices="week:Week, month:Month, quarter:Quarter" label="Granularity"></option-filter>
       </div>
       <div class="grid">
         <div class="card">
           <h2>Gross margin over time</h2>
-          <line-chart measure="gross_margin" granularity breakdown-by="channel" height="300px"></line-chart>
+          <line-chart measure="gross_margin" time breakdown-by="channel" height="300px"></line-chart>
         </div>
         <div class="card">
           <h2>Top 10 stores</h2>

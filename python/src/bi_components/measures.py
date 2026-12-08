@@ -432,7 +432,7 @@ class DuckDBEngine:
         extra = set(raw) - QUERY_KEYS
         if extra:
             fail(f"Unexpected fields: {', '.join(sorted(map(str, extra)))[:100]}")
-        # Options are the switches of the page (`<ui-filter option>`): those named in params are params.
+        # Options are the switches of the page (`<option-filter>`): those named in params are params.
         options = {**(raw.get("options") if isinstance(raw.get("options"), dict) else {}), **(options or {})}
         from_options = {name: value for name, value in options.items() if name in model.params}
         params = raw.get("params")
@@ -479,7 +479,7 @@ class DuckDBEngine:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`.
 
         - `row_level_filters`: `{dimension: allowed values}`, as `restrict_filters` takes it.
-        - `options`: the options of the page (`<ui-filter option>`). Those named in `params` of the file are
+        - `options`: the options of the page (`<option-filter>`). Those named in `params` of the file are
           applied as params; the others are ignored. An `options` key of the query is read the same way."""
         model = self.model
         spec = self.check(payload, options)

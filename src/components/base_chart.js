@@ -139,7 +139,7 @@ function firstRenderDone() {
 
 class ChartElement extends HTMLElement {
 
-  // Several measures (`measures="a, b"`): accepted by tables, and by bar, line and area charts.
+  // Several measures (`measure="a, b"`): accepted by tables, and by bar, line and area charts.
   get multi_measures() {
     return false;
   }
@@ -460,7 +460,7 @@ class ChartElement extends HTMLElement {
     try {
       const spec = this.build_spec();
       // The answer also depends on the global options the Host may read (a business switch such as
-      // <ui-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
+      // <option-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
       const { date_granularity, period_comparison_method, ...host_options } = this.dashboard.filters.getOptions();
       const spec_json = JSON.stringify([spec, host_options]);
       if (force || spec_json !== this.last_spec_json || !this.last_result) {

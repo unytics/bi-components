@@ -38,7 +38,7 @@ export function Sales({ measure }) {
     <>
       <source-table name="orders" url="/orders.csv" date-column="date"></source-table>
 
-      <ui-filter table="orders" dimension="channel" type="segmented"></ui-filter>
+      <value-filter table="orders" dimension="channel" type="segmented"></value-filter>
       <score-card title="Revenue" table="orders" measure={measure} format="eur"></score-card>
       <bar-chart table="orders" measure="sum(revenue)" by="country" height="300px"></bar-chart>
     </>
@@ -82,7 +82,7 @@ function Dashboard({ workspace, getToken }) {
   return (
     <>
       <source-api ref={api} url="/api/queries" body={JSON.stringify({ workspace })}></source-api>
-      <score-card measure="revenue" compare="yoy"></score-card>
+      <score-card measure="revenue" compare="year"></score-card>
       <bar-chart measure="revenue" by="country"></bar-chart>
     </>
   );
@@ -100,9 +100,9 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'source-table': Tag; 'source-view': Tag; 'source-api': Tag;
-      'score-card': Tag; 'simple-value': Tag;
+      'score-card': Tag; 'inline-value': Tag;
       'bar-chart': Tag; 'line-chart': Tag; 'area-chart': Tag; 'pie-chart': Tag; 'doughnut-chart': Tag; 'data-table': Tag;
-      'ui-filter': Tag; 'date-range-filter': Tag;
+      'value-filter': Tag; 'option-filter': Tag; 'period-filter': Tag;
     }
   }
 }
@@ -238,7 +238,7 @@ To show another dashboard in the same frame, call `dashboard.load(otherHtml)` in
 
 ## What to know
 
-- **Changed attributes are followed.** A component asks again when its query changes (`measure`, `by`, `table`...), and only draws again for the rest (`title`, `height`, `format`). Several attributes changed in one render make one query. A `<ui-filter>` reads its values again, a `<source-table>` given another `url` loads it and refreshes its components.
+- **Changed attributes are followed.** A component asks again when its query changes (`measure`, `by`, `table`...), and only draws again for the rest (`title`, `height`, `format`). Several attributes changed in one render make one query. A `<value-filter>` reads its values again, a `<source-table>` given another `url` loads it and refreshes its components.
 - **One dashboard per page.** All the components of a page share `window.dashboard`: a click on a bar filters every component, in every framework component. A page has either `<source-table>` elements or one `<source-api>`.
 - **Changing pages without reloading.** Each `<source-api>` added to the page starts a new dashboard, with an empty selection. Give filters a value at start with `default`: see [In a single-page application](backend.md#in-a-single-page-application-or-a-markdown-site).
 - **Your own code can use the same dashboard**: `window.dashboard.query(...)`, `window.dashboard.filters`, `window.dashboard.subscribe(...)`. See [Custom charts and scripts](custom-charts.md).

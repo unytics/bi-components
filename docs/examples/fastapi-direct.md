@@ -41,10 +41,10 @@ This server answers named measures only. An endpoint can also accept SQL express
       <option value="unprovisioned">Unprovisioned: no country, refused</option>
     </select>
   </label>
-  <date-range-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></date-range-filter>
-  <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
-  <ui-filter dimension="country" type="select" label="Country"></ui-filter>
-  <ui-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" options="prev_period:vs previous period, yoy:vs last year"></ui-filter>
+  <period-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+  <value-filter dimension="country" type="select" label="Country"></value-filter>
+  <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year"></option-filter>
 </div>
 
 <div class="grid cards kpis" markdown>
@@ -67,11 +67,11 @@ This server answers named measures only. An endpoint can also accept SQL express
 
 -   **Revenue by week**
 
-    <line-chart measure="revenue" granularity="week" compare height="280px"></line-chart>
+    <line-chart measure="revenue" time="week" compare height="280px"></line-chart>
 
 -   **Discount rate by month and channel**
 
-    <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" height="280px"></line-chart>
+    <line-chart measure="discount_rate" time="month" breakdown-by="channel" height="280px"></line-chart>
 
 -   **Orders by category**
 
@@ -87,7 +87,7 @@ This server answers named measures only. An endpoint can also accept SQL express
 
 </div>
 
-<data-table by="category" measures="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
+<data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
 
 <script type="module" src="../../src/bi-components.js"></script>
 

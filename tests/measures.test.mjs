@@ -25,6 +25,6 @@ test('measures: what is not a file of measures is refused', () => {
 
 test('measures: the dictionary of a file is one the validator takes', () => {
   const dictionary = measuresDictionary(fixtures[0].model);
-  const { errors } = validateDashboard('<data-table by="store" attributes="city" measures="revenue, turnover"></data-table>', { dictionary });
+  const { errors } = validateDashboard('<data-table by="store" attributes="city" measure="revenue, turnover"></data-table>', { dictionary });
   assert.deepEqual(errors.map((error) => error.message), ['"turnover" is not a measure the server knows. Did you mean "revenue"? The measures are: revenue, web_revenue, orders, avg_order_value.']);
 });
