@@ -45,6 +45,24 @@ test('toggle with multi (Ctrl / Cmd + click) builds a list', () => {
   assert.equal(dashboard.filters.get('region'), 'Bretagne');
 });
 
+test('a condition is a filter; an empty one is no filter; a click replaces it', () => {
+  const { dashboard, sent } = setup();
+  dashboard.filters.set('amount', { between: [10, 100] });
+  dashboard.filters.set('name', { contains: 'dup' });
+  assert.deepEqual(dashboard.filters.getAll(), { amount: { between: [10, 100] }, name: { contains: 'dup' } });
+  assert.deepEqual(sent.at(-1).filters, { amount: { between: [10, 100] }, name: { contains: 'dup' } });
+  for (const empty of [{ contains: '' }, { between: [null, null] }]) {
+    dashboard.filters.set('name', { contains: 'x' });
+    dashboard.filters.set('name', empty);
+    assert.equal(dashboard.filters.get('name'), undefined, JSON.stringify(empty));
+  }
+  dashboard.filters.toggle('amount', 20);
+  assert.equal(dashboard.filters.get('amount'), 20);
+  dashboard.filters.set('amount', { between: [10, 100] });
+  dashboard.filters.toggle('amount', 20, { multi: true });
+  assert.equal(dashboard.filters.get('amount'), 20);
+});
+
 test('set / clear / date range / options notify subscribers and the connector', () => {
   const { dashboard, sent, changes } = setup();
   dashboard.filters.set('channel', 'Web');

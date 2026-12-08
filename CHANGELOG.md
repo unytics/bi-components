@@ -42,6 +42,15 @@ Not released yet.
   The query does not change: `compare="year"` still sends `period_comparison_method: "yoy"`, and the option `period_comparison_method` of the page takes `year`, `month` and `previous` as well as `yoy`, `mom` and `prev_period`. A name in `format` must be a measure of the component: a measure written as an expression gets an alias (`measure="sum(revenue) as revenue" format="revenue:eur"`). A name of version 1 gets its own message: `"order_by" is a name of version 1, removed in 1.6.0: write sort-by="revenue desc".` The manifest has no `aliases` and no `deprecated` tag any more, and the `deprecated` warning of the validator is gone.
 
 - `download` alone offers Excel too: `csv` and `xlsx` on a table or a key figure, and `png` as well on a chart. Write `download="csv"` to keep one format. `saveFile` of `src/export.js` now returns a promise.
+- A filter is a value, a list of values, or a condition: `{ "between": [10, 100] }` (both ends included; one end may be `null`, as in `[10, null]` for "at least 10"; two numbers or two `YYYY-MM-DD` days) or `{ "contains": "dup" }` (the text contains it, ignoring case; 1 to 256 characters). A page that never sets a condition sends the same queries as before, and a query of 1.5 gives the same SQL. What reads filters follows:
+  - `sanitizeFilters` and `sanitize_filters` accept these two shapes and nothing else; a Host of 1.5 refuses a frame of 1.6 that sends one.
+  - `restrictFilters` and `restrict_filters` evaluate a condition on a dimension the viewer is limited on against the allowed values, and put the list of those that pass in its place: a condition never reaches rows outside the rights. None pass: "Access denied".
+  - `compileSQL` and `compile_sql` write `amount between 10 and 100`, `amount >= 10`, `amount <= 100` and `contains(lower(cast(name as varchar)), lower('dup'))`, and refuse any other object.
+  - The address of `<url-state>` carries a condition as one parameter: `f.amount=json:{"between":[10,100]}`.
+  - The dashboard drops an empty condition (`{ "contains": "" }`, `{ "between": [null, null] }`); a click on a chart replaces a condition on its dimension; charts, tables and lists highlight values only.
+  - The engine of the Python package (`load_measures(...).duckdb(...)`), the example servers and the backend guide handle both conditions.
+
+  **What a server must do:** handle `between` and `contains` in `filters`, or refuse a query that has an object there. A server that ignores it would return rows the viewer did not ask for. See [Answer the queries](https://unytics.io/bi-components/guides/query-engine/#what-your-server-must-check).
 
 ### Added
 

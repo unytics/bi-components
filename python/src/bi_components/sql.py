@@ -14,6 +14,7 @@ import re
 from typing import Any
 
 from ._js import SPACE, QueryError, fail, is_blank, is_number, length, number_text, parse_int, pattern, text, truthy
+from .spec import is_condition
 
 __all__ = [
     "QueryError", "compile_sql", "applicable_filters", "validate_expression", "check_expression",
@@ -91,6 +92,20 @@ def _alias(name: Any) -> str:
     return '"' + text(name).replace('"', '""') + '"'
 
 
+# A filter that is a condition (see `is_condition` in spec.py), its values written by _literal():
+#   {"between": [10, 100]} -> amount between 10 and 100; [10, None] -> amount >= 10; [None, 100] -> amount <= 100
+#   {"contains": "dup"}    -> contains(lower(cast(name as varchar)), lower('dup'))
+def _condition_sql(column: str, dimension: Any, value: Any) -> str:
+    if not is_condition(value):
+        fail(f'Invalid filter on {text(dimension)[:50]}: write a value, a list, {{ "between": [from, to] }} or {{ "contains": "text" }}')
+    if "contains" in value:
+        return f"contains(lower(cast({column} as varchar)), lower({_literal(value['contains'])}))"
+    start, end = value["between"]
+    if start is not None and end is not None:
+        return f"{column} between {_literal(start)} and {_literal(end)}"
+    return f"{column} >= {_literal(start)}" if start is not None else f"{column} <= {_literal(end)}"
+
+
 def _where_clause(spec: dict, date_columns: dict[str, str] | None = None) -> str:
     conditions = []
     if truthy(spec.get("where")):
@@ -102,6 +117,8 @@ def _where_clause(spec: dict, date_columns: dict[str, str] | None = None) -> str
         if isinstance(value, (list, tuple)):
             if value:
                 conditions.append(f"{column} in ({', '.join(map(_literal, value))})")
+        elif isinstance(value, dict):
+            conditions.append(_condition_sql(column, dimension, value))
         elif value is not None:
             conditions.append(f"{column} = {_literal(value)}")
     date_column = spec.get("date_column") or (date_columns or {}).get(spec.get("table"))

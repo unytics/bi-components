@@ -2,7 +2,7 @@ import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echart
 import { ChartElement, followDashboard, t } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { formatValue, parseFormat } from '../format.js';
-import { displayName, splitList } from '../query_spec.js';
+import { displayName, selectedValues, splitList } from '../query_spec.js';
 import { axisBounds, buildSeries, checkSeriesOptions, parseReferences, toPercent } from './series.js';
 import { drawPanels, panelsCss } from './panels.js';
 
@@ -271,7 +271,7 @@ class Chart extends ChartElement {
     });
     chart.getZr().on('click', (event) => {
       // Click on the background: reset the selection made on this chart
-      if (!event.target && this.by && this.dashboard.filters.get(this.by) !== undefined) {
+      if (!event.target && this.by && selectedValues(this.dashboard.filters.get(this.by)).length) {
         this.dashboard.filters.set(this.by, null);
       }
     });
@@ -364,7 +364,8 @@ class Chart extends ChartElement {
     this.label_values = built.labelValues;
     const labels = built.labels;
     const is_time = labels.length > 0 && labels.every((label) => ISO_DATE.test(label));
-    const selection = [].concat(has_by ? (this.dashboard.filters.get(by) ?? []) : []).map(String);
+    // Only values are highlighted: a condition on the dimension (a range) selects no bar
+    const selection = (has_by ? selectedValues(this.dashboard.filters.get(by)) : []).map(String);
     const horizontal = this.is_horizontal;
     // On a time axis a point is [time, value]; with horizontal bars time is the Y axis: [value, time]
     this.label_index = horizontal ? 1 : 0;

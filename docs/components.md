@@ -617,7 +617,7 @@ With `<url-state>`, the filters, the period and the options live in the address 
     | `mode` | `mode="hash"` uses the fragment (`#f.region=North`) instead of the query string, for a site whose server refuses parameters it does not know. |
 
     - A filter is `f.<dimension>=<value>`, repeated for several values. The period is `from` and `to`. An option is `o.<name>=<value>`.
-    - A value is a text. A number or a boolean is written `json:2026`, `json:true`.
+    - A value is a text. A number or a boolean is written `json:2026`, `json:true`. A range or a text search is one parameter: `f.revenue=json:{"between":[100,500]}`, `f.country=json:{"contains":"an"}`.
     - The element shows nothing, and its place in the page does not matter: the dashboard reads the address when it starts, before the filters and the first queries. The address wins over the `default` of a filter. A filter that has a `default` and is not in the address starts from its default: a link cannot say "no filter" for it.
     - Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.
     - The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".

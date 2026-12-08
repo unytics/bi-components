@@ -95,6 +95,60 @@ export function comparisonMethod(value, option) {
 }
 
 
+// A filter is a value, a list of values, or a condition: an object with exactly one key, the operator.
+//   { between: [10, 100] }   from 10 to 100, both included. One end may be null: [10, null] is "at least 10".
+//                            Two numbers, or two "YYYY-MM-DD" days.
+//   { contains: "dup" }      the text contains this, ignoring case. 1 to 256 characters.
+// isCondition says whether a value is one of these, within these limits. Anything else is refused by the Host
+// (sanitizeFilters), the compiler (compileSQL) and the address (url_state.js).
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const MAX_CONDITION_TEXT = 256;
+
+export function isCondition(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const keys = Object.keys(value);
+  if (keys.length !== 1) {
+    return false;
+  }
+  if (keys[0] === 'contains') {
+    return typeof value.contains === 'string' && value.contains.length >= 1 && value.contains.length <= MAX_CONDITION_TEXT;
+  }
+  if (keys[0] === 'between') {
+    const ends = value.between;
+    if (!Array.isArray(ends) || ends.length !== 2) {
+      return false;
+    }
+    const kind = (end) => (end === null ? null : typeof end === 'number' && Number.isFinite(end) ? 'number' : typeof end === 'string' && DAY.test(end) ? 'day' : 'other');
+    const kinds = ends.map(kind).filter((one) => one !== null);
+    return kinds.length > 0 && !kinds.includes('other') && new Set(kinds).size === 1;
+  }
+  return false;
+}
+
+// Does a value pass a condition? Numbers are compared as numbers, days as days, a text without its case.
+// Used by restrictFilters: the values a viewer may see, kept when they pass.
+export function satisfies(value, condition) {
+  if ('contains' in condition) {
+    return ['string', 'number', 'boolean'].includes(typeof value) && String(value).toLowerCase().includes(condition.contains.toLowerCase());
+  }
+  const [from, to] = condition.between;
+  const day = typeof (from ?? to) === 'string';
+  const comparable = day ? typeof value === 'string' && DAY.test(value) : typeof value === 'number' && Number.isFinite(value);
+  return comparable && (from === null || value >= from) && (to === null || value <= to);
+}
+
+// A condition that asks for nothing: an empty text, a range with no end. The dashboard drops it.
+export function isEmptyCondition(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  return (Object.keys(value).length === 1 && value.contains === '')
+    || (Object.keys(value).length === 1 && Array.isArray(value.between) && value.between.length === 2 && value.between.every((end) => end === null || end === undefined || end === ''));
+}
+
+
 // The values a filter selects, as a list: [] for no filter, and for a condition ({ between }, { contains }),
 // which selects no value of a list. What a chart or a list highlights.
 export function selectedValues(filter) {

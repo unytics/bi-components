@@ -3,8 +3,9 @@
 // A connector (duckdb-wasm.js, iframe-bridge.js, or your own) only provides an
 // "engine" able to run a QuerySpec. This module provides everything else:
 // the filter store, date range, options, variables, theme and subscriptions.
-// It never touches the network. Its one import, url_state.js, reads the address of the page.
+// It never touches the network. url_state.js reads the address of the page; query_spec.js says what a filter is.
 import { readUrlState } from './url_state.js';
+import { isEmptyCondition } from './query_spec.js';
 
 export const DEFAULT_PALETTE = [
   '#00bdd6', '#5470c6', '#91cc75', '#fac858', '#ee6666',
@@ -51,7 +52,9 @@ const THEME_CSS = `
 
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const isEmpty = (value) => value === null || value === undefined || (Array.isArray(value) && value.length === 0);
+// No filter: nothing, an empty list, or a condition that asks for nothing ({ contains: "" }, { between: [null, null] })
+const isEmpty = (value) => value === null || value === undefined || (Array.isArray(value) && value.length === 0) || isEmptyCondition(value);
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 
 export function createDashboard(engine, initialState = {}) {
@@ -108,8 +111,10 @@ export function createDashboard(engine, initialState = {}) {
     },
     // Simple click: select the value (or unselect it if it was the only one selected).
     // Ctrl/Cmd + click (`multi: true`): add / remove the value from the selection.
+    // A click on a dimension that holds a condition (a range, a text) replaces it.
     toggle(dimension, value, { multi = false } = {}) {
-      const current = isEmpty(state.filters[dimension]) ? [] : [].concat(state.filters[dimension]);
+      const asked = state.filters[dimension];
+      const current = isEmpty(asked) || isObject(asked) ? [] : [].concat(asked);
       let next;
       if (multi) {
         next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
