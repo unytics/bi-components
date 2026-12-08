@@ -1491,6 +1491,8 @@ Someone else writes the dashboard: a model, another user. It lives in `<iframe s
 | [A Host with direct queries](sandbox-direct-queries/host.html) | SQL expressions from the frame. The Host validates each query (`validateTableSpec`: the columns of `orders` only), compiles it to SQL, runs it in its own DuckDB-WASM and shows the SQL it ran. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) |
 | [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) | A sandboxed dashboard as one element of an ordinary Streamlit page, among native widgets: a select box for the viewer, a toggle for the theme, tabs. Queries are answered in Python by DuckDB, with row-level security. Start here to add dashboards to a Streamlit app. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
 | An MCP App, in Claude or ChatGPT | An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. [Guide](../guides/mcp-apps.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
+| A chat on the Vercel AI SDK | A Next.js app: the tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it, and the page draws each dashboard the model wrote with `embedDashboard`. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
+| A chat on CopilotKit | The same with CopilotKit: `show_dashboard` is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) |
 
 The two playgrounds are interchangeable servers for one interface: an application needs only one. See [Python, FastAPI, Streamlit](../guides/python.md).
 
@@ -2205,6 +2207,26 @@ dashboard.html:12  error  missing-attribute  <bar-chart> needs one of these attr
 ```
 
 Which model, which prompt? [Evaluations](evals.md) measure it on a set of questions: how many dashboards pass the validator, how many send the queries a right answer sends, and what the prompt costs.
+
+## JSON instead of HTML
+
+A tool takes JSON, and so do A2UI and structured outputs. The same dashboard has a JSON form, one to one with the HTML:
+
+``` json
+{ "dashboard": [
+  { "tag": "div", "class": "grid grid-cols-2 gap-4", "children": [
+    { "tag": "score-card", "measure": "revenue", "compare": "year" },
+    { "tag": "bar-chart", "measure": "revenue", "by": "country", "horizontal": true }
+  ] }
+] }
+```
+
+Give the model `dashboardJsonSchema({ descriptions: false })` as the input of a tool, and the [reference](#the-system-prompt) in its prompt. Check what it wrote with `validateDashboardJson`: each error has the path of its node (`dashboard[0].children[1]`), which the model finds more easily than a line. Show it with `embedDashboard(container, { json, resolveQuery })`. See the [JavaScript API](api.md#the-json-form).
+
+Two examples draw a dashboard as the result of a tool, in a React app:
+
+- [**Vercel AI SDK**](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
+- [**CopilotKit**](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
 
 ## A semantic layer, or SQL expressions
 
@@ -5719,6 +5741,27 @@ client (Claude, ChatGPT...)
 - The theme, the language and the colors of the client (`hostContext.theme`, `locale`, `styles.variables`) are given to the dashboard, and a change of theme follows without a reload.
 - One second after the viewer changes the selection, the interface tells the model what is on screen with `ui/update-model-context`: the filters and the period, then the first ten rows of each answer, 4,000 characters at most ([`describeView`](api.md#describeviewstate-answers-options)).
 
+## In one command: `npx bi-components mcp`
+
+The package has the server: the three tools and the resource, on any engine that follows the [contract](contract.md).
+
+```bash
+npx bi-components mcp --engine https://example.com/api/queries --header "Authorization: Bearer $TOKEN"
+```
+
+It speaks over the standard input and output, as a local client starts it. In Claude Desktop, `claude_desktop_config.json`:
+
+``` json
+{ "mcpServers": { "dashboards": { "command": "npx", "args": ["bi-components", "mcp", "--engine", "https://example.com/api/queries"] } } }
+```
+
+- **The engine.** Each render sends one `POST` of `{ queries }`, as [`<source-api>`](backend.md) does, with the headers you give. At start, the server asks `{ "mode": "capabilities" }` once: the names, tables and comparisons of the engine go into `bi_components_reference`, and `show_dashboard` refuses a dashboard the engine would refuse. An engine that does not answer it still works; the model is then not told its names.
+- **No engine yet?** `--csv orders.csv` queries a file with DuckDB in the process, with SQL expressions on its columns. Add `--measures measures.json` (a [file of measures](measures.md), in JSON) for named measures instead. DuckDB is not a dependency of the package: `npx -p bi-components -p @duckdb/node-api bi-components mcp --csv orders.csv --measures measures.json`.
+- **Over HTTP**, for a client on the internet: `--port 3001` serves `http://127.0.0.1:3001/mcp`, without sessions (each `POST` is answered as JSON). Put it behind HTTPS, or a tunnel for a test, as for the example below. A request from a page of another origin is refused.
+- `--script` gives the address of `bi-components-host.js` the interface loads (jsDelivr, the version of the package, by default) and `--domain` the origin of your app. `npx bi-components mcp --help` lists the options.
+
+Who sees what is the job of the engine: the server forwards the queries with the headers it was given, after the checks of the sandbox. For rights per user, put the server in front of an engine that knows the user, or write your own server with the example below.
+
 ## Run the example
 
 [`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. Its README says how to run it and connect it to Claude and to ChatGPT.
@@ -5769,8 +5812,9 @@ What the library and the example are tested for:
 | The tools of the example: validation, rights, tables, bounds | Unit tests (`tests/mcp_example.test.mjs`), and the SDK client against the running server |
 | The interface in a client page with the policy of the specification (`frame-src 'none'`, `resourceDomains`): the nested frames load, a click filters, the height follows, the model is told, a `ui/message` of the dashboard reaches nothing | Browser test (`tests/e2e/pages/mcp_app.html`), in Chromium, Firefox and WebKit |
 | The interface driven by the `AppBridge` of `@modelcontextprotocol/ext-apps` 2.1.0 | By hand, in Chromium |
+| `bi-components mcp`: initialize, the tools and the resource over stdio and HTTP, an engine of its own (capabilities, batches, headers), a CSV file with and without a file of measures | Unit tests that start the command (`tests/mcp_server.test.mjs`) |
 
-**Not yet tested in Claude nor in ChatGPT.** What depends on the client:
+**Not yet tested in Claude nor in ChatGPT**, neither the example nor `bi-components mcp`. What depends on the client:
 
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
 2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js` and `ssf.js` next to it, from `https://cdn.jsdelivr.net`. A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client.
@@ -5783,7 +5827,7 @@ The example's [README](https://github.com/unytics/bi-components/tree/main/docs/e
 
 - **Downloads and print** in a client. They will come with `ui/download-file`, once it is stable, as the `downloads` function of `embedDashboard`.
 - **Buttons that ask the model a question** (`ui/message` from the dashboard).
-- **Named measures.** The example uses SQL expressions on tables (`table="orders"`). A server on the semantic layer of your company answers `run_queries` with its own engine, as in the [sandbox setup](sandbox.md#4-named-measures-sql-expressions-named-queries).
+- **Rights per user in `bi-components mcp`.** The command has no authentication of its own: the rights are those of the engine, for the headers it was given. The example shows rights per session.
 
 ---
 
@@ -6348,6 +6392,7 @@ const dashboard = embedDashboard(container, options);
 |---|---|
 | `resolveQuery(query)` | **Required.** Gets every query once validated, and answers it: `{ rows, meta }`, or a promise of it. `query.mode` is `'semantic'`, `'table'` or `'named'`. Throw for what you do not accept: the message is shown in the component that asked. |
 | `html` | The dashboard: a string of HTML. Without it, nothing is shown until `load(html)`. |
+| `json` | The dashboard in its [JSON form](#the-json-form), in place of `html`. |
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
@@ -6471,6 +6516,26 @@ The page of that resource calls `showMcpDashboard(element, { resources, css, lan
 ## `createConversation(options)`
 
 The conversation loop: `createConversation({ model, measures }).ask(question)` sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns `{ ok, html, reply, problems, warnings, corrections, attempts, history, id }`. Also `import { createConversation } from 'bi-components/conversation'`. The options, the events and the Python and Streamlit versions are in [The conversation loop](conversation.md).
+
+## The JSON form
+
+The same tags as JSON, one to one with the HTML, for what speaks JSON: the input or the result of a tool, a catalog of A2UI, a structured output. Exported by `bi-components-host.js`, and by `src/dashboard_json.js`, which runs in Node.
+
+``` js
+import { dashboardToHtml, dashboardFromHtml, validateDashboardJson, dashboardJsonSchema } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+dashboardToHtml([{ tag: 'bar-chart', measure: 'revenue', by: 'country', horizontal: true }]);
+// -> '<bar-chart measure="revenue" by="country" horizontal></bar-chart>'
+```
+
+A dashboard is a list of nodes, or `{ "dashboard": [nodes] }`. A node is a text, or an object: `tag`, its attributes, and the nodes it holds in `children`. An attribute is a text, a number, or `true` for an attribute written without a value; `false` and `null` leave it out. The key is `tag` and not `type`, since `<value-filter>` has an attribute named `type`.
+
+| Function | |
+|---|---|
+| `dashboardToHtml(json)` | The HTML, one element per line. Throws a `DashboardJsonError` whose `errors` are `{ path, message }`: `dashboard[1].children[0].measure: an attribute is a text, a number or true, not a list`. It checks the shape only: what the tags mean is the job of the validator. |
+| `dashboardFromHtml(html)` | The JSON of the HTML: integers as numbers, an attribute without a value as `true`, comments and blank text left out. `dashboardToHtml(dashboardFromHtml(html))` gives the same dashboard. |
+| `validateDashboardJson(json, options)` | [`validateDashboard`](#validatedashboardhtml-options) on its HTML, with the same options: `{ ok, errors, warnings, html }`, and each problem has the `path` of its node. A problem of shape is an error of code `json`. |
+| `dashboardJsonSchema(options)` | The JSON Schema (2020-12) of `{ "dashboard": [nodes] }`, written from the manifest: one definition per tag, with its attributes, the values of each enum and the attributes it requires, and the elements of the layout (`div`, `h2`, `p`...) with `class`. `{ descriptions: false }` leaves out the descriptions of the attributes: about 20 kB instead of 70, for the input of a tool whose model reads the [reference](generative-ai.md#the-system-prompt) in its prompt. |
 
 ## `validateDashboard(html, options)`
 
@@ -7005,9 +7070,11 @@ function Dashboard({ html }: { html: string }) {
 }
 ```
 
-**With CopilotKit**, the same component renders the result of the same tool, as any tool UI of CopilotKit.
+The tool can also take the dashboard as JSON, in the [JSON form of the tags](../guides/generative-ai.md#json-instead-of-html), with its JSON Schema as the input of the tool. The [example with the AI SDK](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) does so.
 
-**With A2UI**, register one custom component in your catalog, say `Dashboard`, whose only property is the HTML of the tags, and whose renderer calls `embedDashboard`. The agent places it like any other component of the catalog: next to a text, under a form, in a card.
+**With CopilotKit**, the same component renders the result of the same tool, as any tool UI of CopilotKit. See the [example with CopilotKit](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit).
+
+**With A2UI**, register one custom component in your catalog, say `Dashboard`, whose only property is the dashboard, as HTML or in its JSON form, and whose renderer calls `embedDashboard`. The agent places it like any other component of the catalog: next to a text, under a form, in a card.
 
 In the three cases, BI Components is the analytics part of the catalog, and your server stays the boundary: the checks in the browser are a first line, your server decides what is answered, with the rights of the viewer.
 
@@ -7015,7 +7082,7 @@ In the three cases, BI Components is the analytics part of the catalog, and your
 
 ## What is not there yet
 
-**A JSON form of the tags.** A2UI describes interfaces as JSON. BI Components describes dashboards as HTML. A BI Components dashboard as a set of A2UI components, a `BarChart` with `measure` and `by` in JSON, drawn natively by each A2UI renderer, would let an agent mix data components and forms in one message, on mobile too. It is a direction, not something BI Components ships. Today, the HTML goes into one component, as above.
+**A catalog of A2UI components.** The tags have a [JSON form](../guides/api.md#the-json-form) (`{ "tag": "bar-chart", "measure": "revenue", "by": "country" }`), but BI Components ships no A2UI catalog: a dashboard goes into one component of yours, as above. Each tag as a component of the catalog, drawn natively by each A2UI renderer, would let an agent mix data components and forms in one message, on mobile too. It is a direction, not something BI Components ships.
 
 **Native rendering.** BI Components runs in a browser, as Web Components on ECharts. An A2UI renderer for Flutter, SwiftUI or Jetpack Compose cannot draw it natively: in those apps it needs a web view.
 

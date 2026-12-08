@@ -1189,6 +1189,16 @@
 <td>An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. <a href="../guides/mcp-apps/">Guide</a></td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app">GitHub</a></td>
 </tr>
+<tr>
+<td>A chat on the Vercel AI SDK</td>
+<td>A Next.js app: the tool <code>showDashboard</code> takes the dashboard in its <a href="../guides/generative-ai/#json-instead-of-html">JSON form</a>, checks it, and the page draws each dashboard the model wrote with <code>embedDashboard</code>. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk">GitHub</a></td>
+</tr>
+<tr>
+<td>A chat on CopilotKit</td>
+<td>The same with CopilotKit: <code>show_dashboard</code> is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit">GitHub</a></td>
+</tr>
 </tbody>
 </table>
 <p>The two playgrounds are interchangeable servers for one interface: an application needs only one. See <a href="../guides/python/">Python, FastAPI, Streamlit</a>.</p>

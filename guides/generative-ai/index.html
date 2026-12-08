@@ -828,6 +828,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#json-instead-of-html" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON instead of HTML
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-semantic-layer-or-sql-expressions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1796,6 +1807,21 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <div class="highlight"><pre><span></span><code>dashboard.html:12  error  missing-attribute  &lt;bar-chart&gt; needs one of these attributes: measure, measures. "metric" is not "measure". As in &lt;bar-chart measure="revenue" by="region" breakdown-by="channel" stacked sort-by="revenue desc" limit="10"&gt;&lt;/bar-chart&gt;
 </code></pre></div>
 <p>Which model, which prompt? <a href="../evals/">Evaluations</a> measure it on a set of questions: how many dashboards pass the validator, how many send the queries a right answer sends, and what the prompt costs.</p>
+<h2 id="json-instead-of-html">JSON instead of HTML<a class="headerlink" href="#json-instead-of-html" title="Permanent link">¶</a></h2>
+<p>A tool takes JSON, and so do A2UI and structured outputs. The same dashboard has a JSON form, one to one with the HTML:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"dashboard"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">"tag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"div"</span><span class="p">,</span><span class="w"> </span><span class="nt">"class"</span><span class="p">:</span><span class="w"> </span><span class="s2">"grid grid-cols-2 gap-4"</span><span class="p">,</span><span class="w"> </span><span class="nt">"children"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"tag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"score-card"</span><span class="p">,</span><span class="w"> </span><span class="nt">"measure"</span><span class="p">:</span><span class="w"> </span><span class="s2">"revenue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"compare"</span><span class="p">:</span><span class="w"> </span><span class="s2">"year"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"tag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bar-chart"</span><span class="p">,</span><span class="w"> </span><span class="nt">"measure"</span><span class="p">:</span><span class="w"> </span><span class="s2">"revenue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"country"</span><span class="p">,</span><span class="w"> </span><span class="nt">"horizontal"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="p">]</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>Give the model <code>dashboardJsonSchema({ descriptions: false })</code> as the input of a tool, and the <a href="#the-system-prompt">reference</a> in its prompt. Check what it wrote with <code>validateDashboardJson</code>: each error has the path of its node (<code>dashboard[0].children[1]</code>), which the model finds more easily than a line. Show it with <code>embedDashboard(container, { json, resolveQuery })</code>. See the <a href="../api/#the-json-form">JavaScript API</a>.</p>
+<p>Two examples draw a dashboard as the result of a tool, in a React app:</p>
+<ul>
+<li><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk"><strong>Vercel AI SDK</strong></a>: the tool <code>showDashboard</code> takes the JSON form; the page draws the input of each call that passed the validator.</li>
+<li><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit"><strong>CopilotKit</strong></a>: <code>show_dashboard</code> is a frontend tool that takes the HTML; its handler checks it, its render draws it.</li>
+</ul>
 <h2 id="a-semantic-layer-or-sql-expressions">A semantic layer, or SQL expressions<a class="headerlink" href="#a-semantic-layer-or-sql-expressions" title="Permanent link">¶</a></h2>
 <p>Both work, with the same components and the same sandbox. You choose what the model is allowed to ask for:</p>
 <table>

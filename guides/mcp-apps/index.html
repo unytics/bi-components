@@ -1291,6 +1291,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#in-one-command-npx-bi-components-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In one command: npx bi-components mcp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-the-example" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1630,6 +1641,20 @@
 <li>The theme, the language and the colors of the client (<code>hostContext.theme</code>, <code>locale</code>, <code>styles.variables</code>) are given to the dashboard, and a change of theme follows without a reload.</li>
 <li>One second after the viewer changes the selection, the interface tells the model what is on screen with <code>ui/update-model-context</code>: the filters and the period, then the first ten rows of each answer, 4,000 characters at most (<a href="../api/#describeviewstate-answers-options"><code>describeView</code></a>).</li>
 </ul>
+<h2 id="in-one-command-npx-bi-components-mcp">In one command: <code>npx bi-components mcp</code><a class="headerlink" href="#in-one-command-npx-bi-components-mcp" title="Permanent link">¶</a></h2>
+<p>The package has the server: the three tools and the resource, on any engine that follows the <a href="../contract/">contract</a>.</p>
+<div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>mcp<span class="w"> </span>--engine<span class="w"> </span>https://example.com/api/queries<span class="w"> </span>--header<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span>
+</code></pre></div>
+<p>It speaks over the standard input and output, as a local client starts it. In Claude Desktop, <code>claude_desktop_config.json</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"dashboards"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"npx"</span><span class="p">,</span><span class="w"> </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"bi-components"</span><span class="p">,</span><span class="w"> </span><span class="s2">"mcp"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--engine"</span><span class="p">,</span><span class="w"> </span><span class="s2">"https://example.com/api/queries"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><strong>The engine.</strong> Each render sends one <code>POST</code> of <code>{ queries }</code>, as <a href="../backend/"><code>&lt;source-api&gt;</code></a> does, with the headers you give. At start, the server asks <code>{ "mode": "capabilities" }</code> once: the names, tables and comparisons of the engine go into <code>bi_components_reference</code>, and <code>show_dashboard</code> refuses a dashboard the engine would refuse. An engine that does not answer it still works; the model is then not told its names.</li>
+<li><strong>No engine yet?</strong> <code>--csv orders.csv</code> queries a file with DuckDB in the process, with SQL expressions on its columns. Add <code>--measures measures.json</code> (a <a href="../measures/">file of measures</a>, in JSON) for named measures instead. DuckDB is not a dependency of the package: <code>npx -p bi-components -p @duckdb/node-api bi-components mcp --csv orders.csv --measures measures.json</code>.</li>
+<li><strong>Over HTTP</strong>, for a client on the internet: <code>--port 3001</code> serves <code>http://127.0.0.1:3001/mcp</code>, without sessions (each <code>POST</code> is answered as JSON). Put it behind HTTPS, or a tunnel for a test, as for the example below. A request from a page of another origin is refused.</li>
+<li><code>--script</code> gives the address of <code>bi-components-host.js</code> the interface loads (jsDelivr, the version of the package, by default) and <code>--domain</code> the origin of your app. <code>npx bi-components mcp --help</code> lists the options.</li>
+</ul>
+<p>Who sees what is the job of the engine: the server forwards the queries with the headers it was given, after the checks of the sandbox. For rights per user, put the server in front of an engine that knows the user, or write your own server with the example below.</p>
 <h2 id="run-the-example">Run the example<a class="headerlink" href="#run-the-example" title="Permanent link">¶</a></h2>
 <p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app"><code>docs/examples/mcp-app/</code></a> is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. Its README says how to run it and connect it to Claude and to ChatGPT.</p>
 <p>The parts that come from the library:</p>
@@ -1684,9 +1709,13 @@
 <td>The interface driven by the <code>AppBridge</code> of <code>@modelcontextprotocol/ext-apps</code> 2.1.0</td>
 <td>By hand, in Chromium</td>
 </tr>
+<tr>
+<td><code>bi-components mcp</code>: initialize, the tools and the resource over stdio and HTTP, an engine of its own (capabilities, batches, headers), a CSV file with and without a file of measures</td>
+<td>Unit tests that start the command (<code>tests/mcp_server.test.mjs</code>)</td>
+</tr>
 </tbody>
 </table>
-<p><strong>Not yet tested in Claude nor in ChatGPT.</strong> What depends on the client:</p>
+<p><strong>Not yet tested in Claude nor in ChatGPT</strong>, neither the example nor <code>bi-components mcp</code>. What depends on the client:</p>
 <ol>
 <li><strong>Frames in the frame of the client.</strong> The dashboard is two sandboxed frames below the interface, written with <code>srcdoc</code>. Browsers do not apply <code>frame-src</code> to a <code>srcdoc</code> frame (the browser test runs with <code>frame-src 'none'</code>), so no <code>frameDomains</code> should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A <code>srcdoc</code> frame has no origin to declare in <code>frameDomains</code>: if a client blocks it, the dashboard cannot be shown there as it is.</li>
 <li><strong><code>resourceDomains</code>.</strong> The interface loads <code>bi-components-host.js</code> and the frames load <code>bi-components.js</code>, and <code>echarts.js</code> and <code>ssf.js</code> next to it, from <code>https://cdn.jsdelivr.net</code>. A frame written with <code>srcdoc</code> inherits the policy of the interface, so this origin must be allowed by the client.</li>
@@ -1698,7 +1727,7 @@
 <ul>
 <li><strong>Downloads and print</strong> in a client. They will come with <code>ui/download-file</code>, once it is stable, as the <code>downloads</code> function of <code>embedDashboard</code>.</li>
 <li><strong>Buttons that ask the model a question</strong> (<code>ui/message</code> from the dashboard).</li>
-<li><strong>Named measures.</strong> The example uses SQL expressions on tables (<code>table="orders"</code>). A server on the semantic layer of your company answers <code>run_queries</code> with its own engine, as in the <a href="../sandbox/#4-named-measures-sql-expressions-named-queries">sandbox setup</a>.</li>
+<li><strong>Rights per user in <code>bi-components mcp</code>.</strong> The command has no authentication of its own: the rights are those of the engine, for the headers it was given. The example shows rights per session.</li>
 </ul>
 
 

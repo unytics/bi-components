@@ -1517,6 +1517,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-json-form" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The JSON form
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#validatedashboardhtml-options" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1932,6 +1943,10 @@
 <td>The dashboard: a string of HTML. Without it, nothing is shown until <code>load(html)</code>.</td>
 </tr>
 <tr>
+<td><code>json</code></td>
+<td>The dashboard in its <a href="#the-json-form">JSON form</a>, in place of <code>html</code>.</td>
+</tr>
+<tr>
 <td><code>state</code></td>
 <td><code>{ filters, dateRange, options, variables, theme }</code> at start.</td>
 </tr>
@@ -2171,6 +2186,40 @@
 <p>The page of that resource calls <code>showMcpDashboard(element, { resources, css, lang })</code>. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in <code>embedDashboard</code> the <code>structuredContent.html</code> of each result of the tool, never its arguments. Its queries go to the tool <code>run_queries</code> as <code>{ queries: { id: query } }</code>, and it expects <code>structuredContent: { answers: { id: { rows, meta } | { error } } }</code>. Other options: <code>queryTool</code> (<code>'run_queries'</code>), <code>timeoutMs</code> (30,000), <code>describe</code> (<code>true</code>: tell the model what is on screen after each change, with <code>describeView</code>), <code>onError(error)</code>.</p>
 <h2 id="createconversationoptions"><code>createConversation(options)</code><a class="headerlink" href="#createconversationoptions" title="Permanent link">¶</a></h2>
 <p>The conversation loop: <code>createConversation({ model, measures }).ask(question)</code> sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns <code>{ ok, html, reply, problems, warnings, corrections, attempts, history, id }</code>. Also <code>import { createConversation } from 'bi-components/conversation'</code>. The options, the events and the Python and Streamlit versions are in <a href="../conversation/">The conversation loop</a>.</p>
+<h2 id="the-json-form">The JSON form<a class="headerlink" href="#the-json-form" title="Permanent link">¶</a></h2>
+<p>The same tags as JSON, one to one with the HTML, for what speaks JSON: the input or the result of a tool, a catalog of A2UI, a structured output. Exported by <code>bi-components-host.js</code>, and by <code>src/dashboard_json.js</code>, which runs in Node.</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dashboardToHtml</span><span class="p">,</span><span class="w"> </span><span class="nx">dashboardFromHtml</span><span class="p">,</span><span class="w"> </span><span class="nx">validateDashboardJson</span><span class="p">,</span><span class="w"> </span><span class="nx">dashboardJsonSchema</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
+
+<span class="nx">dashboardToHtml</span><span class="p">([{</span><span class="w"> </span><span class="nx">tag</span><span class="o">:</span><span class="w"> </span><span class="s1">'bar-chart'</span><span class="p">,</span><span class="w"> </span><span class="nx">measure</span><span class="o">:</span><span class="w"> </span><span class="s1">'revenue'</span><span class="p">,</span><span class="w"> </span><span class="nx">by</span><span class="o">:</span><span class="w"> </span><span class="s1">'country'</span><span class="p">,</span><span class="w"> </span><span class="nx">horizontal</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}]);</span>
+<span class="c1">// -&gt; '&lt;bar-chart measure="revenue" by="country" horizontal&gt;&lt;/bar-chart&gt;'</span>
+</code></pre></div>
+<p>A dashboard is a list of nodes, or <code>{ "dashboard": [nodes] }</code>. A node is a text, or an object: <code>tag</code>, its attributes, and the nodes it holds in <code>children</code>. An attribute is a text, a number, or <code>true</code> for an attribute written without a value; <code>false</code> and <code>null</code> leave it out. The key is <code>tag</code> and not <code>type</code>, since <code>&lt;value-filter&gt;</code> has an attribute named <code>type</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dashboardToHtml(json)</code></td>
+<td>The HTML, one element per line. Throws a <code>DashboardJsonError</code> whose <code>errors</code> are <code>{ path, message }</code>: <code>dashboard[1].children[0].measure: an attribute is a text, a number or true, not a list</code>. It checks the shape only: what the tags mean is the job of the validator.</td>
+</tr>
+<tr>
+<td><code>dashboardFromHtml(html)</code></td>
+<td>The JSON of the HTML: integers as numbers, an attribute without a value as <code>true</code>, comments and blank text left out. <code>dashboardToHtml(dashboardFromHtml(html))</code> gives the same dashboard.</td>
+</tr>
+<tr>
+<td><code>validateDashboardJson(json, options)</code></td>
+<td><a href="#validatedashboardhtml-options"><code>validateDashboard</code></a> on its HTML, with the same options: <code>{ ok, errors, warnings, html }</code>, and each problem has the <code>path</code> of its node. A problem of shape is an error of code <code>json</code>.</td>
+</tr>
+<tr>
+<td><code>dashboardJsonSchema(options)</code></td>
+<td>The JSON Schema (2020-12) of <code>{ "dashboard": [nodes] }</code>, written from the manifest: one definition per tag, with its attributes, the values of each enum and the attributes it requires, and the elements of the layout (<code>div</code>, <code>h2</code>, <code>p</code>...) with <code>class</code>. <code>{ descriptions: false }</code> leaves out the descriptions of the attributes: about 20 kB instead of 70, for the input of a tool whose model reads the <a href="../generative-ai/#the-system-prompt">reference</a> in its prompt.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="validatedashboardhtml-options"><code>validateDashboard(html, options)</code><a class="headerlink" href="#validatedashboardhtml-options" title="Permanent link">¶</a></h2>
 <p>Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of <code>&lt;script&gt;</code> blocks is not checked.</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">validateDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/validate'</span><span class="p">;</span><span class="w">  </span><span class="c1">// also exported by bi-components-host.js</span>
