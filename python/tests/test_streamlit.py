@@ -220,7 +220,7 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(f"{manifest['project']['name']}.{component['name']}", module.COMPONENT)
         self.assertEqual(PACKAGE / component["asset_dir"], module.FRONTEND)
         # Both files travel in the wheel, and Streamlit only looks at packages that say they depend on it
-        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "pyproject.toml"])
+        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "pyproject.toml", "schema/*.json"])
         self.assertEqual(project["project"]["dependencies"], [])
         self.assertTrue(any(requirement.startswith("streamlit") for requirement in project["project"]["optional-dependencies"]["streamlit"]))
         self.assertEqual(project["project"]["requires-python"], ">=3.10")
@@ -254,6 +254,23 @@ class PackagingTest(unittest.TestCase):
             script.copy_built_files()
             for name in module.BUILT_FILES:
                 self.assertEqual((root / "python" / "src" / "bi_components" / "frontend" / name).read_text(encoding="utf-8"), f"// {name}")
+
+    def test_the_build_copies_the_schemas_of_the_contract(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "package.json").write_text(json.dumps({"name": "bi-components", "version": "9.8.7"}), encoding="utf-8")
+            shutil.copytree(PYTHON.parent / "schema", root / "schema")
+            script = self.build_script(root)
+            shutil.rmtree(script.SCHEMAS, ignore_errors=True)
+            script.copy_schemas()
+            for name in script.SCHEMA_FILES:
+                self.assertEqual((script.SCHEMAS / name).read_bytes(), (PYTHON.parent / "schema" / name).read_bytes())
+            # A source distribution carries them
+            (root / "package.json").unlink()
+            script.copy_schemas()
+            (script.SCHEMAS / script.SCHEMA_FILES[0]).unlink()
+            with self.assertRaisesRegex(SystemExit, "incomplete"):
+                script.copy_schemas()
 
     def test_the_build_fails_when_dist_is_missing(self):
         with tempfile.TemporaryDirectory() as folder:

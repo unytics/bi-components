@@ -84,12 +84,13 @@ class FixturesTest(unittest.TestCase):
             self.check(fixture, lambda: run(fixture["text"]), fixture["result"])
 
     def test_measures(self):
-        # The dictionary and the text of a file of measures, as src/measures.js writes them
+        # The dictionary, the text and the capabilities of a file of measures, as src/measures.js writes them
         for fixture in fixtures("measures"):
             with self.subTest(fixture["name"]):
                 model = measures.load_measures(fixture["model"])
                 self.assertEqual(model.dictionary, fixture["dictionary"])
                 self.assertEqual(model.prompt_text(), fixture["text"])
+                self.assertEqual(model.capabilities(), fixture["capabilities"])
 
     def test_events(self):
         # What an event says of a query (`describeQuery` of src/events.js): its names, never its values

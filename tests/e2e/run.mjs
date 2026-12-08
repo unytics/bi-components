@@ -705,6 +705,16 @@ await check('named measures on a file: <source-table measures-file>, the same ta
 
   step('a name the file does not know is refused, with a message to show');
   await assert.rejects(ask({ mode: 'semantic', metrics: ['salary'] }), /Unknown metrics: salary/);
+
+  step('capabilities: the three modes, in the dialect of DuckDB, with the names of the file and the columns of the table');
+  const { capabilities } = await ask({ mode: 'capabilities' });
+  assert.deepEqual(capabilities.modes, ['semantic', 'table', 'named']);
+  assert.equal(capabilities.dialect, 'duckdb');
+  assert.deepEqual(capabilities.comparisons.map((comparison) => comparison.name), ['yoy', 'mom', 'prev_period']);
+  assert.ok(capabilities.dictionary.measures.some((measure) => measure.name === 'revenue' && measure.format === 'eur'));
+  assert.ok(capabilities.dictionary.measures.every((measure) => !('sql' in measure)));
+  assert.ok(capabilities.tables.orders.includes('revenue'));
+  assert.ok('returning_only' in capabilities.params);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

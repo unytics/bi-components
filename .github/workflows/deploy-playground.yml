@@ -14,6 +14,7 @@ on:
       - 'docs/examples/playground/**'
       - 'docs/examples/streamlit-basic/**'
       - 'python/**'   # the Python package the image installs (its checks are the ones of the servers)
+      - 'schema/**'   # the schemas of the contract, which the package carries
       - 'docs/examples/examples.css'
       - 'docs/examples/data/orders.csv'
       - 'tests/router_worker.test.mjs'

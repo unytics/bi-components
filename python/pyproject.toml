@@ -40,4 +40,5 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 # frontend/: the Streamlit component and the two built files. pyproject.toml: read by Streamlit (see that file).
-bi_components = ["frontend/*.js", "pyproject.toml"]
+# schema/: the JSON Schemas of the contract, copied from schema/ of the repository (setup.py).
+bi_components = ["frontend/*.js", "pyproject.toml", "schema/*.json"]

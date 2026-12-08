@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unytics.io/bi-components/schema/query-spec.schema.json",
+  "title": "A query of BI Components, contract 1",
+  "description": "What the components send to an engine: one query (a semantic, table, named or capabilities query), or a batch of <source-api>. The engine answers with answer.schema.json. Described in https://unytics.io/bi-components/guides/contract/",
+  "$ref": "#/$defs/query",
+  "$defs": {
+    "contract": {
+      "description": "The version of the contract these schemas describe. An engine says the one it follows in its capabilities.",
+      "const": "1"
+    },
+    "query": {
+      "description": "One query. `mode` says how it names data.",
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["semantic", "table", "named", "capabilities"] }
+      },
+      "oneOf": [
+        { "$ref": "#/$defs/semantic" },
+        { "$ref": "#/$defs/table" },
+        { "$ref": "#/$defs/named" },
+        { "$ref": "#/$defs/capabilities" }
+      ]
+    },
+    "batch": {
+      "description": "The body of one POST of <source-api>: the `body` of the tag, and the queries of the page by id. Answered by answer.schema.json#/$defs/batch.",
+      "type": "object",
+      "required": ["queries"],
+      "properties": {
+        "queries": {
+          "type": "object",
+          "maxProperties": 100,
+          "additionalProperties": { "$ref": "#/$defs/query" }
+        }
+      }
+    },
+
+    "semantic": {
+      "description": "Names of measures and dimensions, looked up in the dictionary of the engine. With no metric and one dimension or more: the values of these dimensions (<value-filter>).",
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": { "const": "semantic" },
+        "metrics": { "$ref": "#/$defs/names", "description": "Names of measures (`measure`)." },
+        "dimensions": { "$ref": "#/$defs/names", "description": "Names to group by (`by`, then `breakdown-by` or `repeat-by`)." },
+        "attributes": { "$ref": "#/$defs/names", "description": "Columns that describe a dimension (`attributes`)." },
+        "date_granularity": { "$ref": "#/$defs/date_granularity" },
+        "date_range": { "$ref": "#/$defs/date_range" },
+        "filters": { "oneOf": [{ "$ref": "#/$defs/filters" }, { "type": "null" }] },
+        "period_comparison_method": {
+          "description": "A comparison (`compare`): yoy, mom or prev_period, or a comparison of the engine's own, named in its capabilities and chosen with <option-filter option=\"period_comparison_method\">. The answer adds <metric>_prev and names it in meta.comparisons.",
+          "oneOf": [
+            { "type": "string", "pattern": "^\\w{1,100}$", "examples": ["yoy", "mom", "prev_period"] },
+            { "type": "null" }
+          ]
+        },
+        "sort_by": { "$ref": "#/$defs/sort_by" },
+        "sort_ascending": { "$ref": "#/$defs/sort_ascending" },
+        "limit": { "$ref": "#/$defs/limit" },
+        "bins": { "$ref": "#/$defs/bins" },
+        "params": { "$ref": "#/$defs/params" },
+        "options": { "$ref": "#/$defs/options" }
+      },
+      "additionalProperties": false,
+      "anyOf": [
+        { "required": ["metrics"], "properties": { "metrics": { "type": "array", "minItems": 1 } } },
+        { "required": ["dimensions"], "properties": { "dimensions": { "type": "array", "minItems": 1 } } }
+      ]
+    },
+
+    "table": {
+      "description": "SQL expressions on a table (`table=\"...\"`). Rows are keyed by the exact strings of the query. The dialect is the one the engine names in its capabilities.",
+      "type": "object",
+      "required": ["mode", "table"],
+      "properties": {
+        "mode": { "const": "table" },
+        "table": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "metrics": { "$ref": "#/$defs/expressions" },
+        "dimensions": { "$ref": "#/$defs/expressions" },
+        "breakdown": { "oneOf": [{ "$ref": "#/$defs/expression" }, { "type": "null" }], "description": "`breakdown-by` or `repeat-by`: a second dimension, in columns or in small multiples." },
+        "breakdown_limit": { "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 100 }, { "type": "null" }], "description": "How many values of the breakdown to keep." },
+        "attributes": { "$ref": "#/$defs/expressions" },
+        "filters": { "oneOf": [{ "$ref": "#/$defs/filters" }, { "type": "null" }] },
+        "date_range": { "$ref": "#/$defs/date_range" },
+        "date_granularity": { "$ref": "#/$defs/date_granularity" },
+        "date_column": { "$ref": "#/$defs/expression", "description": "`date-column`: the date column the period and the time series apply to." },
+        "where": { "type": "string", "maxLength": 2000, "description": "`where`: a condition in SQL. Sent by a page of your own only: a sandbox refuses it." },
+        "normalized": { "type": "boolean", "description": "Each breakdown as a share of its group (100 %)." },
+        "sort_by": { "$ref": "#/$defs/sort_by" },
+        "sort_ascending": { "$ref": "#/$defs/sort_ascending" },
+        "limit": { "$ref": "#/$defs/limit" },
+        "bins": { "$ref": "#/$defs/bins" },
+        "params": { "$ref": "#/$defs/params" },
+        "options": { "$ref": "#/$defs/options" }
+      },
+      "additionalProperties": false
+    },
+
+    "named": {
+      "description": "A query the engine defines, by its name (`dashboard.query('category_mix')` in a script), with the selection of the page.",
+      "type": "object",
+      "required": ["mode", "name"],
+      "properties": {
+        "mode": { "const": "named" },
+        "name": { "type": "string", "pattern": "^\\w{1,100}$" },
+        "filters": { "oneOf": [{ "$ref": "#/$defs/filters" }, { "type": "null" }] },
+        "date_range": { "$ref": "#/$defs/date_range" },
+        "params": { "$ref": "#/$defs/params" },
+        "options": { "$ref": "#/$defs/options" }
+      },
+      "additionalProperties": false
+    },
+
+    "capabilities": {
+      "description": "What does this engine accept? Optional: an engine that does not know it answers an error, and is treated as one that accepts everything. The answer is answer.schema.json#/$defs/capabilities_answer.",
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": { "const": "capabilities" }
+      },
+      "additionalProperties": false
+    },
+
+    "names": {
+      "description": "Names of the dictionary of the engine, or null.",
+      "oneOf": [
+        { "type": "array", "maxItems": 50, "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
+        { "type": "null" }
+      ]
+    },
+    "expression": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "expressions": {
+      "description": "SQL expressions, one each, or null: `sum(revenue)`, `sum(revenue) as total`.",
+      "oneOf": [
+        { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/expression" } },
+        { "type": "null" }
+      ]
+    },
+    "date_granularity": {
+      "description": "`time`: a time series, one row per period, its first day in the column named by meta.time_col.",
+      "enum": ["day", "week", "month", "quarter", "year", null]
+    },
+    "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "date_range": {
+      "description": "The period selected in the page, both days included.",
+      "oneOf": [
+        { "type": "array", "prefixItems": [{ "$ref": "#/$defs/day" }, { "$ref": "#/$defs/day" }], "minItems": 2, "maxItems": 2 },
+        { "type": "null" }
+      ]
+    },
+    "sort_by": { "description": "A column of the answer.", "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 500 }, { "type": "null" }] },
+    "sort_ascending": { "oneOf": [{ "type": "boolean" }, { "type": "null" }] },
+    "limit": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },
+    "bins": {
+      "description": "A histogram: one dimension of the query cut into bins of this width. The answer says it computed them in meta.bins.",
+      "oneOf": [
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        { "type": "null" }
+      ]
+    },
+    "params": {
+      "description": "`param-*` attributes: <score-card param-scope=\"like_for_like\"> sends { \"scope\": \"like_for_like\" }. What they mean is the engine's: it lists those it reads in its capabilities.",
+      "type": "object",
+      "maxProperties": 50,
+      "propertyNames": { "pattern": "^\\w{1,100}$" },
+      "additionalProperties": { "$ref": "#/$defs/primitive" }
+    },
+    "options": {
+      "description": "The options of the page (<option-filter>), when the code that sends the query adds them. Not sent by the components themselves.",
+      "type": "object"
+    },
+
+    "primitive": {
+      "oneOf": [
+        { "type": "string", "maxLength": 256 },
+        { "type": "number" },
+        { "type": "boolean" }
+      ]
+    },
+    "filters": {
+      "description": "{ dimension: value }, { dimension: [values] } or { dimension: condition }. On a semantic query, the keys are dimensions; on a table query, columns or expressions.",
+      "type": "object",
+      "maxProperties": 100,
+      "propertyNames": { "minLength": 1, "maxLength": 200 },
+      "additionalProperties": { "$ref": "#/$defs/filter" }
+    },
+    "filter": {
+      "oneOf": [
+        { "$ref": "#/$defs/primitive" },
+        { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/primitive" } },
+        { "$ref": "#/$defs/between" },
+        { "$ref": "#/$defs/contains" }
+      ]
+    },
+    "between": {
+      "description": "From one end to the other, both included. One end may be null: [10, null] is \"at least 10\". Two numbers, or two days.",
+      "type": "object",
+      "required": ["between"],
+      "properties": {
+        "between": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "not": { "items": { "type": "null" } },
+          "oneOf": [
+            { "items": { "type": ["number", "null"] } },
+            { "items": { "oneOf": [{ "$ref": "#/$defs/day" }, { "type": "null" }] } }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "contains": {
+      "description": "The text contains this, ignoring case.",
+      "type": "object",
+      "required": ["contains"],
+      "properties": {
+        "contains": { "type": "string", "minLength": 1, "maxLength": 256 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

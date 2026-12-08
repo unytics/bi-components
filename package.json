@@ -12,6 +12,7 @@
   "files": [
     "bin",
     "dist",
+    "schema",
     "src"
   ],
   "bin": {
@@ -22,6 +23,7 @@
     "./components": "./dist/bi-components.js",
     "./manifest": "./src/manifest.js",
     "./validate": "./src/validate.js",
+    "./schema/*": "./schema/*",
     "./dist/*": "./dist/*",
     "./src/*": "./src/*"
   },
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@duckdb/duckdb-wasm": "1.32.0",
     "@tailwindcss/browser": "4.3.5",
+    "ajv": "8.20.0",
     "daisyui": "5.8.3",
     "echarts": "6.1.0",
     "esbuild": "^0.25.0",

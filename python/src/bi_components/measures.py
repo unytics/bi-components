@@ -25,6 +25,7 @@ from typing import Any, Iterable
 
 from ._js import QueryError, fail
 from .batch import plain
+from .contract import COMPARISON_LABELS, CONTRACT, is_capabilities_query
 from .spec import restrict_filters, validate_spec
 
 __all__ = ["MeasuresError", "Model", "DuckDBEngine", "load_measures", "combine_engines"]
@@ -288,6 +289,27 @@ class Model:
             "synonyms": dict(self.synonyms),
         }
 
+    def capabilities(self, *, named: bool = False) -> dict[str, Any]:
+        """What an engine on this file answers to `{"mode": "capabilities"}`: semantic queries, and named ones
+        when it has some (`named`); the three comparisons when the file has a time column; the names of the file
+        with their labels, formats, descriptions and synonyms, never their SQL; its params, without their where.
+        `measuresCapabilities` of `src/measures.js` writes the same."""
+
+        def pick(item: dict, keys: tuple[str, ...]) -> dict:
+            return {key: item[key] for key in keys if item.get(key) is not None}
+
+        data = self.data
+        return {
+            "contract": CONTRACT,
+            "modes": ["semantic", "named"] if named else ["semantic"],
+            "comparisons": [{"name": name, "label": label} for name, label in COMPARISON_LABELS.items()] if data.get("time_column") else [],
+            "dictionary": {
+                "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in data.get("measures") or []],
+                "dimensions": [pick(item, ("name", "label", "description", "synonyms", "attribute_of")) for item in data.get("dimensions") or []],
+            },
+            "params": {name: pick(item, ("type", "label", "description")) for name, item in (data.get("params") or {}).items()},
+        }
+
     def to_json(self) -> dict:
         """The file as it was read: what `src/measures.js` and `bi-components validate --measures` read."""
         return self.data
@@ -410,6 +432,11 @@ class DuckDBEngine:
     def dictionary(self) -> dict[str, Any]:
         return self.model.dictionary
 
+    @property
+    def capabilities(self) -> dict[str, Any]:
+        """What this engine answers to `{"mode": "capabilities"}` (see `Model.capabilities`)."""
+        return self.model.capabilities(named=bool(self.named_queries))
+
     def resolve(self, payload: Any) -> Any:
         """A named query (`{"mode": "named", "name": id, ...}`) becomes the query stored on the server,
         with the filters, period and params sent next to its name."""
@@ -480,7 +507,11 @@ class DuckDBEngine:
 
         - `row_level_filters`: `{dimension: allowed values}`, as `restrict_filters` takes it.
         - `options`: the options of the page (`<option-filter>`). Those named in `params` of the file are
-          applied as params; the others are ignored. An `options` key of the query is read the same way."""
+          applied as params; the others are ignored. An `options` key of the query is read the same way.
+
+        `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts."""
+        if is_capabilities_query(payload):
+            return {"capabilities": self.capabilities}
         model = self.model
         spec = self.check(payload, options)
         filters = restrict_filters(spec["filters"], row_level_filters)
@@ -604,7 +635,29 @@ class _Engines:
             merged["synonyms"] = {**dictionary["synonyms"], **merged["synonyms"]}
         return merged
 
+    @property
+    def capabilities(self) -> dict[str, Any]:
+        """What the engines accept together: the names of every file (the first one wins), the comparisons of a
+        file with a time column, named queries when one has some."""
+        each = [engine.capabilities for engine in self.engines]
+
+        def unique(items: list[dict]) -> list[dict]:
+            first: dict[str, dict] = {}
+            for item in items:
+                first.setdefault(item["name"], item)
+            return list(first.values())
+
+        return {
+            "contract": CONTRACT,
+            "modes": ["semantic", "named"] if any("named" in one["modes"] for one in each) else ["semantic"],
+            "comparisons": next((one["comparisons"] for one in each if one["comparisons"]), []),
+            "dictionary": {key: unique([item for one in each for item in one["dictionary"][key]]) for key in ("measures", "dimensions")},
+            "params": {name: item for one in reversed(each) for name, item in one["params"].items()},
+        }
+
     def query(self, payload: Any, row_level_filters: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+        if is_capabilities_query(payload):
+            return {"capabilities": self.capabilities}
         named = payload if isinstance(payload, str) else payload.get("name") if isinstance(payload, dict) and payload.get("mode") == "named" else None
         if named is not None:
             engine = next((engine for engine in self.engines if named in engine.named_queries), self.engines[0])
