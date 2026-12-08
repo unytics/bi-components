@@ -25,7 +25,7 @@
 
   <source-table name="stars_history"></source-table>
 
-  <h1><strong><simple-value table="stocks" value="count(distinct company)"></simple-value></strong> companies</h1>
+  <h1><strong><inline-value table="stocks" value="count(distinct company)"></inline-value></strong> companies</h1>
 
   <date-range-picker></date-range-picker>
 
@@ -43,13 +43,13 @@
   <line-chart id="multi-line" table="stocks" measure="max(stock_value)" by="year" breakdown_by="company" limit="10"></line-chart>
   <line-chart id="stars-line" table="stars_history" by="date" measure="nb_stars" order_by="date"></line-chart>
 
-  <bar-chart-grid table="stocks" measure="count(*)" by="channel, category" time_by="month" limit="15" horizontal></bar-chart-grid>
+  <bar-chart-grid table="stocks" measure="count(*)" by="channel, category" time="month" date-column="date" limit="15" horizontal></bar-chart-grid>
   <bar-chart-grid id="auto-grid" table="stocks_by_company" measure="sum(stock_value)" limit="5" horizontal="true"></bar-chart-grid>
 
-  <table-chart id="table" table="stocks" measures="sum(quantity), sum(stock_value)" by="date, company" limit="10" order_by="date desc"></table-chart>
+  <table-chart id="table" table="stocks" measure="sum(quantity), sum(stock_value)" by="date, company" limit="10" order_by="date desc"></table-chart>
   <table-chart id="raw-table" table="stocks" by="date, company, category, channel" order_by="date desc" limit="50"></table-chart>
-  <tables-list-chart></tables-list-chart>
-  <table-description-chart table="stocks"></table-description-chart>
+  <tables-list></tables-list>
+  <table-columns table="stocks"></table-columns>
 
 
   <script type="module" src="../../../src/connectors/duckdb.js"></script>

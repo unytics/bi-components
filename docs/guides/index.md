@@ -1,6 +1,6 @@
 # Get started
 
-A dashboard is a few HTML tags: `<score-card>`, `<bar-chart>`, `<data-table>`, `<ui-filter>`. A tag says **what to show**; it does not know where the data comes from. That part is yours to choose, and there are three setups.
+A dashboard is a few HTML tags: `<score-card>`, `<bar-chart>`, `<data-table>`, `<value-filter>`. A tag says **what to show**; it does not know where the data comes from. That part is yours to choose, and there are three setups.
 
 ## Choose your setup
 
@@ -55,7 +55,7 @@ New to the project? Do the [static page](static-page.md) first: five minutes, no
 ``` html
 <source-api url="/api/queries"></source-api>
 
-<score-card measure="revenue" compare="yoy"></score-card>
+<score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
@@ -118,7 +118,7 @@ The tags are the same everywhere. What changes is how a query names what it want
 |---|---|---|---|
 | Written | `<bar-chart table="orders" measure="sum(revenue)" by="country">` | `<bar-chart measure="revenue" by="country">` | `dashboard.query('category_mix')`, in a script |
 | Who knows what it means | The page: the expression is written there | Your server: a semantic layer, dbt metrics, a dictionary in your code | Your server: it holds the whole query |
-| Extras | Any SQL aggregate or expression | `compare="yoy"`, `granularity="month"`, formats and labels given by the server | Rows of any shape, for a custom chart |
+| Extras | Any SQL aggregate or expression | `compare="year"`, `time="month"`, formats and labels given by the server | Rows of any shape, for a custom chart |
 | Static page | ✓ | | ✓ a `<source-view>` of the page |
 | Your backend, sandbox | ✓ checked by your server | ✓ | ✓ |
 
@@ -129,7 +129,7 @@ One endpoint can accept all three, and refuse what it does not want: a server th
 Every component, and every script you write, talks to a single object: `window.dashboard`. It runs queries and holds the filters, the period and the theme. Each setup installs its own version of it, which is why a dashboard does not change when the setup does.
 
 ``` text
- <score-card>  <bar-chart>  <data-table>  <ui-filter>  your scripts
+ <score-card>  <bar-chart>  <data-table>  <value-filter>  your scripts
         \           |            |            |           /
          +---------------- window.dashboard ---------------+
               |                    |                    |

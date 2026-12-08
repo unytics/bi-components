@@ -51,7 +51,7 @@ A user asks for revenue by month and by country. In both, the model answers with
     <h2>Revenue</h2>
 
     <div class="grid grid-cols-2 gap-4">
-      <line-chart measure="revenue" granularity="month" title="Monthly revenue"></line-chart>
+      <line-chart measure="revenue" time="month" title="Monthly revenue"></line-chart>
       <bar-chart measure="revenue" by="country" title="Revenue by country"></bar-chart>
     </div>
     ```
@@ -121,7 +121,7 @@ where 1=1 {% filter country %} and country in ({{ filters.country.sql }}) {% end
 group by country
 ```
 
-In BI Components the page owns the selection, and every component receives it. The model writes `<ui-filter dimension="country">` and nothing else. For the same reason, a click on a bar can filter the other charts: they are questions that can be asked again, not results.
+In BI Components the page owns the selection, and every component receives it. The model writes `<value-filter dimension="country">` and nothing else. For the same reason, a click on a bar can filter the other charts: they are questions that can be asked again, not results.
 
 ### Who writes SQL
 

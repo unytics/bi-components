@@ -54,7 +54,7 @@ Nothing is reloaded and no query is sent again.
 
 ``` html
 <score-card measure="sum(revenue)" format="eur"></score-card>
-<data-table by="country" measures="sum(revenue), count(*)" formats="sum(revenue):eur, count(*):int"></data-table>
+<data-table by="country" measure="sum(revenue) as revenue, count(*) as orders" format="revenue:eur, orders:int"></data-table>
 ```
 
 A score card also takes a spreadsheet pattern: `format="#,##0.0"`.

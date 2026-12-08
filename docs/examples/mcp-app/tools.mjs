@@ -76,7 +76,7 @@ export function createTools({ tables, dateColumns = {}, rights = {}, run, script
         content: [text(`The dashboard was not shown. Fix these errors and call show_dashboard again:\n${problems.map((problem) => `line ${problem.line}: ${problem.message}`).join('\n')}`)],
       };
     }
-    const components = (html.match(/<(score-card|[a-z]+-chart|data-table|ui-filter|date-range-filter)\b/g) || []).length;
+    const components = (html.match(/<(score-card|[a-z]+-chart|data-table|value-filter|option-filter|period-filter|inline-value)\b/g) || []).length;
     return {
       content: [text(`Dashboard${title ? ` "${String(title).slice(0, 200)}"` : ''} shown: ${components} component${components === 1 ? '' : 's'}.`)],
       // For the interface only: the model does not see it again

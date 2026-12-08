@@ -1,4 +1,4 @@
-# <strong><simple-value table="proposals" value="conference_name"></simple-value></strong> Conference Proposals
+# <strong><inline-value table="proposals" value="conference_name"></inline-value></strong> Conference Proposals
 
 <span class="setup__tag">1 · Static page</span>
 

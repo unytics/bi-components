@@ -2,38 +2,48 @@
 // Pure functions, no DOM and no ECharts: this file runs in the browser and in Node (tests).
 // `src/components/echarts.js` turns the result into ECharts series.
 
-import { displayName } from '../query_spec.js';
+import { displayName, splitList } from '../query_spec.js';
 
 
-// A measure is named in `lines`, `right-axis` and `formats` by its whole text or by its alias:
+// A measure is named in `format` by its whole text or by its alias:
 // "margin" finds "sum(margin) / sum(revenue) as margin".
 export const namesMeasure = (name, metric) => name === metric || name === displayName(metric);
 
 const listed = (names, metric) => names.some((name) => namesMeasure(name, metric));
 
 
+// reference="80000:Minimum, 100000:Target" -> [{ value: 80000, label: "Minimum" }, { value: 100000, label: "Target" }].
+// The label is optional; a value that is not a number is NaN, which checkSeriesOptions refuses.
+export function parseReferences(raw) {
+  return splitList(raw).map((part) => {
+    const colon = part.indexOf(':');
+    const value = (colon === -1 ? part : part.slice(0, colon)).trim();
+    const label = colon === -1 ? '' : part.slice(colon + 1).trim();
+    return { value: value ? Number(value) : NaN, label: label || null };
+  });
+}
+
+
 // Refuses, with a message for the author of the dashboard, what a chart cannot draw.
 // - measures: the measures of the chart
 // - breakdown: its `breakdown-by`
-// - lines, rightAxis: lists of measures; formats: { measure: format }; references: the values of `reference-line`
+// - named: the measures named in `format`; references: the values of `reference`
 // - single: the tag takes one measure only (pies), `tag` names it in the message
-export function checkSeriesOptions({ measures = [], breakdown, lines = [], rightAxis = [], formats = {}, references = [], single = false, tag = 'chart' }) {
+export function checkSeriesOptions({ measures = [], breakdown, named = [], references = [], single = false, tag = 'chart' }) {
   if (single && measures.length > 1) {
-    throw new Error(`<${tag}> shows one measure: write measure="${measures[0]}" instead of measures="${measures.join(', ')}".`);
+    throw new Error(`<${tag}> shows one measure: write measure="${measures[0]}" instead of measure="${measures.join(', ')}".`);
   }
   if (measures.length > 1 && breakdown) {
-    throw new Error(`measures="${measures.join(', ')}" and breakdown-by="${breakdown}" cannot be used together: keep one of the two (several measures, or one measure and breakdown-by).`);
+    throw new Error(`measure="${measures.join(', ')}" and breakdown-by="${breakdown}" cannot be used together: keep one of the two (several measures, or one measure and breakdown-by).`);
   }
-  const named = { lines, 'right-axis': rightAxis, formats: Object.keys(formats) };
-  for (const [attribute, names] of Object.entries(named)) {
-    const unknown = names.find((name) => !measures.some((metric) => namesMeasure(name, metric)));
-    if (unknown !== undefined) {
-      throw new Error(`${attribute}: "${unknown}" is not one of the measures of this chart (${measures.map(displayName).join(', ')}).`);
-    }
+  const unknown = named.find((name) => !measures.some((metric) => namesMeasure(name, metric)));
+  if (unknown !== undefined) {
+    // An SQL expression may hold a ":" (a cast, x::int), which format reads as a separator: a name is safer
+    const hint = /[(:\s]/.test(unknown) ? ' Name the measure with as: measure="sum(revenue) as revenue" format="revenue:eur".' : '';
+    throw new Error(`format: "${unknown}" is not one of the measures of this chart (${measures.map(displayName).join(', ')}).${hint}`);
   }
-  const invalid = references.find((value) => !Number.isFinite(value));
-  if (invalid !== undefined) {
-    throw new Error('reference-line takes numbers: reference-line="100000", or reference-line="80000, 100000".');
+  if (references.some((reference) => !Number.isFinite(reference.value))) {
+    throw new Error('reference takes numbers, each with an optional label: reference="100000", or reference="80000:Minimum, 100000:Target".');
   }
 }
 
@@ -45,11 +55,12 @@ export function checkSeriesOptions({ measures = [], breakdown, lines = [], right
 // - labels: { measure: displayed name } (`meta.labels`)
 // - comparison: { column, name }, the comparison period of the first measure, drawn as one more series.
 //   Ignored with a breakdown or several measures: the legend would be unreadable.
-// - lines: measures drawn as lines whatever the chart; rightAxis: measures on the second value axis
+// - lines: measures drawn as lines whatever the chart (format="m:line"); rightAxis: measures on the second
+//   value axis (format="m:right")
 // - stacked: the series are added up (never the lines over bars, never the comparison period)
 //
 // A series: { name, metric, kind, axis, stack, values }
-// - kind: 'main' (drawn as the chart is), 'line' (a measure of `lines`) or 'comparison'
+// - kind: 'main' (drawn as the chart is), 'line' (a measure drawn as a line) or 'comparison'
 // - axis: 0, or 1 for the second value axis
 // - stack: the name of its stack, or null. Each axis has its own: values of two scales are not added up.
 // - values: one per label, null where the rows have none

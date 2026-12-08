@@ -87,7 +87,7 @@ What the library and the example are tested for:
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
 2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js` from `https://cdn.jsdelivr.net`. A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client.
 3. **Calls of `run_queries`.** A client "MAY" ask the user before a call of the interface, or limit them. A dashboard makes one call per render and one per click.
-4. **The length of the reference.** It is about 12,000 characters, returned by a tool rather than written in a description.
+4. **The length of the reference.** It is about 11,000 characters, returned by a tool rather than written in a description.
 
 The example's [README](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check each of them in a client. This page will name the clients and their dates once they are checked.
 

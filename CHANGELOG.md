@@ -8,11 +8,35 @@ Not released yet.
 
 ### Changed
 
+- Attributes and tags renamed: one word for one idea. The old names are removed, with no alias. The validator reports each one as `renamed`, with the new name: `"measures" was renamed in 1.6.0: write measure="a, b".` A component that receives an old attribute ignores it, as it ignores any unknown attribute. What to change:
+
+  | Before | From 1.6.0 |
+  |---|---|
+  | `measures="a, b"` | `measure="a, b"` (several measures on bar, line and area charts and on tables) |
+  | `formats="a:eur"`, `lines="b"`, `right-axis="b"` | `format="a:eur, b:pct:line:right"`. On a table: `format="a:eur:bar, b:pct:delta"`. A part without a name applies to every measure: `format="eur"`. |
+  | `reference-line="100000" reference-label="Target"` | `reference="100000:Target"` (several: `reference="100:Low, 200:High"`) |
+  | `target="1200000" target-label="Budget"` | `target="1200000:Budget"` |
+  | `granularity="month"` | `time="month"` |
+  | `sparkline-granularity="month"`, `sparkline-by="date_trunc('month', date)"` | `sparkline="month"` |
+  | `time-by="month"`, `time_by="month"` (`<bar-chart-grid>`) | `time="month"` (several: `time="month, week"`) |
+  | `compare="yoy"`, `compare="mom"`, `compare="prev_period"` | `compare="year"`, `compare="month"`, `compare="previous"` |
+  | `options="a:Label, b"` (filters) | `choices="a:Label, b"` |
+  | `<ui-filter dimension="...">` | `<value-filter dimension="...">` |
+  | `<ui-filter option="...">` | `<option-filter option="...">` |
+  | `<date-range-filter>` | `<period-filter>` |
+  | `<simple-value>` | `<inline-value>` |
+  | `<tables-list-chart>` | `<tables-list>` |
+  | `<table-description-chart>` | `<table-columns>` |
+
+  The query does not change: `compare="year"` still sends `period_comparison_method: "yoy"`, and the option `period_comparison_method` of the page takes `year`, `month` and `previous` as well as `yoy`, `mom` and `prev_period`. A name in `format` must be a measure of the component: a measure written as an expression gets an alias (`measure="sum(revenue) as revenue" format="revenue:eur"`). The v1 names (`value`, `order_by`, `breakdown_by`, `<table-chart>`, `<date-range-picker>`...) still work.
+
 ### Added
 
 - MCP Apps: a dashboard in the conversation of Claude, ChatGPT and the other clients of the MCP Apps extension. `bi-components-host.js` exports `mcpAppResource({ script })`, which writes the `ui://` resource of the interface for an MCP server, and `showMcpDashboard(element)`, the interface itself: it speaks the protocol (`ui/initialize`, the result of the tool, `tools/call`, `size-changed`, `update-model-context`) with no SDK, and shows the `structuredContent.html` the server checked, never the arguments the model wrote, with `embedDashboard`, one sandboxed frame below. The queries of a render go to the tool `run_queries` in one call. The theme, language and colors of the client reach the dashboard. A new example, `docs/examples/mcp-app/`, is an MCP server in Node (official SDK, DuckDB) with the tools `bi_components_reference`, `show_dashboard` and `run_queries`, and a [guide](https://unytics.io/bi-components/guides/mcp-apps/). Not yet checked in Claude nor ChatGPT: the guide says what to check.
 - `describeView(state, answers)`, exported by `bi-components-host.js`: what the viewer sees as a short text for a model (the selection, then the first ten rows of each answer, 4,000 characters at most), built from what the Host holds and never from text of the frame. The interface of an MCP App sends it to the model one second after each change of selection.
 - `autoHeight` for `embedDashboard`, off by default: the iframe takes the height of the dashboard, at most 5,000 px (`true`) or the number of pixels given. The frame reports its height with a new `SIZE { height }` message, which a Host without the option ignores.
+- `time` and `sparkline` with `table="..."`: `<line-chart table="orders" measure="sum(revenue)" time="month">` draws one point per month of the date column (`date-column`, or the one of the `<source-table>`), and so does the sparkline of a score card. The query in table mode carries `date_granularity`; `compileSQL` and `compile_sql` group by `date_trunc('month', <date column>)`, in a column named after the date column, sorted by it; `sanitizeSpec` and `validate_spec` keep `date_granularity` when it is one of `day`, `week`, `month`, `quarter` or `year`.
+- A file of measures: the measures, dimensions, attributes and params of a table, written once in YAML or JSON, each with its SQL, label, format, description and synonyms; a measure can be a formula on others (`{revenue} / nullif({orders}, 0)`, computed on the whole group) or have its own `filter`. In Python, `load_measures("measures.yaml")` checks the file and lists every problem at once (unknown keys, names used twice, references to no measure, cycles); `.duckdb(connection)` is an engine that answers every semantic query of the components on DuckDB, with `validate_spec`, `restrict_filters` and every value as a query parameter; `.dictionary` is for the validator and `.prompt_text()` for a model. `combine_engines` serves several files. `python -m bi_components measures measures.yaml --json` checks a file and writes it as JSON. YAML needs the new extra `pip install "bi-components[yaml]"`. In JavaScript, `src/measures.js` (`measuresDictionary`, `measuresText`) writes the same dictionary and text from the JSON; `npx bi-components validate --measures measures.json` takes the dictionary from it; and `validateDashboard` accepts `dictionary.synonyms` (`{ turnover: "revenue" }`), so `measure="turnover"` gets `Did you mean "revenue"?`. The playground and the Python examples run on a file of measures (`docs/examples/playground/core/measures.yaml`), with the same answers; its system prompt has one placeholder, `{{dictionary}}`. See [A file of measures](https://unytics.io/bi-components/guides/measures/).
 
 ### Fixed
 

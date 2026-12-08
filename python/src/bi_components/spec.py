@@ -146,7 +146,7 @@ def validate_spec(
     - `max_limit`: the biggest `limit` accepted.
     - `comparisons`: the values of `period_comparison_method` you know (`yoy`, `mom`, `prev_period` by default).
     - `time_column`: the name of the time column of a time series, which it may be sorted on.
-    - `values_metric`: the metric to add to a query asking for the values of a dimension (`<ui-filter>`),
+    - `values_metric`: the metric to add to a query asking for the values of a dimension (`<value-filter>`),
       for an engine that cannot run a query without one.
     - `sanitize_params`: a function that gets the `param-*` attributes and returns those to keep (or raises).
       Without it they are dropped.
@@ -198,6 +198,10 @@ def validate_spec(
             "sort_ascending": raw.get("sort_ascending") is True,
             "limit": _sanitize_limit(raw.get("limit"), max_limit),
         }
+        # time="month" with table: the engine truncates the date column of the table
+        date_granularity = _one_of(raw.get("date_granularity"), GRANULARITIES, "date_granularity")
+        if date_granularity:
+            spec["date_granularity"] = date_granularity
         if "breakdown_limit" in raw:
             spec["breakdown_limit"] = _sanitize_limit(raw["breakdown_limit"], 100)
         if raw.get("normalized") is True:
@@ -215,7 +219,7 @@ def validate_spec(
     dimensions = _names(raw.get("dimensions"), None, "dimensions")
     metrics = _names(raw.get("metrics"), None, "metrics") or []
     if not metrics:
-        # No metric but a dimension: "which values does this dimension have?" (asked by <ui-filter>).
+        # No metric but a dimension: "which values does this dimension have?" (asked by <value-filter>).
         # `values_metric` names the metric to use for engines that cannot run a query without one.
         if not dimensions:
             fail("metrics is required")

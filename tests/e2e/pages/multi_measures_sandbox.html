@@ -17,11 +17,11 @@
   <!-- The dashboard given to the frame -->
   <template id="dashboard-template">
     <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
-    <line-chart id="lines" table="orders" measures="sum(revenue) as revenue, sum(quantity) as quantity" by="week" height="240px"></line-chart>
-    <bar-chart id="combo" table="orders" measures="sum(revenue) as revenue, count(*) as orders" by="country" lines="orders" right-axis="orders"
-      formats="revenue:eur, orders:int" sort-by="orders desc" height="240px"></bar-chart>
+    <line-chart id="lines" table="orders" measure="sum(revenue) as revenue, sum(quantity) as quantity" by="week" height="240px"></line-chart>
+    <bar-chart id="combo" table="orders" measure="sum(revenue) as revenue, count(*) as orders" by="country"
+      format="revenue:eur, orders:int:line:right" sort-by="orders desc" height="240px"></bar-chart>
     <area-chart id="areas" table="orders" measure="sum(revenue)" by="week" breakdown-by="channel" stacked="percent" height="240px"></area-chart>
-    <bar-chart id="target" table="orders" measure="sum(revenue)" by="country" reference-line="40000" reference-label="Target" height="240px"></bar-chart>
+    <bar-chart id="target" table="orders" measure="sum(revenue)" by="country" reference="40000:Target" height="240px"></bar-chart>
   </template>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>

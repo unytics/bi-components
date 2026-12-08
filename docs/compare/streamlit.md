@@ -54,7 +54,7 @@ Revenue, and revenue by country, with a filter on the channel.
     ``` html
     <source-api url="/api/queries"></source-api>
 
-    <ui-filter dimension="channel"></ui-filter>
+    <value-filter dimension="channel"></value-filter>
     <score-card measure="revenue"></score-card>
     <bar-chart measure="revenue" by="country"></bar-chart>
 
@@ -227,7 +227,7 @@ Not counting what makes Streamlit an application framework (the script model, fo
 - **A sandbox** for dashboards written by someone else, and queries that can be checked.
 - **Filtering by a click, with nothing to write.**
 - **Queries, not data frames.** Each component asks for its aggregates; named measures are defined once on your server.
-- **Comparisons with another period**, computed by the query: `compare="yoy"`, on a key figure or as a column of a table.
+- **Comparisons with another period**, computed by the query: `compare="year"`, on a key figure or as a column of a table.
 - **No state on the server.** One stateless endpoint, one request per render; nothing is kept per reader.
 - **No server at all**, for a static page on a file.
 - **Your HTML and CSS** around the charts.

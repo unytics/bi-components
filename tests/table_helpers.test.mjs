@@ -9,7 +9,7 @@ const state = { filters: { country: 'France', channel: ['Web'] }, dateRange: ['2
 
 test('totalsSpec: the same query without dimensions, attributes, order and limit', () => {
   const spec = buildQuerySpec(
-    { table: 'orders', by: 'country, category', attributes: 'channel', measures: 'sum(revenue) as Revenue, sum(margin) / sum(revenue) as Rate', 'sort-by': 'Revenue desc', limit: '20', 'date-column': 'date' },
+    { table: 'orders', by: 'country, category', attributes: 'channel', measure: 'sum(revenue) as Revenue, sum(margin) / sum(revenue) as Rate', 'sort-by': 'Revenue desc', limit: '20', 'date-column': 'date' },
     state, { multi: true });
   const totals = totalsSpec(spec);
   assert.deepEqual(totals, {
@@ -37,7 +37,7 @@ test('totalsSpec: the same query without dimensions, attributes, order and limit
 
 test('totalsSpec: named measures keep the comparison and the parameters', () => {
   const spec = buildQuerySpec(
-    { by: 'store', attributes: 'city', measures: 'revenue, margin_rate', 'sort-by': 'revenue', limit: '500', compare: 'yoy', 'param-scope': 'like_for_like' },
+    { by: 'store', attributes: 'city', measure: 'revenue, margin_rate', 'sort-by': 'revenue', limit: '500', compare: 'year', 'param-scope': 'like_for_like' },
     state, { multi: true });
   const totals = totalsSpec(spec);
   assert.deepEqual(totals, {
@@ -59,7 +59,7 @@ test('totalsSpec: named measures keep the comparison and the parameters', () => 
 });
 
 test('totalsSpec: a table mode total passes the checks of the Host', () => {
-  const spec = buildQuerySpec({ table: 'orders', by: 'country', measures: 'sum(revenue), count(*)', limit: '5' }, {}, { multi: true });
+  const spec = buildQuerySpec({ table: 'orders', by: 'country', measure: 'sum(revenue), count(*)', limit: '5' }, {}, { multi: true });
   const totals = totalsSpec(spec);
   assert.deepEqual(sanitizeSpec(totals), totals);
 });
@@ -71,14 +71,14 @@ test('totalsSpec: nothing to ask for', () => {
   // No measure: the values of a dimension
   assert.equal(totalsSpec(buildQuerySpec({ table: 'orders', by: 'country' }, {}, { multi: true })), null);
   // No dimension: the table is already one row
-  assert.equal(totalsSpec(buildQuerySpec({ table: 'orders', measures: 'sum(revenue)' }, {}, { multi: true })), null);
-  assert.equal(totalsSpec(buildQuerySpec({ measures: 'revenue' }, {}, { multi: true })), null);
+  assert.equal(totalsSpec(buildQuerySpec({ table: 'orders', measure: 'sum(revenue)' }, {}, { multi: true })), null);
+  assert.equal(totalsSpec(buildQuerySpec({ measure: 'revenue' }, {}, { multi: true })), null);
   // Measures that are not aggregates: the rows of the table as they are, which have no total
-  assert.equal(totalsSpec(buildQuerySpec({ table: 'orders', by: 'date', measures: 'revenue' }, {}, { multi: true })), null);
+  assert.equal(totalsSpec(buildQuerySpec({ table: 'orders', by: 'date', measure: 'revenue' }, {}, { multi: true })), null);
 });
 
 test('totalsSpec: a table of periods gets one total, not one per period', () => {
-  const spec = buildQuerySpec({ by: 'store', measures: 'revenue', granularity: 'month' }, {}, { multi: true });
+  const spec = buildQuerySpec({ by: 'store', measure: 'revenue', time: 'month' }, {}, { multi: true });
   assert.equal(spec.date_granularity, 'month');
   assert.equal(totalsSpec(spec).date_granularity, null);
 });

@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // The command of BI Components. One command for now:
 //
-//   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json] [--tables file.json] [--json]
+//   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--json]
 //
 // It checks the HTML of a dashboard (src/validate.js) and prints one line per problem, or JSON with --json.
 // Exit code: 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
 import { readFileSync } from 'node:fs';
 import { validateDashboard, SETUPS } from '../src/validate.js';
+import { measuresDictionary } from '../src/measures.js';
 
 const USAGE = `Usage: bi-components validate <file.html | -> [options]
 
@@ -16,6 +17,8 @@ Checks the HTML of a dashboard: missing attributes, tags not closed, wrong value
 Options:
   --setup page|backend|sandbox   Where the dashboard runs. With sandbox, what a sandboxed frame refuses is reported.
   --dictionary file.json         { "metrics": [...], "dimensions": [...], "attributes": [...] }: the names the server knows
+  --measures file.json           A file of measures, in JSON: its names and synonyms are the dictionary.
+                                 For a YAML file: python -m bi_components measures measures.yaml --json > measures.json
   --tables file.json             { "table": ["column", ...] }: the tables and columns of the SQL expressions
   --json                         Print { ok, errors, warnings } as JSON
 `;
@@ -54,8 +57,21 @@ function parse(args) {
         throw new UsageError(`--setup is one of: ${SETUPS.join(', ')}`);
       }
     }
-    else if (name === '--dictionary') {
-      options.dictionary = readJson(value(), name);
+    else if (name === '--dictionary' || name === '--measures') {
+      if (options.dictionary) {
+        throw new UsageError('--dictionary or --measures: one of the two');
+      }
+      const file = value();
+      if (name === '--measures' && /\.ya?ml$/i.test(file)) {
+        throw new UsageError(`--measures reads JSON. Write it with: python -m bi_components measures ${file} --json > measures.json`);
+      }
+      const json = readJson(file, name);
+      try {
+        options.dictionary = name === '--measures' ? measuresDictionary(json) : json;
+      }
+      catch (error) {
+        throw new UsageError(`--${error.message}`);
+      }
     }
     else if (name === '--tables') {
       options.tables = readJson(value(), name);

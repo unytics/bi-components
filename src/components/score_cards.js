@@ -2,7 +2,7 @@ import { ChartElement, escapeHtml, formatValue, t, titleify } from './base_chart
 import { sparklinePoints } from './sparkline.js';
 import { NAMED_FORMATS, formatDelta, readDelta } from '../format.js';
 import { previousRange } from '../periods.js';
-import { displayName } from '../query_spec.js';
+import { comparisonMethod, displayName } from '../query_spec.js';
 
 // Formats: eur | pct | int | dec, or a spreadsheet pattern such as '#,##0' / '$#,##0.0,"k"'
 // https://customformats.com/
@@ -15,7 +15,7 @@ async function format(value, pattern) {
 }
 
 
-class SimpleValue extends ChartElement {
+class InlineValue extends ChartElement {
 
   get show_title() {
     return false;
@@ -43,7 +43,7 @@ class SimpleValue extends ChartElement {
 }
 
 
-// `compare` alone (or `compare="auto"`) follows the option of the page, as `choice()` does in buildQuerySpec.
+// `sparkline` alone (or `sparkline="auto"`) follows the option of the page, as `choice()` does in buildQuerySpec.
 // `value` is undefined when the attribute is absent.
 const follow = (value, option) => (value === undefined ? null : value === '' || value === 'auto' ? (option ?? null) : value);
 
@@ -51,7 +51,7 @@ const SPARKLINE_WIDTH = 120;
 const SPARKLINE_HEIGHT = 28;
 
 
-class ScoreCard extends SimpleValue {
+class ScoreCard extends InlineValue {
 
   get css() {
     return `
@@ -77,27 +77,24 @@ class ScoreCard extends SimpleValue {
   // The queries a card sends besides the one of its value:
   // - previous: with `table` and `compare`, the same query on the period of comparison. (With named
   //   measures the engine computes the comparison itself: `period_comparison_method` of the main query.)
-  // - trend: the measure over time, for the sparkline.
+  // - trend: the measure over time, for the sparkline. With table, the engine truncates the date column.
   extra_specs(spec) {
     const options = this.dashboard.filters.getOptions();
     const extras = {};
+    const granularity = follow(this.attr('sparkline'), options.date_granularity ?? 'month');
     if (spec.mode === 'table') {
-      const method = follow(this.attr('compare'), options.period_comparison_method);
+      const method = comparisonMethod(this.attr('compare'), options.period_comparison_method);
       // Without a selected period there is nothing to compare with
       const range = method && spec.date_range ? previousRange(spec.date_range, method) : null;
       if (range) {
         extras.previous = { ...spec, date_range: range };
       }
-      const by = (this.attr('sparkline-by') || '').trim();
-      if (by) {
-        extras.trend = { ...spec, dimensions: [by], sort_by: by, sort_ascending: true, limit: null };
+      if (granularity) {
+        extras.trend = { ...spec, dimensions: [], attributes: [], date_granularity: granularity, sort_by: null, sort_ascending: true, limit: null };
       }
     }
-    else {
-      const granularity = follow(this.attr('sparkline-granularity'), options.date_granularity ?? 'month');
-      if (granularity) {
-        extras.trend = { ...spec, dimensions: null, date_granularity: granularity, period_comparison_method: null, sort_by: null, limit: null };
-      }
+    else if (granularity) {
+      extras.trend = { ...spec, dimensions: null, date_granularity: granularity, period_comparison_method: null, sort_by: null, limit: null };
     }
     return extras;
   }
@@ -179,7 +176,7 @@ class ScoreCard extends SimpleValue {
       return '';
     }
     // First and last values, with their period: for screen readers and the tooltip
-    const time = spec.mode === 'table' ? (this.attr('sparkline-by') || '').trim() : result.trend.meta?.time_col;
+    const time = result.trend.meta?.time_col || Object.keys(rows[0] || {}).find((key) => key !== metric);
     const describe = async (index) => {
       // (a period that is a number, such as a year, is written as it is: 2026, not 2,026)
       const at = time ? rows[index][time] : null;
@@ -195,10 +192,14 @@ class ScoreCard extends SimpleValue {
     `;
   }
 
-  // target="1200000": a thin progress bar and "82% of target". The bar is full and green from 100 %.
+  // target="1200000": a thin progress bar and "82% of target". target="1200000:Budget": "82% of Budget".
+  // The bar is full and green from 100 %.
   target_html(value) {
     // A number as a whole: "1,200,000" or "1.2M" draws nothing, rather than the progress to 1
-    const raw = (this.getAttribute('target') || '').trim();
+    const written = this.getAttribute('target') || '';
+    const colon = written.indexOf(':');
+    const raw = (colon === -1 ? written : written.slice(0, colon)).trim();
+    const label = colon === -1 ? '' : written.slice(colon + 1).trim();
     const target = raw ? Number(raw) : NaN;
     if (!Number.isFinite(target) || target <= 0 || typeof value !== 'number' || !Number.isFinite(value)) {
       return '';
@@ -206,7 +207,6 @@ class ScoreCard extends SimpleValue {
     const percent = Math.round((value / target) * 100);
     const filled = Math.max(0, Math.min(100, percent));
     const share = formatValue(percent / 100, 'pct');
-    const label = this.getAttribute('target-label');
     const text = label ? t(`${share} de ${label}`, `${share} of ${label}`) : t(`${share} de l'objectif`, `${share} of target`);
     return `
       <div class="target${value >= target ? ' reached' : ''}">
@@ -222,7 +222,7 @@ class ScoreCard extends SimpleValue {
     const metric = spec.metrics[0];
     const title = this.getAttribute('title') || result.meta?.labels?.[metric] || titleify(displayName(metric));
     const value = await this.formatted_value(result, spec);
-    // Comparison (compare="yoy"): colored badge with the variation versus the comparison period
+    // Comparison (compare="year"): colored badge with the variation versus the comparison period
     const badge = this.badge_html(this.read_delta(result, metric));
     const sparkline = await this.sparkline_html(result, spec, this.getAttribute('format') || result.meta?.formats?.[metric]);
     this.contentElement.innerHTML = `
@@ -238,5 +238,5 @@ class ScoreCard extends SimpleValue {
 
 }
 
-customElements.define('simple-value', SimpleValue);
+customElements.define('inline-value', InlineValue);
 customElements.define('score-card', ScoreCard);

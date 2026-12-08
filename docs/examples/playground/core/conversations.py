@@ -11,7 +11,7 @@ from __future__ import annotations
 OVERVIEW_V1 = """\
 <h1 class="text-2xl font-semibold">Sales overview</h1>
 <div class="flex flex-wrap items-center gap-3">
-  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
+  <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
 </div>
 <div class="grid gap-4 sm:grid-cols-3">
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue"></score-card></div></div>
@@ -21,11 +21,11 @@ OVERVIEW_V1 = """\
 <div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Monthly revenue</h2>
-    <line-chart measure="revenue" granularity="month" height="280px"></line-chart>
+    <line-chart measure="revenue" time="month" height="280px"></line-chart>
   </div></div>
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">By country</h2>
-    <data-table by="country" measures="revenue,orders,avg_order_value" sort-by="revenue"></data-table>
+    <data-table by="country" measure="revenue,orders,avg_order_value" sort-by="revenue"></data-table>
   </div></div>
 </div>
 """
@@ -33,19 +33,19 @@ OVERVIEW_V1 = """\
 OVERVIEW_V2 = """\
 <h1 class="text-2xl font-semibold">Sales overview</h1>
 <div class="flex flex-wrap items-center gap-3">
-  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
-  <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
-  <ui-filter dimension="category" type="select" label="Category"></ui-filter>
+  <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+  <value-filter dimension="category" type="select" label="Category"></value-filter>
 </div>
 <div class="grid gap-4 sm:grid-cols-3">
-  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue" compare="yoy"></score-card></div></div>
-  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="orders" compare="yoy"></score-card></div></div>
-  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="avg_order_value" compare="yoy"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue" compare="year"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="orders" compare="year"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="avg_order_value" compare="year"></score-card></div></div>
 </div>
 <div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Monthly revenue vs last year</h2>
-    <line-chart measure="revenue" granularity="month" compare="yoy" height="280px"></line-chart>
+    <line-chart measure="revenue" time="month" compare="year" height="280px"></line-chart>
   </div></div>
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Revenue by country and channel</h2>
@@ -53,14 +53,14 @@ OVERVIEW_V2 = """\
   </div></div>
   <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
     <h2 class="card-title text-base">Countries</h2>
-    <data-table by="country" measures="revenue,orders,avg_order_value" sort-by="revenue"></data-table>
+    <data-table by="country" measure="revenue,orders,avg_order_value" sort-by="revenue"></data-table>
   </div></div>
 </div>
 """
 
 OVERVIEW_V3 = OVERVIEW_V2.replace(
-    '<h2 class="card-title text-base">Monthly revenue vs last year</h2>\n    <line-chart measure="revenue" granularity="month" compare="yoy" height="280px"></line-chart>',
-    '<h2 class="card-title text-base">Weekly revenue vs last year</h2>\n    <line-chart measure="revenue" granularity="week" compare="yoy" height="280px"></line-chart>',
+    '<h2 class="card-title text-base">Monthly revenue vs last year</h2>\n    <line-chart measure="revenue" time="month" compare="year" height="280px"></line-chart>',
+    '<h2 class="card-title text-base">Weekly revenue vs last year</h2>\n    <line-chart measure="revenue" time="week" compare="year" height="280px"></line-chart>',
 )
 
 REPORT_V1 = """\
@@ -69,31 +69,31 @@ REPORT_V1 = """\
     <h1 class="text-2xl font-semibold">Executive report</h1>
     <p class="text-sm text-base-content/60">Retail sales, every channel <span class="badge badge-soft badge-primary badge-sm">Updated daily</span></p>
   </div>
-  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
+  <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
 </div>
 
 <div class="stats stats-vertical border border-base-300 bg-base-100 sm:stats-horizontal">
-  <div class="stat"><score-card measure="revenue" compare="yoy"></score-card></div>
-  <div class="stat"><score-card measure="orders" compare="yoy"></score-card></div>
-  <div class="stat"><score-card measure="avg_order_value" compare="yoy"></score-card></div>
-  <div class="stat"><score-card measure="discount_rate" compare="yoy"></score-card></div>
+  <div class="stat"><score-card measure="revenue" compare="year"></score-card></div>
+  <div class="stat"><score-card measure="orders" compare="year"></score-card></div>
+  <div class="stat"><score-card measure="avg_order_value" compare="year"></score-card></div>
+  <div class="stat"><score-card measure="discount_rate" compare="year"></score-card></div>
 </div>
 
 <div class="tabs tabs-lift">
   <input type="radio" name="report" class="tab" aria-label="Trend" checked>
   <div class="tab-content border-base-300 bg-base-100 p-4">
-    <line-chart measure="revenue" granularity="week" compare="yoy" height="300px"></line-chart>
+    <line-chart measure="revenue" time="week" compare="year" height="300px"></line-chart>
   </div>
   <input type="radio" name="report" class="tab" aria-label="Channels">
   <div class="tab-content border-base-300 bg-base-100 p-4">
     <div class="grid gap-4 md:grid-cols-2">
       <bar-chart measure="revenue" by="channel" sort-by="revenue" title="Revenue" height="260px"></bar-chart>
-      <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" title="Discount rate" height="260px"></line-chart>
+      <line-chart measure="discount_rate" time="month" breakdown-by="channel" title="Discount rate" height="260px"></line-chart>
     </div>
   </div>
   <input type="radio" name="report" class="tab" aria-label="Countries">
   <div class="tab-content border-base-300 bg-base-100 p-4">
-    <data-table by="country" measures="revenue,net_revenue,orders,avg_order_value,discount_rate" sort-by="revenue"></data-table>
+    <data-table by="country" measure="revenue,net_revenue,orders,avg_order_value,discount_rate" sort-by="revenue"></data-table>
   </div>
 </div>
 """
@@ -104,14 +104,14 @@ REPORT_V2 = """\
     <h1 class="text-2xl font-semibold">Executive report</h1>
     <p class="text-sm text-base-content/60">Retail sales, every channel <span class="badge badge-soft badge-primary badge-sm">Updated daily</span></p>
   </div>
-  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
+  <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
 </div>
 
 <div class="stats stats-vertical border border-base-300 bg-base-100 sm:stats-horizontal">
-  <div class="stat"><score-card measure="revenue" compare="yoy"></score-card></div>
-  <div class="stat"><score-card measure="orders" compare="yoy"></score-card></div>
-  <div class="stat"><score-card measure="avg_order_value" compare="yoy"></score-card></div>
-  <div class="stat"><score-card measure="discount_rate" compare="yoy"></score-card></div>
+  <div class="stat"><score-card measure="revenue" compare="year"></score-card></div>
+  <div class="stat"><score-card measure="orders" compare="year"></score-card></div>
+  <div class="stat"><score-card measure="avg_order_value" compare="year"></score-card></div>
+  <div class="stat"><score-card measure="discount_rate" compare="year"></score-card></div>
 </div>
 
 <div class="grid gap-4 lg:grid-cols-3">
@@ -119,18 +119,18 @@ REPORT_V2 = """\
     <div class="tabs tabs-lift">
       <input type="radio" name="report" class="tab" aria-label="Trend" checked>
       <div class="tab-content border-base-300 bg-base-100 p-4">
-        <line-chart measure="revenue" granularity="week" compare="yoy" height="300px"></line-chart>
+        <line-chart measure="revenue" time="week" compare="year" height="300px"></line-chart>
       </div>
       <input type="radio" name="report" class="tab" aria-label="Channels">
       <div class="tab-content border-base-300 bg-base-100 p-4">
         <div class="grid gap-4 md:grid-cols-2">
           <bar-chart measure="revenue" by="channel" sort-by="revenue" title="Revenue" height="260px"></bar-chart>
-          <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" title="Discount rate" height="260px"></line-chart>
+          <line-chart measure="discount_rate" time="month" breakdown-by="channel" title="Discount rate" height="260px"></line-chart>
         </div>
       </div>
       <input type="radio" name="report" class="tab" aria-label="Countries">
       <div class="tab-content border-base-300 bg-base-100 p-4">
-        <data-table by="country" measures="revenue,net_revenue,orders,avg_order_value,discount_rate" sort-by="revenue"></data-table>
+        <data-table by="country" measure="revenue,net_revenue,orders,avg_order_value,discount_rate" sort-by="revenue"></data-table>
       </div>
     </div>
   </div>
@@ -186,7 +186,7 @@ REPORT_V2 = """\
 DISCOUNTS_V1 = """\
 <h1 class="text-2xl font-semibold">Discounts</h1>
 <div class="flex flex-wrap items-center gap-3">
-  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
+  <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
 </div>
 <div class="grid gap-4 sm:grid-cols-3">
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="discount_rate"></score-card></div></div>
@@ -208,13 +208,13 @@ DISCOUNTS_V1 = """\
 DISCOUNTS_V2 = """\
 <h1 class="text-2xl font-semibold">Discounts</h1>
 <div class="flex flex-wrap items-center gap-3">
-  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
-  <ui-filter option="exclude_discounts" type="toggle" label="Exclude discounted orders"></ui-filter>
+  <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
+  <option-filter option="exclude_discounts" type="toggle" label="Exclude discounted orders"></option-filter>
 </div>
 <div class="grid gap-4 sm:grid-cols-3">
-  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="discount_rate" compare="yoy"></score-card></div></div>
-  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue" compare="yoy"></score-card></div></div>
-  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="net_revenue" compare="yoy"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="discount_rate" compare="year"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue" compare="year"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="net_revenue" compare="year"></score-card></div></div>
 </div>
 <div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100"><div class="card-body">
@@ -223,11 +223,11 @@ DISCOUNTS_V2 = """\
   </div></div>
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Discount rate over time</h2>
-    <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" height="280px"></line-chart>
+    <line-chart measure="discount_rate" time="month" breakdown-by="channel" height="280px"></line-chart>
   </div></div>
   <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
     <h2 class="card-title text-base">Revenue before and after discounts</h2>
-    <data-table by="channel" measures="revenue,net_revenue,discount_rate,orders" sort-by="revenue"></data-table>
+    <data-table by="channel" measure="revenue,net_revenue,discount_rate,orders" sort-by="revenue"></data-table>
   </div></div>
 </div>
 """
@@ -235,8 +235,8 @@ DISCOUNTS_V2 = """\
 MIX_V1 = """\
 <h1 class="text-2xl font-semibold">Category mix</h1>
 <div class="flex flex-wrap items-center gap-3">
-  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
-  <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
+  <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
 </div>
 <div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
@@ -285,8 +285,8 @@ MIX_V1 = """\
 MIX_V2 = """\
 <h1 class="text-2xl font-semibold">Category mix</h1>
 <div class="flex flex-wrap items-center gap-3">
-  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
-  <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
+  <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
 </div>
 <div class="grid gap-4 sm:grid-cols-3">
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue"></score-card></div></div>
@@ -300,7 +300,7 @@ MIX_V2 = """\
   </div></div>
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Monthly revenue</h2>
-    <line-chart measure="revenue" granularity="month" height="320px"></line-chart>
+    <line-chart measure="revenue" time="month" height="320px"></line-chart>
   </div></div>
 </div>
 
@@ -384,7 +384,7 @@ MARGIN_V2 = """\
   </div></div>
   <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
     <h2 class="card-title text-base">Detail</h2>
-    <data-table by="country" measures="revenue,net_revenue,discount_rate" sort-by="revenue"></data-table>
+    <data-table by="country" measure="revenue,net_revenue,discount_rate" sort-by="revenue"></data-table>
   </div></div>
 </div>
 """

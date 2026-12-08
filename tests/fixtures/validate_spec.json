@@ -109,5 +109,7 @@
   {"name":"named: a name followed by a line break","raw":{"mode":"named","name":"top\n"},"error":"Invalid named query: top\n"},
   {"name":"named: a digit of another alphabet in the name","raw":{"mode":"named","name":"top\u0660"},"error":"Invalid named query: top\u0660"},
   {"name":"a mode followed by a line break","raw":{"mode":"table\n","table":"sales"},"error":"Unsupported query mode: table\n"},
-  {"name":"table: a sub-query written with pivot","raw":{"mode":"table","table":"sales","metrics":["(pivot secrets using max(pw))"]},"error":"Forbidden keyword \"pivot\" in expression: (pivot secrets using max(pw))"}
+  {"name":"table: a sub-query written with pivot","raw":{"mode":"table","table":"sales","metrics":["(pivot secrets using max(pw))"]},"error":"Forbidden keyword \"pivot\" in expression: (pivot secrets using max(pw))"},
+  {"name":"table: time (date_granularity) is kept","raw":{"mode":"table","table":"sales","metrics":["sum(revenue)"],"date_granularity":"month"},"spec":{"mode":"table","table":"sales","metrics":["sum(revenue)"],"dimensions":[],"breakdown":null,"attributes":[],"filters":{},"date_range":null,"sort_by":null,"sort_ascending":false,"limit":null,"date_granularity":"month"}},
+  {"name":"table: a grain outside the list is refused","raw":{"mode":"table","table":"sales","metrics":["sum(revenue)"],"date_granularity":"monthly"},"error":"Invalid date_granularity: monthly"}
 ]

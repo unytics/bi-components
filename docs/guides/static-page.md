@@ -29,7 +29,7 @@ Create `my_first_dashboard.html` with this content:
   date-column="date">
 </source-table>
 
-<date-range-filter presets="all,90d,365d,ytd"></date-range-filter>
+<period-filter presets="all,90d,365d,ytd"></period-filter>
 
 <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card>
 
@@ -64,7 +64,7 @@ Open the file in any recent browser. This is the same page, live:
   date-column="date">
 </source-table>
 
-<date-range-filter presets="all,90d,365d,ytd"></date-range-filter>
+<period-filter presets="all,90d,365d,ytd"></period-filter>
 
 <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card>
 
@@ -114,7 +114,7 @@ The dashboard is interactive without any code:
   select date, sum(revenue) as revenue from orders group by 1 order by 2 desc limit 5
 </source-view>
 
-<data-table table="top_days" by="date" measures="max(revenue)"></data-table>
+<data-table table="top_days" by="date" measure="max(revenue)"></data-table>
 ```
 
 Things to know:
@@ -156,7 +156,7 @@ In this setup a measure is any DuckDB aggregate, and `by` any expression:
 ``` html
 <score-card title="Customers" table="orders" measure="count(distinct customer_id)" format="int"></score-card>
 <bar-chart table="orders" measure="sum(revenue) / count(*)" by="strftime(date, '%Y')" where="channel = 'Web'"></bar-chart>
-<data-table table="orders" by="country" measures="sum(revenue) as Revenue, round(avg(revenue), 2) as Average" sort-by="Revenue desc"></data-table>
+<data-table table="orders" by="country" measure="sum(revenue) as Revenue, round(avg(revenue), 2) as Average" sort-by="Revenue desc"></data-table>
 ```
 
 A trailing `as Name` gives the displayed name. `where` restricts one component; filters and the period restrict all of them. The SQL statement itself is always built by the library.

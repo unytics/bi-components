@@ -5,26 +5,42 @@ const locale = () => globalThis.dashboard?.variables?.locale || globalThis.docum
 
 export const NAMED_FORMATS = ['eur', 'pct', 'int', 'dec'];
 
-// How a <data-table> draws the cells of a column, after its number format: formats="revenue:eur:bar"
+// How a <data-table> draws the cells of a column, after its number format: format="revenue:eur:bar"
 export const CELL_FORMATS = ['bar', 'heatmap', 'delta'];
 
-// "revenue:eur:bar, growth:pct:delta, price:heatmap" -> one entry per column: its format, its cell format.
-// Read from the end: a word of CELL_FORMATS is the cell format, any other word the number format, in either
-// order; what is left is the column, which may hold a ":". An unknown word is taken as a number format, which
-// then writes the number as it is: the validator reports it.
-export function parseColumnFormats(raw) {
+// How a chart draws a measure, after its number format: format="margin_rate:pct:line:right"
+// (line: a line over the bars; right: on a second value axis, on the right)
+export const SERIES_STYLES = ['line', 'right'];
+
+const DRAWING = [...CELL_FORMATS, ...SERIES_STYLES];
+
+// The `format` attribute of a chart or a table: one format for every measure, one per measure or column, or both.
+//   "eur"                               -> { shared: "eur", entries: [] }
+//   "eur, margin_rate:pct:line:right"   -> { shared: "eur", entries: [{ column: "margin_rate", format: "pct", draw: ["right", "line"], cell: null }] }
+//   "revenue:eur:bar, growth:pct:delta" -> two entries, whose `cell` is "bar" and "delta"
+// Each entry is read from the end: a drawing word (bar, heatmap, delta, line, right) is how the column is drawn,
+// any other word the number format, in any order; what is left is the column, which may hold a ":". An unknown
+// word is taken as a number format, which then writes the number as it is: the validator reports it. A part
+// without ":" is the format of every measure.
+export function parseFormat(raw) {
   const entries = [];
+  let shared = null;
   for (const part of String(raw ?? '').split(',')) {
+    if (!part.includes(':')) {
+      shared = part.trim() || shared;
+      continue;
+    }
     const words = part.split(':').map((word) => word.trim());
     let format = null;
-    let cell = null;
+    const draw = [];
     while (words.length > 1) {
       const last = words[words.length - 1];
+      const lower = last.toLowerCase();
       if (last === '') {
         words.pop();  // revenue::bar
       }
-      else if (cell === null && CELL_FORMATS.includes(last.toLowerCase())) {
-        cell = last.toLowerCase();
+      else if (DRAWING.includes(lower) && !draw.includes(lower)) {
+        draw.push(lower);
         words.pop();
       }
       else if (format === null) {
@@ -36,16 +52,16 @@ export function parseColumnFormats(raw) {
       }
     }
     const column = words.join(':').trim();
-    if (column && (format !== null || cell !== null)) {
-      entries.push({ column, format, cell });
+    if (column && (format !== null || draw.length)) {
+      entries.push({ column, format, draw, cell: draw.find((word) => CELL_FORMATS.includes(word)) ?? null });
     }
   }
-  return entries;
+  return { shared, entries };
 }
 
-// "revenue:eur, margin_rate:pct" -> { revenue: "eur", margin_rate: "pct" }. A cell format is left out.
+// "revenue:eur, margin_rate:pct:line" -> { revenue: "eur", margin_rate: "pct" }. The drawing words are left out.
 export function parseFormats(raw) {
-  return Object.fromEntries(parseColumnFormats(raw).filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
+  return Object.fromEntries(parseFormat(raw).entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
 }
 
 function numberOptions(format, value, compact) {

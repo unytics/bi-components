@@ -25,6 +25,8 @@ classifiers = [
 [project.optional-dependencies]
 # `bi_components.streamlit.dashboard`. The rest of the package needs nothing.
 streamlit = ["streamlit>=1.56"]
+# `load_measures` of a file in YAML. A file in JSON needs nothing.
+yaml = ["PyYAML>=6"]
 
 [project.urls]
 Documentation = "https://unytics.io/bi-components/guides/python/"

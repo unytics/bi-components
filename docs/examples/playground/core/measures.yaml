@@ -1,0 +1,61 @@
+# The measures of the playground: what the engine answers, what the validator knows, what a model reads.
+# See https://unytics.io/bi-components/guides/measures/
+version: 1
+table: orders          # made by semantic_engine.py: orders.csv, with a discount column
+time_column: date
+
+dimensions:
+  - name: country
+    label: Country
+    description: Country of the customer.
+    synonyms: [market]
+  - name: channel
+    label: Channel
+    description: "Where the order was placed: Web, Store or Marketplace."
+    synonyms: [sales_channel]
+  - name: category
+    label: Category
+    description: "Product category: Glasses, Sunglasses, Lenses or Accessories."
+    synonyms: [product_category]
+
+measures:
+  - name: revenue
+    sql: sum(revenue)
+    label: Revenue
+    format: eur
+    description: Revenue of the orders, before discounts.
+    synonyms: [sales, turnover]
+  - name: net_revenue
+    sql: sum(revenue - discount)
+    label: Net revenue
+    format: eur
+    description: Revenue minus discounts.
+  - name: orders
+    sql: count(*)
+    label: Orders
+    format: int
+    description: Number of orders.
+    synonyms: [order_count]
+  - name: units
+    sql: sum(quantity)
+    label: Units
+    format: int
+    description: Number of items sold.
+    synonyms: [quantity]
+  - name: avg_order_value
+    sql: "{revenue} / nullif({orders}, 0)"
+    label: Average order value
+    format: eur
+    description: Revenue divided by orders, computed on the whole group.
+    synonyms: [aov, basket]
+  - name: discount_rate
+    sql: "sum(discount) / nullif({revenue}, 0)"
+    label: Discount rate
+    format: pct
+    description: Discounts as a share of revenue.
+
+params:
+  exclude_discounts:
+    type: boolean
+    where: discount = 0
+    description: Leaves out the orders with a discount.

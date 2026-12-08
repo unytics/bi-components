@@ -1,9 +1,9 @@
 import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
 import { ChartElement, followDashboard, t } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
-import { formatValue, parseFormats } from '../format.js';
+import { formatValue, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
-import { axisBounds, buildSeries, checkSeriesOptions, toPercent } from './series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, parseReferences, toPercent } from './series.js';
 
 
 // ---------------------------------------------------------------------------
@@ -101,7 +101,7 @@ class Chart extends ChartElement {
     return false;
   }
 
-  // Several measures (`measures="a, b"`), one series each. A pie shows one.
+  // Several measures (`measure="a, b"`), one series each. A pie shows one.
   get multi_measures() {
     return !['pie', 'doughnut'].includes(this.chart_type);
   }
@@ -185,16 +185,21 @@ class Chart extends ChartElement {
 
   // What the chart draws beyond its query: read from the attributes in one place, checked before the query
   // leaves (`build_spec`) and used by the drawing (`generate_html`).
+  // format="eur, margin_rate:pct:line:right": the format of every measure, then for one measure its format and
+  // how it is drawn.
   get series_options() {
+    const { shared, entries } = parseFormat(this.getAttribute('format'));
+    const drawn = (word) => entries.filter((entry) => entry.draw.includes(word)).map((entry) => entry.column);
     return {
-      // (measures of `lines` are drawn over bars: on another chart every series is already a line)
-      lines: this.chart_type === 'bar' ? splitList(this.getAttribute('lines')) : [],
-      right_axis: splitList(this.getAttribute('right-axis')),
-      formats: parseFormats(this.getAttribute('formats')),
+      // (measures drawn as lines are drawn over bars: on another chart every series is already a line)
+      lines: this.chart_type === 'bar' ? drawn('line') : [],
+      right_axis: drawn('right'),
+      named: entries.map((entry) => entry.column),
+      formats: Object.fromEntries(entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format])),
+      shared_format: shared,
       stacked: this.hasAttribute('stacked'),
       percent: this.getAttribute('stacked') === 'percent',
-      references: splitList(this.getAttribute('reference-line')).map(Number),
-      reference_labels: splitList(this.getAttribute('reference-label')),
+      references: parseReferences(this.getAttribute('reference')),
     };
   }
 
@@ -202,16 +207,14 @@ class Chart extends ChartElement {
   build_spec() {
     const spec = super.build_spec();
     if (!this.multi_measures) {
-      checkSeriesOptions({ measures: splitList(this.getAttribute('measures')), single: true, tag: this.localName });
+      checkSeriesOptions({ measures: splitList(this.attr('measure', 'value')), single: true, tag: this.localName });
       return spec;
     }
-    const { lines, right_axis, formats, references } = this.series_options;
+    const { named, references } = this.series_options;
     checkSeriesOptions({
       measures: spec.metrics,
       breakdown: this.attr('breakdown-by', 'breakdown_by'),
-      lines,
-      rightAxis: right_axis,
-      formats,
+      named,
       references,
     });
     return spec;
@@ -225,13 +228,13 @@ class Chart extends ChartElement {
     const metric = metrics[0];
     const by = this.by;
     const breakdown = this.attr('breakdown-by', 'breakdown_by');
-    // Semantic time series (granularity="month") have no `by`: the Host names the time column.
+    // Time series (time="month") have no `by`: the engine names the time column.
     const has_by = Boolean(by);
     const label_key = has_by ? by : (meta.time_col || Object.keys(rows[0]).find((key) => !metrics.includes(key) && key !== breakdown));
     const options = this.series_options;
-    // The format of a measure: its own (`formats`), else the one of the chart, else the one the server gives
-    const shared_format = this.getAttribute('format');
-    const format_of = (name) => options.formats[name] ?? options.formats[displayName(name)] ?? (shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
+    // The format of a measure: its own (format="revenue:eur"), else the one of the chart (format="eur"), else
+    // the one the server gives
+    const format_of = (name) => options.formats[name] ?? options.formats[displayName(name)] ?? (options.shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
     const format = format_of(metric);
     const palette = this.dashboard.theme.palette;
 
@@ -316,8 +319,8 @@ class Chart extends ChartElement {
       };
     });
 
-    // One value axis, or two with `right-axis`. Each takes the format of its first measure.
-    const references = options.references;
+    // One value axis, or two with a measure on the right (format="m:right"). Each takes the format of its first measure.
+    const references = options.references.map((reference) => reference.value);
     const first_on = (index) => drawn.find((item) => axis_of(item) === index);
     const is_percent = (index) => drawn.some((item) => item.raw && axis_of(item) === index);
     const format_of_axis = (index) => (is_percent(index) ? 'pct' : format_of(first_on(index)?.metric));
@@ -347,7 +350,7 @@ class Chart extends ChartElement {
         // Above a vertical line, where a horizontal chart is empty; along it when the second axis is there
         label: { color: text, position: !horizontal || has_right_axis ? 'insideEndTop' : 'start' },
         data: references.map((value, k) => {
-          const label = options.reference_labels[k] || formatValue(value, format_of_axis(0), { compact: true });
+          const label = options.references[k].label || formatValue(value, format_of_axis(0), { compact: true });
           return { [horizontal ? 'xAxis' : 'yAxis']: value, label: { formatter: () => label } };
         }),
       };
@@ -417,7 +420,7 @@ class BarChart extends Chart {
 
   get default_sort() {
     // Horizontal bars are rankings: biggest values first (with several measures, of the first one)
-    const measure = this.hasAttribute('measures') ? splitList(this.getAttribute('measures'))[0] : this.attr('measure');
+    const measure = splitList(this.attr('measure', 'value'))[0];
     return this.is_horizontal ? { sort_by: measure, sort_ascending: false } : super.default_sort;
   }
 
