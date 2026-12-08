@@ -330,7 +330,7 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(f"{manifest['project']['name']}.{component['name']}", module.COMPONENT)
         self.assertEqual(PACKAGE / component["asset_dir"], module.FRONTEND)
         # Both files travel in the wheel, and Streamlit only looks at packages that say they depend on it
-        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "frontend/*.txt", "pyproject.toml", "schema/*.json"])
+        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json"])
         self.assertEqual(project["project"]["dependencies"], [])
         self.assertTrue(any(requirement.startswith("streamlit") for requirement in project["project"]["optional-dependencies"]["streamlit"]))
         self.assertEqual(project["project"]["requires-python"], ">=3.10")
@@ -345,7 +345,7 @@ class PackagingTest(unittest.TestCase):
     def build_script(self, root: Path):
         """setup.py of a copy of python/, imported: what every build of the package runs before setuptools.
         Imported, not run: the interpreter of the tests has no setuptools (pip gives it to a build only)."""
-        shutil.copytree(PYTHON, root / "python", ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", *module.BUILT_FILES, "components-reference.txt"))
+        shutil.copytree(PYTHON, root / "python", ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", *module.BUILT_FILES, "components-reference.txt", "bi-components.manifest.json"))
         spec = importlib.util.spec_from_file_location("bi_components_setup", root / "python" / "setup.py")
         script = importlib.util.module_from_spec(spec)
         with mock.patch.dict(sys.modules, {"setuptools": None}):  # importing it must not need setuptools
@@ -358,8 +358,9 @@ class PackagingTest(unittest.TestCase):
             (root / "package.json").write_text(json.dumps({"name": "bi-components", "version": "9.8.7"}), encoding="utf-8")
             (root / "dist").mkdir()
             script = self.build_script(root)
-            # The files of the Streamlit component, and the reference of the tags for the prompt of Conversation
-            self.assertEqual(script.BUILT_FILES, (*module.BUILT_FILES, "components-reference.txt"))
+            # The files of the Streamlit component, the reference of the tags for the prompt of Conversation, and the
+            # manifest the validator reads its rules from
+            self.assertEqual(script.BUILT_FILES, (*module.BUILT_FILES, "components-reference.txt", "bi-components.manifest.json"))
             for name in script.BUILT_FILES:
                 (root / "dist" / name).write_text(f"// {name}", encoding="utf-8")
             self.assertEqual(script.version(), "9.8.7")

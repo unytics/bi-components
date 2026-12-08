@@ -90,7 +90,7 @@ The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only downloa
 | | |
 |---|---|
 | Latest, from the site | `https://unytics.io/bi-components/dist/bi-components.js` and `.../bi-components-host.js` |
-| A fixed version, from jsDelivr | `https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components.js` and `.../bi-components-host.js` |
+| A fixed version, from jsDelivr | `https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js` and `.../bi-components-host.js` |
 | An application built with npm | `npm install bi-components`, then `import 'bi-components/components'` (a page of your own) or `import { embedDashboard } from 'bi-components'` (a Host, [which serves `bi-components.js` to its frames](https://unytics.io/bi-components/guides/install/#a-host-with-npm)) |
 | React, Vue, Svelte | `import { BarChart } from 'bi-components/react'` (or `/vue`), with types, or [the tags in any component](https://unytics.io/bi-components/guides/frameworks/) |
 | Many apps on one engine | [One endpoint, one theme file, a pinned version per app](https://unytics.io/bi-components/guides/platform/) |
@@ -135,7 +135,7 @@ Before showing it, `validateDashboard(html)` finds what a browser would ignore w
 npx bi-components validate dashboard.html --setup sandbox
 ```
 
-A tool takes JSON: the same tags have a JSON form (`{ "tag": "bar-chart", "measure": "revenue", "by": "country" }`) with its JSON Schema, for the Vercel AI SDK, CopilotKit or A2UI. And in Claude or ChatGPT, one command serves dashboards on your engine through MCP Apps:
+A tool takes JSON: the same tags have a JSON form (`{ "tag": "bar-chart", "measure": "revenue", "by": "country" }`) with its JSON Schema, for the Vercel AI SDK or CopilotKit; and catalogs of components for A2UI and json-render (`bi-components/a2ui`, `bi-components/json-render`), where the agent names measures and your engine answers: see a live conversation [in A2UI](https://unytics.io/bi-components/examples/generative-ui/a2ui.html) and [in json-render](https://unytics.io/bi-components/examples/generative-ui/json-render.html). And in Claude or ChatGPT, one command serves dashboards on your engine through MCP Apps:
 
 ``` bash
 npx bi-components mcp --engine https://example.com/api/queries
@@ -180,6 +180,7 @@ python3 -m http.server 8000
 - <http://localhost:8000/docs/examples/sales-dashboard/>: static page, DuckDB-WASM in the browser
 - <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html>: sandboxed dashboard and its Host, with a hostile dashboard to try
 - <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>: sandboxed dashboard in table mode, DuckDB-WASM in the Host
+- <http://localhost:8000/docs/examples/generative-ui/a2ui.html> and `json-render.html`: recorded conversations in A2UI and json-render, after `npm run build:examples`
 
 The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground). The documentation pages, including the dashboard answered by FastAPI, are served by `mkdocs serve`: see [the examples](https://github.com/unytics/bi-components/tree/main/docs/examples#run-them-locally).
 

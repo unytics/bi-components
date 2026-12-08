@@ -58,7 +58,7 @@ There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<s
 - **Props are the attributes.** In camelCase (`breakdownBy`) or as in HTML (`breakdown-by`). `true` writes an attribute with no value (`horizontal`, `compare`), `false` or `undefined` none, a number its text, an object its JSON (`body={{ workspace }}`).
 - **Types.** Each prop has the type and the description of its attribute, from the [manifest](generative-ai.md#the-system-prompt): an editor completes `measure`, `breakdownBy`, `compare="year"`, and TypeScript refuses an attribute that does not exist. No `.d.ts` to write.
 - **The components are imported for you**, once, by the first wrapper on screen, in the browser only: server rendering (Next.js, Nuxt) writes the tags, and the browser draws them. A page that already loads `bi-components.js` with a `<script>` tag keeps it.
-- **ECharts** is loaded when the first chart renders, as with `import 'bi-components/components'`: from jsDelivr, or the `window.echarts` of the page. See [Install and versions](install.md#a-host-with-npm).
+- **ECharts** is loaded when the first chart renders, as with `import 'bi-components/components'`: from jsDelivr, and the console says so once. To serve it yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder and name that folder in the page (`index.html`, or the `<head>` of your layout): `<meta name="bi-components-libraries" content="/assets/bi-components/">`. See [Where echarts.js and ssf.js come from](install.md#where-echartsjs-and-ssfjs-come-from).
 - **Vue needs no setting**: no `isCustomElement` in `vite.config.js`.
 
 | Component | Props besides the attributes |
@@ -87,7 +87,16 @@ Import the components once, in the entry point of the application:
 import 'bi-components/components';
 ```
 
-The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders (from jsDelivr, or the `window.echarts` of the page: see [Install and versions](install.md#a-host-with-npm)). To keep the components out of the first download too, import them when they are needed, as a separate file:
+The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders, from jsDelivr: the console says so once. To serve it yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder, and give that folder right after the import:
+
+``` js
+import 'bi-components/components';
+window.BIComponents.librariesFolder('/assets/bi-components/');
+```
+
+or in the page, which also works for the import below: `<meta name="bi-components-libraries" content="/assets/bi-components/">`. See [Where echarts.js and ssf.js come from](install.md#where-echartsjs-and-ssfjs-come-from).
+
+To keep the components out of the first download too, import them when they are needed, as a separate file:
 
 ``` js
 import('bi-components/components');

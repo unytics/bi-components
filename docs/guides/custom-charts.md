@@ -1,11 +1,9 @@
 # Custom charts and scripts
 
-When no component fits, write the chart yourself. A script in a dashboard gets the same two things as the built-in components, in every setup:
+When no component fits, write the chart yourself. A script gets the same two things as the built-in components, in every setup:
 
 - **`window.dashboard`**: runs queries, holds the filters, the period and the theme;
-- **`window.echarts`**: [Apache ECharts](https://echarts.apache.org/), with a theme named `app` that follows the colors of the page.
-
-A script written this way works unchanged in a static page, with your backend, and in a sandboxed frame, where it is how a model draws what the components cannot.
+- **ECharts**: [Apache ECharts](https://echarts.apache.org/), with a theme named `app` that follows the colors of the page. `await BIComponents.echarts()` gives it.
 
 ## A chart of your own
 
@@ -13,7 +11,8 @@ A script written this way works unchanged in a static page, with your backend, a
 <div id="my-chart" style="height: 300px"></div>
 
 <script type="module">
-  const chart = window.echarts.init(document.getElementById('my-chart'), 'app');
+  const echarts = await BIComponents.echarts();
+  const chart = echarts.init(document.getElementById('my-chart'), 'app');
 
   async function render() {
     const { rows } = await window.dashboard.query({ table: 'orders', metrics: ['sum(revenue)'], dimensions: ['country'] });
@@ -30,27 +29,25 @@ A script written this way works unchanged in a static page, with your backend, a
 </script>
 ```
 
-Write it as a `<script type="module">`: it runs after `bi-components.js`, loaded with `defer`, so both globals are there.
+Write it as a `<script type="module">`: it runs after `bi-components.js`, loaded with `defer`, so `window.dashboard` and `BIComponents` are there. The same script works in a static page, with your backend, and in a sandboxed frame.
 
 ## Where ECharts comes from
 
-`bi-components.js` loads ECharts (`echarts.js`, next to it) when the first chart renders, so that a page without charts never downloads it. A script that uses `window.echarts` still finds it when it runs:
+`bi-components.js` loads ECharts (`echarts.js`, next to it) when the first chart renders, so that a page without charts never downloads it. Until then, `window.echarts` is not there. A script gets it in one of these ways:
 
-- **in a sandboxed frame**, the Host sees `echarts` in the dashboard and puts `echarts.js` before `bi-components.js`;
-- **in a page of your own**, `bi-components.js` sees `echarts` in a script of the page and loads ECharts before it returns. It downloads it synchronously to do so, and the browser warns about it in the console. Load it yourself to avoid that, before `bi-components.js`:
+- **`await BIComponents.echarts()`**, anywhere. It loads ECharts if no chart did yet, once, and gives it with the theme `app`. A script added later (a framework, a page reached without reload) does the same.
+- **In a page of your own, load it yourself**, before `bi-components.js`. `window.echarts` is then there when your scripts run, and the components use it:
 
-``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/echarts.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js" defer></script>
-```
+    ``` html
+    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/echarts.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js" defer></script>
+    ```
 
-A script added later (a framework, a page reached without reload) asks for it, and gets it once loaded, with the theme `app`:
+- **In a sandboxed frame, nothing to do.** The Host sees `echarts` in the dashboard and puts `echarts.js` before `bi-components.js`: `window.echarts` is there when the scripts of the dashboard run. This is what a model writes.
 
-``` js
-const echarts = await BIComponents.echarts();
-```
+A script of a page of your own that uses `window.echarts` as soon as it runs, with neither of these, fails: `window.echarts` is undefined then. Until 1.7.0, ECharts was inside `bi-components.js`, and such a script worked: give it one of the two ways above.
 
-With the modules of `src/` (no build), ECharts comes with the modules, as before.
+With the modules of `src/` (no build), ECharts comes with the modules: `window.echarts` is there when your scripts run.
 
 ## Ask for data
 
@@ -103,7 +100,7 @@ After a change of theme, create the chart again to pick up the new colors: `echa
 
 A page prints your chart as its canvas, at the size it has on screen: the components redraw theirs for the sheet, yours is printed as it is. Two ways to make it sharper:
 
-- draw it as SVG: `window.echarts.init(element, 'app', { renderer: 'svg' })`;
+- draw it as SVG: `echarts.init(element, 'app', { renderer: 'svg' })`;
 - or redraw it at the width of the sheet on `beforeprint`, and back on `afterprint`, with `chart.resize()`.
 
 In the copy a sandboxed dashboard [prints](sandbox.md#print-a-dashboard), a canvas becomes an image of what it shows, and an SVG chart is kept as a drawing.
@@ -112,7 +109,7 @@ In the copy a sandboxed dashboard [prints](sandbox.md#print-a-dashboard), a canv
 
 The same script, with two differences:
 
-- **Nothing can be imported.** The frame cannot download a module by its address. ECharts is there for any dashboard that mentions `echarts`; a library you want every dashboard to have goes in the [`resources`](sandbox.md#6-give-dashboards-a-look) of the Host, as a classic script.
+- **Nothing can be imported.** The frame cannot download a module by its address. ECharts is there for any dashboard that mentions `echarts`, before its scripts run; a library you want every dashboard to have goes in the [`resources`](sandbox.md#6-give-dashboards-a-look) of the Host, as a classic script.
 - **A failure is reported to the Host**, through `onRuntimeError`, which is how a generated script gets corrected.
 
 The system prompt of the playground teaches a model these few lines: see [Generative AI](generative-ai.md#the-system-prompt). Every member of `window.dashboard` is listed in the [JavaScript API](api.md#windowdashboard).

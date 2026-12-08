@@ -2,6 +2,61 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## 1.8.0
+
+From a library to a contract: the contract between the tags and your engine is now a file, with a suite that tests an engine against it; a conversation loop and evaluations measure what a model writes; a kit, React and Vue components and catalogs for A2UI and json-render bring the components to other apps; `bi-components.js` weighs 68 kB instead of 454 kB. A real metrics engine, MetricFlow, answers the examples. Read **Breaking** before you update: a site that serves `bi-components.js` alone must now serve the whole `dist/` folder.
+
+### Breaking
+
+- **Copy the whole `dist/` folder.** ECharts and SSF are no longer inside `bi-components.js`: it loads `echarts.js` and `ssf.js` from its own folder when a component needs them. A site or a Host that serves `bi-components.js` alone must put these two files next to it. In an app bundle, say where they are with `<meta name="bi-components-libraries" content="/assets/bi-components/">` or `BIComponents.librariesFolder(url)`; otherwise they come from jsDelivr, with one warning in the console.
+- **No `window.echarts` before a chart loaded it.** A script of your own page that uses `window.echarts` as soon as it runs finds it undefined: write `const echarts = await BIComponents.echarts()`, or load `echarts.js` before `bi-components.js`. Sandboxed dashboards are not affected: the Host puts `echarts.js` first when a dashboard mentions `echarts`.
+- **Texts of the components.** They come from one dictionary, in English and French, and some English texts changed: presets in sentence case ("All time", "Month to date"), "Previous period" for the comparison series, "Download as CSV", "No answer after N s". A sortable `th` now holds a `<button class="bic-sort">`. `t()` is no longer exported by `base_chart.js`.
+- **Python `validate_dashboard`** is written in Python (no Node.js) and checks the queries a dashboard would send by default: a dashboard that passed before can fail. `checks="browser"` gives the verdicts of the browser only.
+- **`events_to_cases.py`** (Streamlit example) writes cases in the format of `npx bi-components eval`.
+
+### Added
+
+The contract and your engine
+
+- The contract as files: `schema/query-spec.schema.json` and `schema/answer.schema.json` (JSON Schema, contract "1", with the batch of `<source-api>`), in the npm package, the Python package and at `https://unytics.io/bi-components/schema/`. Guide: [The contract](https://unytics.io/bi-components/guides/contract/).
+- Capabilities: an engine may answer `{"mode": "capabilities"}` with its contract, modes, comparisons, SQL dialect, dictionary and params. The engines of a file of measures answer it, in Python and in the browser. Python: `bi_components.capabilities()`, `answer_batch(capabilities=)`, `Model.capabilities()`; JavaScript: `measuresCapabilities`, `fetchCapabilities`. `validateDashboard(html, { capabilities })` and `bi-components validate --capabilities file.json` report `mode-not-accepted`, `comparison-not-accepted` and `unknown-param`.
+- `npx bi-components test-engine <url>`: the conformance suite of an engine. It reads its capabilities and runs a key figure, rows by dimension, a time series, a comparison, sort and limit, dimension values, totals, a filter, an unknown name and a failing query in a batch, and prints what passes, fails or is skipped, and why. The same cases are a module (`src/conformance.js`) for Node or a page. CI runs them on the Python and the browser engines. Guide: [Test your engine](https://unytics.io/bi-components/guides/conformance/).
+- MetricFlow: `bi_components.metricflow` answers BI Components with MetricFlow, dbt's semantic layer, with the same answers as the engine of a file of measures (key figures, groups, time grains, filters, row-level security, params, the three comparisons, histograms, named queries, capabilities from the semantic manifest). Install `bi-components[metricflow]`. A dbt-duckdb project on the sample orders (`docs/examples/metricflow/`) has the names of the examples; the playground has a "Metrics engine" choice. Guide: [MetricFlow (dbt)](https://unytics.io/bi-components/guides/metricflow/).
+- Python: `compile_sql(spec, tables=..., check="ast")` checks each SQL expression on its syntax tree with sqlglot (only columns of the table, literals, operators, safe casts and functions), and the compiled statement must read only the table of the query. `compile_sql(..., dialect="snowflake")` writes the SQL for another database. Extra `bi-components[sqlglot]`.
+
+Models
+
+- The conversation loop: `createConversation({ model, measures | capabilities | dictionary })` (`bi-components/conversation`, and in `bi-components-host.js`) sends a question to your model (`model({ system, messages }) -> text`, any provider), validates the answer and sends the problems back, at most twice. Python: `bi_components.Conversation`; Streamlit: `bi_components.streamlit.conversation(...)`. The Streamlit example has an "Ask a question" tab with a toy model; the playground uses your model with `BIC_MODEL=module:function`. Guide: [The conversation loop](https://unytics.io/bi-components/guides/conversation/).
+- Python `validate_dashboard` checks more than the browser: each query with `validate_spec`, the queries run by the engine of a file of measures (`measures=`), and the SQL of table mode with sqlglot. The JavaScript and Python validators give the same verdicts on a shared set of 358 cases (`tests/fixtures/validate_dashboard.json`).
+- Evaluations: `npx bi-components eval <cases> --model <name>` writes a dashboard per question (recorded answers with `--answers`, any model with `--command` or `--hook`), validates it, renders it headless, collects its queries and scores validity, correctness and cost; `--baseline` fails when an answer that was valid no longer is. A public set of 50 questions on the sample data (35 English, 15 French) with two recorded runs, replayed in CI. Guide: [Evaluations](https://unytics.io/bi-components/guides/evals/).
+- Observability: `embedDashboard({ onEvent, dashboardId })` gives the events of a dashboard (`load`, `first_figure`, `ready`, `query`, `query_refused`, `runtime_error`, `download`, `print`) with names, durations and row counts, never rows or filter values; `dashboard.emit(type, fields)` adds your own. Pages with `<source-api>` dispatch them as `bic:event`. Python: `answer_batch(..., on_event=)`, `streamlit.dashboard(..., on_event=)`. Guide: [Observability](https://unytics.io/bi-components/guides/observability/).
+
+Other apps and frameworks
+
+- The JSON form of the tags: `dashboardToHtml`, `dashboardFromHtml`, `validateDashboardJson` (each problem with the path of its node), `dashboardJsonSchema()`; `embedDashboard(container, { json })`.
+- Catalogs for generative UI: `bi-components/a2ui` (an A2UI 1.0 catalog generated from the manifest, with your dictionary in its instructions; `validateA2ui` reports problems with the ids of the components; `bi-components/a2ui/lit` draws them, and the filters of the viewer go back as an A2UI action) and `bi-components/json-render` (Zod schemas, prompt rules, `validateSpec`, and a React registry). Guide: [A2UI and json-render catalogs](https://unytics.io/bi-components/guides/generative-ui-catalogs/). Live conversations on the site (Examples › Generative UI), drawn by the real renderers.
+- `npx bi-components mcp`: an MCP server that writes and checks dashboards, answered by your engine (`--engine <url>`) or by a CSV in DuckDB (`--csv`, `--measures`), over stdio or HTTP.
+- Examples with the Vercel AI SDK and CopilotKit.
+- React and Vue: `bi-components/react` and `bi-components/vue`, one component per tag typed from the manifest, plus `Dashboard` and `SandboxedDashboard`. React and Vue are optional peer dependencies.
+- The theme file `bi-components/theme.css`: every `--bic-*` variable with its default, light and dark, and the new `--bic-palette`, `--bic-font`, `--bic-radius`, `--bic-gap`, followed by the charts. Guide: [Many apps, one engine](https://unytics.io/bi-components/guides/platform/).
+- Currencies: `format` takes any ISO 4217 code (`usd`, `currency:USD`), formatted with the locale, compact on axes, kept in Excel downloads, also in files of measures.
+- Languages: English and French. A component follows the `lang` of the element, a parent or the page. Override texts with `BIComponents.setMessages(lang, texts)`, or `variables.messages` from a Host.
+- Accessibility: a text alternative for each chart, sortable headers as buttons with `aria-sort`, labelled search and pager, score cards as named groups.
+- The build prints the weight of each file and fails when `bi-components.js` grows by more than 5%.
+
+### Changed
+
+- `bi-components.js` goes from 454 kB to 68 kB compressed; the full ECharts is kept in `echarts.js`, for custom charts. A page without charts never downloads it.
+- Numbers without a format follow the locale (`1 234 567` in French).
+- The Python package carries the libraries, the JSON Schemas, the manifest and the reference of the components. It needs no Node.js: the playground image no longer installs it.
+- The site menu: groups closed unless they hold the page, the table of contents on the right, guides and comparisons in groups. The comparison page covers A2UI, json-render, CopilotKit and the AI SDK.
+
+### Fixed
+
+- Props of text and CSS lengths in the A2UI and json-render catalogs (`binWidth`, `height`…) accept a number, as the validator did.
+- `<source-api>`: `headers` or `body` set before the element was defined are no longer ignored.
+- An element with `id="echarts"` or `id="SSF"` is no longer taken for the library.
+
 ## 1.7.0
 
 Dashboards on your metrics engine: the same tags with named measures on a file and on your API, and a site that says what the library is for. Nothing to change in a dashboard written for 1.6.

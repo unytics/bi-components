@@ -467,10 +467,11 @@ await check('built file in a page: one script tag gives the components, DuckDB-W
   await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
   assert.match(await text(page, 'score-card', 1), /Orders 911/);
   assert.deepEqual(page.problems, []);
-  // The custom script, written when ECharts was inside bi-components.js, works unchanged: echarts.js was loaded
-  // before it ran, once, for it and the bar chart
+  // The custom script asked for ECharts: echarts.js was loaded once, for it and the bar chart, from the folder of
+  // bi-components.js, and nothing said that it came from elsewhere
   const dist = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name.match(/\/dist\/([\w-]+\.js)$/)?.[1]).filter(Boolean));
-  assert.deepEqual(dist, ['bi-components.js', 'echarts.js']);
+  assert.deepEqual([...dist].sort(), ['bi-components.js', 'echarts.js']);
+  assert.equal(await page.evaluate(() => window.BIComponents.librariesFolder()), `${url}/dist/`);
   await page.close();
 
   // A page that has nothing to query (no <source-table>, no component) downloads none of DuckDB-WASM
@@ -545,6 +546,67 @@ await check('libraries on demand: a page without charts never downloads echarts.
   assert.equal(await page.evaluate(() => window.bic.find('bar-chart').dataset.state), 'error');
   assert.match(await page.evaluate(() => window.bic.find('bar-chart').shadowRoot.textContent), /bi-components\.js loads echarts\.js from the same folder: copy it next to it/);
   assert.equal(await page.evaluate(() => window.bic.find('score-card').dataset.state), 'ready');
+  await page.close();
+});
+
+await check('libraries on demand inside a bundle: the folder the page gives, else jsDelivr, said once in the console', async () => {
+  const DIST = `${url}/dist`;
+  const JSDELIVR = ['https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js', 'https://cdn.jsdelivr.net/npm/ssf@0.11.2/ssf.js'];
+  // dist/bi-components.js under the name a bundler gives: the components cannot guess a folder from it
+  const bundled = readFileSync(path.join(ROOT, 'dist', 'bi-components.js'), 'utf8');
+  // ?call=<folder>: the bundle calls BIComponents.librariesFolder(folder) right after the components, as an
+  // application does after `import 'bi-components/components'`
+  async function load(query, call) {
+    const page = await context.newPage();
+    page.problems = [];
+    page.warnings = [];
+    page.on('pageerror', (error) => page.problems.push(error.message));
+    // (only the messages of the components: a browser may warn about other things)
+    page.on('console', (message) => (message.type() === 'error' ? page.problems : message.type() === 'warning' && /bi-components\.js loads|librariesFolder/.test(message.text()) ? page.warnings : []).push(message.text()));
+    page.libraries = [];
+    page.on('request', (request) => /\/(echarts(\.min)?|ssf)\.js$/.test(request.url()) && page.libraries.push(request.url()));
+    await page.route(`${url}/assets/main.3f2a.js`, (route) => route.fulfill({
+      contentType: 'text/javascript',
+      body: call ? `${bundled}\n;window.BIComponents.librariesFolder(${JSON.stringify(call)});` : bundled,
+    }));
+    await page.goto(`${url}/tests/e2e/pages/libraries_bundle.html${query}`);
+    await settle(page);
+    assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+    assert.match(await text(page, 'score-card'), /Revenue 1,121\.1k/);
+    assert.deepEqual(page.problems, []);
+    return page;
+  }
+
+  step('a <meta name="bi-components-libraries">, relative to the page');
+  let page = await load(`?meta=${encodeURIComponent('../../../dist')}`);
+  assert.deepEqual([...page.libraries].sort(), [`${DIST}/echarts.js`, `${DIST}/ssf.js`]);
+  assert.equal(await page.evaluate(() => window.BIComponents.librariesFolder()), `${DIST}/`);
+  assert.deepEqual(page.warnings, []);
+  await page.close();
+
+  step('BIComponents.librariesFolder(), called by the bundle right after the components');
+  page = await load('', '/dist');
+  assert.deepEqual([...page.libraries].sort(), [`${DIST}/echarts.js`, `${DIST}/ssf.js`]);
+  // Too late now: said, and nothing changes
+  assert.equal(await page.evaluate(() => window.BIComponents.librariesFolder('/elsewhere/')), `${DIST}/`);
+  assert.equal(page.warnings.length, 1);
+  assert.match(page.warnings[0], /comes too late: a library was already looked for in/);
+  // A value that is not a folder throws at once
+  assert.match(await page.evaluate(() => { try { window.BIComponents.librariesFolder('javascript:alert(1)'); } catch (error) { return error.message; } }), /http\(s\) folder or "jsdelivr"/);
+  await page.close();
+
+  step('nothing said: jsDelivr, and one message in the console');
+  page = await load('');
+  assert.deepEqual([...page.libraries].sort(), JSDELIVR);
+  assert.equal(page.warnings.length, 1, page.warnings.join('\n'));
+  assert.match(page.warnings[0], /^bi-components\.js loads (echarts|ssf)\.js from jsDelivr \(cdn\.jsdelivr\.net\).*<meta name="bi-components-libraries"/);
+  assert.equal(await page.evaluate(() => window.BIComponents.librariesFolder()), null);
+  await page.close();
+
+  step('"jsdelivr" on purpose: no message');
+  page = await load('?meta=jsdelivr');
+  assert.deepEqual([...page.libraries].sort(), JSDELIVR);
+  assert.deepEqual(page.warnings, []);
   await page.close();
 });
 
@@ -4132,6 +4194,176 @@ for (const framework of ['react', 'vue']) {
     assert.match(await text(next, '#other'), /Revenue 100/);
     assert.equal(await page.locator('iframe').count(), iframes);
     assert.equal(await page.evaluate(() => typeof (window.app.handle || window.app.component?.dashboard)?.setState), 'function');
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+}
+
+// The catalogs of generative UI frameworks: the examples of docs/examples/a2ui and docs/examples/json-render,
+// bundled as an application would be, fed by a recorded message of an agent, answered by DuckDB-WASM
+const generativeBundles = {};
+function bundleExample(name) {
+  generativeBundles[name] ||= createRequire(import.meta.url)('esbuild').build({
+    entryPoints: [path.join(ROOT, `docs/examples/${name}/app.js`)],
+    outfile: path.join(ROOT, `tests/e2e/.vendor/${name}_app.js`),
+    bundle: true, format: 'esm', platform: 'browser', logLevel: 'error',
+    define: { 'process.env.NODE_ENV': '"development"' },
+  });
+  return generativeBundles[name];
+}
+
+async function openExample(name, query = '') {
+  await bundleExample(name);
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+  await page.route('**/app.bundle.js', (route) => route.fulfill({
+    status: 200, contentType: 'text/javascript', body: readFileSync(path.join(ROOT, `tests/e2e/.vendor/${name}_app.js`)),
+  }));
+  await page.goto(`${url}/docs/examples/${name}/index.html${query}`);
+  return page;
+}
+
+// The tags drawn inside the elements of the framework, all answered
+async function exampleTags(page, count) {
+  await page.waitForFunction((expected) => {
+    const tags = [...document.querySelectorAll('score-card, bar-chart, line-chart, data-table, value-filter')];
+    return tags.length === expected && tags.every((element) => element.dataset.state === 'ready');
+  }, count, { timeout: 30000 });
+}
+
+for (const [name, framework] of [['a2ui', 'A2UI, Lit renderer'], ['json-render', 'json-render, React']]) {
+  await check(`${name} · ${framework}: the recorded message drawn, its queries answered, a filter sent to the agent`, async () => {
+    const page = await openExample(name);
+    await exampleTags(page, 6);
+    await page.evaluate(HELPERS);
+
+    step('the components of the agent are the tags, with the props as attributes');
+    if (name === 'a2ui') {
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('[data-a2ui-id]')].map((element) => `${element.localName}#${element.dataset.a2uiId}`)), [
+        'period-filter#period', 'value-filter#channel', 'score-card#revenue', 'score-card#basket', 'bar-chart#by_country', 'line-chart#trend', 'data-table#by_category',
+      ]);
+      assert.match(await page.locator('a2ui-basic-text, [class*="text"]').first().innerText(), /Revenue is up on last year/);
+    }
+    assert.equal(await page.locator('bar-chart').getAttribute('horizontal'), '');
+    assert.equal(await page.locator('data-table').getAttribute('measure'), 'revenue, orders, web_share');
+
+    step('the figures come from the engine of the page (DuckDB-WASM on the orders)');
+    assert.match(await text(page, 'score-card'), /^Revenue €[\d,]+/);
+    assert.equal(await page.evaluate(() => window.bic.find('data-table').shadowRoot.querySelectorAll('tbody tr').length), 4);
+
+    step('a click on a filter: the components ask again, the agent is told');
+    const before = await text(page, 'score-card');
+    await page.locator('value-filter button', { hasText: 'Web' }).click();
+    await page.waitForFunction(() => (window.example.outbound || window.example.told).length > 0);
+    await exampleTags(page, 6);
+    assert.notEqual(await text(page, 'score-card'), before);
+    if (name === 'a2ui') {
+      const [message] = await page.evaluate(() => window.example.outbound);
+      assert.equal(message.version, '1.0');
+      assert.deepEqual({ ...message.action, timestamp: undefined }, { name: 'filtersChanged', surfaceId: 'sales', sourceComponentId: 'root', timestamp: undefined, context: { filters: { channel: 'Web' } } });
+    }
+    else {
+      assert.deepEqual(await page.evaluate(() => window.example.told), [{ filters: { channel: 'Web' } }]);
+    }
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+
+  await check(`${name} · ${framework}: an unknown measure is refused by the validator, with the id of its component`, async () => {
+    const page = await openExample(name, name === 'a2ui' ? '?message=unknown-measure' : '?spec=unknown-measure');
+    await page.waitForFunction(() => window.example?.problems);
+    assert.deepEqual(await page.evaluate(() => window.example.problems.map((problem) => [problem.componentId, problem.code])), [
+      ['margin_card', 'unknown-measure'], ['by_country', 'unknown-dimension'],
+    ]);
+    assert.match(await page.locator('#problems').innerText(), /- margin_card: "gross_margin" is not a measure the server knows/);
+    assert.equal(await page.locator('score-card, bar-chart').count(), 0, 'nothing is drawn');
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+}
+
+// The live conversations of the site (docs/examples/generative-ui), on the bundles of `npm run build:examples`:
+// five recorded turns drawn by the real renderers, a reply refused by the validator, a filter sent to the agent
+const CONVERSATION_TAGS = 'score-card, line-chart, area-chart, bar-chart, doughnut-chart, scatter-chart, histogram-chart, data-table';
+async function conversationTags(page, count) {
+  await page.waitForFunction(([selector, expected]) => {
+    const tags = [...document.querySelectorAll(selector)];
+    return tags.length === expected && tags.every((element) => element.dataset.state === 'ready');
+  }, [CONVERSATION_TAGS, count], { timeout: 60000 });
+}
+
+for (const [name, framework] of [['a2ui', 'A2UI, Lit renderer'], ['json-render', 'json-render, React']]) {
+  await check(`conversation · ${framework}: every turn drawn and answered, the validator's problems sent back, a filter sent to the agent`, async () => {
+    const bundle = path.join(ROOT, `docs/examples/generative-ui/build/${name}.js`);
+    assert.ok(existsSync(bundle), `${bundle} is missing: run npm run build:examples`);
+    const page = await open(context, `${url}/docs/examples/generative-ui/${name}.html`);
+    step('the four turns of the viewer');
+    await page.waitForFunction(() => window.example?.turns?.length === 4 && window.example.turns.every((turn) => turn.replies.at(-1)?.state === 'rendered'), null, { timeout: 60000 });
+    await conversationTags(page, 10);
+    await page.evaluate(HELPERS);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.turn')].map((turn) => turn.querySelectorAll('.entry--agent').length)), [1, 1, 2, 1, 0]);
+
+    step('each component type of the catalog, with the components of the framework, answered by the engine');
+    const counts = await page.evaluate((selector) => {
+      const found = {};
+      document.querySelectorAll(`${selector}, period-filter, value-filter`).forEach((element) => { found[element.localName] = (found[element.localName] || 0) + 1; });
+      return found;
+    }, CONVERSATION_TAGS);
+    assert.deepEqual(counts, {
+      'score-card': 3, 'line-chart': 1, 'bar-chart': 1, 'doughnut-chart': 1, 'area-chart': 1, 'scatter-chart': 1, 'histogram-chart': 1, 'data-table': 1, 'period-filter': 1, 'value-filter': 1,
+    });
+    assert.match(await text(page, 'score-card'), /^Revenue €1,121,103/);
+    assert.equal(await page.locator('bar-chart').getAttribute('horizontal'), '');
+    assert.equal(await page.locator('bar-chart').getAttribute('breakdown-by'), 'channel');
+    assert.equal(await page.evaluate(() => window.bic.find('data-table').shadowRoot.querySelectorAll('tbody tr').length), 4);
+    assert.equal(await page.evaluate(() => window.bic.find('scatter-chart').chart.getOption().series[0].data.length), 5);
+    if (name === 'a2ui') {
+      assert.match(await page.locator('a2ui-basic-text').first().innerText(), /Here are the key figures/);
+      assert.equal(await page.locator('a2ui-basic-button').count(), 1);
+    }
+    else {
+      assert.match(await page.locator('.app-text').first().innerText(), /Here are the key figures/);
+      assert.equal(await page.locator('.app-button').count(), 1);
+    }
+    step('what the agent sent, under each answer');
+    assert.equal(await page.locator('.entry--agent details.sent').count(), 5);
+    const sent = JSON.parse(await page.locator('.entry--agent details.sent pre').first().textContent());
+    if (name === 'a2ui') {
+      assert.equal(sent[0].createSurface.surfaceId, 'overview');
+    }
+    else {
+      assert.equal(sent.elements.figures.type, 'Dashboard');
+    }
+
+    step('the validator refuses the first reply of the third turn, and the problem goes back to the agent');
+    assert.deepEqual(await page.evaluate(() => window.example.problems.map((problem) => [problem.componentId, problem.code])), [['countries', 'unknown-measure']]);
+    assert.equal(await page.locator('.turn[data-turn="3"] .entry--agent').first().getAttribute('data-state'), 'refused');
+    assert.match(await page.locator('.turn[data-turn="3"] .entry--validator').innerText(), /- countries: "avg_basket" is not a measure the server knows/);
+    assert.equal(await page.locator('.turn[data-turn="3"] .entry--agent').nth(1).getAttribute('data-state'), 'rendered');
+
+    step('a click on a filter: every answer asks again, the action goes to the agent, its answer is drawn');
+    await page.locator('value-filter button', { hasText: 'Web' }).click();
+    await page.waitForFunction(() => window.example.actions.length > 0 && window.example.turns.length === 5);
+    await conversationTags(page, 13);
+    assert.doesNotMatch(await text(page, 'score-card'), /1,121,103/);
+    const payload = JSON.parse(await page.locator('.turn[data-turn="5"] .entry--action pre').textContent());
+    if (name === 'a2ui') {
+      assert.deepEqual({ ...payload.action, timestamp: undefined }, {
+        name: 'filtersChanged', surfaceId: 'explore', sourceComponentId: 'explorer', timestamp: undefined, context: { filters: { channel: 'Web' }, dateRange: null },
+      });
+    }
+    else {
+      assert.deepEqual(payload, { action: 'filtersChanged', params: { filters: { channel: 'Web' } } });
+    }
+    assert.equal(await page.locator('.turn[data-turn="5"] .entry--agent').getAttribute('data-state'), 'rendered');
+    assert.match(await text(page, 'score-card', 3), /^Revenue of the selection €346,136/);
+
+    step('a button of the framework sends its action too');
+    await page.locator(name === 'a2ui' ? 'a2ui-basic-button button' : '.app-button').click();
+    await page.waitForFunction(() => window.example.actions.length === 2);
+    assert.match(await page.locator('.turn[data-action="askAgent"] .entry--action pre').textContent(), /Explain the difference between the countries/);
     assert.deepEqual(page.problems, []);
     await page.close();
   });

@@ -19,12 +19,14 @@
   <data-table table="orders" by="country" measure="sum(revenue), count(*)"></data-table>
   <div id="custom" style="height: 200px"></div>
 
-  <!-- A custom script: it runs after the deferred script above, window.dashboard and window.echarts are there -->
+  <!-- A custom script: it runs after the deferred script above. window.dashboard is there; ECharts is asked for,
+       as docs/guides/custom-charts.md says (bi-components.js loads it with the first chart, or when asked) -->
   <script type="module">
     const { dashboard } = window;
+    const echarts = await window.BIComponents.echarts();
     dashboard.registerSource({ name: 'from_script', data: [{ label: 'a', value: 1.5 }, { label: 'b', value: 2.5 }] });
     const { rows } = await dashboard.query({ table: 'orders', metrics: ['count(*)'], dimensions: ['channel'] });
-    window.echarts.init(document.getElementById('custom')).setOption({
+    echarts.init(document.getElementById('custom'), 'app').setOption({
       xAxis: { type: 'category', data: rows.map((row) => row.channel) }, yAxis: {}, series: [{ type: 'bar', data: rows.map((row) => row['count(*)']) }],
     });
     document.getElementById('custom').dataset.done = 'true';

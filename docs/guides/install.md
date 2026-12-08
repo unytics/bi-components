@@ -22,6 +22,29 @@ A page of score cards and tables downloads 68 kB compressed (76 kB with a spread
 
 **Keep the files together.** `bi-components.js` loads `echarts.js` and `ssf.js` from the folder it comes from. Copy the whole `dist/` folder, not one file: a chart next to a `bi-components.js` copied alone shows *bi-components.js loads echarts.js from the same folder: copy it next to it*.
 
+### Where `echarts.js` and `ssf.js` come from
+
+The first of these that applies:
+
+1. **In a sandboxed frame**: the folder of `bi-components.js`, always. The Host allowed those files, and nothing else.
+2. **The folder the page gives**, relative to the page:
+
+    ``` html
+    <meta name="bi-components-libraries" content="/assets/bi-components/">
+    ```
+
+    or, from a script, right after the components are imported:
+
+    ``` js
+    import 'bi-components/components';
+    BIComponents.librariesFolder('/assets/bi-components/');
+    ```
+
+3. **The folder of `bi-components.js`**, when a `<script src=".../bi-components.js">` runs it (any file name that starts with `bi-components`).
+4. **Else jsDelivr**: the same files, from the packages `echarts` and `ssf`. This happens when the components are inside the bundle of an application, imported by a framework, or used as the modules of `src/`. The console says it once: *bi-components.js loads echarts.js from jsDelivr (cdn.jsdelivr.net): it does not know the folder of its libraries...*
+
+A page with a strict policy or no Internet access gives the folder (2) and serves the files itself. To keep jsDelivr on purpose, without the message: `content="jsdelivr"`. `BIComponents.librariesFolder()` with no argument returns the folder in use (`null` for jsDelivr).
+
 ## From a CDN
 
 **The latest version**, served by this site:
@@ -37,11 +60,11 @@ import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-compone
 **A fixed version**, from npm through jsDelivr, for a page that must keep working as it is:
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js" defer></script>
 ```
 
 ``` js
-import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components-host.js';
+import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components-host.js';
 ```
 
 ## With npm
@@ -78,7 +101,7 @@ embedDashboard(element, {
 
 A sandboxed frame loads `bi-components.js` by its address, as a classic script: it cannot use the modules of your bundle. Tell `embedDashboard` where your application serves that file with `components`. The frame may also load `echarts.js` and `ssf.js` from the same folder, and nothing else: copy the folder `node_modules/bi-components/dist/` to your public folder, and give the address of the `bi-components.js` in it. A bundler that copies one asset (`new URL('bi-components/components', import.meta.url)` in Vite or webpack 5) copies `bi-components.js` alone: its charts then cannot load ECharts.
 
-In a page of your own, `import 'bi-components/components'` puts the components in your bundle. They do not know a folder of their own there: they load ECharts and SSF from jsDelivr (the same files as `echarts.js` and `ssf.js`, from the packages `echarts` and `ssf`). To serve ECharts yourself, load your copy before your bundle: `<script src="/vendor/echarts.js"></script>`. The components use the `window.echarts` they find.
+In a page of your own, `import 'bi-components/components'` puts the components in your bundle. They do not know a folder of their own there: they load ECharts and SSF from jsDelivr, and say so in the console. To serve them yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder, and give that folder: `<meta name="bi-components-libraries" content="/assets/bi-components/">` in the page, or `BIComponents.librariesFolder('/assets/bi-components/')` right after the import (see [above](#where-echartsjs-and-ssfjs-come-from)).
 
 ## Versions
 
@@ -91,8 +114,8 @@ Pin a version for anything that must not change.
 | | From | When |
 |---|---|---|
 | `bi-components.js` | Where you load it from | Always. Once for every frame of a Host. |
-| `echarts.js` | The folder of `bi-components.js` | When the first chart renders, or before the scripts of the page when they use `window.echarts` ([custom charts](custom-charts.md)). Once. |
-| `ssf.js` | The folder of `bi-components.js` | When a score card has a spreadsheet format. Once. |
+| `echarts.js` | The folder of `bi-components.js`, or [the one the page gives](#where-echartsjs-and-ssfjs-come-from) | When the first chart renders, or when a script asks for it ([custom charts](custom-charts.md)). Once. |
+| `ssf.js` | The same folder | When a score card has a spreadsheet format. Once. |
 | DuckDB-WASM | jsDelivr | In a static page only, when the first `<source-table>` loads. |
 | The Parquet and JSON readers of DuckDB | `extensions.duckdb.org` | The first time a static page reads such a file. CSV files and records pushed by a script need none. |
 | The `resources` of a Host | The addresses you list | In each sandboxed frame. |
@@ -113,7 +136,7 @@ In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloade
 <script type="module" src="https://unytics.io/bi-components/src/bi-components.js"></script>
 ```
 
-To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.7.0/src/bi-components.js`.
+To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.8.0/src/bi-components.js`.
 
 These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the script:
 

@@ -90,7 +90,7 @@ A dashboard is HTML with class names and no CSS. The frame gets what gives them 
 
 The policy of the frame names these files (and `ssf.js`, next to `bi-components.js`, for the spreadsheet formats), with their exact address; the frame can request nothing else.
 
-`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components.js`. The page imports `bi-components-host.js` from the same folder.
+`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js`. The page imports `bi-components-host.js` from the same folder.
 
 Because both files come from the published site, a change you make to `src/` here is not seen. Run `npm ci && npm run build` at the root of the repository, serve it (`python3 -m http.server 8000`), then start the server with `BI_COMPONENTS_URL=http://localhost:8000/dist/bi-components.js`.
 
@@ -119,9 +119,9 @@ def ask(*, system, messages):
 BIC_MODEL=my_models:ask uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000
 ```
 
-The servers run the conversation loop of the package (`Conversation`, see `ask()` in `core/playground.py`): the model writes, the validator checks the dashboard against `measures.yaml`, the problems go back to the model at most twice, and the page shows only a dashboard that passed. A question asked in a recorded conversation goes on from it; "New chat" starts an empty one. Nothing else changes: the sandbox, the checks of the queries and the engine do not depend on who wrote the HTML.
+The servers run the conversation loop of the package (`Conversation`, see `ask()` in `core/playground.py`): the model writes, the validator checks the dashboard and its queries against `measures.yaml`, the problems go back to the model at most twice, and the page shows only a dashboard that passed. A question asked in a recorded conversation goes on from it; "New chat" starts an empty one. Nothing else changes: the sandbox, the checks of the queries and the engine do not depend on who wrote the HTML.
 
-To try it with no key, the toy model of the Streamlit example: `BIC_MODEL=toy_model:toy_model PYTHONPATH=docs/examples/streamlit-basic`. The validator runs with Node.js, which the image installs.
+To try it with no key, the toy model of the Streamlit example: `BIC_MODEL=toy_model:toy_model PYTHONPATH=docs/examples/streamlit-basic`.
 
 ## Deployment: Cloud Run behind Cloudflare
 

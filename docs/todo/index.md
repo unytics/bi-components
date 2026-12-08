@@ -26,17 +26,17 @@ No page of the site links here. Each item says why it matters, what to build and
 | # | Development | Why now | Size | Needs |
 |---|---|---|---|---|
 | 1 | ~~[Release 1.7.0, and the Python package on PyPI](#1-release-170-and-the-python-package-on-pypi)~~ **Done** | Stability you can see | S | |
-| 2 | [The contract as a file: JSON Schema, capabilities](#2-the-contract-as-a-file-json-schema-capabilities) | The contract is the product | M | |
-| 3 | [A conformance suite for engines](#3-a-conformance-suite-for-engines) | "Is my engine right?" in one command | M | 2 |
-| 4 | [Evaluations on real questions](#4-evaluations-on-real-questions) | Measure the promise made to LLMs | L | |
-| 5 | [Freeze the grammar, then reduce it](#5-freeze-the-grammar-then-reduce-it) | Every attribute costs tokens and mistakes | M | 4 |
-| 6 | [A stronger server-side check of SQL expressions](#6-a-stronger-server-side-check-of-sql-expressions) | The engine is the boundary: give it a better tool | M | |
-| 7 | [The conversation loop, packaged](#7-the-conversation-loop-packaged) | Each app should not rewrite prompt, validate, render, correct | L | 4 |
-| 8 | [Observability](#8-observability) | The raw material of evaluations and of the case for investing | M | |
-| 9 | [A kit for the teams that build business apps](#9-a-kit-for-the-teams-that-build-business-apps) | Two or three apps of other teams, without help | M | 1, 7 |
-| 10 | [A lighter bundle](#10-a-lighter-bundle) | 450 kB on store networks | L | |
-| 11 | [Currencies, languages, accessibility](#11-currencies-languages-accessibility) | French-speaking stores, other currencies, screen readers | M | 5 |
-| 12 | [Bridges: A2UI, CopilotKit, AI SDK, an MCP server](#12-bridges-a2ui-copilotkit-ai-sdk-an-mcp-server) | Be the data component they do not have | L | 2 |
+| 2 | ~~[The contract as a file: JSON Schema, capabilities](#2-the-contract-as-a-file-json-schema-capabilities)~~ **Done** | The contract is the product | M | |
+| 3 | ~~[A conformance suite for engines](#3-a-conformance-suite-for-engines)~~ **Done** | "Is my engine right?" in one command | M | 2 |
+| 4 | ~~[Evaluations on real questions](#4-evaluations-on-real-questions)~~ **Done** | Measure the promise made to LLMs | L | |
+| 5 | [Freeze the grammar, then reduce it](#5-freeze-the-grammar-then-reduce-it) **In review: #72** | Every attribute costs tokens and mistakes | M | 4 |
+| 6 | ~~[A stronger server-side check of SQL expressions](#6-a-stronger-server-side-check-of-sql-expressions)~~ **Done** | The engine is the boundary: give it a better tool | M | |
+| 7 | ~~[The conversation loop, packaged](#7-the-conversation-loop-packaged)~~ **Done** | Each app should not rewrite prompt, validate, render, correct | L | 4 |
+| 8 | ~~[Observability](#8-observability)~~ **Done** | The raw material of evaluations and of the case for investing | M | |
+| 9 | ~~[A kit for the teams that build business apps](#9-a-kit-for-the-teams-that-build-business-apps)~~ **Done** | Two or three apps of other teams, without help | M | 1, 7 |
+| 10 | ~~[A lighter bundle](#10-a-lighter-bundle)~~ **Done** | 450 kB on store networks | L | |
+| 11 | ~~[Currencies, languages, accessibility](#11-currencies-languages-accessibility)~~ **Done** | French-speaking stores, other currencies, screen readers | M | 5 |
+| 12 | ~~[Bridges: A2UI, CopilotKit, AI SDK, an MCP server](#12-bridges-a2ui-copilotkit-ai-sdk-an-mcp-server)~~ **Done** | Be the data component they do not have | L | 2 |
 
 Sizes: S is about a day for an agent with a review, M two to three days, L a week.
 
@@ -52,6 +52,8 @@ Sizes: S is about a day for an agent with a review, M two to three days, L a wee
 
 ### 2 · The contract as a file: JSON Schema, capabilities
 
+**Done on 8 December 2026** (#60). `schema/query-spec.schema.json` and `schema/answer.schema.json`, and `{"mode": "capabilities"}` answered by the engines of a file of measures, in Python and in the browser.
+
 The contract between the tags and the engine is spread over [Your metrics engine](../guides/query-engine.md), [Your backend](../guides/backend.md) and [Sandbox](../guides/sandbox.md). Make it a file.
 
 - `schema/query-spec.schema.json` and `schema/answer.schema.json`, versioned (`"contract": "1"`), published with the package and on the site. They cover the three modes, filters and their conditions, comparisons, bins, params and options, and `rows` with `meta` (formats, labels, time column, comparisons, bins, errors).
@@ -61,6 +63,8 @@ The contract between the tags and the engine is spread over [Your metrics engine
 
 ### 3 · A conformance suite for engines
 
+**Done on 8 December 2026** (#63). `npx bi-components test-engine <url>` reads the capabilities and prints what passes, fails or is skipped, and why. CI runs it on the Python and the browser engines.
+
 `npx bi-components test-engine http://localhost:8000/api/queries` sends a fixed set of queries and checks the answers against the schema and against expected shapes: a key figure, rows by dimension, a time series, a comparison with `<m>_prev` and `<m>_variation`, sort and limit, values of a dimension, totals, an unknown name refused with a readable error, a batch with one failing query.
 
 - The suite reads the capabilities (item 2) and skips what the engine does not claim.
@@ -68,6 +72,8 @@ The contract between the tags and the engine is spread over [Your metrics engine
 - **Done when** a team can run it on its own engine and get a list of what passes and what fails, with the reason.
 
 ### 4 · Evaluations on real questions
+
+**Done on 8 December 2026** (#68). `npx bi-components eval`, a public set of 50 generated questions (35 English, 15 French; the private set was dropped: too few logged questions), two recorded runs replayed in CI. A blind run by an agent given only the prompt: 50/50 valid, 49/50 correct. No real model has been run yet.
 
 The promise "a model writes these tags correctly" is not measured. The first user of the library has what nobody else has: real questions from people in stores and at headquarters.
 
@@ -78,6 +84,8 @@ The promise "a model writes these tags correctly" is not measured. The first use
 
 ### 5 · Freeze the grammar, then reduce it
 
+**In review: #72**, not merged. The obvious reductions bring the reference from 17,145 to 16,468 characters with no loss of score; the 14,000 target needs the debatable ones, which the maintainer decides (see `docs/todo/grammar-reduction.md` in that PR).
+
 The reference for a model grew from 12,000 to about 20,000 characters, and small languages hide in attributes (`format="m:pct:bad<0.1:good>=0.3"`, `axis="0..1, right 0..1"`).
 
 - Freeze: no new attribute without a case of the evaluation that needs it.
@@ -85,6 +93,8 @@ The reference for a model grew from 12,000 to about 20,000 characters, and small
 - **Done when** the reference is back under a budget decided with item 4 (target 14,000 characters), with no loss of score.
 
 ### 6 · A stronger server-side check of SQL expressions
+
+**Done on 8 December 2026** (#58). `compile_sql(check="ast")` with sqlglot, and `dialect=` for other databases.
 
 The engine is the boundary. `compile_sql` checks words against a list of columns and safe functions. A check on the syntax tree is stronger.
 
@@ -94,6 +104,8 @@ The engine is the boundary. `compile_sql` checks words against a list of columns
 
 ### 7 · The conversation loop, packaged
 
+**Done on 8 December 2026** (#64, #71). `createConversation` in JavaScript, `Conversation` in Python and `bi_components.streamlit.conversation`. The Python validator is native (#71): no Node.js.
+
 Today the loop (prompt, generate, validate, give the errors back, render, correct) is written once in the playground and again in each app.
 
 - A small JavaScript module and a Python helper: `conversation.ask(question, history)` returns a dashboard that passes the validator, after at most N corrections, with the errors seen on the way. The model call is a function the app gives: no provider is built in.
@@ -102,6 +114,8 @@ Today the loop (prompt, generate, validate, give the errors back, render, correc
 
 ### 8 · Observability
 
+**Done on 8 December 2026** (#59). `onEvent` / `bic:event` / `on_event`, and the guide Observability.
+
 The evaluations need examples, and the case for investing needs figures.
 
 - Events from the Host and from `answer_batch`: a dashboard generated, a validator error, a query refused by the engine and why, a correction, the time to the first figure. One callback (`onEvent` in JavaScript, `on_event` in Python), with no data rows in the events.
@@ -109,6 +123,8 @@ The evaluations need examples, and the case for investing needs figures.
 - **Done when** the Streamlit example logs the events and a short script turns them into evaluation cases.
 
 ### 9 · A kit for the teams that build business apps
+
+**Done on 8 December 2026** (#66). `theme.css`, `bi-components/react` and `bi-components/vue`, and the guide Many apps, one engine.
 
 What a second team needs to ship without the data team in its code:
 
@@ -119,6 +135,8 @@ What a second team needs to ship without the data team in its code:
 
 ### 10 · A lighter bundle
 
+**Done on 8 December 2026** (#62, #70). `bi-components.js` is 68 kB compressed (454 kB before); `echarts.js` and `ssf.js` load on demand; the synchronous load was removed (#70).
+
 `bi-components.js` weighs about 450 kB compressed, most of it the full ECharts.
 
 - Build ECharts with only the charts and components used, and load the rarer charts (heatmap, funnel, waterfall, small multiples) on demand.
@@ -128,12 +146,16 @@ What a second team needs to ship without the data team in its code:
 
 ### 11 · Currencies, languages, accessibility
 
+**Done on 8 December 2026** (#61). Currencies (ISO 4217), English and French, and accessibility.
+
 - **Currencies**: `eur` is the only named currency. Add `currency:USD` (any ISO code), formatted by the locale of the page.
 - **Languages**: the texts of the interface (period presets, "Total", "Previous period", empty states, errors shown to viewers) come from one dictionary, with English and French shipped, and a way for an app to give its own.
 - **Accessibility**: a text alternative for each chart, generated from its answer (title, measure, extremes), and tables reachable from the keyboard.
 - **Done when** a dashboard of the playground reads in French with no English left, and a screen reader announces each chart.
 
 ### 12 · Bridges: A2UI, CopilotKit, AI SDK, an MCP server
+
+**Done on 8 December 2026** (#67, #69, #74). The JSON form of the tags, `npx bi-components mcp`, AI SDK and CopilotKit examples (#67); catalogs for A2UI 1.0 and json-render (#69) and live conversations on the site (#74).
 
 BI Components should be the data component that generative UI frameworks do not have. See [A2UI, CopilotKit, AI SDK](../compare/generative-ui.md).
 

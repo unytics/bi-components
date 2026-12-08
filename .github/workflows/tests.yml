@@ -135,7 +135,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Build dist/, which the site publishes (docs/dist)
-        run: npm ci && npm run build
+      # And the conversations in A2UI and json-render (docs/examples/generative-ui/build), bundled with their packages
+      - name: Build dist/, which the site publishes (docs/dist), and the bundled examples
+        run: npm ci && npm run build && npm run build:examples
       - run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
       - run: mkdocs build --strict

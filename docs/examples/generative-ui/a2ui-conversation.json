@@ -1,0 +1,133 @@
+{
+  "about": "A conversation recorded with an agent that writes A2UI 1.0 messages, with the catalog of BI Components and the basic catalog of A2UI. Each turn: the question of the viewer, then the replies of the agent. A reply the validator refuses is followed by the one the agent wrote after reading the problems. The last turn answers the action a filter sends.",
+  "turns": [
+    {
+      "user": "How are sales doing this year?",
+      "replies": [
+        [
+          {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "overview",
+              "catalogId": "https://unytics.io/bi-components/examples/generative-ui/catalog.json",
+              "components": [
+                { "id": "root", "component": "Card", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "child": "layout" },
+                { "id": "layout", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["intro", "figures"] },
+                { "id": "intro", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Here are the key figures, each against the same period of last year, and the revenue month by month." },
+                { "id": "figures", "component": "Dashboard", "columns": 3, "children": ["revenue", "orders", "basket", "trend"] },
+                { "id": "revenue", "component": "ScoreCard", "title": "Revenue", "measure": "revenue", "compare": "year" },
+                { "id": "orders", "component": "ScoreCard", "title": "Orders", "measure": "orders", "compare": "year" },
+                { "id": "basket", "component": "ScoreCard", "title": "Average order", "measure": "avg_order_value", "compare": "year" },
+                { "id": "trend", "component": "LineChart", "title": "Revenue by month, against last year", "measure": "revenue", "time": "month", "compare": "year", "span": 3 }
+              ]
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "user": "Where does the revenue come from?",
+      "replies": [
+        [
+          {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "mix",
+              "catalogId": "https://unytics.io/bi-components/examples/generative-ui/catalog.json",
+              "components": [
+                { "id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["breakdown", "actions"] },
+                { "id": "breakdown", "component": "Dashboard", "columns": 2, "children": ["by_country", "by_category", "by_month"] },
+                { "id": "by_country", "component": "BarChart", "title": "Revenue by country and channel", "measure": "revenue", "by": "country", "breakdownBy": "channel", "stacked": true, "horizontal": true },
+                { "id": "by_category", "component": "DoughnutChart", "title": "Share of each category", "measure": "revenue", "by": "category" },
+                { "id": "by_month", "component": "AreaChart", "title": "Share of each channel, month by month", "measure": "revenue", "time": "month", "breakdownBy": "channel", "stacked": "percent", "span": 2 },
+                { "id": "actions", "component": "Row", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "align": "center", "children": ["hint", "explain"] },
+                { "id": "hint", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "variant": "caption", "text": "Click a bar to filter every answer on a country." },
+                { "id": "explain", "component": "Button", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "child": "explain_label",
+                  "action": { "event": { "name": "askAgent", "context": { "question": "Explain the difference between the countries" } } } },
+                { "id": "explain_label", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Explain the difference" }
+              ]
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "user": "Do the countries with a bigger basket sell more? And how big is an order?",
+      "replies": [
+        [
+          {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "baskets",
+              "catalogId": "https://unytics.io/bi-components/examples/generative-ui/catalog.json",
+              "components": [
+                { "id": "root", "component": "Dashboard", "columns": 2, "children": ["countries", "amounts"] },
+                { "id": "countries", "component": "ScatterChart", "title": "Basket and orders by country", "measure": ["avg_basket", "orders"], "by": "country", "size": "revenue" },
+                { "id": "amounts", "component": "HistogramChart", "title": "Orders by amount", "measure": "orders", "by": "order_amount", "binWidth": 50 }
+              ]
+            }
+          }
+        ],
+        [
+          {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "baskets",
+              "catalogId": "https://unytics.io/bi-components/examples/generative-ui/catalog.json",
+              "components": [
+                { "id": "root", "component": "Dashboard", "columns": 2, "children": ["countries", "amounts"] },
+                { "id": "countries", "component": "ScatterChart", "title": "Basket and orders by country", "measure": ["avg_order_value", "orders"], "by": "country", "size": "revenue" },
+                { "id": "amounts", "component": "HistogramChart", "title": "Orders by amount", "measure": "orders", "by": "order_amount", "binWidth": 50 }
+              ]
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "user": "I want to look at one channel and one period.",
+      "replies": [
+        [
+          {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "explore",
+              "catalogId": "https://unytics.io/bi-components/examples/generative-ui/catalog.json",
+              "components": [
+                { "id": "root", "component": "Card", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "child": "layout" },
+                { "id": "layout", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["note", "explorer"] },
+                { "id": "note", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Pick a period and a channel: the table follows, and so do the answers above. I am told what you pick." },
+                { "id": "explorer", "component": "Dashboard", "columns": 2, "children": ["period", "channel", "by_category"],
+                  "onFilterChange": { "event": { "name": "filtersChanged", "context": { "filters": { "@path": "/dashboard/filters" }, "dateRange": { "@path": "/dashboard/dateRange" } } } } },
+                { "id": "period", "component": "PeriodFilter", "presets": "all, ytd, last_year, 90d", "default": "all", "max": "2026-11-30" },
+                { "id": "channel", "component": "ValueFilter", "dimension": "channel", "type": "segmented" },
+                { "id": "by_category", "component": "DataTable", "title": "By category", "measure": ["revenue", "orders", "web_share"], "by": "category", "totals": true, "span": 2 }
+              ]
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "action": "filtersChanged",
+      "replies": [
+        [
+          {
+            "version": "1.0",
+            "updateComponents": {
+              "surfaceId": "explore",
+              "components": [
+                { "id": "note", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Noted. Every answer now shows your selection. Here are its figures, and how its orders are spread by amount." },
+                { "id": "explorer", "component": "Dashboard", "columns": 2, "children": ["period", "channel", "selection_revenue", "selection_orders", "by_category", "selection_amounts"],
+                  "onFilterChange": { "event": { "name": "filtersChanged", "context": { "filters": { "@path": "/dashboard/filters" }, "dateRange": { "@path": "/dashboard/dateRange" } } } } },
+                { "id": "selection_revenue", "component": "ScoreCard", "title": "Revenue of the selection", "measure": "revenue" },
+                { "id": "selection_orders", "component": "ScoreCard", "title": "Orders of the selection", "measure": "orders" },
+                { "id": "selection_amounts", "component": "HistogramChart", "title": "Orders of the selection by amount", "measure": "orders", "by": "order_amount", "binWidth": 50, "span": 2 }
+              ]
+            }
+          }
+        ]
+      ]
+    }
+  ]
+}

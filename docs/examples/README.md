@@ -52,6 +52,8 @@ Someone else writes the dashboard: a model, another user. It lives in `<iframe s
 | An MCP App, in Claude or ChatGPT | An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. [Guide](../guides/mcp-apps.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
 | A chat on the Vercel AI SDK | A Next.js app: the tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it, and the page draws each dashboard the model wrote with `embedDashboard`. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
 | A chat on CopilotKit | The same with CopilotKit: `show_dashboard` is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) |
+| An A2UI surface | A recorded message of an agent with the [A2UI catalog](../guides/generative-ui-catalogs.md) of BI Components, drawn by the Lit renderer of A2UI next to a `Text` of the basic catalog, answered by DuckDB-WASM. A filter sends an A2UI action to the agent; a second message, with an unknown measure, is refused by the validator. No key. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/a2ui) |
+| A json-render spec | The same with the [json-render catalog](../guides/generative-ui-catalogs.md): a recorded spec, the React registry, an action of the catalog that tells the agent what the viewer selected. No key. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/json-render) |
 
 The two playgrounds are interchangeable servers for one interface: an application needs only one. See [Python, FastAPI, Streamlit](../guides/python.md).
 
@@ -60,6 +62,15 @@ Files of the semantic layer example:
 - `host.html`, `host.js`: the Host (controls, `embedDashboard`, security rules).
 - `presets.js`: the dashboards given to the frame.
 - `mock_semantic_backend.js`: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: [MetricFlow](../guides/metricflow.md), the semantic layer of dbt, or a [file of measures](../guides/measures.md); the playground runs on both.
+
+## Generative UI: A2UI and json-render
+
+An agent places the components of BI Components next to the other components of its interface, with the [catalogs](../guides/generative-ui-catalogs.md) for A2UI and json-render. The agent names measures; the engine of the page answers. No model and no key: the conversations are recorded.
+
+| Example | What it shows | Source |
+|---|---|---|
+| [A conversation in A2UI](generative-ui/a2ui.html) | Five turns drawn by the Lit renderer of A2UI, the components of BI Components next to `Card`, `Column`, `Row`, `Text` and `Button` of the basic catalog: key figures with a comparison, bar, line, area, doughnut, scatter, histogram, a table, a period filter and a value filter. Under each answer, the A2UI messages the agent sent. A reply with an unknown measure is refused by the validator, and the problem goes back to the agent with the id of its component. A filter sends an A2UI action to the agent, shown in the transcript, then its recorded answer is drawn. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui) |
+| [A conversation in json-render](generative-ui/json-render.html) | The same conversation as json-render specs, drawn by its React renderer, next to components of the application (`Card`, `Stack`, `Text`, `Button`). The filter sends an action of the catalog. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui) |
 
 ## Run them locally
 
@@ -72,6 +83,8 @@ npm ci && npm run build
 ```bash
 python3 -m http.server 8000
 ```
+
+The conversations in A2UI and json-render are bundled with their packages: run `npm run build:examples` too.
 
 Then open <http://localhost:8000/docs/examples/sales-dashboard/>, <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html> or <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>.
 
