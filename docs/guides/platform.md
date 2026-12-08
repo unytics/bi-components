@@ -26,7 +26,7 @@ The steps an app team follows, from nothing to a dashboard on the shared engine:
 1. **Install, at the version you publish.**
 
     ``` bash
-    npm install --save-exact bi-components@1.8.0
+    npm install --save-exact bi-components@1.9.0
     ```
 
 2. **Load the theme.** In `index.html`, or the root layout:
@@ -146,7 +146,7 @@ Two numbers, which move apart:
 | The version of BI Components | `1.8.0`: the tags, the components, the validator | Each app, pinned |
 | The version of the contract | `"1"`: what a query and an answer look like ([schemas](contract.md)) | The engine says it in its capabilities |
 
-**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js`). An app then changes only when its team decides. Until 2.0.0, a minor version may change the tags: see [Install and versions](install.md#versions).
+**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js`). An app then changes only when its team decides. Until 2.0.0, a minor version may change the tags: see [Install and versions](install.md#versions).
 
 **The engine follows the contract, not the library.** Apps on 1.7.0 and on 1.8.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps.
 
@@ -161,11 +161,11 @@ For your team, once per version of BI Components:
 
     ``` bash
     for file in saved-dashboards/*.html; do
-      npx bi-components@1.8.0 validate "$file" --setup sandbox --capabilities capabilities.json || echo "$file"
+      npx bi-components@1.9.0 validate "$file" --setup sandbox --capabilities capabilities.json || echo "$file"
     done
     ```
 
-3. Run the [conformance suite](conformance.md) against the engine: `npx bi-components@1.8.0 test-engine https://metrics.example.com/api/queries`. It sends the queries the components send and checks each answer against the [contract](contract.md).
+3. Run the [conformance suite](conformance.md) against the engine: `npx bi-components@1.9.0 test-engine https://metrics.example.com/api/queries`. It sends the queries the components send and checks each answer against the [contract](contract.md).
 4. Publish the new version in the README of the engine, with what apps must change.
 
 For each app team, when they are ready: bump the pinned version, run the validator in CI, look at the pages. Nothing forces two apps to move together.

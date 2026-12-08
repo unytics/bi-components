@@ -90,7 +90,7 @@ A dashboard is HTML with class names and no CSS. The frame gets what gives them 
 
 The policy of the frame names these files (and `ssf.js`, next to `bi-components.js`, for the spreadsheet formats), with their exact address; the frame can request nothing else.
 
-`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js`. The page imports `bi-components-host.js` from the same folder.
+`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js`. The page imports `bi-components-host.js` from the same folder.
 
 Because both files come from the published site, a change you make to `src/` here is not seen. Run `npm ci && npm run build` at the root of the repository, serve it (`python3 -m http.server 8000`), then start the server with `BI_COMPONENTS_URL=http://localhost:8000/dist/bi-components.js`.
 

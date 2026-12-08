@@ -29,7 +29,7 @@ No page of the site links here. Each item says why it matters, what to build and
 | 2 | ~~[The contract as a file: JSON Schema, capabilities](#2-the-contract-as-a-file-json-schema-capabilities)~~ **Done** | The contract is the product | M | |
 | 3 | ~~[A conformance suite for engines](#3-a-conformance-suite-for-engines)~~ **Done** | "Is my engine right?" in one command | M | 2 |
 | 4 | ~~[Evaluations on real questions](#4-evaluations-on-real-questions)~~ **Done** | Measure the promise made to LLMs | L | |
-| 5 | [Freeze the grammar, then reduce it](#5-freeze-the-grammar-then-reduce-it) **In review: #72** | Every attribute costs tokens and mistakes | M | 4 |
+| 5 | ~~[Freeze the grammar, then reduce it](#5-freeze-the-grammar-then-reduce-it)~~ **Done** | Every attribute costs tokens and mistakes | M | 4 |
 | 6 | ~~[A stronger server-side check of SQL expressions](#6-a-stronger-server-side-check-of-sql-expressions)~~ **Done** | The engine is the boundary: give it a better tool | M | |
 | 7 | ~~[The conversation loop, packaged](#7-the-conversation-loop-packaged)~~ **Done** | Each app should not rewrite prompt, validate, render, correct | L | 4 |
 | 8 | ~~[Observability](#8-observability)~~ **Done** | The raw material of evaluations and of the case for investing | M | |
@@ -84,7 +84,7 @@ The promise "a model writes these tags correctly" is not measured. The first use
 
 ### 5 · Freeze the grammar, then reduce it
 
-**In review: #72**, not merged. The obvious reductions bring the reference from 17,145 to 16,468 characters with no loss of score; the 14,000 target needs the debatable ones, which the maintainer decides (see `docs/todo/grammar-reduction.md` in that PR).
+Done in 1.9.0 (#72). The grammar is frozen. The full reference goes from 17,145 to 15,803 characters; the reference a model reads with a semantic engine in a sandbox goes to 12,966, under the 14,000 target, with the same scores on the recorded runs. What was removed, kept and why: `docs/todo/grammar-reduction.md`.
 
 The reference for a model grew from 12,000 to about 20,000 characters, and small languages hide in attributes (`format="m:pct:bad<0.1:good>=0.3"`, `axis="0..1, right 0..1"`).
 

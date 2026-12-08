@@ -90,7 +90,7 @@ The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only downloa
 | | |
 |---|---|
 | Latest, from the site | `https://unytics.io/bi-components/dist/bi-components.js` and `.../bi-components-host.js` |
-| A fixed version, from jsDelivr | `https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js` and `.../bi-components-host.js` |
+| A fixed version, from jsDelivr | `https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js` and `.../bi-components-host.js` |
 | An application built with npm | `npm install bi-components`, then `import 'bi-components/components'` (a page of your own) or `import { embedDashboard } from 'bi-components'` (a Host, [which serves `bi-components.js` to its frames](https://unytics.io/bi-components/guides/install/#a-host-with-npm)) |
 | React, Vue, Svelte | `import { BarChart } from 'bi-components/react'` (or `/vue`), with types, or [the tags in any component](https://unytics.io/bi-components/guides/frameworks/) |
 | Many apps on one engine | [One endpoint, one theme file, a pinned version per app](https://unytics.io/bi-components/guides/platform/) |
