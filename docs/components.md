@@ -968,7 +968,7 @@ With `<url-state>`, the filters, the period and the options live in the address 
 
     The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
 
-    In a [sandbox](guides/sandbox.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there, and the Host uses `readUrlState` and `writeUrlState`.
+    In a [sandbox](guides/sandbox.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
 
 ## Data sources
 

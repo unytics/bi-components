@@ -29,6 +29,8 @@
 // - requires: groups of attributes; one attribute of each group must be present
 // - content: what goes between the opening and the closing tag, when it means something
 // - semanticExample: the example for an engine that takes named measures only, when `example` has table
+// - sandbox (a tag or an attribute): 'refused' when a sandboxed dashboard refuses it (the validator reports an error),
+//   'ignored' when it does nothing there (a warning). Neither is in the reference of a sandboxed dashboard.
 // - only: 'table', as for an attribute: the tag asks the engine for its tables, which only an engine that takes SQL
 //   expressions answers
 
@@ -59,7 +61,7 @@ const seriesFormat = { type: 'formats', values: NAMED_FORMATS, draws: SERIES_STY
 const tableFormat = { type: 'formats', values: NAMED_FORMATS, draws: CELL_FORMATS, description: FORMAT };
 const valueFormat = { type: 'format', description: FORMAT };
 const title = { type: 'text', description: 'A title above the component.' };
-const where = { type: 'sql', only: 'table', description: 'An SQL condition for this component only. Refused in a sandboxed dashboard.' };
+const where = { type: 'sql', only: 'table', sandbox: 'refused', description: 'An SQL condition for this component only. Refused in a sandboxed dashboard.' };
 const dateColumn = { type: 'sql', only: 'table', description: 'The column the period of the page and time apply to, when it is not the one of the table.' };
 const repeatBy = { type: 'dimension', description: 'Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by.' };
 const breakdownLimit = { type: 'integer', only: 'table', description: 'With breakdown-by: how many series to keep, the biggest first (6).' };
@@ -318,6 +320,7 @@ export const MANIFEST = {
     'url-state': {
       kind: 'filter',
       summary: 'A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.',
+      sandbox: 'ignored',
       example: '<url-state></url-state>',
       attributes: {
         prefix: { type: 'text', description: 'For several dashboards in one page: prefix="sales" gives ?sales.f.region=North.' },
@@ -327,6 +330,7 @@ export const MANIFEST = {
     'source-table': {
       kind: 'source',
       summary: 'Static page: a file queried in the browser, used as table="name"; with measures-file, its named measures too.',
+      sandbox: 'refused',
       example: '<source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>',
       requires: [['name']],
       attributes: {
@@ -341,6 +345,7 @@ export const MANIFEST = {
     'source-view': {
       kind: 'source',
       summary: 'Static page: an SQL query on the source tables, used as table="name".',
+      sandbox: 'refused',
       example: '<source-view name="top_stores">select store, sum(revenue) as revenue from orders group by 1</source-view>',
       content: 'sql',
       requires: [['name']],
@@ -352,6 +357,7 @@ export const MANIFEST = {
     'source-api': {
       kind: 'source',
       summary: 'Your backend: the queries of the page go to this address, one POST per batch.',
+      sandbox: 'refused',
       example: '<source-api url="/api/queries"></source-api>',
       requires: [['url']],
       attributes: {
@@ -414,14 +420,17 @@ const shown = (item) => !item.internal;
 // What an engine takes, from its capabilities (src/capabilities.js): SQL expressions (table="..."), named measures,
 // and sources of the page (an engine that answered its capabilities is connected already). Everything without
 // capabilities: an engine that does not say.
-function accepted(capabilities) {
+function accepted(capabilities, setup) {
   const modes = Array.isArray(capabilities?.modes) ? capabilities.modes : null;
-  return { table: !modes || modes.includes('table'), semantic: !modes || modes.includes('semantic'), sources: !modes };
+  return { table: !modes || modes.includes('table'), semantic: !modes || modes.includes('semantic'), sources: !modes, sandbox: setup === 'sandbox' };
 }
 
 // An attribute the engine takes: nothing that is SQL without the table mode, nothing only for named measures
-// without the semantic mode
+// without the semantic mode, nothing a sandboxed frame refuses or ignores
 function takes(attribute, engine) {
+  if (engine.sandbox && attribute.sandbox) {
+    return false;
+  }
   if (!engine.table && (attribute.only === 'table' || attribute.type === 'table' || attribute.type === 'sql')) {
     return false;
   }
@@ -452,9 +461,11 @@ function modesText(engine) {
 // - capabilities: what the engine answered to { mode: 'capabilities' }. A model is never told about what its engine
 //   refuses: with named measures only, no table, where, date-column, bins, <tables-list> or <table-columns>. The
 //   engine is connected, so no source either. Without (null), the whole grammar.
+// - setup: 'sandbox' for a dashboard in a sandboxed frame (embedDashboard, a Host): no source, no where, and no
+//   <url-state>, as the app keeps the selection in its address (readUrlState, writeUrlState)
 // - version: written in the title
-export function componentsReference(manifest = MANIFEST, { version, capabilities = null } = {}) {
-  const engine = accepted(capabilities);
+export function componentsReference(manifest = MANIFEST, { version, capabilities = null, setup } = {}) {
+  const engine = accepted(capabilities, setup);
   const tags = Object.entries(manifest.tags)
     .filter(([, tag]) => shown(tag) && takes(tag, engine) && (engine.sources || tag.kind !== 'source'))
     .map(([name, tag]) => [name, { ...tag, attributes: Object.fromEntries(Object.entries(tag.attributes).filter(([, attribute]) => shown(attribute) && takes(attribute, engine))) }])

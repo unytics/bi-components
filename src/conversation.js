@@ -123,7 +123,8 @@ function newId() {
 // - measures | capabilities | dictionary: the names the model may use, for the prompt and the validator. With
 //   capabilities, the reference in the prompt leaves out what the engine refuses (table and SQL for named measures only)
 // - instructions: replace DEFAULT_INSTRUCTIONS; system: replace the whole system prompt
-// - setup: what the validator checks ('sandbox' by default: the dashboard runs in embedDashboard)
+// - setup: what the validator checks ('sandbox' by default: the dashboard runs in embedDashboard). The reference in
+//   the prompt leaves out what that frame refuses or ignores (sources, where, <url-state>)
 // - maxCorrections: how many times the problems go back to the model (2)
 // - strictWarnings: the warnings treated as problems (MODEL_WARNINGS)
 // - validate(html): another validator, returning { errors, warnings }
@@ -142,7 +143,7 @@ export function createConversation(options = {}) {
   }
   const system = options.system ?? systemPrompt({
     instructions,
-    reference: componentsReference(MANIFEST, { capabilities }),
+    reference: componentsReference(MANIFEST, { capabilities, setup }),
     dictionary: dictionaryText({ measures, capabilities, dictionary }),
   });
   const check = validate ?? ((html) => validateDashboard(html, {

@@ -124,7 +124,8 @@ class ConversationTest(unittest.TestCase):
     def test_the_default_system_prompt(self):
         model = load_measures(MEASURES)
         prompt = Conversation(lambda **_: "", measures=model).system
-        reference = validate_module.built_file("components-reference.txt").read_text(encoding="utf-8").strip()
+        # The dashboard runs in a sandboxed frame (setup): the reference of a sandbox
+        reference = components_reference(setup="sandbox").strip()
         self.assertEqual(prompt, f"{module.DEFAULT_INSTRUCTIONS}\n\n{reference}\n\n## Data dictionary\n\n{model.prompt_text()}")
         self.assertEqual(Conversation(lambda **_: "", measures=MEASURES).system, prompt)  # the JSON of the file
         self.assertTrue(Conversation(lambda **_: "", instructions="Use daisyUI.").system.startswith("Use daisyUI.\n\n# BI Components"))
@@ -141,18 +142,21 @@ class ConversationTest(unittest.TestCase):
         self.assertLess(len(reference), len(built_text) - 2000)
         for absent in ('table="', "<source-table", "<tables-list", "\n- where:", "\n- date-column:"):
             self.assertNotIn(absent, reference)
-        self.assertIn(reference.strip(), Conversation(lambda **_: "", capabilities=named).system)
+        self.assertIn(components_reference(capabilities=named, setup="sandbox").strip(), Conversation(lambda **_: "", capabilities=named).system)
+        self.assertNotIn("<url-state", components_reference(setup="sandbox"))
+        self.assertIn("<url-state", Conversation(lambda **_: "", capabilities=named, setup="page").system)
 
     @needs_built
     @unittest.skipUnless(shutil.which("node") and (REPOSITORY / "src" / "manifest.js").is_file(), "needs Node.js and the repository")
     def test_the_reference_of_an_engine_is_the_one_of_javascript(self):
         manifest = validate_module.load_manifest()
-        for capabilities in (None, {"contract": "1", "modes": ["semantic"]}, {"contract": "1", "modes": ["table"]}, {"contract": "1", "modes": ["semantic", "table"]}, {"contract": "1", "modes": ["named"]}):
-            with self.subTest(capabilities=capabilities):
+        engines = (None, {"contract": "1", "modes": ["semantic"]}, {"contract": "1", "modes": ["table"]}, {"contract": "1", "modes": ["semantic", "table"]}, {"contract": "1", "modes": ["named"]})
+        for capabilities, setup in [(engine, setup) for engine in engines for setup in (None, "sandbox")]:
+            with self.subTest(capabilities=capabilities, setup=setup):
                 # The manifest on the standard input: the JavaScript reads the same JSON as the Python
-                script = f"import {{ readFileSync }} from 'node:fs'; import {{ componentsReference }} from './src/manifest.js'; process.stdout.write(componentsReference(JSON.parse(readFileSync(0, 'utf8')), {{ capabilities: {json.dumps(capabilities)} }}))"
+                script = f"import {{ readFileSync }} from 'node:fs'; import {{ componentsReference }} from './src/manifest.js'; process.stdout.write(componentsReference(JSON.parse(readFileSync(0, 'utf8')), {{ capabilities: {json.dumps(capabilities)}, setup: {json.dumps(setup)} }}))"
                 result = subprocess.run([shutil.which("node"), "--input-type=module", "-e", script], input=json.dumps(manifest), capture_output=True, text=True, cwd=REPOSITORY, timeout=60, check=True)
-                self.assertEqual(components_reference(manifest, capabilities=capabilities), result.stdout)
+                self.assertEqual(components_reference(manifest, capabilities=capabilities, setup=setup), result.stdout)
 
     @needs_built
     def test_the_history_and_the_synonyms_of_a_file_of_measures(self):

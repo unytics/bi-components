@@ -373,6 +373,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | Warning | Case |
 |---|---|
 | `external-resource` | With `setup: 'sandbox'`: a `<script src>`, `<link href>`, `<img src>` or `<iframe src>` with an address, which the frame cannot load. |
+| `ignored-in-sandbox` | With `setup: 'sandbox'`: a `<url-state>`, which does nothing in a frame. The app keeps the selection in its address with `readUrlState` and `writeUrlState`. |
 | `period-ignored` | A `<period-filter>` in the page, and a component with `table` whose table has no date column (same rule as `missing-date-column`): the period does not filter it. |
 | `unknown-attribute` | An attribute the tag does not have, close to one it has (`group-by` for `by`, `granularty`): it is read by nobody. Any other attribute is accepted without a word (`onclick`, `x-data`, `hx-get`): the page may use it. |
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |

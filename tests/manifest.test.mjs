@@ -203,6 +203,20 @@ test('the reference given with the capabilities of an engine leaves out what it 
   assert.equal(componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['semantic', 'table'] } }).includes('<source-table'), false);
 });
 
+test('the reference of a sandboxed dashboard leaves out what the frame refuses or ignores', () => {
+  const full = componentsReference(MANIFEST);
+  const sandboxed = componentsReference(MANIFEST, { setup: 'sandbox' });
+  // The Host keeps the selection in the address; the frame has no network and refuses free SQL
+  for (const absent of [/<url-state/, /<source-/, /^- where:/m]) {
+    assert.match(full, absent);
+    assert.doesNotMatch(sandboxed, absent);
+  }
+  assert.match(sandboxed, /^- table:/m);
+  assert.equal(componentsReference(MANIFEST, { setup: 'page' }), full);
+  const evals = componentsReference(MANIFEST, { setup: 'sandbox', capabilities: { contract: '1', modes: ['semantic'] } });
+  assert.ok(evals.length < componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['semantic'] } }).length - 300);
+});
+
 test('the reference is the same from the published JSON manifest', () => {
   const published = JSON.parse(JSON.stringify(MANIFEST));
   assert.equal(componentsReference(published), componentsReference(MANIFEST));

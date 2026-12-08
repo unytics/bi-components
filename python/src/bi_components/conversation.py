@@ -101,12 +101,14 @@ def system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: str | 
 _KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("filter", "Filters"), ("source", "Data sources"), ("explore", "Explore a table"))
 
 
-def _accepted(capabilities: dict | None) -> dict:
+def _accepted(capabilities: dict | None, setup: str | None) -> dict:
     modes = capabilities.get("modes") if isinstance(capabilities, dict) and isinstance(capabilities.get("modes"), list) else None
-    return {"table": modes is None or "table" in modes, "semantic": modes is None or "semantic" in modes, "sources": modes is None}
+    return {"table": modes is None or "table" in modes, "semantic": modes is None or "semantic" in modes, "sources": modes is None, "sandbox": setup == "sandbox"}
 
 
 def _takes(item: dict, engine: dict) -> bool:
+    if engine["sandbox"] and item.get("sandbox"):
+        return False
     if not engine["table"] and (item.get("only") == "table" or item.get("type") in ("table", "sql")):
         return False
     return engine["semantic"] or item.get("only") != "semantic"
@@ -128,12 +130,13 @@ def _modes_text(engine: dict) -> str:
     return 'Without table, measure and by are names the server knows. With table="...", they are SQL expressions.'
 
 
-def components_reference(manifest: dict | None = None, *, capabilities: dict | None = None, version: str | None = None) -> str:
+def components_reference(manifest: dict | None = None, *, capabilities: dict | None = None, setup: str | None = None, version: str | None = None) -> str:
     """The reference of the tags for the prompt of a model, as `componentsReference` writes it. With `capabilities`
     (what the engine answers to `{"mode": "capabilities"}`), it leaves out what the engine refuses: with named
-    measures only, no table, where, date-column, bins, sources, <tables-list> or <table-columns>."""
+    measures only, no table, where, date-column, bins, sources, <tables-list> or <table-columns>. With
+    `setup="sandbox"`, what a sandboxed frame refuses or ignores: sources, where, <url-state>."""
     manifest = manifest if manifest is not None else load_manifest()
-    engine = _accepted(capabilities)
+    engine = _accepted(capabilities, setup)
     shown = lambda item: not item.get("internal")  # noqa: E731
     tags = []
     for name, tag in manifest["tags"].items():
@@ -238,7 +241,8 @@ class Conversation:
       may use, for the prompt and the validator. With `capabilities`, the reference in the prompt leaves out what
       the engine refuses (`components_reference`).
     - `instructions`: replace `DEFAULT_INSTRUCTIONS`; `system`: replace the whole system prompt.
-    - `setup`: what the validator checks ("sandbox" by default: the dashboard runs in a sandboxed frame).
+    - `setup`: what the validator checks ("sandbox" by default: the dashboard runs in a sandboxed frame). The
+      reference in the prompt leaves out what that frame refuses or ignores.
     - `max_corrections`: how many times the problems go back to the model (2).
     - `strict_warnings`: the warnings treated as problems (`MODEL_WARNINGS`).
     - `validate(html)`: another validator, returning `{"errors": [...], "warnings": [...]}`.
@@ -272,8 +276,8 @@ class Conversation:
         self.model = model
         self.system = system if system is not None else system_prompt(
             instructions=DEFAULT_INSTRUCTIONS if instructions is None else instructions,
-            # With capabilities, the reference leaves out what the engine refuses
-            reference=components_reference(capabilities=capabilities) if capabilities else None,
+            # Without what the engine and the frame refuse
+            reference=components_reference(capabilities=capabilities, setup=setup),
             dictionary=dictionary_text(measures=model_of_measures, capabilities=capabilities, dictionary=dictionary),
         )
         # With a file of measures, the validator also checks each query as its engine would (`DuckDBEngine.check`)

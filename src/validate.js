@@ -479,6 +479,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     if (sandbox && tag.kind === 'source') {
       error('not-allowed-in-sandbox', offset, name, null, `<${name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host. Remove it.`);
     }
+    // <url-state>: the frame cannot read or write the address of the page. The app keeps the selection there.
+    if (sandbox && tag.sandbox === 'ignored') {
+      warning('ignored-in-sandbox', offset, name, null, `<${name}> has no effect in a sandboxed dashboard: the app keeps the selection in the address (readUrlState and writeUrlState). Remove it.`);
+    }
 
     // The attributes as the components read them: the first of a name wins, as in a browser
     const known = spellings(tag);

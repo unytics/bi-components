@@ -24,7 +24,7 @@ export const INSTRUCTIONS = [
   'daisyUI (grid grid-cols-2 gap-4, card). Never write table="...": the measures and dimensions are the names below,',
   'and nothing else.',
   '',
-  componentsReference(undefined, { capabilities }),
+  componentsReference(undefined, { capabilities, setup: 'sandbox' }),
   '## The data',
   '',
   measuresText(MEASURES),

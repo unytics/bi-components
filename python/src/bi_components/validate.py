@@ -736,6 +736,9 @@ def validate_dashboard(
         period_filter = period_filter or name == "period-filter"
         if sandbox and tag["kind"] == "source":
             error("not-allowed-in-sandbox", line, name, None, f"<{name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host. Remove it.")
+        # <url-state>: the frame cannot read or write the address of the page. The app keeps the selection there.
+        if sandbox and tag.get("sandbox") == "ignored":
+            warning("ignored-in-sandbox", line, name, None, f"<{name}> has no effect in a sandboxed dashboard: the app keeps the selection in the address (readUrlState and writeUrlState). Remove it.")
 
         # The attributes as the components read them: the first of a name wins, as in a browser
         known = tag["attributes"]

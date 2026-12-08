@@ -64,10 +64,10 @@ The file has the whole grammar. When you know what your engine accepts, give the
 import { MANIFEST, componentsReference } from 'bi-components/manifest';
 
 // capabilities: what your engine answers to { "mode": "capabilities" } (fetchCapabilities)
-const reference = componentsReference(MANIFEST, { capabilities });
+const reference = componentsReference(MANIFEST, { capabilities, setup: 'sandbox' });
 ```
 
-For an engine of named measures, it leaves out `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>` and `<table-columns>`: about 2,400 characters. In Python: `components_reference(capabilities=...)`. The conversation loop, the MCP server and the evaluations do it for you.
+For an engine of named measures, it leaves out `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>` and `<table-columns>`: about 2,400 characters. With `setup: 'sandbox'`, for a dashboard in a sandboxed frame, it leaves out what the frame refuses or ignores: the sources, `where` and `<url-state>` (the app keeps the selection in its address). In Python: `components_reference(capabilities=..., setup="sandbox")`. The conversation loop, the MCP server and the evaluations do it for you.
 
 Things that work well in practice:
 

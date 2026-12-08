@@ -135,8 +135,9 @@ function problems(corpus) {
 
 // ------------------------------------------------------------------ the reference
 const text = componentsReference(MANIFEST);
-// The reference the public evaluations give a model: without what their engine of named measures refuses
-const evalText = componentsReference(MANIFEST, { capabilities: evalOptions.capabilities });
+// The reference the public evaluations give a model: without what their engine of named measures and the
+// sandboxed frame refuse
+const evalText = componentsReference(MANIFEST, { capabilities: evalOptions.capabilities, setup: 'sandbox' });
 const lines = text.split('\n');
 // The characters of each attribute: its lines (- name: ...), and its name in the lists of shared attributes
 function referenceSize(name) {

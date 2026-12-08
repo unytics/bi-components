@@ -166,8 +166,8 @@ export function loadSuite(dir) {
     if (!contexts.has(measuresFile)) {
       const measures = readJson(measuresFile, 'measures');
       const capabilities = measuresCapabilities(measures);
-      // The reference leaves out what the engine of the measures refuses: table, where, the sources...
-      const reference = componentsReference(MANIFEST, { version, capabilities });
+      // The reference leaves out what the engine of the measures and the frame refuse: table, where, the sources...
+      const reference = componentsReference(MANIFEST, { version, capabilities, setup: suite.setup || 'sandbox' });
       contexts.set(measuresFile, {
         measures,
         system: evalPrompt(template, { reference, dictionary: measuresText(measures), today }),

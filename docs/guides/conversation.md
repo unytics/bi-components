@@ -28,7 +28,7 @@ Keep the key of your provider on your server: in a browser, `model` calls your o
 
 ## What `ask` does
 
-1. Sends the **system prompt** and the conversation to `model`. The prompt has three parts: short instructions, the [reference of the tags](https://unytics.io/bi-components/dist/components-reference.txt), and your data dictionary. With `capabilities`, the reference leaves out what your engine refuses: for an engine of named measures, `table`, `where`, `date-column` and the sources.
+1. Sends the **system prompt** and the conversation to `model`. The prompt has three parts: short instructions, the [reference of the tags](https://unytics.io/bi-components/dist/components-reference.txt), and your data dictionary. The reference leaves out what the sandboxed frame refuses or ignores (the sources, `where`, `<url-state>`), and with `capabilities` what your engine refuses: for an engine of named measures, `table`, `date-column`, `bins`.
 2. Takes the **HTML block** of the answer: the last ` ```html ` block, or the answer itself when it is only HTML. The text around it is the `reply`.
 3. **Validates** it with [`validateDashboard`](generative-ai.md#check-before-you-show), with your names and `setup: 'sandbox'`. An unknown tag or attribute is a problem too: a model has none of its own.
 4. When there are problems, sends them back as the next message, and goes back to 1. **Two corrections** at most (`maxCorrections`).
