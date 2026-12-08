@@ -106,8 +106,8 @@ const BASE_CSS = `
   /* The download button (attribute download): in the row of the title, or over the corner of a component without
      one. A target of 44px, drawn smaller; always there on a touch screen */
   :host([data-download]) { position: relative; }
-  :host([data-download]) .bic-title { min-height: 2.75rem; padding-right: 3em; display: flex; align-items: center; margin-top: -.5rem; margin-bottom: 0; }
-  .bic-download { position: absolute; top: -.5rem; right: -.5rem; z-index: 2; opacity: 0; transition: opacity .15s; font-size: .8125rem; line-height: 1; }
+  :host([data-download]) .bic-title { min-height: 2.25em; padding-right: 2.5em; display: flex; align-items: center; margin-top: -.5em; margin-bottom: 0; }
+  .bic-download { position: absolute; top: -.5em; right: -.5em; z-index: 2; opacity: 0; transition: opacity .15s; font-size: .8125em; line-height: 1; }
   :host(:hover) .bic-download, .bic-download:focus-within, .bic-download.open { opacity: 1; }
   @media (hover: none) { .bic-download { opacity: 1; } }
   .bic-download[hidden], .bic-download-menu[hidden] { display: none; }
@@ -118,14 +118,14 @@ const BASE_CSS = `
   .bic-download button:hover { color: var(--bic-primary, #1240e0); border-color: var(--bic-border, #d8dce6); }
   .bic-download button:focus-visible { color: var(--bic-primary, #1240e0); outline: 2px solid var(--bic-primary, #1240e0); outline-offset: -2px; }
   .bic-download button:active { background: color-mix(in srgb, var(--bic-primary, #1240e0) 10%, var(--bic-bg, #fff)); }
-  .bic-download-button { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; }
-  .bic-download-button svg { width: 1.15rem; height: 1.15rem; }
+  .bic-download-button { display: flex; align-items: center; justify-content: center; width: 2.25em; height: 2.25em; padding: 0; }
+  .bic-download-button svg { width: 1.15em; height: 1.15em; }
   .bic-download-menu {
     position: absolute; top: calc(100% + .25rem); right: 0; display: flex; flex-direction: column; min-width: 9em; padding: .25rem;
     background: var(--bic-bg, #fff); border: 1px solid var(--bic-border, #d8dce6); border-radius: var(--bic-radius, .25rem);
     box-shadow: 0 2px 6px rgb(0 0 0 / .08);
   }
-  .bic-download-menu button { min-height: 2.75rem; padding: 0 .75em; text-align: left; white-space: nowrap; color: var(--bic-fg, inherit); }
+  .bic-download-menu button { min-height: 2.25em; padding: 0 .75em; text-align: left; white-space: nowrap; color: var(--bic-fg, inherit); }
   ${SR_ONLY_CSS}
   @keyframes bic-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .bic-skeleton { animation: none; } .bic-content, .bic-download { transition: none; } }

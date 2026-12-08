@@ -34,8 +34,8 @@ ${[...e.body.childNodes].map(Ne).join("")}`}function ps(e=globalThis.document,t=
   /* The download button (attribute download): in the row of the title, or over the corner of a component without
      one. A target of 44px, drawn smaller; always there on a touch screen */
   :host([data-download]) { position: relative; }
-  :host([data-download]) .bic-title { min-height: 2.75rem; padding-right: 3em; display: flex; align-items: center; margin-top: -.5rem; margin-bottom: 0; }
-  .bic-download { position: absolute; top: -.5rem; right: -.5rem; z-index: 2; opacity: 0; transition: opacity .15s; font-size: .8125rem; line-height: 1; }
+  :host([data-download]) .bic-title { min-height: 2.25em; padding-right: 2.5em; display: flex; align-items: center; margin-top: -.5em; margin-bottom: 0; }
+  .bic-download { position: absolute; top: -.5em; right: -.5em; z-index: 2; opacity: 0; transition: opacity .15s; font-size: .8125em; line-height: 1; }
   :host(:hover) .bic-download, .bic-download:focus-within, .bic-download.open { opacity: 1; }
   @media (hover: none) { .bic-download { opacity: 1; } }
   .bic-download[hidden], .bic-download-menu[hidden] { display: none; }
@@ -46,14 +46,14 @@ ${[...e.body.childNodes].map(Ne).join("")}`}function ps(e=globalThis.document,t=
   .bic-download button:hover { color: var(--bic-primary, #1240e0); border-color: var(--bic-border, #d8dce6); }
   .bic-download button:focus-visible { color: var(--bic-primary, #1240e0); outline: 2px solid var(--bic-primary, #1240e0); outline-offset: -2px; }
   .bic-download button:active { background: color-mix(in srgb, var(--bic-primary, #1240e0) 10%, var(--bic-bg, #fff)); }
-  .bic-download-button { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; }
-  .bic-download-button svg { width: 1.15rem; height: 1.15rem; }
+  .bic-download-button { display: flex; align-items: center; justify-content: center; width: 2.25em; height: 2.25em; padding: 0; }
+  .bic-download-button svg { width: 1.15em; height: 1.15em; }
   .bic-download-menu {
     position: absolute; top: calc(100% + .25rem); right: 0; display: flex; flex-direction: column; min-width: 9em; padding: .25rem;
     background: var(--bic-bg, #fff); border: 1px solid var(--bic-border, #d8dce6); border-radius: var(--bic-radius, .25rem);
     box-shadow: 0 2px 6px rgb(0 0 0 / .08);
   }
-  .bic-download-menu button { min-height: 2.75rem; padding: 0 .75em; text-align: left; white-space: nowrap; color: var(--bic-fg, inherit); }
+  .bic-download-menu button { min-height: 2.25em; padding: 0 .75em; text-align: left; white-space: nowrap; color: var(--bic-fg, inherit); }
   ${Ea}
   @keyframes bic-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .bic-skeleton { animation: none; } .bic-content, .bic-download { transition: none; } }
@@ -209,7 +209,7 @@ ${this.format_value(R.value,g,{compact:!0})} \xB7 ${this.format_value(R.percent/
       td.bic-none { text-align: center; color: var(--bic-muted, inherit); }
       .bic-tools { margin-bottom: .5em; }
       .bic-search {
-        box-sizing: border-box; width: 100%; max-width: 20em; min-height: 2.75rem; padding: .5em .75em; font: inherit; font-size: 1rem;
+        box-sizing: border-box; width: 100%; max-width: 20em; min-height: 2.25em; padding: .3em .65em; font: inherit; font-size: .875em;
         color: inherit; background: var(--bic-bg, transparent); border: 1px solid color-mix(in srgb, var(--bic-fg, currentColor) 30%, transparent); border-radius: var(--bic-radius, .25rem);
       }
       .bic-search:focus-visible { outline: 2px solid var(--bic-primary, #1240e0); outline-offset: -1px; }
@@ -217,7 +217,7 @@ ${this.format_value(R.value,g,{compact:!0})} \xB7 ${this.format_value(R.percent/
       .bic-note { color: var(--bic-muted, inherit); }
       .bic-pager { display: flex; align-items: center; gap: .6em; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
       .bic-pager button {
-        min-width: 2.75rem; min-height: 2.75rem; padding: 0 .9em; font: inherit; line-height: 1; color: inherit; background: var(--bic-bg, transparent);
+        min-width: 2.25em; min-height: 2.25em; padding: 0 .75em; font: inherit; line-height: 1; color: inherit; background: var(--bic-bg, transparent);
         border: 1px solid var(--bic-border, #d8dce6); border-radius: var(--bic-radius, .25rem); cursor: pointer;
       }
       .bic-pager button:hover:not(:disabled) { color: var(--bic-primary, #1240e0); border-color: currentColor; }
@@ -276,9 +276,9 @@ ${this.format_value(R.value,g,{compact:!0})} \xB7 ${this.format_value(R.percent/
   }
   label { font-size: .8125em; font-weight: 500; color: var(--bic-muted, inherit); }
   select, input, button {
-    font: inherit; font-size: 1rem; line-height: 1.25; color: inherit; background-color: var(--bic-bg, #fff);
+    font: inherit; font-size: .875em; line-height: 1.25; color: inherit; background-color: var(--bic-bg, #fff);
     border: 1px solid color-mix(in srgb, var(--bic-fg, currentColor) 28%, transparent);
-    border-radius: var(--bic-radius, .25rem); padding: .4em .75em; min-height: 2.75rem; max-width: 100%; box-sizing: border-box;
+    border-radius: var(--bic-radius, .25rem); padding: .3em .65em; min-height: 2.25em; max-width: 100%; box-sizing: border-box;
   }
   select, button { cursor: pointer; }
   select:hover, input:hover, button:hover { border-color: color-mix(in srgb, var(--bic-fg, currentColor) 55%, transparent); }
@@ -293,7 +293,7 @@ ${this.format_value(R.value,g,{compact:!0})} \xB7 ${this.format_value(R.percent/
   .problem { color: var(--bic-error, #c62a1f); font-size: .8125em; }
   /* searchable: a text field with the matching values under it, and the selected ones as chips (multiple) */
   .combo { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3em; }
-  .chip { min-height: 2rem; padding: .15em .6em; border-radius: var(--bic-radius, .25rem); cursor: pointer; font-size: .8125rem; }
+  .chip { min-height: 2em; padding: .15em .6em; border-radius: var(--bic-radius, .25rem); cursor: pointer; font-size: .8125em; }
   .chip span { opacity: .6; margin-left: .3em; }
   [role="listbox"] {
     position: absolute; top: calc(100% + .2em); left: 0; z-index: 10; min-width: 100%; max-height: 16em; overflow: auto;
@@ -310,7 +310,7 @@ ${this.format_value(R.value,g,{compact:!0})} \xB7 ${this.format_value(R.percent/
   .range { display: inline-flex; align-items: center; gap: .4em; flex-wrap: wrap; }
   .range input[type="number"] { width: 6.5em; }
   .range output { color: var(--bic-muted, inherit); font-size: .8125em; white-space: nowrap; }
-  .slider { position: relative; display: inline-block; width: 10em; height: 2.75rem; }
+  .slider { position: relative; display: inline-block; width: 10em; height: 2.25em; }
   .slider::before, .fill { content: ""; position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
   .slider::before { left: 0; right: 0; background: var(--bic-border, #d8dce6); }
   .fill { background: var(--bic-primary, #1240e0); }
@@ -330,8 +330,8 @@ ${this.format_value(R.value,g,{compact:!0})} \xB7 ${this.format_value(R.percent/
   }
   /* type="text": a text field with a clear button inside */
   .text-field { position: relative; display: inline-flex; align-items: center; }
-  .text-field input { padding-right: 2.75rem; }
-  .text-field .clear { position: absolute; z-index: 1; right: 0; border: 0; background: none; min-height: 2.75rem; min-width: 2.75rem; padding: 0; cursor: pointer; color: var(--bic-muted, inherit); }
+  .text-field input { padding-right: 2.25em; }
+  .text-field .clear { position: absolute; z-index: 1; right: 0; border: 0; background: none; min-height: 2.25em; min-width: 2.25em; padding: 0; cursor: pointer; color: var(--bic-muted, inherit); }
   .text-field .clear[hidden] { display: none; }
   /* Print: the filter as a line of text, "Region: North, South", not as a control */
   .bic-print-text { display: none; }
@@ -407,7 +407,7 @@ ${this.format_value(R.value,g,{compact:!0})} \xB7 ${this.format_value(R.percent/
   }
   [role="tablist"]:empty { display: none; }
   [role="tab"] {
-    flex: none; min-height: 2.75rem; padding: 0 1rem; margin: 0 0 -1px; cursor: pointer; white-space: nowrap;
+    flex: none; min-height: 2.5em; padding: 0 1em; margin: 0 0 -1px; cursor: pointer; white-space: nowrap;
     font: inherit; font-family: inherit; color: var(--bic-muted, inherit); background: none;
     border: 0; border-bottom: 2px solid transparent; border-radius: 0;
   }

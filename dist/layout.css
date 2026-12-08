@@ -175,7 +175,7 @@
   :where(body, .bic-dashboard) :where(th) { font-size: .8125rem; font-weight: 600; color: var(--bic-muted, inherit); }
   /* Buttons and fields written by the page: the targets and states of the components' own */
   :where(body, .bic-dashboard) :where(button, select, input:not([type="checkbox"], [type="radio"], [type="range"])) {
-    font: inherit; font-size: 1rem; min-height: 2.75rem; padding: .4em .75em; box-sizing: border-box; color: inherit;
+    font: inherit; font-size: .875em; min-height: 2.25em; padding: .3em .65em; box-sizing: border-box; color: inherit;
     background: var(--bic-bg, Canvas); border: 1px solid color-mix(in srgb, var(--bic-fg, CanvasText) 28%, transparent);
     border-radius: var(--bic-radius, .25rem);
   }
