@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Where bi-components.js, echarts.js and ssf.js are: a copy of the dist/ folder of the package
        (npm run copy-library). On unytics.io, the folder of the site whose address changes with each version. -->
-  <meta name="bi-components-libraries" content="../../assets/bi-components/67a8db6f6440/">
+  <meta name="bi-components-libraries" content="../../assets/bi-components/ddcf3a90e823/">
   <link href="./_app/immutable/entry/start.B14qMN3N.js" rel="modulepreload">
 		<link href="./_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/DUTjbZNf.js" rel="modulepreload">
@@ -13,31 +13,31 @@
 		<link href="./_app/immutable/chunks/Ckhh75VX.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/B_T1V_Fj.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/Cma6DNk7.js" rel="modulepreload">
-		<link href="./_app/immutable/entry/app.D87EkLTH.js" rel="modulepreload">
-		<link href="./_app/immutable/nodes/0.BKwlAM4L.js" rel="modulepreload">
+		<link href="./_app/immutable/entry/app.CoHbfprh.js" rel="modulepreload">
+		<link href="./_app/immutable/nodes/0.CqeBFdO4.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/DG4pRkQX.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/CztvzMeJ.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/D9CBy2QB.js" rel="modulepreload">
 		<link href="./_app/immutable/nodes/2.CaQ6gasa.js" rel="modulepreload">
 		<!--12qhfyh--><!----><title>BI Components in a SvelteKit app</title>
-		<link href="./_app/immutable/assets/0.C3E-Hg5L.css" rel="stylesheet">
+		<link href="./_app/immutable/assets/0.Ihbok6u3.css" rel="stylesheet">
 </head>
 <body data-sveltekit-preload-data="hover">
   <div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><main class="app"><header class="app-header"><h1>BI Components in a SvelteKit app</h1> <nav class="modes" aria-label="Mode"><!--[--><a href="./" aria-current="page">Static</a><a href="./sandbox/">Sandbox</a><!--]--></nav></header> <p class="about">The components in the app, as plain tags in Svelte. The browser answers: DuckDB-WASM on a CSV file and a file of measures. No server.</p> <!--[--><!--[-1--><!--[--><source-table name="orders" url="/bi-components/examples/svelte/_app/immutable/assets/orders.xt4XQjs7.csv" measures-file="/bi-components/examples/svelte/_app/immutable/assets/measures.YF3fLpVR.json" date-column="date"></source-table> <div class="toolbar"><label>Measure of the charts <select><!--[--><option value="revenue" selected="">Revenue</option><option value="orders">Orders</option><option value="units">Units</option><!--]--></select></label> <output class="selection" data-testid="selection">No filter: click a bar to filter the other components</output> <span class="note" data-testid="rows">Loading orders.csv</span></div> <div class="bic-dashboard"><period-filter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29"></period-filter> <value-filter dimension="channel" type="segmented" label="Channel"></value-filter> <value-filter dimension="country" type="select" label="Country"></value-filter> <score-card title="Revenue" measure="revenue" compare="year"></score-card> <score-card title="Orders" measure="orders" compare="year"></score-card> <score-card title="Average order" measure="avg_order_value" compare="year"></score-card> <score-card title="Web share" measure="web_share" compare="year"></score-card> <div class="bic-row"><bar-chart title="Revenue by country" measure="revenue" by="country" sort-by="revenue desc" height="300px"></bar-chart> <line-chart title="Revenue by week" measure="revenue" time="week" height="300px"></line-chart></div> <div class="bic-row"><bar-chart title="Revenue by month and channel" measure="revenue" time="month" breakdown-by="channel" stacked="" height="300px"></bar-chart> <pie-chart title="Orders by category" measure="orders" by="category" height="300px"></pie-chart></div> <data-table title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc"></data-table></div><!--]--><!--]--><!--]--><!----></main><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
 			
 			<script>
 				{
-					__sveltekit_14ra9g8 = {
+					__sveltekit_19i4l81 = {
 						base: new URL(".", location).pathname.slice(0, -1),
-						version: "1796772707402",
+						version: "1796773116484",
 						assets: "/bi-components/examples/svelte"
 					};
 
 					const element = document.currentScript.parentElement;
 
 					import("./_app/immutable/entry/start.B14qMN3N.js").then(async (kit) => {
-						kit.init(__sveltekit_14ra9g8);
-						const app = await import("./_app/immutable/entry/app.D87EkLTH.js");
+						kit.init(__sveltekit_19i4l81);
+						const app = await import("./_app/immutable/entry/app.CoHbfprh.js");
 						kit.start(app, element, {
 							node_ids: [0, 2],
 							data: [null,null],

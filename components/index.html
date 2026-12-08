@@ -86,7 +86,7 @@
   <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
   
 
-    <meta name="bi-components-libraries" content="../assets/bi-components/67a8db6f6440/">
+    <meta name="bi-components-libraries" content="../assets/bi-components/ddcf3a90e823/">
 </head>
   
   
@@ -532,6 +532,34 @@
     
   
     Sales dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/metrics-explorer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metrics explorer
   
 
     
@@ -3762,7 +3790,7 @@
 </tr>
 <tr>
 <td><a href="#explore-a-table">Explore a table</a></td>
-<td><code>&lt;bar-chart-grid&gt;</code> <code>&lt;tables-list&gt;</code> <code>&lt;table-columns&gt;</code></td>
+<td><code>&lt;metrics-explorer&gt;</code> <code>&lt;bar-chart-grid&gt;</code> <code>&lt;tables-list&gt;</code> <code>&lt;table-columns&gt;</code></td>
 </tr>
 </tbody>
 </table>
@@ -5111,10 +5139,96 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>Its <code>headers</code> property takes an object or a function, for an app that already holds a token: <code>element.headers = () =&gt; ({ authorization: token })</code>. Its <code>params</code> property gives the <a href="../guides/query-engine/#your-own-parameters"><code>param-*</code></a> as Cube filters. See <a href="../guides/cube/#from-the-browser">Cube from the browser</a>.</p>
 </details>
 <h2 id="explore-a-table">Explore a table<a class="headerlink" href="#explore-a-table" title="Permanent link">¶</a></h2>
-<p>Three components to look at a dataset before building its dashboard.</p>
+<p>Four components to look at a dataset, before or instead of building its dashboard.</p>
+<h3 id="metrics-explorer">Metrics explorer<a class="headerlink" href="#metrics-explorer" title="Permanent link">¶</a></h3>
+<p>Every measure by every dimension, in one tag. On the left, a key figure per measure, with its change and a small line. In the middle, the selected measure over time. Below, a leaderboard per dimension: the value, its share of the total, its change (Δ) and its change in percent (Δ%).</p>
+<p>A click on a value filters the whole page; a second click removes it. Ctrl + click (Cmd + click on a Mac) keeps only this value. A leaderboard ignores the filter on its own dimension, so its other values stay visible, greyed.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="33:2"><input checked="checked" id="__tabbed_33_1" name="__tabbed_33" type="radio" /><input id="__tabbed_33_2" name="__tabbed_33" type="radio" /><div class="tabbed-labels"><label for="__tabbed_33_1">Result</label><label for="__tabbed_33_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><period-filter presets="all,90d,365d,ytd" max="2026-11-30" default="90d"></period-filter></p>
+<p><metrics-explorer
+  table="orders"
+  measure="sum(revenue) as Revenue, count(*) as Orders, avg(revenue) as Basket"
+  by="country, channel, category, customer_type"
+  format="Revenue:eur, Basket:eur"
+  compare="previous">
+</metrics-explorer></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"all,90d,365d,ytd"</span> <span class="na">max</span><span class="o">=</span><span class="s">"2026-11-30"</span> <span class="na">default</span><span class="o">=</span><span class="s">"90d"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">metrics-explorer</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, count(*) as Orders, avg(revenue) as Basket"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"country, channel, category, customer_type"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"Revenue:eur, Basket:eur"</span>
+  <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">metrics-explorer</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>With named measures, the tag is shorter. Without <code>measure</code> and <code>by</code>, it shows every measure and dimension your engine declares:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">metrics-explorer</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, orders, avg_order_value"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country, channel, category"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span><span class="p">&gt;&lt;/</span><span class="nt">metrics-explorer</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">metrics-explorer</span><span class="p">&gt;&lt;/</span><span class="nt">metrics-explorer</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Three views:</p>
+<ul>
+<li><strong>Overview</strong>: the key figures, the chart of the selected measure, the leaderboards. Click a key figure to change the measure of the chart and the leaderboards.</li>
+<li><strong>A dimension</strong>: click the name of a leaderboard. Every measure is a column. Sort on any column, search a value, select all the values shown, or exclude them.</li>
+<li><strong>A measure</strong>: click "Detail over time". A tall chart, and a table with one column per period. Choose a dimension in "Rows": a row per value, and a line per checked value.</li>
+</ul>
+<p>The toolbar switches the comparison on and off, chooses its method and the grain of the charts. With named measures, the methods are the ones your engine declares. With <code>table</code>, the explorer asks the same query for the period before, as a <a href="#score-card">score card</a> does.</p>
+<p>A filter shows as a pill above the views. Click its text to switch between "keep these values" and "exclude these values"; the cross removes it. An exclusion is written as the values kept, so it works with every engine: the dimension must have at most 1,000 values, and the rows where it is empty are left out.</p>
+<p>With a <a href="#selection-in-the-address"><code>&lt;url-state&gt;</code></a> on the page, the view, the measure, the dimension, the sort, the comparison and the exclusions go in the address (<code>x.view=dimension&amp;x.dimension=country</code>), next to the filters.</p>
+<p>Below 600 pixels wide, the key figures go two by two, the leaderboards one per row, and the Δ column is hidden (its value is in the tooltip of Δ%).</p>
+<details class="info">
+<summary>Attributes of a metrics explorer</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>measure</code></td>
+<td>Several measures. Without it, every measure the engine declares; <code>count(*)</code> with <code>table</code>.</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>A leaderboard per dimension. Without it, every dimension the engine declares; the text columns with <code>table</code>.</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>The grain of the charts at start: <code>day</code>, <code>week</code>, <code>month</code>, <code>quarter</code> or <code>year</code>. Absent, it follows the length of the period (days up to two months, then weeks, months, quarters).</td>
+</tr>
+<tr>
+<td><code>compare</code></td>
+<td>The comparison at start: <code>previous</code>, <code>year</code>, <code>month</code>, or a method your engine declares. Alone, it follows the option <code>period_comparison_method</code> of the page. Absent, no comparison until the viewer switches it on.</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>The values of each leaderboard: 7. The table of a dimension shows 250.</td>
+</tr>
+<tr>
+<td><code>table</code>, <code>where</code>, <code>date-column</code></td>
+<td>As every component, with SQL expressions. A comparison and a chart need a date column.</td>
+</tr>
+<tr>
+<td><code>format</code>, <code>title</code></td>
+<td>As every component: <code>format="revenue:eur, margin:pct"</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The share of the total is shown only for a measure that adds up: in every leaderboard, no value is negative and the values add up to no more than the total. An average or a rate has no share.</p>
+<p>Inspired by the Explore dashboards of <a href="https://www.rilldata.com">Rill</a>. Re-implemented here: no code of Rill is used.</p>
+</details>
 <h3 id="bar-chart-grid">Bar chart grid<a class="headerlink" href="#bar-chart-grid" title="Permanent link">¶</a></h3>
 <p>One small chart per dimension, all filtering each other. Without <code>by</code>, every text column of the table gets its chart. <code>time</code> adds line charts above the bars, one per grain: <code>time="month"</code>, or <code>time="week, month"</code>. With SQL expressions, on the date column of the grid or of its <code>&lt;source-table&gt;</code>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="33:2"><input checked="checked" id="__tabbed_33_1" name="__tabbed_33" type="radio" /><input id="__tabbed_33_2" name="__tabbed_33" type="radio" /><div class="tabbed-labels"><label for="__tabbed_33_1">Result</label><label for="__tabbed_33_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="34:2"><input checked="checked" id="__tabbed_34_1" name="__tabbed_34" type="radio" /><input id="__tabbed_34_2" name="__tabbed_34" type="radio" /><div class="tabbed-labels"><label for="__tabbed_34_1">Result</label><label for="__tabbed_34_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><bar-chart-grid
@@ -5142,7 +5256,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>With SQL expressions, each chart shows shares of the total, and the tool at its top right breaks the other charts down by its dimension.</p>
 <h3 id="tables-and-columns">Tables and columns<a class="headerlink" href="#tables-and-columns" title="Permanent link">¶</a></h3>
 <p>In a static page, <code>&lt;tables-list&gt;</code> lists the tables of the page and <code>&lt;table-columns&gt;</code> the columns of one:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="34:2"><input checked="checked" id="__tabbed_34_1" name="__tabbed_34" type="radio" /><input id="__tabbed_34_2" name="__tabbed_34" type="radio" /><div class="tabbed-labels"><label for="__tabbed_34_1">Result</label><label for="__tabbed_34_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="35:2"><input checked="checked" id="__tabbed_35_1" name="__tabbed_35" type="radio" /><input id="__tabbed_35_2" name="__tabbed_35" type="radio" /><div class="tabbed-labels"><label for="__tabbed_35_1">Result</label><label for="__tabbed_35_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><tables-list></tables-list></p>
@@ -5273,7 +5387,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </details>
 <h3 id="download">Download<a class="headerlink" href="#download" title="Permanent link">¶</a></h3>
 <p><code>download</code> adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. <code>download</code> alone offers every format the component has; <code>download="csv"</code> that one only, <code>download="csv, xlsx"</code> those two.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="35:2"><input checked="checked" id="__tabbed_35_1" name="__tabbed_35" type="radio" /><input id="__tabbed_35_2" name="__tabbed_35" type="radio" /><div class="tabbed-labels"><label for="__tabbed_35_1">Result</label><label for="__tabbed_35_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="36:2"><input checked="checked" id="__tabbed_36_1" name="__tabbed_36" type="radio" /><input id="__tabbed_36_2" name="__tabbed_36" type="radio" /><div class="tabbed-labels"><label for="__tabbed_36_1">Result</label><label for="__tabbed_36_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="grid" markdown>
@@ -5339,7 +5453,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>A layout of its own for paper (landscape, margins) goes in your CSS, with <code>@page</code> and <code>@media print</code>. A <a href="../guides/custom-charts/">custom chart</a> prints as its canvas. A sandboxed dashboard prints from a button of its Host: see <a href="../guides/sandbox/#print-a-dashboard">Print a dashboard</a>.</p>
 <h2 id="language">Language<a class="headerlink" href="#language" title="Permanent link">¶</a></h2>
 <p>The components speak the language of the page, or of the element around them: <code>lang="fr"</code> on a <code>&lt;div&gt;</code> puts this part of the page in French. Numbers, dates and currencies follow.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="36:2"><input checked="checked" id="__tabbed_36_1" name="__tabbed_36" type="radio" /><input id="__tabbed_36_2" name="__tabbed_36" type="radio" /><div class="tabbed-labels"><label for="__tabbed_36_1">Result</label><label for="__tabbed_36_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="37:2"><input checked="checked" id="__tabbed_37_1" name="__tabbed_37" type="radio" /><input id="__tabbed_37_2" name="__tabbed_37" type="radio" /><div class="tabbed-labels"><label for="__tabbed_37_1">Result</label><label for="__tabbed_37_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div lang="fr" class="grid" markdown>
@@ -5372,7 +5486,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../assets/bi-components/67a8db6f6440/bi-components.js"></script>
+<script type="module" src="../assets/bi-components/ddcf3a90e823/bi-components.js"></script>
 
 
 

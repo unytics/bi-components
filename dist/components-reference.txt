@@ -197,6 +197,15 @@ Shared attributes: table, measure, sort-by, limit, format, title, where, date-co
 - time (day | week | month | quarter | year): One line chart per grain: time="month", or time="week, month". With table, on the date column.
 - horizontal: Horizontal bars: a ranking, the biggest values first.
 
+<metrics-explorer measure="revenue, orders, avg_order_value" by="country, channel, category" compare="previous"></metrics-explorer>
+<metrics-explorer>: Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page.
+Shared attributes: table, format, title, where, date-column.
+- measure: Several measures; without it, every one the engine declares (count(*) with table).
+- by: A leaderboard per dimension; without it, every one the engine declares (the text columns with table).
+- time (day | week | month | quarter | year): The grain of the time series (without a value: the date_granularity option; absent: from the period).
+- compare (year | month | previous): The comparison shown at start, as compare above; the toolbar switches it.
+- limit: The values of each leaderboard (7).
+
 <tables-list></tables-list>
 <tables-list>: Static page: the tables of the page.
 Shared attributes: title, format, max-height.
