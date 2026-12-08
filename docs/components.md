@@ -40,7 +40,7 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
 ## Charts
 
 ??? info "Attributes of bar, line and area charts"
-    Charts take `height` (`400px` by default) and `hide-axis-names`. Without `sort-by`, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.
+    Charts take `height` (`400px` by default), and charts with axes `hide-axis-names`. Without `sort-by`, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.
 
     | Attribute | |
     |---|---|

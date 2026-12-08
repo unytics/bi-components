@@ -344,6 +344,16 @@ test('removed in 1.8.0: "auto" for time, compare and sparkline, which is the att
   assert.deepEqual(removed('<line-chart measure="revenue" time="constructor"></line-chart>').map(([code]) => code), ['invalid-value']);
 });
 
+test('removed in 1.8.0: hide-axis-names on a pie, which has no axis, is a warning', () => {
+  const result = validateDashboard('<pie-chart measure="revenue" by="channel" hide-axis-names></pie-chart><doughnut-chart measure="revenue" by="channel" hide-axis-names></doughnut-chart>');
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.warnings.map((warning) => [warning.code, warning.message]), [
+    ['ignored-attribute', '"hide-axis-names" was removed from <pie-chart> in 1.8.0: a pie has no axis, so it did nothing. Remove it.'],
+    ['ignored-attribute', '"hide-axis-names" was removed from <doughnut-chart> in 1.8.0: a pie has no axis, so it did nothing. Remove it.'],
+  ]);
+  assert.deepEqual(validateDashboard('<bar-chart measure="revenue" by="channel" hide-axis-names></bar-chart>').warnings, []);
+});
+
 test('renamed: the names 1.6.0 changed are errors, with the name to write', () => {
   const renamed = (html) => validateDashboard(html).errors.filter((error) => error.code === 'renamed').map((error) => error.message);
   assert.deepEqual(renamed('<bar-chart measures="revenue, orders" by="region" formats="revenue:eur" lines="orders" right-axis="orders"></bar-chart>'), [

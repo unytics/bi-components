@@ -87,6 +87,14 @@ const REMOVED_VALUES = {
   compare: { auto: 'compare alone, which follows the period_comparison_method option of the page' },
   sparkline: { auto: 'sparkline alone, which follows the date_granularity option of the page' },
 };
+// An attribute some tags had: tag -> attribute -> what to do instead. An attribute that did nothing on its tag is a
+// warning (the dashboard showed the same without it); one that did something is an error.
+const NO_AXIS = { level: 'warning', instead: 'a pie has no axis, so it did nothing. Remove it' };
+const REMOVED_ATTRIBUTES = {
+  'pie-chart': { 'hide-axis-names': NO_AXIS },
+  'doughnut-chart': { 'hide-axis-names': NO_AXIS },
+};
+const removedAttribute = (tag, attribute) => (Object.hasOwn(REMOVED_ATTRIBUTES, tag) && Object.hasOwn(REMOVED_ATTRIBUTES[tag], attribute) ? REMOVED_ATTRIBUTES[tag][attribute] : null);
 // The attribute an old name stands for: written, it counts as present (one error, not a second one for a missing measure)
 const STANDS_FOR = { measures: 'measure', value: 'measure' };
 
@@ -500,6 +508,11 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
         continue;
       }
       if (!known.has(attribute)) {
+        const removed = removedAttribute(name, attribute);
+        if (removed) {
+          (removed.level === 'warning' ? warning : error)(removed.level === 'warning' ? 'ignored-attribute' : 'renamed', at, name, attribute, `"${attribute}" was removed from <${name}> in 1.8.0: ${removed.instead}.`);
+          continue;
+        }
         if (oldAttribute(attribute)) {
           error('renamed', at, name, attribute, oldAttribute(attribute));
           if (STANDS_FOR[attribute]) {

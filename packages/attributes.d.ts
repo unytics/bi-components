@@ -212,8 +212,6 @@ export interface PieChartAttributes {
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** No name on the axes. */
-  hideAxisNames?: boolean;
   /** Values on the marks: labels alone writes each value (on a pie, with its share), "last" the name and last value at the end of each line instead of a legend, "total" the total above each stack. */
   labels?: 'last' | 'total' | true | (string & {});
   /** A color per series, by measure, value of breakdown-by or slice: colors="Web:#2563eb, Store:#f59e0b"; or the palette of the chart: colors="#2563eb, #f59e0b". #rgb, #rrggbb, a CSS color name or var(--name). */
@@ -254,8 +252,6 @@ export interface DoughnutChartAttributes {
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** No name on the axes. */
-  hideAxisNames?: boolean;
   /** Values on the marks: labels alone writes each value (on a pie, with its share), "last" the name and last value at the end of each line instead of a legend, "total" the total above each stack. */
   labels?: 'last' | 'total' | true | (string & {});
   /** A color per series, by measure, value of breakdown-by or slice: colors="Web:#2563eb, Store:#f59e0b"; or the palette of the chart: colors="#2563eb, #f59e0b". #rgb, #rrggbb, a CSS color name or var(--name). */

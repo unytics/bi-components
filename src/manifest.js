@@ -89,8 +89,9 @@ const SERIES_CHART = {
   'breakdown-by-option': breakdownByOption,
   labels, axis, colors, annotations, tooltip,
 };
-// What a pie takes of the settings of a chart
-const PIE_CHART = { ...CHART, labels, colors, tooltip };
+// What a pie takes of the settings of a chart: no axis
+const { 'hide-axis-names': _pieAxes, ...PIE_BASE } = CHART;
+const PIE_CHART = { ...PIE_BASE, labels, colors, tooltip };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure', 'measure-option']];
 
