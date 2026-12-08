@@ -3,14 +3,13 @@
     python3 -m unittest discover python/tests
 
 The cases of tests/fixtures/conversation.json also run in JavaScript (tests/conversation.test.mjs). The ones that
-need the validator run it with Node.js and the built bi-components-host.js (`npm run build`): they are skipped
-when either is missing.
+need the validator or the default prompt read the built manifest and components-reference.txt (`npm run build`):
+they are skipped when they are missing. No Node.js: the validator is in Python.
 """
 
 from __future__ import annotations
 
 import json
-import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -31,15 +30,14 @@ MEASURES = json.loads((REPOSITORY / "tests" / "fixtures" / "measures.json").read
 
 def built() -> bool:
     try:
-        validate_module.built_file("bi-components-host.js")
+        validate_module.built_file("bi-components.manifest.json")
         validate_module.built_file("components-reference.txt")
     except RuntimeError:
         return False
     return True
 
 
-NODE = shutil.which("node") is not None and built()
-needs_node = unittest.skipUnless(NODE, "needs Node.js and the built files (npm run build)")
+needs_built = unittest.skipUnless(built(), "needs the built files (npm run build)")
 
 
 def block(html: str) -> str:
@@ -87,7 +85,7 @@ class SharedCasesTest(unittest.TestCase):
             with self.subTest(case["name"]):
                 self.assertEqual(system_prompt(**case["options"]), case["prompt"])
 
-    @needs_node
+    @needs_built
     def test_ask(self):
         for case in FIXTURES["ask"]:
             with self.subTest(case["name"]):
@@ -118,7 +116,7 @@ class ConversationTest(unittest.TestCase):
         self.assertIn("export const MODEL_WARNINGS = ['unknown-tag', 'unknown-attribute'];", source)
         self.assertEqual(module.MODEL_WARNINGS, ("unknown-tag", "unknown-attribute"))
 
-    @needs_node
+    @needs_built
     def test_the_default_system_prompt(self):
         model = load_measures(MEASURES)
         prompt = Conversation(lambda **_: "", measures=model).system
@@ -128,7 +126,7 @@ class ConversationTest(unittest.TestCase):
         self.assertTrue(Conversation(lambda **_: "", instructions="Use daisyUI.").system.startswith("Use daisyUI.\n\n# BI Components"))
         self.assertEqual(Conversation(lambda **_: "", system="Mine").system, "Mine")
 
-    @needs_node
+    @needs_built
     def test_the_history_and_the_synonyms_of_a_file_of_measures(self):
         model = FakeModel([
             block('<score-card measure="turnover"></score-card>'),
@@ -205,7 +203,7 @@ class ConversationTest(unittest.TestCase):
 
 class ValidateDashboardTest(unittest.TestCase):
 
-    @needs_node
+    @needs_built
     def test_the_validator_of_the_library(self):
         result = validate_dashboard('<bar-chart measure="turnover" by="country" />', setup="sandbox", dictionary={"metrics": ["revenue"], "dimensions": ["country"], "synonyms": {"turnover": "revenue"}})
         self.assertFalse(result["ok"])
@@ -214,22 +212,36 @@ class ValidateDashboardTest(unittest.TestCase):
         self.assertTrue(any('Did you mean "revenue"?' in error["message"] for error in result["errors"]))
         self.assertTrue(validate_dashboard('<score-card measure="revenue"></score-card>')["ok"])
 
-    @needs_node
+    @needs_built
     def test_wrong_options_raise_the_error_of_the_validator(self):
         with self.assertRaisesRegex(TypeError, "dictionary is"):
             validate_dashboard("<p></p>", dictionary={"metrics": "revenue"})
-        with self.assertRaisesRegex(ValueError, "setup is one of"):
+        with self.assertRaisesRegex(ValueError, 'Unknown setup "frame"'):
             validate_dashboard("<p></p>", setup="frame")
 
-    def test_without_node_the_error_says_what_to_do(self):
-        with mock.patch.dict("os.environ", {"BIC_NODE": ""}), mock.patch.object(validate_module.shutil, "which", return_value=None):
-            with self.assertRaisesRegex(RuntimeError, "Install Node.js"):
-                validate_dashboard("<p></p>")
+    @needs_built
+    def test_no_process_is_started(self):
+        """No Node.js, no JavaScript engine: the validator runs in this process."""
+        import subprocess
+
+        with mock.patch.object(subprocess, "run", side_effect=AssertionError("a process")), mock.patch.object(subprocess, "Popen", side_effect=AssertionError("a process")):
+            self.assertTrue(validate_dashboard('<score-card measure="revenue"></score-card>', setup="sandbox")["ok"])
+
+    @needs_built
+    def test_a_conversation_checks_the_queries_with_the_engine_of_its_measures(self):
+        # A sort the browser accepts and the engine refuses: the model is told what the engine says
+        model = FakeModel([
+            block('<bar-chart measure="revenue" by="country" sort-by="orders"></bar-chart>'),
+            block('<bar-chart measure="revenue" by="country" sort-by="revenue"></bar-chart>'),
+        ])
+        answer = Conversation(model, measures=MEASURES).ask("Revenue by country")
+        self.assertEqual((answer["ok"], answer["corrections"]), (True, 1))
+        self.assertIn("The engine refuses the query of <bar-chart>: Invalid sort_by: orders.", model.calls[1]["messages"][-1]["content"])
 
     def test_without_the_built_files_the_error_says_what_to_do(self):
         with mock.patch.object(validate_module, "PLACES", (Path("/nowhere"),)):
             with self.assertRaisesRegex(RuntimeError, "npm run build"):
-                validate_module.built_file("bi-components-host.js")
+                validate_module.built_file("bi-components.manifest.json")
 
 
 if __name__ == "__main__":

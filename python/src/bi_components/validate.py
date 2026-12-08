@@ -1,54 +1,56 @@
-"""The validator of dashboards, from Python: `validateDashboard` of the library, run by Node.js.
+"""The validator of dashboards, in Python: the rules of `src/validate.js`, and the checks of the engine.
 
     from bi_components import validate_dashboard
 
-    result = validate_dashboard(html, setup="sandbox", dictionary=model.dictionary)
+    result = validate_dashboard(html, setup="sandbox", measures=model)
     if not result["ok"]:
         print(result["errors"])        # [{"code", "line", "tag", "attribute", "message"}]
 
-The validator is 800 lines of JavaScript that follow every tag and attribute of the manifest. A Python copy would
-lag behind it, so the package runs the one it carries (`frontend/bi-components-host.js`, the file the browser
-gets) with Node.js: one short process per call. Node.js 18 or later must be on the PATH, or named by
-`BIC_NODE`. Without it, `validate_dashboard` raises `RuntimeError`; `Conversation(validate=...)` takes your own.
+Two levels, `checks=`:
+
+- "browser": what `validateDashboard` of the JavaScript library says, the same verdicts and the same messages
+  (the cases of tests/fixtures/validate_dashboard.json run in both languages). Every rule about a tag or an
+  attribute comes from the manifest of the components (`bi-components.manifest.json`, built from
+  src/manifest.js and carried in the package), so the two never drift apart.
+- "engine" (the default): the same, then each query the dashboard would send as it loads is checked as the
+  server checks it, so a dashboard the engine would refuse is refused here:
+  - `validate_spec` on each query (the limit, the sort, the comparisons and params the engine knows);
+  - with `measures` (a file of measures): the check of its engine, `DuckDBEngine.check` (an attribute needs its
+    dimension, a file without a time column has no time series...);
+  - the SQL expressions of the tags with `table` on their syntax tree, with sqlglot when it is installed
+    (`pip install "bi-components[sqlglot]"`): against `tables` when given, else as SQL that must parse.
+    Without sqlglot they are checked word by word, as in the browser.
+
+The HTML is read with `html.parser` of the standard library. No Node.js, no JavaScript engine.
 """
 
 from __future__ import annotations
 
 import json
-import os
-import shutil
-import subprocess
+import math
+import re
+from functools import lru_cache
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-__all__ = ["validate_dashboard", "built_file", "SETUPS"]
+from . import _attributes as A
+from ._js import SPACE, QueryError, trim
+from .measures import DuckDBEngine, Model, load_measures, sanitize_params
+from .spec import validate_spec
+from .sql import _table_expressions, check_table_spec, validate_expression, validate_table_spec
+
+__all__ = ["validate_dashboard", "scan_html", "built_file", "load_manifest", "SETUPS", "CHECKS"]
 
 SETUPS = ("page", "backend", "sandbox")
+CHECKS = ("engine", "browser")
 PACKAGE = Path(__file__).resolve().parent
 # Where the built files are: in the package once installed, in dist/ of the repository when it is used from it
 PLACES = (PACKAGE / "frontend", PACKAGE.parents[2] / "dist")
-TIMEOUT = 30  # seconds: loading the file takes a tenth of one
-
-# Reads { file, html, options } on stdin, writes the result, or { exception } for wrong options
-SCRIPT = """
-import { pathToFileURL } from 'node:url';
-const chunks = [];
-for await (const chunk of process.stdin) chunks.push(chunk);
-const { file, html, options } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-let result;
-try {
-  const { validateDashboard } = await import(pathToFileURL(file).href);
-  result = validateDashboard(html, options);
-}
-catch (error) {
-  result = { exception: String(error?.message ?? error), type: error?.name ?? 'Error' };
-}
-process.stdout.write(JSON.stringify(result));
-"""
 
 
 def built_file(name: str) -> Path:
-    """A file of dist/ (`bi-components-host.js`, `components-reference.txt`): the copy in the package, or dist/."""
+    """A file of dist/ (`bi-components.manifest.json`, `components-reference.txt`): the copy in the package, or dist/."""
     for place in PLACES:
         if (place / name).is_file():
             return place / name
@@ -58,52 +60,898 @@ def built_file(name: str) -> Path:
     )
 
 
-def _node() -> str:
-    node = os.environ.get("BIC_NODE") or shutil.which("node")
-    if not node:
-        raise RuntimeError(
-            "validate_dashboard runs the validator of BI Components with Node.js, which is not installed here. "
-            "Install Node.js 18 or later (or name it with BIC_NODE), or give Conversation your own validate(html)."
-        )
-    return node
+@lru_cache(maxsize=1)
+def load_manifest() -> dict:
+    """Every tag and attribute of the components, as data: dist/bi-components.manifest.json."""
+    return json.loads(built_file("bi-components.manifest.json").read_text(encoding="utf-8"))
 
+
+MODE_NAMES = {"semantic": "named measures", "table": "SQL expressions", "named": "named queries"}
+
+
+def _list_modes(modes: list[str]) -> str:
+    return ", ".join(MODE_NAMES[mode] for mode in modes) if modes else "no query"
+
+
+# Never reported, even when close to an attribute of the component (`id` and `by`). `param-*` goes to the server.
+ALWAYS_ACCEPTED = re.compile(r"^(data-|aria-|param-)|^(class|style|id|hidden|slot|role|tabindex)$")
+
+# What a sandboxed frame may not load: its Content Security Policy has no network
+RESOURCES = {"script": "src", "link": "href", "img": "src", "iframe": "src"}
+LOCAL_ADDRESS = re.compile(r"^(data:|blob:|about:|#|javascript:)", re.IGNORECASE)
+
+# The content of these tags is not HTML
+RAW_TEXT = ("script", "style")
+
+# Names with a hyphen that HTML, SVG and MathML already own: they are not custom elements
+NOT_CUSTOM = ("annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri", "font-face-format", "font-face-name", "missing-glyph")
+
+# The names 1.6.0 changed. No component reads the old ones: the validator says what to write instead.
+RENAMED_TAGS = {
+    "ui-filter": '<value-filter dimension="..."> for a dimension, <option-filter option="..."> for an option of the page',
+    "date-range-filter": "<period-filter>",
+    "simple-value": "<inline-value>",
+    "tables-list-chart": "<tables-list>",
+    "table-description-chart": "<table-columns>",
+}
+RENAMED_ATTRIBUTES = {
+    "measures": 'measure="a, b"',
+    "formats": 'format="revenue:eur"',
+    "lines": 'format="measure:line"',
+    "right-axis": 'format="measure:right"',
+    "reference-line": 'reference="100000:Target"',
+    "reference-label": 'reference="100000:Target"',
+    "target-label": 'target="1200000:Budget"',
+    "granularity": 'time="month"',
+    "sparkline-granularity": 'sparkline="month"',
+    "sparkline-by": 'sparkline="month"',
+    "time-by": 'time="month"',
+    "time_by": 'time="month"',
+    "options": 'choices="..."',
+}
+# The names of version 1, read until 1.5 and removed in 1.6.0. None: nothing replaces it.
+V1_TAGS = {
+    "table-chart": "<data-table>",
+    "date-range-picker": "<period-filter>",
+    "generic-chart": "<bar-chart>, <line-chart>, <pie-chart> or <doughnut-chart>",
+    "unytics-app": '<source-table name="..." url="..."> for each table',
+}
+V1_ATTRIBUTES = {
+    "value": 'measure="..."',
+    "breakdown_by": 'breakdown-by="..."',
+    "breakdown_limit": 'breakdown-limit="..."',
+    "sort_by": 'sort-by="revenue desc"',
+    "order_by": 'sort-by="revenue desc"',
+    "order-by": 'sort-by="revenue desc"',
+    "sort-asc": 'sort-by="revenue asc"',
+    "sort_asc": 'sort-by="revenue asc"',
+    "date_column": 'date-column="..."',
+    "style_value": None,
+}
+# The attribute an old name stands for: written, it counts as present
+STANDS_FOR = {"measures": "measure", "value": "measure"}
+
+
+def _old_tag(name: str) -> str | None:
+    if name in RENAMED_TAGS:
+        return f"<{name}> was renamed in 1.6.0: write {RENAMED_TAGS[name]}."
+    return f"<{name}> is a name of version 1, removed in 1.6.0: write {V1_TAGS[name]}." if name in V1_TAGS else None
+
+
+def _old_attribute(name: str) -> str | None:
+    if name in RENAMED_ATTRIBUTES:
+        return f'"{name}" was renamed in 1.6.0: write {RENAMED_ATTRIBUTES[name]}.'
+    if name not in V1_ATTRIBUTES:
+        return None
+    instead = V1_ATTRIBUTES[name]
+    return f'"{name}" is a name of version 1, removed in 1.6.0: write {instead}.' if instead else f'"{name}" is a name of version 1, removed in 1.6.0. Remove it.'
+
+
+def _check_references(value: str) -> None:
+    A.check_references(A.parse_references(value))
+
+
+# The settings of a chart the validator reads as the chart does: each parser raises the message of the chart
+CHART_SETTINGS = {"axis": A.parse_axis, "colors": A.parse_colors, "annotations": A.parse_annotations, "reference": _check_references}
+
+ENTITIES = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'", "nbsp": " "}
+_REFERENCE = re.compile(r"&(?:#([0-9]{1,7})|#x([0-9a-f]{1,6})|([a-z]+));", re.IGNORECASE)
+
+
+def decode_entities(value: str) -> str:
+    """The value of an attribute as the browser gives it to the component: "a &gt; 1" -> "a > 1"."""
+    if "&" not in value:
+        return value
+
+    def replace(match: re.Match) -> str:
+        decimal, hexadecimal, named = match.groups()
+        if named:
+            return ENTITIES.get(named.lower(), match[0])
+        code = int(decimal) if decimal else int(hexadecimal, 16)
+        return chr(code) if 0 < code <= 0x10FFFF else match[0]
+
+    return _REFERENCE.sub(replace, value)
+
+
+# ---------------------------------------------------------------------------
+# Reading the HTML
+# ---------------------------------------------------------------------------
+
+_TAG = re.compile(f"<(/?)([A-Za-z][^{SPACE}/>]*)")
+_ATTRIBUTE = re.compile(f"([^{SPACE}/>=]+)(?:[{SPACE}]*=[{SPACE}]*(?:\"([^\"]*)\"|'([^']*)'|([^{SPACE}>]*)))?")
+_NOT_A_NAME = re.compile(f"[{SPACE}/=]")
+
+
+def _wanted(name: str) -> bool:
+    return ("-" in name and name not in NOT_CUSTOM) or name in RESOURCES
+
+
+def _read_attributes(text: str, position: int, line: int) -> tuple[list[dict], bool, int]:
+    """The attributes of a start tag, from `position` (after its name) to its ">": `(attributes, self_closed, end)`.
+    The attributes as the browser gives them: names in lower case, values with their references decoded, and the
+    line of each."""
+    attributes = []
+    self_closed = False
+    start = position
+    while position < len(text):
+        char = text[position]
+        if char == ">":
+            position += 1
+            break
+        if char == "/" and text[position + 1:position + 2] == ">":
+            self_closed = True
+            position += 2
+            break
+        attribute = None if _NOT_A_NAME.match(char) else _ATTRIBUTE.match(text, position)
+        if not attribute:
+            position += 1
+            continue
+        value = next((group for group in attribute.groups()[1:] if group is not None), None)  # a ">" inside quotes is part of the value
+        attributes.append({"name": attribute[1].lower(), "value": None if value is None else decode_entities(value), "line": line + text.count("\n", start, position)})
+        position = attribute.end()
+    return attributes, self_closed, position
+
+
+def _scan_text(text: str, raw_text: tuple[str, ...], first_line: int = 1) -> list[dict]:
+    """The scanner of src/validate.js, for what html.parser leaves unread at the end of a document: a tag cut by
+    the end of the answer, an attribute whose quote never closes."""
+    tags = []
+    position = 0
+    line_of = lambda offset: first_line + text.count("\n", 0, offset)  # noqa: E731
+    while position < len(text):
+        start = text.find("<", position)
+        if start == -1:
+            break
+        if text.startswith("<!--", start):
+            end = text.find("-->", start + 2)
+            position = len(text) if end == -1 else end + 3
+            continue
+        match = _TAG.match(text, start)
+        if not match:
+            position = start + 1
+            continue
+        name = match[2].lower()
+        position = match.end()
+        if match[1]:
+            end = text.find(">", position)
+            position = len(text) if end == -1 else end + 1
+            if _wanted(name):
+                tags.append({"type": "close", "name": name, "line": line_of(start)})
+            continue
+        attributes, self_closed, position = _read_attributes(text, position, line_of(start))
+        if _wanted(name):
+            tags.append({"type": "open", "name": name, "line": line_of(start), "self_closed": self_closed, "attributes": attributes})
+        if not self_closed and name in raw_text:
+            closing = re.compile(f"</{re.escape(name)}(?![\\w-])", re.IGNORECASE | re.ASCII).search(text, position)
+            position = closing.start() if closing else len(text)
+    return tags
+
+
+class _Reader(HTMLParser):
+    """The tags of a document, by html.parser: custom elements (a hyphen in the name) and <script>, <link>, <img>,
+    <iframe>, opening and closing, each with its line and its attributes. Comments and the content of <script>,
+    <style> and of the tags in `raw_text` (the SQL of a <source-view> may hold a "<") are skipped."""
+
+    def __init__(self, raw_text: tuple[str, ...]):
+        super().__init__(convert_charrefs=True)
+        # The same raw text whatever the version of Python: the lists of html.parser changed between versions
+        self.CDATA_CONTENT_ELEMENTS = raw_text
+        self.RCDATA_CONTENT_ELEMENTS = ()
+        self.raw_text = raw_text
+        self.tags: list[dict] = []
+
+    # Comments end at the first "-->" after "<!--" opens, so "<!-->" and "<!--->" are whole comments, as in a
+    # browser (older versions of html.parser read on to the next "-->")
+    def parse_comment(self, i: int, report: bool = True) -> int:
+        end = self.rawdata.find("-->", i + 2)
+        return -1 if end < 0 else end + 3
+
+    def _start(self) -> None:
+        text = self.get_starttag_text() or ""
+        match = _TAG.match(text)
+        if not match:
+            return
+        name = match[2].lower()
+        if _wanted(name):
+            line = self.getpos()[0]
+            attributes, self_closed, _ = _read_attributes(text, match.end(), line)
+            self.tags.append({"type": "open", "name": name, "line": line, "self_closed": self_closed, "attributes": attributes})
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        self._start()
+
+    def handle_startendtag(self, tag: str, attrs: list) -> None:
+        self._start()
+
+    def handle_endtag(self, tag: str) -> None:
+        if _wanted(tag):
+            self.tags.append({"type": "close", "name": tag, "line": self.getpos()[0]})
+
+
+def scan_html(html: Any, *, raw_text: tuple[str, ...] | list[str] = ()) -> list[dict]:
+    """The tags the validator reads, in the order of the document:
+
+        scan_html('<bar-chart measure="revenue" stacked></bar-chart>')
+        -> [{"type": "open", "name": "bar-chart", "line": 1, "self_closed": False,
+             "attributes": [{"name": "measure", "value": "revenue", "line": 1}, {"name": "stacked", "value": None, "line": 1}]},
+            {"type": "close", "name": "bar-chart", "line": 1}]
+    """
+    text = "" if html is None else str(html)
+    raw = tuple(dict.fromkeys([*RAW_TEXT, *raw_text]))
+    reader = _Reader(raw)
+    try:
+        reader.feed(text)
+    except Exception:  # noqa: BLE001 - an old html.parser that gives up on some markup: read it as the browser validator does
+        return _scan_text(text, raw)
+    tail = reader.rawdata  # what html.parser keeps for more input: an unfinished tag, comment or raw text
+    if tail and not reader.cdata_elem:
+        return [*reader.tags, *_scan_text(tail, raw, reader.getpos()[0])]
+    return reader.tags
+
+
+# ---------------------------------------------------------------------------
+# Words
+# ---------------------------------------------------------------------------
+
+def _edit_distance(a: str, b: str) -> int:
+    previous = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        current = [i]
+        for j in range(1, len(b) + 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (0 if a[i - 1] == b[j - 1] else 1)))
+        previous = current
+    return previous[len(b)]
+
+
+def _closest(name: str, names: list[str]) -> str | None:
+    """The closest of `names`, at an edit distance of 2 or less: "mesure" -> "measure"."""
+    best = None
+    best_distance = 3
+    for candidate in names:
+        if abs(len(candidate) - len(name)) >= best_distance:
+            continue
+        distance = _edit_distance(name.lower(), candidate.lower())
+        if distance < best_distance:
+            best = candidate
+            best_distance = distance
+    return best
+
+
+def _quoted(names: list[str]) -> str:
+    return ", ".join(f'"{name}"' for name in names)
+
+
+def _one_of(names: list[str]) -> str:
+    return f'{_quoted(names[:-1])} or "{names[-1]}"' if len(names) > 1 else _quoted(names)
+
+
+def _shown(item: dict) -> bool:
+    return not item.get("internal")
+
+
+def _names(items: Any) -> list[str] | None:
+    if not isinstance(items, list):
+        return None
+    found = [item if isinstance(item, str) else item.get("name") if isinstance(item, dict) else None for item in items]
+    return [name for name in found if name]
+
+
+def _suggest_attribute(name: str, tag: dict) -> str | None:
+    """The attribute to write instead of `name`: a name models often write (`mistakes`), or the closest spelling."""
+    current = [(attribute, definition) for attribute, definition in tag["attributes"].items() if _shown(definition)]
+    mistaken = next((attribute for attribute, definition in current if name in (definition.get("mistakes") or [])), None)
+    return mistaken or _closest(name, [attribute for attribute, _ in current])
+
+
+def _model(measures: Any) -> Model:
+    return measures if isinstance(measures, Model) else load_measures(measures if isinstance(measures, (dict, str, Path)) else str(measures))
+
+
+def _has_sqlglot() -> bool:
+    try:
+        import sqlglot  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+# ---------------------------------------------------------------------------
+# The validator
+# ---------------------------------------------------------------------------
 
 def validate_dashboard(
-    html: str,
+    html: Any,
     *,
     setup: str | None = None,
     dictionary: dict | None = None,
+    measures: Any = None,
     tables: dict | None = None,
     date_columns: dict | None = None,
     capabilities: dict | None = None,
+    checks: str = "engine",
+    max_limit: int = 10000,
+    manifest: dict | None = None,  # noqa: A002 - another manifest than the one of the package (a test, a fork)
 ) -> dict[str, Any]:
-    """`validateDashboard(html, options)` of the JavaScript API: `{"ok", "errors", "warnings"}`.
+    """`{"ok", "errors", "warnings"}`: lists of `{"code", "line", "tag", "attribute", "message"}`, `ok` without error.
 
     - `setup`: "page", "backend" or "sandbox". With "sandbox", what a sandboxed frame refuses is reported.
-    - `dictionary`: `{"metrics", "dimensions", "attributes", "synonyms"}`, the names the server knows
-      (`Model.dictionary` of a file of measures).
+    - `dictionary`: `{"metrics", "dimensions", "attributes", "synonyms"}`, the names the server knows.
+    - `measures`: a file of measures (a `Model`, its JSON or its path), for the dictionary, the capabilities and
+      the checks of its engine.
     - `tables`: `{table: [columns]}` for the SQL expressions; `date_columns`: `{table: column}`.
     - `capabilities`: what the engine answers to `{"mode": "capabilities"}`.
+    - `checks`: "engine" (the default) also checks the queries the dashboard sends as the server would;
+      "browser" says exactly what the JavaScript validator says.
+    - `max_limit`: the biggest `limit` the engine accepts (`validate_spec`).
 
-    Wrong options raise `TypeError` or `ValueError`, with the message of the validator."""
+    Wrong options raise `TypeError` or `ValueError`, with the message of the JavaScript validator."""
     if setup is not None and setup not in SETUPS:
-        raise ValueError(f"setup is one of {', '.join(SETUPS)}, not {setup!r}")
-    options = {
-        key: value
-        for key, value in (("setup", setup), ("dictionary", dictionary), ("tables", tables), ("dateColumns", date_columns), ("capabilities", capabilities))
-        if value is not None
-    }
-    request = json.dumps({"file": str(built_file("bi-components-host.js")), "html": str(html), "options": options}, default=str)
-    try:
-        process = subprocess.run(
-            [_node(), "--input-type=module", "-e", SCRIPT],
-            input=request, capture_output=True, text=True, encoding="utf-8", timeout=TIMEOUT, check=False,
+        raise ValueError(f'Unknown setup "{setup}": {_one_of(list(SETUPS))}')
+    if checks not in CHECKS:
+        raise ValueError(f'checks is "engine" or "browser", not {checks!r}')
+    model = _model(measures) if measures is not None else None
+    if model is not None:
+        if dictionary is None:
+            dictionary = model.dictionary
+        if capabilities is None:
+            capabilities = model.capabilities()
+    the_manifest = manifest if manifest is not None else load_manifest()
+    engine = None if capabilities is None else A.check_capabilities(capabilities)
+    if engine:
+        if dictionary is None:
+            dictionary = A.capabilities_dictionary(engine)
+        if tables is None:
+            tables = engine.get("tables")
+    comparison_names = [comparison["name"] for comparison in engine["comparisons"]] if engine and engine.get("comparisons") is not None else None
+    param_names = list(engine["params"]) if engine and engine.get("params") is not None else None
+    if dictionary is not None:
+        keys = [key for key in ("metrics", "dimensions", "attributes") if isinstance(dictionary, dict) and dictionary.get(key) is not None]
+        if not isinstance(dictionary, dict) or not keys or not all(isinstance(dictionary[key], list) for key in keys):
+            raise TypeError("dictionary is { metrics, dimensions, attributes }, each a list of names")
+        synonyms = dictionary.get("synonyms")
+        if synonyms is not None and not (isinstance(synonyms, dict) and all(isinstance(name, str) for name in synonyms.values())):
+            raise TypeError("dictionary is { metrics, dimensions, attributes }, each a list of names, and synonyms: { word: name }")
+    if tables is not None and not (isinstance(tables, dict) and all(isinstance(columns, list) for columns in tables.values())):
+        raise TypeError("tables is { table: [columns] }: an object with the list of columns of each table")
+    if date_columns is not None and not (isinstance(date_columns, dict) and all(isinstance(column, str) for column in date_columns.values())):
+        raise TypeError("dateColumns is { table: column }: an object with the date column of each table")
+    text = "" if html is None else str(html)
+    sandbox = setup == "sandbox"
+    errors: list[dict] = []
+    warnings: list[dict] = []
+
+    def report(found: list, code: str, line: int, tag: str | None, attribute: str | None, message: str) -> None:
+        problem: dict[str, Any] = {"code": code, "line": line}
+        if tag:
+            problem["tag"] = tag
+        if attribute:
+            problem["attribute"] = attribute
+        problem["message"] = message
+        found.append(problem)
+
+    def error(*args: Any) -> None:
+        report(errors, *args)
+
+    def warning(*args: Any) -> None:
+        report(warnings, *args)
+
+    # A rule of format: a level, an operator and a number (bad<0.1)
+    def check_rules(tag_name: str, attribute: str, rules: list[dict], at: int) -> None:
+        for rule in rules:
+            if rule["level"] not in A.RULE_LEVELS:
+                suggestion = _closest(rule["level"], A.RULE_LEVELS)
+                mean = f'Did you mean "{suggestion}"? ' if suggestion else ""
+                error("invalid-value", at, tag_name, attribute, f'"{rule["word"]}" in {attribute}: "{rule["level"]}" is not a level. {mean}A rule is good, bad or warn, an operator and a number: bad<0.1.')
+            elif not math.isfinite(rule["value"]):
+                error("invalid-value", at, tag_name, attribute, f'"{rule["word"]}" in {attribute}: a rule compares with a number, written as the value is (0.1 for 10 %): bad<0.1.')
+
+    # format="eur, revenue:eur:bar": one format for every measure, and for a column its number format and how the tag draws it
+    def check_formats(tag_name: str, attribute: str, definition: dict, value: str, at: int) -> None:
+        numbers = definition.get("values") or []
+        draws = definition.get("draws") or []
+        cells = [word for word in draws if word not in ("line", "right", "sparkline")]
+        example = "revenue:eur:bar" if cells else "revenue:eur, margin_rate:pct:line" if draws else "revenue:eur"
+        drawn = f", and to draw: {', '.join(draws)}" if draws else ""
+        words = f"The formats are: {', '.join(numbers)}, a currency (usd, gbp, currency:USD){drawn}."
+
+        def bad_currency(fmt: str) -> bool:
+            problem = A.currency_problem(fmt)
+            if problem:
+                error("invalid-value", at, tag_name, attribute, f'"{fmt}" in {attribute}: {problem}.')
+            return bool(problem)
+
+        def mean(suggestion: str | None) -> str:
+            return f'Did you mean "{suggestion}"? ' if suggestion else ""
+
+        for part in value.split(","):
+            if not trim(part):
+                continue
+            parsed = A.parse_format(part)
+            shared, entry = parsed["shared"], (parsed["entries"] or [None])[0]
+            if shared is not None:
+                if not bad_currency(shared) and not A.is_number_format(shared, numbers):
+                    error("invalid-value", at, tag_name, attribute, f'"{shared}" is not a format of {attribute} on <{tag_name}>. {mean(_closest(shared, numbers))}{words}')
+                continue
+            if entry is None:
+                error("invalid-value", at, tag_name, attribute, f'"{trim(part)}" in {attribute} is not column:format. Write for instance {attribute}="{example}".')
+                continue
+            if re.search(r"[()]|::", entry["column"]):
+                error("invalid-value", at, tag_name, attribute, f'"{entry["column"]}" in {attribute}: name the measure with as, then use the name: measure="sum(revenue) as revenue" {attribute}="revenue:eur".')
+            refused = [word for word in entry["draw"] if word not in draws]
+            if refused:
+                error("invalid-value", at, tag_name, attribute, f'"{refused[0]}" in {attribute}: <{tag_name}> does not draw it. {words}')
+            if not cells and (entry["rules"] or entry["width"]):
+                first = entry["rules"][0]["word"] if entry["rules"] and entry["rules"][0]["word"] else entry["width"]
+                error("invalid-value", at, tag_name, attribute, f'"{first}" in {attribute}: rules and widths are for tables and key figures, not <{tag_name}>.')
+            check_rules(tag_name, attribute, entry["rules"], at)
+            fmt = entry["format"]
+            if fmt is not None and re.fullmatch(r"[0-9]+(\.[0-9]+)?[a-z]+", fmt, re.IGNORECASE) and cells:
+                error("invalid-value", at, tag_name, attribute, f'"{fmt}" in {attribute}: a width is a number with {", ".join(A.WIDTH_UNITS)}: {entry["column"]}:14em.')
+            elif fmt is not None and bad_currency(fmt):
+                pass  # reported
+            elif fmt is not None and not A.is_number_format(fmt, numbers):
+                twice = fmt.lower() in [*draws, "line", "right", "bar", "heatmap", "delta", "sparkline"]
+                suggestion = None if twice else _closest(fmt, [*numbers, *draws])
+                error("invalid-value", at, tag_name, attribute, f'"{entry["column"]}" has "{fmt}" twice in {attribute}: write each word once.' if twice
+                      else f'"{fmt}" is not a format of {attribute} on <{tag_name}>. {mean(suggestion)}{words}')
+            elif len([word for word in entry["draw"] if word in cells]) > 1:
+                error("invalid-value", at, tag_name, attribute, f'"{entry["column"]}" has two cell formats in {attribute}: one per column, among {", ".join(cells)}.')
+
+    tag_names = list(the_manifest["tags"])
+    current_tags = [name for name in tag_names if _shown(the_manifest["tags"][name])]
+    raw_text = tuple(name for name in tag_names if the_manifest["tags"][name].get("content") == "sql")
+    dictionary_names = {key: _names((dictionary or {}).get(key)) for key in ("metrics", "dimensions", "attributes")}
+    synonyms = (dictionary or {}).get("synonyms") or {}
+
+    open_tags: dict[str, list[int]] = {}  # name -> the lines of its opening tags that wait for their closing tag
+    sources: dict[str, dict] = {}  # name -> {tag, date_column} of the first <source-table> or <source-view> of that name
+    dated: list[dict] = []  # the tags with `table` the period of the page applies to, or that need a date column
+    period_filter = False
+    components = 0
+    unknown_tags = 0
+
+    # ---- the checks that need what was read: the ones of the JavaScript functions inside validateDashboard ----
+
+    # link="https://shop.example.com/stores/{store}": an address a link may open, and names that are columns
+    def check_link(tag_name: str, attribute: str, value: str, attrs: dict, at: int) -> None:
+        if not A.is_safe_link(re.sub(r"\{[^{}]*\}", "x", value)):
+            error("invalid-value", at, tag_name, attribute, f'{attribute}="{value}": a link is an http or https address, or one relative to the page. Write for instance {attribute}="https://shop.example.com/stores/{{store}}".')
+            return
+        measure = attrs["measure"] if attrs.get("measure") is not None else attrs.get("value")
+        columns = [*A.split_list(attrs.get("by")), *A.split_list(attrs.get("attributes")), *A.split_list(measure)]
+        names = A.link_names(value)
+        if not names:
+            error("invalid-value", at, tag_name, attribute, f'{attribute}="{value}" names no column: write the column whose value goes in the address between braces, {attribute}="https://shop.example.com/stores/{{store}}".')
+        for written in names:
+            if not A.pick_columns([written], columns):
+                listed = ", ".join(A.split_alias(column)["alias"] or column for column in columns)
+                error("invalid-value", at, tag_name, attribute, f"{{{written}}} in {attribute} is not a column of the table. The columns are: {listed}.")
+
+    # What the engine accepts, when it said it (capabilities)
+    def check_modes(tag_name: str, tag: dict, attrs: dict, present: set, has_table: bool, line: int, lines: dict) -> None:
+        modes = engine["modes"]
+        kind = trim(attrs.get("type") or "select")
+        asks_measures = "measure-option" in present or any(
+            definition.get("type") in ("measure", "measures") and not definition.get("internal") and attribute in present
+            for attribute, definition in tag["attributes"].items()
         )
-    except subprocess.TimeoutExpired as error:
-        raise RuntimeError(f"The validator did not answer within {TIMEOUT} seconds") from error
-    if process.returncode != 0:
-        raise RuntimeError(f"The validator failed: {process.stderr.strip()[-2000:]}")
-    result = json.loads(process.stdout)
-    if "exception" in result:
-        raise (TypeError if result.get("type") == "TypeError" else ValueError)(result["exception"])
-    return result
+        choices = tag["attributes"].get("choices")
+        asks_values = tag["kind"] == "filter" and "dimension" in present and "choices" not in present and bool(choices and kind in (choices.get("types") or []))
+        if has_table and "table" not in modes:
+            instead = " Remove table, and use the measures and dimensions the engine knows." if "semantic" in modes else ""
+            error("mode-not-accepted", lines.get("table", line), tag_name, "table", f"The engine does not accept SQL expressions (table=\"...\"): it accepts {_list_modes(modes)}.{instead}")
+        elif not has_table and (asks_measures or asks_values) and "semantic" not in modes:
+            instead = ' Add table="..." and write SQL expressions.' if "table" in modes else ""
+            error("mode-not-accepted", line, tag_name, None, f"The engine does not accept named measures and dimensions: it accepts {_list_modes(modes)}.{instead}")
+        if comparison_names is None:
+            return
+        known = f"The engine knows: {', '.join(comparison_names)}." if comparison_names else "The engine compares no period."
+        compare = trim(attrs.get("compare") or "")
+        if not has_table and tag["attributes"].get("compare") and "compare" in attrs and compare in A.COMPARISONS and A.COMPARISONS[compare] not in comparison_names:
+            error("comparison-not-accepted", lines.get("compare"), tag_name, "compare", f'compare="{compare}" asks the engine for "{A.COMPARISONS[compare]}", which it does not know. {known}')
+        if tag_name == "option-filter" and trim(attrs.get("option") or "") == "period_comparison_method":
+            for choice in A.split_list(attrs.get("choices")):
+                word = trim(choice.split(":")[0])
+                method = A.COMPARISONS.get(word, word)
+                if method and method not in comparison_names:
+                    error("comparison-not-accepted", lines.get("choices"), tag_name, "choices", f'"{word}" in choices is a comparison the engine does not know. {known}')
+
+    # param-xxx: a param the engine reads, when it listed them (capabilities)
+    def check_param(tag_name: str, attribute: str, at: int) -> None:
+        if param_names is None or not attribute.startswith("param-") or len(attribute) <= 6:
+            return
+        param = attribute[6:].replace("-", "_")
+        if param not in param_names:
+            suggestion = _closest(param, param_names)
+            listed = f"The params of the engine are: {', '.join(param_names)}." if param_names else "The engine reads no param."
+            mean = f' Did you mean "param-{suggestion.replace("_", "-")}"?' if suggestion else ""
+            error("unknown-param", at, tag_name, attribute, f'The engine does not read the param "{param}".{mean} {listed}')
+
+    # A name of the dictionary, for the tags without `table`
+    def check_names(tag_name: str, attribute: str, current: str, definition: dict, value: str, at: int, time_series: bool) -> None:
+        def check(written: str, allowed: list[str] | None, code: str, what: str) -> None:
+            if not allowed or written in allowed:
+                return
+            synonym = synonyms[written] if written in synonyms and synonyms[written] in allowed else None
+            suggestion = synonym or _closest(written, allowed)
+            listed = f" The {what}s are: {', '.join(allowed)}." if len(allowed) < 30 else ""
+            mean = f' Did you mean "{suggestion}"?' if suggestion else ""
+            error(code, at, tag_name, attribute, f'"{written}" is not a {what} the server knows.{mean}{listed}')
+
+        if current == "sort-by":
+            sort_by = A.parse_sort(value)["sort_by"]
+            metrics, dimensions, attributes = dictionary_names["metrics"], dictionary_names["dimensions"], dictionary_names["attributes"]
+            if sort_by and metrics and dimensions and not time_series:
+                check(sort_by, [*metrics, *dimensions, *(attributes or [])], "unknown-measure", "measure or dimension")
+        elif definition.get("type") in ("measure", "measures"):
+            for written in A.split_list(value):
+                check(written, dictionary_names["metrics"], "unknown-measure", "measure")
+        elif definition.get("type") in ("dimension", "dimensions"):
+            described = current in ("attributes", "color")
+            for written in A.split_list(value):
+                check(written, dictionary_names["attributes"] if described else dictionary_names["dimensions"], "unknown-dimension", "attribute" if described else "dimension")
+
+    def table_query(tag_name: str, tag: dict, attrs: dict) -> tuple[dict, dict]:
+        """The query of a tag with `table`, as the component builds it (`where` has its own check)."""
+        rest = {key: value for key, value in attrs.items() if key != "where"}
+        query_attrs = {"table": rest.get("table"), "by": rest.get("dimension")} if tag["kind"] == "filter" else rest
+        query_attrs = {key: value for key, value in query_attrs.items() if value is not None}
+        multi = (tag["attributes"].get("measure") or {}).get("type") == "measures"
+        return A.chart_query(tag_name, A.build_query_spec(query_attrs, multi=multi), query_attrs), query_attrs
+
+    # The query of a tag with `table`, checked as a Host checks it, or against `tables` when given
+    def check_table_query(tag_name: str, tag: dict, attrs: dict, line: int) -> None:
+        query_attrs = attrs
+        try:
+            spec, query_attrs = table_query(tag_name, tag, attrs)
+            if tables is not None and spec["table"] not in tables:
+                raise QueryError(f"Unknown table: {spec['table']}")
+            if tables is not None:
+                validate_table_spec(spec, tables)
+            else:
+                check_table_spec(spec)
+        except (QueryError, A.AttributeProblem) as exception:
+            message = str(exception)
+            table = trim(query_attrs.get("table") or "")
+            hint = ""
+            if tables is not None and message.startswith("Unknown table"):
+                hint = f" The tables are: {', '.join(tables)}."
+            elif tables is not None and table in tables and message.startswith("Unknown column"):
+                hint = f" The columns of {table} are: {', '.join(tables[table])}."
+            error("invalid-table-query", line, tag_name, None, f"{message}.{hint}")
+
+    # ---- what the engine says of the queries: Python only ----
+
+    engine_of_measures = DuckDBEngine(model, None, max_limit=max_limit) if model is not None else None
+    sql_check = "ast" if checks == "engine" and _has_sqlglot() else "words"
+
+    def engine_query(tag_name: str, tag: dict, attrs: dict, present: set, has_table: bool) -> dict | None:
+        """The first query a tag sends as the page loads, or None when it sends none the validator can know."""
+        kind = tag["kind"]
+        if kind == "filter":
+            choices = tag["attributes"].get("choices")
+            dimension = trim(attrs.get("dimension") or "")
+            if not dimension or "choices" in present or not (choices and trim(attrs.get("type") or "select") in (choices.get("types") or [])):
+                return None
+            measure = attrs.get("measure")
+            spec = {"metrics": [measure] if measure else [], "dimensions": [dimension], "sort_by": dimension, "sort_ascending": True}
+            return {"mode": "table", "table": trim(attrs["table"]), **spec} if has_table else {"mode": "semantic", **spec}
+        if kind not in ("chart", "value", "table"):
+            return None
+        # An option of the page chooses the measure or the dimension: the query depends on the viewer
+        if any(f"{attribute}-option" in present for attribute in ("measure", "by", "breakdown-by")):
+            return None
+        if has_table:
+            return table_query(tag_name, tag, attrs)[0]
+        multi = (tag["attributes"].get("measure") or {}).get("type") == "measures"
+        return A.chart_query(tag_name, A.build_query_spec(attrs, multi=multi), attrs)
+
+    def check_engine(tag_name: str, tag: dict, attrs: dict, present: set, has_table: bool, line: int) -> None:
+        if has_table and tables is None and setup == "page":
+            return  # a static page runs the SQL of its author: no engine to refuse it
+        try:
+            spec = engine_query(tag_name, tag, attrs, present, has_table)
+            if spec is None:
+                return
+            if has_table:
+                validate_spec(spec, max_limit=max_limit)
+                # The expressions as the engine reads them: date_column included, which a Host takes from its own settings
+                if tables is not None:
+                    validate_table_spec(spec, tables, check=sql_check)
+                elif sql_check == "ast":
+                    for expression in _table_expressions(spec):
+                        _parse_expression(expression)
+                return
+            if engine_of_measures is not None:
+                engine_of_measures.check(spec)
+                return
+            definitions = (engine or {}).get("params")
+            validate_spec(
+                spec, max_limit=max_limit, comparisons=comparison_names or None,
+                sanitize_params=(lambda params: sanitize_params(definitions, params)) if isinstance(definitions, dict) else None,
+            )
+        except A.AttributeProblem:
+            return  # reported by the checks of the browser
+        except QueryError as exception:
+            message = str(exception).rstrip(".")
+            if has_table:
+                error("invalid-table-query", line, tag_name, None, f"{message}.")
+            else:
+                error("refused-query", line, tag_name, None, f"The engine refuses the query of <{tag_name}>: {message}.")
+
+    # ---- the tags, in the order of the document ----
+
+    for element in scan_html(text, raw_text=raw_text):
+        name, line = element["name"], element["line"]
+
+        if name in RESOURCES:
+            if element["type"] == "open":
+                address = next((attribute["value"] for attribute in element["attributes"] if attribute["name"] == RESOURCES[name]), None)
+                address = trim(address) if address is not None else None
+                if sandbox and address and not LOCAL_ADDRESS.match(address):
+                    warning("external-resource", line, name, RESOURCES[name], f'<{name} {RESOURCES[name]}="{address}">: a sandboxed frame cannot load an address, unless the Host allows this one. Put the code or the styles in the page itself.')
+            continue
+
+        tag = the_manifest["tags"].get(name)
+        if element["type"] == "close":
+            if open_tags.get(name):
+                open_tags[name].pop()
+            continue
+        if element["self_closed"]:
+            error("self-closed-tag", line, name, None, f"<{name} ... /> does not close the tag in HTML: what follows ends up inside it and disappears. Write <{name} ...></{name}>.")
+        else:
+            open_tags.setdefault(name, []).append(line)
+        if tag is None and _old_tag(name):
+            error("renamed", line, name, None, _old_tag(name))
+            unknown_tags += 1
+            continue
+        if tag is None:
+            suggestion = _closest(name, current_tags)
+            hint = f"If you meant a component: <{suggestion}>." if suggestion else f"The components are: {', '.join(f'<{current}>' for current in current_tags)}."
+            warning("unknown-tag", line, name, None, f"<{name}> is not a component: it is left as your own custom element. {hint}")
+            unknown_tags += 1
+            continue
+        components += 1
+        errors_before = len(errors)
+        period_filter = period_filter or name == "period-filter"
+        if sandbox and tag["kind"] == "source":
+            error("not-allowed-in-sandbox", line, name, None, f"<{name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host. Remove it.")
+
+        # The attributes as the components read them: the first of a name wins, as in a browser
+        known = tag["attributes"]
+        attrs: dict[str, str] = {}
+        present: set[str] = set()
+        lines: dict[str, int] = {}
+        written_for: dict[str, list[str]] = {}
+        for attribute in element["attributes"]:
+            if attribute["name"] in attrs:
+                continue
+            attrs[attribute["name"]] = attribute["value"] if attribute["value"] is not None else ""
+            lines[attribute["name"]] = attribute["line"]
+            if attribute["name"] in known:
+                present.add(attribute["name"])
+        has_table = bool(known.get("table") and trim(attrs.get("table") or ""))
+        one_measure = (known.get("measure") or {}).get("type") == "measure"
+        or_table = ', or a <data-table measure="..."> for several' if "data-table" in the_manifest["tags"] and name != "data-table" else ""
+        several = f"<{name}> shows one measure. Write one <{name}> per measure{or_table}."
+
+        for attribute, value in attrs.items():
+            at = lines[attribute]
+            if ALWAYS_ACCEPTED.search(attribute):
+                check_param(name, attribute, at)
+                continue
+            if attribute not in known:
+                if _old_attribute(attribute):
+                    error("renamed", at, name, attribute, _old_attribute(attribute))
+                    if attribute in STANDS_FOR:
+                        present.add(STANDS_FOR[attribute])
+                    continue
+                suggestion = _suggest_attribute(attribute, tag)
+                if suggestion:
+                    written_for.setdefault(suggestion, []).append(attribute)
+                    warning("unknown-attribute", at, name, attribute, f'<{name}> has no "{attribute}" attribute: it is ignored. Did you mean "{suggestion}"?')
+                continue
+            current, definition = attribute, known[attribute]
+            if sandbox and current == "where":
+                error("not-allowed-in-sandbox", at, name, attribute, '"where" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end).')
+            kind = trim(attrs.get("type") or "select")
+            if definition.get("types") and kind not in definition["types"]:
+                warning("ignored-attribute", at, name, attribute, f'"{attribute}" does nothing with type="{kind}" on <{name}>: remove it.')
+            if definition.get("only") == "table" and not has_table:
+                error("wrong-mode", at, name, attribute, f'"{attribute}" only works with table="...", where measure and by are SQL expressions. Remove it, or add table.')
+            elif definition.get("only") == "semantic" and has_table:
+                error("wrong-mode", at, name, attribute, f'"{attribute}" only works without table, with the measures the server knows. Remove it, or remove table.')
+
+            trimmed = trim(value)
+            wrong = None
+            if definition.get("type") == "enum" and trimmed:
+                words = A.split_list(trimmed) if definition.get("list") else [trimmed]
+                wrong = next((word for word in words if word not in definition["values"]), None)
+            if wrong:
+                suggestion = _closest(wrong, definition["values"])
+                mean = f'Did you mean "{suggestion}"? ' if suggestion else ""
+                error("invalid-value", at, name, attribute, f'{attribute}="{value}" is not a value of "{attribute}" on <{name}>. {mean}The values are: {", ".join(definition["values"])}.')
+            elif definition.get("type") == "integer" and not re.fullmatch(r"[0-9]+", trimmed):
+                error("invalid-value", at, name, attribute, f'{attribute}="{value}" is not a whole number. Write for instance {attribute}="10".')
+            elif definition.get("type") == "json":
+                problem = _json_problem(value)
+                if problem:
+                    error("invalid-value", at, name, attribute, f"The value of \"{attribute}\" is not JSON ({problem}). Write for instance {attribute}='{{\"key\": \"value\"}}'.")
+            elif definition.get("type") == "formats":
+                check_formats(name, attribute, definition, value, at)
+            elif definition.get("type") == "format":
+                split = A.split_rules(value)
+                problem = A.currency_problem(split["format"])
+                if problem:
+                    error("invalid-value", at, name, attribute, f'"{split["format"]}" in {attribute}: {problem}.')
+                check_rules(name, attribute, split["rules"], at)
+            elif tag["kind"] == "chart" and current in CHART_SETTINGS:
+                try:
+                    CHART_SETTINGS[current](value)
+                except A.AttributeProblem as exception:
+                    error("invalid-value", at, name, attribute, str(exception))
+            if current == "link":
+                check_link(name, attribute, value, attrs, at)
+            if definition.get("type") == "measure" and one_measure and len(A.split_list(value)) > 1:
+                error("several-measures", at, name, attribute, f'{attribute}="{value}" has {len(A.split_list(value))} measures. {several}')
+
+            if not has_table:
+                check_names(name, attribute, current, definition, value, at, "time" in attrs)
+
+        # repeat-by: one second dimension per chart, and one measure
+        if "repeat-by" in present and known.get("repeat-by"):
+            measures_written = A.split_list(attrs["measure"] if attrs.get("measure") is not None else attrs.get("value"))
+            if "breakdown-by" in present:
+                error("conflicting-attributes", lines["repeat-by"], name, "repeat-by", f"breakdown-by and repeat-by cannot be used together on <{name}>: a chart takes one second dimension. Keep one of the two.")
+            elif len(measures_written) > 1:
+                error("conflicting-attributes", lines["repeat-by"], name, "repeat-by", f'repeat-by takes one measure: write one <{name}> per measure, or measure="{measures_written[0]}".')
+
+        # type="range": its bounds are min and max, or read from the table
+        if trim(attrs.get("type") or "") == "range" and known.get("min") and not has_table and not ("min" in present and "max" in present):
+            error("missing-attribute", line, name, "min", f'<{name} type="range"> needs min and max, or table to read them from the data: min="0" max="1000".')
+
+        for members in tag.get("requires") or []:
+            if not any(member in present for member in members):
+                example = f" As in {tag['example']}" if tag.get("example") else ""
+                written = [f'"{attribute}" is not "{member}"' for member in members for attribute in written_for.get(member, [])]
+                hint = f" {', '.join(written)}." if written else ""
+                named = [member for member in members if not member.endswith("-option")]
+                shown = named or members
+                needs = f"one of these attributes: {', '.join(shown)}" if len(shown) > 1 else f'a "{shown[0]}" attribute'
+                error("missing-attribute", line, name, shown[0], f"<{name}> needs {needs}.{hint}{example}")
+
+        # Subtotals group the rows by the first dimensions: with one, there is no group
+        if known.get("subtotals") and "subtotals" in attrs and attrs["subtotals"] != "false" and len(A.split_list(attrs.get("by"))) < 2:
+            warning("subtotals-one-dimension", lines["subtotals"], name, "subtotals", f'<{name} subtotals> needs two dimensions or more in by: by="country, category". With one, it shows no subtotal.')
+
+        # What the manifest cannot say: two measures on a scatter chart... (the checks of the component itself)
+        try:
+            A.check_chart_attributes(name, attrs)
+        except A.AttributeProblem as exception:
+            error(exception.code or "invalid-value", line, name, None, str(exception))
+
+        if engine:
+            check_modes(name, tag, attrs, present, has_table, line, lines)
+        if has_table and (tables is not None or setup != "page"):
+            check_table_query(name, tag, attrs, line)
+        if checks == "engine" and len(errors) == errors_before:
+            check_engine(name, tag, attrs, present, has_table, line)
+
+        # A source of the page gives its tables a date column. In a sandbox it does not run (refused above).
+        source_name = trim(attrs.get("name") or "")
+        if tag["kind"] == "source" and known.get("date-column") and source_name and not sandbox and source_name not in sources:
+            sources[source_name] = {"tag": name, "date_column": trim(attrs.get("date-column") or "") or None}
+        if has_table and known.get("date-column"):
+            dated.append({"name": name, "line": line, "attrs": attrs, "lines": lines, "needs": _date_needs(tag, attrs)})
+
+    # The date column of each tag: its own date-column, else the one of the <source-table> (or <source-view>) of its
+    # table, else date_columns. A table the page does not declare is checked only with date_columns.
+    checked_date_columns = set()
+    for item in dated:
+        name, line, attrs, lines, needs = item["name"], item["line"], item["attrs"], item["lines"], item["needs"]
+        table = trim(attrs["table"])
+        if trim(attrs.get("date-column") or ""):
+            continue  # with tables, check_table_query checks it as an expression of the query
+        source = sources.get(table)
+        from_option = (trim(date_columns[table]) or None) if date_columns is not None and table in date_columns else None
+        column = (source or {}).get("date_column") or from_option
+        where = f'<{source["tag"]} name="{table}">' if source else "dateColumns"
+        if column:
+            if tables is not None and table in tables and table not in checked_date_columns:
+                checked_date_columns.add(table)
+                try:
+                    validate_expression(column, tables[table])
+                except QueryError as exception:
+                    which = f'date-column="{column}" on {where}' if (source or {}).get("date_column") else f'dateColumns: "{column}"'
+                    error("invalid-table-query", line, name, None, f"The date column of {table} ({which}): {exception}. The columns of {table} are: {', '.join(tables[table])}.")
+            continue
+        if not source and date_columns is None:
+            continue
+        fix = f'add date-column="..." on <{name}> or on {where}' if source else f'add date-column="..." on <{name}>, or the table to dateColumns'
+        if needs:
+            what = [need["written"] for need in needs]
+            example = f' As in <source-table name="{table}" url="..." date-column="date">.' if source and source["tag"] == "source-table" else ""
+            verb = "need" if len(what) > 1 else "needs"
+            error("missing-date-column", lines.get(needs[0]["attribute"]), name, needs[0]["attribute"], f'{" and ".join(what)} on <{name} table="{table}"> {verb} the date column of {table}, and none is known: {fix}.{example}')
+        elif period_filter:
+            warning("period-ignored", line, name, None, f'The period of the <period-filter> does not apply to <{name} table="{table}">: {table} has no date column, so it shows every date. To filter it, {fix}.')
+
+    for name, lines_open in open_tags.items():
+        for line in lines_open:
+            error("unclosed-tag", line, name, None, f"<{name}> is not closed: what follows ends up inside it and disappears. Add </{name}>.")
+    if not components and not unknown_tags:
+        examples = ", ".join(f"<{current}>" for current in current_tags[:3])
+        warning("no-component", 1, None, None, f"The document has no component. A dashboard is HTML with tags such as {examples}.")
+
+    errors.sort(key=lambda problem: problem["line"])
+    warnings.sort(key=lambda problem: problem["line"])
+    return {"ok": not errors, "errors": errors, "warnings": warnings}
+
+
+def _date_needs(tag: dict, attrs: dict) -> list[dict]:
+    """What a tag with `table` asks of the date column of its table: [{attribute, written}]."""
+    needs = []
+    known = tag["attributes"]
+
+    def written(attribute: str) -> str:
+        return f'{attribute}="{attrs[attribute]}"' if attrs.get(attribute) else attribute
+
+    time = known.get("time")
+    if time and "time" in attrs and (not time.get("list") or A.split_list(attrs["time"])):
+        needs.append({"attribute": "time", "written": written("time")})
+    if "sparkline" in ((known.get("format") or {}).get("draws") or []):
+        sparklines = [entry for entry in A.parse_format(attrs.get("format")).get("entries") if entry["sparkline"]]
+        if sparklines:
+            needs.append({"attribute": "format", "written": f"{sparklines[0]['column']}:sparkline in format"})
+    elif known.get("sparkline") and "sparkline" in attrs:
+        needs.append({"attribute": "sparkline", "written": written("sparkline")})
+    if known.get("compare") and known["compare"].get("only") != "semantic" and "compare" in attrs:
+        needs.append({"attribute": "compare", "written": written("compare")})
+    return needs
+
+
+def _json_problem(value: str) -> str | None:
+    """Why a text is not JSON, as `JSON.parse` reads it (no NaN, no Infinity), or None."""
+    def refuse(constant: str):
+        raise ValueError(f"{constant} is not JSON")
+
+    try:
+        json.loads(value, parse_constant=refuse)
+    except ValueError as exception:
+        return str(exception)
+    return None
+
+
+def _parse_expression(expression: str) -> None:
+    """An SQL expression read by sqlglot, as DuckDB SQL, when there are no tables to check its columns against."""
+    import sqlglot
+
+    from .sql import split_alias
+
+    sql = split_alias(expression)["expression"]
+    try:
+        trees = [tree for tree in sqlglot.parse(sql, read="duckdb") if tree is not None]
+    except (sqlglot.errors.ParseError, sqlglot.errors.TokenError):
+        raise QueryError(f"Invalid SQL in expression: {expression}") from None
+    if len(trees) != 1:
+        raise QueryError(f"One expression only, with no statement, in expression: {expression}")

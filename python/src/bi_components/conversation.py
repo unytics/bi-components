@@ -16,8 +16,9 @@ dashboard, the problems seen on the way, and the history for the next question.
 
 No provider is built in: `model(system=..., messages=[{"role": "user" | "assistant", "content": text}])` is your
 function, and returns the text of the model. A port of `src/conversation.js`: the cases of
-tests/fixtures/conversation.json run in both languages. The default validator runs the JavaScript one with
-Node.js (`bi_components.validate`); `validate=` takes another.
+tests/fixtures/conversation.json run in both languages. The default validator is `validate_dashboard`
+(`bi_components.validate`, in Python): the rules of the JavaScript one, and the checks of the engine on the
+queries of the dashboard. `validate=` takes another.
 """
 
 from __future__ import annotations
@@ -185,8 +186,10 @@ class Conversation:
             instructions=DEFAULT_INSTRUCTIONS if instructions is None else instructions,
             dictionary=dictionary_text(measures=model_of_measures, capabilities=capabilities, dictionary=dictionary),
         )
-        names = model_of_measures.dictionary if model_of_measures else dictionary
-        self._validate = validate or (lambda html: validate_dashboard(html, setup=setup, dictionary=names, capabilities=capabilities))
+        # With a file of measures, the validator also checks each query as its engine would (`DuckDBEngine.check`)
+        self._validate = validate or (lambda html: validate_dashboard(
+            html, setup=setup, measures=model_of_measures, dictionary=None if model_of_measures else dictionary, capabilities=capabilities,
+        ))
         self.max_corrections = max_corrections
         self.strict_warnings = set(strict_warnings)
         self.on_event = on_event

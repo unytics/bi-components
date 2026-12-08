@@ -27,7 +27,8 @@ classifiers = [
 streamlit = ["streamlit>=1.56"]
 # `load_measures` of a file in YAML. A file in JSON needs nothing.
 yaml = ["PyYAML>=6"]
-# `compile_sql(..., check="ast")`, the check of each expression on its syntax tree, and `dialect="snowflake"`.
+# `compile_sql(..., check="ast")`, the check of each expression on its syntax tree, and `dialect="snowflake"`;
+# `validate_dashboard` reads the SQL expressions of a dashboard on their syntax tree too.
 sqlglot = ["sqlglot>=26"]
 # `bi_components.metricflow`: MetricFlow, the semantic layer of dbt, answering the queries. Its Python API
 # changes between minor versions: the engine is tested with this one.
@@ -42,6 +43,7 @@ Changelog = "https://github.com/unytics/bi-components/blob/main/CHANGELOG.md"
 where = ["src"]
 
 [tool.setuptools.package-data]
-# frontend/: the Streamlit component, the built files (setup.py) and components-reference.txt. pyproject.toml: read by Streamlit (see that file).
+# frontend/: the Streamlit component, the built files (setup.py), components-reference.txt and bi-components.manifest.json.
+# pyproject.toml: read by Streamlit (see that file).
 # schema/: the JSON Schemas of the contract, copied from schema/ of the repository (setup.py).
-bi_components = ["frontend/*.js", "frontend/*.txt", "pyproject.toml", "schema/*.json"]
+bi_components = ["frontend/*.js", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json"]

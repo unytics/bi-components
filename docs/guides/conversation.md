@@ -106,7 +106,7 @@ if answer["ok"]:
     show(answer["html"])
 ```
 
-The same loop, the same prompt, the same messages, and the same fields in a dict (`max_corrections`, `strict_warnings`, `on_event`). The validator is the JavaScript one, run by Node.js 18 or later (`validate_dashboard`): Node.js must be installed where the code runs, or give `validate=` your own.
+The same loop, the same prompt, the same messages, and the same fields in a dict (`max_corrections`, `strict_warnings`, `on_event`). The validator is [`validate_dashboard`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. It says what the JavaScript validator says, and it also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension. The model gets these problems before anyone sees the dashboard. `validate=` takes another validator.
 
 ### In Streamlit
 

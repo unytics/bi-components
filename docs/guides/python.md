@@ -89,6 +89,58 @@ The package also exports `check_table_spec`, `validate_table_spec`, `validate_ex
 
 `check="ast"` and `dialect` need [sqlglot](https://github.com/tobymao/sqlglot): `pip install "bi-components[sqlglot]"`. Without it the word check works as before, and either option raises an `ImportError` that says what to install. Use `check="ast"` whenever your engine runs SQL expressions sent by a page.
 
+## Check a dashboard before you show it
+
+A dashboard written by a model, or by a person in a form, is checked before it is shown:
+
+``` python
+from bi_components import load_measures, validate_dashboard
+
+result = validate_dashboard(html, setup="sandbox", measures=load_measures("measures.yaml"))
+if not result["ok"]:
+    for error in result["errors"]:
+        print(error["line"], error["code"], error["message"])
+```
+
+For this dashboard, with a file of measures that has `revenue` (synonym `turnover`) and `orders`:
+
+``` html
+<score-card measure="turnover"></score-card>
+<h2>By country</h2>
+<bar-chart measure="revenue" by="country" sort-by="orders"></bar-chart>
+```
+
+it prints:
+
+```
+1 unknown-measure "turnover" is not a measure the server knows. Did you mean "revenue"? The measures are: revenue, orders.
+3 refused-query The engine refuses the query of <bar-chart>: Invalid sort_by: orders.
+```
+
+It returns `{"ok", "errors", "warnings"}`, each problem a dict with `code`, `line`, `tag`, `attribute` and `message`. It runs in Python, with the standard library: no Node.js, no JavaScript engine.
+
+It says what [`validateDashboard`](generative-ai.md#check-before-you-show) says in JavaScript: the same rules, the same codes, the same messages. The rules of each tag and attribute come from the manifest of the components, which the package carries, and the test cases are shared ([`tests/fixtures/validate_dashboard.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/validate_dashboard.json)). Then, because it runs next to the engine, it checks each query the dashboard sends as the page loads, as the server would:
+
+| What | Checked with | The problem |
+|---|---|---|
+| Every query | `validate_spec`: the `limit` (up to `max_limit`), a sort on a column of the query, `bins`, the comparisons the engine knows, its `param-*` values (from `capabilities` or the file of measures) | `refused-query` |
+| With `measures=` | The check of its engine: the names, an attribute shown without its dimension, a time series on a file without `time_column` | `refused-query` |
+| SQL expressions (`table="..."`), with sqlglot | Each expression read as a syntax tree, as `compile_sql(..., check="ast")` reads it: against `tables` when given, else it must be one valid expression | `invalid-table-query` |
+
+Without sqlglot, the SQL expressions are checked word by word, as in the browser: `pip install "bi-components[sqlglot]"` adds the syntax tree. A query that depends on the viewer (an `*-option` attribute, a filter value) is not guessed. `checks="browser"` gives exactly what the JavaScript validator gives, without these checks.
+
+| Argument | |
+|---|---|
+| `setup` | `"page"`, `"backend"` or `"sandbox"`. With `"sandbox"`, what a sandboxed frame refuses is reported. |
+| `measures` | A [file of measures](measures.md): a `Model`, its JSON or its path. Gives the names, the capabilities and the checks of its engine. |
+| `dictionary` | Or the names alone: `{"metrics", "dimensions", "attributes", "synonyms"}`. |
+| `capabilities` | Or what your engine answers to `{"mode": "capabilities"}`: its modes, comparisons, params, names and tables. |
+| `tables`, `date_columns` | `{table: [columns]}` for the SQL expressions, `{table: column}` for their date column. |
+| `checks` | `"engine"` (the default) or `"browser"`. |
+| `max_limit` | The biggest `limit` your engine accepts, as given to `validate_spec` (10000). |
+
+[`Conversation`](conversation.md#in-python) uses it: the problems go back to the model.
+
 ## Another database than DuckDB
 
 `compile_sql` writes DuckDB SQL. For another database, give its dialect, any dialect of [sqlglot](https://github.com/tobymao/sqlglot):
@@ -101,7 +153,7 @@ The expressions are still read as DuckDB, the language of the library: the dashb
 
 ## The same rules as the JavaScript
 
-`validate_spec`, `restrict_filters` and `compile_sql` are ports of `sanitizeSpec`, `restrictFilters` and `compileSQL`, which a JavaScript Host or a Node server uses. The test cases are data, in [`tests/fixtures/`](https://github.com/unytics/bi-components/tree/main/tests/fixtures), read by both test suites: the same query gives the same SQL, or is refused with the same message.
+`validate_spec`, `restrict_filters`, `compile_sql` and `validate_dashboard` are ports of `sanitizeSpec`, `restrictFilters`, `compileSQL` and `validateDashboard`, which a JavaScript Host or a Node server uses. The test cases are data, in [`tests/fixtures/`](https://github.com/unytics/bi-components/tree/main/tests/fixtures), read by both test suites: the same query gives the same SQL, or is refused with the same message, and the same dashboard gets the same errors.
 
 One difference matters. A named query (`dashboard.query('category_mix')`) arrives with the filters and the period of the page. In JavaScript the Host replaces them with the selection it holds; a server holds none, so `validate_spec` checks and keeps the ones it received. They only narrow a result: the rights of the user are yours to add, as for any query.
 

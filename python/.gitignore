@@ -4,6 +4,7 @@ src/bi_components/frontend/bi-components-host.js
 src/bi_components/frontend/echarts.js
 src/bi_components/frontend/ssf.js
 src/bi_components/frontend/components-reference.txt
+src/bi_components/frontend/bi-components.manifest.json
 src/bi_components/schema/
 build/
 *.egg-info/
