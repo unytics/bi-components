@@ -16,17 +16,13 @@ module.exports = {
 
   // The pages that may call Cube from a browser (the source-cube element): CORS. The pages of this example (localhost),
   // the site and its previews. Cube refuses the others in the browser; a token is still needed for any query.
-  //
-  // And "null": the origin of a sandboxed frame (<iframe sandbox="allow-scripts">, no allow-same-origin), where the
-  // dashboards of the playground run and ask Cube themselves. Any sandboxed frame or local file sends it: CORS does
-  // not stop them, the token does. Leave it out if no frame of yours calls Cube.
+  // The playground asks Cube from its page (unytics.io), never from the sandboxed frame of a dashboard: no "null".
   http: {
     cors: {
       origin: [
         /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
         'https://unytics.io',
         /^https:\/\/([a-z0-9-]+\.)?bi-components-dev(-[a-z0-9]+)?\.pages\.dev$/,
-        'null',
       ],
       allowedHeaders: 'authorization,content-type,x-request-id',
       maxAge: 600,

@@ -12,7 +12,7 @@ The page is static; it calls these endpoints:
 Each query was already checked in the page by embedDashboard. It is checked again here (the page runs in
 the visitor's browser), then answered with the rights of the viewer, by the engine the visitor chose: the
 file of measures on DuckDB, or MetricFlow when it is installed. With Cube, the queries never come here: the
-dashboard asks Cube itself, from the visitor's browser.
+page asks Cube, from the visitor's browser, with the token of the viewer.
 
 `POST api/queries` also answers pages that call it directly, without a frame: the example
 docs/examples/fastapi-direct.md, a page of the documentation site, uses it through <source-api>. On

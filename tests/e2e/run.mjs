@@ -2020,10 +2020,11 @@ await check('url-state: the example keeps its selection in the address; a sandbo
   await built.close();
 });
 
-// The playground with Cube: a sandboxed dashboard asks Cube itself, with the token the Host gave its <source-cube>.
-// Cube is answered here from tests/fixtures/cube_playground.json, by the token's viewer and the query. To record it
-// again from a Cube of docs/examples/cube: CUBE_RECORD=http://localhost:4000/cubejs-api/v1 ONLY="asks Cube itself"
-await check('playground with Cube: a sandboxed dashboard asks Cube itself, with the token of the viewer', async () => {
+// The playground with Cube: the Host asks Cube for a sandboxed dashboard, with the token of the viewer, as a Host with
+// DuckDB-WASM does; the frame keeps connect-src 'none'. Cube is answered here from tests/fixtures/cube_playground.json,
+// by the token's viewer and the query. To record it again from a Cube of docs/examples/cube:
+// CUBE_RECORD=http://localhost:4000/cubejs-api/v1 ONLY="the Host asks Cube"
+await check('playground with Cube: the Host asks Cube for a sandboxed dashboard, with the token of the viewer', async () => {
   const fixturePath = path.join(ROOT, 'tests/fixtures/cube_playground.json');
   const fixture = JSON.parse((await import('node:fs')).readFileSync(fixturePath, 'utf8'));
   const record = process.env.CUBE_RECORD;
@@ -2041,17 +2042,21 @@ await check('playground with Cube: a sandboxed dashboard asks Cube itself, with 
   page.problems = [];
   page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
   page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  // Every request a frame of the dashboard makes, other than the files its policy names (scripts)
+  const fromFrames = [];
+  page.on('request', (request) => {
+    if (request.frame() !== page.mainFrame() && !['script', 'stylesheet', 'document'].includes(request.resourceType())) {
+      fromFrames.push(`${request.resourceType()} ${request.url()}`);
+    }
+  });
   await page.route('**/fake-cube/cubejs-api/v1/**', async (route) => {
     const request = route.request();
-    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type', 'content-type': 'application/json' };
-    if (request.method() === 'OPTIONS') {
-      return route.fulfill({ status: 204, headers });
-    }
+    const headers = { 'content-type': 'application/json' };
     const token = request.headers().authorization;
     const pathName = new URL(request.url()).pathname.split('/').pop();
     const query = request.method() === 'POST' ? JSON.parse(request.postData()).query : null;
     const key = `${profileOf(token)} ${pathName}${query ? ` ${pythonJson(query)}` : ''}`;
-    asked.push({ key, origin: request.headers().origin });
+    asked.push({ key, host: request.frame() === page.mainFrame() });
     if (record) {
       const answer = await (await fetch(`${record}/${pathName}`, { method: request.method(), headers: { authorization: token, 'content-type': 'application/json' }, body: request.postData() || undefined })).json();
       fixture.answers[key] = pathName === 'meta' ? answer : { data: answer.data };
@@ -2066,27 +2071,30 @@ await check('playground with Cube: a sandboxed dashboard asks Cube itself, with 
   const frame = await dashboardFrame(page);
   await settle(frame);
   assert.deepEqual(missing, []);
-  // From the frame: an opaque origin, which Cube must allow (CORS "null" in docs/examples/cube/cube.js)
-  assert.ok(asked.length > 3 && asked.every((request) => request.origin === 'null'), JSON.stringify(asked.slice(0, 3)));
-  assert.deepEqual(await page.evaluate(() => window.hostQueries), []);  // the Host was never asked
+  // The frame has no network: its policy says connect-src 'none', it holds no token, and Cube is asked by the Host only
+  const policy = await frame.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]').getAttribute('content'));
+  assert.match(policy, /connect-src 'none'/);
+  assert.equal(await frame.evaluate((tokens) => Object.values(tokens).some((token) => document.documentElement.outerHTML.includes(token)), fixture.tokens), false);
+  assert.ok(asked.length > 3 && asked.every((request) => request.host), JSON.stringify(asked.slice(0, 3)));
+  assert.deepEqual(fromFrames, []);
+  assert.ok((await page.evaluate(() => window.hostQueries.length)) > 3);  // every query went through the checks of the Host
   const revenue = await text(frame, 'score-card');
   assert.match(revenue, /^Revenue €[\d,]+ [+−-]?[\d.]+%/);  // compared with the same weekdays 364 days before (yoy_364)
   assert.ok(asked.some((request) => request.key.startsWith('global_hq load') && request.key.includes('"dateRange": ["2025-06-02", "2025-11-30"]')), 'yoy_364: the period 364 days before');
   const countries = () => frame.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data);
   assert.deepEqual((await countries()).length, 5);
 
-  step('another viewer: another token, and Cube keeps the rows of its countries');
+  step('another viewer: another token on the Host, and Cube keeps the rows of its countries');
   await page.evaluate(() => window.viewAs('western_europe'));
-  let western = await dashboardFrame(page);
-  while (await western.evaluate(() => document.querySelector('source-cube')?.getAttribute('token')).catch(() => null) !== fixture.tokens.western_europe) {
+  for (let i = 0; i < 100 && !asked.some((request) => request.key.startsWith('western_europe load')); i += 1) {
     await page.waitForTimeout(100);
-    western = await dashboardFrame(page);
   }
-  await settle(western);
+  await settle(frame);
   assert.deepEqual(missing, []);
-  assert.deepEqual((await western.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data)).sort(), ['France', 'Germany', 'Spain']);
-  assert.notEqual(await text(western, 'score-card'), revenue);
-  assert.deepEqual(await page.evaluate(() => window.hostQueries), []);
+  assert.deepEqual((await countries()).sort(), ['France', 'Germany', 'Spain']);
+  assert.notEqual(await text(frame, 'score-card'), revenue);
+  assert.ok(asked.every((request) => request.host));
+  assert.deepEqual(fromFrames, []);
   assert.deepEqual(page.problems, []);
   if (record) {
     const sorted = Object.fromEntries(Object.keys(fixture.answers).sort().map((key) => [key, fixture.answers[key]]));
