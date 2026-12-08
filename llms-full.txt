@@ -1519,6 +1519,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 |---|---|
 | See what generative BI looks like: a chat, the dashboards a model wrote, the rights of the viewer | the [playground](#playground) |
 | Put a dashboard in a page you write, on a file | the [sales dashboard](sales-dashboard/index.html) |
+| Use the components in a React or Vue app, and show dashboards written by someone else | the [React app](react-app.md) or the [Vue app](vue-app.md) |
 | Answer the queries with your own server | the [dashboard on a FastAPI backend](fastapi-direct.md) |
 | Show a dashboard a model wrote, in your app | a [Host with a semantic layer](sandbox-semantic-layer/host.html), then the [playground](#playground) |
 | Let an agent place charts among the other components of its interface (A2UI, json-render) or in its text (Markdoc) | the [generative UI conversations](generative-ui/README.md) |
@@ -1586,6 +1587,15 @@ Files of the semantic layer example:
 - `presets.js`: the dashboards given to the frame.
 - `mock_semantic_backend.js`: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: [MetricFlow](../guides/metricflow.md), the semantic layer of dbt, or a [file of measures](../guides/measures.md), as in the playground.
 
+## React and Vue apps
+
+Two apps built with Vite, each in both setups an app can use: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The same dashboard in both frameworks. [Guide](../guides/frameworks.md)
+
+| Example | What it shows | Source |
+|---|---|---|
+| [A React app](react-app.md) ([open it](https://unytics.io/bi-components/examples/react/)) | React 19 and `bi-components/react`. **Static**: filters, score cards with a comparison, charts and a table on DuckDB-WASM and the file of measures; a measure chosen in the app, the selection read back by the app. **Sandbox**: `SandboxedDashboard`, every query sent to the FastAPI server of the playground, and a menu of viewers whose rights the server applies. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/react) |
+| [A Vue app](vue-app.md) ([open it](https://unytics.io/bi-components/examples/vue/)) | The same in Vue 3, with `<script setup>` and `bi-components/vue`. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/vue) |
+
 ## Generative UI: A2UI, json-render and Markdoc
 
 The agent does not write a whole dashboard: it places the components of BI Components next to the other components of its interface, with the [catalogs](../guides/generative-ui-catalogs.md) for A2UI and json-render, or writes them as tags in its text, with the [Markdoc tags](../guides/generative-ui-catalogs.md#markdoc). The agent names measures; the engine of the page answers.
@@ -1635,6 +1645,8 @@ CORS_ORIGINS=http://127.0.0.1:8000 uvicorn main:app --app-dir docs/examples/play
 ```
 
 Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries>. On unytics.io the page and the server share one address, so neither is needed there.
+
+The React and Vue apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
 
 The playground, the Streamlit example, the Cube server, the MCP App and the two chat SDKs are applications: see their pages ([Cube through your backend](cube-backend.md), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md), [CopilotKit](copilotkit.md)) or their READMEs.
 
@@ -3170,6 +3182,518 @@ Claude and ChatGPT reach a server on the internet, over HTTPS. For a test, expos
 Then ask: "Read the BI Components reference, then show me revenue by country and by channel for the last quarter."
 
 The [README of the example](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check a client: the dashboard, its height, a dashboard refused, the queries, the rights, what the model is told, a dashboard that tries to write in the conversation, the theme.
+
+---
+
+Page: A React app
+Address: https://unytics.io/bi-components/examples/react-app/
+
+# A React app
+
+<span class="setup__tag">1 · Static page</span> <span class="setup__tag setup__tag--accent">3 · Sandbox</span>
+
+[Open the app](https://unytics.io/bi-components/examples/react/){ .md-button .md-button--primary } [Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/react){ .md-button }
+
+A React 19 app built with Vite, which uses BI Components in the two ways an app can:
+
+- **Static**: the components are part of the app, through the React components of the library (`bi-components/react`). The browser answers their queries: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures.md) says what `revenue` or `web_share` mean. No server.
+- **Sandbox**: a dashboard written by someone else (a model, another user) is shown in a sandboxed frame, with `SandboxedDashboard`. The app is the Host: it sends every query of the frame to a FastAPI server, which checks it and applies the rights of the viewer. Change the viewer at the top: the countries change, and the browser never decided it.
+
+Both modes name the same measures: `revenue`, `orders`, `avg_order_value`. The static mode gets them from `data/measures.json`, the sandbox from the server's file of measures, on the same orders. The figures are the same.
+
+The same app in Vue: [A Vue app](vue-app.md). The components of `bi-components/react`: [React, Vue, Svelte](../guides/frameworks.md).
+
+## Static: the components in the app
+
+The app gives the components its own state as props (`measure`), and gets the dashboard's state back in `onChange` (the filters the viewer chose). A click on a bar filters the other components.
+
+``` jsx title="src/StaticDashboard.jsx"
+import { useState } from 'react';
+import {
+  Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
+} from 'bi-components/react';
+// The sample orders and their file of measures, shared by every example (docs/examples/data)
+import ordersUrl from '../../data/orders.csv?url';
+import measuresUrl from '../../data/measures.json?url';
+
+const MEASURES = { revenue: 'Revenue', orders: 'Orders', units: 'Units' };
+
+export default function StaticDashboard() {
+  // State of the app, given to the components as props: they ask again when it changes
+  const [measure, setMeasure] = useState('revenue');
+  // State of the dashboard, given to the app: what the viewer selected
+  const [filters, setFilters] = useState({});
+
+  return (
+    <Dashboard onChange={(state) => setFilters(state.filters)}>
+      {/* DuckDB-WASM loads the CSV file in the browser; components name measures of the file of measures */}
+      <SourceTable name="orders" url={ordersUrl} measuresFile={measuresUrl} dateColumn="date" />
+
+      <div className="toolbar">
+        <label>
+          Measure of the charts
+          <select value={measure} onChange={(event) => setMeasure(event.target.value)}>
+            {Object.entries(MEASURES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <output className="selection" data-testid="selection">
+          {Object.keys(filters).length
+            ? Object.entries(filters).map(([dimension, values]) => `${dimension}: ${[].concat(values).join(', ')}`).join(' · ')
+            : 'No filter: click a bar to filter the other components'}
+        </output>
+      </div>
+
+      <div className="bic-dashboard">
+        <PeriodFilter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29" />
+        <ValueFilter dimension="channel" type="segmented" label="Channel" />
+        <ValueFilter dimension="country" type="select" label="Country" />
+
+        <ScoreCard title="Revenue" measure="revenue" compare="year" />
+        <ScoreCard title="Orders" measure="orders" compare="year" />
+        <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
+        <ScoreCard title="Web share" measure="web_share" compare="year" />
+
+        <div className="bic-row">
+          <BarChart title={`${MEASURES[measure]} by country`} measure={measure} by="country" sortBy={`${measure} desc`} height="300px" />
+          <LineChart title={`${MEASURES[measure]} by week`} measure={measure} time="week" height="300px" />
+        </div>
+        <div className="bic-row">
+          <BarChart title={`${MEASURES[measure]} by month and channel`} measure={measure} time="month" breakdownBy="channel" stacked height="300px" />
+          <PieChart title="Orders by category" measure="orders" by="category" height="300px" />
+        </div>
+        <DataTable title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sortBy="revenue desc" />
+      </div>
+    </Dashboard>
+  );
+}
+```
+
+- `<SourceTable url measuresFile>` loads the CSV file in DuckDB-WASM, in the browser. The components have no `table`: they ask for measures by name, as they would ask a server.
+- `?url`: Vite gives the CSV file an address named after its content (the small file of measures goes inline).
+- `<Dashboard>` adds no element to the page. It is where the callbacks of the dashboard go.
+
+## Sandbox: a dashboard someone else wrote
+
+The dashboard is HTML, as a model writes it. The app does not read it: it gives it to the frame.
+
+``` html title="src/dashboard.html"
+<!-- A dashboard written by someone else: a model, another user. It runs in a sandboxed frame with no network;
+     every query goes to the Host. It names measures of the server, never SQL. -->
+<period-filter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29"></period-filter>
+<value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+<value-filter dimension="country" type="select" label="Country"></value-filter>
+
+<score-card title="Revenue" measure="revenue" compare="year"></score-card>
+<score-card title="Orders" measure="orders" compare="year"></score-card>
+<score-card title="Average order" measure="avg_order_value" compare="year"></score-card>
+<score-card title="Discount rate" measure="discount_rate" compare="year" good="down"></score-card>
+
+<div class="bic-row">
+  <bar-chart title="Revenue by country" measure="revenue" by="country" sort-by="revenue desc" height="300px"></bar-chart>
+  <line-chart title="Revenue by week" measure="revenue" time="week" height="300px"></line-chart>
+</div>
+<div class="bic-row">
+  <bar-chart title="Revenue by month and channel" measure="revenue" time="month" breakdown-by="channel" stacked height="300px"></bar-chart>
+  <pie-chart title="Orders by category" measure="orders" by="category" height="300px"></pie-chart>
+</div>
+<data-table title="Detail by category" by="category" measure="revenue, net_revenue, orders, units, avg_order_value" sort-by="revenue desc"></data-table>
+```
+
+The app shows it, and answers its queries:
+
+``` jsx title="src/SandboxDashboard.jsx"
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { SandboxedDashboard } from 'bi-components/react';
+import { LIBRARY, PROFILES, createResolveQuery } from './queries.js';
+import html from './dashboard.html?raw';
+
+// The FastAPI server of the playground. On unytics.io it shares the address of this app; with `npm run dev`,
+// vite.config.js forwards this path to it.
+const QUERIES_URL = '../playground/api/queries';
+
+export default function SandboxDashboard() {
+  const [profile, setProfile] = useState('global_hq');
+  const viewer = useRef(profile);
+  viewer.current = profile;
+  // One function for the life of the frame: it reads the viewer of the latest render
+  const resolveQuery = useMemo(() => createResolveQuery(QUERIES_URL, () => ({ profile: viewer.current })), []);
+
+  // Another viewer: the dashboard asks again, and the server answers with the rights of that viewer
+  const dashboard = useRef(null);
+  useEffect(() => {
+    dashboard.current?.setState({ variables: { profile }, filters: {} });
+  }, [profile]);
+
+  return (
+    <>
+      <div className="toolbar">
+        <label>
+          Viewing as
+          <select value={profile} onChange={(event) => setProfile(event.target.value)}>
+            {Object.entries(PROFILES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <span className="note">Row-level security is applied by the server, not in the browser.</span>
+      </div>
+      <SandboxedDashboard
+        ref={dashboard}
+        html={html}
+        resolveQuery={resolveQuery}
+        components={new URL('bi-components.js', LIBRARY).href}
+        state={{ variables: { profile } }}
+        lang="en"
+        autoHeight
+        className="sandbox"
+      />
+    </>
+  );
+}
+```
+
+`resolveQuery` gets each query of the frame, checked. It gathers the queries of one render and sends them in one `POST`, with who is looking:
+
+``` js title="src/queries.js"
+// resolveQuery for the sandboxed dashboard: the queries of one render leave together, in one POST to the
+// server, with who is looking. The server checks each query again and applies the rights of the viewer.
+//
+//   POST url   { profile, queries: { id: query } }  ->  { answers: { id: { rows, meta } | { error } } }
+export function createResolveQuery(url, body, waitMs = 10) {
+  let pending = [];
+  async function send() {
+    const batch = pending;
+    pending = [];
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...body(), queries: Object.fromEntries(batch.map((item, index) => [index, item.spec])) }),
+      });
+      const { answers, detail } = await response.json();
+      batch.forEach((item, index) => {
+        const answer = answers?.[index];
+        if (answer && !answer.error) {
+          item.resolve(answer);
+        } else {
+          item.reject(new Error(answer?.error || detail || `The server answered ${response.status}`));
+        }
+      });
+    } catch (error) {
+      batch.forEach((item) => item.reject(error));
+    }
+  }
+  return (spec) => new Promise((resolve, reject) => {
+    pending.push({ spec, resolve, reject });
+    if (pending.length === 1) {
+      setTimeout(send, waitMs);
+    }
+  });
+}
+
+// The folder of bi-components.js, echarts.js and ssf.js, named once in index.html
+export const LIBRARY = new URL(document.querySelector('meta[name="bi-components-libraries"]').content, location.href);
+
+// The viewers of the server (docs/examples/playground/core/playground.py): their rights are applied there
+export const PROFILES = {
+  global_hq: 'Global HQ: every country',
+  western_europe: 'Western Europe: France, Germany, Spain',
+  unprovisioned: 'Unprovisioned: no country, refused',
+};
+```
+
+**The server** is the FastAPI server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. See [Python, FastAPI, Streamlit](../guides/python.md) and its [source](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/servers/fastapi/main.py). On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS.
+
+In a real app, `profile` is not sent by the browser: the server reads who is looking from the session (a cookie, a token). Here the menu lets you try three viewers.
+
+**The frame** loads `bi-components.js` by its address, and ECharts next to it: the app gives that address with `components`. `npm run build` copies the `dist/` folder of the package to `public/bi-components/`, and `index.html` names that folder once:
+
+``` html
+<meta name="bi-components-libraries" content="./bi-components/">
+```
+
+The components of the static mode read the same meta to find ECharts. On this site, the meta names the folder of the library of the site instead, whose address changes with each version: a browser never keeps an old copy.
+
+## Run it locally
+
+From a clone of the repository: the app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.9.0"`).
+
+```bash
+npm ci && npm run build                                          # at the root: dist/
+pip install -r docs/examples/playground/servers/fastapi/requirements.txt
+uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+```
+
+In a second terminal:
+
+```bash
+cd docs/examples/react
+npm ci
+npm run dev
+```
+
+Open the address Vite prints. `vite.config.js` forwards `/playground/api` to the server on port 8001 (`API=http://127.0.0.1:9000 npm run dev` for another one). The static mode needs no server.
+
+| File | |
+|---|---|
+| [`src/App.jsx`](https://github.com/unytics/bi-components/blob/main/docs/examples/react/src/App.jsx) | The two modes, one at a time (a page has one dashboard), chosen by the address: `#sandbox`. |
+| [`src/StaticDashboard.jsx`](https://github.com/unytics/bi-components/blob/main/docs/examples/react/src/StaticDashboard.jsx) | The components in the app, on DuckDB-WASM. |
+| [`src/SandboxDashboard.jsx`](https://github.com/unytics/bi-components/blob/main/docs/examples/react/src/SandboxDashboard.jsx), [`src/dashboard.html`](https://github.com/unytics/bi-components/blob/main/docs/examples/react/src/dashboard.html) | The sandboxed dashboard and the menu of viewers. |
+| [`src/queries.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/react/src/queries.js) | `resolveQuery`: one `POST` per render. |
+| [`vite.config.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/react/vite.config.js) | The server during development, and the folders outside the app. |
+
+The tests of the repository build the app and open it in Chromium (`tests/apps.e2e.mjs`): the figures render, a filter and the measure change them, and in the sandbox each viewer gets their own countries from the server.
+
+---
+
+Page: A Vue app
+Address: https://unytics.io/bi-components/examples/vue-app/
+
+# A Vue app
+
+<span class="setup__tag">1 · Static page</span> <span class="setup__tag setup__tag--accent">3 · Sandbox</span>
+
+[Open the app](https://unytics.io/bi-components/examples/vue/){ .md-button .md-button--primary } [Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/vue){ .md-button }
+
+A Vue 3 app built with Vite (composition API, `<script setup>`), which uses BI Components in the two ways an app can:
+
+- **Static**: the components are part of the app, through the Vue components of the library (`bi-components/vue`). The browser answers their queries: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures.md) says what `revenue` or `web_share` mean. No server.
+- **Sandbox**: a dashboard written by someone else (a model, another user) is shown in a sandboxed frame, with `SandboxedDashboard`. The app is the Host: it sends every query of the frame to a FastAPI server, which checks it and applies the rights of the viewer. Change the viewer at the top: the countries change, and the browser never decided it.
+
+Both modes name the same measures: `revenue`, `orders`, `avg_order_value`. The static mode gets them from `data/measures.json`, the sandbox from the server's file of measures, on the same orders. The figures are the same.
+
+The same app in React: [A React app](react-app.md). The components of `bi-components/vue`: [React, Vue, Svelte](../guides/frameworks.md).
+
+## Static: the components in the app
+
+The app gives the components its own state as props (`:measure`), and gets the dashboard's state back in `@change` (the filters the viewer chose). A click on a bar filters the other components.
+
+``` vue title="src/StaticDashboard.vue"
+<script setup>
+import { computed, ref } from 'vue';
+import {
+  Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
+} from 'bi-components/vue';
+// The sample orders and their file of measures, shared by every example (docs/examples/data)
+import ordersUrl from '../../data/orders.csv?url';
+import measuresUrl from '../../data/measures.json?url';
+
+const MEASURES = { revenue: 'Revenue', orders: 'Orders', units: 'Units' };
+
+// State of the app, given to the components as props: they ask again when it changes
+const measure = ref('revenue');
+const label = computed(() => MEASURES[measure.value]);
+// State of the dashboard, given to the app: what the viewer selected
+const filters = ref({});
+const selection = computed(() => Object.entries(filters.value)
+  .map(([dimension, values]) => `${dimension}: ${[].concat(values).join(', ')}`).join(' · '));
+</script>
+
+<template>
+  <Dashboard @change="(state) => (filters = state.filters)">
+    <!-- DuckDB-WASM loads the CSV file in the browser; components name measures of the file of measures -->
+    <SourceTable name="orders" :url="ordersUrl" :measures-file="measuresUrl" date-column="date" />
+
+    <div class="toolbar">
+      <label>
+        Measure of the charts
+        <select v-model="measure">
+          <option v-for="(text, id) in MEASURES" :key="id" :value="id">{{ text }}</option>
+        </select>
+      </label>
+      <output class="selection" data-testid="selection">{{ selection || 'No filter: click a bar to filter the other components' }}</output>
+    </div>
+
+    <div class="bic-dashboard">
+      <PeriodFilter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29" />
+      <ValueFilter dimension="channel" type="segmented" label="Channel" />
+      <ValueFilter dimension="country" type="select" label="Country" />
+
+      <ScoreCard title="Revenue" measure="revenue" compare="year" />
+      <ScoreCard title="Orders" measure="orders" compare="year" />
+      <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
+      <ScoreCard title="Web share" measure="web_share" compare="year" />
+
+      <div class="bic-row">
+        <BarChart :title="`${label} by country`" :measure="measure" by="country" :sort-by="`${measure} desc`" height="300px" />
+        <LineChart :title="`${label} by week`" :measure="measure" time="week" height="300px" />
+      </div>
+      <div class="bic-row">
+        <BarChart :title="`${label} by month and channel`" :measure="measure" time="month" breakdown-by="channel" stacked height="300px" />
+        <PieChart title="Orders by category" measure="orders" by="category" height="300px" />
+      </div>
+      <DataTable title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc" />
+    </div>
+  </Dashboard>
+</template>
+```
+
+- `<SourceTable :url :measures-file>` loads the CSV file in DuckDB-WASM, in the browser. The components have no `table`: they ask for measures by name, as they would ask a server.
+- `?url`: Vite gives the CSV file an address named after its content (the small file of measures goes inline).
+- `<Dashboard>` adds no element to the page. Its events are those of the dashboard: `@change`, `@event`, `@ready`.
+
+## Sandbox: a dashboard someone else wrote
+
+The dashboard is HTML, as a model writes it. The app does not read it: it gives it to the frame.
+
+``` html title="src/dashboard.html"
+<!-- A dashboard written by someone else: a model, another user. It runs in a sandboxed frame with no network;
+     every query goes to the Host. It names measures of the server, never SQL. -->
+<period-filter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29"></period-filter>
+<value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+<value-filter dimension="country" type="select" label="Country"></value-filter>
+
+<score-card title="Revenue" measure="revenue" compare="year"></score-card>
+<score-card title="Orders" measure="orders" compare="year"></score-card>
+<score-card title="Average order" measure="avg_order_value" compare="year"></score-card>
+<score-card title="Discount rate" measure="discount_rate" compare="year" good="down"></score-card>
+
+<div class="bic-row">
+  <bar-chart title="Revenue by country" measure="revenue" by="country" sort-by="revenue desc" height="300px"></bar-chart>
+  <line-chart title="Revenue by week" measure="revenue" time="week" height="300px"></line-chart>
+</div>
+<div class="bic-row">
+  <bar-chart title="Revenue by month and channel" measure="revenue" time="month" breakdown-by="channel" stacked height="300px"></bar-chart>
+  <pie-chart title="Orders by category" measure="orders" by="category" height="300px"></pie-chart>
+</div>
+<data-table title="Detail by category" by="category" measure="revenue, net_revenue, orders, units, avg_order_value" sort-by="revenue desc"></data-table>
+```
+
+The app shows it, and answers its queries:
+
+``` vue title="src/SandboxDashboard.vue"
+<script setup>
+import { ref, watch } from 'vue';
+import { SandboxedDashboard } from 'bi-components/vue';
+import { LIBRARY, PROFILES, createResolveQuery } from './queries.js';
+import html from './dashboard.html?raw';
+
+// The FastAPI server of the playground. On unytics.io it shares the address of this app; with `npm run dev`,
+// vite.config.js forwards this path to it.
+const QUERIES_URL = '../playground/api/queries';
+
+const profile = ref('global_hq');
+// One function for the life of the frame: it reads the current viewer
+const resolveQuery = createResolveQuery(QUERIES_URL, () => ({ profile: profile.value }));
+const components = new URL('bi-components.js', LIBRARY).href;
+
+// Another viewer: the dashboard asks again, and the server answers with the rights of that viewer
+const sandbox = ref(null);
+watch(profile, (id) => sandbox.value?.dashboard?.setState({ variables: { profile: id }, filters: {} }));
+</script>
+
+<template>
+  <div class="toolbar">
+    <label>
+      Viewing as
+      <select v-model="profile">
+        <option v-for="(text, id) in PROFILES" :key="id" :value="id">{{ text }}</option>
+      </select>
+    </label>
+    <span class="note">Row-level security is applied by the server, not in the browser.</span>
+  </div>
+  <SandboxedDashboard
+    ref="sandbox"
+    :html="html"
+    :resolve-query="resolveQuery"
+    :components="components"
+    :state="{ variables: { profile } }"
+    lang="en"
+    auto-height
+    class="sandbox"
+  />
+</template>
+```
+
+`resolveQuery` gets each query of the frame, checked. It gathers the queries of one render and sends them in one `POST`, with who is looking:
+
+``` js title="src/queries.js"
+// resolveQuery for the sandboxed dashboard: the queries of one render leave together, in one POST to the
+// server, with who is looking. The server checks each query again and applies the rights of the viewer.
+//
+//   POST url   { profile, queries: { id: query } }  ->  { answers: { id: { rows, meta } | { error } } }
+export function createResolveQuery(url, body, waitMs = 10) {
+  let pending = [];
+  async function send() {
+    const batch = pending;
+    pending = [];
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...body(), queries: Object.fromEntries(batch.map((item, index) => [index, item.spec])) }),
+      });
+      const { answers, detail } = await response.json();
+      batch.forEach((item, index) => {
+        const answer = answers?.[index];
+        if (answer && !answer.error) {
+          item.resolve(answer);
+        } else {
+          item.reject(new Error(answer?.error || detail || `The server answered ${response.status}`));
+        }
+      });
+    } catch (error) {
+      batch.forEach((item) => item.reject(error));
+    }
+  }
+  return (spec) => new Promise((resolve, reject) => {
+    pending.push({ spec, resolve, reject });
+    if (pending.length === 1) {
+      setTimeout(send, waitMs);
+    }
+  });
+}
+
+// The folder of bi-components.js, echarts.js and ssf.js, named once in index.html
+export const LIBRARY = new URL(document.querySelector('meta[name="bi-components-libraries"]').content, location.href);
+
+// The viewers of the server (docs/examples/playground/core/playground.py): their rights are applied there
+export const PROFILES = {
+  global_hq: 'Global HQ: every country',
+  western_europe: 'Western Europe: France, Germany, Spain',
+  unprovisioned: 'Unprovisioned: no country, refused',
+};
+```
+
+**The server** is the FastAPI server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. See [Python, FastAPI, Streamlit](../guides/python.md) and its [source](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/servers/fastapi/main.py). On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS.
+
+In a real app, `profile` is not sent by the browser: the server reads who is looking from the session (a cookie, a token). Here the menu lets you try three viewers.
+
+**The frame** loads `bi-components.js` by its address, and ECharts next to it: the app gives that address with `components`. `npm run build` copies the `dist/` folder of the package to `public/bi-components/`, and `index.html` names that folder once:
+
+``` html
+<meta name="bi-components-libraries" content="./bi-components/">
+```
+
+The components of the static mode read the same meta to find ECharts. On this site, the meta names the folder of the library of the site instead, whose address changes with each version: a browser never keeps an old copy.
+
+## Run it locally
+
+From a clone of the repository: the app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.9.0"`).
+
+```bash
+npm ci && npm run build                                          # at the root: dist/
+pip install -r docs/examples/playground/servers/fastapi/requirements.txt
+uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+```
+
+In a second terminal:
+
+```bash
+cd docs/examples/vue
+npm ci
+npm run dev
+```
+
+Open the address Vite prints. `vite.config.js` forwards `/playground/api` to the server on port 8001 (`API=http://127.0.0.1:9000 npm run dev` for another one). The static mode needs no server.
+
+| File | |
+|---|---|
+| [`src/App.vue`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue/src/App.vue) | The two modes, one at a time (a page has one dashboard), chosen by the address: `#sandbox`. |
+| [`src/StaticDashboard.vue`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue/src/StaticDashboard.vue) | The components in the app, on DuckDB-WASM. |
+| [`src/SandboxDashboard.vue`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue/src/SandboxDashboard.vue), [`src/dashboard.html`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue/src/dashboard.html) | The sandboxed dashboard and the menu of viewers. |
+| [`src/queries.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue/src/queries.js) | `resolveQuery`: one `POST` per render. |
+| [`vite.config.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue/vite.config.js) | The server during development, and the folders outside the app. |
+
+The tests of the repository build the app and open it in Chromium (`tests/apps.e2e.mjs`): the figures render, a filter and the measure change them, and in the sandbox each viewer gets their own countries from the server.
 
 ---
 
@@ -6791,6 +7315,8 @@ React and Vue also have components of their own, `bi-components/react` and `bi-c
 
 The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5.
 
+**Two complete apps**, in [React](../examples/react-app.md) and in [Vue](../examples/vue-app.md): Vite, the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React app](https://unytics.io/bi-components/examples/react/) · [Open the Vue app](https://unytics.io/bi-components/examples/vue/)
+
 ## React and Vue components
 
 ``` bash
@@ -7140,6 +7666,8 @@ Without the wrappers, create the frame when the component is mounted, and destro
 
     <div use:sandbox style="height: 600px"></div>
     ```
+
+The [React app](../examples/react-app.md#sandbox-a-dashboard-someone-else-wrote) and the [Vue app](../examples/vue-app.md#sandbox-a-dashboard-someone-else-wrote) of the examples do this with a FastAPI server, and change the viewer with `setState`.
 
 To show another dashboard in the same frame, call `dashboard.load(otherHtml)` instead of creating a new one; `dashboard.setState(...)` changes the theme or the filters without reloading. See [Drive the dashboard](sandbox.md#5-drive-the-dashboard).
 
@@ -10037,7 +10565,7 @@ In Lightdash, the dashboard is a layout of saved charts, each with its full quer
 
 **You need a pivot table, a funnel, a map, a PDF every Monday.** Use Lightdash. Its charts, tables and deliveries cover much more: see [what Lightdash has that BI Components does not](#what-lightdash-has-that-bi-components-does-not).
 
-**You already have an application in React, Vue, Streamlit or plain HTML.** Use BI Components: the tags work [where HTML works](../guides/frameworks.md). Lightdash's React SDK shows a Lightdash dashboard in a React application; its content is still made in Lightdash.
+**You already have an application in React, Vue, Streamlit or plain HTML.** Use BI Components: the tags work [where HTML works](../guides/frameworks.md): see the [React](../examples/react-app.md) and [Vue](../examples/vue-app.md) apps of the examples. Lightdash's React SDK shows a Lightdash dashboard in a React application; its content is still made in Lightdash.
 
 The two also work together: if your metrics are in Lightdash, a BI Components endpoint can answer each query through Lightdash's API, which runs a metric query with the rights of a user or a service account.
 
@@ -10266,7 +10794,7 @@ This page was written in December 2026, from the source of Evidence Core (CLI 0.
 
 **You write long reports, with text and figures mixed.** Use Evidence. Markdown is made for it: a value in a sentence, a section repeated for each region, a paragraph shown only when a query has rows.
 
-**You already have an application in React, Vue, Streamlit or plain HTML.** Use BI Components: the tags work [where HTML works](../guides/frameworks.md). Evidence tags only exist inside an Evidence project.
+**You already have an application in React, Vue, Streamlit or plain HTML.** Use BI Components: the tags work [where HTML works](../guides/frameworks.md): see the [React](../examples/react-app.md) and [Vue](../examples/vue-app.md) apps of the examples. Evidence tags only exist inside an Evidence project.
 
 The two also work together: Evidence for the internal reports of the data team, BI Components for what customers see in the product.
 
@@ -11603,7 +12131,7 @@ The Mosaic version says more: which selection each chart follows, which gesture 
 | Rights of the viewer | None: the page sends SQL statements | Checked for every query, [by your server](../guides/query-engine.md#what-your-server-must-check) |
 | Untrusted authors | Not a goal | The [sandbox](../guides/sandbox.md) |
 | Notebooks | A Jupyter and marimo widget, a Python API | A [Python package](../guides/python.md): a Streamlit component, and the checks of queries for your server |
-| Frameworks | Your own client in React, Svelte or Vue, with `makeClient` | The tags, [as they are](../guides/frameworks.md) |
+| Frameworks | Your own client in React, Svelte or Vue, with `makeClient` | The tags, [as they are](../guides/frameworks.md), or the React and Vue components ([React app](../examples/react-app.md), [Vue app](../examples/vue-app.md)) |
 | License, version | BSD. 0.35, with breaking changes between minor versions | MIT. 1.x, where a minor version may change the API until 2.0 |
 
 </div>

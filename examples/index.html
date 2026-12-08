@@ -1068,7 +1068,7 @@
   <span class="md-ellipsis">
     
   
-    Generative UI
+    React and Vue apps
   
 
     
@@ -1081,6 +1081,120 @@
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    React and Vue apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="react-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A React app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="vue-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A Vue app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3255,6 +3369,10 @@
 <td>the <a href="sales-dashboard/">sales dashboard</a></td>
 </tr>
 <tr>
+<td>Use the components in a React or Vue app, and show dashboards written by someone else</td>
+<td>the <a href="react-app/">React app</a> or the <a href="vue-app/">Vue app</a></td>
+</tr>
+<tr>
 <td>Answer the queries with your own server</td>
 <td>the <a href="fastapi-direct/">dashboard on a FastAPI backend</a></td>
 </tr>
@@ -3412,6 +3530,29 @@
 <li><code>presets.js</code>: the dashboards given to the frame.</li>
 <li><code>mock_semantic_backend.js</code>: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: <a href="../guides/metricflow/">MetricFlow</a>, the semantic layer of dbt, or a <a href="../guides/measures/">file of measures</a>, as in the playground.</li>
 </ul>
+<h2 id="react-and-vue-apps">React and Vue apps<a class="headerlink" href="#react-and-vue-apps" title="Permanent link">¶</a></h2>
+<p>Two apps built with Vite, each in both setups an app can use: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The same dashboard in both frameworks. <a href="../guides/frameworks/">Guide</a></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>What it shows</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="react-app/">A React app</a> (<a href="https://unytics.io/bi-components/examples/react/">open it</a>)</td>
+<td>React 19 and <code>bi-components/react</code>. <strong>Static</strong>: filters, score cards with a comparison, charts and a table on DuckDB-WASM and the file of measures; a measure chosen in the app, the selection read back by the app. <strong>Sandbox</strong>: <code>SandboxedDashboard</code>, every query sent to the FastAPI server of the playground, and a menu of viewers whose rights the server applies.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/react">GitHub</a></td>
+</tr>
+<tr>
+<td><a href="vue-app/">A Vue app</a> (<a href="https://unytics.io/bi-components/examples/vue/">open it</a>)</td>
+<td>The same in Vue 3, with <code>&lt;script setup&gt;</code> and <code>bi-components/vue</code>.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/vue">GitHub</a></td>
+</tr>
+</tbody>
+</table>
 <h2 id="generative-ui-a2ui-json-render-and-markdoc">Generative UI: A2UI, json-render and Markdoc<a class="headerlink" href="#generative-ui-a2ui-json-render-and-markdoc" title="Permanent link">¶</a></h2>
 <p>The agent does not write a whole dashboard: it places the components of BI Components next to the other components of its interface, with the <a href="../guides/generative-ui-catalogs/">catalogs</a> for A2UI and json-render, or writes them as tags in its text, with the <a href="../guides/generative-ui-catalogs/#markdoc">Markdoc tags</a>. The agent names measures; the engine of the page answers.</p>
 <p>One recorded conversation, written in each format: the same questions, to compare them. No model and no key. Each page shows what the agent sent, a reply refused by the validator and corrected, and a filter that tells the agent what the viewer selected. <a href="generative-ui/">What each turn shows, the files, and how to run them</a>.</p>
@@ -3483,6 +3624,7 @@
 <div class="highlight"><pre><span></span><code><span class="nv">CORS_ORIGINS</span><span class="o">=</span>http://127.0.0.1:8000<span class="w"> </span>uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
 </code></pre></div>
 <p>Then open <a href="http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries</a>. On unytics.io the page and the server share one address, so neither is needed there.</p>
+<p>The React and Vue apps run with <code>npm run dev</code> and the FastAPI server of the playground: see <a href="react-app/#run-it-locally">A React app</a>.</p>
 <p>The playground, the Streamlit example, the Cube server, the MCP App and the two chat SDKs are applications: see their pages (<a href="cube-backend/">Cube through your backend</a>, <a href="mcp-app/">MCP App</a>, <a href="ai-sdk/">AI SDK</a>, <a href="copilotkit/">CopilotKit</a>) or their READMEs.</p>
 <p>The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download <code>dist/bi-components.js</code>, next to the <code>dist/bi-components-host.js</code> their Host imports.</p>
 
