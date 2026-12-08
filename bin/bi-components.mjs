@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The command of BI Components. One command for now:
 //
-//   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--json]
+//   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--json]
 //
 // It checks the HTML of a dashboard (src/validate.js) and prints one line per problem, or JSON with --json.
 // Exit code: 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
@@ -20,6 +20,9 @@ Options:
   --measures file.json           A file of measures, in JSON: its names and synonyms are the dictionary.
                                  For a YAML file: python -m bi_components measures measures.yaml --json > measures.json
   --tables file.json             { "table": ["column", ...] }: the tables and columns of the SQL expressions
+  --date-columns orders=date,returns=day
+                                 The date column of the tables the page does not declare, or a JSON file
+                                 { "table": "column" } (for a date column written with a comma)
   --json                         Print { ok, errors, warnings } as JSON
 `;
 
@@ -32,6 +35,18 @@ function readJson(file, option) {
   catch (error) {
     throw new UsageError(`${option}: cannot read ${file} as JSON (${error.message})`);
   }
+}
+
+// --date-columns orders=date,returns=day, or a JSON file
+function dateColumns(given) {
+  if (/\.json$/i.test(given)) {
+    return readJson(given, '--date-columns');
+  }
+  const pairs = given.split(',').map((pair) => pair.split('=').map((word) => word.trim()));
+  if (pairs.some((pair) => pair.length !== 2 || !pair[0] || !pair[1])) {
+    throw new UsageError(`--date-columns is table=column, separated by commas: --date-columns orders=date,returns=day (not "${given}")`);
+  }
+  return Object.fromEntries(pairs);
 }
 
 // No dependency: the arguments are read by hand
@@ -76,6 +91,9 @@ function parse(args) {
     else if (name === '--tables') {
       options.tables = readJson(value(), name);
     }
+    else if (name === '--date-columns') {
+      options.dateColumns = dateColumns(value());
+    }
     else if (arg !== '-' && arg.startsWith('-')) {
       throw new UsageError(`Unknown option: ${arg}`);
     }
@@ -103,8 +121,8 @@ function validate(args) {
     result = validateDashboard(html, options);
   }
   catch (error) {
-    if (error instanceof TypeError && /^(dictionary|tables) is /.test(error.message)) {
-      throw new UsageError(`--${error.message}`);  // a JSON file of another shape
+    if (error instanceof TypeError && /^(dictionary|tables|dateColumns) is /.test(error.message)) {
+      throw new UsageError(`--${error.message.replace(/^dateColumns/, 'date-columns')}`);  // a JSON file of another shape
     }
     throw error;
   }

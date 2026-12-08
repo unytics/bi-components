@@ -11,7 +11,7 @@ import { MANIFEST } from './manifest.js';
 import { RULE_LEVELS, WIDTH_UNITS, parseFormat, splitRules } from './format.js';
 import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.js';
 import { buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
-import { checkTableSpec, validateTableSpec } from './connectors/sql_compiler.js';
+import { checkTableSpec, validateExpression, validateTableSpec } from './connectors/sql_compiler.js';
 import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from './components/series.js';
 import { chartQuery, checkChartAttributes } from './components/chart_shapes.js';
 
@@ -257,9 +257,11 @@ function suggestAttribute(name, tag) {
 //   `table` are checked against it. `synonyms` ({ turnover: "revenue" }) gives the name to suggest for a word.
 //   measuresDictionary of src/measures.js builds it from a file of measures.
 // - tables: { [table]: [columns] }: the expressions of the tags with `table` are checked against it
+// - dateColumns: { [table]: column }, as compileSQL takes it: the date column of the tables the page does not
+//   declare (a Host, a backend). With it, a time series on a table without a date column is an error there too.
 // - manifest: another manifest than the one of the library (a test, a fork)
 // Returns { ok, errors, warnings }: lists of { code, line, tag, attribute, message }, `ok` when no error.
-export function validateDashboard(html, { setup, dictionary, tables, manifest = MANIFEST } = {}) {
+export function validateDashboard(html, { setup, dictionary, tables, dateColumns, manifest = MANIFEST } = {}) {
   if (setup !== undefined && setup !== null && !SETUPS.includes(setup)) {
     throw new Error(`Unknown setup "${setup}": ${oneOf(SETUPS)}`);
   }
@@ -277,6 +279,9 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
   }
   if (tables !== undefined && tables !== null && !(isObject(tables) && Object.values(tables).every(Array.isArray))) {
     throw new TypeError('tables is { table: [columns] }: an object with the list of columns of each table');
+  }
+  if (dateColumns !== undefined && dateColumns !== null && !(isObject(dateColumns) && Object.values(dateColumns).every((column) => typeof column === 'string'))) {
+    throw new TypeError('dateColumns is { table: column }: an object with the date column of each table');
   }
   const text = String(html ?? '');
   const sandbox = setup === 'sandbox';
@@ -384,6 +389,10 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
   const synonyms = dictionary?.synonyms || {};
 
   const open = Object.create(null);  // name -> the offsets of its opening tags that wait for their closing tag
+  // The date columns, checked once the whole page is read: a <source-table> may come after the components
+  const sources = Object.create(null);  // name -> { tag, dateColumn } of the first <source-table> or <source-view> of that name
+  const dated = [];  // the tags with `table` the period of the page applies to, or that need a date column
+  let periodFilter = false;
   let components = 0;
   let unknownTags = 0;
 
@@ -424,6 +433,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       continue;
     }
     components += 1;
+    periodFilter ||= name === 'period-filter';
     if (sandbox && tag.kind === 'source') {
       error('not-allowed-in-sandbox', offset, name, null, `<${name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host. Remove it.`);
     }
@@ -578,6 +588,80 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
 
     if (hasTable && (tables || setup !== 'page')) {
       checkTableQuery(name, tag, attrs, offset);
+    }
+
+    // A source of the page gives its tables a date column. In a sandbox it does not run (refused above).
+    const sourceName = (attrs.name || '').trim();
+    if (tag.kind === 'source' && tag.attributes['date-column'] && sourceName && !sandbox && !Object.hasOwn(sources, sourceName)) {
+      sources[sourceName] = { tag: name, dateColumn: (attrs['date-column'] || '').trim() || null };
+    }
+    if (hasTable && tag.attributes['date-column']) {
+      dated.push({ name, offset, attrs, offsets, needs: dateNeeds(tag, attrs) });
+    }
+  }
+
+  // What a tag with `table` asks of the date column of its table (timeColumn in src/connectors/sql_compiler.js
+  // throws without one; the comparison of a <score-card> needs it to move the period):
+  // [{ attribute, written }], empty when it only follows the period of the page
+  function dateNeeds(tag, attrs) {
+    const needs = [];
+    const written = (attribute) => (attrs[attribute] ? `${attribute}="${attrs[attribute]}"` : attribute);
+    const time = tag.attributes.time;
+    if (time && 'time' in attrs && (!time.list || splitList(attrs.time).length)) {
+      needs.push({ attribute: 'time', written: written('time') });
+    }
+    if (tag.attributes.format?.draws?.includes('sparkline')) {
+      const sparklines = parseFormat(attrs.format).entries.filter((entry) => entry.sparkline);
+      if (sparklines.length) {
+        needs.push({ attribute: 'format', written: `${sparklines[0].column}:sparkline in format` });
+      }
+    }
+    else if (tag.attributes.sparkline && 'sparkline' in attrs) {
+      needs.push({ attribute: 'sparkline', written: written('sparkline') });
+    }
+    if (tag.attributes.compare && tag.attributes.compare.only !== 'semantic' && 'compare' in attrs) {
+      needs.push({ attribute: 'compare', written: written('compare') });
+    }
+    return needs;
+  }
+
+  // The date column of each tag: its own date-column, else the one of the <source-table> (or <source-view>) of its
+  // table, else dateColumns. A table the page does not declare is checked only with dateColumns: it may have a date
+  // column elsewhere (a Host, a backend), and saying nothing beats a false alarm.
+  const checkedDateColumns = new Set();
+  for (const { name, offset, attrs, offsets, needs } of dated) {
+    const table = attrs.table.trim();
+    if ((attrs['date-column'] || '').trim()) {
+      continue;  // with tables, checkTableQuery checks it as an expression of the query
+    }
+    const source = Object.hasOwn(sources, table) ? sources[table] : null;
+    const fromOption = dateColumns && Object.hasOwn(dateColumns, table) ? dateColumns[table].trim() || null : null;
+    const column = source?.dateColumn || fromOption;
+    const where = source ? `<${source.tag} name="${table}">` : 'dateColumns';
+    if (column) {
+      // A date column of the source or of dateColumns is not in the query of the tag: checked here, once per table
+      if (tables && Object.hasOwn(tables, table) && !checkedDateColumns.has(table)) {
+        checkedDateColumns.add(table);
+        try {
+          validateExpression(column, tables[table]);
+        }
+        catch (exception) {
+          error('invalid-table-query', offset, name, null, `The date column of ${table} (${source?.dateColumn ? `date-column="${column}" on ${where}` : `dateColumns: "${column}"`}): ${exception.message}. The columns of ${table} are: ${tables[table].join(', ')}.`);
+        }
+      }
+      continue;
+    }
+    if (!source && !dateColumns) {
+      continue;
+    }
+    const fix = source ? `add date-column="..." on <${name}> or on ${where}` : `add date-column="..." on <${name}>, or the table to dateColumns`;
+    if (needs.length) {
+      const what = needs.map((need) => need.written);
+      error('missing-date-column', offsets[needs[0].attribute], name, needs[0].attribute, `${what.join(' and ')} on <${name} table="${table}"> ${what.length > 1 ? 'need' : 'needs'} the date column of ${table}, and none is known: ${fix}.${source?.tag === 'source-table' ? ` As in <source-table name="${table}" url="..." date-column="date">.` : ''}`);
+    }
+    else if (periodFilter) {
+      // whereClause applies the period only with a date column: without one, the component shows every date
+      warning('period-ignored', offset, name, null, `The period of the <period-filter> does not apply to <${name} table="${table}">: ${table} has no date column, so it shows every date. To filter it, ${fix}.`);
     }
   }
 

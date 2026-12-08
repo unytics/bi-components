@@ -421,6 +421,63 @@ test('invalid-table-query: the checks of a Host, or the tables given', () => {
   assert.equal(only('<data-table table="sales" by="region" measure="sum(revenue), sum(cost)"></data-table>', { tables: TABLES }).code, 'invalid-table-query');
 });
 
+test('missing-date-column: a time series, a sparkline or a comparison on a table with no date column', () => {
+  const source = '<source-table name="orders" url="orders.parquet"></source-table>\n';
+  const chart = '<line-chart table="orders" measure="sum(revenue) as revenue" time="month"></line-chart>';
+  const error = only(source + chart, { setup: 'page' });
+  assert.deepEqual([error.code, error.line, error.tag, error.attribute], ['missing-date-column', 2, 'line-chart', 'time']);
+  assert.match(error.message, /needs the date column of orders, and none is known: add date-column="\.\.\." on <line-chart> or on <source-table name="orders">/);
+  assert.deepEqual(codes(chart + source), ['missing-date-column'], 'a <source-table> after the component');
+  // Every use: time on a chart and a grid, sparkline and compare on a key figure, a sparkline column of a table
+  for (const html of [
+    '<line-chart table="orders" measure="count(*)" time></line-chart>',
+    '<heatmap-chart table="orders" by="store" measure="count(*)" time="month"></heatmap-chart>',
+    '<bar-chart-grid table="orders" measure="count(*)" by="channel" time="week, month"></bar-chart-grid>',
+    '<score-card table="orders" measure="sum(revenue)" sparkline></score-card>',
+    '<score-card table="orders" measure="sum(revenue)" compare="year"></score-card>',
+    '<data-table table="orders" by="store" measure="sum(revenue) as revenue" format="revenue:eur:sparkline"></data-table>',
+  ]) {
+    assert.deepEqual(codes(source + html), ['missing-date-column'], html);
+  }
+  assert.match(only(source + '<score-card table="orders" measure="sum(revenue)" sparkline="week" compare="year"></score-card>').message, /^sparkline="week" and compare="year" on <score-card table="orders"> need the date column/);
+  // A date column on the component, on the source or on a <source-view>
+  assert.deepEqual(codes(source + chart.replace('time=', 'date-column="ordered_at" time=')), []);
+  assert.deepEqual(codes(source.replace('url=', 'date-column="ordered_at" url=') + chart), []);
+  assert.deepEqual(codes('<source-view name="orders" date-column="day">select 1</source-view>' + chart), []);
+  assert.match(only('<source-view name="orders">select 1</source-view>' + chart).message, /on <line-chart> or on <source-view name="orders">\.$/);
+  // No time series: nothing asked of the date column
+  assert.deepEqual(codes(source + '<bar-chart-grid table="orders" measure="count(*)" by="channel" time=""></bar-chart-grid><score-card table="orders" measure="count(*)"></score-card><data-table table="orders" by="store" measure="count(*)" sparkline="week"></data-table>'), []);
+  // The page does not declare the table: a Host, a backend or a sandbox may know its date column
+  assert.deepEqual(codes(chart, { setup: 'sandbox' }), []);
+  assert.deepEqual(codes('<source-api url="/api"></source-api>' + chart, { setup: 'backend' }), []);
+  assert.deepEqual(codes(source + chart, { setup: 'sandbox' }), ['not-allowed-in-sandbox'], 'a <source-table> does not run in a sandbox');
+});
+
+test('dateColumns: the date column of the tables the page does not declare', () => {
+  const chart = '<line-chart table="orders" measure="sum(revenue) as revenue" time="month"></line-chart>';
+  assert.deepEqual(codes(chart, { setup: 'sandbox', dateColumns: { orders: 'ordered_at' } }), []);
+  const error = only(chart, { setup: 'sandbox', dateColumns: { returns: 'returned_at' } });
+  assert.equal(error.code, 'missing-date-column');
+  assert.match(error.message, /add date-column="\.\.\." on <line-chart>, or the table to dateColumns\.$/);
+  // After the <source-table> of the page, which gives none here
+  assert.deepEqual(codes('<source-table name="orders" url="orders.parquet"></source-table>' + chart, { dateColumns: { orders: 'ordered_at' } }), []);
+  for (const dateColumns of [['orders'], { orders: ['date'] }, 'orders=date']) {
+    assert.throws(() => validateDashboard(chart, { dateColumns }), /^TypeError: dateColumns is \{ table: column \}/, JSON.stringify(dateColumns));
+  }
+  assert.deepEqual(codes(chart, { dateColumns: null }), []);
+});
+
+test('the date column of a source or of dateColumns is a column of the tables given', () => {
+  const chart = '<line-chart table="sales" measure="sum(revenue)" time="month"></line-chart>';
+  assert.deepEqual(codes(chart, { tables: TABLES, dateColumns: { sales: 'date' } }), []);
+  const error = only(chart + chart, { tables: TABLES, dateColumns: { sales: 'ordered_at' } });
+  assert.equal(error.code, 'invalid-table-query');
+  assert.match(error.message, /^The date column of sales \(dateColumns: "ordered_at"\): Unknown column .*The columns of sales are: date, region, revenue\./);
+  assert.match(only('<source-table name="sales" url="s.csv" date-column="ordered_at"></source-table>' + chart, { tables: TABLES }).message, /^The date column of sales \(date-column="ordered_at" on <source-table name="sales">\)/);
+  // The date-column of the component is an expression of its query
+  assert.match(only(chart.replace('time=', 'date-column="ordered_at" time='), { tables: TABLES }).message, /Unknown column or forbidden keyword "ordered_at"/);
+});
+
 test('not-allowed-in-sandbox: where and the sources', () => {
   const html = '<bar-chart table="sales" measure="sum(revenue)" by="region" where="revenue > 0"></bar-chart>';
   const error = only(html, { setup: 'sandbox' });
@@ -434,6 +491,20 @@ test('not-allowed-in-sandbox: where and the sources', () => {
 
 
 // --- Warnings ---
+
+test('period-ignored: a <period-filter> does not filter a table with no date column', () => {
+  const page = '<period-filter></period-filter>\n<source-table name="orders" url="orders.parquet"></source-table>\n<bar-chart table="orders" measure="count(*)" by="channel"></bar-chart>';
+  const { errors, warnings } = validateDashboard(page);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(warnings.map((warning) => [warning.code, warning.line, warning.tag]), [['period-ignored', 3, 'bar-chart']]);
+  assert.match(warnings[0].message, /^The period of the <period-filter> does not apply to <bar-chart table="orders">: orders has no date column, so it shows every date\./);
+  assert.deepEqual(warningCodes(page.replace('url=', 'date-column="day" url=')), []);
+  assert.deepEqual(warningCodes(page.replace('<period-filter></period-filter>', '')), []);
+  // A filter has no date column; a table the page does not declare, without dateColumns, is not judged
+  assert.deepEqual(warningCodes('<period-filter></period-filter><source-table name="orders" url="o.csv"></source-table><value-filter table="orders" dimension="channel"></value-filter>'), []);
+  assert.deepEqual(warningCodes('<period-filter></period-filter><bar-chart table="orders" measure="count(*)" by="channel"></bar-chart>', { setup: 'sandbox' }), []);
+  assert.deepEqual(warningCodes('<period-filter></period-filter><bar-chart table="orders" measure="count(*)" by="channel"></bar-chart>', { setup: 'sandbox', dateColumns: {} }), ['period-ignored']);
+});
 
 test('external-resource: what a sandboxed frame cannot load', () => {
   const html = `
@@ -557,6 +628,34 @@ test('bi-components validate: a JSON file of another shape is a wrong usage, not
     const right = run(['validate', '-', '--dictionary', file('right.json', '{"metrics": ["revenue"], "dimensions": []}')], html);
     assert.equal(right.status, 1);
     assert.match(right.stdout, /^<stdin>:1  error  unknown-measure  "nope" is not a measure the server knows\. The measures are: revenue\.\n1 error, 0 warnings\n$/);
+  }
+  finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+test('bi-components validate --date-columns: table=column, or a JSON file', () => {
+  const html = '<line-chart table="orders" measure="count(*)" time="month"></line-chart>';
+  assert.equal(run(['validate', '-', '--setup', 'sandbox'], html).status, 0);
+  assert.equal(run(['validate', '-', '--setup', 'sandbox', '--date-columns', 'orders=ordered_at,returns=day'], html).status, 0);
+  const wrong = run(['validate', '-', '--setup', 'sandbox', '--date-columns=returns=day'], html);
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stdout, /missing-date-column/);
+  const folder = mkdtempSync(path.join(tmpdir(), 'bi-components-'));
+  try {
+    const file = (name, content) => {
+      writeFileSync(path.join(folder, name), content);
+      return path.join(folder, name);
+    };
+    assert.equal(run(['validate', '-', '--date-columns', file('dates.json', '{"orders": "cast(ordered_at as date)"}')], html).status, 0);
+    for (const [args, message] of [
+      [['--date-columns', 'orders'], /^--date-columns is table=column, separated by commas/],
+      [['--date-columns', file('list.json', '["orders"]')], /^--date-columns is \{ table: column \}/],
+    ]) {
+      const { status, stderr } = run(['validate', '-', ...args], html);
+      assert.equal(status, 2, args.join(' '));
+      assert.match(stderr, message);
+    }
   }
   finally {
     rmSync(folder, { recursive: true });
