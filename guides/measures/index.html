@@ -927,6 +927,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1259,7 +1287,7 @@
 <li>a <strong>model</strong> writing dashboards, which reads what each measure means.</li>
 </ul>
 <p>Adding a measure is one entry in the file.</p>
-<p>It is a starter engine, not a replacement for yours. If your company already has a metrics engine, a semantic layer or dbt metrics, keep it: the components only need <a href="../query-engine/">one endpoint</a> in front of it. For dbt metrics, the package has that endpoint: <a href="../metricflow/">MetricFlow</a> answers the same queries as the engine of this file, with the same names. The file is for a team that has none, for a prototype, or for the pages of your documentation.</p>
+<p>It is a starter engine, not a replacement for yours. If your company already has a metrics engine, a semantic layer or dbt metrics, keep it: the components only need <a href="../query-engine/">one endpoint</a> in front of it. For dbt metrics, the package has that endpoint: <a href="../metricflow/">MetricFlow</a> answers the same queries as the engine of this file, with the same names. So does <a href="../cube/">Cube</a>. The file is for a team that has none, for a prototype, or for the pages of your documentation.</p>
 <h2 id="the-file">The file<a class="headerlink" href="#the-file" title="Permanent link">¶</a></h2>
 <p>YAML or JSON, with the same structure. One file is one model: one table, its dimensions, its measures and its params.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># measures.yaml</span>

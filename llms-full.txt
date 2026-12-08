@@ -3105,7 +3105,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 
 In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks).
 
-For named measures, the package also has an engine to start from: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with `<source-table measures-file>`. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. If your metrics are defined in dbt, [MetricFlow](metricflow.md) answers these queries with the same checks: `metricflow_engine(dbt_project, connection)`. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
+For named measures, the package also has an engine to start from: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with `<source-table measures-file>`. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. If your metrics are defined in dbt, [MetricFlow](metricflow.md) answers these queries with the same checks: `metricflow_engine(dbt_project, connection)`. If they are in Cube, [`cube_engine(url)`](cube.md) does, through Cube's REST API. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
 
 `npx bi-components test-engine <url>` checks part of it, from outside: an unknown name refused with a message, a limit kept, a failing query that does not fail the others. See [Test your engine](conformance.md).
 
@@ -3510,7 +3510,7 @@ The components ask for named measures (`measure="revenue"`). Your engine says wh
 
 Adding a measure is one entry in the file.
 
-It is a starter engine, not a replacement for yours. If your company already has a metrics engine, a semantic layer or dbt metrics, keep it: the components only need [one endpoint](query-engine.md) in front of it. For dbt metrics, the package has that endpoint: [MetricFlow](metricflow.md) answers the same queries as the engine of this file, with the same names. The file is for a team that has none, for a prototype, or for the pages of your documentation.
+It is a starter engine, not a replacement for yours. If your company already has a metrics engine, a semantic layer or dbt metrics, keep it: the components only need [one endpoint](query-engine.md) in front of it. For dbt metrics, the package has that endpoint: [MetricFlow](metricflow.md) answers the same queries as the engine of this file, with the same names. So does [Cube](cube.md). The file is for a team that has none, for a prototype, or for the pages of your documentation.
 
 ## The file
 
@@ -3857,6 +3857,176 @@ The page never writes SQL, nor a filter of MetricFlow. Names are looked up in th
 The manifest is trusted: its SQL is that of your dbt project. `params` are yours too: their `where` is written by you, and only their value comes from the page, as a literal.
 
 The checks are those of the measures engine: see [What your server must check](query-engine.md#what-your-server-must-check).
+
+---
+
+Page: Cube
+Address: https://unytics.io/bi-components/guides/cube/
+
+# Cube
+
+Your metrics are defined in [Cube](https://cube.dev), the semantic layer. The components ask for them by name, and the Python package answers through Cube's REST API:
+
+``` python
+from bi_components import answer_batch
+from bi_components.cube import cube_engine
+
+engine = cube_engine("http://localhost:4000", api_secret=os.environ["CUBEJS_API_SECRET"])
+
+@app.post("/api/queries")
+def queries(body: dict, user = Depends(current_user)):
+    return answer_batch(body, lambda spec: engine.query(spec, row_level_filters={"country": user.countries}))
+```
+
+A page then writes `<score-card measure="revenue" compare="year">` or `<bar-chart measure="avg_order_value" by="country">`, and Cube computes `revenue` and `avg_order_value` as its data model defines them. The definitions stay in Cube.
+
+The engine has the same arguments and the same answers as the [measures engine](measures.md) and the [MetricFlow engine](metricflow.md). An application can switch from one to the other without changing a dashboard.
+
+## Set it up
+
+Nothing to install: the module calls Cube with the standard library of Python (`urllib`). It needs a Cube server, version 1 or later, with its REST API.
+
+`cube_engine(url, **options)` reads Cube's `/meta` at the first query, then sends each query to `/load`.
+
+| Argument | |
+|---|---|
+| `url` | The Cube server (`http://localhost:4000`), or its REST API (`.../cubejs-api/v1`). |
+| `api_secret` | The `CUBEJS_API_SECRET` of the server. The engine signs a token for each request (HS256, valid five minutes). |
+| `token` | Or a token you signed yourself, sent as it is. |
+| `security_context` | The claims of every token: what Cube's `query_rewrite` and access policies read. |
+| `time_dimension` | The Cube time dimension of time series and periods (`orders.order_date`). By default the only one of `/meta`; name it when there are several. |
+| `time_column` | The name of the time column for the components: `"date"` by default. |
+| `cubes` | The cubes and views to offer (all by default). |
+| `measures`, `dimensions` | `{name: Cube member}`, to choose the names yourself. |
+| `params` | The [`param-*`](query-engine.md#your-own-parameters) the engine reads: `{name: {type, filters, label, description}}`. `filters` are Cube filters; `"{value}"` in their `values` is the value of the param. |
+| `named_queries` | `{name: semantic query}`, as for the measures engine. |
+| `max_limit` | The biggest `limit` accepted (10,000). |
+| `row_limit` | The most rows asked from Cube for one query (50,000, Cube's default maximum). A query that reaches it is refused, never cut. |
+| `timeout`, `transport` | Seconds to wait for Cube (30); a function to call Cube another way. |
+
+`engine.query(spec, row_level_filters=None, options=None, security_context=None)` returns `{"rows", "meta"}`. `engine.capabilities` is the answer to `{"mode": "capabilities"}` (see [The contract](contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads. `engine.refresh()` reads `/meta` again after a change of the model.
+
+## The example
+
+[`docs/examples/cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the [FastAPI example](../examples/fastapi-direct.md) on top of it. The data model defines the measures of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json), of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml) and of the [dbt project](metricflow.md#the-example), under the same names:
+
+``` yaml
+# model/cubes/orders.yml (extract)
+cubes:
+  - name: orders
+    sql: select ... from read_csv('../data/orders.csv', header = true)
+    dimensions:
+      - name: order_date
+        sql: "{CUBE}.date"
+        type: time
+      - name: country
+        sql: country
+        type: string
+        title: Country
+        meta:
+          synonyms: [market]
+    measures:
+      - name: revenue
+        sql: revenue
+        type: sum
+        meta:
+          format: eur
+      - name: orders
+        type: count
+      - name: avg_order_value
+        sql: "{CUBE.revenue} / NULLIF({CUBE.orders}, 0)"
+        type: number
+        title: Average order value
+        meta:
+          format: eur
+          ratio: [revenue, orders]
+```
+
+Run Cube from that folder, with Node or with Docker:
+
+``` bash
+cd docs/examples/cube
+npm install && npm start     # or: docker compose up
+```
+
+Then the page, from the root of the repository:
+
+``` bash
+pip install fastapi uvicorn
+uvicorn app:app --app-dir docs/examples/cube --port 8000
+npx bi-components test-engine http://127.0.0.1:8000/api/queries
+```
+
+With Cube 1.8.37 and its DuckDB driver, the [conformance suite](conformance.md) passes its 11 cases. The parity tests ([`python/tests/test_cube.py`](https://github.com/unytics/bi-components/blob/main/python/tests/test_cube.py)) send the same queries to the measures engine and to Cube: totals, groups, time series at every granularity, filters, row-level security, params, the three comparisons, histograms. The rows are the same, within rounding. Without a Cube server, the tests read what Cube answered from a recording; with one, `CUBE_URL=http://localhost:4000` runs them against it. The Docker file uses the image of the same version and was not run.
+
+## Names
+
+| Cube | The components |
+|---|---|
+| A measure, `orders.revenue` | A measure, `measure="revenue"`: its short name when no other member has it, else `orders__revenue`. Its `shortTitle` is the label, its `description` the description. |
+| `meta.format`, `meta.synonyms` of a member | Its format (`eur`, `pct`, `int`, `dec` or a pattern) and synonyms. |
+| `meta.ratio` of a `number` measure | The two additive measures it divides: see below. |
+| A dimension, `orders.country` | A dimension, `by="country"`. |
+| The time dimension, by `month` | `time="month"`, in the column `date` (`time_column`). |
+| A Cube filter | The filters of the page and the rights of the viewer, written by the engine. The `filters` of a param. |
+
+Members hidden in Cube (`public: false`) are not offered. Segments, hierarchies and other time dimensions are not offered to the components.
+
+## What it answers
+
+- Measures and dimensions, by their names.
+- Time series by day, week, month, quarter or year, on the time dimension (`granularity` of Cube; weeks start on Monday).
+- A period (`date_range`): Cube's `dateRange`, day by day.
+- Filters: values and lists (`equals`), `{"between": [a, b]}` (`gte`, `lte`), `{"contains": "text"}` (`contains`). Row-level security with `restrict_filters`.
+- `sort_by`, `sort_ascending`, `limit`, in the order of the measures engine.
+- The values of a dimension (a `<value-filter>` asks with no measure).
+- Comparisons: `yoy`, `mom`, `prev_period`. See below.
+- Histograms (`bins`). See below.
+- Params, and options of the page named in `params`.
+- Named queries, and `{"mode": "capabilities"}`.
+
+### Comparisons and histograms
+
+A comparison is a second query to Cube on the period before, joined in Python on the columns of the query, as the MetricFlow engine does. `revenue_prev` and `revenue_variation` are added to each row. Cube has `compareDateRange`, which returns the rows of several periods, but it does not move one period onto the other: the engine does that itself.
+
+When the periods of the period before are periods of the current one (a month a year before is a month), Cube groups both queries the same way, and any measure works. When they are not (a week a year before does not start on a Monday), Cube answers the period before by day, and the engine adds the days up again. A histogram is added up the same way, from each value of its dimension.
+
+Adding up again works for measures of type `sum`, `count`, `min` and `max`, and for a `number` measure that divides two of them, declared in its `meta`: `ratio: [revenue, orders]`. `/meta` says how a measure aggregates, not what a `number` measure computes: without `meta.ratio`, the engine cannot know. A `count_distinct`, an `avg`, a rolling window or a `number` measure without `meta.ratio` cannot be added up: such a query is refused.
+
+| Query | Any measure | Additive measures and declared ratios only |
+|---|---|---|
+| `compare="year"` | by day, month, quarter, year, or no time | by week |
+| `compare="month"` | by day, month, or no time | by week, quarter, year |
+| `compare="previous"` | by day, by week when the period is whole weeks, or no time | by month, quarter, year |
+| `bin-width` | | always |
+
+## What it refuses
+
+Each refusal is a `QueryError`, shown where the chart would be:
+
+- table mode (`table="orders"` and SQL expressions): the REST API of Cube takes names, not SQL. `Only semantic queries are accepted`.
+- attributes (`attribute_of`): `Unknown attributes: store_name (Cube has no attributes: ask for a dimension)`.
+- names that are not in `/meta`, fields that are not in the contract, a raw `where`.
+- a comparison or a histogram that would add up a measure that cannot be.
+- a query whose rows reach `row_limit`: `More than 50000 rows`.
+- what Cube itself refuses: `Cube cannot answer this query: ...`, with its message.
+
+## Security
+
+The page never writes SQL, nor a Cube query. Names are looked up in `/meta`. Filter values go to Cube as the `values` of its filters, which Cube binds as parameters of the SQL it writes.
+
+There are two places for the rights of the viewer, and you can use both:
+
+- **In the engine**: `row_level_filters`, as with the other engines of the package. Your endpoint knows the user; the filters are added to every query.
+- **In Cube**: `security_context` goes into the token of each query, signed with `api_secret`. Cube's `query_rewrite` or access policies read it and apply rules of their own. Keep `api_secret` on the server: whoever holds it can sign any context.
+
+The data model is trusted: its SQL is yours. `params` are yours too: their filters are written by you, and only their value comes from the page.
+
+The checks are those of the measures engine: see [What your server must check](query-engine.md#what-your-server-must-check).
+
+## Cube or another engine
+
+Cube is one of the engines BI Components can sit on. Use it when your measures are already in Cube, or when you want its caching, pre-aggregations and access policies behind your dashboards. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/cube.md).
 
 ---
 
@@ -5288,7 +5458,7 @@ Other arguments of `validate_spec`: `comparisons` (the values of `compare` you k
 
 `answer_batch(body, resolve, capabilities=...)` also answers `{"mode": "capabilities"}` with what your engine accepts, built by `bi_components.capabilities(modes=[...], comparisons=[...], dictionary=...)`: see [The contract](contract.md#capabilities). The two JSON Schemas of the contract are in the package: `bi_components.contract.schema("query-spec")` and `schema("answer")`.
 
-For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file. When the measures are dbt metrics, `bi_components.metricflow.metricflow_engine(dbt_project, connection)` makes the same checks and lets [MetricFlow](metricflow.md) compute them: `pip install "bi-components[metricflow]"`.
+For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file. When the measures are dbt metrics, `bi_components.metricflow.metricflow_engine(dbt_project, connection)` makes the same checks and lets [MetricFlow](metricflow.md) compute them: `pip install "bi-components[metricflow]"`. When they are in Cube, `bi_components.cube.cube_engine(url, api_secret=...)` makes the same checks and sends each query to [Cube](cube.md).
 
 The package also exports `check_table_spec`, `validate_table_spec`, `validate_expression`, `check_expression`, `validate_expression_tree` and `applicable_filters`, the parts of the two functions above.
 
@@ -7024,6 +7194,7 @@ Many products on these pages are better choices when what you need is a whole pr
 | A BI tool for analysts: explore, save, schedule, govern | [Lightdash](lightdash.md), [Rill](rill.md) | Not a replacement. Dashboards inside your own apps can call the same metrics. |
 | An analytics agent for your company, ready to use | [nao](nao.md) | Not an agent. It is what an agent you build into your product answers with. |
 | People with accounts asking new questions in an assistant | [Claude and ChatGPT](assistants.md) | The same tags in an assistant through [MCP Apps](../guides/mcp-apps.md), on your engine. |
+| Customer-facing analytics as a product: an editor, hosted queries, a token per viewer | [Luzmo](luzmo.md), [Embeddable](embeddable.md), [Metabase embedded](metabase.md), [Cube Cloud](cube.md) | Your pages and your engine instead of theirs. Cube can be the engine: BI Components [sits on it](../guides/cube.md). |
 | A data app in Python | [Streamlit](streamlit.md) | Used inside Streamlit, for dashboards written by a model or a user. |
 | A report as code, versioned in Git | [Evidence](evidence.md), [dbt Charts](dbt-charts.md) | Close. BI Components adds the sandbox, your engine, and dashboards written at run time. |
 | Interactive charts on millions of rows, in the browser | [Mosaic](mosaic.md) | The same architecture; Mosaic for research-grade visualisation, BI Components for business dashboards. |
@@ -8956,6 +9127,339 @@ Not counting what makes Streamlit an application framework (the script model, fo
 - **No state on the server.** One stateless endpoint, one request per render; nothing is kept per reader.
 - **No server at all**, for a static page on a file.
 - **Your HTML and CSS** around the charts.
+
+---
+
+Page: Luzmo
+Address: https://unytics.io/bi-components/compare/luzmo/
+
+# BI Components vs Luzmo
+
+[Luzmo](https://www.luzmo.com) is a commercial embedded analytics platform. You connect your data to Luzmo, build dashboards in its editor (or let your customers build them), and show them in your product with a token your backend asks for. Luzmo runs the queries. It also sells Luzmo Flex, a toolkit of web components to compose charts in your own code, and Luzmo AI, which answers questions about the data.
+
+Luzmo and BI Components both put charts inside your product, as components in your page rather than a second application. They differ in where the data and the dashboards live:
+
+- **Luzmo is a hosted platform.** Datasets, dashboards, users and their rights are in Luzmo. Your backend creates an embed token for each viewer; the component shows what that token allows.
+- **BI Components is a library.** The dashboard is HTML in your page or in your database. Each query goes to your endpoint, with the session of your user, and your engine answers it.
+
+<div class="compare" markdown>
+
+| | Choose Luzmo | Choose BI Components |
+|---|---|---|
+| You want | Customer-facing analytics as a product, with an editor for your customers | Dashboards inside your product, on the engine you have |
+| Where metrics are defined | In Luzmo: datasets, formulas, its query layer | In your server: any semantic layer, SQL views, or code |
+| Who builds dashboards | Your team or your customers in Luzmo's editor; a model, with Luzmo AI | Your developers, your users, or a model answering a user |
+| Who runs the queries | Luzmo, on your databases or on data it syncs | Your backend, or the browser (DuckDB-WASM) |
+| You get | A subscription | A library to build with |
+
+</div>
+
+This page was written in December 2026, from Luzmo's website and developer documentation. Check [its pricing](https://www.luzmo.com/pricing) and [its documentation](https://developer.luzmo.com) for what changed since.
+
+## What each one does
+
+<div class="compare" markdown>
+
+| | Luzmo | BI Components |
+|---|---|---|
+| A dashboard is | An object in Luzmo, made in its editor | HTML, with [custom elements](../components.md) |
+| Built with | The dashboard editor, also embedded in your product for your customers; Luzmo AI; Flex in code | A text editor, your code, or a model |
+| In your page | `<luzmo-embed-dashboard>`, a web component, with Angular, React, React Native and Vue versions. It renders in the page; the editor renders in an iframe ([reference](https://developer.luzmo.com/guide/embedding--component-api-reference)) | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) your page creates |
+| Charts in your own code | Luzmo Flex: `<luzmo-viz-item>`, `<luzmo-item-grid>`, filters and field pickers, on Luzmo's queries ([Flex](https://www.luzmo.com/flex)) | Every component, on your queries |
+| Who the viewer is | A user named in the embed token: `username`, `suborganization`, a role (`viewer`, `designer`, `owner`), access to dashboards and datasets, an expiry ([token](https://developer.luzmo.com/guide/dashboard-embedding--generating-an-authorization-token.md)) | The user of your application |
+| Row-level security | Parameter filters on the datasets, set by the token your backend asks for | Your endpoint: [`restrict_filters`](../guides/security.md) or the rules of your engine |
+| AI | Luzmo AI: questions answered with charts, in your app, in a chat, through MCP. 500 conversations a month included | No model. A format a model writes, and a sandbox to show it: [Generative AI](../guides/generative-ai.md) |
+| To run it | Luzmo's cloud. Private infrastructure on an Enterprise contract | A `<script>` tag. No server of its own |
+| License and price | Proprietary. From €1,995 a month, billed yearly, one plan; usage on top (AI conversations, synced rows, or active users) | MIT. Free |
+
+</div>
+
+## When to use which
+
+**Your customers must build their own dashboards.** Use Luzmo. Its editor is made for people who do not write code, and it can be embedded with the `designer` role. BI Components has no editor: a dashboard is written by a developer or by a model.
+
+**You have no metrics engine, and no team to run one.** Luzmo gives you one: datasets, formulas, caching, multi-tenant access. With BI Components you need an engine behind your endpoint, even a small one: a [file of measures](../guides/measures.md), [MetricFlow](../guides/metricflow.md), [Cube](../guides/cube.md).
+
+**Your metrics already have a home.** Use BI Components. A semantic layer, SQL views or an API already know what `revenue` is and who may see which rows. With Luzmo the datasets, formulas and rights are written again in Luzmo, and the queries run there.
+
+**A model writes the dashboard, in your conversation.** Use BI Components if the model and the conversation are yours: the answer is a few lines of HTML your application shows in a sandbox, and each query is checked by your server. Use Luzmo AI if a chat that Luzmo runs, on Luzmo's datasets, fits your product.
+
+**Your price must not grow with usage.** BI Components is free. Luzmo has a base price and usage on top.
+
+The two can work together in one product: Luzmo for the self-service area where customers build, BI Components for the dashboards your own code or your model writes, on your engine.
+
+## What Luzmo has that BI Components does not
+
+- A dashboard editor, for your team and for your customers, embedded with a role.
+- Datasets, connections and formulas: a query layer you do not have to build.
+- Multi-tenant administration: suborganizations, roles, collections, token expiry and inactivity.
+- A chat that answers questions with charts, also through MCP.
+- Support and an SLA.
+
+## What BI Components has that Luzmo does not
+
+- **The viewer is your user.** No token to ask for, no second list of users: each query arrives at your API with your session.
+- **Your engine answers.** No dataset to copy or connect, no formula to write twice.
+- **The whole dashboard can be untrusted.** A dashboard written by a model runs in a sandbox, and every query is checked before it reaches your engine.
+- **No server of its own.** A static page can query a file in the browser.
+- **Free and open source**, MIT.
+
+---
+
+Page: Embeddable
+Address: https://unytics.io/bi-components/compare/embeddable/
+
+# BI Components vs Embeddable
+
+[Embeddable](https://embeddable.com) is a commercial toolkit for embedded analytics. Your developers write React components and data models in their own repository and push them to Embeddable. Dashboards are then built from those components in a no-code builder, or in code. Your product shows them with one tag, `<em-beddable token="...">`, and a token your backend asks for.
+
+Embeddable is the closest of the embedded analytics tools to BI Components: code first, a custom element in your page, and a data model on [Cube](cube.md). The difference is where it runs:
+
+- **Embeddable is a hosted runtime.** Your components and models are pushed to Embeddable, which runs the queries on your database and serves the dashboards.
+- **BI Components is a library.** The components are in one JavaScript file; the queries go to your endpoint, and your engine answers them.
+
+<div class="compare" markdown>
+
+| | Choose Embeddable | Choose BI Components |
+|---|---|---|
+| You want | Your own chart components, with a builder for the people who make dashboards | Ready components, written by your developers or a model |
+| Where metrics are defined | Data models in `*.cube.yml` files, in your repository, run by Embeddable | In your server: any semantic layer, SQL views, or code |
+| Who builds dashboards | People in the no-code builder, or developers in code | Your developers, your users, or a model answering a user |
+| Who runs the queries | Embeddable, directly on your database | Your backend, or the browser (DuckDB-WASM) |
+| You get | A subscription | A library to build with |
+
+</div>
+
+This page was written in December 2026, from Embeddable's website and [documentation](https://docs.embeddable.com). Check them for what changed since.
+
+## What each one does
+
+<div class="compare" markdown>
+
+| | Embeddable | BI Components |
+|---|---|---|
+| A dashboard is | A layout of your components, made in the builder or [in code](https://docs.embeddable.com/dashboards/dashboards-as-code), published as a version | HTML, with [custom elements](../components.md) |
+| Components | React components you write, or a ready suite, pushed with `npm run embeddable:push` | Bar, line, area, pie, tables, score cards, filters. Others with [your own ECharts code](../guides/custom-charts.md) |
+| In your page | `<em-beddable token="...">`, a custom element loaded by a script, used as is in React, Vue or Angular ([embedding](https://docs.embeddable.com/deployment/embedding)) | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) your page creates |
+| Measures | Data models in the language of Cube: "Under the hood, Embeddable uses a popular data modeling language called Cube" ([data modeling](https://docs.embeddable.com/data-modeling/introduction)) | Any [semantic layer](../guides/sandbox.md#4-named-measures-sql-expressions-named-queries) your server has: the page only sends names |
+| Who the viewer is | A token from the [Tokens API](https://docs.embeddable.com/deployment/tokens-api): dashboard, version, user, environment, filters, roles | The user of your application |
+| Row-level security | A security context in the token (`{"user_id": 1534}`), read by [access policies](https://docs.embeddable.com/data-modeling/row-level-security/introduction) of the models | Your endpoint: [`restrict_filters`](../guides/security.md) or the rules of your engine |
+| AI | AI chat, in every plan | No model. A format a model writes, and a sandbox to show it: [Generative AI](../guides/generative-ai.md) |
+| To run it | Embeddable's cloud, in the EU or the US | A `<script>` tag. No server of its own |
+| License and price | Proprietary. A flat monthly subscription, quoted by project scope; no price per viewer ([pricing](https://embeddable.com/pricing)) | MIT. Free |
+
+</div>
+
+## When to use which
+
+**People who do not code must assemble the dashboards.** Use Embeddable. Developers make the pieces, the builder lets a product or customer-success team arrange them, and versions are published. BI Components has no builder.
+
+**You want charts that look exactly like your design system.** Embeddable lets you write each component in React. BI Components has a fixed set of components, with [themes and CSS variables](../guides/customization.md) and [your own ECharts code](../guides/custom-charts.md) for the rest.
+
+**Your metrics engine already exists, and it is not Cube.** Use BI Components. Embeddable's models are Cube models run by Embeddable; BI Components sends names to your endpoint, whatever answers there.
+
+**A model writes the dashboard at run time.** Use BI Components. Its dashboard is a few lines of HTML a model writes in one answer, shown at once in a sandbox. An Embeddable dashboard is built and published before it is shown.
+
+**You cannot send queries through a third party.** Use BI Components: queries go from your page to your server. With Embeddable, its runtime connects to your database.
+
+## Working together
+
+Both speak Cube. Measures modelled for Embeddable are Cube measures: a self-hosted Cube with the same model can answer BI Components through [the Cube engine](../guides/cube.md). Embeddable for the dashboards a builder makes, BI Components for those your code or your model writes.
+
+## What Embeddable has that BI Components does not
+
+- A no-code builder, on components your developers write.
+- Versions and environments of dashboards (production, staging, a database per tenant), chosen by the token.
+- Hosted query execution and caching.
+- AI chat.
+- Support.
+
+## What BI Components has that Embeddable does not
+
+- **No runtime of its own.** One JavaScript file; the queries go to your server.
+- **The viewer is your user.** No token to ask for: each query arrives at your API with your session.
+- **Any engine.** Cube, MetricFlow, SQL views, your own API.
+- **The whole dashboard can be untrusted.** A dashboard written by a model runs in a sandbox, and every query is checked before it reaches your engine.
+- **Free and open source**, MIT.
+
+---
+
+Page: Metabase (embedded)
+Address: https://unytics.io/bi-components/compare/metabase/
+
+# BI Components vs Metabase (embedded)
+
+[Metabase](https://www.metabase.com) is a BI tool, open source under the AGPL. People ask questions with its query builder or in SQL, save them, and put them on dashboards. Metabase can also be embedded in your product, in several ways: guest embeds signed by your backend, modular embedding with web components or a React SDK, and the whole application in an iframe.
+
+Metabase and BI Components both show charts in your product. They are not the same kind of thing:
+
+- **Metabase is a BI application.** A server, its own database, users, groups and permissions, connected to your warehouse. Questions and dashboards live in Metabase; an embed shows them in your product.
+- **BI Components is a library.** HTML tags you put in your own pages. Your application keeps its sign-in, its API and its rules.
+
+<div class="compare" markdown>
+
+| | Choose Metabase | Choose BI Components |
+|---|---|---|
+| You want | A BI tool for your company, that can also show its dashboards in your product | Dashboards inside your own product or site |
+| Where metrics are defined | In Metabase: models, metrics, segments, SQL | In your server: any semantic layer, SQL views, or code |
+| Who builds dashboards | People in Metabase, with the query builder, SQL, or Metabot | Your developers, your users, or a model answering a user |
+| Who runs the queries | Metabase, on your warehouse | Your backend, or the browser (DuckDB-WASM) |
+| You get | An application to host or to buy | A library to build with |
+
+</div>
+
+This page was written in December 2026, from Metabase's [embedding documentation](https://www.metabase.com/docs/latest/embedding/introduction) and [pricing](https://www.metabase.com/pricing/). Check them for what changed since.
+
+## The ways to embed Metabase
+
+<div class="compare" markdown>
+
+| | Plans | The viewer | Rights |
+|---|---|---|---|
+| Guest embeds (static embedding before, now deprecated) | Every plan, open source included, with a "Powered by Metabase" badge on Open Source and Starter | Anonymous: your backend signs a JWT with `resource`, `params` and `exp`, with a secret shared with Metabase. View only | Locked parameters, set in the signed token |
+| Modular embedding: web components, or the React SDK | Pro and Enterprise | A Metabase account, signed in with JWT or SAML SSO | Metabase's data permissions, per user |
+| Full app embedding | Pro and Enterprise | A Metabase account, with SSO | Metabase's data permissions |
+| Public links | | Anyone with the link | None |
+
+</div>
+
+Modular embedding offers questions, dashboards, the query builder and the AI chat as components. Its viewers sign in, so they are billed as users. Guest embed viewers are not.
+
+## What each one does
+
+<div class="compare" markdown>
+
+| | Metabase | BI Components |
+|---|---|---|
+| A dashboard is | Saved questions on a grid, in Metabase's database | HTML, with [custom elements](../components.md) |
+| Built with | The query builder, the SQL editor, the dashboard editor, Metabot | A text editor, your code, or a model |
+| In your page | Web components (guest and modular), the React SDK (modular), or an iframe (full app) | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) your page creates |
+| Who the viewer is | Anonymous with a signed token, or a Metabase account | The user of your application |
+| Row-level security | Locked parameters (guest), or Metabase's permissions per user (SSO) | Your endpoint: [`restrict_filters`](../guides/security.md) or the rules of your engine |
+| AI | Metabot: questions in plain language. Bring your own key on every plan; Metabase's own service on its cloud, by tokens. In embeds: Pro and Enterprise | No model. A format a model writes, and a sandbox to show it: [Generative AI](../guides/generative-ai.md) |
+| To run it | A Java server and a database, or Metabase Cloud | A `<script>` tag. No server of its own |
+| License and price | AGPL, free. Starter from $100 a month, Pro from $575 a month (10 users, then per user), Enterprise from $20,000 a year | MIT. Free |
+
+</div>
+
+## When to use which
+
+**Your company needs a BI tool, and the product needs a few charts too.** Use Metabase. One tool for the analysts, and the same questions in the product with a guest embed, free.
+
+**People who do not write SQL want to explore.** Use Metabase. Its query builder is made for them, and modular embedding puts it in your product. BI Components has no query builder.
+
+**Your customers must not get an account anywhere.** Both work. A Metabase guest embed is anonymous and view only; filters on the viewer go in the locked parameters of each token. With BI Components each query reaches your API with your session, and your server applies the rules it already has.
+
+**The dashboard is part of your interface.** Use BI Components. The tags are in your DOM, styled by your CSS, next to your own components; a click on a chart filters the page. An embed is a piece of Metabase, with its look and its menus.
+
+**A model writes the dashboard at run time.** Use BI Components: the answer is HTML your application shows in a sandbox, checked by your server. Metabot answers in Metabase, on Metabase's questions.
+
+## Working together
+
+A BI Components endpoint can answer from anything your server reaches, including the SQL Metabase models are built on. Metabase for the analysts, BI Components for the dashboards your product writes.
+
+## What Metabase has that BI Components does not
+
+- A query builder, a SQL editor, saved questions and collections.
+- Drill-through, alerts, subscriptions by e-mail and Slack.
+- Users, groups, permissions, SSO.
+- Many chart types, maps and pivot tables.
+- Metabot.
+
+## What BI Components has that Metabase does not
+
+- **It lives in your page.** No frame and no second application: tags in your DOM, in any framework.
+- **The viewer is your user**, with no token per dashboard and no account.
+- **Your engine answers.** Nothing to model again in Metabase.
+- **The whole dashboard can be untrusted.** A dashboard written by a model runs in a sandbox, and every query is checked before it reaches your engine.
+- **No server of its own**, and the MIT license.
+
+---
+
+Page: Cube
+Address: https://unytics.io/bi-components/compare/cube/
+
+# BI Components and Cube
+
+[Cube](https://cube.dev) is a semantic layer. You define measures, dimensions, joins and access rules in code; Cube Core, open source, answers them through REST, GraphQL and SQL APIs, with a cache. Cube Cloud, the commercial product, adds workbooks, dashboards, an analytics chat and agents, and can embed its dashboards and chat in your product.
+
+So Cube is two things for BI Components:
+
+- **An engine to sit on.** Cube Core answers the queries of the components: the Python package has [an engine for it](../guides/cube.md), and [an example](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) runs a dashboard on a self-hosted Cube. This is not a choice between the two.
+- **An alternative for embedded analytics.** Cube Cloud's dashboards and chat, embedded with a signed session, do what BI Components does in your product, in another way.
+
+This page was written in December 2026, from Cube's [README](https://github.com/cube-js/cube), [pricing](https://cube.dev/pricing) and [embedding documentation](https://docs.cube.dev/embedding/iframe/auth/signed.md). Check them for what changed since.
+
+## Cube as the engine
+
+<div class="compare" markdown>
+
+| Cube does | BI Components does |
+|---|---|
+| Defines `revenue`, `avg_order_value`, `country` in its data model | Asks for them by name: `<score-card measure="revenue">` |
+| Writes the SQL, runs it, caches it, pre-aggregates | Draws the answer, and keeps the filters of the page |
+| Applies its access policies to a security context | Lets your endpoint pass the viewer in that context, or filter the rows itself |
+| Has no interface (Cube Core) | Is only an interface |
+
+</div>
+
+The engine of the package reads Cube's `/meta` for the names, labels and descriptions, and turns each query of the components into a query of `/cubejs-api/v1/load`. It passes the [conformance suite](../guides/conformance.md) against Cube 1.8, and its rows are those of the other engines of the package on the same data. Comparisons with the period before are a second query to Cube, joined by the engine: see [the guide](../guides/cube.md#comparisons-and-histograms).
+
+## Cube's own embedded analytics
+
+<div class="compare" markdown>
+
+| | Choose Cube Cloud's embedding | Choose BI Components (on Cube or not) |
+|---|---|---|
+| You want | Dashboards and a chat made in Cube, shown in your product | Dashboards inside your product, written by your code or a model |
+| Who builds dashboards | People in Cube's workbooks, helped by its agents | Your developers, your users, or a model answering a user |
+| In your page | An iframe, with a signed session; a React SDK in public preview | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) your page creates |
+| Who the viewer is | An external user named by your backend (`externalId`), with `userAttributes` for the access policies | The user of your application |
+| You get | A hosted product, Premium plan or above | A library to build with |
+
+</div>
+
+### What each one does
+
+<div class="compare" markdown>
+
+| | Cube Cloud | BI Components |
+|---|---|---|
+| A dashboard is | A workbook published as a dashboard, in Cube Cloud | HTML, with [custom elements](../components.md) |
+| Embedding | Signed embedding: your backend calls `POST /api/v1/embed/generate-session` with an API key, and the iframe exchanges the session (five minutes, single use) for a token. Premium and Enterprise | Tags in your page; each query goes to your endpoint with your session |
+| Rights | Access policies of the data model, with the `userAttributes` of the session | Your endpoint: [`restrict_filters`](../guides/security.md), or Cube's policies through the engine's `security_context` |
+| AI | Analytics chat, agents for the data model and for workbooks and dashboards, an MCP server, in every plan | No model. A format a model writes, and a sandbox to show it: [Generative AI](../guides/generative-ai.md) |
+| To run it | Cube Cloud | A `<script>` tag. No server of its own |
+| License and price | Cube Core: Apache 2.0 (backend), MIT (client). Cube Cloud: free tier; Starter $40 and Premium $80 per developer a month; viewers $20 and explorers $40 a month on Premium; Enterprise on quote | MIT. Free |
+
+</div>
+
+## When to use which
+
+**Your measures are in Cube, and you want dashboards in your product.** Use both: BI Components on top of Cube, through the [engine of the package](../guides/cube.md) or your own endpoint. The measures stay in Cube; the dashboards are tags in your pages.
+
+**Your team wants to build and publish dashboards without code.** Use Cube Cloud's workbooks and its signed embedding. BI Components has no builder.
+
+**The dashboard must look and behave like the rest of your product.** Use BI Components. Its tags are in your DOM, styled by your CSS, and a click on a chart filters the page. Cube's embedded dashboards are an iframe.
+
+**A model writes the dashboard, in your conversation.** Use BI Components if the model and the conversation are yours: the answer is HTML your application shows in a sandbox, and each query reaches Cube through your server. Use Cube's analytics chat if a chat run by Cube fits your product.
+
+**You do not want a second account per viewer.** With BI Components, the viewer is the user of your application. With Cube's signed embedding, your backend names each viewer, and Cube keeps them as external users.
+
+## What Cube Cloud has that BI Components does not
+
+- Workbooks and a dashboard builder, with agents that help write them.
+- An analytics chat, embedded or not, and an MCP server.
+- Roles for developers, explorers and viewers.
+- Hosting, caching with Cube Store, an SLA.
+
+## What BI Components has that Cube Cloud's embedding does not
+
+- **It lives in your page.** No iframe, no session to create: tags in your DOM, in any framework.
+- **The viewer is your user**, known by your endpoint.
+- **Any engine.** Cube today, another one tomorrow, without changing a dashboard.
+- **The whole dashboard can be untrusted.** A dashboard written by a model runs in a sandbox, and every query is checked before it reaches Cube.
+- **Free**, with no plan per viewer.
 
 ---
 

@@ -38,6 +38,7 @@
 - [Measures and SQL](https://unytics.io/bi-components/guides/measures-and-sql/)
 - [A file of measures](https://unytics.io/bi-components/guides/measures/)
 - [MetricFlow (dbt)](https://unytics.io/bi-components/guides/metricflow/)
+- [Cube](https://unytics.io/bi-components/guides/cube/)
 
 ## Guides · Generative AI
 
@@ -85,6 +86,13 @@
 - [Rill](https://unytics.io/bi-components/compare/rill/)
 - [dbt Charts](https://unytics.io/bi-components/compare/dbt-charts/)
 - [Streamlit](https://unytics.io/bi-components/compare/streamlit/)
+
+## Compare · Embedded analytics
+
+- [Luzmo](https://unytics.io/bi-components/compare/luzmo/)
+- [Embeddable](https://unytics.io/bi-components/compare/embeddable/)
+- [Metabase (embedded)](https://unytics.io/bi-components/compare/metabase/)
+- [Cube](https://unytics.io/bi-components/compare/cube/)
 
 ## Compare · Visualization libraries
 
