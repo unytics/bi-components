@@ -1,6 +1,6 @@
 # Write a connector for your engine
 
-Your metrics are in a semantic layer that BI Components does not know yet. A connector translates *simple* queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, `meta`. The Cube connector, the MetricFlow engine and the [dbt Semantic Layer engine](dbt-semantic-layer.md) are written this way.
+Your metrics are in a semantic layer that BI Components does not know yet. A connector translates *simple* queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, `meta`. The Cube connector, the [Supabase connector](supabase.md), the MetricFlow engine and the [dbt Semantic Layer engine](dbt-semantic-layer.md) are written this way.
 
 In Python:
 
@@ -74,7 +74,7 @@ What `run` gets. A subset of the [QuerySpec](contract.md), with the sort written
 | `order` | `[[column, "asc" \| "desc"]]`, by the names of the components; the time column by its name. `[]`: any order. |
 | `limit` | A number, or `null`. |
 
-No comparison, no bins: those are the layer's. `first_day` and `last_day` have no dimension, `order` on the time column and `limit` 1: write them another way if your engine has a cheaper one, as long as the answer is one row with the day in the time column.
+No comparison, no bins: those are the layer's. The [Supabase connector](supabase.md) sends each simple query as it is to a Postgres function, `bi.bi_query(spec jsonb)`, which builds the SQL from these fields: a small engine to read, in [`sql/supabase/install.sql`](https://github.com/unytics/bi-components/blob/main/sql/supabase/install.sql). `first_day` and `last_day` have no dimension, `order` on the time column and `limit` 1: write them another way if your engine has a cheaper one, as long as the answer is one row with the day in the time column.
 
 The rows of `run` are named as the components name them: the time column (the first day of the period, as a date or text that starts with `YYYY-MM-DD`), the dimensions, the measures. Numbers are numbers: an engine that writes them as text converts them first.
 

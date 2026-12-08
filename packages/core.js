@@ -15,7 +15,7 @@ export const TAGS = [
   'score-card', 'inline-value', 'data-table',
   'period-filter', 'value-filter', 'option-filter', 'url-state',
   'tab-group',
-  'source-table', 'source-view', 'source-api', 'source-cube',
+  'source-table', 'source-view', 'source-api', 'source-cube', 'source-supabase',
   'bar-chart-grid', 'metrics-explorer', 'tables-list', 'table-columns',
 ];
 
@@ -32,7 +32,8 @@ export const isListener = (prop) => /^on[A-Z]/.test(prop);
 // - true: the attribute with no value (horizontal, search, stacked); false, null, undefined: no attribute;
 // - a number: its text (limit={10});
 // - an object or a list: its JSON (body={{ workspace: 'emea' }});
-// - a function: left out (only `headers` of <source-api> and <source-cube> takes one, as a property: see the wrappers).
+// - a function: left out (only `headers` of <source-api> and <source-cube> takes one, as a property: see the wrappers;
+//   `client` of <source-supabase> is a property too).
 export function toAttributes(props) {
   const attributes = {};
   const listeners = {};

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The command of BI Components. Four commands:
+// The command of BI Components. Five commands:
 //
 //   bi-components mcp (--engine <url> | --csv <file.csv>) [options]     (bin/mcp.mjs: an MCP server of dashboards)
 //
@@ -18,19 +18,27 @@
 //
 // scores the dashboards a model writes for a set of questions (bin/eval.mjs): validity, correctness of the queries
 // they send, cost. Exit code: 0, or 1 when --baseline finds an answer that is not valid anymore, 2 for a wrong usage.
+//
+//   bi-components check-supabase --db-url <postgres url> [--json]
+//
+// audits a Supabase project that answers the components with sql/supabase/install.sql (bin/check_supabase.mjs).
+// Exit code: 0 when no check fails, 1 when one does, 2 for a wrong usage.
 import { readFileSync } from 'node:fs';
 import { validateDashboard, SETUPS } from '../src/validate.js';
 import { measuresDictionary } from '../src/measures.js';
 import { testEngine, httpEngine } from '../src/conformance.js';
 import { evalCommand, USAGE as EVAL_USAGE, UsageError as EvalUsageError } from './eval.mjs';
 import { mcp, MCP_USAGE, McpUsageError } from './mcp.mjs';
+import { checkSupabaseCommand, USAGE as CHECK_SUPABASE_USAGE, UsageError as CheckSupabaseUsageError } from './check_supabase.mjs';
 
 const USAGE = `Usage: bi-components validate <file.html | -> [options]
        bi-components test-engine <url> [options]
        bi-components eval <cases dir> --model <name> (--answers <dir> | --command "..." | --hook file.mjs) [options]
        bi-components mcp (--engine <url> | --csv <file.csv>) [options]
+       bi-components check-supabase --db-url <postgres url> [--json]
 
-bi-components validate --help, bi-components test-engine --help, bi-components eval --help, bi-components mcp --help: the options of each.
+bi-components validate --help, bi-components test-engine --help, bi-components eval --help, bi-components mcp --help,
+bi-components check-supabase --help: the options of each.
 `;
 
 const VALIDATE_USAGE = `Usage: bi-components validate <file.html | -> [options]
@@ -310,8 +318,18 @@ async function evaluate(args) {
   }
 }
 
+// check-supabase: its own module, whose usage errors are those of this command
+async function checkSupabase(args) {
+  try {
+    return await checkSupabaseCommand(args);
+  }
+  catch (error) {
+    throw error instanceof CheckSupabaseUsageError ? new UsageError(error.message) : error;
+  }
+}
+
 // mcp runs until its input closes (stdio) or the process stops (HTTP): no exit code of its own
-const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], mcp: [mcp, MCP_USAGE] };
+const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], mcp: [mcp, MCP_USAGE], 'check-supabase': [checkSupabase, CHECK_SUPABASE_USAGE] };
 
 const [command, ...args] = process.argv.slice(2);
 const [run, usage] = COMMANDS[command] || [null, USAGE];
