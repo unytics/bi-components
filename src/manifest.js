@@ -62,7 +62,7 @@ const repeatBy = { type: 'dimension', description: 'Small multiples: one small c
 const breakdownLimit = { type: 'integer', only: 'table', description: 'With breakdown-by: how many series to keep, the biggest first (6).' };
 const normalized = { type: 'boolean', only: 'table', internal: true, description: 'Each value as a share of the total.' };
 const time = { type: 'enum', values: GRANULARITIES, description: 'A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page.' };
-const compare = { type: 'enum', values: COMPARISONS, only: 'semantic', description: 'A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page.' };
+const compare = { type: 'enum', values: COMPARISONS, only: 'semantic', description: 'A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page.' };
 const height = { type: 'css-length', description: 'The height of the chart (400px).' };
 const hideAxisNames = { type: 'boolean', description: 'No name on the axes.' };
 const stacked = { type: 'enum', values: ['percent'], description: 'With breakdown-by or several measures: the series add up. Without a value, their values; "percent": their shares of 100 %.' };
@@ -121,7 +121,7 @@ const DATA_TABLE = {
   totals: { type: 'boolean', description: 'A total row, computed by the engine on everything the table covers, not on the rows loaded. With breakdown-by, a Total column too.' },
   'breakdown-by': { type: 'dimension', description: 'A dimension in columns: a group of columns per value, a column per measure in each.' },
   'breakdown-limit': { type: 'integer', description: 'With breakdown-by: how many values to show in columns, the biggest first with table (12).' },
-  subtotals: { type: 'boolean', description: 'With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes.' },
+  subtotals: { type: 'boolean', description: 'With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes. With totals, the total row too.' },
   search: { type: 'boolean', description: 'A search box above the table. It filters the rows loaded, on the text of their cells.' },
   'page-size': { type: 'integer', description: 'The rows loaded are shown by pages of this size, with previous and next buttons.' },
   sparkline: { type: 'enum', values: GRANULARITIES, description: 'The grain of the sparkline columns of format, as time (without a value: the date_granularity option, else month).' },
@@ -129,7 +129,7 @@ const DATA_TABLE = {
 };
 
 const PERIOD_FILTER = {
-  presets: { type: 'text', description: 'Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd".' },
+  presets: { type: 'text', description: 'Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd". Without a label, it is written in the language of the page.' },
   max: { type: 'text', description: 'The last day of the presets, when it is not today: YYYY-MM-DD.' },
   default: { type: 'text', description: 'The period at start: a preset, or two dates separated by a comma.' },
   required: { type: 'boolean', description: 'The components wait for a period: a message asks for one.' },
@@ -204,7 +204,7 @@ export const MANIFEST = {
       attributes: {
         ...HISTOGRAM_ATTRIBUTES,
         by: { type: 'dimension', mistakes: BY_MISTAKES, description: 'The number to cut into bins: an amount, a duration.' },
-        measure: { ...measure, description: 'What each bar shows: count(*) by default with table; required without.' },
+        measure: { ...measure, description: 'What each bar shows: count(*) by default with table; without table, required: a measure that counts, such as orders.' },
         bins: { type: 'integer', only: 'table', description: 'About how many bins (20): the width is a round number read from the bounds of by.' },
         'bin-width': { type: 'text', description: 'The width of each bin: bin-width="50". Required without table.' },
       },

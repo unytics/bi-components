@@ -26,7 +26,7 @@ export interface BarChartAttributes {
   dateColumn?: string;
   /** A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
@@ -86,7 +86,7 @@ export interface LineChartAttributes {
   dateColumn?: string;
   /** A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
@@ -144,7 +144,7 @@ export interface AreaChartAttributes {
   dateColumn?: string;
   /** A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
@@ -202,7 +202,7 @@ export interface PieChartAttributes {
   dateColumn?: string;
   /** A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
@@ -242,7 +242,7 @@ export interface DoughnutChartAttributes {
   dateColumn?: string;
   /** A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
@@ -300,7 +300,7 @@ export interface ScatterChartAttributes {
 export interface HistogramChartAttributes {
   /** The table to query: measure and by are then SQL, computed by the database. */
   table?: string;
-  /** What each bar shows: count(*) by default with table; required without. */
+  /** What each bar shows: count(*) by default with table; without table, required: a measure that counts, such as orders. */
   measure?: string;
   /** The number to cut into bins: an amount, a duration. */
   by?: string;
@@ -510,7 +510,7 @@ export interface DataTableAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
@@ -528,7 +528,7 @@ export interface DataTableAttributes {
   breakdownBy?: string;
   /** With breakdown-by: how many values to show in columns, the biggest first with table (12). */
   breakdownLimit?: number | string;
-  /** With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes. */
+  /** With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes. With totals, the total row too. */
   subtotals?: boolean;
   /** A search box above the table. It filters the rows loaded, on the text of their cells. */
   search?: boolean;
@@ -542,7 +542,7 @@ export interface DataTableAttributes {
 
 /** <period-filter>: The period of the page: presets and two dates. */
 export interface PeriodFilterAttributes {
-  /** Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd". */
+  /** Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd". Without a label, it is written in the language of the page. */
   presets?: string;
   /** The last day of the presets, when it is not today: YYYY-MM-DD. */
   max?: string;
@@ -666,7 +666,7 @@ export interface BarChartGridAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
 }
 
