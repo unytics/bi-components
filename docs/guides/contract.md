@@ -109,7 +109,7 @@ def queries(body: dict):
 `fetchCapabilities` asks once, and gives `null` for an engine that does not answer (an error, an answer without capabilities, no answer in 10 seconds):
 
 ``` js
-import { embedDashboard, fetchCapabilities, validateDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components-host.js';
+import { embedDashboard, fetchCapabilities, validateDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components-host.js';
 
 const capabilities = await fetchCapabilities(resolveQuery);  // or the address of a <source-api> endpoint:
 // await fetchCapabilities('/api/queries', { headers: { authorization: `Bearer ${token}` } });

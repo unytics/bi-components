@@ -2,7 +2,7 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
-## 1.8.0 / Not released yet
+## 1.8.0
 
 From a library to a contract: the contract between the tags and your engine is now a file, with a suite that tests an engine against it; a conversation loop and evaluations measure what a model writes; a kit, React and Vue components and catalogs for A2UI and json-render bring the components to other apps; `bi-components.js` weighs 68 kB instead of 454 kB. A real metrics engine, MetricFlow, answers the examples. Read **Breaking** before you update: a site that serves `bi-components.js` alone must now serve the whole `dist/` folder.
 
