@@ -324,7 +324,7 @@
       {
        "name": "country",
        "label": "Country",
-       "description": "Country of the customer.",
+       "description": "Country of the customer: Belgium, France, Germany, Italy or Spain.",
        "synonyms": [
         "market"
        ]
@@ -354,7 +354,8 @@
     "params": {
      "returning_only": {
       "type": "boolean",
-      "label": "Returning customers only"
+      "label": "Returning customers only",
+      "description": "The same as a filter on customer_type = Returning: use one or the other."
      }
     }
    }
@@ -988,7 +989,7 @@
      "line": 1,
      "tag": "line-chart",
      "attribute": "time",
-     "message": "time=\"monthly\" is not a value of \"time\" on <line-chart>. Did you mean \"month\"? The values are: day, week, month, quarter, year, auto."
+     "message": "time=\"monthly\" is not a value of \"time\" on <line-chart>. Did you mean \"month\"? The values are: day, week, month, quarter, year."
     }
    ],
    "warnings": []
@@ -1002,7 +1003,7 @@
      "line": 1,
      "tag": "line-chart",
      "attribute": "time",
-     "message": "time=\"mont\" is not a value of \"time\" on <line-chart>. Did you mean \"month\"? The values are: day, week, month, quarter, year, auto."
+     "message": "time=\"mont\" is not a value of \"time\" on <line-chart>. Did you mean \"month\"? The values are: day, week, month, quarter, year."
     }
    ],
    "warnings": []
@@ -1016,7 +1017,7 @@
      "line": 1,
      "tag": "line-chart",
      "attribute": "compare",
-     "message": "compare=\"yoy\" is not a value of \"compare\" on <line-chart>. The values are: year, month, previous, auto."
+     "message": "compare=\"yoy\" is not a value of \"compare\" on <line-chart>. The values are: year, month, previous."
     }
    ],
    "warnings": []
@@ -1818,7 +1819,7 @@
      "line": 1,
      "tag": "data-table",
      "attribute": "sparkline",
-     "message": "sparkline=\"monthly\" is not a value of \"sparkline\" on <data-table>. Did you mean \"month\"? The values are: day, week, month, quarter, year, auto."
+     "message": "sparkline=\"monthly\" is not a value of \"sparkline\" on <data-table>. Did you mean \"month\"? The values are: day, week, month, quarter, year."
     }
    ],
    "warnings": []
