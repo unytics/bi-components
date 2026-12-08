@@ -290,6 +290,8 @@ function duckdb() {
       registerSource: (config) => engine.registerSource(config),
       ready: () => document.dispatchEvent(new CustomEvent('dashboard-rendered')),
       download: (file) => saveFile(file),
+      // A link of a table: a new tab, which does not know this page
+      open: (url) => { window.open(url, '_blank', 'noopener,noreferrer'); },
     });
     engine.onSourceReady = (detail) => {
       (engine.viewWaiters || []).splice(0).forEach((resolve) => resolve());

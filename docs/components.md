@@ -599,6 +599,8 @@ With named measures the tags are shorter, and your server computes the compariso
 
     `format` also takes a spreadsheet pattern here: `format="#,##0.0"`.
 
+    Rules color the value, as in a [data table](#data-table): `good`, `bad` or `warn`, an operator and a number, after the format. `format="pct:bad<0.1:warn<0.2:good>=0.3"`: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (`h:mm`) stays whole. `<inline-value>` takes them too.
+
     With `table`, the card asks the same figure for the other period and computes the variation itself. It needs a selected period and a date column: `date-column` on the card or on its `<source-table>`. Without a period there is nothing to compare with, and the card shows no badge. A comparison or a sparkline that fails leaves the value in place.
 
 ### Inline value
@@ -748,6 +750,44 @@ A pivot table puts the values of a dimension in columns: `breakdown-by`, the sam
     - `search` keeps a group when one of its rows matches. `page-size` counts the rows, not the subtotal rows; a group cut by a page shows its subtotal row again at the top of the next page.
     - Without `table`, the server receives the breakdown as a last dimension, as for a chart, and `limit` counts what it returns: one row per (row, value) pair. Leave `limit` out, or set it high.
     - The CSV of `download` is the grid as shown: a column per value and measure, named "Web · Revenue", and a first column that marks the subtotal and total rows.
+
+`format` also takes rules, a line over time and widths, and `link` makes a column a link. Below, the share of the web is red under 29 %, amber under 31 % and green from 32 %; each country has its revenue per month; a click on a country opens its page on Wikipedia.
+
+=== "Result"
+    <data-table
+      table="orders"
+      by="country"
+      measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) / sum(revenue) as Web_share"
+      format="country:10em, Revenue:eur:sparkline, Web_share:pct:bad<0.29:warn<0.31:good>=0.32"
+      sparkline="month"
+      link="https://en.wikipedia.org/wiki/{country}"
+      sort-by="Revenue desc" totals>
+    </data-table>
+
+=== "HTML"
+    ``` html
+    <data-table
+      table="orders"
+      by="country"
+      measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) / sum(revenue) as Web_share"
+      format="country:10em, Revenue:eur:sparkline, Web_share:pct:bad<0.29:warn<0.31:good>=0.32"
+      sparkline="month"
+      link="https://en.wikipedia.org/wiki/{country}"
+      sort-by="Revenue desc" totals>
+    </data-table>
+    ```
+
+??? info "Rules, sparklines, widths, links and labels"
+    | Word or attribute | |
+    |---|---|
+    | Rules | `good`, `bad` or `warn`, an operator (`<`, `<=`, `>`, `>=`, `=`) and a number: `format="Margin_rate:pct:bad<0.1:warn<0.2:good>=0.3"`. The first rule that matches colors the cell: the text in the color of the level, and a light shade of it behind. A rule compares the value, not its text: 0.1 is `0.1`, not `10%`. A rule is absolute, so it colors the total row too, and it wins over the colors of `delta`. The colors come from the [theme](guides/customization.md): `--bic-success`, `--bic-error` and `--bic-warning`. |
+    | `sparkline` | A cell format that adds a column after the measure, with no header: its line over time, for the row. `format="Revenue:eur:sparkline"`, or `Revenue:eur:bar:sparkline` with a bar too. The table sends one more query for every row, once the rows are there: its own query, per period, on the rows loaded (500 at most). The line covers the selected period. If that query fails, the column stays empty. Search, pages and the CSV ignore it. The table needs `by`; with `table`, a date column. |
+    | `sparkline` (attribute) | The grain of these lines: `day`, `week`, `month`, `quarter` or `year`. Without it, or alone, the option `date_granularity` of the page (`month`). |
+    | Widths | A number with `em`, `rem`, `ch`, `px` or `%`: `format="store:14em"`. Long text wraps. |
+    | `link` | A link per row: `link="https://shop.example.com/stores/{store}"`. Each `{column}` is replaced by the value of that column in the row (a dimension, an attribute or a measure, by its name or its alias), encoded. The column named first shows the link; a click on the rest of the row still filters the page. Only `http:`, `https:` and addresses relative to the page: anything else is written as text. The page opens in a new tab. In a sandboxed dashboard, the Host opens it, and only if it allows the address: see [Sandbox](guides/sandbox.md#links). |
+    | Labels | The header of a column is its alias with `table` (`sum(revenue) as Revenue`, in double quotes when it has spaces: `sum(revenue) as "Chiffre d'affaires"`), else the label your server gives in `meta.labels`, else its name. |
+
+    When the table is wider than its box, the columns of `by` stay in view while it scrolls sideways.
 
 ## Filters
 

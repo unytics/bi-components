@@ -183,7 +183,7 @@ test('a tag only lists the attributes it honours', () => {
   // only key figures run spreadsheet patterns (one format); charts and tables draw their own words
   assert.equal(MANIFEST.tags['score-card'].attributes.format.type, 'format');
   assert.deepEqual(MANIFEST.tags['bar-chart'].attributes.format.draws, ['line', 'right']);
-  assert.deepEqual(MANIFEST.tags['data-table'].attributes.format.draws, ['bar', 'heatmap', 'delta']);
+  assert.deepEqual(MANIFEST.tags['data-table'].attributes.format.draws, ['bar', 'heatmap', 'delta', 'sparkline']);
   assert.deepEqual(MANIFEST.tags['pie-chart'].attributes.format.draws, []);
   // several measures on bars, lines, areas, scatters, funnels, waterfalls and tables only
   assert.deepEqual(tags.filter(([, tag]) => shown(tag) && tag.attributes.measure?.type === 'measures').map(([name]) => name), ['bar-chart', 'line-chart', 'area-chart', 'scatter-chart', 'funnel-chart', 'waterfall-chart', 'data-table']);

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Data table: rules, sparklines, widths, links and frozen dimensions on a static page</title>
+  <style>
+    body { font-family: system-ui, sans-serif; }
+    #narrow { width: 420px; }
+  </style>
+</head>
+<body>
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
+
+  <!-- Web share by country: Spain 28.5 %, Germany 30.3 %, France 31.5 %, Belgium 32.1 %, Italy 32.2 %, all 30.9 % -->
+  <data-table id="cells" table="orders" by="country"
+    measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) / sum(revenue) as Web_share"
+    format="country:14em, Revenue:eur:sparkline, Web_share:pct:bad<0.29:warn<0.31:good>=0.32"
+    sparkline="month"
+    link="https://shop.example.com/countries/{country}?from={Revenue}"
+    sort-by="Revenue desc" totals></data-table>
+
+  <!-- Wider than its box: the two dimensions stay in view while it scrolls sideways -->
+  <div id="narrow">
+    <data-table id="wide" table="orders" by="country, channel"
+      measure="sum(revenue) as Revenue, sum(quantity) as Quantity, count(*) as Orders, avg(revenue) as Average, max(revenue) as Largest, min(revenue) as Smallest"
+      format="eur" sort-by="Revenue desc" max-height="240px" totals></data-table>
+  </div>
+
+  <!-- None of the new words: drawn as before -->
+  <data-table id="plain" table="orders" by="country" measure="sum(revenue) as Revenue" sort-by="Revenue desc"></data-table>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/datatable.js"></script>
+</body>
+</html>

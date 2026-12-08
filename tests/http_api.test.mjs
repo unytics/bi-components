@@ -119,3 +119,10 @@ test('a body that cannot be read fails the queries of the request with its messa
   const { dashboard } = setup({ settings: { get body() { throw new Error('The body attribute of <source-api> is not a JSON object'); } } });
   await assert.rejects(dashboard.query(card('revenue')), /not a JSON object/);
 });
+
+test('a link of a table opens in a new tab that does not know the page', async () => {
+  const opened = [];
+  const { dashboard } = setup({ win: { setTimeout, clearTimeout, document: { baseURI: 'https://example.com/' }, open: (...args) => opened.push(args) } });
+  await dashboard.open('https://shop.example.com/stores/M001');
+  assert.deepEqual(opened, [['https://shop.example.com/stores/M001', '_blank', 'noopener,noreferrer']]);
+});

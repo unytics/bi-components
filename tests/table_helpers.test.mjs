@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { buildQuerySpec } from '../src/query_spec.js';
 import { compileSQL } from '../src/connectors/sql_compiler.js';
 import { sanitizeSpec } from '../src/connectors/host-bridge.js';
-import { barOf, columnScale, foldText, pageOf, pickColumns, searchRows, shareOf, totalsSpec } from '../src/components/table_helpers.js';
+import {
+  barOf, columnScale, foldText, isSafeLink, linkNames, linkOf, pageOf, pickColumns, searchRows, shareOf, sparklineSeries, sparklineSpec, SPARKLINE_ROWS, totalsSpec,
+} from '../src/components/table_helpers.js';
 
 const state = { filters: { country: 'France', channel: ['Web'] }, dateRange: ['2026-01-01', '2026-11-30'] };
 
@@ -212,4 +214,76 @@ test('shareOf: from the smallest value of the column (0) to the largest (1)', ()
   assert.equal(shareOf(null, scale), 0);
   // One value only: nothing to compare it with
   assert.equal(shareOf(3, columnScale([{ v: 3 }], 'v')), 0);
+});
+
+test('linkOf: the values of the row in the template, encoded; only http, https and relative addresses', () => {
+  const columns = ['store', 'city', 'sum(revenue) as Revenue'];
+  const row = { store: 'M 001/x?y#z', city: 'Lyon', 'sum(revenue) as Revenue': 12.5 };
+  assert.deepEqual(linkNames('https://shop.example.com/stores/{store}?city={ city }'), ['store', 'city']);
+  assert.equal(linkOf('https://shop.example.com/stores/{store}?city={city}', row, columns), 'https://shop.example.com/stores/M%20001%2Fx%3Fy%23z?city=Lyon');
+  // A column by its alias, whatever the case
+  assert.equal(linkOf('/stores/{STORE}/{revenue}', row, columns), '/stores/M%20001%2Fx%3Fy%23z/12.5');
+  assert.equal(linkOf('stores.html?s={store}', { store: null }, columns), 'stores.html?s=');
+  // A name that is not a column: no link
+  assert.equal(linkOf('/stores/{manager}', row, columns), null);
+  assert.equal(linkOf('', row, columns), null);
+  // A value cannot change the scheme: it is encoded
+  assert.equal(linkOf('{store}', { store: 'javascript:alert(1)' }, columns), 'javascript%3Aalert(1)');
+  for (const template of ['javascript:alert("{store}")', 'JAVASCRIPT:x', ' javascript:x', 'java\tscript:x', 'java\nscript:x', '\u0000javascript:x', 'data:text/html,{store}', 'vbscript:x', 'file:///etc/passwd', '//evil.com/{store}', '\\\\evil.com', '/\\evil.com']) {
+    assert.equal(linkOf(template, row, columns), null, template);
+    assert.equal(isSafeLink(template), false, template);
+  }
+  for (const url of ['https://shop.example.com/', 'HTTP://shop.example.com/', '/stores/1', 'stores/1', '../stores', '?store=1', '#top', 'a/b:c']) {
+    assert.equal(isSafeLink(url), true, url);
+  }
+});
+
+test('sparklineSpec: the query of the table, per period, on the rows loaded, in one query', () => {
+  const rows = [{ store: 'M001' }, { store: 'M002' }, { store: 'M001' }, { store: null }];
+  // Named measures: the measures with a sparkline, per month, on the stores of the table
+  const semantic = buildQuerySpec({ measure: 'revenue, margin_rate', by: 'store', attributes: 'city', 'sort-by': 'revenue desc', limit: '20', compare: 'year' }, state, { multi: true });
+  const trend = sparklineSpec(semantic, ['revenue'], rows, 'week');
+  assert.deepEqual(trend.metrics, ['revenue']);
+  assert.deepEqual(trend.dimensions, ['store']);
+  assert.equal(trend.attributes, null);
+  assert.deepEqual(trend.filters, { country: 'France', channel: ['Web'], store: ['M001', 'M002'] });
+  assert.deepEqual([trend.date_granularity, trend.sort_by, trend.limit, trend.period_comparison_method], ['week', null, null, null]);
+  assert.deepEqual(trend.date_range, state.dateRange);
+  // A query the Host accepts as it is
+  assert.deepEqual(sanitizeSpec(trend).filters.store, ['M001', 'M002']);
+  // SQL: grouped by period and store, on the stores loaded
+  const table = buildQuerySpec({ table: 'orders', measure: 'sum(revenue) as Revenue', by: 'store', attributes: 'city', limit: '20' }, state, { multi: true });
+  const sql = compileSQL(sparklineSpec(table, ['sum(revenue) as Revenue'], rows, 'month'), { dateColumns: { orders: 'date' } });
+  assert.match(sql, /date_trunc\('month', date\) as "date", store as "store", sum\(revenue\) as "sum\(revenue\) as Revenue"/);
+  assert.match(sql, /store in \('M001', 'M002'\)/);
+  assert.match(sql, /group by 1, 2/);
+  assert.doesNotMatch(sql, /limit|city/);
+  // At most SPARKLINE_ROWS values: rows beyond get no line
+  const many = Array.from({ length: 700 }, (_, index) => ({ store: `S${index}` }));
+  assert.equal(sparklineSpec(semantic, ['revenue'], many, 'month').filters.store.length, SPARKLINE_ROWS);
+  // Nothing to ask
+  assert.equal(sparklineSpec(semantic, [], rows, 'month'), null);
+  assert.equal(sparklineSpec(semantic, ['revenue'], [], 'month'), null);
+  assert.equal(sparklineSpec({ ...semantic, dimensions: null }, ['revenue'], rows, 'month'), null);
+});
+
+test('sparklineSeries: one line per row, every line on the same periods', () => {
+  const answer = {
+    rows: [
+      { date: '2026-01-01', store: 'A', revenue: 1, margin: 0.1 },
+      { date: '2026-02-01', store: 'A', revenue: 2, margin: 0.2 },
+      { date: '2026-03-01', store: 'B', revenue: 5, margin: 0.5 },
+      { date: '2026-01-01', store: 'B', revenue: 4, margin: 0.4 },
+    ],
+    meta: {},
+  };
+  const { lines, key } = sparklineSeries(answer, ['store'], ['revenue', 'margin']);
+  assert.deepEqual(lines.get(key({ store: 'A' })), { revenue: [1, 2, null], margin: [0.1, 0.2, null] });
+  assert.deepEqual(lines.get(key({ store: 'B' })), { revenue: [4, null, 5], margin: [0.4, null, 0.5] });
+  assert.equal(lines.get(key({ store: 'C' })), undefined);
+  // The period named by the answer, dates and big integers as DuckDB gives them
+  const typed = sparklineSeries({ rows: [{ month: new Date('2026-02-01'), store: 1n, n: 2n }, { month: new Date('2026-01-01'), store: 1n, n: 1n }], meta: { time_col: 'month' } }, ['store'], ['n']);
+  assert.deepEqual(typed.lines.get(typed.key({ store: 1 })), { n: [1, 2] });
+  assert.equal(sparklineSeries({ rows: [] }, ['store'], ['n']).lines.size, 0);
+  assert.equal(sparklineSeries(null, ['store'], ['n']).lines.size, 0);
 });

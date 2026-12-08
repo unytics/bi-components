@@ -20,6 +20,7 @@ const THEME_CSS = `
   --bic-primary: var(--color-primary, #00bdd6);
   --bic-success: var(--color-success, #15803d);
   --bic-error: var(--color-error, #b91c1c);
+  --bic-warning: var(--color-warning, #b45309);
 }
 :root[data-theme="dark"] {
   --bic-bg: var(--color-base-100, #1d232a);
@@ -27,6 +28,7 @@ const THEME_CSS = `
   --bic-border: var(--color-base-300, #374151);
   --bic-success: var(--color-success, #4ade80);
   --bic-error: var(--color-error, #f87171);
+  --bic-warning: var(--color-warning, #fbbf24);
 }
 /* Print: light colours whatever the theme (a browser drops the backgrounds, light text would not show), and
    three classes for the author: page-break, print-only, no-print */
@@ -37,6 +39,7 @@ const THEME_CSS = `
     --bic-border: #e5e7eb !important;
     --bic-success: #15803d !important;
     --bic-error: #b91c1c !important;
+    --bic-warning: #b45309 !important;
     --color-base-100: #ffffff !important;
     --color-base-200: #ffffff !important;
     --color-base-300: #e5e7eb !important;
@@ -242,6 +245,10 @@ export function createDashboard(engine, initialState = {}) {
   // Only a connector able to save a file has it: a component shows its download button when it is there.
   if (engine.download) {
     dashboard.download = (file) => Promise.resolve(engine.download(file));
+  }
+  // Only a connector able to open a page has it: a <data-table link="..."> draws its links when it is there
+  if (engine.open) {
+    dashboard.open = (url) => Promise.resolve(engine.open(String(url)));
   }
 
   return { dashboard, sync, emit };

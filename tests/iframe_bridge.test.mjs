@@ -269,3 +269,33 @@ test('SIZE: the height of the content, measured with height: max-content, sent w
   frames.shift()();
   assert.deepEqual(sizes().at(-1), { type: 'SIZE', height: 200 });
 });
+
+test('open: offered only when the Host says it takes links, and sent as OPEN_REQ', async () => {
+  const { dashboard, posted, receive } = setup();
+  // Without it, a table draws its links as text
+  assert.equal(dashboard.open, undefined);
+  for (const capabilities of [undefined, null, {}, { links: false }, { links: 'true' }, { links: ['https://shop.example.com/'] }, { downloads: true }]) {
+    receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities } });
+    assert.equal(dashboard.open, undefined, JSON.stringify(capabilities));
+  }
+  // Only the Host can say so
+  receive({ type: 'STATE_SYNC', payload: { capabilities: { links: true } } }, { postMessage() {} });
+  assert.equal(dashboard.open, undefined);
+
+  const changes = [];
+  dashboard.subscribe((change) => changes.push(change.type));
+  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { links: true } } });
+  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { links: true } } });
+  assert.deepEqual(changes, ['capabilities']);  // once: the tables draw their links
+  assert.equal(dashboard.download, undefined);
+  await dashboard.open('https://shop.example.com/stores/M001');
+  assert.deepEqual(posted.at(-1), { type: 'OPEN_REQ', url: 'https://shop.example.com/stores/M001', target: '*' });
+  // Whatever it is given, a text crosses the frame: the Host checks it
+  await dashboard.open({ toString: () => 'javascript:alert(1)' });
+  assert.deepEqual(posted.at(-1), { type: 'OPEN_REQ', url: 'javascript:alert(1)', target: '*' });
+
+  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { downloads: true } } });
+  assert.equal(dashboard.open, undefined);
+  assert.equal(typeof dashboard.download, 'function');
+  assert.deepEqual(changes, ['capabilities', 'capabilities']);
+});

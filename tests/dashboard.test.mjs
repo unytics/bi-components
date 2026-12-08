@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDashboard } from '../src/dashboard.js';
-import { formatValue, formatDelta, parseFormat, parseFormats, readDelta } from '../src/format.js';
+import { formatValue, formatDelta, parseFormat, parseFormats, parseRule, readDelta, ruleOf, splitRules } from '../src/format.js';
 
 function setup() {
   const sent = [];
@@ -164,20 +164,75 @@ test('formats', () => {
 });
 
 test('parseFormat: a number format and how to draw it, per column, in any order', () => {
+  const plain = { rules: [], width: null, sparkline: false };
   assert.deepEqual(parseFormat('Revenue:eur:bar, Price:heatmap, Growth:delta:pct, Orders:int').entries, [
-    { column: 'Revenue', format: 'eur', draw: ['bar'], cell: 'bar' },
-    { column: 'Price', format: null, draw: ['heatmap'], cell: 'heatmap' },
-    { column: 'Growth', format: 'pct', draw: ['delta'], cell: 'delta' },
-    { column: 'Orders', format: 'int', draw: [], cell: null },
+    { column: 'Revenue', format: 'eur', draw: ['bar'], cell: 'bar', ...plain },
+    { column: 'Price', format: null, draw: ['heatmap'], cell: 'heatmap', ...plain },
+    { column: 'Growth', format: 'pct', draw: ['delta'], cell: 'delta', ...plain },
+    { column: 'Orders', format: 'int', draw: [], cell: null, ...plain },
   ]);
   // On a chart: line and right, in any order, after the number format
   assert.deepEqual(parseFormat('margin_rate:pct:line:right, orders:right:int').entries, [
-    { column: 'margin_rate', format: 'pct', draw: ['right', 'line'], cell: null },
-    { column: 'orders', format: 'int', draw: ['right'], cell: null },
+    { column: 'margin_rate', format: 'pct', draw: ['right', 'line'], cell: null, ...plain },
+    { column: 'orders', format: 'int', draw: ['right'], cell: null, ...plain },
   ]);
   // A part without ":" is the format of every measure; a column without a format is left out
-  assert.deepEqual(parseFormat('eur, margin_rate:pct'), { shared: 'eur', entries: [{ column: 'margin_rate', format: 'pct', draw: [], cell: null }] });
+  assert.deepEqual(parseFormat('eur, margin_rate:pct'), { shared: 'eur', entries: [{ column: 'margin_rate', format: 'pct', draw: [], cell: null, ...plain }] });
   assert.deepEqual(parseFormat(':eur'), { shared: null, entries: [] });
   assert.deepEqual(parseFormat(null), { shared: null, entries: [] });
   assert.deepEqual(parseFormats('Revenue:eur:bar, Price:heatmap'), { Revenue: 'eur' });
+});
+
+test('parseFormat: rules, widths and sparkline in a table', () => {
+  const rule = (level, operator, value) => ({ level, operator, value, word: `${level}${operator}${value}`, valid: true });
+  const [store, revenue, rate] = parseFormat('store:14em, Revenue:eur:bar:sparkline, Margin_rate:pct:bad<0.1:warn<0.2:good>=0.3').entries;
+  assert.deepEqual(store, { column: 'store', format: null, draw: [], cell: null, rules: [], width: '14em', sparkline: false });
+  // sparkline goes with another cell format: the cell keeps its bar
+  assert.deepEqual(revenue, { column: 'Revenue', format: 'eur', draw: ['sparkline', 'bar'], cell: 'bar', rules: [], width: null, sparkline: true });
+  // The rules keep the order they are written in: the first that matches wins
+  assert.deepEqual(rate.rules, [rule('bad', '<', 0.1), rule('warn', '<', 0.2), rule('good', '>=', 0.3)]);
+  assert.equal(rate.format, 'pct');
+  // In any order, and with a width in %
+  assert.deepEqual(parseFormat('x:good>1:25%:int').entries[0], { column: 'x', format: 'int', draw: [], cell: null, rules: [rule('good', '>', 1)], width: '25%', sparkline: false });
+  // A rule word that is wrong is still a rule, never a number format: it never matches, the validator reports it
+  const [wrong] = parseFormat('x:pct:bad<ten').entries;
+  assert.equal(wrong.format, 'pct');
+  assert.deepEqual(wrong.rules.map((one) => [one.level, one.valid]), [['bad', false]]);
+  assert.equal(parseRule('great>1').valid, false);
+  assert.equal(parseRule('bad<').valid, false);
+  assert.equal(parseRule('pct'), null);
+  assert.equal(parseRule('#,##0'), null);
+  // A width with another unit is not a width: the validator reports it as a format
+  assert.equal(parseFormat('store:14pt').entries[0].format, '14pt');
+});
+
+test('ruleOf: the first rule a raw value matches', () => {
+  const { rules } = parseFormat('r:bad<0.1:warn<0.2:good>=0.3').entries[0];
+  assert.equal(ruleOf(0.05, rules), 'bad');
+  assert.equal(ruleOf(0.1, rules), 'warn');  // not bad: 0.1 is not below 0.1
+  assert.equal(ruleOf(0.25, rules), null);
+  assert.equal(ruleOf(0.3, rules), 'good');
+  assert.equal(ruleOf(-3, rules), 'bad');
+  assert.equal(ruleOf(5n, parseFormat('r:good=5').entries[0].rules), 'good');
+  for (const value of [null, undefined, '0.05', NaN, Infinity]) {
+    assert.equal(ruleOf(value, rules), null);
+  }
+  assert.equal(ruleOf(0, []), null);
+  assert.equal(ruleOf(0, parseFormat('r:bad<ten').entries[0].rules), null);
+  assert.equal(ruleOf(1, parseFormat('r:bad<=1:good>=1').entries[0].rules), 'bad');
+});
+
+test('splitRules: the format of a key figure and its trailing rules', () => {
+  assert.deepEqual(splitRules('pct:bad<0.1:good>=0.3').format, 'pct');
+  assert.deepEqual(splitRules('pct:bad<0.1:good>=0.3').rules.map((one) => one.word), ['bad<0.1', 'good>=0.3']);
+  // A spreadsheet pattern with a colon stays whole
+  assert.deepEqual(splitRules('h:mm'), { format: 'h:mm', rules: [] });
+  assert.deepEqual(splitRules('[h]:mm:warn>8').format, '[h]:mm');
+  assert.deepEqual(splitRules('[<1000]0:bad<0').format, '[<1000]0');
+  assert.deepEqual(splitRules('eur'), { format: 'eur', rules: [] });
+  assert.deepEqual(splitRules(null), { format: null, rules: [] });
+  // Rules alone: no format
+  assert.deepEqual(splitRules(':bad<0').format, null);
+  assert.deepEqual(splitRules('bad<0').format, null);
+  assert.deepEqual(splitRules('bad<0').rules.map((one) => one.word), ['bad<0']);
 });

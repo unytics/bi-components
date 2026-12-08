@@ -137,3 +137,100 @@ export function shareOf(value, scale) {
   }
   return (value - scale.min) / (scale.max - scale.min);
 }
+
+
+// ---- link="https://shop.example.com/stores/{store}": a link per row ----
+
+// The names between braces, in the order written: "/s/{store}?c={city}" -> ["store", "city"]
+export const linkNames = (template) => [...String(template ?? '').matchAll(/\{([^{}]+)\}/g)].map((match) => match[1].trim());
+
+// An address a link may open: http, https, or relative to the page. Not javascript:, data:, nor "//host"
+// (another site, written as if it were a path). Tabs and line breaks, which a browser drops from an address,
+// cannot hide a scheme.
+export function isSafeLink(url) {
+  const text = String(url ?? '').replace(/[\u0000- \u007f]/g, '');
+  if (!text || /^[/\\]{2}/.test(text)) {
+    return false;
+  }
+  const scheme = text.match(/^([a-z][a-z0-9+.-]*):/i);
+  return !scheme || ['http', 'https'].includes(scheme[1].toLowerCase());
+}
+
+// The address of a row: each {column} replaced by its value in the row, encoded (a value cannot add a path,
+// a parameter or a scheme). `columns`: the columns of the table; a name is one of them, or its alias.
+// null when a name is not a column, or when the address is not one a link may open.
+export function linkOf(template, row, columns) {
+  if (!template) {
+    return null;
+  }
+  let missing = false;
+  const url = String(template).replace(/\{([^{}]+)\}/g, (_, name) => {
+    const [column] = pickColumns([name.trim()], columns);
+    if (column === undefined) {
+      missing = true;
+      return '';
+    }
+    const value = row[column];
+    return encodeURIComponent(value === null || value === undefined ? '' : String(value));
+  });
+  return missing || !isSafeLink(url) ? null : url;
+}
+
+
+// ---- format="revenue:eur:sparkline": the measure over time, in a column after it ----
+
+// The most values of the first dimension a sparkline query filters on: rows beyond get no line
+export const SPARKLINE_ROWS = 500;
+
+// The query of the sparklines of a table: its own query, per period, for the measures that have one, on
+// the rows loaded (a filter on the values of its first dimension). One query for every row. null when there
+// is nothing to ask: no dimension, no measure with a sparkline, no row.
+export function sparklineSpec(spec, metrics, rows, grain) {
+  const by = spec?.dimensions?.[0];
+  if (!by || !metrics.length || !rows.length || !grain) {
+    return null;
+  }
+  const values = [...new Set(rows.map((row) => row[by]).filter((value) => value !== null && value !== undefined))].slice(0, SPARKLINE_ROWS);
+  if (!values.length) {
+    return null;
+  }
+  const filters = { ...(spec.filters || {}), [by]: values.map((value) => (typeof value === 'bigint' ? Number(value) : value)) };
+  const common = { ...spec, metrics, filters, date_granularity: grain, sort_by: null, sort_ascending: true, limit: null };
+  if (spec.mode === 'table') {
+    return { ...common, attributes: [] };
+  }
+  return { ...common, attributes: null, period_comparison_method: null };
+}
+
+const keyOf = (row, keys) => JSON.stringify(keys.map((key) => {
+  const value = row[key];
+  return value instanceof Date ? value.toISOString() : typeof value === 'bigint' ? Number(value) : value;
+}));
+
+// The lines of the rows, every line on the same periods (those of the answer, in order); a period missing
+// for a row is a break in its line. Returns { lines: Map(key -> { [metric]: [value per period] }), key(row) }:
+// `key` gives the key of a row of the table, from its dimensions (`keys`).
+// The period is in `meta.time_col` of the answer, else in the column that is neither a key nor a measure.
+export function sparklineSeries(result, keys, metrics) {
+  const rows = result?.rows || [];
+  const time = result?.meta?.time_col || Object.keys(rows[0] || {}).find((name) => !keys.includes(name) && !metrics.includes(name));
+  const lines = new Map();
+  const key = (row) => keyOf(row, keys);
+  if (!rows.length || !time) {
+    return { lines, key };
+  }
+  const stamp = (value) => (value instanceof Date ? value.toISOString() : String(value));
+  const periods = [...new Set(rows.map((row) => stamp(row[time])))].sort();
+  const place = new Map(periods.map((period, index) => [period, index]));
+  for (const row of rows) {
+    const id = key(row);
+    if (!lines.has(id)) {
+      lines.set(id, Object.fromEntries(metrics.map((metric) => [metric, Array(periods.length).fill(null)])));
+    }
+    for (const metric of metrics) {
+      const value = typeof row[metric] === 'bigint' ? Number(row[metric]) : row[metric];
+      lines.get(id)[metric][place.get(stamp(row[time]))] = value;
+    }
+  }
+  return { lines, key };
+}

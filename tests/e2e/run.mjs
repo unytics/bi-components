@@ -3394,6 +3394,228 @@ await check('filters · a range, a text, a filter to choose first', async () => 
   await linked.close();
 });
 
+// The pages the links of the tables open: a site of their own, answered here
+await context.route('https://shop.example.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Shop</title>' }));
+
+// The cells of a column of a table, in its body and its total row: class, style, text, colors
+const tableCells = (frame, selector, column) => frame.evaluate(([s, index]) => {
+  const look = (cell) => ({ classes: cell.className, style: cell.getAttribute('style') || '', text: cell.textContent.trim(), color: getComputedStyle(cell).color, background: getComputedStyle(cell).backgroundColor, html: cell.innerHTML });
+  const root = window.bic.find(s).shadowRoot;
+  return { body: [...root.querySelectorAll('tbody tr')].map((row) => look(row.cells[index])), total: [...root.querySelectorAll('tfoot tr')].map((row) => look(row.cells[index]))[0] };
+}, [selector, column]);
+
+await check('data table · rules, sparklines, widths, links, frozen dimensions: on a static page', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/table_cells.html`);
+  await settle(page);
+  const countries = (await tableCells(page, '#cells', 0)).body.map((cell) => cell.text);
+  assert.deepEqual(countries, ['France', 'Germany', 'Spain', 'Italy', 'Belgium']);
+
+  step('rules: the first that matches colors the cell, the total row too');
+  const share = await tableCells(page, '#cells', 3);
+  assert.deepEqual(share.body.map((cell) => cell.classes), ['number', 'number bic-warn', 'number bic-bad', 'number bic-good', 'number bic-good']);
+  assert.equal(share.total.classes, 'number bic-warn');  // 30.9 % for the whole
+  const [plain, warn, bad, good] = share.body;
+  assert.equal(new Set([plain.color, warn.color, bad.color, good.color]).size, 4);
+  assert.match(plain.background, /^rgba\(0, 0, 0, 0\)$|\/ 0\)$/);
+  assert.doesNotMatch(bad.background, /^rgba\(0, 0, 0, 0\)$|\/ 0\)$/);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  const dark = (await tableCells(page, '#cells', 3)).body;
+  assert.notEqual(dark[1].color, warn.color);
+  assert.notEqual(dark[2].color, bad.color);
+  assert.notEqual(dark[3].color, good.color);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+
+  step('sparkline: a column after the measure, one line per row over the months of the data');
+  await page.waitForFunction(() => document.getElementById('cells').shadowRoot.querySelectorAll('td.bic-spark svg polyline').length === 5);
+  const header = await page.evaluate(() => [...document.getElementById('cells').shadowRoot.querySelectorAll('thead th')].map((cell) => [cell.textContent.trim(), cell.dataset.column ?? null]));
+  assert.deepEqual(header.map(([label]) => label), ['country', 'Revenue ▼', '', 'Web_share']);
+  assert.equal(header[2][1], null);  // not sortable
+  const lines = await page.evaluate(() => [...document.getElementById('cells').shadowRoot.querySelectorAll('td.bic-spark svg')].map((svg) => ({ points: svg.querySelector('polyline').getAttribute('points').split(' ').length, label: svg.getAttribute('aria-label') })));
+  assert.deepEqual(lines.map((line) => line.points), Array(5).fill(18));  // June 2025 to November 2026
+  assert.match(lines[0].label, /^€[\d,]+ → €[\d,]+$/);
+  assert.equal((await tableCells(page, '#cells', 2)).total.html, '');
+
+  step('width: the column of the stores is 14em wide, its header wraps');
+  assert.deepEqual(await page.evaluate(() => {
+    const cell = document.getElementById('cells').shadowRoot.querySelector('th[data-column="country"]');
+    const style = getComputedStyle(cell);
+    return [cell.getAttribute('style'), Math.round((cell.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / parseFloat(style.fontSize))];
+  }), ['width: 14em; min-width: 14em', 14]);
+
+  step('link: the first column named, encoded values, a new tab that does not know the page');
+  const link = await page.evaluate(() => {
+    const anchor = document.getElementById('cells').shadowRoot.querySelector('tbody tr:nth-child(3) a.bic-link');
+    return { href: anchor.getAttribute('href'), target: anchor.target, rel: anchor.rel, text: anchor.textContent, links: document.getElementById('cells').shadowRoot.querySelectorAll('a').length };
+  });
+  assert.match(link.href, /^https:\/\/shop\.example\.com\/countries\/Spain\?from=174938\.6\d*$/);
+  assert.deepEqual([link.target, link.rel, link.text, link.links], ['_blank', 'noopener noreferrer', 'Spain', 5]);
+  const [tab] = await Promise.all([context.waitForEvent('page'), page.locator('#cells a.bic-link', { hasText: 'Spain' }).click()]);
+  await tab.waitForLoadState();
+  assert.equal(tab.url(), link.href);
+  assert.equal(await tab.evaluate(() => window.opener), null);
+  await tab.close();
+  // The link is not a click on the row: nothing is filtered. The rest of the row still filters.
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
+  await page.locator('#cells tbody tr', { hasText: 'Germany' }).locator('td').nth(1).click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  await page.evaluate(() => window.dashboard.filters.clear());
+  await settle(page);
+
+  step('frozen dimensions: a table wider than its box keeps its dimensions in view when it scrolls sideways');
+  const frozen = () => page.evaluate(() => {
+    const root = document.getElementById('wide').shadowRoot;
+    const box = root.querySelector('.bic-content');
+    const left = (selector) => [...root.querySelectorAll(selector)].map((cell) => Math.round(cell.getBoundingClientRect().left - box.getBoundingClientRect().left));
+    return {
+      wider: box.scrollWidth > box.clientWidth,
+      scrolled: box.scrollLeft,
+      header: left('thead th'),
+      row: left('tbody tr:first-child td'),
+      total: left('tfoot td'),
+      frozen: root.querySelectorAll('thead th.bic-frozen').length,
+      corner: getComputedStyle(root.querySelector('thead th')).zIndex,
+      cell: getComputedStyle(root.querySelector('tbody td')).zIndex,
+    };
+  });
+  const before = await frozen();
+  assert.equal(before.wider, true);
+  assert.equal(before.frozen, 2);
+  assert.ok(Number(before.corner) > Number(before.cell), `${before.corner} > ${before.cell}`);
+  await page.evaluate(() => { document.getElementById('wide').shadowRoot.querySelector('.bic-content').scrollLeft = 300; });
+  const after = await frozen();
+  // The two dimensions stay where they were, the measures moved left
+  assert.ok(after.scrolled > 100, String(after.scrolled));
+  for (const part of ['header', 'row', 'total']) {
+    assert.deepEqual(after[part].slice(0, 2), before[part].slice(0, 2), part);
+    assert.ok(Math.abs(after[part][4] - (before[part][4] - after.scrolled)) <= 1, `${part}: ${after[part][4]}, ${before[part][4]} - ${after.scrolled}`);
+  }
+  // Wide enough again: nothing sticks
+  await page.evaluate(() => { document.getElementById('narrow').style.width = '1300px'; });
+  await page.waitForFunction(() => document.getElementById('wide').shadowRoot.querySelectorAll('.bic-frozen').length === 0);
+
+  step('a table without the new words: as before');
+  assert.equal(await page.evaluate(() => document.getElementById('plain').shadowRoot.querySelectorAll('a, svg, td[style], .bic-frozen, [class*="bic-good"], [class*="bic-bad"], [class*="bic-warn"]').length), 0);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a pivot table narrower than its columns: the column of the dimension stays in view');
+  const pivot = await open(context, `${url}/tests/e2e/pages/pivot.html`);
+  await settle(pivot);
+  const sticky = await pivot.evaluate(async () => {
+    const table = document.getElementById('pivot');
+    table.style.display = 'block';
+    table.style.width = '200px';
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const root = table.shadowRoot;
+    const box = root.querySelector('table').parentElement;
+    const left = () => root.querySelector('tbody tr td').getBoundingClientRect().left;
+    const before = left();
+    box.scrollLeft = 200;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    return { wider: `${box.scrollWidth} > ${box.clientWidth}`, frozen: root.querySelectorAll('thead th.bic-frozen').length, scrolled: box.scrollLeft, moved: left() - before };
+  });
+  assert.equal(sticky.frozen, 1, sticky.wider);
+  assert.ok(sticky.scrolled > 50, String(sticky.scrolled));
+  assert.ok(Math.abs(sticky.moved) <= 1, String(sticky.moved));
+  assert.deepEqual(pivot.problems, []);
+  await pivot.close();
+});
+
+await check('data table · links from a sandboxed dashboard: only with links, opened by the Host after a click in the frame', async () => {
+  const opened = [];
+  const record = (tab) => opened.push(tab);
+  context.on('page', record);
+  const post = (frame, url) => frame.evaluate((u) => window.parent.postMessage({ type: 'OPEN_REQ', url: u }, '*'), url);
+  try {
+    step('without the option: text, and a request of the dashboard opens nothing');
+    let page = await open(context, `${url}/tests/e2e/pages/table_cells_host.html`);
+    let frame = await dashboardFrame(page);
+    await settle(frame);
+    opened.length = 0;
+    assert.equal(await frame.evaluate(() => typeof window.dashboard.open), 'undefined');
+    const stores = await tableCells(frame, 'data-table', 0);
+    assert.deepEqual(stores.body.map((cell) => [cell.text, cell.html.includes('<a')]), [['M 001', false], ['M002', false], ['M003/../admin', false], ['javascript:alert(1)', false]]);
+    await post(frame, 'https://shop.example.com/stores/M001');
+    await page.waitForTimeout(800);
+    assert.deepEqual(opened, []);
+    assert.deepEqual(await page.evaluate(() => window.errors), []);
+
+    step('a request a script sends on its own, long after any click: the Host page has no activation to open a tab with');
+    // (Playwright runs `evaluate` as a gesture: the request leaves 6 s later, once that activation has expired)
+    await frame.evaluate(() => setTimeout(() => window.parent.postMessage({ type: 'OPEN_REQ', url: 'https://shop.example.com/stores/M001' }, '*'), 6000));
+    await page.waitForTimeout(6500);
+    const scripted = await page.evaluate(() => window.activations.at(-1));
+    assert.ok(scripted === false || scripted === 'unknown', `no activation without a click: ${scripted}`);
+    console.log(`  (user activation of the Host page for a request sent by a script alone: ${scripted})`);
+
+    step('rules: 0.05 is below 0.1, 0.1 is not; the total and the score card too; light and dark');
+    const margin = await tableCells(frame, 'data-table', 3);
+    assert.deepEqual(margin.body.map((cell) => [cell.text, cell.classes]), [['5%', 'number bic-bad'], ['10%', 'number'], ['35%', 'number bic-good'], ['20%', 'number']]);
+    assert.equal(margin.total.classes, 'number bic-bad');
+    assert.equal(await frame.evaluate(() => window.bic.find('score-card').shadowRoot.querySelector('.value code').className), 'bic-bad');
+    await page.evaluate(() => window.embedded.setState({ theme: { mode: 'dark' } }));
+    await frame.waitForFunction((light) => getComputedStyle(window.bic.find('data-table').shadowRoot.querySelector('td.bic-bad')).color !== light, margin.body[0].color);
+    assert.notEqual((await tableCells(frame, 'data-table', 3)).body[2].color, margin.body[2].color);
+
+    step('sparklines: one query for every row of the table');
+    await frame.waitForFunction(() => window.bic.find('data-table').shadowRoot.querySelectorAll('td.bic-spark polyline').length === 4);
+    const trend = await page.evaluate(() => window.queries.filter((query) => query.date_granularity));
+    assert.equal(trend.length, 1);
+    assert.deepEqual([trend[0].metrics, trend[0].dimensions, trend[0].date_granularity, trend[0].filters.store], [['revenue'], ['store'], 'month', ['M 001', 'M002', 'M003/../admin', 'javascript:alert(1)']]);
+    assert.deepEqual(page.problems, []);
+    await page.close();
+
+    step('with links: a click on a link in the frame opens its page in a new tab');
+    page = await open(context, `${url}/tests/e2e/pages/table_cells_host.html?links=on`);
+    frame = await dashboardFrame(page);
+    await settle(frame);
+    await frame.waitForFunction(() => window.bic.find('data-table').shadowRoot.querySelectorAll('a.bic-link').length === 4);
+    opened.length = 0;
+    // Nothing for 6 s: the activation of the evaluations above has expired, only the click gives one
+    await page.waitForTimeout(6000);
+    await frame.locator('data-table a.bic-link').first().click();
+    await page.waitForFunction(() => window.activations.length === 1);
+    for (let attempt = 0; attempt < 50 && !opened.length; attempt += 1) {
+      await page.waitForTimeout(100);
+    }
+    assert.deepEqual(await page.evaluate(() => window.errors), []);
+    assert.equal(opened.length, 1, 'the Host opened a tab');
+    await opened[0].waitForLoadState();
+    assert.equal(opened[0].url(), 'https://shop.example.com/stores/M%20001');
+    assert.equal(await opened[0].evaluate(() => window.opener), null);
+    const activation = await page.evaluate(() => window.activations[0]);
+    assert.ok(activation === true || activation === 'unknown', `the click in the frame activates the Host page: ${activation}`);
+    console.log(`  (user activation of the Host page when the request arrived: ${activation})`);
+    // A link is not a click on the row
+    assert.equal(await frame.evaluate(() => window.dashboard.filters.get('store')), undefined);
+
+    step('a value cannot leave the prefix: it is encoded');
+    await page.waitForTimeout(1100);  // one link per second
+    await frame.locator('data-table a.bic-link').nth(2).click();
+    for (let attempt = 0; attempt < 50 && opened.length < 2; attempt += 1) {
+      await page.waitForTimeout(100);
+    }
+    assert.equal(opened[1]?.url(), 'https://shop.example.com/stores/M003%2F..%2Fadmin');
+
+    step('requests a script of the dashboard writes itself: refused and reported');
+    for (const hostile of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'https://shop.example.com.evil.com/stores/', 'https://shop.example.com@evil.com/stores/', 'https://evil.com/?https://shop.example.com/stores/']) {
+      await page.waitForTimeout(1100);
+      await post(frame, hostile);
+    }
+    await page.waitForFunction(() => window.errors.length === 5);
+    assert.deepEqual(opened.length, 2);
+    const errors = await page.evaluate(() => window.errors);
+    assert.ok(errors.every((message) => /^Rejected OPEN_REQ: (Not an http or https address|not an address this Host opens|An address with a user)/.test(message)), errors.join('\n'));
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  }
+  finally {
+    context.off('page', record);
+    await Promise.all(opened.map((tab) => tab.close().catch(() => {})));
+  }
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;
