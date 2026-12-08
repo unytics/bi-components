@@ -619,6 +619,7 @@ class Chart extends ChartElement {
       nameGap: 28,
     };
     const select_tool = this.getAttribute('select_tool');
+    const horizontal_value_name = horizontal && [].concat(value_axes((axis) => axis)).some((axis) => axis.name);
     // The measures of a label are read together: the tooltip lists them all
     const several_measures = metrics.length > 1 && !breakdown;
     return {
@@ -636,9 +637,13 @@ class Chart extends ChartElement {
         } : undefined,
       },
       legend: multiple_series && !end_labels ? { type: 'scroll', top: 0, data: breakdown ? legend_data(drawn.map((item) => item.name)) : undefined } : { show: false },
-      grid: { containLabel: true, left: 12, right: end_labels ? 120 : 24, top: multiple_series && !end_labels ? 40 : 30, bottom: horizontal ? 12 : 34 },
-      xAxis: horizontal ? value_axes((axis) => ({ ...axis, name: undefined })) : label_axis,
-      yAxis: horizontal ? { ...label_axis, name: undefined, inverse: true } : value_axes((axis) => ({ ...axis, nameTextStyle: { align: 'left' } })),
+      grid: { containLabel: true, left: 12, right: end_labels ? 120 : 24, top: multiple_series && !end_labels ? 40 : 30, bottom: horizontal && !horizontal_value_name ? 12 : 34 },
+      // Horizontal bars: the measure below its axis, the dimension above its labels, as on a vertical chart turned
+      xAxis: horizontal ? value_axes((axis) => ({ ...axis, nameLocation: 'middle', nameGap: 28 })) : label_axis,
+      yAxis: horizontal
+        // (not in a panel of repeat-by, whose title is above it)
+        ? { ...label_axis, name: this.repeat_by ? undefined : label_axis.name, inverse: true, nameLocation: 'start', nameGap: 12, nameTextStyle: { align: 'right' } }
+        : value_axes((axis) => ({ ...axis, nameTextStyle: { align: 'left' } })),
       series,
       toolbox: select_tool ? {
         feature: {
