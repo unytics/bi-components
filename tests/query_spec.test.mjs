@@ -55,6 +55,13 @@ test('table attribute -> mode "table"', () => {
   });
 });
 
+test('defaultBreakdownLimit: the number of breakdown values when breakdown-limit is not given', () => {
+  const attrs = { table: 't', measure: 'sum(a)', by: 'x', 'breakdown-by': 'y' };
+  assert.equal(buildQuerySpec(attrs).breakdown_limit, 6);
+  assert.equal(buildQuerySpec(attrs, {}, { defaultBreakdownLimit: 12 }).breakdown_limit, 12);
+  assert.equal(buildQuerySpec({ ...attrs, 'breakdown-limit': '3' }, {}, { defaultBreakdownLimit: 12 }).breakdown_limit, 3);
+});
+
 test('charts keep a single measure, tables accept several', () => {
   const attrs = { table: 't', measure: 'sum(a), round(avg(b), 2)', by: 'x' };
   assert.deepEqual(buildQuerySpec(attrs, {}, { multi: true }).metrics, ['sum(a)', 'round(avg(b), 2)']);

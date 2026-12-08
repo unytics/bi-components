@@ -101,6 +101,21 @@ A `<data-table measure="revenue, orders" attributes="city">` asks for several me
 
 When this query fails, the table shows its rows without the total row.
 
+### A pivot table
+
+`<data-table by="country" breakdown-by="channel" measure="revenue, margin_rate" totals>` puts the values of `channel` in columns. It sends ordinary queries, all in the same request, each with its own key:
+
+| Query | Dimensions | Gives |
+|---|---|---|
+| the cells | `["country", "channel"]`, long rows as for a chart | one cell per (country, channel, measure) |
+| the "Total" column | `["country"]`, no limit | each row without the breakdown |
+| the total row | `["channel"]`, no order, no limit | each column without the rows |
+| the corner | none, as for the total row of a table | everything |
+
+`subtotals`, with `by="country, category"`, adds one query per level: `["country"]` (and `["country", "channel"]` with a breakdown), no attribute, no limit; with `totals` and a breakdown, also `["country"]` without it. The order of the groups is the order of that answer.
+
+Every number of the table comes from an answer: the browser never adds, averages or divides them. Answer each query as the others, with the rate of each group computed on the group. `limit` counts the rows of the cells query, one per pair: leave it out, or set it high. A query besides the cells that fails leaves its cells empty. With `table="..."`, the SQL connector answers the cells query with one row per (dimensions, value) for the top values of the breakdown on the first measure (`breakdown-limit`, 12 for a table).
+
 ### A time series
 
 `<line-chart measure="revenue" time="month">` sends `date_granularity: "month"` and no dimension. Answer one row per period, with the first day of the period in a column of your choice, named in `meta.time_col`:

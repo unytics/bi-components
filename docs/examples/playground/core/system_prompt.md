@@ -29,6 +29,7 @@ Trend over time       <line-chart measure="M" time="month" compare="year"></line
 Comparison            <bar-chart measure="M" by="D" breakdown-by="D2" stacked horizontal sort-by="M" limit="10"></bar-chart>
 Share                 <pie-chart measure="M" by="D"></pie-chart>
 Table                 <data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="20"></data-table>
+Pivot table           <data-table by="D" breakdown-by="D2" measure="M1,M2" totals></data-table>   (by="D,D3" subtotals: a subtotal per D)
 Period                <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
 Filter on a dimension <value-filter dimension="D" type="select" label="..."></value-filter>   (type: select | segmented)
 Business switch       <option-filter option="exclude_discounts" type="toggle" label="..."></option-filter>

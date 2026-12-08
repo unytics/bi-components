@@ -1418,6 +1418,136 @@ await check('data table · compare: the variation of each measure in a column na
   await page.close();
 });
 
+// A pivot table (tests/e2e/pages/pivot.html): what it shows, against what DuckDB returns for each number
+const pivotNumbers = { int: new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }), dec: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) };
+const pivotPair = (row) => (row ? [pivotNumbers.int.format(row.r), pivotNumbers.dec.format(row.p)] : ['—', '—']);
+// The rows of a table body with their kind: [kind, ...cells]
+const pivotRows = (frame, selector) => frame.evaluate((s) => [...window.bic.find(s).shadowRoot.querySelectorAll('tbody tr')].map((row) => [row.classList.contains('bic-subtotal') ? 'subtotal' : 'row', ...[...row.cells].map((cell) => cell.textContent.replace(/[▾▸]/g, '').trim())]), selector);
+
+await check('pivot table · breakdown-by, totals and subtotals: every number computed by the engine, in the three setups', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/pivot.html`);
+  await settle(page);
+  // The answers of DuckDB, grouped by each set of columns: the rate p is never added up
+  const duck = (group) => page.evaluate((g) => window.dashboard.sql(`select ${g ? `${g}, ` : ''}sum(revenue) as r, sum(revenue) / sum(quantity) as p from orders${g ? ` group by ${g}` : ''}`), group);
+  const [cells, byCategory, byChannel, [corner], byCountryChannel, byCountry] = await Promise.all([
+    duck('country, category, channel'), duck('country, category'), duck('channel'), duck(''), duck('country, channel'), duck('country'),
+  ]);
+  const find = (rows, values) => rows.find((row) => Object.entries(values).every(([key, value]) => row[key] === value));
+  const channels = byChannel.map((row) => row.channel).sort();
+  assert.deepEqual(channels, ['Marketplace', 'Store', 'Web']);
+
+  step('channels in columns: each cell, each row total, each column total and the corner');
+  const twoLevels = await page.evaluate(() => [...document.getElementById('pivot').shadowRoot.querySelectorAll('thead tr')].map((row) => [...row.cells].map((cell) => `${cell.textContent.trim()}${cell.colSpan > 1 ? `/${cell.colSpan}` : ''}${cell.dataset.column ? '*' : ''}`)));
+  assert.deepEqual(twoLevels, [['country*', 'Marketplace/2', 'Store/2', 'Web/2', 'Total/2'], ['Revenue', 'Price', 'Revenue', 'Price', 'Revenue', 'Price', 'Revenue*', 'Price*']]);
+  const countries = byCountry.map((row) => row.country).sort();
+  assert.deepEqual(await tableRows(page, '#pivot'), countries.map((country) => [
+    country, ...channels.flatMap((channel) => pivotPair(find(byCountryChannel, { country, channel }))), ...pivotPair(find(byCountry, { country })),
+  ]));
+  assert.deepEqual(await totalRow(page, '#pivot'), ['Total', ...channels.flatMap((channel) => pivotPair(find(byChannel, { channel }))), ...pivotPair(corner)]);
+
+  step('subtotals: a row per country before its categories, in the order of revenue, each number from DuckDB');
+  const expectedGroups = (shown) => shown.map(([kind, country, category]) => (kind === 'subtotal'
+    ? [kind, country, '', ...channels.flatMap((channel) => pivotPair(find(byCountryChannel, { country, channel }))), ...pivotPair(find(byCountry, { country }))]
+    : [kind, country, category, ...channels.flatMap((channel) => pivotPair(find(cells, { country, category, channel }))), ...pivotPair(find(byCategory, { country, category }))]));
+  const groups = await pivotRows(page, '#groups');
+  assert.deepEqual(groups, expectedGroups(groups));
+  const subtotals = groups.filter(([kind]) => kind === 'subtotal').map(([, country]) => country);
+  assert.deepEqual(subtotals, [...byCountry].sort((a, b) => b.r - a.r).map((row) => row.country));
+  // limit="15" cuts the rows, not the subtotals: every country is there, with all its revenue
+  assert.equal(groups.filter(([kind]) => kind === 'row').length, 15);
+  assert.equal(await page.evaluate(() => document.getElementById('groups').shadowRoot.querySelector('.bic-note').textContent), 'Subtotals also count the rows cut by limit');
+  assert.deepEqual(await totalRow(page, '#groups'), ['Total', '', ...channels.flatMap((channel) => pivotPair(find(byChannel, { channel }))), ...pivotPair(corner)]);
+
+  step('close a group: its subtotal row stays, no query, no filter');
+  await page.evaluate(() => {
+    window.asked = 0;
+    const query = window.dashboard.query;
+    window.dashboard.query = (...args) => { window.asked += 1; return query(...args); };
+  });
+  const toggle = page.locator('#groups .bic-toggle').first();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await toggle.click();
+  const closed = await pivotRows(page, '#groups');
+  assert.deepEqual(closed.filter(([, country]) => country === subtotals[0]).map(([kind]) => kind), ['subtotal']);
+  assert.equal(closed.length, groups.length - groups.filter(([kind, country]) => kind === 'row' && country === subtotals[0]).length);
+  assert.equal(await page.locator('#groups .bic-toggle').first().getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country') ?? null), null);
+  await page.locator('#groups .bic-toggle').first().click();
+  assert.deepEqual(await pivotRows(page, '#groups'), groups);
+  assert.equal(await page.evaluate(() => window.asked), 0);
+
+  step('click a subtotal row: it filters on its value, as a row does');
+  await page.locator('#groups tr.bic-subtotal').nth(1).click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), subtotals[1]);
+  assert.deepEqual(await page.evaluate(() => [...window.bic.find('#groups').shadowRoot.querySelectorAll('tr.selected')].length > 0), true);
+  // The other table, by country too, shows the selection
+  assert.deepEqual(await page.evaluate(() => [...document.getElementById('pivot').shadowRoot.querySelectorAll('tr.selected')].map((row) => row.cells[0].textContent)), [subtotals[1]]);
+  await page.evaluate(() => window.dashboard.filters.set('country', null));
+  await settle(page);
+
+  step('the CSV is the grid as shown');
+  const csv = await page.evaluate(() => document.getElementById('pivot').export_csv());
+  const lines = csv.replace('﻿', '').trim().split('\r\n');
+  assert.equal(lines[0], 'Row,country,Marketplace · Revenue,Marketplace · Price,Store · Revenue,Store · Price,Web · Revenue,Web · Price,Total · Revenue,Total · Price');
+  assert.equal(lines.length, 1 + countries.length + 1);
+  assert.match(lines.at(-1), /^Total,,/);
+
+  step('sandbox: the Host accepts every query of the pivot table, and the frame shows the same numbers');
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(await pivotRows(frame, 'data-table'), groups);
+  const sent = await page.evaluate(() => window.hostSpecs.map((spec) => [spec.dimensions.join(), spec.breakdown ?? '', spec.limit ?? '']));
+  assert.deepEqual(new Set(sent.map(String)), new Set([['country,category', 'channel', 15], ['country,category', '', ''], ['channel', '', ''], ['', '', ''], ['country', 'channel', ''], ['country', '', '']].map(String)));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('source-api, named measures: every query in one request, the breakdown as a last dimension');
+  const api = await context.newPage();
+  api.problems = [];
+  api.on('pageerror', (error) => api.problems.push(`exception: ${error.message}`));
+  const requests = [];
+  // A fake semantic API that groups orders by the dimensions it is asked: margin_rate is a rate
+  const orders = [];
+  for (const [country, category, channel, revenue, margin] of [
+    ['France', 'Glasses', 'Web', 100, 30], ['France', 'Glasses', 'Store', 300, 60], ['France', 'Lenses', 'Web', 50, 25],
+    ['Spain', 'Glasses', 'Store', 200, 20], ['Spain', 'Lenses', 'Store', 80, 40], ['Spain', 'Lenses', 'Web', 20, 2],
+  ]) {
+    orders.push({ country, category, channel, revenue, margin });
+  }
+  const group = (dimensions) => {
+    const groups = new Map();
+    for (const order of orders) {
+      const key = JSON.stringify(dimensions.map((dimension) => order[dimension]));
+      groups.set(key, [...(groups.get(key) || []), order]);
+    }
+    return [...groups.values()].map((members) => {
+      const sum = (field) => members.reduce((total, order) => total + order[field], 0);
+      return { ...Object.fromEntries(dimensions.map((dimension) => [dimension, members[0][dimension]])), revenue: sum('revenue'), margin_rate: sum('margin') / sum('revenue') };
+    });
+  };
+  await api.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, { rows: group(spec.dimensions || []), meta: {} }])) }) });
+  });
+  await api.goto(`${url}/tests/e2e/pages/pivot_api.html`);
+  await settle(api);
+  assert.equal(requests.length, 1);
+  assert.deepEqual(Object.values(requests[0].queries).map((spec) => spec.dimensions), [['country', 'category', 'channel'], ['country', 'category'], ['channel'], null, ['country', 'channel'], ['country']]);
+  const pct = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+  const pair = (row) => (row ? [pivotNumbers.int.format(row.revenue), pct.format(row.margin_rate)] : ['—', '—']);
+  const apiChannels = ['Store', 'Web'];
+  const shown = await pivotRows(api, 'data-table');
+  assert.deepEqual(shown, shown.map(([kind, country, category]) => (kind === 'subtotal'
+    ? [kind, country, '', ...apiChannels.flatMap((channel) => pair(find(group(['country', 'channel']), { country, channel }))), ...pair(find(group(['country']), { country }))]
+    : [kind, country, category, ...apiChannels.flatMap((channel) => pair(find(group(['country', 'category', 'channel']), { country, category, channel }))), ...pair(find(group(['country', 'category']), { country, category }))])));
+  assert.equal(shown.length, 6);
+  assert.deepEqual(await totalRow(api, 'data-table'), ['Total', '', ...apiChannels.flatMap((channel) => pair(find(group(['channel']), { channel }))), ...pair(group([])[0])]);
+  assert.deepEqual(api.problems, []);
+  await api.close();
+});
+
 // What <url-state> pages show: the selection, and the "Orders" card next to the same count asked in SQL
 const selection = (page) => page.evaluate(() => ({ filters: window.dashboard.filters.getAll(), dateRange: window.dashboard.filters.getDateRange(), options: window.dashboard.filters.getOptions() }));
 const ordersWhere = async (page, where) => Number(await page.evaluate(async (w) => (await window.dashboard.sql(`select count(*) as n from orders where ${w}`))[0].n, where)).toLocaleString('en-US');

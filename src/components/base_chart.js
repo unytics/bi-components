@@ -158,6 +158,11 @@ class ChartElement extends HTMLElement {
     return {};
   }
 
+  // How many values of `breakdown-by` the query keeps when `breakdown-limit` is not given
+  get default_breakdown_limit() {
+    return 6;
+  }
+
   get rerender_when_filter_changes() {
     return true;
   }
@@ -257,7 +262,7 @@ class ChartElement extends HTMLElement {
     const attrs = Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
     const filters = this.dashboard?.filters;
     const state = filters ? { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() } : {};
-    return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort });
+    return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort, defaultBreakdownLimit: this.default_breakdown_limit });
   }
 
   async get_data(spec) {
