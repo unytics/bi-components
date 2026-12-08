@@ -175,7 +175,7 @@ test('unknown-tag: a custom element of the page is accepted, with a warning that
   const close = onlyWarning('<p>\n\n<bar-chrat measure="revenue"></bar-chrat>');
   assert.deepEqual({ ...close, message: undefined }, { code: 'unknown-tag', line: 3, tag: 'bar-chrat', message: undefined });
   assert.match(close.message, /If you meant a component: <bar-chart>\./);
-  const far = onlyWarning('<scatter-chart measure="revenue"></scatter-chart>');
+  const far = onlyWarning('<gantt-view measure="revenue"></gantt-view>');
   assert.equal(far.code, 'unknown-tag');
   assert.match(far.message, /The components are: <bar-chart>, <line-chart>/);
 });
@@ -476,7 +476,7 @@ test('no-component', () => {
   assert.equal(result.ok, true);
   assert.deepEqual(result.warnings.map(({ code, line }) => [code, line]), [['no-component', 1]]);
   // An unknown tag already has its warning: no second message about it
-  assert.deepEqual(warningCodes('<scatter-chart></scatter-chart>'), ['unknown-tag']);
+  assert.deepEqual(warningCodes('<gantt-view></gantt-view>'), ['unknown-tag']);
 });
 
 test('a custom element of the page: its attributes are its own, its closing is checked, the components inside are checked', () => {

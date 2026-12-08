@@ -2205,6 +2205,314 @@ await check('small multiples in a sandboxed frame: the Host receives the query o
 });
 
 // ---------------------------------------------------------------------------
+// Chart types: <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>
+// ---------------------------------------------------------------------------
+
+// Clicks on the item `dataIndex` of the series `seriesIndex` of a chart, at the pixel ECharts drew it
+async function clickItem(page, frame, selector, seriesIndex, dataIndex) {
+  const point = await frame.evaluate(([s, si, di]) => {
+    const element = window.bic.find(s);
+    element.scrollIntoView({ block: 'center' });
+    const box = element.contentElement.getBoundingClientRect();
+    const data = element.chart.getModel().getSeriesByIndex(si).getData();
+    const layout = data.getItemLayout(di);
+    const middle = (points) => [points.reduce((sum, p) => sum + p[0], 0) / points.length, points.reduce((sum, p) => sum + p[1], 0) / points.length];
+    // A point: [x, y]; a funnel step: its corners; a rectangle (a bar, a cell): its middle
+    const [x, y] = Array.isArray(layout) ? layout
+      : layout?.points ? middle(layout.points)
+      : layout ? [layout.x + layout.width / 2, layout.y + layout.height / 2]
+      : (() => { const rect = data.getItemGraphicEl(di).getBoundingRect(); const t = data.getItemGraphicEl(di).getComputedTransform(); return t ? [rect.x + rect.width / 2 + t[4], rect.y + rect.height / 2 + t[5]] : [rect.x + rect.width / 2, rect.y + rect.height / 2]; })();
+    return { x: box.x + x, y: box.y + y };
+  }, [selector, seriesIndex, dataIndex]);
+  const offset = frame === page.mainFrame() ? { x: 0, y: 0 } : await (await frame.frameElement()).boundingBox();
+  await page.mouse.click(offset.x + point.x, offset.y + point.y);
+  await settle(frame);
+}
+
+// The state of each component of a page, by its id: what is refused on purpose is in error, the rest is drawn
+async function checkStates(frame) {
+  const byId = await frame.evaluate(() => Object.fromEntries(window.bic.components().map((element) => [element.id, element.dataset.state])));
+  for (const [id, state] of Object.entries(byId)) {
+    assert.equal(state, id.startsWith('refused-') ? 'error' : 'ready', id);
+  }
+}
+
+await check('chart types · scatter: points, sizes and colors, a click filters, the limit is said under the chart', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
+  await settle(page);
+  await checkStates(page);
+  assert.match(await text(page, '#refused-scatter'), /<scatter-chart> takes two measures, X then Y/);
+
+  step('one series per weekday, one point per day');
+  const scatter = await page.evaluate(() => {
+    const option = window.bic.find('#scatter').chart.getOption();
+    return { names: option.series.map((series) => series.name), points: option.series.reduce((total, series) => total + series.data.length, 0), legend: option.legend[0].show !== false };
+  });
+  assert.equal(scatter.names.length, 7);
+  assert.ok(scatter.legend);
+  const days = await page.evaluate(() => window.dashboard.query({ mode: 'table', table: 'orders', metrics: ['count(distinct date) as days'], dimensions: [], filters: {} }));
+  assert.equal(scatter.points, Number(days.rows[0]['count(distinct date) as days']));
+  assert.equal(await page.evaluate(() => window.bic.find('#scatter-limit').chart.getOption().graphic[0].elements[0].style.text), 'The first 20 points by count(*)');
+
+  step('a click on a point filters on its day');
+  // The point farthest from the others: nothing is drawn over it
+  const [seriesIndex, dataIndex, [orders, , , day]] = await page.evaluate(() => {
+    const chart = window.bic.find('#scatter').chart;
+    const items = chart.getOption().series.flatMap((series, si) => series.data.map((point, di) => [si, di, point, chart.getModel().getSeriesByIndex(si).getData().getItemLayout(di)]));
+    const distance = ([, , , a]) => Math.min(...items.map(([, , , b]) => (a === b ? Infinity : Math.hypot(a[0] - b[0], a[1] - b[1]))));
+    return items.sort((a, b) => distance(b) - distance(a))[0].slice(0, 3);
+  });
+  await clickItem(page, page.mainFrame(), '#scatter', seriesIndex, dataIndex);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('date')), day);
+  assert.match(await text(page, '#card'), new RegExp(`Orders ${orders}$`));
+  // The chart keeps every point, the others faded
+  assert.equal(await page.evaluate(() => window.bic.find('#scatter').chart.getOption().series.reduce((total, series) => total + series.data.length, 0)), scatter.points);
+  await page.evaluate(() => window.dashboard.filters.set('date', null));
+  await settle(page);
+
+  step('dark theme: every tag drawn again');
+  await page.evaluate(() => window.dashboard.sync({ theme: { mode: 'dark' } }));
+  await settle(page);
+  await checkStates(page);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// The bars of a histogram: [start, end, value]
+const histogramBars = (frame, selector) => frame.evaluate((s) => window.bic.find(s).chart.getOption().series[0].data, selector);
+const total = (bars) => bars.reduce((sum, [, , value]) => sum + value, 0);
+
+await check('chart types · histogram: the bins of the engine add up to the table, follow the filters, and a server that does not compute them is said', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
+  await settle(page);
+  await checkStates(page);
+  assert.match(await text(page, '#refused-histogram'), /bin-width takes a number above 0/);
+  const count = async (metric, filters = {}) => Number(Object.values((await page.evaluate(([m, f]) => window.dashboard.query({ mode: 'table', table: 'orders', metrics: [m], dimensions: [], filters: f }), [metric, filters])).rows[0])[0]);
+
+  step('bins="10": a round width read from the bounds, bars of the same width that add up to the rows of the table');
+  const bars = await histogramBars(page, '#histogram');
+  assert.equal(total(bars), await count('count(*)'));
+  const widths = new Set(bars.map(([start, end]) => Math.round((end - start) * 1e6) / 1e6));
+  assert.equal(widths.size, 1);
+  const [width] = widths;
+  assert.match(String(width / 10 ** Math.floor(Math.log10(width))), /^(1|2|5)$/);
+  assert.ok(bars.length <= 11, String(bars.length));
+  assert.ok(bars.every(([start], index) => index === 0 || start > bars[index - 1][0]), 'in order');
+
+  step('bin-width and a measure');
+  const units = await histogramBars(page, '#histogram-width');
+  assert.ok(units.every(([start, end]) => end - start === 250 && start % 250 === 0));
+  assert.equal(total(units), await count('sum(quantity)'));
+
+  step('the filters of the page apply; a click on a bar filters nothing yet');
+  await page.evaluate(() => window.dashboard.filters.set('country', 'France'));
+  await settle(page);
+  assert.equal(total(await histogramBars(page, '#histogram')), await count('count(*)', { country: 'France' }));
+  await clickItem(page, page.mainFrame(), '#histogram', 0, 0);
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), { country: 'France' });
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a server that computes bins, and one of 1.5 that ignores the field');
+  const api = await open(context, 'about:blank');
+  const asked = [];
+  await api.route('**/fake-api/charts', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => {
+      asked.push(spec);
+      const [dimension] = spec.dimensions;
+      if (dimension === 'basket_amount') {
+        return [id, { rows: [{ basket_amount: 0, orders: 3 }, { basket_amount: 50, orders: 5 }, { basket_amount: 150, orders: 1 }], meta: { bins: spec.bins } }];
+      }
+      // One row per value, as a server that does not know `bins`
+      return [id, { rows: [{ old_amount: 12.5, orders: 1 }, { old_amount: 13, orders: 2 }], meta: {} }];
+    }));
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+  });
+  await api.goto(`${url}/tests/e2e/pages/chart_types_api.html`);
+  await settle(api);
+  assert.deepEqual(asked.map((spec) => spec.bins), [{ basket_amount: 50 }, { old_amount: 50 }]);
+  assert.deepEqual(await histogramBars(api, '#histogram'), [[0, 50, 3], [50, 100, 5], [150, 200, 1]]);
+  assert.equal(await api.evaluate(() => window.bic.find('#histogram-old').dataset.state), 'error');
+  assert.match(await text(api, '#histogram-old'), /This server does not compute bins/);
+  assert.deepEqual(api.problems, []);
+  await api.close();
+});
+
+// The cells of a heatmap: [x label, y label, value]
+const heatmapCells = (frame, selector) => frame.evaluate((s) => window.bic.find(s).chart.getOption().series[0].data.map((cell) => cell.value), selector);
+
+await check('chart types · heatmap: one cell per pair, a shade per value, time on X, a click filters on the first dimension', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
+  await settle(page);
+  await checkStates(page);
+  assert.match(await text(page, '#refused-heatmap'), /<heatmap-chart> takes two dimensions/);
+
+  step('two dimensions: countries on X, categories on Y, A to Z; the cells add up to the table');
+  const option = await page.evaluate(() => {
+    const { xAxis, yAxis, visualMap, series } = window.bic.find('#heatmap').chart.getOption();
+    return { x: xAxis[0].data, y: yAxis[0].data, visual: [visualMap[0].min, visualMap[0].max], label: series[0].label.show };
+  });
+  assert.deepEqual(option.x, ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+  assert.deepEqual(option.y, [...option.y].sort());
+  const cells = await heatmapCells(page, '#heatmap');
+  assert.equal(cells.reduce((sum, [, , value]) => sum + value, 0), 300);
+  assert.deepEqual(option.visual, [Math.min(...cells.map((cell) => cell[2])), Math.max(...cells.map((cell) => cell[2]))]);
+  assert.ok(option.label, 'fewer than 200 cells: the values are written');
+
+  step('one dimension and time: the months on X');
+  const months = await page.evaluate(() => window.bic.find('#heatmap-time').chart.getOption().xAxis[0].data);
+  assert.ok(months.length > 1 && months.every((month) => /^\d{4}-\d{2}-01/.test(month)), months.join(' '));
+
+  step('a click on a cell filters on its country');
+  const index = cells.findIndex(([country]) => country === 'Italy');
+  await clickItem(page, page.mainFrame(), '#heatmap', 0, index);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Italy');
+  // The clicked chart keeps every cell, the others faded
+  assert.equal((await heatmapCells(page, '#heatmap')).length, cells.length);
+  assert.match(await text(page, '#card'), /Orders 54$/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// The steps of a funnel: [name, value]
+const funnelSteps = (frame, selector) => frame.evaluate((s) => window.bic.find(s).chart.getOption().series[0].data.map((step) => [step.name, step.value]), selector);
+
+await check('chart types · funnel: measures as steps in their order, or one step per value; a click on a step filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
+  await settle(page);
+  await checkStates(page);
+  assert.match(await text(page, '#refused-funnel'), /<funnel-chart> without by takes a measure per step/);
+
+  step('each measure a step, in the order written, with its share of the first');
+  const steps = await funnelSteps(page, '#funnel');
+  assert.deepEqual(steps.map(([name]) => name), ['orders', 'several_items', 'three_or_more']);
+  assert.equal(steps[0][1], 300);
+  assert.ok(steps[0][1] >= steps[1][1] && steps[1][1] >= steps[2][1]);
+  const label = await page.evaluate(() => {
+    const chart = window.bic.find('#funnel').chart;
+    return chart.getOption().series[0].label.formatter({ dataIndex: 1 });
+  });
+  assert.ok(label.startsWith('several_items') && label.endsWith(`${Math.round(100 * steps[1][1] / 300)}%`), label);
+
+  step('one step per country, the biggest first; a click filters on it');
+  const countries = await funnelSteps(page, '#funnel-by');
+  assert.deepEqual(countries.map(([, value]) => value), countries.map(([, value]) => value).sort((a, b) => b - a));
+  const index = countries.findIndex(([name]) => name === 'Germany');
+  await clickItem(page, page.mainFrame(), '#funnel-by', 0, index);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  assert.match(await text(page, '#card'), new RegExp(`Orders ${countries[index][1]}$`));
+  assert.equal((await funnelSteps(page, '#funnel-by')).length, countries.length);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// A click in the middle of a bar of a waterfall, placed from its values (not from the drawing, which includes the
+// value written above the bar)
+async function clickBar(page, frame, selector, index) {
+  const point = await frame.evaluate(([s, i]) => {
+    const element = window.bic.find(s);
+    element.scrollIntoView({ block: 'center' });
+    const box = element.contentElement.getBoundingClientRect();
+    const [, low, high] = element.chart.getOption().series[0].data[i];
+    const [x, y] = element.chart.convertToPixel({ seriesIndex: 0 }, [i, (low + high) / 2]);
+    return { x: box.x + x, y: box.y + y };
+  }, [selector, index]);
+  if (frame !== page.mainFrame()) {
+    // A frame as tall as its dashboard does not scroll: the page does (WebKit does not scroll it for the frame)
+    const { y } = await (await frame.frameElement()).boundingBox();
+    await page.evaluate((top) => window.scrollBy(0, top - window.innerHeight / 2), y + point.y);
+  }
+  const offset = frame === page.mainFrame() ? { x: 0, y: 0 } : await (await frame.frameElement()).boundingBox();
+  await page.mouse.click(offset.x + point.x, offset.y + point.y);
+  await settle(frame);
+}
+
+const waterfallBars = (frame, selector) => frame.evaluate((s) => {
+  const option = window.bic.find(s).chart.getOption();
+  return option.series[0].data.map(([name, low, high]) => [name, low, high]);
+}, selector);
+
+await check('chart types · waterfall: a start then changes, or one change per value, and the total; a click filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
+  await settle(page);
+  await checkStates(page);
+  assert.match(await text(page, '#refused-waterfall'), /<waterfall-chart> with by takes one measure/);
+
+  step('the first measure the start, each change from where the sum is, the total last; crossing zero is drawn whole');
+  const bars = await waterfallBars(page, '#waterfall');
+  assert.deepEqual(bars.map(([name]) => name), ['revenue', 'costs', 'overheads', 'fees', 'Margin']);
+  const [[, , revenue], [, costLow, costHigh], [, overLow, overHigh], [, feesLow, feesHigh], [, totalLow, totalHigh]] = bars;
+  assert.equal(bars[0][1], 0);
+  assert.equal(costHigh, revenue);
+  assert.ok(Math.abs(costLow - revenue * 0.4) < 0.01);
+  assert.ok(overLow < 0 && overHigh > 0, 'the overheads cross zero');
+  assert.ok(Math.abs(feesLow - overLow) < 0.01 && feesHigh > feesLow);
+  assert.ok(totalHigh === 0 && Math.abs(totalLow - feesHigh) < 0.01, 'the total goes from zero to the sum');
+
+  step('one change per country, A to Z, the total filters nothing; a click on a country filters');
+  const countries = await waterfallBars(page, '#waterfall-by');
+  const names = countries.map(([name]) => name);
+  assert.equal(names.at(-1), 'Total');
+  assert.deepEqual(names.slice(0, -1), [...names.slice(0, -1)].sort());
+  assert.equal(countries.at(-1)[2], 300);
+  await clickBar(page, page.mainFrame(), '#waterfall-by', countries.length - 1);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
+  const index = names.indexOf('Germany');
+  await clickBar(page, page.mainFrame(), '#waterfall-by', index);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  assert.match(await text(page, '#card'), new RegExp(`Orders ${countries[index][2] - countries[index][1]}$`));
+
+  step('each chart type prints as a vector drawing');
+  const printed = await page.evaluate(() => ['#scatter', '#histogram', '#heatmap', '#funnel', '#waterfall'].map((s) => window.bic.find(s).print_figure()?.slice(0, 4)));
+  assert.deepEqual(printed, ['<svg', '<svg', '<svg', '<svg', '<svg']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('chart types · in a sandboxed frame: every tag renders, a click filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types_sandbox.html`);
+  await page.waitForFunction(() => window.specs?.length > 0);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.ok((await states(frame)).every((state) => state.endsWith(':ready')), (await states(frame)).join(' '));
+  for (const tag of ['scatter-chart', 'histogram-chart', 'heatmap-chart', 'funnel-chart', 'waterfall-chart']) {
+    assert.ok(await frame.evaluate((name) => Boolean(document.querySelector(name)?.chart), tag), `${tag} is drawn`);
+  }
+
+  step('scatter: the size is a third measure, a click filters');
+  const scatter = (await page.evaluate(() => window.specs)).find((spec) => spec.dimensions[0] === 'country');
+  assert.deepEqual(scatter.metrics, ['count(*) as orders', 'sum(revenue) as revenue', 'sum(quantity) as units']);
+  await clickItem(page, frame, '#scatter', 0, 0);
+  assert.ok(await frame.evaluate(() => window.dashboard.filters.get('country')), 'a country is selected');
+  await frame.evaluate(() => window.dashboard.filters.set('country', null));
+  await settle(frame);
+
+  step('histogram: the Host receives the bounds, then the bins, and the bars add up to the table');
+  const specs = await page.evaluate(() => window.specs);
+  assert.ok(specs.some((spec) => spec.metrics[0] === 'min(revenue) as min'));
+  assert.ok(specs.some((spec) => spec.bins?.revenue > 0 && spec.limit === 1000));
+  const orders = Number((await text(frame, '#card')).replace(/\D/g, ''));
+  assert.equal(total(await histogramBars(frame, '#histogram')), orders);
+
+  step('funnel: a click on a step filters on its category');
+  const categories = await funnelSteps(frame, '#funnel');
+  await clickItem(page, frame, '#funnel', 0, 1);
+  assert.equal(await frame.evaluate(() => window.dashboard.filters.get('category')), categories[1][0]);
+  assert.match(await text(frame, '#card'), new RegExp(`Orders ${categories[1][1]}$`));
+  await frame.evaluate(() => window.dashboard.filters.set('category', null));
+  await settle(frame);
+
+  step('waterfall: a click on a bar filters on its country');
+  const changes = (await waterfallBars(frame, '#waterfall')).slice(0, -1);
+  const tallest = changes.reduce((best, bar, index) => (bar[2] - bar[1] > changes[best][2] - changes[best][1] ? index : best), 0);
+  await clickBar(page, frame, '#waterfall', tallest);
+  assert.equal(await frame.evaluate(() => window.dashboard.filters.get('country')), changes[tallest][0]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// ---------------------------------------------------------------------------
 // Settings of a chart: labels, axis, colors, annotations, tooltip, legend
 // ---------------------------------------------------------------------------
 

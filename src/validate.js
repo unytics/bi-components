@@ -13,6 +13,7 @@ import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.j
 import { buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
 import { checkTableSpec, validateTableSpec } from './connectors/sql_compiler.js';
 import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from './components/series.js';
+import { chartQuery, checkChartAttributes } from './components/chart_shapes.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
 
@@ -567,6 +568,14 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       warning('subtotals-one-dimension', offsets.subtotals, name, 'subtotals', `<${name} subtotals> needs two dimensions or more in by: by="country, category". With one, it shows no subtotal.`);
     }
 
+    // What the manifest cannot say: two measures on a scatter chart... (the checks of the component itself)
+    try {
+      checkChartAttributes(name, attrs);
+    }
+    catch (exception) {
+      error(exception.code || 'invalid-value', offset, name, null, exception.message);
+    }
+
     if (hasTable && (tables || setup !== 'page')) {
       checkTableQuery(name, tag, attrs, offset);
     }
@@ -614,7 +623,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       splitList(value).forEach((written) => check(written, dictionaryNames.metrics, 'unknown-measure', 'measure'));
     }
     else if (definition.type === 'dimension' || definition.type === 'dimensions') {
-      const described = current === 'attributes';  // columns that describe a dimension: their own list
+      const described = current === 'attributes' || current === 'color';  // columns that describe a dimension: their own list
       splitList(value).forEach((written) => check(written, described ? dictionaryNames.attributes : dictionaryNames.dimensions, 'unknown-dimension', described ? 'attribute' : 'dimension'));
     }
   }
@@ -626,7 +635,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     // A filter asks for the values of its dimension
     const queryAttrs = tag.kind === 'filter' ? { table: rest.table, by: rest.dimension } : rest;
     try {
-      const spec = buildQuerySpec(queryAttrs, {}, { multi: tag.attributes.measure?.type === 'measures' });
+      const spec = chartQuery(tagName, buildQuerySpec(queryAttrs, {}, { multi: tag.attributes.measure?.type === 'measures' }), queryAttrs);
       if (tables && !Object.hasOwn(tables, spec.table)) {
         throw new Error(`Unknown table: ${spec.table}`);  // table="constructor" is not a table
       }

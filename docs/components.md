@@ -8,7 +8,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 
 | | Tags |
 |---|---|
-| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` |
+| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` `<funnel-chart>` `<waterfall-chart>` |
 | [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
@@ -377,6 +377,158 @@ The share of each value of a dimension. A doughnut is a pie with a hole.
 
     <doughnut-chart table="orders" measure="sum(revenue)" by="customer_type" format="eur" height="260px"></doughnut-chart>
     ```
+
+### Scatter chart
+
+One point per value of `by`, placed by two measures: `measure="x, y"`. `size` is a third measure, the area of each point. `color` is a column that describes `by` (the region of a store, the weekday of a date): one color per value, with a legend. A click on a point filters on its value of `by`.
+
+=== "Result"
+    <scatter-chart
+      table="orders"
+      by="date"
+      measure="count(*) as orders, sum(revenue) as revenue"
+      size="sum(quantity) as units"
+      color="strftime(date, '%a') as weekday"
+      format="revenue:eur"
+      height="320px">
+    </scatter-chart>
+
+=== "HTML"
+    ``` html
+    <scatter-chart
+      table="orders"
+      by="date"
+      measure="count(*) as orders, sum(revenue) as revenue"
+      size="sum(quantity) as units"
+      color="strftime(date, '%a') as weekday"
+      format="revenue:eur"
+      height="320px">
+    </scatter-chart>
+    ```
+
+The chart asks for 2000 points at most, the biggest on X first: `limit` and `sort-by` change both. When the answer reaches the limit, a line under the chart says so. With named measures, `color` is an attribute of the dimension of `by`:
+
+``` html
+<scatter-chart by="store" measure="revenue, margin_rate" size="orders" color="region"></scatter-chart>
+```
+
+### Histogram
+
+How the values of a number spread: `by` is cut into bins of the same width, and each bar counts the rows of its bin (`count(*)` by default with `table`), or shows `measure`. The engine computes the bins: the browser never has the rows.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <histogram-chart table="orders" by="revenue" bins="20" height="260px"></histogram-chart>
+
+    <histogram-chart table="orders" by="revenue" measure="sum(quantity) as units" bin-width="250" height="260px"></histogram-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <histogram-chart table="orders" by="revenue" bins="20" height="260px"></histogram-chart>
+
+    <histogram-chart table="orders" by="revenue" measure="sum(quantity) as units" bin-width="250" height="260px"></histogram-chart>
+    ```
+
+`bin-width` gives the width. `bins` (with `table` only, 20 by default) asks for about this many bins: the chart first reads the smallest and the biggest value of `by`, with the filters of the page, then picks a round width (1, 2 or 5 times a power of ten). With named measures, `bin-width` and `measure` are required:
+
+``` html
+<histogram-chart by="basket_amount" measure="orders" bin-width="50"></histogram-chart>
+```
+
+The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](guides/query-engine.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar does not filter the page yet.
+
+### Heatmap
+
+A measure for each pair of values of two dimensions, as shades from the background to the primary color: `by="weekday, hour"` puts the first on X and the second on Y. With one dimension and `time`, time is on X and the values of `by` on Y. The cells show their value when there are fewer than 200. A click filters on the first dimension.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <heatmap-chart table="orders" by="country, category" measure="sum(revenue)" format="eur" height="260px"></heatmap-chart>
+
+    <heatmap-chart table="orders" by="category" time="month" measure="count(*)" height="260px"></heatmap-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <heatmap-chart table="orders" by="country, category" measure="sum(revenue)" format="eur" height="260px"></heatmap-chart>
+
+    <heatmap-chart table="orders" by="category" time="month" measure="count(*)" height="260px"></heatmap-chart>
+    ```
+
+The labels of each axis go A to Z, or in the order of `sort-by`. Day names sort as text (Friday, Monday...): use a number that sorts, such as `dayofweek(date)`:
+
+``` html
+<heatmap-chart table="orders" by="dayofweek(date) as weekday, channel" measure="count(*)"></heatmap-chart>
+```
+
+### Funnel
+
+The steps of a process, each with its value and its share of the first step; the tooltip adds the share of the step before. Two forms: several measures and no `by`, each measure a step in the order written; or one measure by a dimension, one step per value, the biggest first or in the order of `sort-by`. With `by`, a click on a step filters on it.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <funnel-chart
+      table="orders"
+      measure="count(*) as orders, sum(case when quantity > 1 then 1 else 0 end) as several_items, sum(case when quantity > 2 then 1 else 0 end) as three_or_more"
+      height="260px">
+    </funnel-chart>
+
+    <funnel-chart table="orders" by="channel" measure="count(*)" height="260px"></funnel-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <funnel-chart
+      table="orders"
+      measure="count(*) as orders, sum(case when quantity > 1 then 1 else 0 end) as several_items, sum(case when quantity > 2 then 1 else 0 end) as three_or_more"
+      height="260px">
+    </funnel-chart>
+
+    <funnel-chart table="orders" by="channel" measure="count(*)" height="260px"></funnel-chart>
+    ```
+
+With named measures: `<funnel-chart measure="visits, carts, orders">`, or `<funnel-chart by="step" measure="users" sort-by="step_order">` where `step_order` is a column that gives the order of the steps.
+
+### Waterfall
+
+A bridge: how a figure goes from one value to another. Two forms: several measures and no `by`, the first measure the start and the others changes, in the order written; or one measure by a dimension, one change per value, in the order of `by` or of `sort-by`. A change up is green, a change down red, the start and the total in the primary color. `total` adds a last bar with the sum: `total` alone names it "Total", `total="Margin"` names it. With `by`, a click on a bar filters on its value; the total filters nothing.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <waterfall-chart
+      table="orders"
+      measure="sum(revenue) as revenue, -sum(revenue) * 0.55 as cost_of_goods, -sum(revenue) * 0.15 as marketing, -sum(quantity) * 4 as shipping"
+      total="Margin"
+      format="eur"
+      height="260px">
+    </waterfall-chart>
+
+    <waterfall-chart table="orders" by="channel" measure="sum(revenue)" total format="eur" height="260px"></waterfall-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <waterfall-chart
+      table="orders"
+      measure="sum(revenue) as revenue, -sum(revenue) * 0.55 as cost_of_goods, -sum(revenue) * 0.15 as marketing, -sum(quantity) * 4 as shipping"
+      total="Margin"
+      format="eur"
+      height="260px">
+    </waterfall-chart>
+
+    <waterfall-chart table="orders" by="channel" measure="sum(revenue)" total format="eur" height="260px"></waterfall-chart>
+    ```
+
+With named measures: `<waterfall-chart measure="revenue_2025, price_effect, volume_effect, mix_effect" total="Revenue 2026">`, or `<waterfall-chart by="month" measure="net_new_customers" total>`.
 
 ## Key figures
 
