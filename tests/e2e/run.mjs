@@ -2389,6 +2389,27 @@ await check('chart types · funnel: measures as steps in their order, or one ste
   await page.close();
 });
 
+// A click in the middle of a bar of a waterfall, placed from its values (not from the drawing, which includes the
+// value written above the bar)
+async function clickBar(page, frame, selector, index) {
+  const point = await frame.evaluate(([s, i]) => {
+    const element = window.bic.find(s);
+    element.scrollIntoView({ block: 'center' });
+    const box = element.contentElement.getBoundingClientRect();
+    const [, low, high] = element.chart.getOption().series[0].data[i];
+    const [x, y] = element.chart.convertToPixel({ seriesIndex: 0 }, [i, (low + high) / 2]);
+    return { x: box.x + x, y: box.y + y };
+  }, [selector, index]);
+  if (frame !== page.mainFrame()) {
+    // A frame as tall as its dashboard does not scroll: the page does (WebKit does not scroll it for the frame)
+    const { y } = await (await frame.frameElement()).boundingBox();
+    await page.evaluate((top) => window.scrollBy(0, top - window.innerHeight / 2), y + point.y);
+  }
+  const offset = frame === page.mainFrame() ? { x: 0, y: 0 } : await (await frame.frameElement()).boundingBox();
+  await page.mouse.click(offset.x + point.x, offset.y + point.y);
+  await settle(frame);
+}
+
 const waterfallBars = (frame, selector) => frame.evaluate((s) => {
   const option = window.bic.find(s).chart.getOption();
   return option.series[0].data.map(([name, low, high]) => [name, low, high]);
@@ -2417,10 +2438,10 @@ await check('chart types · waterfall: a start then changes, or one change per v
   assert.equal(names.at(-1), 'Total');
   assert.deepEqual(names.slice(0, -1), [...names.slice(0, -1)].sort());
   assert.equal(countries.at(-1)[2], 300);
-  await clickItem(page, page.mainFrame(), '#waterfall-by', 0, countries.length - 1);
+  await clickBar(page, page.mainFrame(), '#waterfall-by', countries.length - 1);
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
   const index = names.indexOf('Germany');
-  await clickItem(page, page.mainFrame(), '#waterfall-by', 0, index);
+  await clickBar(page, page.mainFrame(), '#waterfall-by', index);
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
   assert.match(await text(page, '#card'), new RegExp(`Orders ${countries[index][2] - countries[index][1]}$`));
 
@@ -2466,9 +2487,8 @@ await check('chart types · in a sandboxed frame: every tag renders, a click fil
 
   step('waterfall: a click on a bar filters on its country');
   const changes = (await waterfallBars(frame, '#waterfall')).slice(0, -1);
-  // The tallest bar: the middle of a thin one is its value written above it, which does not take a click
   const tallest = changes.reduce((best, bar, index) => (bar[2] - bar[1] > changes[best][2] - changes[best][1] ? index : best), 0);
-  await clickItem(page, frame, '#waterfall', 0, tallest);
+  await clickBar(page, frame, '#waterfall', tallest);
   assert.equal(await frame.evaluate(() => window.dashboard.filters.get('country')), changes[tallest][0]);
   assert.deepEqual(page.problems, []);
   await page.close();
