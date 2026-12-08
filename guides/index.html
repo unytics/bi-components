@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
       
       
       
@@ -70,14 +70,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
   <meta property="og:title" content="Get started · BI Components">
-  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/guides/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Get started · BI Components">
-  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
   
@@ -284,6 +284,26 @@
   
   
   Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
 
         </a>
       </li>
@@ -920,7 +940,35 @@
   <span class="md-ellipsis">
     
   
-    Answer the queries
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
   
 
     
@@ -949,6 +997,34 @@
     
   
     A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="docs-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Charts in your docs
   
 
     
@@ -1266,6 +1342,59 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../compare/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1287,7 +1416,7 @@
 
 
 <h1 id="get-started">Get started<a class="headerlink" href="#get-started" title="Permanent link">¶</a></h1>
-<p>A dashboard is a few HTML tags: <code>&lt;score-card&gt;</code>, <code>&lt;bar-chart&gt;</code>, <code>&lt;data-table&gt;</code>, <code>&lt;value-filter&gt;</code>. A tag says <strong>what to show</strong>; it does not know where the data comes from. That part is yours to choose, and there are three setups.</p>
+<p>A dashboard is a few HTML tags: <code>&lt;score-card&gt;</code>, <code>&lt;bar-chart&gt;</code>, <code>&lt;data-table&gt;</code>, <code>&lt;value-filter&gt;</code>. A tag says <strong>what to show</strong> and asks for it; <strong>your engine answers</strong> (<a href="query-engine/">the contract</a>). Where the tags run and who writes them gives three setups, with the same tags in each.</p>
 <h2 id="choose-your-setup">Choose your setup<a class="headerlink" href="#choose-your-setup" title="Permanent link">¶</a></h2>
 <p>Two questions decide:</p>
 <ol>
@@ -1324,7 +1453,7 @@
 </tr>
 </tbody>
 </table>
-<p>New to the project? Do the <a href="static-page/">static page</a> first: five minutes, no server, and every other setup uses the same tags.</p>
+<p>You have a metrics engine, or an API that computes your figures: start with <a href="backend/">your backend</a>, then the <a href="sandbox/">sandbox</a> when a model writes the dashboards. No engine yet, or just trying: the <a href="static-page/">static page</a> takes five minutes, with a <a href="measures-and-sql/">file of measures</a> next to your data, and the same tags move to your engine later.</p>
 <h2 id="1-static-page">1 · Static page<a class="headerlink" href="#1-static-page" title="Permanent link">¶</a></h2>
 <div class="flow">
   <div class="flow__box flow__box--yours"><strong>Your page</strong>The tags, written by you</div>
@@ -1342,7 +1471,7 @@
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <ul>
-<li><strong>You add</strong> <code>&lt;source-table&gt;</code>, and <code>table="..."</code> on each component. Measures are SQL expressions.</li>
+<li><strong>You add</strong> <code>&lt;source-table&gt;</code>. Components ask with SQL expressions (<code>table="orders" measure="sum(revenue)"</code>), or by name (<code>measure="revenue"</code>) when the source has a <a href="measures-and-sql/">file of measures</a>: <code>measures-file="measures.json"</code>.</li>
 <li><strong>Choose it when</strong> what a viewer may see fits in a file. The file is served as your page is: to anyone, to signed-in users only, or written for each viewer with only their rows.</li>
 <li><strong>No query server</strong>: any host works, from a Markdown site such as this one to your own application.</li>
 </ul>
@@ -1373,9 +1502,9 @@
 <div class="flow">
   <div class="flow__box flow__box--untrusted"><strong>Sandboxed frame</strong>The dashboard, written by a model or a user. No network, no access to your page</div>
   <div class="flow__arrow">asks: "revenue by country"</div>
-  <div class="flow__box flow__box--yours"><strong>Your page</strong><code>embedDashboard</code> validates each query, then calls your <code>resolveQuery</code></div>
+  <div class="flow__box flow__box--yours"><strong>Your page</strong><code>embedDashboard</code> checks each query first, then calls your <code>resolveQuery</code></div>
   <div class="flow__arrow">your call</div>
-  <div class="flow__box flow__box--yours"><strong>Your API</strong>Checks again, applies the viewer's rights, answers</div>
+  <div class="flow__box flow__box--yours"><strong>Your API</strong>Decides: checks the query, applies the viewer's rights, answers</div>
 </div>
 
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
@@ -1429,7 +1558,7 @@
 </tr>
 <tr>
 <td>Queries name data with</td>
-<td>SQL expressions, and the views of the page by their names</td>
+<td>SQL expressions, named measures (with a file of measures), and the views of the page by their names</td>
 <td>Named measures, SQL expressions, named queries: those your server accepts</td>
 <td>The same as your backend</td>
 </tr>
@@ -1470,7 +1599,7 @@
 <tr>
 <td>Who knows what it means</td>
 <td>The page: the expression is written there</td>
-<td>Your server: a semantic layer, dbt metrics, a dictionary in your code</td>
+<td>Your engine: your own, a semantic layer, or a file of measures</td>
 <td>Your server: it holds the whole query</td>
 </tr>
 <tr>
@@ -1482,7 +1611,7 @@
 <tr>
 <td>Static page</td>
 <td>✓</td>
-<td></td>
+<td>✓ with <code>measures-file</code> on the <code>&lt;source-table&gt;</code></td>
 <td>✓ a <code>&lt;source-view&gt;</code> of the page</td>
 </tr>
 <tr>
@@ -1493,7 +1622,7 @@
 </tr>
 </tbody>
 </table>
-<p>One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all. <a href="query-engine/#three-kinds-of-queries">Answer the queries</a> shows how a server handles each; <a href="../components/#attributes-of-every-component">Components</a> lists the attributes of the tags.</p>
+<p>One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all, for what the dictionary did not plan. See <a href="measures-and-sql/">Measures and SQL</a>. <a href="query-engine/#three-kinds-of-queries">Your metrics engine</a> shows how a server handles each; <a href="../components/#attributes-of-every-component">Components</a> lists the attributes of the tags.</p>
 <h2 id="how-it-fits-together">How it fits together<a class="headerlink" href="#how-it-fits-together" title="Permanent link">¶</a></h2>
 <p>Every component, and every script you write, talks to a single object: <code>window.dashboard</code>. It runs queries and holds the filters, the period and the theme. Each setup installs its own version of it, which is why a dashboard does not change when the setup does.</p>
 <div class="highlight"><pre><span></span><code> &lt;score-card&gt;  &lt;bar-chart&gt;  &lt;data-table&gt;  &lt;value-filter&gt;  your scripts
@@ -1507,7 +1636,7 @@
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../components/">Components</a>: every tag and its attributes, with live examples.</li>
-<li><a href="query-engine/">Answer the queries</a>: what your server receives and what it returns, for setups 2 and 3.</li>
+<li><a href="query-engine/">Your metrics engine</a>: what your server receives and what it returns, for setups 2 and 3.</li>
 <li><a href="generative-ai/">Generative AI</a>: the system prompt and the loop that make a model write dashboards.</li>
 <li><a href="frameworks/">React, Vue, Svelte</a>: the tags in a component, data from your state, a sandbox in a component.</li>
 <li><a href="install/">Install and versions</a>: the two files, a CDN or npm, pinning a version.</li>
@@ -1545,6 +1674,14 @@
   
     <div class="md-copyright__compare">
       Compare BI Components with:
+      
+        <a href="/bi-components/compare/build-it-yourself/">Building it yourself</a> · 
+      
+        <a href="/bi-components/compare/llm-charts/">A chart written by the model</a> · 
+      
+        <a href="/bi-components/compare/assistants/">Claude and ChatGPT</a> · 
+      
+        <a href="/bi-components/compare/generative-ui/">A2UI, CopilotKit, AI SDK</a> · 
       
         <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
       

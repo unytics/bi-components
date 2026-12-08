@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
       
       
       
@@ -70,14 +70,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
   <meta property="og:title" content="1 · Static page · BI Components">
-  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/guides/static-page/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="1 · Static page · BI Components">
-  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
   
@@ -284,6 +284,26 @@
   
   
   Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
 
         </a>
       </li>
@@ -696,10 +716,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#measures-are-sql" class="md-nav__link">
+  <a href="#sql-expressions-or-named-measures" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Measures are SQL
+        SQL expressions, or named measures
       
     </span>
   </a>
@@ -900,7 +920,35 @@
   <span class="md-ellipsis">
     
   
-    Answer the queries
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
   
 
     
@@ -929,6 +977,34 @@
     
   
     A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Charts in your docs
   
 
     
@@ -1246,6 +1322,59 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../compare/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1383,18 +1512,26 @@
 </code></pre></div>
 <p>The browser keeps a file it has downloaded. When the same address serves different viewers, answer it with <code>Cache-Control: private, no-store</code>, or put the viewer in the address (<code>/data/orders.parquet?customer=42</code>), so that a second account in the same browser never gets the file of the first.</p>
 <p>What a viewer may not see must not be in their file: a filter of the page hides rows, it does not protect them. When the rows of a viewer are too many to download, the queries belong on your server: that is <a href="../backend/">your backend</a>.</p>
-<h2 id="measures-are-sql">Measures are SQL<a class="headerlink" href="#measures-are-sql" title="Permanent link">¶</a></h2>
-<p>In this setup a measure is any DuckDB aggregate, and <code>by</code> any expression:</p>
+<h2 id="sql-expressions-or-named-measures">SQL expressions, or named measures<a class="headerlink" href="#sql-expressions-or-named-measures" title="Permanent link">¶</a></h2>
+<p>A component asks in one of two languages, as it would a backend.</p>
+<p><strong>SQL expressions</strong>, with <code>table</code>: any DuckDB aggregate as a measure, any expression as <code>by</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Customers"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(distinct customer_id)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"int"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) / count(*)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"strftime(date, '%Y')"</span> <span class="na">where</span><span class="o">=</span><span class="s">"channel = 'Web'"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, round(avg(revenue), 2) as Average"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"Revenue desc"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>A trailing <code>as Name</code> gives the displayed name. <code>where</code> restricts one component; filters and the period restrict all of them. The SQL statement itself is always built by the library.</p>
+<p><strong>Named measures</strong>, without <code>table</code>, when the source has a <a href="../measures-and-sql/">file of measures</a>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span> <span class="na">measures-file</span><span class="o">=</span><span class="s">"measures.json"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Each figure is defined once, in the file, with its label and format; <code>compare</code> works as with a backend; and the same tags move to your engine later without a change. The two languages mix in one page, and share the filters.</p>
 <h2 id="put-it-anywhere">Put it anywhere<a class="headerlink" href="#put-it-anywhere" title="Permanent link">¶</a></h2>
 <p>The page is static, so any host works: your own website or web application, GitHub Pages, Cloudflare Pages, Netlify, an S3 or Cloud Storage bucket.</p>
 <p>The tags are standard custom elements. They also work inside:</p>
 <ul>
-<li><strong>a Markdown site</strong> such as mkdocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file;</li>
+<li><strong>a Markdown site</strong> such as mkdocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file. See <a href="../docs-pages/">Charts in your docs</a>;</li>
 <li><strong>a framework</strong> such as React, Vue or Svelte: <code>npm install bi-components</code>, then <code>import 'bi-components/components'</code>. See <a href="../frameworks/">React, Vue, Svelte</a>.</li>
 </ul>
 <p>To keep a page working as it is, load a fixed version of the script rather than the latest one: see <a href="../install/">Install and versions</a>.</p>
@@ -1443,6 +1580,14 @@
   
     <div class="md-copyright__compare">
       Compare BI Components with:
+      
+        <a href="/bi-components/compare/build-it-yourself/">Building it yourself</a> · 
+      
+        <a href="/bi-components/compare/llm-charts/">A chart written by the model</a> · 
+      
+        <a href="/bi-components/compare/assistants/">Claude and ChatGPT</a> · 
+      
+        <a href="/bi-components/compare/generative-ui/">A2UI, CopilotKit, AI SDK</a> · 
       
         <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
       

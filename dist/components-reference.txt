@@ -160,13 +160,14 @@ Shared attributes: format.
 
 ## Data sources
 
-<source-table name="orders" url="orders.parquet" date-column="date"></source-table>
-<source-table>: Static page: a file queried in the browser, used as table="name".
+<source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>
+<source-table>: Static page: a file queried in the browser, used as table="name"; with measures-file, its named measures too.
 - name: The name components use in table="...".
 - url: A Parquet, CSV or JSON file, or an API that returns JSON.
 - columns: The columns to keep or compute, as in an SQL select. * by default.
 - date-column: The column the period of the page applies to.
 - format (parquet | csv | tsv | json): When the address does not end with it.
+- measures-file: A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name, measure="revenue" by="country".
 
 <source-view name="top_stores">select store, sum(revenue) as revenue from orders group by 1</source-view>
 <source-view>: Static page: an SQL query on the source tables, used as table="name".

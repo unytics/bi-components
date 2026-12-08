@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "time_column": "date",
+  "dimensions": [
+    { "name": "country", "label": "Country", "description": "Country of the customer.", "synonyms": ["market"] },
+    { "name": "channel", "label": "Channel", "description": "Where the order was placed: Web, Store or Marketplace." },
+    { "name": "category", "label": "Category", "description": "Product category: Glasses, Sunglasses, Lenses or Accessories." },
+    { "name": "customer_type", "label": "Customer type", "description": "New or Returning." },
+    { "name": "order_amount", "sql": "revenue", "label": "Order amount", "description": "The revenue of one order, a number: for a histogram, with bin-width." }
+  ],
+  "measures": [
+    { "name": "revenue", "sql": "sum(revenue)", "label": "Revenue", "format": "eur", "description": "Revenue of the orders.", "synonyms": ["sales", "turnover"] },
+    { "name": "orders", "sql": "count(*)", "label": "Orders", "format": "int", "description": "Number of orders." },
+    { "name": "units", "sql": "sum(quantity)", "label": "Units", "format": "int", "description": "Number of items sold." },
+    { "name": "avg_order_value", "sql": "{revenue} / nullif({orders}, 0)", "label": "Average order", "format": "eur", "description": "Revenue divided by orders, computed on the whole group.", "synonyms": ["aov", "basket"] },
+    { "name": "web_revenue", "sql": "sum(revenue)", "filter": "channel = 'Web'", "label": "Web revenue", "format": "eur" },
+    { "name": "web_share", "sql": "{web_revenue} / nullif({revenue}, 0)", "label": "Web share", "format": "pct", "description": "Share of the revenue made on the Web." }
+  ],
+  "params": {
+    "returning_only": { "type": "boolean", "where": "customer_type = 'Returning'", "label": "Returning customers only" }
+  }
+}

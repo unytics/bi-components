@@ -1849,8 +1849,8 @@
     },
     "source-table": {
       "kind": "source",
-      "summary": "Static page: a file queried in the browser, used as table=\"name\".",
-      "example": "<source-table name=\"orders\" url=\"orders.parquet\" date-column=\"date\"></source-table>",
+      "summary": "Static page: a file queried in the browser, used as table=\"name\"; with measures-file, its named measures too.",
+      "example": "<source-table name=\"orders\" url=\"orders.parquet\" date-column=\"date\" measures-file=\"measures.json\"></source-table>",
       "requires": [
         [
           "name"
@@ -1882,6 +1882,10 @@
             "json"
           ],
           "description": "When the address does not end with it."
+        },
+        "measures-file": {
+          "type": "url",
+          "description": "A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name, measure=\"revenue\" by=\"country\"."
         }
       }
     },

@@ -6,17 +6,17 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
       
       
       
         <link rel="canonical" href="https://unytics.io/bi-components/guides/measures/">
       
       
-        <link rel="prev" href="../query-engine/">
+        <link rel="prev" href="../measures-and-sql/">
       
       
-        <link rel="next" href="../custom-charts/">
+        <link rel="next" href="../docs-pages/">
       
       
         
@@ -70,14 +70,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
   <meta property="og:title" content="A file of measures · BI Components">
-  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/guides/measures/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="A file of measures · BI Components">
-  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
   
@@ -284,6 +284,26 @@
   
   
   Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
 
         </a>
       </li>
@@ -787,7 +807,35 @@
   <span class="md-ellipsis">
     
   
-    Answer the queries
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
   
 
     
@@ -926,6 +974,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Charts in your docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1235,6 +1311,59 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../compare/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1256,13 +1385,15 @@
 
 
 <h1 id="a-file-of-measures">A file of measures<a class="headerlink" href="#a-file-of-measures" title="Permanent link">¶</a></h1>
-<p>The components ask for named measures (<code>measure="revenue"</code>). Your server says what each name means. A file of measures does it in one place, for three readers:</p>
+<p>The components ask for named measures (<code>measure="revenue"</code>). Your engine says what each name means. When you have no engine yet, a file of measures does it in one place, for four readers:</p>
 <ul>
 <li>the <strong>engine</strong> of the Python package, which answers the queries of the components on DuckDB;</li>
+<li>the <strong>engine in the browser</strong>, which answers them on a CSV or Parquet file: <code>&lt;source-table measures-file="measures.json"&gt;</code> (see <a href="../measures-and-sql/#named-measures-on-a-file">Measures and SQL</a>);</li>
 <li>the <strong>validator</strong> of dashboards, which knows the names and their synonyms;</li>
 <li>a <strong>model</strong> writing dashboards, which reads what each measure means.</li>
 </ul>
 <p>Adding a measure is one entry in the file.</p>
+<p>It is a starter engine, not a replacement for yours. If your company already has a metrics engine, a semantic layer or dbt metrics, keep it: the components only need <a href="../query-engine/">one endpoint</a> in front of it. The file is for a team that has none, for a prototype, or for the pages of your documentation.</p>
 <h2 id="the-file">The file<a class="headerlink" href="#the-file" title="Permanent link">¶</a></h2>
 <p>YAML or JSON, with the same structure. One file is one model: one table, its dimensions, its measures and its params.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># measures.yaml</span>
@@ -1369,7 +1500,7 @@ python<span class="w"> </span>-m<span class="w"> </span>bi_components<span class
     <span class="n">rights</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"country"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"France"</span><span class="p">,</span> <span class="s2">"Spain"</span><span class="p">]}</span>  <span class="c1"># what the signed-in viewer may see</span>
     <span class="k">return</span> <span class="n">answer_batch</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">spec</span><span class="p">:</span> <span class="n">engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rights</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"options"</span><span class="p">)))</span>
 </code></pre></div>
-<p><code>engine.query(spec, row_level_filters=None, *, options=None)</code> answers every semantic query of <a href="../query-engine/">Answer the queries</a>: a key figure, rows by dimensions, <code>breakdown-by</code>, attributes, a time series, a comparison (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, with <code>&lt;metric&gt;_prev</code> and <code>&lt;metric&gt;_variation</code>), sort and limit, the values of a dimension, the total row of a table. It:</p>
+<p><code>engine.query(spec, row_level_filters=None, *, options=None)</code> answers every semantic query of <a href="../query-engine/">Your metrics engine</a>: a key figure, rows by dimensions, <code>breakdown-by</code>, attributes, a time series, a comparison (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, with <code>&lt;metric&gt;_prev</code> and <code>&lt;metric&gt;_variation</code>), sort and limit, the values of a dimension, the total row of a table. It:</p>
 <ol>
 <li>checks the query with <code>validate_spec</code> and refuses unknown fields;</li>
 <li>looks each name up in the file: <code>Unknown metrics: salary</code>;</li>
@@ -1450,6 +1581,14 @@ Params:
   
     <div class="md-copyright__compare">
       Compare BI Components with:
+      
+        <a href="/bi-components/compare/build-it-yourself/">Building it yourself</a> · 
+      
+        <a href="/bi-components/compare/llm-charts/">A chart written by the model</a> · 
+      
+        <a href="/bi-components/compare/assistants/">Claude and ChatGPT</a> · 
+      
+        <a href="/bi-components/compare/generative-ui/">A2UI, CopilotKit, AI SDK</a> · 
       
         <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
       

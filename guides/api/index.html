@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
       
       
       
@@ -15,6 +15,8 @@
       
         <link rel="prev" href="../security/">
       
+      
+        <link rel="next" href="../../compare/">
       
       
         
@@ -68,14 +70,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
   <meta property="og:title" content="JavaScript API · BI Components">
-  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/guides/api/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="JavaScript API · BI Components">
-  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
   
@@ -282,6 +284,26 @@
   
   
   Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
 
         </a>
       </li>
@@ -783,7 +805,35 @@
   <span class="md-ellipsis">
     
   
-    Answer the queries
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
   
 
     
@@ -812,6 +862,34 @@
     
   
     A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Charts in your docs
   
 
     
@@ -1288,6 +1366,59 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../compare/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1487,7 +1618,7 @@
 </tbody>
 </table>
 <p><code>time</code> and <code>compare</code> written without a value follow the option of the same meaning (<code>date_granularity</code>, <code>period_comparison_method</code>), so an <code>&lt;option-filter option="date_granularity"&gt;</code> can drive them.</p>
-<p>What your code answers, field by field: <a href="../query-engine/">Answer the queries</a>.</p>
+<p>What your code answers, field by field: <a href="../query-engine/">Your metrics engine</a>.</p>
 <h3 id="sql-expressions-table">SQL expressions: <code>table="..."</code><a class="headerlink" href="#sql-expressions-table" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(stock_value)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"company"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"sector"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"avg(stock_value) desc"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"20"</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -2029,7 +2160,7 @@
 <li><strong>Timeouts and replacement</strong>: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.</li>
 <li><strong>No flicker</strong>: theme or filter changes are pushed with <code>STATE_SYNC</code>; the frame is never reloaded.</li>
 </ul>
-<p>What the Host checks in each message, and how the document of the frame is written: <a href="../security/#every-query-is-checked">Security model</a>.</p>
+<p>What the Host checks in each message, and how the document of the frame is written: <a href="../security/#what-the-browser-checks-a-first-line">Security model</a>.</p>
 <h2 id="another-engine-your-own-connector">Another engine: your own connector<a class="headerlink" href="#another-engine-your-own-connector" title="Permanent link">¶</a></h2>
 <p>A connector is a small script that installs <code>window.dashboard</code> with a function able to answer a query. For something else than DuckDB-WASM, an HTTP API with this protocol or a Host (a warehouse proxy, a WebSocket, another protocol):</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">installDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/src/dashboard.js'</span><span class="p">;</span>
@@ -2076,6 +2207,14 @@
   
     <div class="md-copyright__compare">
       Compare BI Components with:
+      
+        <a href="/bi-components/compare/build-it-yourself/">Building it yourself</a> · 
+      
+        <a href="/bi-components/compare/llm-charts/">A chart written by the model</a> · 
+      
+        <a href="/bi-components/compare/assistants/">Claude and ChatGPT</a> · 
+      
+        <a href="/bi-components/compare/generative-ui/">A2UI, CopilotKit, AI SDK</a> · 
       
         <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
       

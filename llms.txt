@@ -1,6 +1,6 @@
 # BI Components
 
-> AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.
+> Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.
 
 ## Main pages
 
@@ -33,8 +33,10 @@
 
 ## Guides · Go further
 
-- [Answer the queries](https://unytics.io/bi-components/guides/query-engine/)
+- [Your metrics engine](https://unytics.io/bi-components/guides/query-engine/)
+- [Measures and SQL](https://unytics.io/bi-components/guides/measures-and-sql/)
 - [A file of measures](https://unytics.io/bi-components/guides/measures/)
+- [Charts in your docs](https://unytics.io/bi-components/guides/docs-pages/)
 - [Custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/)
 - [Theme, formats, language](https://unytics.io/bi-components/guides/customization/)
 - [React, Vue, Svelte](https://unytics.io/bi-components/guides/frameworks/)
@@ -46,6 +48,21 @@
 
 - [Security model](https://unytics.io/bi-components/guides/security/)
 - [JavaScript API](https://unytics.io/bi-components/guides/api/)
+
+## Compare
+
+- [When to use something else](https://unytics.io/bi-components/compare/)
+- [Building it yourself](https://unytics.io/bi-components/compare/build-it-yourself/)
+- [A chart written by the model](https://unytics.io/bi-components/compare/llm-charts/)
+- [Claude and ChatGPT](https://unytics.io/bi-components/compare/assistants/)
+- [A2UI, CopilotKit, AI SDK](https://unytics.io/bi-components/compare/generative-ui/)
+- [Streamlit](https://unytics.io/bi-components/compare/streamlit/)
+- [nao](https://unytics.io/bi-components/compare/nao/)
+- [Lightdash](https://unytics.io/bi-components/compare/lightdash/)
+- [Evidence](https://unytics.io/bi-components/compare/evidence/)
+- [Rill](https://unytics.io/bi-components/compare/rill/)
+- [dbt Charts](https://unytics.io/bi-components/compare/dbt-charts/)
+- [Mosaic](https://unytics.io/bi-components/compare/mosaic/)
 
 ## Optional
 

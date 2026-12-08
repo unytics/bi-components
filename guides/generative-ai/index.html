@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
       
       
       
@@ -70,14 +70,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
   <meta property="og:title" content="Generative AI · BI Components">
-  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/guides/generative-ai/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Generative AI · BI Components">
-  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
   
@@ -284,6 +284,26 @@
   
   
   Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
 
         </a>
       </li>
@@ -920,7 +940,35 @@
   <span class="md-ellipsis">
     
   
-    Answer the queries
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
   
 
     
@@ -949,6 +997,34 @@
     
   
     A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Charts in your docs
   
 
     
@@ -1266,6 +1342,59 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../compare/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1304,7 +1433,7 @@
 <ol>
 <li>Your chat sends the conversation to a model, with a <strong>system prompt</strong> that describes the components and your data dictionary.</li>
 <li>The model answers with HTML. Your application gives it to <code>embedDashboard</code>, which shows it in a <strong>sandboxed frame</strong>.</li>
-<li>The components ask for data. Your page checks the shape of every query, and your server refuses the names it does not know, applies the viewer's rights and answers.</li>
+<li>The components ask for data. Your engine refuses the names it does not know, applies the viewer's rights and answers. The page checks the shape of each query first, to give the model a quick error.</li>
 <li>A refused query shows its reason in the component. Send that text back to the model: the next version is fixed.</li>
 </ol>
 <p>Steps 2 and 3 are what this project provides, and they are the <a href="../sandbox/">sandbox setup</a>, unchanged: it does not depend on who wrote the HTML. Steps 1 and 4 are a few lines around the model of your choice.</p>
@@ -1312,7 +1441,7 @@
 <p>Letting a model write what your users will run is first a security question. That is where most of the work went:</p>
 <ul>
 <li><strong>What it writes is contained.</strong> Generated HTML and JavaScript run in a sandboxed frame that can reach no server. They cannot read your page, its cookies or its tokens, and cannot send data anywhere.</li>
-<li><strong>Every request is checked.</strong> The frame can only <em>ask</em> your application for data. Your application validates each request, and refuses anything you did not allow.</li>
+<li><strong>Your engine decides.</strong> The frame can only <em>ask</em> your application for data, with names and values. Your engine checks each request on the server and refuses anything you did not allow; the check in the browser is a first line, not the boundary.</li>
 <li><strong>The viewer's rights apply, whoever wrote the page.</strong> Row-level security is added by your application for the person looking at the dashboard. A dashboard shared by someone else never shows more than its viewer may see.</li>
 <li><strong>Mistakes are visible, not dangerous.</strong> A refused request shows its reason in the component, which is also what you feed back to the model.</li>
 </ul>
@@ -1491,7 +1620,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <tr>
 <td><strong>SQL expressions</strong></td>
 <td>Expressions on tables you expose: <code>table="orders" measure="sum(revenue)" by="country"</code></td>
-<td>The Host refuses statements, sub-queries and unsafe functions; you say which tables and columns exist</td>
+<td>Your engine refuses statements, sub-queries and unsafe functions, and accepts only the tables and columns you expose (the Host checks first, as a convenience)</td>
 <td>You want the model to explore tables freely, without defining measures first</td>
 </tr>
 </tbody>
@@ -1560,6 +1689,14 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
   
     <div class="md-copyright__compare">
       Compare BI Components with:
+      
+        <a href="/bi-components/compare/build-it-yourself/">Building it yourself</a> · 
+      
+        <a href="/bi-components/compare/llm-charts/">A chart written by the model</a> · 
+      
+        <a href="/bi-components/compare/assistants/">Claude and ChatGPT</a> · 
+      
+        <a href="/bi-components/compare/generative-ui/">A2UI, CopilotKit, AI SDK</a> · 
       
         <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
       

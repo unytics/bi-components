@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
       
       
       
@@ -70,14 +70,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
   <meta property="og:title" content="Security model · BI Components">
-  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/guides/security/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Security model · BI Components">
-  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
   
@@ -284,6 +284,26 @@
   
   
   Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
 
         </a>
       </li>
@@ -785,7 +805,35 @@
   <span class="md-ellipsis">
     
   
-    Answer the queries
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
   
 
     
@@ -814,6 +862,34 @@
     
   
     A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Charts in your docs
   
 
     
@@ -1151,10 +1227,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#every-query-is-checked" class="md-nav__link">
+  <a href="#what-your-engine-must-check" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Every query is checked
+        What your engine must check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-browser-checks-a-first-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the browser checks (a first line)
       
     </span>
   </a>
@@ -1301,6 +1388,59 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../compare/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1322,7 +1462,13 @@
 
 
 <h1 id="security-model">Security model<a class="headerlink" href="#security-model" title="Permanent link">¶</a></h1>
-<p>This page is about the <a href="../sandbox/">sandbox</a>: a dashboard written by someone else, shown inside your application. It says what the sandbox guarantees, how, and what remains your application's job.</p>
+<p>This page is about the <a href="../sandbox/">sandbox</a>: a dashboard written by someone else (a language model, a user), shown inside your application. It says what the library guarantees, how, and what remains your engine's job.</p>
+<p>In short:</p>
+<ul>
+<li><strong>The browser isolates the code.</strong> What a model writes runs in a sandboxed frame with no network: it cannot read your application, its cookies or its tokens, and cannot send data out. This is what the library guarantees, and what this page details.</li>
+<li><strong>No generated query runs on your server.</strong> The frame sends names, values and, if your engine accepts them, single SQL expressions. Your engine writes the query.</li>
+<li><strong>Your engine decides what is answered.</strong> It checks every query and applies the rights of the viewer. The library checks queries in the browser too, to give the author or the model a quick error: a first line, not the boundary.</li>
+</ul>
 <p>In the two other setups you write the dashboard, and there is no sandbox:</p>
 <ul>
 <li>in a <a href="../static-page/">static page</a>, whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see <a href="../static-page/#data-for-each-viewer">Data for each viewer</a>);</li>
@@ -1374,11 +1520,11 @@
 </tr>
 <tr>
 <td>Run SQL or ask for anything outside the dictionary</td>
-<td>The validation of every query (no statement, sub-query or unsafe function), then your engine in <code>resolveQuery</code>, which refuses the mode, tables, columns or names it does not allow.</td>
+<td>Your engine, which refuses the mode, tables, columns, expressions or names it does not allow. Before it, the Host rebuilds every query and refuses statements, sub-queries and unsafe functions: a first line.</td>
 </tr>
 <tr>
 <td>See more than the viewer</td>
-<td><code>restrictFilters</code> in <code>resolveQuery</code>, on the Host, and the rights checked again by your server.</td>
+<td>Your engine, which applies the rights of the session to every query. <code>restrictFilters</code> applies them on the Host too, as a first line.</td>
 </tr>
 <tr>
 <td>Flood the engine in the viewer's name</td>
@@ -1407,7 +1553,20 @@
 <li><strong>Your server checks again.</strong> The Host runs in the viewer's browser: its rules stop a dashboard, not a viewer who opens the developer tools. Your endpoint validates every query and applies the rights of the session, as any API does.</li>
 </ol>
 <p>In short: with these protections a malicious dashboard cannot take over the viewer's session or the Host, and has no direct way to send data out. Treat what it shows as untrusted, and treat what it sends you as untrusted text you keep private.</p>
-<h2 id="every-query-is-checked">Every query is checked<a class="headerlink" href="#every-query-is-checked" title="Permanent link">¶</a></h2>
+<h2 id="what-your-engine-must-check">What your engine must check<a class="headerlink" href="#what-your-engine-must-check" title="Permanent link">¶</a></h2>
+<p>Your engine is the security boundary. The Host and the frame run in the viewer's browser: their checks stop a dashboard, not a viewer who opens the developer tools and calls your API directly. So your engine, as any API:</p>
+<ul>
+<li>rebuilds each query from the names it knows, and refuses the others;</li>
+<li>refuses SQL expressions, or checks each one on the server: its table, its columns, its functions;</li>
+<li>applies the rights of the session to every query, failing closed;</li>
+<li>bounds rows, names and values.</li>
+</ul>
+<p>The list, field by field: <a href="../query-engine/#what-your-server-must-check">What your server must check</a>.</p>
+<h2 id="what-the-browser-checks-a-first-line">What the browser checks (a first line)<a class="headerlink" href="#what-the-browser-checks-a-first-line" title="Permanent link">¶</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Not a security boundary</p>
+<p>These checks give an early error, written for the author or the model, and keep malformed messages away from your code. They are not a reason to check less on your server: anyone can send your API a query without going through them.</p>
+</div>
 <p>Before <code>resolveQuery</code> sees a query:</p>
 <ul>
 <li>a message is accepted only if <code>event.source</code> is the iframe <code>embedDashboard</code> created (the origin of a sandboxed iframe is <code>"null"</code>, so it proves nothing);</li>
@@ -1423,7 +1582,7 @@
 <li><strong>A condition that reaches rows outside the rights.</strong> With row-level security, <code>restrictFilters(filters, { amount: [...] })</code> evaluates a condition on a dimension the viewer is limited on against the allowed values, in the library, and puts the list of those that pass in its place: <code>{ "contains": "a" }</code> on <code>country</code> for a viewer allowed France and Italy becomes <code>["France", "Italy"]</code>, never Spain. None pass: "Access denied". Your server then sees a plain list on that dimension. A server that adds the rights as a separate condition (<code>country in (...) and ...</code>) is safe as well: a condition only narrows. A server that ignores a condition it does not know is not: refuse it.</li>
 </ul>
 <p><code>required</code> on a <code>&lt;value-filter&gt;</code> or a <code>&lt;period-filter&gt;</code> only makes the components wait for a value. A frame can still send a query without it: limit what a viewer may see in <code>resolveQuery</code> or on your server, as above.</p>
-<p>Which names, tables and columns exist, and who may read them, is for <code>resolveQuery</code> and your server: see <a href="../sandbox/#4-named-measures-sql-expressions-named-queries">Named measures, SQL expressions, named queries</a>. Every query of the frame goes through <code>resolveQuery</code>, and nothing else reaches your engine: there is no second path to protect.</p>
+<p>Which names, tables and columns exist, and who may read them, is for <code>resolveQuery</code> and your server: see <a href="../sandbox/#4-named-measures-sql-expressions-named-queries">Named measures, SQL expressions, named queries</a>. Every query of the frame goes through <code>resolveQuery</code>: from the frame, there is no second path to your engine. Your API itself stays reachable from outside the frame, which is why it checks every query.</p>
 <h2 id="downloads">Downloads<a class="headerlink" href="#downloads" title="Permanent link">¶</a></h2>
 <p>A sandboxed frame cannot save a file: its sandbox has no <code>allow-downloads</code>, on purpose. The <a href="../../components/#download"><code>download</code></a> button of a component therefore asks the Host, with a <code>DOWNLOAD_REQ</code> message, and the Host saves the file from its own page.</p>
 <p>This is <strong>off by default</strong>: without the <code>downloads</code> option of <code>embedDashboard</code>, the message is ignored like any unknown one, the frame is told nothing, and the components show no button.</p>
@@ -1567,6 +1726,14 @@
   
     <div class="md-copyright__compare">
       Compare BI Components with:
+      
+        <a href="/bi-components/compare/build-it-yourself/">Building it yourself</a> · 
+      
+        <a href="/bi-components/compare/llm-charts/">A chart written by the model</a> · 
+      
+        <a href="/bi-components/compare/assistants/">Claude and ChatGPT</a> · 
+      
+        <a href="/bi-components/compare/generative-ui/">A2UI, CopilotKit, AI SDK</a> · 
       
         <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
       

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
       
       
       
@@ -66,14 +66,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
   <meta property="og:title" content="BI Components: AI-generated dashboards, safe to embed">
-  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="BI Components: AI-generated dashboards, safe to embed">
-  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
   
@@ -99,7 +99,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#ai-generated-dashboards-safe-to-embed" class="md-skip">
+        <a href="#dashboards-on-your-metrics-engine" class="md-skip">
           Skip to content
         </a>
       
@@ -287,6 +287,26 @@
   
 
       
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
+
+        </a>
+      </li>
+    
+  
+
+      
     </ul>
   </div>
 </nav>
@@ -408,10 +428,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#a-dashboard-is-a-few-lines-of-html" class="md-nav__link">
+  <a href="#a-tag-asks-your-engine-answers" class="md-nav__link">
     <span class="md-ellipsis">
       
-        A dashboard is a few lines of HTML
+        A tag asks, your engine answers
       
     </span>
   </a>
@@ -419,10 +439,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#three-ways-to-use-it" class="md-nav__link">
+  <a href="#three-things-in-one-library" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Three ways to use it
+        Three things in one library
       
     </span>
   </a>
@@ -430,10 +450,54 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#made-for-generated-dashboards" class="md-nav__link">
+  <a href="#how-it-fits" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Made for generated dashboards
+        How it fits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-not-build-it-yourself" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why not build it yourself?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-where-it-belongs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security, where it belongs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#no-engine-yet-point-the-tags-at-a-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No engine yet? Point the tags at a file
       
     </span>
   </a>
@@ -603,6 +667,59 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="compare/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -628,8 +745,8 @@
 <div class="hero">
 <div>
 <p><span class="hero__eyebrow">Open source · no build step</span></p>
-<h1 id="ai-generated-dashboards-safe-to-embed"><span class="hero__keep">AI-generated dashboards,</span> <span class="hero__keep"><em>safe</em> to embed</span><a class="headerlink" href="#ai-generated-dashboards-safe-to-embed" title="Permanent link">¶</a></h1>
-<p><strong>BI Components</strong> are HTML tags like <code>&lt;bar-chart&gt;</code>. Write a dashboard by hand, or let a language model write it for your users: it runs in a sandbox, on your data, with the rights of the person looking at it.</p>
+<h1 id="dashboards-on-your-metrics-engine"><span class="hero__keep">Dashboards on</span> <span class="hero__keep"><em>your</em> metrics engine</span><a class="headerlink" href="#dashboards-on-your-metrics-engine" title="Permanent link">¶</a></h1>
+<p><strong>BI Components</strong> are HTML tags (<code>&lt;score-card&gt;</code>, <code>&lt;bar-chart&gt;</code>, <code>&lt;data-table&gt;</code>) that your apps, your developers and your LLM write. Each tag asks a question; <strong>your engine answers it</strong>, with your definitions, your backends and the rights of the person looking. Nothing to migrate, no accounts to create, no metrics to define twice.</p>
 <div class="hero__actions">
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/playground/">Open the playground</a>
 <a class="md-button" href="guides/">Get started</a></p>
@@ -638,132 +755,187 @@
 <p><a class="hero__shot" href="https://unytics.io/bi-components/examples/playground/" title="Open the playground"><img src="assets/playground.png" alt="The playground: a conversation on the left, the dashboard it produced on the right"></a></p>
 </div>
 <p><br></p>
-<h2 id="a-dashboard-is-a-few-lines-of-html">A dashboard is a few lines of HTML<a class="headerlink" href="#a-dashboard-is-a-few-lines-of-html" title="Permanent link">¶</a></h2>
-<p>This is the whole source of the dashboard below. It is live: click a bar to filter the rest, <code>Ctrl</code> / <code>Cmd</code> + click to select several.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Result</label><label for="__tabbed_1_2">HTML</label></div>
+<h2 id="a-tag-asks-your-engine-answers">A tag asks, your engine answers<a class="headerlink" href="#a-tag-asks-your-engine-answers" title="Permanent link">¶</a></h2>
+<p>The dashboard holds names, never SQL or data: <code>revenue</code>, <code>country</code>, <code>compare="year"</code>. What <code>revenue</code> means, how a comparable period is computed, which database runs the query, and what this viewer may see: that stays in your engine.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Result</label><label for="__tabbed_1_2">HTML</label><label for="__tabbed_1_3">What your engine receives</label><label for="__tabbed_1_4">On this page</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><source-table
   name="orders"
   url="examples/data/orders.csv"
-  date-column="date">
+  date-column="date"
+  measures-file="examples/data/measures.json">
 </source-table></p>
 <div class="grid cards kpis" markdown>
 <ul>
 <li>
-<p><score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card></p>
+<p><score-card measure="revenue" compare="year"></score-card></p>
 </li>
 <li>
-<p><score-card title="Orders" table="orders" measure="count(*)" format="int"></score-card></p>
+<p><score-card measure="orders" compare="year"></score-card></p>
 </li>
 <li>
-<p><score-card title="Average order" table="orders" measure="avg(revenue)" format="eur"></score-card></p>
+<p><score-card measure="avg_order_value" compare="year"></score-card></p>
 </li>
 </ul>
 </div>
 <div class="grid" markdown>
-<p><bar-chart table="orders" measure="sum(revenue)" by="country" sort-by="sum(revenue) desc" format="eur" height="300px"></bar-chart></p>
-<p><line-chart table="orders" measure="sum(revenue)" by="date_trunc('month', date)" breakdown-by="channel" format="eur" height="300px"></line-chart></p>
+<p><bar-chart measure="revenue" by="country" sort-by="revenue" height="300px"></bar-chart></p>
+<p><line-chart measure="revenue" time="month" breakdown-by="channel" height="300px"></line-chart></p>
 </div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.csv"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg_order_value"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Orders"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"int"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Average order"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"revenue"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"channel"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"sum(revenue) desc"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"date_trunc('month', date)"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
-
+<span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span><span class="p">&gt;&lt;/</span><span class="nt">source-api</span><span class="p">&gt;</span>   <span class="cm">&lt;!-- your engine --&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"semantic"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"revenue"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"country"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"channel"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Web"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"date_range"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"2026-01-01"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2026-11-30"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"period_comparison_method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"yoy"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"sort_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"revenue"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Names and values, never a query. Your engine writes the SQL, on the backend it chooses, and answers <code>{ "rows": [...], "meta": {...} }</code>. See <a href="guides/query-engine/">Your metrics engine</a>.</p>
+</div>
+<div class="tabbed-block">
+<p>This page has no server: the same tags are answered in the browser, from a CSV file and a <a href="guides/measures-and-sql/">file of measures</a> next to it.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.csv"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span>
+              <span class="na">measures-file</span><span class="o">=</span><span class="s">"measures.json"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"measures"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"revenue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sql"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sum(revenue)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Revenue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eur"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sql"</span><span class="p">:</span><span class="w"> </span><span class="s2">"count(*)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"int"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"avg_order_value"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sql"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{revenue} / nullif({orders}, 0)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eur"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"country"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"channel"</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
 </div>
 </div>
-<p>No build step, no framework, nothing to install. The tags describe <em>what</em> to show; where the data comes from is a separate choice, and there are three.</p>
+</div>
+<p>Click a bar: the rest of the page is filtered. <code>Ctrl</code> / <code>Cmd</code> + click selects several.</p>
 <p><br></p>
-<h2 id="three-ways-to-use-it">Three ways to use it<a class="headerlink" href="#three-ways-to-use-it" title="Permanent link">¶</a></h2>
-<p>The same tags work in three setups. Which one you need depends on <strong>who writes the dashboard</strong> and <strong>where the data is</strong>.</p>
-<div class="grid cards setups">
-<ul>
-<li>
-<p><span class="setup__tag">1 · Static page</span></p>
-<p><strong>You write the dashboard. The data is a file.</strong></p>
-<p>The browser downloads a CSV, Parquet or JSON file and queries it locally with DuckDB-WASM. The file can be public, or served to each viewer with their own rows. No query server.</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.csv"</span><span class="p">&gt;</span>
-</code></pre></div>
-<p>For reports, documentation, prototypes, a dashboard per customer. The dashboard above works this way.</p>
-<p><a href="guides/static-page/">Guide</a> · <a href="https://unytics.io/bi-components/examples/sales-dashboard/">Example</a></p>
-</li>
-<li>
-<p><span class="setup__tag">2 · Your backend</span></p>
-<p><strong>You write the dashboard. The data stays on your server.</strong></p>
-<p>The components send their queries to one endpoint of your API, which answers with the rights of the signed-in user. Named measures, SQL expressions or named queries: it accepts those you choose.</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span><span class="p">&gt;</span>
-</code></pre></div>
-<p>For the dashboards of your own product, on your own engine and access rules.</p>
-<p><a href="guides/backend/">Guide</a> · <a href="examples/fastapi-direct/">Example</a></p>
-</li>
-<li>
-<p><span class="setup__tag setup__tag--accent">3 · Sandbox</span></p>
-<p><strong>A model or your users write the dashboard.</strong></p>
-<p>Untrusted HTML runs in an isolated frame with no network access. Your application checks and answers every query.</p>
-<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="w"> </span><span class="p">})</span>
-</code></pre></div>
-<p>For generative BI, "chat with your data", dashboards your customers build and share.</p>
-<p><a href="guides/sandbox/">Guide</a> · <a href="https://unytics.io/bi-components/examples/playground/">Example</a></p>
-</li>
-</ul>
-</div>
-<p><a class="md-button" href="guides/">Compare the three setups and pick yours</a></p>
-<p><br></p>
-<h2 id="made-for-generated-dashboards">Made for generated dashboards<a class="headerlink" href="#made-for-generated-dashboards" title="Permanent link">¶</a></h2>
-<p>Letting a model write what your users will run is first a security question. The third setup is where most of the work went.</p>
+<h2 id="three-things-in-one-library">Three things in one library<a class="headerlink" href="#three-things-in-one-library" title="Permanent link">¶</a></h2>
 <div class="grid cards">
 <ul>
 <li>
-<p><strong>A grammar a model gets right</strong></p>
-<p>A dozen declarative tags and a handful of attributes. The <a href="guides/generative-ai/#the-system-prompt">system prompt</a> that teaches them fits on one screen.</p>
+<p><strong>Bring your own engine</strong></p>
+<p>Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one <a href="guides/query-engine/">documented contract</a>. Or, when you have no engine yet, a <a href="guides/measures-and-sql/">file of measures</a>.</p>
 </li>
 <li>
-<p><strong>A sandbox for what it writes</strong></p>
-<p>Generated HTML and JavaScript run in an isolated frame with no network access. They cannot read your application, its cookies or its tokens.</p>
+<p><strong>Made for LLMs</strong></p>
+<p>A short vocabulary a model writes well, a <a href="guides/generative-ai/#check-before-you-show">validator</a> whose errors go back to the model, and no data in what it writes: names of measures by default, SQL expressions only where your server allows them, never a whole query.</p>
 </li>
 <li>
-<p><strong>A semantic layer, or SQL expressions</strong></p>
-<p>Give the model the names of your measures (<code>revenue</code>, <code>margin_rate</code>), or let it write SQL expressions on tables you expose. Either way your application checks every request before it runs.</p>
-</li>
-<li>
-<p><strong>The viewer's rights, always</strong></p>
-<p>Every query is validated and answered by your application, which applies row-level security for the person looking at the dashboard, whoever wrote it.</p>
-</li>
-<li>
-<p><strong>Custom charts, contained</strong></p>
-<p>When no component fits, the model writes a script with ECharts and the same data access as the components. It runs in the same sandbox.</p>
-</li>
-<li>
-<p><strong>Errors that correct themselves</strong></p>
-<p>A refused query shows its reason in the component. Send that text back to the model and the next version is fixed.</p>
+<p><strong>In the apps you already have</strong></p>
+<p>Streamlit, React, Vue, a plain page, your documentation, or <a href="guides/mcp-apps/">Claude and ChatGPT through MCP Apps</a>: the same tags everywhere, one script, no build.</p>
 </li>
 </ul>
 </div>
-<p>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> shows the result: a chat on the left, the dashboards it produced on the right, the HTML behind each of them, and a hostile dashboard being stopped. The <a href="guides/generative-ai/">Generative AI guide</a> explains how to build it on your data.</p>
+<p><br></p>
+<h2 id="how-it-fits">How it fits<a class="headerlink" href="#how-it-fits" title="Permanent link">¶</a></h2>
+<div class="flow">
+  <div class="flow__box flow__box--yours"><strong>Who writes</strong>Your developers, your users, or an LLM</div>
+  <div class="flow__arrow">a few tags</div>
+  <div class="flow__box"><strong>Where it shows</strong>Streamlit, your apps, a page, Claude or ChatGPT</div>
+  <div class="flow__arrow">names and values: "revenue by country, vs last year"</div>
+  <div class="flow__box flow__box--yours"><strong>Your engine</strong>Your definitions, your rights, your choice of backend</div>
+  <div class="flow__arrow">your SQL</div>
+  <div class="flow__box"><strong>Your data</strong>Snowflake, DuckDB, Postgres, files…</div>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Who writes the dashboard</th>
+<th>It runs</th>
+<th>Guide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Your developers, in your app</td>
+<td>In your page, queries sent to your API</td>
+<td><a href="guides/backend/">Your backend</a></td>
+</tr>
+<tr>
+<td>An LLM, or your users</td>
+<td>In an isolated frame of your page: the generated code cannot read your app or reach the network</td>
+<td><a href="guides/sandbox/">Sandbox</a> · <a href="guides/generative-ai/">Generative AI</a></td>
+</tr>
+<tr>
+<td>An LLM, in an assistant</td>
+<td>In Claude or ChatGPT, on the same engine</td>
+<td><a href="guides/mcp-apps/">MCP Apps</a></td>
+</tr>
+</tbody>
+</table>
+<p><br></p>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">¶</a></h2>
+<p>A large retail network uses BI Components to add a conversational interface to an existing Streamlit app, used by <strong>thousands of people in stores and at headquarters</strong>. They have no account on the warehouse. Their questions are answered by the company's own metrics engine, with its own comparable periods, which runs some queries on Snowflake and others on DuckDB. The same tags are then offered to the teams that build the other business apps.</p>
+<p>No BI tool, data agent or assistant fitted: each one brings its own engine, its own accounts or its own interface.</p>
+<p><br></p>
+<h2 id="why-not-build-it-yourself">Why not build it yourself?<a class="headerlink" href="#why-not-build-it-yourself" title="Permanent link">¶</a></h2>
+<p>With a coding agent, a few chart components, an endpoint and a prompt take a few weeks. Then come the parts that take the months:</p>
+<div class="grid cards">
+<ul>
+<li>
+<p><strong>What a business dashboard needs</strong></p>
+<p>Clicks that filter every other component, comparisons with the period before, pivots whose totals come from the engine, cell rules and sparklines, periods such as "last quarter", downloads to CSV and Excel, print, the selection in the address.</p>
+</li>
+<li>
+<p><strong>What an LLM needs</strong></p>
+<p>A vocabulary small enough to write right, a <a href="guides/generative-ai/#the-system-prompt">reference</a> that fits in a prompt, a validator with errors written for the model, and a frame where what it writes cannot read your app or send data out.</p>
+</li>
+<li>
+<p><strong>What ten apps need</strong></p>
+<p>Versions, a changelog, a <a href="guides/query-engine/">contract</a> between the tags and the engine that does not move, tests in three browsers, and one library to update instead of ten copies.</p>
+</li>
+</ul>
+</div>
+<p><a class="md-button" href="compare/build-it-yourself/">BI Components vs building it yourself</a></p>
+<p><br></p>
+<h2 id="security-where-it-belongs">Security, where it belongs<a class="headerlink" href="#security-where-it-belongs" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>Generated code runs isolated in the browser.</strong> A dashboard written by a model runs in a sandboxed frame with no network: it cannot read your app, its cookies or its tokens, and cannot send data out.</li>
+<li><strong>No generated query runs on your server.</strong> Your server receives names, values and, if you allow them, single SQL expressions. It writes the query itself.</li>
+<li><strong>Your engine decides.</strong> It checks every query and answers with the rights of the person looking. The browser checks a query first, to give the model a quick error; that is a convenience, not the boundary.</li>
+</ul>
+<p><a class="md-button" href="guides/security/">Security model</a></p>
+<p><br></p>
+<h2 id="no-engine-yet-point-the-tags-at-a-file">No engine yet? Point the tags at a file<a class="headerlink" href="#no-engine-yet-point-the-tags-at-a-file" title="Permanent link">¶</a></h2>
+<p>A CSV or Parquet file and a <a href="guides/measures-and-sql/">file of measures</a> are enough: DuckDB runs in the browser, the dashboard above works this way, and the same tags move to your engine later without a change. The tags also go in your documentation: this site is written with MkDocs, and its pages hold live dashboards. See <a href="guides/docs-pages/">Charts in your docs</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span> <span class="na">measures-file</span><span class="o">=</span><span class="s">"measures.json"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
 <p><br></p>
 <h2 id="where-to-go-next">Where to go next<a class="headerlink" href="#where-to-go-next" title="Permanent link">¶</a></h2>
 <div class="grid cards">
 <ul>
 <li>
 <p><strong><a href="guides/">Get started</a></strong></p>
-<p>The three setups side by side, and a first dashboard in five minutes.</p>
+<p>Where the tags run and who answers them, side by side, and a first dashboard in five minutes.</p>
 </li>
 <li>
 <p><strong><a href="components/">Components</a></strong></p>
 <p>Every tag and its attributes, with live examples.</p>
 </li>
 <li>
-<p><strong><a href="examples/">Examples</a></strong></p>
-<p>Working pages for each setup, with their source.</p>
+<p><strong><a href="compare/">When to use something else</a></strong></p>
+<p>BI tools, data agents, assistants: what each one is for, and how BI Components works with them.</p>
 </li>
 </ul>
 </div>
@@ -808,6 +980,14 @@
   
     <div class="md-copyright__compare">
       Compare BI Components with:
+      
+        <a href="/bi-components/compare/build-it-yourself/">Building it yourself</a> · 
+      
+        <a href="/bi-components/compare/llm-charts/">A chart written by the model</a> · 
+      
+        <a href="/bi-components/compare/assistants/">Claude and ChatGPT</a> · 
+      
+        <a href="/bi-components/compare/generative-ui/">A2UI, CopilotKit, AI SDK</a> · 
       
         <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
       

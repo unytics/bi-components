@@ -8,6 +8,18 @@
          <lastmod>2026-12-08</lastmod>
     </url>
     <url>
+         <loc>https://unytics.io/bi-components/compare/</loc>
+         <lastmod>2026-12-08</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/compare/assistants/</loc>
+         <lastmod>2026-12-08</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/compare/build-it-yourself/</loc>
+         <lastmod>2026-12-08</lastmod>
+    </url>
+    <url>
          <loc>https://unytics.io/bi-components/compare/dbt-charts/</loc>
          <lastmod>2026-12-08</lastmod>
     </url>
@@ -16,7 +28,15 @@
          <lastmod>2026-12-08</lastmod>
     </url>
     <url>
+         <loc>https://unytics.io/bi-components/compare/generative-ui/</loc>
+         <lastmod>2026-12-08</lastmod>
+    </url>
+    <url>
          <loc>https://unytics.io/bi-components/compare/lightdash/</loc>
+         <lastmod>2026-12-08</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/compare/llm-charts/</loc>
          <lastmod>2026-12-08</lastmod>
     </url>
     <url>
@@ -72,6 +92,10 @@
          <lastmod>2026-12-08</lastmod>
     </url>
     <url>
+         <loc>https://unytics.io/bi-components/guides/docs-pages/</loc>
+         <lastmod>2026-12-08</lastmod>
+    </url>
+    <url>
          <loc>https://unytics.io/bi-components/guides/frameworks/</loc>
          <lastmod>2026-12-08</lastmod>
     </url>
@@ -85,6 +109,10 @@
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/mcp-apps/</loc>
+         <lastmod>2026-12-08</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/measures-and-sql/</loc>
          <lastmod>2026-12-08</lastmod>
     </url>
     <url>

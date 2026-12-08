@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
       
       
       
@@ -16,7 +16,7 @@
         <link rel="prev" href="../generative-ai/">
       
       
-        <link rel="next" href="../measures/">
+        <link rel="next" href="../measures-and-sql/">
       
       
         
@@ -27,7 +27,7 @@
     
     
       
-        <title>Answer the queries - BI Components</title>
+        <title>Your metrics engine - BI Components</title>
       
     
     
@@ -69,15 +69,15 @@
   
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
-  <meta property="og:title" content="Answer the queries · BI Components">
-  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:title" content="Your metrics engine · BI Components">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/guides/query-engine/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Answer the queries · BI Components">
-  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:title" content="Your metrics engine · BI Components">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
   
@@ -103,7 +103,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#answer-the-queries" class="md-skip">
+        <a href="#your-metrics-engine" class="md-skip">
           Skip to content
         </a>
       
@@ -138,7 +138,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Answer the queries
+              Your metrics engine
             
           </span>
         </div>
@@ -284,6 +284,26 @@
   
   
   Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
 
         </a>
       </li>
@@ -796,7 +816,7 @@
   <span class="md-ellipsis">
     
   
-    Answer the queries
+    Your metrics engine
   
 
     
@@ -814,7 +834,7 @@
   <span class="md-ellipsis">
     
   
-    Answer the queries
+    Your metrics engine
   
 
     
@@ -838,6 +858,17 @@
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-stays-in-your-engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What stays in your engine
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#from-a-tag-to-a-query" class="md-nav__link">
@@ -921,6 +952,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../measures/" class="md-nav__link">
         
   
@@ -929,6 +988,34 @@
     
   
     A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Charts in your docs
   
 
     
@@ -1246,6 +1333,59 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../compare/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1266,30 +1406,59 @@
   
 
 
-<h1 id="answer-the-queries">Answer the queries<a class="headerlink" href="#answer-the-queries" title="Permanent link">¶</a></h1>
-<p>In the <a href="../backend/">backend</a> and <a href="../sandbox/">sandbox</a> setups, your code answers the queries of the components. This page describes what it receives and what it returns. It is the same contract in both:</p>
+<h1 id="your-metrics-engine">Your metrics engine<a class="headerlink" href="#your-metrics-engine" title="Permanent link">¶</a></h1>
+<p>BI Components draws; <strong>your engine answers</strong>. This page is the contract between the two: what a tag asks, and what your engine returns. It is the same wherever the tags run:</p>
 <table>
 <thead>
 <tr>
-<th>Setup</th>
-<th>Your code is</th>
+<th>Where the tags run</th>
+<th>Your engine is called by</th>
 <th>It receives</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>2 · Your backend</td>
-<td>The endpoint named by <code>&lt;source-api url&gt;</code></td>
+<td>Your page, with <code>&lt;source-api url&gt;</code></td>
+<td>One <code>POST</code> per render</td>
 <td><code>{ "queries": { id: query } }</code>, and returns <code>{ "answers": { id: answer } }</code></td>
 </tr>
 <tr>
-<td>3 · Sandbox</td>
-<td>The <code>resolveQuery</code> function given to <code>embedDashboard</code>, and usually the endpoint it calls</td>
+<td>A sandboxed frame (<code>embedDashboard</code>)</td>
+<td>Your <code>resolveQuery</code>, which usually calls your API</td>
 <td>One query, and returns one answer</td>
+</tr>
+<tr>
+<td>Claude or ChatGPT (<a href="../mcp-apps/">MCP Apps</a>)</td>
+<td>The <code>run_queries</code> tool of your MCP server</td>
+<td>A list of queries</td>
+</tr>
+<tr>
+<td>A static page</td>
+<td>DuckDB-WASM, in the browser, with a <a href="../measures-and-sql/">file of measures</a></td>
+<td>Nothing to write</td>
 </tr>
 </tbody>
 </table>
-<p>A <strong>query</strong> is a JSON description of what a component shows. An <strong>answer</strong> is <code>{ rows, meta }</code>. In a <a href="../static-page/">static page</a> there is nothing to write: DuckDB-WASM answers.</p>
+<p>A <strong>query</strong> is a JSON description of what a component shows: names and values, never SQL unless your engine accepts SQL expressions. An <strong>answer</strong> is <code>{ rows, meta }</code>. What happens in between is yours.</p>
+<h2 id="what-stays-in-your-engine">What stays in your engine<a class="headerlink" href="#what-stays-in-your-engine" title="Permanent link">¶</a></h2>
+<p>The tags never say how a figure is computed. That is the point: your rules stay where they are, and neither a developer nor a model can rewrite them in a dashboard.</p>
+<ul>
+<li><strong>Definitions.</strong> <code>revenue</code>, <code>margin_rate</code>, <code>like_for_like_sales</code>: one definition, yours. A tag asks for the name.</li>
+<li><strong>Calendars and comparisons.</strong> <code>compare="year"</code> arrives as <code>"period_comparison_method": "yoy"</code>. What the year before is (the same days, the same weekdays, the comparable stores, a retail calendar of 4-4-5 weeks) is for your engine to decide. Return the other period in the columns <code>meta.comparisons</code> names.</li>
+<li><strong>Backends.</strong> One query may run on Snowflake, the next on DuckDB, a cache or an API: the components do not know, and do not need to. Route by measure, by size, by freshness.</li>
+<li><strong>Rights.</strong> Your engine knows who is looking, from the session of your app. Apply their rights to every query.</li>
+<li><strong>Your own switches.</strong> <code>param-*</code> attributes and the options of the page reach your engine as <code>params</code> and <code>options</code>: see <a href="#your-own-parameters">Your own parameters</a>.</li>
+</ul>
+<p>A small engine that routes by measure:</p>
+<div class="highlight"><pre><span></span><code><span class="n">ENGINES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"revenue"</span><span class="p">:</span> <span class="n">snowflake_engine</span><span class="p">,</span> <span class="s2">"orders"</span><span class="p">:</span> <span class="n">snowflake_engine</span><span class="p">,</span> <span class="s2">"footfall"</span><span class="p">:</span> <span class="n">duckdb_engine</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">answer</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">user</span><span class="p">):</span>
+    <span class="n">engines</span> <span class="o">=</span> <span class="p">{</span><span class="n">ENGINES</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">query</span><span class="p">[</span><span class="s2">"metrics"</span><span class="p">]}</span> <span class="ow">or</span> <span class="p">{</span><span class="n">snowflake_engine</span><span class="p">}</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">engines</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">QueryError</span><span class="p">(</span><span class="s2">"These measures come from two sources: ask for them in two components"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">engines</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">row_level_filters</span><span class="o">=</span><span class="n">rights_of</span><span class="p">(</span><span class="n">user</span><span class="p">))</span>
+</code></pre></div>
+<p>Each engine can be the one of the Python package (<code>load_measures(...).duckdb(connection)</code>), or your own code that writes SQL for its database. In the <a href="../python/">Python package</a>, <code>combine_engines</code> does the routing for several files of measures.</p>
 <h2 id="from-a-tag-to-a-query">From a tag to a query<a class="headerlink" href="#from-a-tag-to-a-query" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -1550,7 +1719,8 @@
 <li><strong>Say why you refuse, in words safe to display.</strong> <code>Unknown metrics: margin</code> helps the author, and a model; a stack trace does not.</li>
 </ul>
 <p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../python/#what-each-function-checks">Python, FastAPI, Streamlit</a>.</p>
-<p>For named measures, the package also has an engine: write your measures in <a href="../measures/">a file of measures</a>, and <code>load_measures("measures.yaml").duckdb(connection)</code> answers every query of this page on DuckDB, with these checks. The playground runs on it. The <a href="../backend/#2-the-endpoint">backend guide</a> has a shorter engine to start from, in any language.</p>
+<p>For named measures, the package also has an engine to start from: write your measures in <a href="../measures/">a file of measures</a>, and <code>load_measures("measures.yaml").duckdb(connection)</code> answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with <code>&lt;source-table measures-file&gt;</code>. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. The <a href="../backend/#2-the-endpoint">backend guide</a> has a shorter engine to start from, in any language.</p>
+<p>These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here.</p>
 
 
 
@@ -1583,6 +1753,14 @@
   
     <div class="md-copyright__compare">
       Compare BI Components with:
+      
+        <a href="/bi-components/compare/build-it-yourself/">Building it yourself</a> · 
+      
+        <a href="/bi-components/compare/llm-charts/">A chart written by the model</a> · 
+      
+        <a href="/bi-components/compare/assistants/">Claude and ChatGPT</a> · 
+      
+        <a href="/bi-components/compare/generative-ui/">A2UI, CopilotKit, AI SDK</a> · 
       
         <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
       

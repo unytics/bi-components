@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
       
       
       
@@ -70,14 +70,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
   <meta property="og:title" content="3 · Sandbox · BI Components">
-  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/guides/sandbox/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="3 · Sandbox · BI Components">
-  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
   
@@ -284,6 +284,26 @@
   
   
   Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
 
         </a>
       </li>
@@ -933,7 +953,35 @@
   <span class="md-ellipsis">
     
   
-    Answer the queries
+    Your metrics engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
   
 
     
@@ -962,6 +1010,34 @@
     
   
     A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs-pages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Charts in your docs
   
 
     
@@ -1279,6 +1355,59 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../compare/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1355,7 +1484,7 @@
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
 <span class="p">},</span>
 </code></pre></div>
-<p><code>resolveQuery</code> usually forwards the query to your server. It can also call a semantic layer, or a database running in your page as in the <a href="../../examples/sandbox-direct-queries/host.html">direct queries example</a>. The fields of a query and of an answer are the same as in setup 2: see <a href="../query-engine/">Answer the queries</a>.</p>
+<p><code>resolveQuery</code> usually forwards the query to your server. It can also call a semantic layer, or a database running in your page as in the <a href="../../examples/sandbox-direct-queries/host.html">direct queries example</a>. The fields of a query and of an answer are the same as in setup 2: see <a href="../query-engine/">Your metrics engine</a>.</p>
 <p>Before your function is called, <code>embedDashboard</code> has already checked the query: a message from its own frame only, lists of plain names, plain values in filters, a bounded <code>limit</code>, unknown fields dropped. What it cannot know is <strong>which names exist and who may read them</strong>: that is for your server to say.</p>
 <h2 id="3-apply-the-viewers-rights">3. Apply the viewer's rights<a class="headerlink" href="#3-apply-the-viewers-rights" title="Permanent link">¶</a></h2>
 <p>A dashboard runs with the rights of the person <strong>looking</strong> at it, not of its author. Apply them to every query.</p>
@@ -1412,7 +1541,7 @@
 <span class="p">},</span>
 </code></pre></div>
 <p><strong>Named measures</strong> give one definition of each figure, and nothing but names crosses the frame: they are what a model handles best.</p>
-<p><strong>SQL expressions</strong> let a dashboard explore a table freely. Before <code>resolveQuery</code>, the Host has checked each expression: one expression, no statement or sub-query, no comment, no function outside a list of safe ones. <code>validateTableSpec</code> adds which tables and columns exist. Your server checks again, as for any query: <code>compileSQL</code> does both checks and writes the SQL.</p>
+<p><strong>SQL expressions</strong> let a dashboard explore a table freely. Before <code>resolveQuery</code>, the Host has checked each expression: one expression, no statement or sub-query, no comment, no function outside a list of safe ones. <code>validateTableSpec</code> adds which tables and columns exist. These checks give a quick error in the browser; they are not the security boundary. Your server checks every query itself, as for any request: <code>compileSQL</code> (or <code>compile_sql</code> in Python) does both checks and writes the SQL. See <a href="../security/#what-your-engine-must-check">What your engine must check</a>.</p>
 <p><strong>Named queries</strong> keep a whole query on your side, for a custom chart that needs rows of a shape no component asks for.</p>
 <p>Refuse a mode you do not want: throw an <code>Error</code> with a message saying so.</p>
 <h2 id="5-drive-the-dashboard">5. Drive the dashboard<a class="headerlink" href="#5-drive-the-dashboard" title="Permanent link">¶</a></h2>
@@ -1574,7 +1703,7 @@
 <h2 id="go-further">Go further<a class="headerlink" href="#go-further" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../generative-ai/">Generative AI</a>: the system prompt and the loop that make a model write the HTML.</li>
-<li><a href="../query-engine/">Answer the queries</a>: what your server receives and returns.</li>
+<li><a href="../query-engine/">Your metrics engine</a>: what your server receives and returns.</li>
 <li><a href="../api/#embeddashboard">JavaScript API</a>: every option of <code>embedDashboard</code>, and the messages between the frame and the Host.</li>
 <li><a href="../python/">Python, FastAPI, Streamlit</a>: the same setup behind a Python server.</li>
 </ul>
@@ -1617,6 +1746,14 @@
   
     <div class="md-copyright__compare">
       Compare BI Components with:
+      
+        <a href="/bi-components/compare/build-it-yourself/">Building it yourself</a> · 
+      
+        <a href="/bi-components/compare/llm-charts/">A chart written by the model</a> · 
+      
+        <a href="/bi-components/compare/assistants/">Claude and ChatGPT</a> · 
+      
+        <a href="/bi-components/compare/generative-ui/">A2UI, CopilotKit, AI SDK</a> · 
       
         <a href="/bi-components/compare/dbt-charts/">dbt Charts</a> · 
       
