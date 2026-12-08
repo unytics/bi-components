@@ -245,7 +245,7 @@ The config is written from the [manifest](generative-ai.md#the-system-prompt), a
 
 ### Live conversations
 
-Two pages of this site, with no agent and no key: [a conversation in A2UI](../examples/generative-ui/a2ui.html) and [the same in json-render](../examples/generative-ui/json-render.html). Five recorded turns, each drawn by the real renderer (the Lit renderer of A2UI, the React renderer of json-render) and answered by DuckDB-WASM in the page:
+Three pages of this site, with no agent and no key: [a conversation in A2UI](../examples/generative-ui/a2ui.html), [the same in json-render](../examples/generative-ui/json-render.html) and [the same questions in Markdoc](../examples/generative-ui/markdoc.html). In A2UI and json-render, five recorded turns, each drawn by the real renderer (the Lit renderer of A2UI, the React renderer of json-render) and answered by DuckDB-WASM in the page:
 
 1. key figures with a comparison, and a line chart against last year, in a `Card` with a `Text`;
 2. a horizontal bar chart with a breakdown, a doughnut, a stacked area over time, and a `Button` that sends an action;
@@ -253,7 +253,9 @@ Two pages of this site, with no agent and no key: [a conversation in A2UI](../ex
 4. a period filter, a value filter and a table: the filters drive every answer of the page;
 5. the action a filter sends to the agent, shown in the transcript, and the agent's recorded answer to it.
 
-Open "What the agent sent" under each answer to read the A2UI messages (`createSurface`, `updateComponents`) or the json-render spec. Source: [`docs/examples/generative-ui`](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui). Locally: `npm run build && npm run build:examples`, then serve the repository root and open `docs/examples/generative-ui/a2ui.html`.
+In Markdoc, the same turns are text: sentences around the tags, figures inside the sentences (`{% inline-value %}`), a tag of the application for the button (`{% ask-agent %}`), the refused reply sent back with its line in the text.
+
+Open "What the agent sent" under each answer to read the A2UI messages (`createSurface`, `updateComponents`), the json-render spec or the Markdoc text. Source: [`docs/examples/generative-ui`](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui). Locally: `npm run build && npm run build:examples`, then serve the repository root and open `docs/examples/generative-ui/a2ui.html`.
 
 ### One recorded message
 
@@ -273,7 +275,7 @@ Then open <http://localhost:8000/docs/examples/a2ui/> and <http://localhost:8000
 
 ### A Markdoc page
 
-[`docs/examples/markdoc`](https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc): a page in Markdoc, with its source, filters, key figures, a chart and a tab group, checked with `validateMarkdoc`, rendered by Markdoc and answered by DuckDB-WASM. A second page has a measure that does not exist, a misspelled attribute and a value of the wrong type: the check refuses it, each problem with its line. Same commands, then open <http://localhost:8000/docs/examples/markdoc/>.
+[`docs/examples/markdoc`](https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc): a page in Markdoc, with its source, filters, key figures, a chart and a tab group, checked with `validateMarkdoc`, rendered by Markdoc and answered by DuckDB-WASM. A second page has a measure that does not exist, a misspelled attribute and a value of the wrong type: the check refuses it, each problem with its line. Same commands, then open <http://localhost:8000/docs/examples/markdoc/>. A conversation in Markdoc is [live on this site](../examples/generative-ui/markdoc.html), next to the ones in A2UI and json-render.
 
 ## Limits
 

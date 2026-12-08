@@ -5507,6 +5507,12 @@
    "warnings": []
   },
   {
+   "file": "docs/examples/generative-ui/markdoc.html",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
    "file": "docs/examples/json-render/index.html",
    "options": {},
    "errors": [],
