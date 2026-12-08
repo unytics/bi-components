@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # BI Components : analyse stratégique (v2)
 
-*Décembre 2026. Rapport interne. Cette version remplace la v1, qui jugeait le projet comme une alternative aux outils de BI. Ce n'est pas son objectif, et la v1 en tirait de mauvaises conclusions. La v2 part de l'usage réel et garde un point de vue indépendant : elle dit aussi ce qui ne va pas.*
+*Décembre 2026. Rapport interne. Cette version (v2, complétée sur les pages statiques et la symétrie mesures / SQL) remplace la v1, qui jugeait le projet comme une alternative aux outils de BI. Ce n'est pas son objectif, et la v1 en tirait de mauvaises conclusions. La v2 part de l'usage réel et garde un point de vue indépendant : elle dit aussi ce qui ne va pas.*
 
 ---
 
@@ -61,15 +61,15 @@ Elle a alors besoin de **trois choses** qu'aucun produit du marché ne lui vend 
 
 | Besoin | Ce que fournit BI Components |
 |---|---|
-| Un **langage de sortie** pour le LLM : court, déclaratif, qui ne contient ni SQL ni données | Les balises, la référence pour le modèle, le validateur et ses messages de correction |
+| Un **langage de sortie** pour le LLM : court, déclaratif, qui ne contient pas de données et, par défaut, pas de SQL | Les balises, la référence pour le modèle, le validateur et ses messages de correction |
 | Un **rendu** interactif dans n'importe quelle application | Les Web Components : filtres croisés, comparaisons, tableaux, pivots, export ; dans Streamlit, React, une page ou MCP Apps |
 | Un **contrat** entre le rendu et le moteur | Le format QuerySpec → `{ rows, meta }`, qui reste indépendant du moteur, de son langage et de son backend |
 
-**Le point clé, c'est le contrat.** Le dashboard ne contient que des noms (`revenue`, `store`, `compare="year"`). Tout ce qui fait la spécificité de l'entreprise reste dans **son** moteur, qu'il s'agisse de la façon de calculer une période comparable ou de choisir Snowflake ou DuckDB. Le LLM n'a jamais besoin de connaître ces règles : il ne peut donc ni les contourner, ni mal les réécrire.
+**Le point clé, c'est le contrat.** Dans le mode par défaut, le dashboard ne contient que des noms (`revenue`, `store`, `compare="year"`). Tout ce qui fait la spécificité de l'entreprise reste dans **son** moteur, qu'il s'agisse de la façon de calculer une période comparable ou de choisir Snowflake ou DuckDB. Le LLM n'a jamais besoin de connaître ces règles : il ne peut donc ni les contourner, ni mal les réécrire. Quand les mesures ne suffisent pas, des expressions SQL restent possibles, au choix du serveur (§4.5).
 
 C'est aussi ce qui distingue BI Components de l'approche dominante du « chat avec ses données », où **le LLM écrit du SQL ou du Python exécuté côté serveur**. Dans BI Components :
 
-- **aucun code généré ne s'exécute sur le serveur**. Le serveur reçoit des noms et des valeurs, pas du code ;
+- **aucune requête générée ne s'exécute telle quelle sur le serveur**. Le serveur reçoit des noms, des valeurs et, s'il l'autorise, des expressions SQL isolées (une par attribut, jamais une requête). C'est toujours lui qui écrit la requête ;
 - **le code généré s'exécute dans le navigateur, isolé**, sans accès à l'application ni au réseau ;
 - **les calculs restent ceux du moteur**, et le LLM ne réinvente pas la définition de la marge.
 
@@ -156,7 +156,7 @@ Ce message pose deux problèmes :
 Avec trois sous-messages, dans cet ordre :
 
 1. **Bring your own engine.** Vos définitions, vos calendriers, vos backends (Snowflake, DuckDB, les deux). Un seul endpoint à écrire, un contrat documenté.
-2. **Made for LLMs.** Un vocabulaire court que le modèle écrit bien, un validateur dont les erreurs se renvoient au modèle, et aucun SQL ni aucune donnée dans ce que le modèle produit.
+2. **Made for LLMs.** Un vocabulaire court que le modèle écrit bien, un validateur dont les erreurs se renvoient au modèle, et aucune donnée dans ce que le modèle produit. Des noms de mesures par défaut, des expressions SQL quand vous l'autorisez.
 3. **In the apps you already have.** Streamlit, React, Vue, une page HTML ou Claude et ChatGPT via MCP Apps : les mêmes balises partout.
 
 La sécurité arrive en quatrième position, comme une **propriété** : « le code généré tourne isolé dans le navigateur ; votre serveur décide de ce qui est répondu ».
@@ -187,8 +187,45 @@ Sept pages comparent BI Components à des outils de BI : Evidence, Rill, Lightda
 
 - **Un guide « Your metrics engine » en tête** : le contrat (QuerySpec, `{ rows, meta }`, erreurs), ce que le moteur doit garantir (droits, limites, noms connus), un exemple en Python et un en Node, et un exemple **multi-backend** (une mesure sur Snowflake, une autre sur DuckDB, routées par le moteur).
 - **Un guide « Conversational interface in Streamlit »** qui part du cas d'origine : prompt, dictionnaire, boucle de validation, rendu, retour d'erreurs.
-- **Le mode « SQL expressions » (`table=`) comme option secondaire.** Il est utile pour les fichiers et les prototypes, mais il ne correspond pas au cœur du message. Dans le mode moteur, le LLM n'écrit pas de SQL.
+- **Les deux langages, mesures et SQL, présentés côte à côte** : les mesures par défaut, les expressions SQL comme ouverture contrôlée par le serveur. Ils sont disponibles sur les fichiers comme sur l'API (§4.5).
 - **Le fichier de mesures (`measures.yaml`) présenté pour ce qu'il est** : un **moteur de démarrage** pour ceux qui n'ont pas de moteur, pas « le » format de métriques du projet. Sinon, il donne l'impression que BI Components veut devenir une couche sémantique, ce qui le replace face aux outils de BI.
+
+### 4.5 Pages statiques et symétrie mesures / SQL
+
+**Les graphiques dans une page MkDocs sur des fichiers** (le mode « page statique ») gardent leur place. Ce n'est pas un quatrième produit : c'est le même contrat, avec un fichier et DuckDB-WASM dans le navigateur comme moteur. Ce mode joue trois rôles :
+
+1. **Rampe d'essai** : un vrai tableau de bord en 30 secondes, sans backend (« Pas encore de moteur ? Un fichier suffit »).
+2. **Des chiffres vivants dans une documentation existante** : MkDocs, Docusaurus ou un wiki acceptent du HTML brut, donc les balises s'y collent sans plugin ni build. Exemples : la documentation d'un produit de données, un rapport publié en Parquet chaque nuit, la doc d'une équipe interne. Cela relève du sous-message « dans les applis que vous avez déjà ». Les alternatives (Evidence et Observable Framework, qui sont leurs propres générateurs de site ; Quarto, qui demande un build ; les plugins Vega-Lite ou Plotly, aux données figées) ne s'ajoutent pas aussi simplement à un site existant.
+3. **Prototype avant production** : écrire le tableau de bord sur un extrait de fichier, puis le brancher sur le moteur sans changer les balises.
+
+**La cible : deux langages, partout.** Les mesures nommées donnent la gouvernance : une définition, celle du moteur. Les expressions SQL donnent la flexibilité : explorer, poser une question que le dictionnaire n'a pas prévue, prototyper. Se limiter aux seules mesures serait restrictif. Il faut les deux, sur les deux sources :
+
+| | Mesures nommées | Expressions SQL |
+|---|---|---|
+| **Fichiers** (DuckDB-WASM) | **À ajouter** : `<source-table url="orders.parquet" measures="measures.json">` | Existe |
+| **API** (`<source-api>`, bac à sable, MCP Apps) | Existe | Existe (mode `table`), au choix du serveur |
+
+Aujourd'hui, le connecteur DuckDB-WASM refuse le mode des noms (`src/connectors/duckdb-wasm.js`), et le fichier de mesures ne sert en JavaScript qu'au validateur. **Il faut porter en JS la résolution des mesures sur DuckDB-WASM.** Le moteur Python qui lit ce fichier existe déjà et les fixtures partagées serviront de référence. Une fois ce portage fait :
+
+- les mêmes balises (`measure="revenue" compare="year"`) fonctionnent sur un fichier, sur votre moteur et dans Claude ;
+- la démo d'accueil peut montrer des noms de mesures plutôt que `sum(revenue)` ;
+- un prototype sur fichier passe en production sans réécriture.
+
+**Ce que la symétrie implique, et qu'il faut dire honnêtement :**
+
+- **Le serveur décide.** Sur l'API, les expressions SQL sont une permission que le moteur accorde ou non, par table, par colonne ou par profil d'utilisateur. Le contrat doit l'exprimer : le moteur annonce les modes qu'il accepte, le validateur et la référence donnée au modèle s'adaptent.
+- **La vérification est celle du serveur** (§5) : une analyse sur l'arbre syntaxique (sqlglot en Python), une liste blanche de colonnes et de fonctions, les droits appliqués par le moteur. Les contrôles du navigateur restent une première ligne.
+- **Le dialecte.** Les expressions sont aujourd'hui écrites pour DuckDB. Un moteur qui exécute sur Snowflake doit les traduire (sqlglot), ou annoncer son dialecte pour que la référence donnée au modèle le précise.
+- **Les deux langages dans une même balise : à étudier.** Une expression SQL qui utilise une mesure (`revenue / nullif(orders, 0)`) donnerait la flexibilité du SQL sans redéfinir les mesures. C'est puissant, mais cela complique le moteur : à faire seulement si l'usage le demande.
+- **Le message change légèrement.** Ce n'est plus « le LLM n'écrit jamais de SQL », c'est « **le LLM écrit des noms par défaut, des expressions quand vous l'autorisez, jamais une requête : c'est votre serveur qui l'écrit** ».
+
+**Sur le site :**
+
+- dans « How it fits », une ligne « No engine yet? Point the tags at a file » avec la démo MkDocs, en bas de page ;
+- un guide court « Charts in your docs (MkDocs, Docusaurus…) », dont le site lui-même est l'exemple ;
+- une page « Measures and SQL » qui présente le tableau ci-dessus et quand choisir l'un ou l'autre ;
+- rappeler qu'en page statique, quiconque ouvre la page peut télécharger le fichier entier ;
+- le poids (448 Ko de composants, puis DuckDB-WASM, plusieurs Mo) pèse davantage sur une page de documentation : le build modulaire et le chargement différé de DuckDB, seulement quand un graphique devient visible, deviennent prioritaires.
 
 ---
 
@@ -199,8 +236,8 @@ Vous avez raison : **vérifier les requêtes relève du serveur**. Un contrôle 
 **Ce que la bibliothèque garantit vraiment, et qu'il faut dire clairement :**
 
 1. **Isolation du code généré dans le navigateur.** L'iframe `sandbox`, sans origine, a une CSP sans réseau. Le code écrit par le LLM ne peut ni lire l'application (cookies, jetons, DOM), ni envoyer de données ailleurs, ni naviguer. C'est une vraie propriété, testée, et c'est le cœur de la valeur « sécurité ».
-2. **Aucun code généré ne s'exécute côté serveur.** Le serveur reçoit des noms, des valeurs et un format strict. C'est la différence majeure avec les approches où le LLM écrit du SQL ou du Python exécuté sur le serveur.
-3. **Un format de requête étroit**, qui rend la vérification côté serveur **simple** : des listes de noms connus et des valeurs. Le serveur n'a pas à analyser du SQL arbitraire.
+2. **Aucune requête ni aucun code généré ne s'exécute tel quel côté serveur.** Le serveur reçoit des noms, des valeurs et éventuellement des expressions isolées, dans un format strict, et c'est lui qui écrit la requête. C'est la différence majeure avec les approches où le LLM écrit une requête SQL complète ou du Python exécuté sur le serveur.
+3. **Un format de requête étroit**, qui rend la vérification côté serveur **simple** : des listes de noms connus et des valeurs. Avec des expressions SQL, le serveur vérifie des expressions isolées (de préférence sur l'arbre syntaxique, avec une liste blanche de colonnes et de fonctions), jamais une requête arbitraire.
 
 **Ce qui est de la responsabilité du serveur (le moteur), et qu'il faut dire tout aussi clairement :**
 
@@ -259,7 +296,7 @@ Ces points étaient dans la v1 et restent valables. Certains sont plus important
 
 ### 6.3 Ce qui est bon, et qu'il faut préserver
 
-- **Le choix du déclaratif sans SQL** pour la sortie du LLM, et le contrat indépendant du moteur. C'est la bonne architecture.
+- **Le choix du déclaratif** (des noms par défaut, des expressions SQL isolées en option, jamais de requête complète) pour la sortie du LLM, et le contrat indépendant du moteur. C'est la bonne architecture.
 - **Les Web Components sans framework.** C'est ce qui permet de servir Streamlit **et** les applications des autres équipes avec la même bibliothèque.
 - **Le validateur et ses erreurs à renvoyer au modèle.**
 - **L'isolation du code généré**, solide et testée sur trois navigateurs.
@@ -341,6 +378,7 @@ Si le cercle 3 ne prend pas au bout d'un an, ce n'est pas grave : la bibliothèq
 | **Place dans le paysage** | Réelle et peu occupée : la seule option qui combine *votre moteur* + *vos applications* + *tableau de bord généré*. Le vrai concurrent est le développement maison. |
 | **Message** | Retirer « safe to embed » et « AI-generated dashboards » comme titre. Mettre en avant « Bring your own metrics engine », le contrat et l'usage en production. Retirer les comparaisons avec la BI du menu. |
 | **Sécurité** | Garantir ce que le navigateur garantit (isolation du code généré, aucun code exécuté sur le serveur). Dire clairement que la vérification des requêtes appartient au serveur, et que les contrôles du navigateur sont une première ligne. |
+| **Mesures et SQL** | Les deux langages sur les deux sources : ajouter les mesures nommées sur les fichiers (DuckDB-WASM) ; sur l'API, le SQL reste une permission du serveur. |
 | **Technique** | Formaliser le contrat (schéma, conformité, 2.0), évaluer la grammaire sur des questions réelles, geler puis réduire la grammaire, construire un bundle modulaire, assurer l'i18n et une hygiène de release. |
 | **Stratégie** | Trois cercles : le cas d'origine exemplaire, puis un kit pour les équipes internes, puis l'open source à petit budget avec un message net. |
 | **Investir ?** | Oui. Le cas d'origine suffit à le justifier, l'interne le multiplie, et l'externe est une option à faible coût. |
