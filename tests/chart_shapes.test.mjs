@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   binWidth, boundsQuery, chartQuery, checkChartAttributes, funnelSteps, heatmapCells, histogramBars, pointSize, readBounds, scatterPoints,
-  waterfallSteps,
+  selectedBin, binFilter, waterfallSteps,
 } from '../src/components/chart_shapes.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 import { validateDashboard } from '../src/validate.js';
@@ -148,6 +148,19 @@ test('histogram: bin-width a number above 0, bins a whole number, and without ta
   assert.deepEqual(validateDashboard('<histogram-chart table="orders" by="revenue" bin-width="10"></histogram-chart>', { tables: { orders: ['revenue'] } }).errors, []);
 });
 
+
+test('histogram: a click on a bar filters on its bin, a second click clears it; the selected bar', () => {
+  const bars = histogramBars([{ amount: 0, n: 3 }, { amount: 0.1, n: 5 }, { amount: 0.2, n: 1 }], { by: 'amount', measure: 'n', width: 0.1 });
+  assert.deepEqual(binFilter(bars[1], undefined), { between: [0.1, 0.2] });
+  assert.deepEqual(binFilter(bars[1], 'France'), { between: [0.1, 0.2] });
+  assert.deepEqual(binFilter(bars[1], { between: [0, 0.1] }), { between: [0.1, 0.2] });  // another bin: replaced
+  assert.equal(binFilter(bars[1], { between: [0.1, 0.2] }), null);  // the same bin: cleared
+  assert.equal(selectedBin(bars, binFilter(bars[2], null)), 2);
+  assert.equal(selectedBin(bars, { between: [0.1, null] }), -1);  // a range set by a <value-filter type="range">: no bar
+  assert.equal(selectedBin(bars, { contains: '0.1' }), -1);
+  assert.equal(selectedBin(bars, [0.1, 0.2]), -1);
+  assert.equal(selectedBin(bars, null), -1);
+});
 
 test('heatmap: two dimensions, or one and time; one measure', () => {
   assert.equal(refused('heatmap-chart', { by: 'weekday, hour', measure: 'orders' }), null);
