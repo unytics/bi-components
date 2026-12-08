@@ -1735,12 +1735,7 @@ customElements.whenDefined('source-table').then(load_data);
 
 
 
-<script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
-<script type="module" src="../../src/components/source_tables.js"></script>
-<script type="module" src="../../src/components/score_cards.js"></script>
-<script type="module" src="../../src/components/echarts.js"></script>
-<script type="module" src="../../src/components/bar_chart_grid.js"></script>
-<script type="module" src="../../src/components/datatable.js"></script>
+<script type="module" src="../../src/bi-components.js"></script>
 
 ---
 
@@ -1828,12 +1823,7 @@ Proposals sent to a conference, read from an API that answers nested JSON. A `<s
 
 
 
-<script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
-<script type="module" src="../../src/components/source_tables.js"></script>
-<script type="module" src="../../src/components/echarts.js"></script>
-<script type="module" src="../../src/components/bar_chart_grid.js"></script>
-<script type="module" src="../../src/components/datatable.js"></script>
-<script type="module" src="../../src/components/score_cards.js"></script>
+<script type="module" src="../../src/bi-components.js"></script>
 
 ---
 
@@ -6815,7 +6805,7 @@ In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloade
 
 ## Without the built file
 
-`src/bi-components.js` is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. This is how the pages of this site load them.
+`src/bi-components.js` is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. It is for trying things out: a browser keeps each module for a while, and after an update it can run old modules next to new ones. In production, load the built file at an address with a version.
 
 ``` html
 <script type="module" src="https://unytics.io/bi-components/src/bi-components.js"></script>

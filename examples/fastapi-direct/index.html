@@ -86,7 +86,8 @@
   <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
   
 
-  </head>
+    <meta name="bi-components-libraries" content="../../assets/bi-components/e824f70c3f0c/">
+</head>
   
   
     
@@ -3138,7 +3139,7 @@
 </ul>
 </div>
 <p><data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table></p>
-<script type="module" src="../../src/bi-components.js"></script>
+<script type="module" src="../../assets/bi-components/e824f70c3f0c/bi-components.js"></script>
 
 <script>
   // Who is looking: every component asks again
@@ -3235,8 +3236,26 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
+  
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
+  <script>
+    (function () {
+      function library() {
+        var script = document.querySelector('script[src*="/assets/bi-components/"], script[src^="assets/bi-components/"]');
+        return script ? new URL('.', script.src).href : null;
+      }
+      var loaded = library();
+      document$.subscribe(function () {
+        var wanted = library();
+        if (wanted && loaded && wanted !== loaded) {
+          location.reload();
+        }
+        loaded = loaded || wanted;
+      });
+    })();
+  </script>
+
   </body>
 </html>

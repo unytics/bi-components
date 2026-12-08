@@ -6,6 +6,7 @@
   <title>Sales dashboard · a static page · BI Components</title>
   <!-- The page around the components: a grid, the score cards in one row, a card for each chart (optional) -->
   <link rel="stylesheet" href="../../src/layout.css">
+  <meta name="bi-components-libraries" content="../../assets/bi-components/e824f70c3f0c/">
 </head>
 <body>
 
@@ -63,13 +64,7 @@
     sort-by="revenue desc">
   </data-table>
 
-  <script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
-  <script type="module" src="../../src/components/source_tables.js"></script>
-  <script type="module" src="../../src/components/url_state.js"></script>
-  <script type="module" src="../../src/components/echarts.js"></script>
-  <script type="module" src="../../src/components/score_cards.js"></script>
-  <script type="module" src="../../src/components/datatable.js"></script>
-  <script type="module" src="../../src/components/filters.js"></script>
+  <script type="module" src="../../assets/bi-components/e824f70c3f0c/bi-components.js"></script>
   <script type="module">
     // window.dashboard is the only API: components and custom scripts use the same one.
     document.getElementById('reset').onclick = () => {

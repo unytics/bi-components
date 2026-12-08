@@ -3427,7 +3427,7 @@
 <p>Copy the <code>dist/</code> folder (from the npm package, or each file from the addresses above: <code>bi-components.js</code>, <code>bi-components-host.js</code>, <code>echarts.js</code>, <code>ssf.js</code>) and serve it from your own domain, as it is. A sandbox then reaches no third party, provided its <code>resources</code> are yours too.</p>
 <p>In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloaded from there by the library itself.</p>
 <h2 id="without-the-built-file">Without the built file<a class="headerlink" href="#without-the-built-file" title="Permanent link">¶</a></h2>
-<p><code>src/bi-components.js</code> is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. This is how the pages of this site load them.</p>
+<p><code>src/bi-components.js</code> is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. It is for trying things out: a browser keeps each module for a while, and after an update it can run old modules next to new ones. In production, load the built file at an address with a version.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/bi-components.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>To pin a version this way: <code>https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.9.0/src/bi-components.js</code>.</p>
@@ -3527,8 +3527,26 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
+  
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
+  <script>
+    (function () {
+      function library() {
+        var script = document.querySelector('script[src*="/assets/bi-components/"], script[src^="assets/bi-components/"]');
+        return script ? new URL('.', script.src).href : null;
+      }
+      var loaded = library();
+      document$.subscribe(function () {
+        var wanted = library();
+        if (wanted && loaded && wanted !== loaded) {
+          location.reload();
+        }
+        loaded = loaded || wanted;
+      });
+    })();
+  </script>
+
   </body>
 </html>
