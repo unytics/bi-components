@@ -1,0 +1,29 @@
+---
+title: By country
+---
+
+# By country
+
+Revenue, orders and the average order in each country. Choose a period, a channel or a type of customer: the filters apply to every figure of the page.
+
+<Metrics minHeight="36rem">
+  <div className="metrics__filters">
+    <PeriodFilter presets="90d,365d,ytd,all" max="2026-11-29" default="365d" />
+    <ValueFilter dimension="channel" type="segmented" label="Channel" />
+    <ValueFilter dimension="customer_type" type="select" label="Customer" />
+  </div>
+  <DataTable
+    title="Detail by country"
+    by="country"
+    measure="revenue, orders, avg_order_value, web_share"
+    sortBy="revenue desc"
+  />
+  <BarChart title="Average order by country and channel" measure="avg_order_value" by="country" breakdownBy="channel" height="300px" />
+</Metrics>
+
+## Definitions
+
+- **Revenue**: <code>sum(revenue)</code>. See [Revenue](revenue.mdx).
+- **Orders**: <code>count(*)</code>, one row per order.
+- **Average order**: revenue divided by orders, computed on the whole group: the average order of a country is not the average of the averages of its channels.
+- **Web share**: the revenue made on the website, divided by the revenue.

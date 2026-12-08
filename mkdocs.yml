@@ -17,6 +17,7 @@ nav:
       - GitHub stars: examples/github-stars.md
       - Conference proposals: examples/conference-proposals.md
       - Cube from the browser: examples/cube.md
+      - Metrics documentation in Docusaurus: examples/docusaurus-site.md
     - 2 · Your backend:
       - Dashboard on a FastAPI backend: examples/fastapi-direct.md
       - Dashboard on Cube, through your backend: examples/cube-backend.md
@@ -169,4 +170,5 @@ exclude_docs: |
   /examples/cube/
   /examples/react/
   /examples/vue/
+  /examples/docusaurus/
   /site_theme_overrides/

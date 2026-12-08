@@ -41,7 +41,7 @@ function files(folder) {
     .filter((entry) => entry.isFile() && /\.(html|md|js|py)$/.test(entry.name))
     .map((entry) => path.relative(fileURLToPath(ROOT), path.join(entry.parentPath || entry.path, entry.name)).split(path.sep).join('/'))
     .filter((file) => !/(^|\/)(node_modules|\.next)\//.test(file))  // what npm install and next build write in an example
-    .filter((file) => !/^docs\/examples\/(react|vue)\/(dist|public)\//.test(file))  // what the React and Vue apps build (npm run build:apps)
+    .filter((file) => !/^docs\/examples\/(react|vue|docusaurus)\/(dist|public|static|\.docusaurus)\//.test(file))  // what the apps build (npm run build:apps)
     .filter((file) => !file.endsWith('.bundle.js') && !file.includes('/build/'))  // what esbuild writes in an example
     .sort();
 }

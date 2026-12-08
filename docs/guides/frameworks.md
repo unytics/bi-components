@@ -12,6 +12,8 @@ The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5.
 
 **Two complete apps**, in [React](../examples/react-app.md) and in [Vue](../examples/vue-app.md): Vite, the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React app](https://unytics.io/bi-components/examples/react/) · [Open the Vue app](https://unytics.io/bi-components/examples/vue/)
 
+In a documentation site built with React, the same components go in the pages: [Docusaurus](docs-pages.md#in-docusaurus), with a [site of metrics documentation](../examples/docusaurus-site.md) as an example.
+
 ## React and Vue components
 
 ``` bash

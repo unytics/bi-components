@@ -1,5 +1,5 @@
-// Builds the React and Vue apps of the examples (docs/examples/react, docs/examples/vue) with Vite, for the
-// documentation site and the browser tests. Each app has its own package.json and lock file: it is what a reader
+// Builds the apps of the examples for the documentation site and the browser tests: the React and Vue apps
+// (docs/examples/react, docs/examples/vue) with Vite, the Docusaurus site (docs/examples/docusaurus) with Docusaurus. Each app has its own package.json and lock file: it is what a reader
 // copies. Their builds (docs/examples/<app>/dist) are not committed; the site publishes them at /examples/<app>/
 // (on_post_build in mkdocs_hooks.py, then versioned_library.py points them at the library of the site).
 //
@@ -14,7 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const APPS = ['react', 'vue'];
+export const APPS = ['react', 'vue', 'docusaurus'];
 
 export function buildApps() {
   if (!existsSync(path.join(ROOT, 'dist/bi-components.js'))) {

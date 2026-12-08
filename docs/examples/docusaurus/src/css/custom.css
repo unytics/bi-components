@@ -1,0 +1,94 @@
+/* The look of the site, and of the figures: the --bic-* variables of BI Components (its theme file,
+   bi-components/theme.css) take the colours of Infima, the CSS of Docusaurus. Infima changes its variables with
+   data-theme="dark" on <html>, so the components follow the switch of the navbar on their own. */
+
+:root {
+  --ifm-color-primary: #1240e0;
+  --ifm-color-primary-dark: #103ac9;
+  --ifm-color-primary-darker: #0f36be;
+  --ifm-color-primary-darkest: #0c2d9d;
+  --ifm-color-primary-light: #2a55f0;
+  --ifm-color-primary-lighter: #3660f1;
+  --ifm-color-primary-lightest: #5a7ef3;
+  --ifm-code-font-size: 95%;
+
+  --bic-bg: var(--ifm-background-surface-color);
+  --bic-fg: var(--ifm-font-color-base);
+  --bic-muted: var(--ifm-color-emphasis-700);
+  --bic-border: var(--ifm-color-emphasis-300);
+  --bic-ground: var(--ifm-background-color);
+  --bic-primary: var(--ifm-color-primary);
+  --bic-success: var(--ifm-color-success-darkest);
+  --bic-error: var(--ifm-color-danger-darkest);
+  --bic-warning: var(--ifm-color-warning-darkest);
+  --bic-font: var(--ifm-font-family-base);
+  --bic-radius: var(--ifm-global-radius);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #7b97ff;
+  --ifm-color-primary-dark: #5c7eff;
+  --ifm-color-primary-darker: #4d72ff;
+  --ifm-color-primary-darkest: #1f4dff;
+  --ifm-color-primary-light: #9ab0ff;
+  --ifm-color-primary-lighter: #a9bcff;
+  --ifm-color-primary-lightest: #d6dfff;
+
+  --bic-success: var(--ifm-color-success-light);
+  --bic-error: var(--ifm-color-danger-light);
+  --bic-warning: var(--ifm-color-warning-light);
+}
+
+/* The figures of a page: big numbers in a row, charts in two columns where they fit, one below 600px */
+.metrics {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.metrics > * { min-width: 0; }
+.metrics__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+  gap: 1rem;
+}
+.metrics__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+@media (max-width: 600px) {
+  .metrics__row { grid-template-columns: minmax(0, 1fr); }
+}
+.metrics__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+  align-items: end;
+}
+.metrics__kpis > *, .metrics__row > * {
+  min-width: 0;
+  padding: 1rem;
+  background: var(--bic-bg);
+  border: 1px solid var(--bic-border);
+  border-radius: var(--ifm-global-radius);
+}
+.metrics--waiting {
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: var(--ifm-global-radius);
+  margin: 1.5rem 0;
+}
+
+/* The definition of a measure, read from measures.json */
+.definition {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .5rem 1.5rem;
+  margin: 1rem 0 1.5rem;
+}
+.definition dt { font-weight: 600; }
+.definition dd { margin: 0; }
+.definition ul { margin: .25rem 0 0; }
+@media (max-width: 600px) {
+  .definition { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+  .definition dd { margin-bottom: .5rem; }
+}
