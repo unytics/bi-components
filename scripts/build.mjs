@@ -24,6 +24,7 @@ import { build, transform } from 'esbuild';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
 import { wrapperTypes } from './wrapper_types.mjs';
 import { a2uiCatalog } from '../packages/a2ui/index.js';
+import { markdocSchema } from '../packages/markdoc/index.js';
 import { LIBRARIES } from '../src/libraries.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -109,6 +110,11 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   const catalog = `${JSON.stringify(a2uiCatalog(), null, 2)}\n`;
   writeFileSync(path.join(ROOT, 'packages', 'a2ui', 'bi-components.catalog.json'), catalog);
   writeFileSync(path.join(outdir, 'bi-components.catalog.json'), catalog);
+  // The Markdoc tags as JSON (bi-components/markdoc/schema.json), for tools that read a schema without running
+  // JavaScript: an editor, a language server, another language
+  const markdoc = `${JSON.stringify(markdocSchema(), null, 2)}\n`;
+  writeFileSync(path.join(ROOT, 'packages', 'markdoc', 'bi-components.markdoc.json'), markdoc);
+  writeFileSync(path.join(outdir, 'bi-components.markdoc.json'), markdoc);
   await writeLibraries(outdir);
   // The layout of a dashboard page (src/layout.css): linked by a page of your own, given to every frame by embedDashboard
   copyFileSync(path.join(ROOT, 'src', 'layout.css'), path.join(outdir, 'layout.css'));
@@ -150,7 +156,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [name, { bytes, gzip }] of Object.entries(sizes)) {
     console.log(`${path.relative(ROOT, outdir)}/${name}: ${(bytes / 1000).toFixed(1)} kB, ${(gzip / 1000).toFixed(1)} kB compressed`);
   }
-  console.log('Also built bi-components.manifest.json, components-reference.txt, bi-components.catalog.json (A2UI) and packages/attributes.d.ts');
+  console.log('Also built bi-components.manifest.json, components-reference.txt, bi-components.catalog.json (A2UI), bi-components.markdoc.json (Markdoc) and packages/attributes.d.ts');
   if (process.argv.includes('--sizes')) {
     writeFileSync(SIZES_FILE, `${JSON.stringify(sizes, null, 2)}\n`);
     console.log(`Recorded in ${path.relative(ROOT, SIZES_FILE)}`);

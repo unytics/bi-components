@@ -37,6 +37,8 @@
     "./a2ui/catalog.json": "./packages/a2ui/bi-components.catalog.json",
     "./json-render": "./packages/json-render/index.js",
     "./json-render/react": "./packages/json-render/react.js",
+    "./markdoc": "./packages/markdoc/index.js",
+    "./markdoc/schema.json": "./packages/markdoc/bi-components.markdoc.json",
     "./theme.css": "./src/theme.css",
     "./layout.css": "./dist/layout.css",
     "./conversation": "./src/conversation.js",
@@ -61,7 +63,8 @@
     "lit": ">=3",
     "zod": ">=4",
     "@json-render/core": ">=0.23",
-    "@json-render/react": ">=0.23"
+    "@json-render/react": ">=0.23",
+    "@markdoc/markdoc": ">=0.7"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -84,6 +87,9 @@
     },
     "@json-render/react": {
       "optional": true
+    },
+    "@markdoc/markdoc": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -92,6 +98,7 @@
     "@duckdb/duckdb-wasm": "1.32.0",
     "@json-render/core": "0.23.2",
     "@json-render/react": "0.23.2",
+    "@markdoc/markdoc": "0.7.0",
     "@tailwindcss/browser": "4.3.5",
     "@types/react": "19.3.3",
     "ajv": "8.20.0",

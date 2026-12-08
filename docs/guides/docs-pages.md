@@ -30,6 +30,17 @@ The figures below are read from `orders.parquet`, published every night.
 
 The same tags in the Markdown or the template of the page. In MDX (Docusaurus), write the attributes as in HTML, and load the script once in the configuration (`scripts` in `docusaurus.config.js`).
 
+## In Markdoc
+
+[Markdoc](https://markdoc.dev) does not let HTML through: a `<bar-chart>` in a Markdoc page is shown as text. Write the tags as Markdoc tags instead, with the config of `bi-components/markdoc`:
+
+``` markdown
+{% score-card measure="revenue" compare=true /%}
+{% bar-chart measure="revenue" by="country" horizontal=true /%}
+```
+
+Each one renders as its element, `<bar-chart measure="revenue" by="country" horizontal>`. Load the script once in the layout of the site. See [Markdoc](generative-ui-catalogs.md#markdoc).
+
 ## What it is for
 
 - **The documentation of a data product**: its volumes, its distributions, its freshness, read from the published file.

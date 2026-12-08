@@ -174,15 +174,17 @@ test('json-render: the recorded spec of the example passes; problems come back w
   assert.deepEqual(mixed.errors.map((error) => [error.componentId, error.code]), [['revenue', 'unknown-measure']]);
 });
 
-test('installing bi-components pulls none of A2UI, Lit, React, Zod or json-render', () => {
+test('installing bi-components pulls none of A2UI, Lit, React, Zod, json-render or Markdoc', () => {
   const pkg = json('package.json');
   assert.equal(pkg.dependencies, undefined);
-  for (const name of ['@a2ui/web_core', 'lit', 'zod', '@json-render/core', '@json-render/react', 'react']) {
+  for (const name of ['@a2ui/web_core', 'lit', 'zod', '@json-render/core', '@json-render/react', '@markdoc/markdoc', 'react']) {
     assert.ok(pkg.peerDependencies[name], name);
     assert.equal(pkg.peerDependenciesMeta[name]?.optional, true, name);
   }
   assert.equal(pkg.exports['./a2ui'], './packages/a2ui/index.js');
   assert.equal(pkg.exports['./json-render/react'], './packages/json-render/react.js');
+  assert.equal(pkg.exports['./markdoc'], './packages/markdoc/index.js');
+  assert.equal(pkg.exports['./markdoc/schema.json'], './packages/markdoc/bi-components.markdoc.json');
   // The pure modules import no framework: an agent in Node checks messages with bi-components alone
   for (const file of ['packages/a2ui/index.js', 'packages/catalog_core.js']) {
     assert.doesNotMatch(read(file), /from '(@a2ui|lit|zod|react|@json-render)/, file);

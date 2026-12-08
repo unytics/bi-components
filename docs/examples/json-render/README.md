@@ -13,4 +13,4 @@ npm run build:examples
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/docs/examples/json-render/>. Guide: [A2UI and json-render catalogs](https://unytics.io/bi-components/guides/generative-ui-catalogs/).
+Then open <http://localhost:8000/docs/examples/json-render/>. Guide: [A2UI, json-render and Markdoc catalogs](https://unytics.io/bi-components/guides/generative-ui-catalogs/).

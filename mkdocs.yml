@@ -47,7 +47,7 @@ nav:
       - Generative AI: guides/generative-ai.md
       - The conversation loop: guides/conversation.md
       - Evaluations: guides/evals.md
-      - A2UI and json-render catalogs: guides/generative-ui-catalogs.md
+      - A2UI, json-render and Markdoc catalogs: guides/generative-ui-catalogs.md
       - MCP Apps, in Claude or ChatGPT: guides/mcp-apps.md
     - In your apps:
       - React, Vue, Svelte: guides/frameworks.md
@@ -69,7 +69,7 @@ nav:
       - A chart written by the model: compare/llm-charts.md
     - AI assistants and generative UI:
       - Claude and ChatGPT: compare/assistants.md
-      - A2UI, json-render, CopilotKit, AI SDK: compare/generative-ui.md
+      - A2UI, json-render, Markdoc, CopilotKit, AI SDK: compare/generative-ui.md
       - nao: compare/nao.md
     - BI tools and data apps:
       - Lightdash: compare/lightdash.md
@@ -155,5 +155,6 @@ exclude_docs: |
   /examples/copilotkit/
   /examples/a2ui/
   /examples/json-render/
+  /examples/markdoc/
   /examples/cube/
   /site_theme_overrides/
