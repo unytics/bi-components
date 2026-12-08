@@ -1,0 +1,31 @@
+---
+title: Shop metrics
+slug: /
+---
+
+# Shop metrics
+
+The metrics of the shop, one page each: what the metric means, how it is computed, and its figures. The definitions and the figures come from the same file, `measures.json`, which the engine of the figures reads too: a page cannot say one thing and show another.
+
+The figures below are those of the last 90 days, compared with the same days a year before. Choose another period: every figure of the page follows.
+
+<Metrics minHeight="11rem">
+  <div className="metrics__filters">
+    <PeriodFilter presets="90d,365d,ytd,all" max="2026-11-29" default="90d" />
+  </div>
+  <div className="metrics__kpis">
+    <ScoreCard measure="revenue" compare="year" sparkline="week" />
+    <ScoreCard measure="orders" compare="year" />
+    <ScoreCard measure="avg_order_value" compare="year" />
+    <ScoreCard measure="web_share" compare="year" />
+  </div>
+</Metrics>
+
+| Metric | Page |
+|---|---|
+| Revenue | [Revenue](revenue.mdx): its definition, its trend, where it comes from |
+| Revenue, orders and average order, by country | [By country](by-country.mdx): filters and a table |
+
+## About the data
+
+Sample orders of a shop that sells glasses in stores, on its website and on marketplaces, in five countries. They are not real.

@@ -1,5 +1,6 @@
-// Builds the React, Vue and SvelteKit apps of the examples (docs/examples/react, docs/examples/vue, docs/examples/svelte)
-// with Vite, for the documentation site and the browser tests. Each app has its own package.json and lock file: it is what a reader
+// Builds the apps of the examples for the documentation site and the browser tests: the React, Vue and SvelteKit apps
+// (docs/examples/react, docs/examples/vue, docs/examples/svelte) with Vite, the Docusaurus site (docs/examples/docusaurus)
+// with Docusaurus. Each app has its own package.json and lock file: it is what a reader
 // copies. Their builds (docs/examples/<app>/dist) are not committed; the site publishes them at /examples/<app>/
 // (on_post_build in mkdocs_hooks.py, then versioned_library.py points them at the library of the site).
 //
@@ -14,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const APPS = ['react', 'vue', 'svelte'];
+export const APPS = ['react', 'vue', 'svelte', 'docusaurus'];
 
 // The address of an app on the site: /bi-components/examples/svelte for https://unytics.io/bi-components/ (site_url of
 // mkdocs.yml). The React and Vue builds use relative addresses and need none; SvelteKit needs it (paths.base): its
