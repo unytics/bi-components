@@ -1,7 +1,0 @@
-# Sales
-
-{% source-table name="orders" url="../data/orders.csv" date-column="date" measures-file="../data/measures.json" /%}
-
-{% score-card measure="gross_margin" /%}
-
-{% bar-chart measure="revenue" group-by="country" horizontal="yes" /%}

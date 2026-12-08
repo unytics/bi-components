@@ -5604,18 +5604,6 @@
    "warnings": []
   },
   {
-   "file": "docs/examples/a2ui/index.html",
-   "options": {},
-   "errors": [],
-   "warnings": [
-    {
-     "code": "no-component",
-     "line": 1,
-     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
-    }
-   ]
-  },
-  {
    "file": "docs/examples/cube/dashboard.html",
    "options": {},
    "errors": [],
@@ -5644,30 +5632,6 @@
    "options": {},
    "errors": [],
    "warnings": []
-  },
-  {
-   "file": "docs/examples/json-render/index.html",
-   "options": {},
-   "errors": [],
-   "warnings": [
-    {
-     "code": "no-component",
-     "line": 1,
-     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
-    }
-   ]
-  },
-  {
-   "file": "docs/examples/markdoc/index.html",
-   "options": {},
-   "errors": [],
-   "warnings": [
-    {
-     "code": "no-component",
-     "line": 1,
-     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
-    }
-   ]
   },
   {
    "file": "docs/examples/sales-dashboard/index.html",
