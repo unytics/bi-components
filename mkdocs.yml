@@ -36,6 +36,7 @@ nav:
     - Go further:
       - Your metrics engine: guides/query-engine.md
       - The contract: guides/contract.md
+      - Test your engine: guides/conformance.md
       - Measures and SQL: guides/measures-and-sql.md
       - A file of measures: guides/measures.md
       - Charts in your docs: guides/docs-pages.md

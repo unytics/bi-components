@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A sandboxed frame loads the libraries next to bi-components.js</title>
+</head>
+<body>
+  <!-- ?dashboard=charts: a chart and a custom chart; ?dashboard=plain: score cards and a table only -->
+  <div id="dashboard" style="height: 700px"></div>
+
+  <template id="plain">
+    <score-card title="Revenue" measure="revenue" format='#,##0.0,"k"'></score-card>
+    <data-table by="country" measure="revenue"></data-table>
+  </template>
+
+  <template id="charts">
+    <score-card title="Revenue" measure="revenue" format='#,##0.0,"k"'></score-card>
+    <bar-chart measure="revenue" by="country"></bar-chart>
+    <div id="custom" style="height: 200px"></div>
+    <script type="module">
+      // Written as the guide says: window.echarts is there when the script runs, with the theme "app"
+      const chart = window.echarts.init(document.getElementById('custom'), 'app');
+      const { rows } = await window.dashboard.query({ metrics: ['revenue'], dimensions: ['country'] });
+      chart.setOption({ xAxis: { type: 'category', data: rows.map((row) => row.country) }, yAxis: {}, series: [{ type: 'bar', data: rows.map((row) => row.revenue) }] });
+      document.body.dataset.custom = 'done';
+    </script>
+  </template>
+
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    const which = new URLSearchParams(location.search).get('dashboard') || 'plain';
+    embedDashboard(document.getElementById('dashboard'), {
+      html: document.getElementById(which).innerHTML,
+      resolveQuery: async (spec) => (spec.dimensions?.length
+        ? { rows: [{ [spec.dimensions[0]]: 'France', revenue: 1200 }, { [spec.dimensions[0]]: 'Spain', revenue: 800 }] }
+        : { rows: [{ revenue: 12345 }] }),
+    });
+  </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 # The Python package of BI Components: `pip install bi-components`, `import bi_components`.
 #
 # setup.py does the two things this file cannot say: it takes the version from the package.json of the
-# repository, and copies dist/bi-components.js and dist/bi-components-host.js into the package.
+# repository, and copies the built files of dist/ into the package.
 # So, from the root of the repository: `npm ci && npm run build`, then `pip install ./python`.
 [build-system]
 requires = ["setuptools>=68"]
@@ -39,6 +39,6 @@ Changelog = "https://github.com/unytics/bi-components/blob/main/CHANGELOG.md"
 where = ["src"]
 
 [tool.setuptools.package-data]
-# frontend/: the Streamlit component, the two built files and components-reference.txt. pyproject.toml: read by Streamlit (see that file).
+# frontend/: the Streamlit component, the built files (setup.py) and components-reference.txt. pyproject.toml: read by Streamlit (see that file).
 # schema/: the JSON Schemas of the contract, copied from schema/ of the repository (setup.py).
 bi_components = ["frontend/*.js", "frontend/*.txt", "pyproject.toml", "schema/*.json"]

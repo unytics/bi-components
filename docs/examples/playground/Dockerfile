@@ -10,7 +10,7 @@
 #   docker run --rm -p 8080:8080 -e BASE_URL_PATH= bi-components-playground                      # http://localhost:8080
 #   docker run --rm -p 8080:8080 -e BASE_URL_PATH= -e SERVER=streamlit bi-components-playground
 
-# dist/bi-components.js and dist/bi-components-host.js: the Python package carries them (python/setup.py)
+# dist/ (bi-components.js, bi-components-host.js, echarts.js, ssf.js): the Python package carries them (python/setup.py)
 FROM node:22-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./

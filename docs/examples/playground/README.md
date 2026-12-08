@@ -82,12 +82,13 @@ A dashboard is HTML with class names and no CSS. The frame gets what gives them 
 | File | Role | How it reaches the frame |
 |---|---|---|
 | `bi-components-host.js` | `embedDashboard`, in the page | imported by the page from `https://unytics.io/bi-components/dist/` (the build of the main branch) |
-| `bi-components.js` | what the frame runs: the components and ECharts | downloaded by each frame from the same folder (one download: the browser caches it) |
+| `bi-components.js` | what the frame runs: the components | downloaded by each frame from the same folder (one download: the browser caches it) |
+| `echarts.js` | ECharts, for the charts and the custom charts | downloaded by a frame that draws a chart, from the same folder |
 | daisyUI 5 | the look: cards, tabs, badges, the light and dark themes | downloaded by the frame from jsDelivr |
 | Tailwind 4 browser runtime | layout classes, generated in the frame from the classes a dashboard uses | downloaded by the frame from jsDelivr |
 | `core/dashboard.css` | the colors of the playground, the spacing of the page | copied into each frame |
 
-The policy of the frame names these three files, with their exact address; the frame can request nothing else.
+The policy of the frame names these files (and `ssf.js`, next to `bi-components.js`, for the spreadsheet formats), with their exact address; the frame can request nothing else.
 
 `BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components.js`. The page imports `bi-components-host.js` from the same folder.
 
