@@ -107,7 +107,7 @@ This page was written in December 2026, from the source of Evidence Core (CLI 0.
 
 **You write long reports, with text and figures mixed.** Use Evidence. Markdown is made for it: a value in a sentence, a section repeated for each region, a paragraph shown only when a query has rows.
 
-**You already have an application in React, Vue, Streamlit or plain HTML.** Use BI Components: the tags work [where HTML works](../guides/frameworks.md). Evidence tags only exist inside an Evidence project.
+**You already have an application in React, Vue, Streamlit or plain HTML.** Use BI Components: the tags work [where HTML works](../guides/frameworks.md): see the [React](../examples/react-app.md) and [Vue](../examples/vue-app.md) apps of the examples. Evidence tags only exist inside an Evidence project.
 
 The two also work together: Evidence for the internal reports of the data team, BI Components for what customers see in the product.
 

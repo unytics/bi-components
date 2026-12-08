@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { currentPath } from '../.github/workflows/cloudflare/worker.js';
+import worker, { currentPath, NO_EDGE_CACHE } from '../.github/workflows/cloudflare/worker.js';
 
 const ORIGIN = 'https://bi-components-playground-123.europe-west1.run.app';
 const STREAMLIT = 'https://bi-components-streamlit-123.europe-west1.run.app';
@@ -15,16 +15,21 @@ const ORIGINS = {
   AI_SDK_ORIGIN: AI_SDK, COPILOTKIT_ORIGIN: COPILOTKIT, MCP_APP_ORIGIN: MCP_APP, CUBE_BACKEND_ORIGIN: CUBE_BACKEND,
 };
 
-async function call(url, { env = ORIGINS, headers = {}, method = 'GET', body } = {}) {
+// What Cloudflare answered the Worker when a zone rule cached everything for 2 hours
+const CACHED = { 'Cache-Control': 'max-age=7200', Expires: 'Tue, 08 Dec 2026 23:03:39 GMT' };
+
+async function call(url, { env = ORIGINS, headers = {}, method = 'GET', body, upstream = {} } = {}) {
   const forwarded = [];
+  const options = [];
   const original = globalThis.fetch;
-  globalThis.fetch = async (request) => {
+  globalThis.fetch = async (request, init = {}) => {
     forwarded.push(request);
-    return new Response('upstream');
+    options.push(init);
+    return new Response('upstream', { headers: upstream });
   };
   try {
     const response = await worker.fetch(new Request(url, { headers, method, body }), env);
-    return { response, forwarded };
+    return { response, forwarded, options };
   }
   finally {
     globalThis.fetch = original;
@@ -143,4 +148,65 @@ test('without the Cloud Run URL the playground answers 503 instead of guessing',
   const { response, forwarded } = await call('https://unytics.io/bi-components/examples/playground/', { env: {} });
   assert.equal(response.status, 503);
   assert.equal(forwarded.length, 0);
+});
+
+test('nothing a Cloud Run service answers is kept by Cloudflare, whatever the cache rules of the zone', async () => {
+  for (const url of [
+    'https://unytics.io/bi-components/examples/playground/',
+    'https://unytics.io/bi-components/examples/playground/api/config',
+    'https://unytics.io/bi-components/examples/playground/playground.js?v=0123456789abcdef',
+    'https://unytics.io/bi-components/examples/playground-streamlit/',
+    'https://unytics.io/bi-components/examples/streamlit-basic/_stcore/health',
+    'https://unytics.io/bi-components/examples/cube-api/v1/meta',
+  ]) {
+    const { options } = await call(url);
+    assert.deepEqual(options[0].cf, NO_EDGE_CACHE, url);
+  }
+  assert.equal(NO_EDGE_CACHE.cacheEverything, false);
+  assert.ok(Object.values(NO_EDGE_CACHE.cacheTtlByStatus).every((ttl) => ttl < 0), 'a negative TTL: not cached at all');
+});
+
+test('the answers of APIs are never kept by browsers either', async () => {
+  for (const url of [
+    'https://unytics.io/bi-components/examples/playground/api/config',
+    'https://unytics.io/bi-components/examples/playground/api/queries',
+    'https://unytics.io/bi-components/examples/playground-streamlit/_stcore/host-config',
+    'https://unytics.io/bi-components/examples/streamlit-basic/_stcore/health',
+    'https://unytics.io/bi-components/examples/cube-api/v1/load?query=%7B%7D',
+    'https://unytics.io/bi-components/examples/cube-api/readyz',
+    'https://unytics.io/bi-components/examples/ai-sdk/live/api/chat',
+    'https://unytics.io/bi-components/examples/copilotkit/live/api/copilotkit/info',
+    'https://unytics.io/bi-components/examples/copilotkit/live/api/queries',
+    'https://unytics.io/bi-components/examples/mcp-app/mcp',
+    'https://unytics.io/bi-components/examples/cube-backend/app/api/queries',
+    'https://unytics.io/bi-components/examples/cube-backend/app/cube-token?profile=global_hq',
+  ]) {
+    const { response } = await call(url, { upstream: { ...CACHED, ETag: '"abc"', 'Content-Type': 'application/json' } });
+    assert.equal(response.headers.get('cache-control'), 'no-store', url);
+    assert.equal(response.headers.get('expires'), null, url);
+    assert.equal(response.headers.get('etag'), '"abc"', 'the other headers are kept');
+    assert.equal(response.headers.get('content-type'), 'application/json');
+    assert.equal(await response.text(), 'upstream');
+  }
+});
+
+test('the pages and files of the applications keep the Cache-Control of their service', async () => {
+  for (const [url, cacheControl] of [
+    ['https://unytics.io/bi-components/examples/playground/', 'no-cache'],
+    ['https://unytics.io/bi-components/examples/playground/playground.js?v=0123456789abcdef', 'public, max-age=31536000, immutable'],
+    ['https://unytics.io/bi-components/examples/playground/apidocs', 'no-cache'],   // not under /api/
+    ['https://unytics.io/bi-components/examples/ai-sdk/live/_next/static/chunks/a.js', 'public, max-age=31536000, immutable'],
+    ['https://unytics.io/bi-components/examples/cube-backend/app/src/bi-components.js', 'no-cache'],
+  ]) {
+    const { response } = await call(url, { upstream: { 'Cache-Control': cacheControl } });
+    assert.equal(response.headers.get('cache-control'), cacheControl, url);
+  }
+});
+
+test('the static site is fetched untouched: its cache rules apply', async () => {
+  for (const url of ['https://unytics.io/bi-components/examples/', 'https://unytics.io/bi-components/examples/cube/']) {
+    const { response, options } = await call(url, { upstream: CACHED });
+    assert.equal(options[0].cf, undefined, url);
+    assert.equal(response.headers.get('cache-control'), 'max-age=7200');
+  }
 });

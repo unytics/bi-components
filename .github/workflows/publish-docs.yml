@@ -45,8 +45,9 @@ jobs:
       # The site serves /dist/bi-components.js (docs/dist is a link to dist/): the examples and the
       # playground load the build of the main branch from there
       # and the conversations in A2UI, json-render and Markdoc, bundled with their packages (docs/examples/generative-ui/build)
+      # and the React, Vue and SvelteKit apps, built with Vite (docs/examples/react, docs/examples/vue, docs/examples/svelte), published at examples/<app>/
       - name: Build dist/ and the bundled examples
-        run: npm ci && npm run build && npm run build:examples
+        run: npm ci && npm run build && npm run build:examples && npm run build:apps
 
       - name: Install mkdocs
         run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
@@ -61,7 +62,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin gh-pages:gh-pages   # publish on top of the current site
-          mkdocs build --strict && python3 scripts/versioned_library.py site
+          mkdocs build --strict && python3 scripts/versioned_library.py site --apps
           mkdocs gh-deploy --strict --message "Deployed {sha} with MkDocs version {version}"
 
       # unytics.io is served through Cloudflare, which keeps pages for a while. Once GitHub Pages

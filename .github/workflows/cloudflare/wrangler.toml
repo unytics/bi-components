@@ -3,6 +3,7 @@
 #   wrangler deploy --var PLAYGROUND_ORIGIN:<url> --var CUBE_ORIGIN:<url> --var AI_SDK_ORIGIN:<url> ...
 name = "bi-components-router"
 main = "worker.js"
+# 2025-04-02 or later: the cf options of fetch() (NO_EDGE_CACHE in worker.js) take precedence over the cache rules of the zone
 compatibility_date = "2025-06-01"
 workers_dev = false
 routes = [

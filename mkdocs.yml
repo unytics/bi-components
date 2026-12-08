@@ -29,6 +29,10 @@ nav:
       - A chat on the Vercel AI SDK: examples/ai-sdk.md
       - A chat on CopilotKit: examples/copilotkit.md
       - An MCP App, in Claude or ChatGPT: examples/mcp-app.md
+    - React, Vue and Svelte apps:
+      - A React app: examples/react-app.md
+      - A Vue app: examples/vue-app.md
+      - A SvelteKit app: examples/svelte-app.md
     - Generative UI:
       - About these conversations: examples/generative-ui/README.md
       - A conversation in A2UI: examples/generative-ui/a2ui.html
@@ -164,4 +168,7 @@ exclude_docs: |
   /examples/ai-sdk/
   /examples/copilotkit/
   /examples/cube/
+  /examples/react/
+  /examples/vue/
+  /examples/svelte/
   /site_theme_overrides/
