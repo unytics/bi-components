@@ -1,4 +1,8 @@
-import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
+// Without a build, this import is ECharts itself, downloaded with the module, as the page always did. The build
+// replaces it with an empty module (scripts/build.mjs): bi-components.js then loads echarts.js, next to it, when
+// the first chart renders (src/components/libraries.js). A page with no chart never downloads it.
+import * as withModule from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
+import { loadLibrary, loadLibraryNow, pageScriptsUse } from './libraries.js';
 import { ChartElement, followDashboard, t } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { escapeHtml, formatValue, parseFormat } from '../format.js';
@@ -34,9 +38,15 @@ export function cssColor(variable, fallback) {
 }
 
 let registeredTheme;
+let lastTheme = {};
 
-// Called by the module and by every chart on a theme change: the work is done once per theme.
+// Called by the module and by every chart on a theme change: the work is done once per theme. Before ECharts is
+// loaded, the theme is kept for when it is.
 export function registerAppTheme(theme = {}) {
+  lastTheme = theme;
+  if (!echarts) {
+    return;
+  }
   const signature = JSON.stringify([theme, document.documentElement.dataset.theme]);
   if (signature === registeredTheme) {
     return;
@@ -82,8 +92,31 @@ function appTheme({ text, line, background, palette }) {
   };
 }
 
-registerAppTheme();
-window.echarts = window.echarts || echarts;
+// ECharts, once loaded: the one of the page when it has one (custom charts use window.echarts), else ours
+let echarts;
+
+function adopt(library) {
+  if (!echarts) {
+    window.echarts = window.echarts || library;
+    echarts = window.echarts;
+    registerAppTheme(lastTheme);
+  }
+  return echarts;
+}
+
+// The library, loaded once: every chart waits for it next to its query. Custom scripts can too:
+// `const echarts = await BIComponents.echarts()`.
+export function loadECharts() {
+  return echarts ? Promise.resolve(echarts) : loadLibrary('echarts').then(adopt);
+}
+window.BIComponents = Object.assign(window.BIComponents || {}, { echarts: loadECharts });
+
+// At start-up, at once: ECharts imported with this module (no build), or already on the page (loaded by the page,
+// or put before bi-components.js by a Host), or used right away by a script of the page (see loadLibraryNow).
+// Custom scripts that run next then find window.echarts and the theme "app", as before.
+if (withModule.init || window.echarts || (pageScriptsUse('echarts') && loadLibraryNow('echarts'))) {
+  adopt(window.echarts || withModule);
+}
 let unsubscribeTheme;
 followDashboard((dashboard) => {
   registerAppTheme(dashboard.theme);
@@ -360,6 +393,12 @@ class Chart extends ChartElement {
       tooltip,
     });
     return with_tooltip();
+  }
+
+  // ECharts is loaded while the query runs, the first time
+  async get_data(spec) {
+    const [result] = await Promise.all([super.get_data(spec), loadECharts()]);
+    return result;
   }
 
   generate_html(result, spec) {

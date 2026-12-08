@@ -1,5 +1,7 @@
 # Copied from dist/ when the package is built (setup.py)
 src/bi_components/frontend/bi-components.js
 src/bi_components/frontend/bi-components-host.js
+src/bi_components/frontend/echarts.js
+src/bi_components/frontend/ssf.js
 build/
 *.egg-info/

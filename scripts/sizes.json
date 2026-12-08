@@ -1,0 +1,18 @@
+{
+  "bi-components.js": {
+    "bytes": 198510,
+    "gzip": 67813
+  },
+  "echarts.js": {
+    "bytes": 1121883,
+    "gzip": 369080
+  },
+  "ssf.js": {
+    "bytes": 23979,
+    "gzip": 7576
+  },
+  "bi-components-host.js": {
+    "bytes": 108646,
+    "gzip": 39245
+  }
+}

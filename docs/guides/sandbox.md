@@ -255,14 +255,16 @@ What the sandbox guarantees, the attacks it was tested against, and what remains
 
 ## The files
 
-A Host uses two files, and loads only the first itself:
+A Host uses four files, in one folder, and loads only the first itself:
 
-| File | Runs | Size |
+| File | Runs | Compressed |
 |---|---|---|
-| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 15 KB |
-| `bi-components.js` | In each frame: the components and ECharts | About 330 KB compressed, downloaded once for every frame |
+| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 39 kB |
+| `bi-components.js` | In each frame: the components | 68 kB, downloaded once for every frame |
+| `echarts.js` | In a frame that draws a chart, or whose scripts use `echarts` | 369 kB, once |
+| `ssf.js` | In a frame whose score cards have a spreadsheet format | 8 kB, once |
 
-Each frame loads the `bi-components.js` found next to `bi-components-host.js`. When your application serves it elsewhere, for instance with npm and a bundler, give its address with the `components` option: see [Install and versions](install.md#a-host-with-npm).
+Each frame loads the `bi-components.js` found next to `bi-components-host.js`, and may load `echarts.js` and `ssf.js` from the same folder: its policy names these three files, and your application lists none of them. When your application serves them elsewhere, for instance with npm and a bundler, copy the folder and give the address of `bi-components.js` with the `components` option: see [Install and versions](install.md#a-host-with-npm).
 
 ## Go further
 

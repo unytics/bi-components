@@ -232,11 +232,13 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   assert.equal(frame.parentFrame().parentFrame(), page.mainFrame());
   assert.equal(await frame.evaluate(() => document.head.firstElementChild.httpEquiv || document.querySelector('meta').httpEquiv), 'Content-Security-Policy');
   assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), /connect-src 'none'/);
-  // The frame may load bi-components.js (the one next to bi-components-host.js), and requests nothing else
-  const COMPONENTS = `${url}/docs/dist/bi-components.js`;  // the example imports docs/dist/bi-components-host.js
-  assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), new RegExp(`script-src 'unsafe-inline' ${COMPONENTS.replace(/[.]/g, '\\.')};`));
+  // The frame may load bi-components.js (the one next to bi-components-host.js) and the libraries next to it, and
+  // requests nothing else: here bi-components.js and echarts.js, for the charts
+  const DIST = `${url}/docs/dist`;  // the example imports docs/dist/bi-components-host.js
+  const COMPONENTS = `${DIST}/bi-components.js`;
+  assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), new RegExp(`script-src 'unsafe-inline' ${[COMPONENTS, `${DIST}/echarts.js`, `${DIST}/ssf.js`].join(' ').replace(/[.]/g, '\\.')};`));
   assert.equal(await frame.evaluate(() => document.querySelector('meta[name="bi-components"]').content), 'embedded');
-  assert.deepEqual([...new Set(iframeRequests)], [COMPONENTS]);
+  assert.deepEqual([...new Set(iframeRequests)].sort(), [COMPONENTS, `${DIST}/echarts.js`]);
 
   assert.ok((await states(frame)).every((state) => state.endsWith(':ready')));
   assert.match(await consoleText(), /batch ×5/);  // the 5 score cards made a single request
@@ -420,12 +422,13 @@ await check('resources: daisyUI and the Tailwind runtime work in the sandboxed f
   });
   assert.deepEqual(seen, { origin: 'null', columns: 3, padding: '16px', button: 'pointer', echarts: 'function', card: 'ready' });
   const CDN = 'https://cdn.jsdelivr.net/npm';
-  const ALLOWED = [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${url}/dist/bi-components.js`];
+  // The custom script uses window.echarts: the Host gives it echarts.js, next to bi-components.js
+  const ALLOWED = [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${url}/dist/bi-components.js`, `${url}/dist/echarts.js`];
   const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
-  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${CDN}/@tailwindcss/browser@4\\.3\\.5/dist/index\\.global\\.js ${url}/dist/bi-components\\.js;`));
+  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${CDN}/@tailwindcss/browser@4\\.3\\.5/dist/index\\.global\\.js ${url}/dist/bi-components\\.js ${url}/dist/echarts\\.js ${url}/dist/ssf\\.js;`));
   assert.match(csp, new RegExp(`style-src 'unsafe-inline' ${CDN}/daisyui@5\\.8\\.3/daisyui\\.css;`));
   const requests = () => frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort());
-  assert.deepEqual(await requests(), [...ALLOWED].sort());  // the two resources, and bi-components.js
+  assert.deepEqual(await requests(), [...ALLOWED].sort());  // the two resources, bi-components.js and echarts.js
   // Any other file is refused, as a script, a module or a stylesheet: on the same CDN, and on the site of the Host
   const others = await frame.evaluate(async (origin) => {
     const outcome = (element) => new Promise((resolve) => {
@@ -461,6 +464,10 @@ await check('built file in a page: one script tag gives the components, DuckDB-W
   await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
   assert.match(await text(page, 'score-card', 1), /Orders 911/);
   assert.deepEqual(page.problems, []);
+  // The custom script, written when ECharts was inside bi-components.js, works unchanged: echarts.js was loaded
+  // before it ran, once, for it and the bar chart
+  const dist = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name.match(/\/dist\/([\w-]+\.js)$/)?.[1]).filter(Boolean));
+  assert.deepEqual(dist, ['bi-components.js', 'echarts.js']);
   await page.close();
 
   // A page that has nothing to query (no <source-table>, no component) downloads none of DuckDB-WASM
@@ -472,6 +479,105 @@ await check('built file in a page: one script tag gives the components, DuckDB-W
   await empty.waitForTimeout(1000);
   assert.deepEqual(duckdb, []);
   await empty.close();
+});
+
+// The files of dist/ a page asked for, by name, in the order of the requests (every frame included)
+function distRequests(page) {
+  const names = [];
+  page.on('request', (request) => {
+    const match = request.url().match(/\/dist\/([\w-]+\.js)(?:\?|$)/);
+    if (match) {
+      names.push(match[1]);
+    }
+  });
+  return names;
+}
+
+await check('libraries on demand: a page without charts never downloads echarts.js, a page with charts downloads it once', async () => {
+  step('score cards and a table');
+  let page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+  let requested = distRequests(page);
+  await page.goto(`${url}/tests/e2e/pages/libraries.html`);
+  await settle(page);
+  assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+  // The spreadsheet format needs SSF: ssf.js, from the folder of bi-components.js
+  assert.match(await text(page, 'score-card', 0), /Revenue 1,121\.1k/);
+  assert.deepEqual(requested, ['bi-components.js', 'ssf.js']);
+  assert.equal(await page.evaluate(() => typeof window.echarts), 'undefined');
+  // A script can still ask for it, once
+  assert.equal(await page.evaluate(async () => {
+    const [a, b] = await Promise.all([window.BIComponents.echarts(), window.BIComponents.echarts()]);
+    return a === b && a === window.echarts && typeof a.init;
+  }), 'function');
+  assert.deepEqual(requested, ['bi-components.js', 'ssf.js', 'echarts.js']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('with a bar chart and a line chart');
+  page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(error.message));
+  requested = distRequests(page);
+  await page.goto(`${url}/tests/e2e/pages/libraries.html?charts`);
+  await settle(page);
+  const all = await states(page);
+  assert.equal(all.length, 5, all.join(' '));
+  assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
+  assert.deepEqual([...requested].sort(), ['bi-components.js', 'echarts.js', 'ssf.js']);  // each once, for two charts
+  assert.equal(await page.evaluate(() => window.bic.find('line-chart').chart.getOption().series[0].type), 'line');
+  await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
+  assert.match(await text(page, 'score-card', 1), /Orders 911/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('bi-components.js copied alone');
+  // Its folder has no echarts.js: the chart says what to do, the rest of the page works
+  page = await context.newPage();
+  await page.route(/\/dist\/echarts\.js$/, (route) => route.fulfill({ status: 404, body: 'Not found' }));
+  await page.goto(`${url}/tests/e2e/pages/libraries.html?charts`);
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.bic.find('bar-chart').dataset.state), 'error');
+  assert.match(await page.evaluate(() => window.bic.find('bar-chart').shadowRoot.textContent), /bi-components\.js loads echarts\.js from the same folder: copy it next to it/);
+  assert.equal(await page.evaluate(() => window.bic.find('score-card').dataset.state), 'ready');
+  await page.close();
+});
+
+await check('libraries on demand in a sandboxed frame: echarts.js and ssf.js next to bi-components.js, and nothing else', async () => {
+  step('a dashboard with charts and a custom chart');
+  let page = await open(context, `${url}/tests/e2e/pages/libraries_host.html?dashboard=charts`);
+  let frame = await dashboardFrame(page);
+  await settle(frame);
+  // The custom chart found window.echarts as it ran: the Host put echarts.js before bi-components.js
+  await frame.waitForFunction(() => document.body.dataset.custom === 'done');
+  assert.equal(await frame.evaluate(() => document.querySelectorAll('#custom canvas').length), 1);
+  assert.match(await text(frame, 'score-card'), /Revenue 12\.3k/);
+  assert.ok((await states(frame)).every((state) => state.endsWith(':ready')), (await states(frame)).join(' '));
+  const DIST = `${url}/dist`;
+  const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
+  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${DIST}/bi-components\\.js ${DIST}/echarts\\.js ${DIST}/ssf\\.js;`));
+  const loaded = () => frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort());
+  assert.deepEqual(await loaded(), [`${DIST}/bi-components.js`, `${DIST}/echarts.js`, `${DIST}/ssf.js`]);
+  // Any other file of that folder is refused
+  const other = await frame.evaluate((src) => new Promise((resolve) => {
+    const element = Object.assign(document.createElement('script'), { src, onload: () => resolve('loaded'), onerror: () => resolve('blocked') });
+    document.head.append(element);
+  }), `${DIST}/bi-components-host.js`);
+  assert.equal(other, 'blocked');
+  assert.deepEqual(page.problems.filter((problem) => !/\(csp\)$|Content[- ]Security[- ]Policy/.test(problem)), []);
+  await page.close();
+
+  step('score cards and a table only');
+  page = await open(context, `${url}/tests/e2e/pages/libraries_host.html?dashboard=plain`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.match(await text(frame, 'score-card'), /Revenue 12\.3k/);
+  frame = await dashboardFrame(page);
+  assert.deepEqual(await frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort()), [`${url}/dist/bi-components.js`, `${url}/dist/ssf.js`]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
 });
 
 await check('source-api: one POST per batch, and the right connector after each page change without reload', async () => {

@@ -207,7 +207,7 @@ class PackagingTest(unittest.TestCase):
     def build_script(self, root: Path):
         """setup.py of a copy of python/, imported: what every build of the package runs before setuptools.
         Imported, not run: the interpreter of the tests has no setuptools (pip gives it to a build only)."""
-        shutil.copytree(PYTHON, root / "python", ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", "bi-components*.js"))
+        shutil.copytree(PYTHON, root / "python", ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", *module.BUILT_FILES))
         spec = importlib.util.spec_from_file_location("bi_components_setup", root / "python" / "setup.py")
         script = importlib.util.module_from_spec(spec)
         with mock.patch.dict(sys.modules, {"setuptools": None}):  # importing it must not need setuptools
@@ -223,6 +223,9 @@ class PackagingTest(unittest.TestCase):
                 (root / "dist" / name).write_text(f"// {name}", encoding="utf-8")
             script = self.build_script(root)
             self.assertEqual(script.version(), "9.8.7")
+            # The libraries bi-components.js loads from its folder travel with it (src/libraries.js)
+            self.assertEqual(script.BUILT_FILES, module.BUILT_FILES)
+            self.assertEqual(set(module.BUILT_FILES), {"bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js"})
             script.copy_built_files()
             for name in module.BUILT_FILES:
                 self.assertEqual((root / "python" / "src" / "bi_components" / "frontend" / name).read_text(encoding="utf-8"), f"// {name}")

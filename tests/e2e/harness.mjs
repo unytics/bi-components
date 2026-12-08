@@ -60,16 +60,14 @@ async function vendorFiles() {
   }
   mkdirSync(VENDOR, { recursive: true });
   const duckdb = path.join(VENDOR, 'duckdb.mjs');
-  const ssf = path.join(VENDOR, 'ssf.mjs');
-  if (!existsSync(duckdb) || !existsSync(ssf)) {
+  if (!existsSync(duckdb)) {
     const esbuild = createRequire(import.meta.url)('esbuild');
     const bundle = (entry, outfile) => esbuild.build({ entryPoints: [entry], outfile, bundle: true, format: 'esm', platform: 'browser', logLevel: 'error' });
     await bundle(path.join(MODULES, '@duckdb/duckdb-wasm/dist/duckdb-browser.mjs'), duckdb);
-    await bundle(path.join(MODULES, 'ssf/ssf.js'), ssf);
   }
+  // Any other file of a package (echarts/dist/echarts.min.js, ssf/ssf.js...): the one of node_modules
   return (pathname) => {
     if (/^\/npm\/@duckdb\/duckdb-wasm@[^/]+\/\+esm$/.test(pathname)) return duckdb;
-    if (/^\/npm\/ssf@[^/]+\/\+esm$/.test(pathname)) return ssf;
     const match = pathname.match(/^\/npm\/((?:@[^/]+\/)?[^/@]+)@[^/]+\/(.+)$/);
     return match ? path.join(MODULES, match[1], match[2]) : null;
   };

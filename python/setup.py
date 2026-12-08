@@ -1,9 +1,9 @@
 """What pyproject.toml cannot say: the version, and the JavaScript files the package carries.
 
 - The version is the one of the package.json of the repository: one number for npm and PyPI.
-- `bi_components.streamlit` shows dashboards without a CDN: dist/bi-components.js and
-  dist/bi-components-host.js are copied into the package (src/bi_components/frontend/), where Streamlit
-  serves them. The build fails when dist/ is missing: run `npm ci && npm run build` at the root first.
+- `bi_components.streamlit` shows dashboards without a CDN: dist/bi-components.js, dist/bi-components-host.js
+  and the libraries bi-components.js loads from its folder (dist/echarts.js, dist/ssf.js: src/libraries.js) are
+  copied into the package (src/bi_components/frontend/), where Streamlit serves them. The build fails when dist/ is missing: run `npm ci && npm run build` at the root first.
 
 A source distribution holds the copied files and its own version (PKG-INFO): it builds without the repository.
 
@@ -19,7 +19,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parent
 FRONTEND = HERE / "src" / "bi_components" / "frontend"
-BUILT_FILES = ("bi-components.js", "bi-components-host.js")
+# The same list as in bi_components/streamlit.py
+BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js")
 
 
 def in_repository() -> bool:

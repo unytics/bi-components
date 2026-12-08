@@ -32,8 +32,9 @@ from .batch import answer_batch
 __all__ = ["dashboard"]
 
 FRONTEND = Path(__file__).resolve().parent / "frontend"
-# What the wheel holds besides the component: copied from dist/ of the repository when it is built
-BUILT_FILES = ("bi-components.js", "bi-components-host.js")
+# What the wheel holds besides the component: copied from dist/ of the repository when it is built. The frame loads
+# bi-components.js, which loads echarts.js and ssf.js from the same folder (src/libraries.js of the repository).
+BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js")
 # "<name of the project>.<name of the component>", as declared in the pyproject.toml next to this file:
 # Streamlit finds the folder of the component with it, and serves its files.
 COMPONENT = "bi-components.dashboard"
