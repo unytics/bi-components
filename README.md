@@ -182,7 +182,7 @@ python3 -m http.server 8000
 - <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>: sandboxed dashboard in table mode, DuckDB-WASM in the Host
 - <http://localhost:8000/docs/examples/generative-ui/a2ui.html>, `json-render.html` and `markdoc.html`: recorded conversations in A2UI, json-render and Markdoc, after `npm run build:examples`
 
-The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground). The documentation pages, including the dashboard answered by FastAPI, are served by `mkdocs serve`: see [the examples](https://github.com/unytics/bi-components/tree/main/docs/examples#run-them-locally).
+The React and Vue apps of the examples run with Vite: see [A React app](https://unytics.io/bi-components/examples/react-app/#run-it-locally). The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground). The documentation pages, including the dashboard answered by FastAPI, are served by `mkdocs serve`: see [the examples](https://github.com/unytics/bi-components/tree/main/docs/examples#run-them-locally).
 
 Tests:
 

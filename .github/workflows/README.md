@@ -22,6 +22,8 @@ To build the Python package by hand, from the root of the repository: `npm ci &&
 
 Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../docs)) and pushes it to the `gh-pages` branch, on every push to `main` that touches `mkdocs.yml`, `docs/`, `src/` or the build (`scripts/build.mjs`, `scripts/mkdocs_hooks.py`, `package.json`, `package-lock.json`). No setup is needed: GitHub Pages serves that branch at `https://unytics.io/bi-components/`.
 
+It also builds the React and Vue apps of the examples with Vite (`npm run build:apps`), which the site serves at `/bi-components/examples/react/` and `/bi-components/examples/vue/`. Their sandbox mode calls the API of the playground at `../playground/api/queries`: the same address on `unytics.io`, through the Worker below.
+
 `docs/src` is a link to [`src/`](../../src) and `docs/dist` to `dist/`, built by the workflow: the modules are published with the site at `/bi-components/src/`, and the built files at `/bi-components/dist/` (`bi-components.js`, `bi-components-host.js`, `echarts.js`, `ssf.js`).
 
 Once GitHub Pages serves the new version, the workflow purges everything under `unytics.io/bi-components` from the Cloudflare cache, so visitors get it at once. This uses the `CLOUDFLARE_API_TOKEN` secret, which needs the **Cache Purge** permission on the `unytics.io` zone; without it the site is still published and the step only shows a warning.
