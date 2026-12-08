@@ -59,6 +59,7 @@ const valueFormat = { type: 'format', description: FORMAT };
 const title = { type: 'text', description: 'A title above the component.' };
 const where = { type: 'sql', only: 'table', description: 'An SQL condition for this component only. Refused in a sandboxed dashboard.' };
 const dateColumn = { type: 'sql', only: 'table', aliases: ['date_column'], description: 'The column the period of the page and time apply to, when it is not the one of the table.' };
+const repeatBy = { type: 'dimension', description: 'Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by.' };
 const breakdownLimit = { type: 'integer', only: 'table', aliases: ['breakdown_limit'], description: 'With breakdown-by: how many series to keep, the biggest first (6).' };
 const normalized = { type: 'boolean', only: 'table', internal: true, description: 'Each value as a share of the total.' };
 const time = { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or "auto"), follows the date_granularity option of the page.' };
@@ -75,6 +76,7 @@ QUERY.download = download;
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
 const SERIES_CHART = {
   ...CHART, measure: measures, format: seriesFormat, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, reference,
+  'repeat-by': repeatBy,
 };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure']];

@@ -326,6 +326,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
 | `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<value-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
 | `several-measures` | Several measures on a component that shows one. |
+| `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare`, `granularity`) with `table`. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |

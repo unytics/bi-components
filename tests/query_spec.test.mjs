@@ -174,3 +174,16 @@ test('param-* attributes travel in spec.params, in both modes', () => {
   assert.deepEqual(table.params, { currency: 'EUR' });
   assert.equal('params' in buildQuerySpec({ measure: 'revenue' }, {}), false);
 });
+
+
+test('repeat-by: the query of breakdown-by, 12 values at most', () => {
+  const table = buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'channel', 'repeat-by': 'country' }, { filters: { channel: 'Web', country: 'France' } }, { multi: true });
+  assert.equal(table.breakdown, 'country');
+  assert.equal(table.breakdown_limit, 12);
+  // The filter on by is not applied, the one on the repeated dimension is
+  assert.deepEqual(table.filters, { country: 'France' });
+  assert.equal(buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'channel', 'breakdown-by': 'country' }).breakdown_limit, 6);
+  assert.equal(buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'channel', 'repeat-by': 'country', 'breakdown-limit': '4' }).breakdown_limit, 4);
+  const semantic = buildQuerySpec({ measure: 'revenue', time: 'month', 'repeat-by': 'region' }, {}, { multi: true });
+  assert.deepEqual([semantic.dimensions, semantic.date_granularity], [['region'], 'month']);
+});
