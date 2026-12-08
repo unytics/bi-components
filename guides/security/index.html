@@ -946,6 +946,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Apps, in Claude or ChatGPT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -1145,6 +1173,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-height-of-the-frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The height of the frame
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mcp-apps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MCP Apps
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-the-frame-is-written" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1304,6 +1354,10 @@
 <td>Flood the engine in the viewer's name</td>
 <td><code>maxPendingQueries</code> (200 at a time by default).</td>
 </tr>
+<tr>
+<td>Push the page of the Host around by growing without end</td>
+<td>The height of the frame is the Host's. With <code>autoHeight</code> (off by default), it follows the dashboard <a href="#the-height-of-the-frame">within a bound</a>.</td>
+</tr>
 </tbody>
 </table>
 <p>Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, network requests). Other browsers have not been tested.</p>
@@ -1351,6 +1405,23 @@
 <ul>
 <li><strong>The content of a CSV is written by the dashboard.</strong> A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.</li>
 <li><strong>A function sees every checked file before it is saved</strong>: <code>downloads: (file) =&gt; { ... }</code> gets <code>{ name, type, content }</code>, to log it, to ask the viewer, or to send it to your own export service. Returning <code>false</code> stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.</li>
+</ul>
+<h2 id="the-height-of-the-frame">The height of the frame<a class="headerlink" href="#the-height-of-the-frame" title="Permanent link">¶</a></h2>
+<p>By default the iframe takes the height of its container, and the dashboard scrolls inside it. With the <code>autoHeight</code> option of <code>embedDashboard</code>, the iframe takes the height of the dashboard instead: the frame reports it with a <code>SIZE</code> message, and the Host sets the height of the iframe.</p>
+<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">autoHeight</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>This is <strong>off by default</strong>: without the option, <code>SIZE</code> is ignored like any unknown message. The threat is a dashboard that grows without end, or changes its height in a loop, to push the page of the Host around: hide your own interface below it, or move a button under the viewer's pointer. So with <code>autoHeight</code>, the Host:</p>
+<ul>
+<li>sets a height of at most 5,000 px, or the number of pixels you give (<code>autoHeight: 800</code>);</li>
+<li>takes a finite number only, from its own frame only, as for every message;</li>
+<li>changes the height of the iframe and nothing else: the width, the position and the rest of the page stay yours.</li>
+</ul>
+<p>A dashboard can still change its height as often as it likes, within the bound. Keep what matters on your page above the frame, or give a bound.</p>
+<h2 id="mcp-apps">MCP Apps<a class="headerlink" href="#mcp-apps" title="Permanent link">¶</a></h2>
+<p>In an <a href="../mcp-apps/">MCP App</a> the Host is the interface the client shows, <code>showMcpDashboard</code>. It can call <code>ui/message</code> (write in the conversation as the user), <code>ui/open-link</code>, <code>ui/update-model-context</code> and the tools the client lets it call. So the dashboard, written by a model, never runs in it: it runs one level below, in the frame of <code>embedDashboard</code>, with the guarantees of this page. Two more points:</p>
+<ul>
+<li><strong>What the model is told after a click.</strong> The interface tells the model what is on screen with <code>ui/update-model-context</code>. The text is written by <a href="../api/#describeviewstate-answers-options"><code>describeView</code></a> from the state the interface holds and the answers it received, never from text the frame sends: a script of the dashboard cannot write in the context of the model. The values come from your database, so text stored in your data reaches the model, as in any tool result.</li>
+<li><strong>The client must check the sender.</strong> A script of the dashboard can post a message to every window above it, the client included. The specification of MCP Apps asks the client to accept messages from the frame of the interface only; the browser tests check that a client that does so ignores them. The tool that answers the queries (<code>run_queries</code>) is hidden from the model, not from the viewer: your server checks every query and applies the rights of the user of the session.</li>
 </ul>
 <h2 id="how-the-frame-is-written">How the frame is written<a class="headerlink" href="#how-the-frame-is-written" title="Permanent link">¶</a></h2>
 <p><code>embedDashboard</code> writes two documents in the iframe it creates, one inside the other. The outer one only holds a second sandboxed frame and forwards the messages; it is what stops a dashboard from navigating away with data. The inner one is the dashboard:</p>

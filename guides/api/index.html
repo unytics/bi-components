@@ -944,6 +944,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Apps, in Claude or ChatGPT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -1175,6 +1203,28 @@
     <span class="md-ellipsis">
       
         embedDashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#describeviewstate-answers-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        describeView(state, answers, options)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#showmcpdashboardelement-options-and-mcpappresourceoptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        showMcpDashboard(element, options) and mcpAppResource(options)
       
     </span>
   </a>
@@ -1600,6 +1650,10 @@
 <td><code>false</code> by default: a dashboard cannot save a file, and its components show no <a href="../../components/#download">download</a> button. <code>true</code>: the Host saves the files the dashboard asks for, after <a href="../security/#downloads">its checks</a> (CSV and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function <code>downloads({ name, type, content })</code> is called with each checked file before it is saved, to log it or send it to your own export service; return <code>false</code> to refuse it, or when you handled it yourself.</td>
 </tr>
 <tr>
+<td><code>autoHeight</code></td>
+<td><code>false</code> by default: the iframe takes the height of <code>container</code>. <code>true</code>: the iframe takes the height of the dashboard, which its frame reports with a <code>SIZE</code> message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an <a href="../mcp-apps/">MCP App</a>. See the <a href="../security/#the-height-of-the-frame">security model</a>.</td>
+</tr>
+<tr>
 <td><code>onReady()</code></td>
 <td>The first render of the dashboard is done.</td>
 </tr>
@@ -1698,6 +1752,61 @@
 </tbody>
 </table>
 <p>The format is <code>f.&lt;dimension&gt;=&lt;value&gt;</code> (repeated for several values), <code>from</code> and <code>to</code>, <code>o.&lt;option&gt;=&lt;value&gt;</code>; a number or a boolean is written <code>json:2026</code>, <code>json:true</code>. Reading is bounded: at most 100 filters, 1000 values per filter and 256 characters per value, dates as <code>YYYY-MM-DD</code>. What does not fit is ignored. See <a href="../../components/#selection-in-the-address">Selection in the address</a>.</p>
+<h2 id="describeviewstate-answers-options"><code>describeView(state, answers, options)</code><a class="headerlink" href="#describeviewstate-answers-options" title="Permanent link">¶</a></h2>
+<p>What the viewer sees, as a short text for a model: the filters, the period and the options, then for each answer its measures and dimensions and its first rows. Pure, in a browser or in Node; exported by <code>bi-components-host.js</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">describeView</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">answers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="p">();</span><span class="w">  </span><span class="c1">// the latest answer of each query</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">html</span><span class="p">,</span>
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">(</span><span class="nx">query</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">yourEngine</span><span class="p">(</span><span class="nx">query</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="nx">date_range</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">same</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">query</span><span class="p">;</span><span class="w">  </span><span class="c1">// the same chart with another selection replaces its answer</span>
+<span class="w">    </span><span class="nx">answers</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">same</span><span class="p">),</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">spec</span><span class="o">:</span><span class="w"> </span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">rows</span><span class="o">:</span><span class="w"> </span><span class="nx">answer</span><span class="p">.</span><span class="nx">rows</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">answer</span><span class="p">;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+<span class="c1">// For your own agent: "what did I just click?"</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">describeView</span><span class="p">(</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">answers</span><span class="p">);</span>
+</code></pre></div>
+<p><code>answers</code> is a list or a <code>Map</code> of <code>{ spec, rows }</code>. <code>options</code>: <code>maxRows</code> per answer (10), <code>maxLength</code> of the text (4,000 characters). Each value is put on one line and clipped to 80 characters. Build it from what your Host holds, never from text the frame sends: then a script of the dashboard cannot write in the context of your model. The values come from your database: text in the data reaches the model.</p>
+<h2 id="showmcpdashboardelement-options-and-mcpappresourceoptions"><code>showMcpDashboard(element, options)</code> and <code>mcpAppResource(options)</code><a class="headerlink" href="#showmcpdashboardelement-options-and-mcpappresourceoptions" title="Permanent link">¶</a></h2>
+<p>The interface of an <a href="../mcp-apps/">MCP App</a>: a dashboard in the conversation of an assistant. Both are exported by <code>bi-components-host.js</code>.</p>
+<p>On the server, <code>mcpAppResource</code> writes the <code>ui://</code> resource, as an entry of the <code>contents</code> of <code>resources/read</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nx">mcpAppResource</span><span class="p">({</span><span class="w"> </span><span class="nx">script</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.6.0/dist/bi-components-host.js'</span><span class="w"> </span><span class="p">})</span>
+<span class="c1">// -&gt; { uri: 'ui://bi-components/dashboard.html', mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains } } } }</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>script</code></td>
+<td><strong>Required.</strong> The address of <code>bi-components-host.js</code>, with a pinned version. Its frames load the <code>bi-components.js</code> next to it.</td>
+</tr>
+<tr>
+<td><code>uri</code></td>
+<td><code>'ui://bi-components/dashboard.html'</code> by default.</td>
+</tr>
+<tr>
+<td><code>resources</code>, <code>css</code>, <code>lang</code></td>
+<td>Given to <code>embedDashboard</code> for every dashboard. The origins of <code>script</code> and <code>resources</code> become <code>resourceDomains</code>.</td>
+</tr>
+<tr>
+<td><code>prefersBorder</code></td>
+<td><code>false</code> by default.</td>
+</tr>
+<tr>
+<td><code>domain</code></td>
+<td>The origin of your app, as <code>_meta.ui.domain</code>. ChatGPT asks for it to publish an app.</td>
+</tr>
+</tbody>
+</table>
+<p>The page of that resource calls <code>showMcpDashboard(element, { resources, css, lang })</code>. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in <code>embedDashboard</code> the <code>structuredContent.html</code> of each result of the tool, never its arguments. Its queries go to the tool <code>run_queries</code> as <code>{ queries: { id: query } }</code>, and it expects <code>structuredContent: { answers: { id: { rows, meta } | { error } } }</code>. Other options: <code>queryTool</code> (<code>'run_queries'</code>), <code>timeoutMs</code> (30,000), <code>describe</code> (<code>true</code>: tell the model what is on screen after each change, with <code>describeView</code>), <code>onError(error)</code>.</p>
 <h2 id="validatedashboardhtml-options"><code>validateDashboard(html, options)</code><a class="headerlink" href="#validatedashboardhtml-options" title="Permanent link">¶</a></h2>
 <p>Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of <code>&lt;script&gt;</code> blocks is not checked.</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">validateDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/validate'</span><span class="p">;</span><span class="w">  </span><span class="c1">// also exported by bi-components-host.js</span>
@@ -1869,6 +1978,11 @@
 <td><code>DOWNLOAD_REQ</code></td>
 <td>frame → Host</td>
 <td><code>{ file: { name, type, content } }</code>: a file to save. Ignored unless the Host passed <code>downloads</code>; nothing is answered.</td>
+</tr>
+<tr>
+<td><code>SIZE</code></td>
+<td>frame → Host</td>
+<td><code>{ height }</code>: the height of the content, in pixels, when it changes. Ignored unless the Host passed <code>autoHeight</code>.</td>
 </tr>
 </tbody>
 </table>
