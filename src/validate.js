@@ -191,7 +191,8 @@ function suggestAttribute(name, tag) {
 // - html: the dashboard, as text
 // - setup: 'page' | 'backend' | 'sandbox'. With 'sandbox', what a sandboxed frame refuses is reported.
 // - dictionary: { metrics, dimensions, attributes }, each a list of names: the names of the tags without
-//   `table` are checked against it
+//   `table` are checked against it. `synonyms` ({ turnover: "revenue" }) gives the name to suggest for a word.
+//   measuresDictionary of src/measures.js builds it from a file of measures.
 // - tables: { [table]: [columns] }: the expressions of the tags with `table` are checked against it
 // - manifest: another manifest than the one of the library (a test, a fork)
 // Returns { ok, errors, warnings }: lists of { code, line, tag, attribute, message }, `ok` when no error.
@@ -205,6 +206,10 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     const lists = ['metrics', 'dimensions', 'attributes'].filter((key) => dictionary[key] !== undefined && dictionary[key] !== null);
     if (!isObject(dictionary) || !lists.length || !lists.every((key) => Array.isArray(dictionary[key]))) {
       throw new TypeError('dictionary is { metrics, dimensions, attributes }, each a list of names');
+    }
+    const { synonyms } = dictionary;
+    if (synonyms !== undefined && synonyms !== null && !(isObject(synonyms) && Object.values(synonyms).every((name) => typeof name === 'string'))) {
+      throw new TypeError('dictionary is { metrics, dimensions, attributes }, each a list of names, and synonyms: { word: name }');
     }
   }
   if (tables !== undefined && tables !== null && !(isObject(tables) && Object.values(tables).every(Array.isArray))) {
@@ -276,6 +281,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     dimensions: names(dictionary?.dimensions),
     attributes: names(dictionary?.attributes),
   };
+  const synonyms = dictionary?.synonyms || {};
 
   const open = Object.create(null);  // name -> the offsets of its opening tags that wait for their closing tag
   let components = 0;
@@ -431,7 +437,9 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       if (!allowed || allowed.includes(written)) {
         return;
       }
-      const suggestion = closest(written, allowed);
+      // A synonym of the file of measures ("turnover" for "revenue"), then the closest spelling
+      const synonym = Object.hasOwn(synonyms, written) && allowed.includes(synonyms[written]) ? synonyms[written] : null;
+      const suggestion = synonym || closest(written, allowed);
       const list = allowed.length < 30 ? ` The ${what}s are: ${allowed.join(', ')}.` : '';
       error(code, at, tagName, attribute, `"${written}" is not a ${what} the server knows.${suggestion ? ` Did you mean "${suggestion}"?` : ''}${list}`);
     };

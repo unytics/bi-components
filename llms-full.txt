@@ -1494,7 +1494,7 @@ The format itself helps too:
 
 ## The system prompt
 
-This is the prompt used by the playground. The two placeholders at the end are filled with your own measures and dimensions.
+This is the prompt used by the playground. The placeholder at the end is filled with your own measures, dimensions and params: with a [file of measures](measures.md#the-text-for-a-model), `model.prompt_text()` writes it, with what each measure means and its synonyms.
 
 ``` text
 You build dashboards for a retail company. The person you talk to cannot code.
@@ -1517,7 +1517,7 @@ provides the components below, Tailwind CSS 4 and daisyUI 5.
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Title</h2> ...
   </div></div>
-- Use ONLY the measures and dimensions of the data dictionary. Any other name is refused.
+- Use ONLY the names of the data dictionary: its measures, dimensions and params (the params are options). Any other name is refused.
 
 ## Components
 
@@ -1552,11 +1552,7 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 
 ## Data dictionary
 
-Measures:
-{{metrics}}
-
-Dimensions:
-{{dimensions}}
+{{dictionary}}
 ```
 
 Its "Components" section is written by hand for the playground. For your own prompt, the library publishes the same information, generated from the code and checked by its tests, so it never lags behind a release:
@@ -1616,12 +1612,13 @@ async function answer(messages) {
 }
 ```
 
-With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
+With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows; with its `synonyms`, `measure="turnover"` gets `Did you mean "revenue"?`. A [file of measures](measures.md#the-validator) gives this dictionary. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
 
 On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:
 
 ``` bash
 npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json
+npx bi-components validate dashboard.html --setup sandbox --measures measures.json   # a file of measures, in JSON
 ```
 
 ``` text
@@ -2000,7 +1997,7 @@ It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main
 - **The viewer's rights are added to every query**, whatever it asked.
 - **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
 
-It leaves out comparisons with a previous period (`compare="yoy"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Answer the queries](query-engine.md) describes every field of a query and of an answer, in any language; the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) is a complete version of the one above.
+It leaves out comparisons with a previous period (`compare="yoy"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Answer the queries](query-engine.md) describes every field of a query and of an answer, in any language; in Python, [a file of measures](measures.md) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
 
 ## 3. SQL expressions and named queries
 
@@ -2597,7 +2594,197 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 
 In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks).
 
-The engine of the playground adds its dictionary of measures to them, in 200 lines of Python on DuckDB: [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py). The [backend guide](backend.md#2-the-endpoint) has a shorter one to start from.
+For named measures, the package also has an engine: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
+
+---
+
+Page: A file of measures
+Address: https://unytics.io/bi-components/guides/measures/
+
+# A file of measures
+
+The components ask for named measures (`measure="revenue"`). Your server says what each name means. A file of measures does it in one place, for three readers:
+
+- the **engine** of the Python package, which answers the queries of the components on DuckDB;
+- the **validator** of dashboards, which knows the names and their synonyms;
+- a **model** writing dashboards, which reads what each measure means.
+
+Adding a measure is one entry in the file.
+
+## The file
+
+YAML or JSON, with the same structure. One file is one model: one table, its dimensions, its measures and its params.
+
+``` yaml
+# measures.yaml
+version: 1
+table: orders              # or sql: select ... from ... (joins go there)
+time_column: date
+dimensions:
+  - name: country
+    label: Country
+    synonyms: [nation, market]
+  - name: channel
+    description: "Where the order was placed: Web, Store or Marketplace."
+  - name: store
+  - name: city
+    attribute_of: store    # an attribute: shown next to a store, not grouped by alone
+measures:
+  - name: revenue
+    sql: sum(revenue)
+    label: Revenue
+    format: eur
+    description: Revenue of the orders, tax included, before discounts.
+    synonyms: [sales, turnover]
+  - name: web_revenue
+    sql: sum(revenue)
+    filter: channel = 'Web'
+    format: eur
+  - name: orders
+    sql: count(*)
+    format: int
+  - name: avg_order_value
+    sql: "{revenue} / nullif({orders}, 0)"
+    label: Average order value
+    format: eur
+params:
+  exclude_discounts:
+    type: boolean
+    where: discount = 0
+```
+
+In YAML, quote a text holding `: ` or starting with `{`, as above.
+
+| Key | |
+|---|---|
+| `version` | `1`. |
+| `table` or `sql` | The name of a table (`schema.table` is fine), or a `select`. One of the two. |
+| `time_column` | The date column: the period of the page, time series and comparisons use it. Without it, a query with a period is refused. |
+| `dimensions` | What to group and filter by: `name`, `sql` (by default the column of that name), `label`, `description`, `synonyms`, `attribute_of`. |
+| `measures` | `name`, `sql`, `filter`, `label`, `format`, `description`, `synonyms`. |
+| `params` | The `param-*` and options a server understands: `{ name: { type, where, label, description } }`. |
+
+**A measure** is an aggregate (`sum(revenue)`), or a formula on other measures of the file (`{revenue} / nullif({orders}, 0)`). A formula is written in place: `(sum(revenue)) / nullif((count(*)), 0)`, so a ratio is computed on the whole group, never added up. `filter` is a condition on the rows of one aggregate: `sum(revenue) filter (where channel = 'Web')`. A formula has no filter: put it on the measures it uses. `format` is `eur`, `pct`, `int`, `dec`, or a spreadsheet pattern such as `#,##0.00`.
+
+**An attribute** (`attribute_of`) describes a dimension: the city of a store. A query shows it next to its dimension (`<data-table by="store" attributes="city">`), and refuses it alone.
+
+**A param** has a `type`: `boolean`, `string`, `number`, or a list of values. Its `where` is added to the query when it is set: a boolean when it is true, the others with `{value}`, which becomes a query parameter (`where: amount >= {value}`). A param with no `where` is accepted and changes nothing in the SQL: your own code reads it.
+
+Names are letters, digits and `_`. Measures, dimensions, params and the time column share one list of names, as the columns of an answer do. Synonyms are names too, each of one measure or dimension.
+
+**The file is trusted.** Its SQL goes into the queries as written: keep it with your code, not where a page or a viewer can change it. What comes from a page never becomes SQL: names are looked up in the file, values are query parameters.
+
+### Its checks
+
+`load_measures` refuses a file with every problem at once:
+
+```
+measures.yaml is refused:
+- measure ratio: {margin} is no measure of the file
+- measure a: a cycle, a -> b -> a
+- dimension city: attribute_of names no dimension (shop)
+- measure revenue: format "euro" is not eur, pct, int, dec or a spreadsheet pattern such as #,##0.00
+```
+
+So do unknown keys, a name used twice, a `filter` on a formula, and a param of an unknown type. Check a file from the command line:
+
+``` bash
+python -m bi_components measures measures.yaml          # the text a model reads, or the problems
+python -m bi_components measures measures.yaml --json   # the file as JSON, for JavaScript
+```
+
+## A server in a few lines
+
+``` bash
+pip install "bi-components[yaml]" duckdb    # JSON files need no extra
+```
+
+``` python
+import duckdb
+from bi_components import answer_batch, load_measures
+from fastapi import FastAPI
+
+app = FastAPI()
+model = load_measures("measures.yaml")
+engine = model.duckdb(duckdb.connect("shop.duckdb"))  # any DuckDB connection with the table
+
+@app.post("/api/queries")
+def queries(body: dict):
+    rights = {"country": ["France", "Spain"]}  # what the signed-in viewer may see
+    return answer_batch(body, lambda spec: engine.query(spec, rights, options=body.get("options")))
+```
+
+`engine.query(spec, row_level_filters=None, *, options=None)` answers every semantic query of [Answer the queries](query-engine.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It:
+
+1. checks the query with `validate_spec` and refuses unknown fields;
+2. looks each name up in the file: `Unknown metrics: salary`;
+3. applies the rights of the viewer with `restrict_filters`, failing closed;
+4. writes DuckDB SQL where every value is a query parameter.
+
+`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page (`<ui-filter option="exclude_discounts">`): those named in `params` are applied as params, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query, where the engine reads them too.
+
+`model.duckdb(connection, named_queries={"category_mix": {...}})` also answers [named queries](query-engine.md#three-kinds-of-queries), whose definition stays on the server.
+
+### Several files
+
+A server may load several files, one per table. `combine_engines(engine_a, engine_b)` sends each query to the file that has all its names, and refuses a query that mixes them: `revenue and sessions come from two models`.
+
+## The validator
+
+`model.dictionary` is `{ metrics, dimensions, attributes, synonyms }`, what `validateDashboard` takes. With `synonyms`, a name of the file under another word gets its name suggested:
+
+``` html
+<score-card measure="turnover"></score-card>
+```
+
+```
+"turnover" is not a measure the server knows. Did you mean "revenue"? The measures are: revenue, web_revenue, orders, avg_order_value.
+```
+
+From the command line, give the file as JSON (JavaScript reads no YAML):
+
+``` bash
+python -m bi_components measures measures.yaml --json > measures.json
+npx bi-components validate dashboard.html --measures measures.json
+```
+
+In JavaScript, `measuresDictionary(model)` of `src/measures.js` builds the dictionary from the parsed JSON:
+
+``` js
+import { measuresDictionary } from 'bi-components/src/measures.js';
+validateDashboard(html, { dictionary: measuresDictionary(model) });
+```
+
+## The text for a model
+
+`model.prompt_text()` in Python, and `measuresText(model)` in JavaScript, write the same text: one line per measure, dimension, attribute and param, with its label, format, description and synonyms.
+
+```
+Measures:
+- revenue: Revenue, eur. Revenue of the orders, tax included, before discounts. Also: sales, turnover.
+- web_revenue: eur.
+- orders: int.
+- avg_order_value: Average order value, eur.
+
+Dimensions:
+- country: Country. Also: nation, market.
+- channel. Where the order was placed: Web, Store or Marketplace.
+- store.
+
+Attributes, shown next to their dimension:
+- city: describes store.
+
+Time column: date.
+
+Params:
+- exclude_discounts: true or false.
+```
+
+Put it in the system prompt, where the dictionary goes. The [playground](generative-ai.md) does so: its prompt has one placeholder, `{{dictionary}}`, filled from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml).
+
+## Another database
+
+The engine writes DuckDB SQL, and the SQL of the file is read as DuckDB SQL. For another database, write your engine with the model: `model.measures`, `model.dimensions`, `model.params`, and `model.expand(name)` for the SQL of a measure with its formula and filter written in place.
 
 ---
 
@@ -3121,6 +3308,8 @@ A page runs in the browser of a visitor: anyone can send your endpoint any query
 
 Other arguments of `validate_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_metric` (a metric to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](query-engine.md#your-own-parameters) and returns those to keep. Without it they are dropped.
 
+For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file.
+
 The package also exports `check_table_spec`, `validate_table_spec`, `validate_expression`, `check_expression` and `applicable_filters`, the parts of the two functions above.
 
 ## Another database than DuckDB
@@ -3141,7 +3330,7 @@ One difference matters. A named query (`dashboard.query('category_mix')`) arrive
 
 ## Four examples, one engine
 
-All four run on the same DuckDB engine, [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py), which answers named measures: it calls `validate_spec` and `restrict_filters`, then looks the names up in its own dictionary.
+All four run on the same [file of measures](measures.md), [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml), and the engine of the package: `load_measures(...).duckdb(connection)` calls `validate_spec` and `restrict_filters`, then looks the names up in the file. [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) only loads the data and declares a named query.
 
 | | What it is | Source |
 |---|---|---|
@@ -3666,7 +3855,7 @@ const { ok, errors, warnings } = validateDashboard(html, {
 | Option | |
 |---|---|
 | `setup` | `'page'`, `'backend'` or `'sandbox'`. With `'sandbox'`, what a sandboxed frame refuses is reported. |
-| `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. |
+| `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. `synonyms`, `{ turnover: "revenue" }`, is optional: a word of it gets its name suggested (`Did you mean "revenue"?`) before the closest spelling. `measuresDictionary(model)` of `src/measures.js` builds the whole dictionary from a [file of measures](measures.md). |
 | `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. |
 
 Every option is optional: the checks that need one are skipped without it. A `dictionary` or `tables` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
@@ -3707,7 +3896,7 @@ The rules come from the [manifest](generative-ai.md#the-system-prompt) of the li
 npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json --tables tables.json --json
 ```
 
-`-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
+`--measures measures.json` takes the dictionary from a [file of measures](measures.md) in JSON, instead of `--dictionary`. `-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
 
 ## Messages between a frame and its Host
 

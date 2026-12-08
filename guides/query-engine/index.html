@@ -16,7 +16,7 @@
         <link rel="prev" href="../generative-ai/">
       
       
-        <link rel="next" href="../custom-charts/">
+        <link rel="next" href="../measures/">
       
       
         
@@ -921,6 +921,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../measures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../custom-charts/" class="md-nav__link">
         
   
@@ -1451,7 +1479,7 @@
 <li><strong>Say why you refuse, in words safe to display.</strong> <code>Unknown metrics: margin</code> helps the author, and a model; a stack trace does not.</li>
 </ul>
 <p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../python/#what-each-function-checks">Python, FastAPI, Streamlit</a>.</p>
-<p>The engine of the playground adds its dictionary of measures to them, in 200 lines of Python on DuckDB: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py"><code>semantic_engine.py</code></a>. The <a href="../backend/#2-the-endpoint">backend guide</a> has a shorter one to start from.</p>
+<p>For named measures, the package also has an engine: write your measures in <a href="../measures/">a file of measures</a>, and <code>load_measures("measures.yaml").duckdb(connection)</code> answers every query of this page on DuckDB, with these checks. The playground runs on it. The <a href="../backend/#2-the-endpoint">backend guide</a> has a shorter engine to start from, in any language.</p>
 
 
 

@@ -941,6 +941,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../measures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../custom-charts/" class="md-nav__link">
         
   
@@ -1267,7 +1295,7 @@
 <li><strong>Iteration is cheap.</strong> "Compare with last year" changes one attribute. The whole page is small enough to be rewritten at each turn.</li>
 </ul>
 <h2 id="the-system-prompt">The system prompt<a class="headerlink" href="#the-system-prompt" title="Permanent link">¶</a></h2>
-<p>This is the prompt used by the playground. The two placeholders at the end are filled with your own measures and dimensions.</p>
+<p>This is the prompt used by the playground. The placeholder at the end is filled with your own measures, dimensions and params: with a <a href="../measures/#the-text-for-a-model">file of measures</a>, <code>model.prompt_text()</code> writes it, with what each measure means and its synonyms.</p>
 <div class="highlight"><pre><span></span><code>You build dashboards for a retail company. The person you talk to cannot code.
 
 Answer with one or two plain sentences, then ONE block of HTML. No explanation of the code.
@@ -1288,7 +1316,7 @@ provides the components below, Tailwind CSS 4 and daisyUI 5.
   &lt;div class="card card-border bg-base-100"&gt;&lt;div class="card-body"&gt;
     &lt;h2 class="card-title text-base"&gt;Title&lt;/h2&gt; ...
   &lt;/div&gt;&lt;/div&gt;
-- Use ONLY the measures and dimensions of the data dictionary. Any other name is refused.
+- Use ONLY the names of the data dictionary: its measures, dimensions and params (the params are options). Any other name is refused.
 
 ## Components
 
@@ -1323,11 +1351,7 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 
 ## Data dictionary
 
-Measures:
-{{metrics}}
-
-Dimensions:
-{{dimensions}}
+{{dictionary}}
 </code></pre></div>
 <p>Its "Components" section is written by hand for the playground. For your own prompt, the library publishes the same information, generated from the code and checked by its tests, so it never lags behind a release:</p>
 <table>
@@ -1392,9 +1416,10 @@ Dimensions:
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>With <code>dictionary</code>, a measure or a dimension the server does not know is an error too, with the names it knows. With <code>setup: 'sandbox'</code>, so is what a sandboxed frame refuses: a <code>where</code> attribute, a <code>&lt;source-table&gt;</code>. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the <a href="../api/#validatedashboardhtml-options">JavaScript API</a>.</p>
+<p>With <code>dictionary</code>, a measure or a dimension the server does not know is an error too, with the names it knows; with its <code>synonyms</code>, <code>measure="turnover"</code> gets <code>Did you mean "revenue"?</code>. A <a href="../measures/#the-validator">file of measures</a> gives this dictionary. With <code>setup: 'sandbox'</code>, so is what a sandboxed frame refuses: a <code>where</code> attribute, a <code>&lt;source-table&gt;</code>. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the <a href="../api/#validatedashboardhtml-options">JavaScript API</a>.</p>
 <p>On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--dictionary<span class="w"> </span>dictionary.json
+npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--measures<span class="w"> </span>measures.json<span class="w">   </span><span class="c1"># a file of measures, in JSON</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>dashboard.html:12  error  missing-attribute  &lt;bar-chart&gt; needs one of these attributes: measure, measures. "metric" is not "measure". As in &lt;bar-chart measure="revenue" by="region" breakdown-by="channel" stacked sort-by="revenue desc" limit="10"&gt;&lt;/bar-chart&gt;
 </code></pre></div>

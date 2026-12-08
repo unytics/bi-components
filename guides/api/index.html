@@ -804,6 +804,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../measures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A file of measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../custom-charts/" class="md-nav__link">
         
   
@@ -1694,7 +1722,7 @@
 </tr>
 <tr>
 <td><code>dictionary</code></td>
-<td><code>{ metrics, dimensions, attributes }</code>, each a list of names. The names used by the components without <code>table</code> are checked against it.</td>
+<td><code>{ metrics, dimensions, attributes }</code>, each a list of names. The names used by the components without <code>table</code> are checked against it. <code>synonyms</code>, <code>{ turnover: "revenue" }</code>, is optional: a word of it gets its name suggested (<code>Did you mean "revenue"?</code>) before the closest spelling. <code>measuresDictionary(model)</code> of <code>src/measures.js</code> builds the whole dictionary from a <a href="../measures/">file of measures</a>.</td>
 </tr>
 <tr>
 <td><code>tables</code></td>
@@ -1790,7 +1818,7 @@
 <p>The rules come from the <a href="../generative-ai/#the-system-prompt">manifest</a> of the library, so they follow each release. The same check as a command, for a server in another language or a test:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--dictionary<span class="w"> </span>dictionary.json<span class="w"> </span>--tables<span class="w"> </span>tables.json<span class="w"> </span>--json
 </code></pre></div>
-<p><code>-</code> instead of the file reads the standard input. Without <code>--json</code>, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.</p>
+<p><code>--measures measures.json</code> takes the dictionary from a <a href="../measures/">file of measures</a> in JSON, instead of <code>--dictionary</code>. <code>-</code> instead of the file reads the standard input. Without <code>--json</code>, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.</p>
 <h2 id="messages-between-a-frame-and-its-host">Messages between a frame and its Host<a class="headerlink" href="#messages-between-a-frame-and-its-host" title="Permanent link">¶</a></h2>
 <p>A sandboxed frame has no network. <code>iframe-bridge.js</code> implements <code>window.dashboard</code> with serialized <code>postMessage</code> messages only:</p>
 <table>
