@@ -34,7 +34,32 @@ NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,99}")
 TABLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*){0,2}")
 REFERENCE = re.compile(r"\{([^{}]*)\}")
 NAMED_FORMATS = ("eur", "pct", "int", "dec")
+# The currencies of ISO 4217 a format may name: "usd", "currency:USD". The list of src/format.js (CURRENCIES).
+CURRENCIES = frozenset(
+    """
+    AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF
+    CHF CLP CNY COP CRC CUC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD
+    HKD HNL HRK HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD
+    LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP
+    PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SLL SOS SRD SSP STN SVC SYP SZL THB TJS TMT
+    TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XDR XOF XPF XSU YER ZAR ZMW ZWG ZWL
+    """.split()
+)
+EXPLICIT_CURRENCY = re.compile(r"currency\s*:\s*([A-Za-z]+)", re.IGNORECASE)
 PARAM_TYPES = ("boolean", "string", "number")
+
+
+def currency_of(fmt):
+    """The currency a format names, as its ISO code ("usd", "currency:usd" -> "USD"), else None (as currencyOf)."""
+    text = str(fmt or "").strip()
+    match = EXPLICIT_CURRENCY.fullmatch(text)
+    code = (match.group(1) if match else text).upper()
+    return code if len(code) == 3 and code in CURRENCIES else None
+
+
+def is_number_format(fmt):
+    """One of eur, pct, int, dec, or a currency (as isNumberFormat)."""
+    return fmt in NAMED_FORMATS or currency_of(fmt) is not None
 KEYS = {
     "file": ("version", "table", "sql", "time_column", "dimensions", "measures", "params"),
     "dimension": ("name", "sql", "label", "description", "synonyms", "attribute_of"),
@@ -198,8 +223,8 @@ class Model:
                 errors.append(f"{where}: sql is required: an aggregate, such as sum(revenue), or references to other measures, such as {{revenue}} / {{orders}}")
                 continue
             fmt = item.get("format")
-            if fmt is not None and not (isinstance(fmt, str) and (fmt in NAMED_FORMATS or ("0" in fmt or "#" in fmt))):
-                errors.append(f"{where}: format {json.dumps(fmt)} is not eur, pct, int, dec or a spreadsheet pattern such as #,##0.00")
+            if fmt is not None and not (isinstance(fmt, str) and (is_number_format(fmt) or ("0" in fmt or "#" in fmt))):
+                errors.append(f"{where}: format {json.dumps(fmt)} is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00")
             self.measures[name] = item
 
         for name, item in self.measures.items():

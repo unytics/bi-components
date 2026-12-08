@@ -64,7 +64,7 @@ In YAML, quote a text holding `: ` or starting with `{`, as above.
 | `measures` | `name`, `sql`, `filter`, `label`, `format`, `description`, `synonyms`. |
 | `params` | The `param-*` and options a server understands: `{ name: { type, where, label, description } }`. |
 
-**A measure** is an aggregate (`sum(revenue)`), or a formula on other measures of the file (`{revenue} / nullif({orders}, 0)`). A formula is written in place: `(sum(revenue)) / nullif((count(*)), 0)`, so a ratio is computed on the whole group, never added up. `filter` is a condition on the rows of one aggregate: `sum(revenue) filter (where channel = 'Web')`. A formula has no filter: put it on the measures it uses. `format` is `eur`, `pct`, `int`, `dec`, or a spreadsheet pattern such as `#,##0.00`.
+**A measure** is an aggregate (`sum(revenue)`), or a formula on other measures of the file (`{revenue} / nullif({orders}, 0)`). A formula is written in place: `(sum(revenue)) / nullif((count(*)), 0)`, so a ratio is computed on the whole group, never added up. `filter` is a condition on the rows of one aggregate: `sum(revenue) filter (where channel = 'Web')`. A formula has no filter: put it on the measures it uses. `format` is `eur`, `pct`, `int`, `dec`, a currency (`usd`, `gbp`, any code of ISO 4217, or `currency:USD`), or a spreadsheet pattern such as `#,##0.00`.
 
 **An attribute** (`attribute_of`) describes a dimension: the city of a store. A query shows it next to its dimension (`<data-table by="store" attributes="city">`), and refuses it alone.
 
@@ -83,7 +83,7 @@ measures.yaml is refused:
 - measure ratio: {margin} is no measure of the file
 - measure a: a cycle, a -> b -> a
 - dimension city: attribute_of names no dimension (shop)
-- measure revenue: format "euro" is not eur, pct, int, dec or a spreadsheet pattern such as #,##0.00
+- measure revenue: format "euro" is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00
 ```
 
 So do unknown keys, a name used twice, a `filter` on a formula, and a param of an unknown type. Check a file from the command line:

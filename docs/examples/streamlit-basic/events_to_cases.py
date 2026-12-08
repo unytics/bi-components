@@ -4,7 +4,8 @@
     python docs/examples/streamlit-basic/events_to_cases.py events.jsonl cases/ --names names.txt
 
 It reads the events of `app.py` (one JSON object per line, see the guide "Observability"): the `dashboard` event
-the application writes (the question, the dictionary) and the `query` events of the same session and dashboard.
+the application writes for its fixed dashboard, and the `answer` events of its conversation (the question, the
+dictionary), with the `query` events of the same session and dashboard.
 For each question it writes:
 
     {
@@ -29,6 +30,9 @@ import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+
+# How `correction_message` of the package starts: a question that only sends errors back
+CORRECTION = "The dashboard has problems."
 
 # What is replaced in a question, in this order. A placeholder says what was there, so the case still reads.
 PATTERNS = [
@@ -92,14 +96,25 @@ def read_events(lines) -> list[dict]:
     return events
 
 
+def is_question(event: dict) -> bool:
+    if event["type"] == "dashboard":
+        return bool(event.get("question"))
+    return (
+        event["type"] == "answer" and event.get("ok") is True and isinstance(event.get("question"), str)
+        and not event["question"].startswith(CORRECTION)
+    )
+
+
 def cases(events: list[dict], names: list[str] = (), dictionary: dict | None = None) -> list[dict]:
-    """One case per `dashboard` event that has a question, built from the events of the same session and dashboard."""
+    """One case per `dashboard` event, or `answer` event of a conversation, that has a question, built from the events
+    of the same session and dashboard. An answer that failed the validator, or that only fixed the errors of the
+    dashboard before it (its question is the correction message), makes no case."""
     by_view = defaultdict(list)
     for event in events:
         by_view[(event.get("session"), event.get("dashboard"))].append(event)
     built = []
     for view in by_view.values():
-        for asked in (event for event in view if event["type"] == "dashboard" and event.get("question")):
+        for asked in (event for event in view if is_question(event)):
             if any(event["type"] in ("query_refused", "runtime_error") for event in view):
                 continue  # not a right answer: review it by hand
             queries = [event for event in view if event["type"] == "query"]

@@ -29,6 +29,8 @@ const validQuery = new Ajv2020().compile(querySchema);
 validQuery({ mode: 'semantic', metrics: ['revenue'], limit: 0 });  // false: a limit is 1 or more
 ```
 
+To run the queries of the components against your engine and check every answer, use the conformance suite: `npx bi-components test-engine <url>`, see [Test your engine](conformance.md).
+
 The schemas say what is accepted **as written**. The checks of the library (`sanitizeSpec`, `validate_spec`) are more lenient: they repair what they can, such as a limit written as text, and drop unknown fields. A query that follows the schema is one they keep as it is. What a schema cannot say stays in [the guide](query-engine.md): which names exist, what a comparison means, the rights of the viewer.
 
 **Versions.** Both files follow contract `"1"`: `#/$defs/contract` holds it, and an engine says the one it follows in its capabilities. A new optional field keeps the version. A field removed or changed in a way an engine or a page would notice gives a new version, said in the changelog.

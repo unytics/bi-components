@@ -72,7 +72,7 @@ function skeleton(data) {
 <main class="pg-main">
   <header class="pg-top">
     <button class="pg-icon-btn pg-open-nav" data-action="toggle-nav" title="Open sidebar" aria-label="Open sidebar">${icon("sidebar", 18)}</button>
-    <div class="pg-title"><span data-slot="title"></span><i class="pg-badge" title="No model is running: this conversation was recorded">Recorded</i></div>
+    <div class="pg-title"><span data-slot="title"></span><i class="pg-badge" data-slot="recorded" title="No model is running: this conversation was recorded">Recorded</i></div>
     <div class="pg-top-actions"><button class="pg-btn" data-action="open-panel" data-slot="open-panel" hidden>${icon("dashboard")}Dashboard</button></div>
   </header>
   <div class="pg-scroll"><div class="pg-thread" data-slot="thread"></div></div>
@@ -81,11 +81,13 @@ function skeleton(data) {
       <textarea rows="1" placeholder="Reply..." aria-label="Reply"></textarea>
       <div class="pg-composer-bar">
         <button type="button" class="pg-icon-btn" data-action="new-chat" title="Add content" aria-label="Add content">${icon("plus", 18)}</button>
-        <span class="pg-model"><i></i>No model connected</span>
+        <span class="pg-model"${data.model ? ' data-connected="true"' : ""}><i></i>${data.model ? escapeHtml(data.model) : "No model connected"}</span>
         <button type="submit" class="pg-send" title="Send" aria-label="Send" disabled>${icon("send", 18, 2.25)}</button>
       </div>
     </form>
-    <p class="pg-note">Recorded demo, no model connected. Dashboards and queries are real, served by ${escapeHtml(data.server)}.</p>
+    <p class="pg-note">${data.model
+      ? `Each dashboard is checked before it is shown, and sent back to the model when it is wrong. Queries are served by ${escapeHtml(data.server)}.`
+      : `Recorded demo, no model connected. Dashboards and queries are real, served by ${escapeHtml(data.server)}.`}</p>
   </div>
 </main>
 <section class="pg-panel" aria-label="Dashboard">
@@ -134,7 +136,10 @@ function skeleton(data) {
 </div>`;
 }
 
-function create(root, data, send) {
+// The text a model wrote for a message of a recorded conversation: its sentences, then its dashboard
+const asWritten = (message) => (message.dashboard ? `${message.text}\n\n\`\`\`html\n${message.dashboard.html.trim()}\n\`\`\`` : message.text);
+
+function create(root, data, send, ask) {
   if (FONT_FACES && !document.getElementById("bic-playground-fonts")) {
     // @font-face only applies when declared in the page itself, not inside the component
     const style = document.createElement("style");
@@ -144,12 +149,13 @@ function create(root, data, send) {
   }
   root.innerHTML = skeleton(data);
   const slot = (name) => root.querySelector(`[data-slot="${name}"]`);
-  const conversations = data.conversations;
+  // The recorded ones, and those started here when a model is connected (`live`: their history goes to the model)
+  const conversations = [...data.conversations];
   const requested = new URLSearchParams(window.location.search).get("c");
 
   const inst = {
-    root, data, send, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
-    batchSeq: 0, rpcSeq: 0, loaded: null,
+    root, data, send, ask, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
+    batchSeq: 0, rpcSeq: 0, liveSeq: 0, asking: false, loaded: null,
     ui: {
       conversation: conversations.find((conversation) => conversation.id === requested) || conversations[0],
       versions: {},                   // conversation id -> version on screen (the last one by default)
@@ -229,9 +235,13 @@ function create(root, data, send) {
     const current = version();
     let index = -1;
     slot("title").textContent = inst.ui.conversation.title;
+    slot("recorded").hidden = Boolean(inst.ui.conversation.live);
     slot("thread").innerHTML = inst.ui.conversation.messages.map((message, number) => {
       if (message.role === "user") {
         return `<div class="pg-user">${escapeHtml(message.text)}</div>`;
+      }
+      if (message.pending) {
+        return `<div class="pg-assistant pg-pending"><p>Writing the dashboard, then checking it...</p></div>`;
       }
       let card = "";
       if (message.dashboard) {
@@ -252,11 +262,11 @@ function create(root, data, send) {
   function renderPanel() {
     const all = dashboards();
     const current = version();
-    const dashboard = all[current];
+    const dashboard = all[current] ?? { title: "No dashboard yet", html: "" };  // a new chat, before its first answer
     slot("panel-title").textContent = dashboard.title;
     slot("version").innerHTML = `<span class="pg-long">Version </span>${current + 1}<span class="pg-long"> of </span><span class="pg-short"> / </span>${all.length}`;
-    root.querySelector('[data-action="version"][data-step="-1"]').disabled = current === 0;
-    root.querySelector('[data-action="version"][data-step="1"]').disabled = current === all.length - 1;
+    root.querySelector('[data-action="version"][data-step="-1"]').disabled = current <= 0;
+    root.querySelector('[data-action="version"][data-step="1"]').disabled = current >= all.length - 1;
     slot("code").innerHTML = highlight(dashboard.html.trim());
     slot("prompt").textContent = inst.data.system_prompt;
     for (const button of root.querySelectorAll('[data-action="view"]')) {
@@ -302,8 +312,56 @@ function create(root, data, send) {
     slot("account").setAttribute("aria-expanded", String(open));
   }
 
+  // A conversation with the connected model: a new one, or one that goes on from a recorded conversation
+  function startLive(from = null) {
+    const live = {
+      id: `live-${++inst.liveSeq}`, title: from ? from.title : "New chat", live: true,
+      messages: from ? [...from.messages] : [],
+      history: from ? from.messages.map((message) => ({ role: message.role, content: asWritten(message) })) : [],
+    };
+    conversations.unshift(live);
+    inst.ui.conversation = live;
+    inst.ui.view = "preview";
+    render();
+    return live;
+  }
+
+  async function sendQuestion(question) {
+    const live = inst.ui.conversation.live ? inst.ui.conversation : startLive(inst.ui.conversation);
+    const pending = { role: "assistant", pending: true };
+    live.messages.push({ role: "user", text: question }, pending);
+    inst.asking = true;
+    renderThread();
+    let message;
+    try {
+      const answer = await inst.ask(question, live.history);
+      if (answer.error) { throw new Error(answer.error); }
+      live.history = answer.history;
+      if (live.title === "New chat") { live.title = answer.title; }
+      const problems = answer.ok ? "" : `\n\nThe dashboard still had problems after ${answer.corrections} corrections, so it is not shown:\n${answer.problems.map((problem) => `- ${problem}`).join("\n")}`;
+      message = { role: "assistant", text: `${answer.reply || (answer.ok ? "Here is the dashboard." : "")}${problems}`.trim() };
+      if (answer.ok) { message.dashboard = { title: answer.title, html: answer.html }; }
+    }
+    catch (error) {
+      message = { role: "assistant", text: error.message || "The model could not answer." };
+    }
+    live.messages[live.messages.indexOf(pending)] = message;
+    inst.asking = false;
+    if (message.dashboard) { delete inst.ui.versions[live.id]; }  // the newest version
+    if (inst.ui.conversation === live) {
+      render();
+      root.querySelector(".pg-scroll").scrollTop = root.querySelector(".pg-scroll").scrollHeight;
+    }
+    else {
+      renderNav();
+    }
+  }
+
   const actions = {
-    "new-chat": () => { slot("modal").hidden = false; },
+    "new-chat": () => {
+      if (inst.data.model) { startLive(); root.querySelector(".pg-composer textarea").focus(); }
+      else { slot("modal").hidden = false; }
+    },
     "close-modal": (target, event) => {
       if (target !== slot("modal") || event.target === target) { slot("modal").hidden = true; }  // not a click inside the dialog
     },
@@ -391,7 +449,15 @@ function create(root, data, send) {
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); form.requestSubmit(); }
   });
-  form.addEventListener("submit", (event) => { event.preventDefault(); actions["new-chat"](); });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (!inst.data.model) { slot("modal").hidden = false; return; }
+    if (!question || inst.asking) { return; }
+    input.value = "";
+    input.dispatchEvent(new Event("input"));
+    sendQuestion(question);
+  });
 
   inst.renderMenu = renderMenu;
   render();
@@ -425,6 +491,12 @@ export async function startHttp(root, { api = "api" } = {}) {
   const config = await fetch(`${api}/config`);
   if (!config.ok) { throw new Error(`The playground could not load its configuration (HTTP ${config.status})`); }
   const asked = new Set();  // queries already on their way: a batch repeats every query still waiting
+  // A question to the connected model: the server runs the conversation loop and answers with a checked dashboard
+  const ask = async (question, history) => {
+    const response = await fetch(`${api}/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, history }) });
+    if (!response.ok) { throw new Error(response.status === 404 ? "No model is connected." : "The model could not answer. Try again in a moment."); }
+    return response.json();
+  };
   const inst = create(root, { ...await config.json(), last_batch: null }, async (batch) => {
     const queries = Object.fromEntries(Object.entries(batch.queries).filter(([rpcId]) => !asked.has(rpcId)));
     const ids = Object.keys(queries);
@@ -448,22 +520,33 @@ export async function startHttp(root, { api = "api" } = {}) {
     finally {
       ids.forEach((rpcId) => asked.delete(rpcId));
     }
-  });
+  }, ask);
   return () => destroy(inst);
 }
 
 // ---------------------------------------------------------------- Streamlit component (servers/streamlit)
 // Queries leave as the component value `pending_queries`; answers come back in `data.settled_queries`
-// at the next rerun.
+// at the next rerun. A question to the model leaves as `ask`, its answer comes back in `data.answers`.
 export default function ({ parentElement, data, setStateValue }) {
   let inst = instances.get(parentElement);
   if (!inst) {
-    inst = create(parentElement.querySelector(".pg"), data, (batch) => inst.setStateValue("pending_queries", batch));
+    const questions = new Map();  // question id -> its promise, settled by a later rerun
+    const ask = (question, history) => new Promise((resolve) => {
+      const id = `q${Date.now().toString(36)}${questions.size}`;
+      questions.set(id, resolve);
+      inst.setStateValue("ask", { id, question, history });
+    });
+    inst = create(parentElement.querySelector(".pg"), data, (batch) => inst.setStateValue("pending_queries", batch), ask);
+    inst.questions = questions;
     instances.set(parentElement, inst);
   }
   inst.setStateValue = setStateValue;
   inst.data = data;
   settle(inst, data.settled_queries);
+  for (const [id, answer] of Object.entries(data.answers || {})) {
+    inst.questions.get(id)?.(answer);
+    inst.questions.delete(id);
+  }
   inst.renderMenu();  // the figures of the last batch
 
   return () => {

@@ -31,7 +31,7 @@ playground/
 │   ├── playground_ui.js     sidebar, thread, composer, panel, dialog, and the sandboxed frame (embedDashboard)
 │   └── playground_ui.css
 ├── core/                what any server needs; no web framework in it
-│   ├── playground.py        viewer profiles, what the interface shows, how a batch of queries is answered
+│   ├── playground.py        viewer profiles, what the interface shows, how a batch of queries is answered, the model
 │   ├── measures.yaml        the measures, dimensions and params: what the engine answers and what a model reads
 │   ├── semantic_engine.py   loads the data into DuckDB, for the two engines of the Python package: measures.yaml, MetricFlow
 │   ├── bundler.py           the code of the interface, with where it imports BI Components from
@@ -41,7 +41,7 @@ playground/
 ├── servers/
 │   ├── fastapi/main.py      option A: a static page and two endpoints
 │   └── streamlit/app.py     option B: one full-page component
-├── test_playground.py   unittest suite (no browser, no network)
+├── test_playground.py   unittest suite (no browser, no network, no model: a fake one)
 └── Dockerfile, start.sh one image; SERVER chooses what runs
 ```
 
@@ -57,7 +57,7 @@ Neither server imports the other. Each one imports `core/` and serves `frontend/
 - **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, or MetricFlow when it is installed: the same dashboards, the same figures), light / dark, and the figures of the last batch of queries.
 - **A phone**: the conversation, the sidebar and the dashboard take the screen in turn.
 
-"New chat" and the reply box open a dialog saying that no model is connected, with a contact button (`CONTACT_URL` and `CONTACT_LABEL` environment variables; the issues of the repository when unset).
+Without `BIC_MODEL` ([Connecting a model](#connecting-a-model)), "New chat" and the reply box open a dialog saying that no model is connected, with a contact button (`CONTACT_URL` and `CONTACT_LABEL` environment variables; the issues of the repository when unset).
 
 ## How queries travel
 
@@ -82,12 +82,13 @@ A dashboard is HTML with class names and no CSS. The frame gets what gives them 
 | File | Role | How it reaches the frame |
 |---|---|---|
 | `bi-components-host.js` | `embedDashboard`, in the page | imported by the page from `https://unytics.io/bi-components/dist/` (the build of the main branch) |
-| `bi-components.js` | what the frame runs: the components and ECharts | downloaded by each frame from the same folder (one download: the browser caches it) |
+| `bi-components.js` | what the frame runs: the components | downloaded by each frame from the same folder (one download: the browser caches it) |
+| `echarts.js` | ECharts, for the charts and the custom charts | downloaded by a frame that draws a chart, from the same folder |
 | daisyUI 5 | the look: cards, tabs, badges, the light and dark themes | downloaded by the frame from jsDelivr |
 | Tailwind 4 browser runtime | layout classes, generated in the frame from the classes a dashboard uses | downloaded by the frame from jsDelivr |
 | `core/dashboard.css` | the colors of the playground, the spacing of the page | copied into each frame |
 
-The policy of the frame names these three files, with their exact address; the frame can request nothing else.
+The policy of the frame names these files (and `ssf.js`, next to `bi-components.js`, for the spreadsheet formats), with their exact address; the frame can request nothing else.
 
 `BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components.js`. The page imports `bi-components-host.js` from the same folder.
 
@@ -105,7 +106,22 @@ The [smaller Streamlit example](../streamlit-basic) gives its dashboards no othe
 
 ## Connecting a model
 
-The loop to add is small: send the conversation and `core/system_prompt.md` (with the dictionary filled in, see `system_prompt()` in `core/playground.py`) to a model, take the HTML block of its answer, and add it to the conversation as a new dashboard. When a component reports an error, send that text back as the next message. Nothing else changes: the sandbox, the validation and the engine do not depend on who wrote the HTML.
+Name a function that calls your model in `BIC_MODEL`, as `module:function`, and the reply box works:
+
+```python
+# my_models.py, next to where you start the server (or anywhere on PYTHONPATH)
+def ask(*, system, messages):
+    """system: the prompt of core/system_prompt.md, filled in. messages: [{"role", "content"}]. Returns the text."""
+    return my_client.complete(system=system, messages=messages)   # your provider, your SDK
+```
+
+```bash
+BIC_MODEL=my_models:ask uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000
+```
+
+The servers run the conversation loop of the package (`Conversation`, see `ask()` in `core/playground.py`): the model writes, the validator checks the dashboard against `measures.yaml`, the problems go back to the model at most twice, and the page shows only a dashboard that passed. A question asked in a recorded conversation goes on from it; "New chat" starts an empty one. Nothing else changes: the sandbox, the checks of the queries and the engine do not depend on who wrote the HTML.
+
+To try it with no key, the toy model of the Streamlit example: `BIC_MODEL=toy_model:toy_model PYTHONPATH=docs/examples/streamlit-basic`. The validator runs with Node.js, which the image installs.
 
 ## Deployment: Cloud Run behind Cloudflare
 

@@ -1,9 +1,10 @@
-"""A sandboxed dashboard in a Streamlit app.
+"""A sandboxed dashboard in a Streamlit app, and a conversation whose answers are dashboards.
 
     import streamlit as st
-    from bi_components.streamlit import dashboard
+    from bi_components.streamlit import conversation, dashboard
 
     dashboard(html, resolve_query=resolve, height=600, key="sales")
+    conversation(Conversation(model, measures=measures), resolve_query=resolve)   # a chat, built on dashboard
 
 Needs Streamlit: `pip install "bi-components[streamlit]"`. It is imported when `dashboard` is called, so
 this module can be imported without it.
@@ -29,14 +30,16 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .batch import answer_batch
+from .conversation import Conversation, correction_message
 
-__all__ = ["dashboard"]
+__all__ = ["dashboard", "conversation"]
 
 log = logging.getLogger("bi_components")
 
 FRONTEND = Path(__file__).resolve().parent / "frontend"
-# What the wheel holds besides the component: copied from dist/ of the repository when it is built
-BUILT_FILES = ("bi-components.js", "bi-components-host.js")
+# What the wheel holds besides the component: copied from dist/ of the repository when it is built. The frame loads
+# bi-components.js, which loads echarts.js and ssf.js from the same folder (src/libraries.js of the repository).
+BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js")
 # "<name of the project>.<name of the component>", as declared in the pyproject.toml next to this file:
 # Streamlit finds the folder of the component with it, and serves its files.
 COMPONENT = "bi-components.dashboard"
@@ -44,6 +47,8 @@ COMPONENT = "bi-components.dashboard"
 MAX_QUERIES = 1000
 # Events of the browser (the first figure, a runtime error...) the component keeps until Python has read them
 MAX_EVENTS = 50
+# What a dashboard of a conversation showed as errors (refused queries, runtime errors), kept to send back
+MAX_SHOWN_ERRORS = 10
 
 
 @lru_cache(maxsize=1)
@@ -181,3 +186,86 @@ def _browser_events(memory: dict[str, Any], sent: Any, on_event: Callable[[dict[
             on_event({**{name: value for name, value in event.items() if name != "id"}, "dashboard": key})
         except Exception:  # noqa: BLE001 - logging must never break the dashboard
             log.exception("on_event failed")
+
+
+def conversation(
+    ask: Conversation,
+    *,
+    resolve_query: Callable[[Any], Any],
+    key: str = "conversation",
+    height: int = 600,
+    theme: str | None = None,
+    state: dict[str, Any] | None = None,
+    on_event: Callable[[dict[str, Any]], Any] | None = None,
+    placeholder: str = "Ask a question about your data",
+    show_html: bool = False,
+) -> list[dict[str, Any]]:
+    """A conversation whose answers are dashboards: the questions, the replies, a `dashboard` for each answer that
+    passes the validator, and a box to ask the next question.
+
+    - `ask`: a `Conversation` (`bi_components.conversation`): your model, your names. It can be created at each
+      run of the script: the history is kept here, in the session, under `key`.
+    - `resolve_query`, `height`, `theme`, `state`, `on_event`: as for `dashboard`, for every dashboard shown.
+      The events of a dashboard have `dashboard` set to the id of its answer, as the events of `ask` have.
+    - `placeholder`: the text of the empty question box.
+    - `show_html`: a fold with the HTML under each dashboard.
+
+    A dashboard that still has problems after the corrections is not shown: its problems are. When a dashboard
+    shows errors (a query your engine refused, a script that failed), a button sends them back to the model.
+    Returns the turns: `{"id", "question", "reply", "html", "ok", "problems", "corrections", "errors"}`."""
+    import streamlit as st
+
+    if not isinstance(ask, Conversation):
+        raise TypeError("conversation needs a Conversation: Conversation(model, measures=...)")
+    memory = st.session_state.setdefault(f"bi_components.conversation.{key}", {"turns": [], "history": []})
+    turns = memory["turns"]
+
+    def watch(turn: dict[str, Any]) -> Callable[[dict[str, Any]], Any]:
+        """The errors a dashboard shows, kept with its turn; every event goes on to `on_event`."""
+        def receive(event: dict[str, Any]) -> None:
+            if event.get("type") in ("query_refused", "runtime_error"):
+                text = str(event.get("error") or event.get("message") or "")[:500]
+                if text and text not in turn["errors"] and len(turn["errors"]) < MAX_SHOWN_ERRORS:
+                    turn["errors"].append(text)
+            if on_event is not None:
+                on_event(event)
+        return receive
+
+    def send(question: str) -> None:
+        with st.chat_message("user"):
+            st.markdown(question)
+        with st.chat_message("assistant"), st.spinner("Writing the dashboard..."):
+            try:
+                answer = ask.ask(question, memory["history"])
+            except Exception:  # noqa: BLE001 - the error of a model is the application's, never the viewer's
+                log.exception("The model could not answer")
+                st.error("The model could not answer. Try again in a moment.")
+                return
+        memory["history"] = answer["history"]
+        turns.append({
+            "id": answer["id"], "question": question, "reply": answer["reply"], "html": answer["html"], "ok": answer["ok"],
+            "problems": [problem["message"] for problem in answer["problems"]], "corrections": answer["corrections"], "errors": [],
+        })
+        st.rerun()
+
+    fix = None
+    for number, turn in enumerate(turns):
+        with st.chat_message("user"):
+            st.markdown(turn["question"])
+        with st.chat_message("assistant"):
+            if turn["reply"]:
+                st.markdown(turn["reply"])
+            if turn["ok"]:
+                dashboard(turn["html"], resolve_query=resolve_query, height=height, theme=theme, state=state, key=turn["id"], on_event=watch(turn))
+            else:
+                st.warning("This dashboard still has problems after the corrections:\n\n" + "\n".join(f"- {problem}" for problem in turn["problems"]))
+            if show_html and turn["html"]:
+                with st.expander("HTML"):
+                    st.code(turn["html"], language="html")
+            if turn["errors"] and number == len(turns) - 1 and st.button("Send the errors to the model", key=f"{turn['id']}.fix"):
+                fix = correction_message(turn["errors"])
+
+    question = st.chat_input(placeholder, key=f"{key}.input")
+    if fix or question:
+        send(fix or question)
+    return [dict(turn) for turn in turns]

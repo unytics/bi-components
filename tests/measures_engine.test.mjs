@@ -115,7 +115,7 @@ test('a file of measures is checked as in Python: every problem, in one error', 
   assert.deepEqual(errors([]), ['the file is an object with version, table or sql, dimensions, measures and params']);
   assert.ok(errors({ version: 1, table: 't', measures: [] }).includes('file: measures is a list of one measure or more'));
   assert.ok(errors({ ...base, table: 't; drop' }).includes('file: table is the name of a table (schema.table is fine). Write a select in sql instead'));
-  assert.deepEqual(errors({ ...base, measures: [{ name: 'n', sql: 'sum(x)', format: 2 }] }), ['measure n: format 2 is not eur, pct, int, dec or a spreadsheet pattern such as #,##0.00']);
+  assert.deepEqual(errors({ ...base, measures: [{ name: 'n', sql: 'sum(x)', format: 2 }] }), ['measure n: format 2 is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00']);
   assert.deepEqual(errors({ ...base, measures: [{ name: 'n', sql: '{n} + 1' }] }), ['measure n: a cycle, n -> n']);
   assert.deepEqual(errors({ ...base, measures: [{ name: 'n', sql: '{x}' }] }), ['measure n: {x} is no measure of the file']);
   assert.deepEqual(errors({ ...base, measures: [{ name: 'r', sql: 'sum(a) / sum(b)', filter: 'a > 0' }] }), ['measure r: with a filter, sql is one aggregate, such as sum(revenue)']);

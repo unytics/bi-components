@@ -13,6 +13,8 @@ A **query** is a JSON description of what a component shows: names and values, n
 
 The same contract is in two JSON Schemas, to test an engine against, and an engine may say what it accepts: see [The contract](contract.md).
 
+To check your engine against it, run `npx bi-components test-engine http://localhost:8000/api/queries`: one line per case, pass, fail or skip, with the reason. See [Test your engine](conformance.md).
+
 ## What stays in your engine
 
 The tags never say how a figure is computed. That is the point: your rules stay where they are, and neither a developer nor a model can rewrite them in a dashboard.
@@ -272,5 +274,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks).
 
 For named measures, the package also has an engine to start from: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with `<source-table measures-file>`. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. If your metrics are defined in dbt, [MetricFlow](metricflow.md) answers these queries with the same checks: `metricflow_engine(dbt_project, connection)`. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
+
+`npx bi-components test-engine <url>` checks part of it, from outside: an unknown name refused with a message, a limit kept, a failing query that does not fail the others. See [Test your engine](conformance.md).
 
 These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here.

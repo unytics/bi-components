@@ -3,7 +3,6 @@
 // The rows are those of breakdown-by (one query); `splitPanels` cuts them into panels, and the chart
 // (`src/components/echarts.js`) builds the option of each panel as it builds its own.
 
-import { t } from './base_chart.js';
 import { escapeHtml } from '../format.js';
 import { sharedBounds, splitPanels } from './series.js';
 
@@ -46,7 +45,7 @@ export function drawPanels(element, { rows, meta = {} }, spec, echarts) {
     element.panels = { key, group, charts };
     element.chart = charts[0];
   }
-  element.contentElement.querySelector('.bic-panels-cut').innerHTML = cut ? escapeHtml(t(`${cut.shown} sur ${cut.total}`, `${cut.shown} of ${cut.total}`)) : '';
+  element.contentElement.querySelector('.bic-panels-cut').innerHTML = cut ? escapeHtml(element.msg('chart.panels_cut', { shown: element.format_value(cut.shown), total: element.format_value(cut.total) })) : '';
 
   const references = element.series_options.references.map((reference) => reference.value);
   const bounds = sharedBounds(extent, references);

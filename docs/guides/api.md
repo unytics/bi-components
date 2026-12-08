@@ -41,7 +41,7 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `filters.clear()` | Removes every dimension filter. |
 | `filters.getDateRange()` / `filters.setDateRange([start, end] \| null)` | The period (`"YYYY-MM-DD"` strings), kept apart from dimension filters. |
 | `filters.getOptions()` / `filters.setOption(key, value)` | Options of the page (`period_comparison_method`, `date_granularity`, or any key of your own). |
-| `variables` | Read-only values given by the Host, such as `locale`. |
+| `variables` | Read-only values given by the Host, such as `locale`, or `messages`: texts of the [dictionary](customization.md#the-dictionary). |
 | `theme` | `{ mode: "light" \| "dark", palette: string[] }`. |
 | `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads or prints). Returns `unsubscribe()`. |
 | `sync({ theme, variables, filters, dateRange, options })` | Pushes a state from outside: how a page of your own switches to dark mode, and what a Host's `setState` does in a frame. |
@@ -178,8 +178,8 @@ const dashboard = embedDashboard(container, options);
 | `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
 | `theme` | `'light'` or `'dark'` at start. |
-| `lang` | The language of the document (`'en'`). |
-| `title` | The title of the iframe, read by screen readers (`'Dashboard'`). |
+| `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](customization.md#language). |
+| `title` | The title of the iframe, read by screen readers (`'Dashboard'`, `'Tableau de bord'` with `lang: 'fr'`). |
 | `sanitizeParams(params)` | Returns the `params` you accept, or throws. Without it, `params` are dropped. |
 | `valuesMetric` | The metric to add to a query that asks for the values of a dimension (from `<value-filter>`), for engines that need one. |
 | `timeColumn` | The name of the time column of your time series (`'date'`), which a query may sort on. |
@@ -292,6 +292,10 @@ mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/
 | `domain` | The origin of your app, as `_meta.ui.domain`. ChatGPT asks for it to publish an app. |
 
 The page of that resource calls `showMcpDashboard(element, { resources, css, lang })`. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. Its queries go to the tool `run_queries` as `{ queries: { id: query } }`, and it expects `structuredContent: { answers: { id: { rows, meta } | { error } } }`. Other options: `queryTool` (`'run_queries'`), `timeoutMs` (30,000), `describe` (`true`: tell the model what is on screen after each change, with `describeView`), `onError(error)`.
+
+## `createConversation(options)`
+
+The conversation loop: `createConversation({ model, measures }).ask(question)` sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns `{ ok, html, reply, problems, warnings, corrections, attempts, history, id }`. Also `import { createConversation } from 'bi-components/conversation'`. The options, the events and the Python and Streamlit versions are in [The conversation loop](conversation.md).
 
 ## `validateDashboard(html, options)`
 

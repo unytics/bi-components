@@ -3,9 +3,9 @@
 // instance, its theme, its click on a value of `by`, its download and its states, and draws its own shape.
 // What it draws is computed by the pure functions of src/components/chart_shapes.js, tested in Node.
 
-import { ChartElement, t } from './base_chart.js';
+import { ChartElement } from './base_chart.js';
 import { Chart, cssColor, echarts } from './echarts.js';
-import { escapeHtml, formatValue, parseFormat } from '../format.js';
+import { escapeHtml, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
 import { checkSeriesOptions, namesMeasure } from './series.js';
 import {
@@ -58,6 +58,15 @@ class ShapeChart extends Chart {
     return ChartElement.prototype.export_columns.call(this, result, spec);
   }
 
+  // The text alternative speaks of every measure of the query (x, y, size...), each in its format
+  described_measures(spec) {
+    return spec.metrics || [];
+  }
+
+  described_format(name, meta) {
+    return this.format_of(name, meta);
+  }
+
   // format="eur, margin_rate:pct": the format of a measure, else the one of the chart, else the server's
   format_of(name, meta = {}) {
     const { shared, entries } = parseFormat(this.getAttribute('format'));
@@ -108,7 +117,7 @@ class ScatterChart extends ShapeChart {
     const palette = this.dashboard.theme.palette;
     const count = groups.reduce((total, group) => total + group.points.length, 0);
     const labels = meta.labels || {};
-    const line = (name, value, format) => `${escapeHtml(measureName(name, labels))}: <b>${escapeHtml(formatValue(value, format))}</b>`;
+    const line = (name, value, format) => `${escapeHtml(measureName(name, labels))}: <b>${escapeHtml(this.format_value(value, format))}</b>`;
     const tooltip = (params) => {
       const [px, py, psize, label] = params.value;
       return [
@@ -125,7 +134,7 @@ class ScatterChart extends ShapeChart {
       name: this.show_axis_names ? measureName(name, labels) : undefined,
       nameLocation: 'middle',
       nameGap: 34,
-      axisLabel: { formatter: (value) => formatValue(value, this.format_of(name, meta), { compact: true }) },
+      axisLabel: { formatter: (value) => this.format_value(value, this.format_of(name, meta), { compact: true }) },
     });
     const truncated = spec.limit && rows.length >= spec.limit;
     const muted = echarts.color.modifyAlpha(this.text_color(), 0.65);
@@ -158,7 +167,7 @@ class ScatterChart extends ShapeChart {
         bottom: 4,
         silent: true,
         style: {
-          text: t(`Les ${formatValue(spec.limit, 'int')} premiers points par ${displayName(spec.sort_by || '')}`, `The first ${formatValue(spec.limit, 'int')} points by ${displayName(spec.sort_by || '')}`),
+          text: this.msg('chart.first_points', { n: this.format_value(spec.limit, 'int'), column: displayName(spec.sort_by || '') }),
           fill: muted,
           fontSize: 11,
         },
@@ -214,10 +223,7 @@ class HistogramChart extends ShapeChart {
     // drawn as bins, they would be wrong. The chart says so instead.
     const width = Number(meta.bins?.[by]);
     if (!(width > 0)) {
-      throw new Error(t(
-        'Ce serveur ne calcule pas les intervalles : un histogramme a besoin d\'un moteur qui lit le champ bins de la requête et renvoie meta.bins.',
-        'This server does not compute bins: a histogram needs an engine that reads the bins field of the query and answers meta.bins.',
-      ));
+      throw new Error(this.msg('error.no_bins'));
     }
     if (!this.chart) {
       this.mount_chart();
@@ -232,14 +238,14 @@ class HistogramChart extends ShapeChart {
     const format = this.format_of(measure, meta);
     const color = this.dashboard.theme.palette[0];
     const background = this.background_color;
-    const bound = (value) => formatValue(value, undefined);
+    const bound = (value) => this.format_value(value, undefined);
     this.chart.setOption({
       animationDuration: 250,
       tooltip: {
         trigger: 'item',
         formatter: (params) => {
           const [start, end, value] = params.value;
-          return `${escapeHtml(labels[by] || displayName(by))}: ${escapeHtml(bound(start))} – ${escapeHtml(bound(end))}<br>${escapeHtml(measureName(measure, labels))}: <b>${escapeHtml(formatValue(value, format))}</b>`;
+          return `${escapeHtml(labels[by] || displayName(by))}: ${escapeHtml(bound(start))} – ${escapeHtml(bound(end))}<br>${escapeHtml(measureName(measure, labels))}: <b>${escapeHtml(this.format_value(value, format))}</b>`;
         },
       },
       grid: { containLabel: true, left: 12, right: 24, top: 30, bottom: 34 },
@@ -250,14 +256,14 @@ class HistogramChart extends ShapeChart {
         name: this.show_axis_names ? labels[by] || displayName(by) : undefined,
         nameLocation: 'middle',
         nameGap: 28,
-        axisLabel: { formatter: (value) => formatValue(value, undefined, { compact: true }) },
+        axisLabel: { formatter: (value) => this.format_value(value, undefined, { compact: true }) },
         splitLine: { show: false },
       },
       yAxis: {
         type: 'value',
         name: this.show_axis_names ? measureName(measure, labels) : undefined,
         nameTextStyle: { align: 'left' },
-        axisLabel: { formatter: (value) => formatValue(value, format, { compact: true }) },
+        axisLabel: { formatter: (value) => this.format_value(value, format, { compact: true }) },
       },
       series: [{
         type: 'custom',
@@ -324,7 +330,7 @@ class HeatmapChart extends ShapeChart {
         trigger: 'item',
         formatter: (params) => {
           const [xLabel, yLabel, value] = params.value;
-          return `${escapeHtml(xLabel)} · ${escapeHtml(yLabel)}<br>${escapeHtml(measureName(measure, labels))}: <b>${escapeHtml(formatValue(value, format))}</b>`;
+          return `${escapeHtml(xLabel)} · ${escapeHtml(yLabel)}<br>${escapeHtml(measureName(measure, labels))}: <b>${escapeHtml(this.format_value(value, format))}</b>`;
         },
       },
       grid: { containLabel: true, left: 12, right: 84, top: 30, bottom: 34 },
@@ -336,21 +342,21 @@ class HeatmapChart extends ShapeChart {
         type: 'continuous',
         min,
         max: max > min ? max : min + 1,
-        text: [formatValue(max, format, { compact: true }), formatValue(min, format, { compact: true })],
+        text: [this.format_value(max, format, { compact: true }), this.format_value(min, format, { compact: true })],
         calculable: false,
         orient: 'vertical',
         right: 0,
         top: 'middle',
         itemHeight: 140,
         inRange: { color: [echarts.color.lerp(0.06, [background, primary]), primary] },
-        formatter: (value) => formatValue(value, format, { compact: true }),
+        formatter: (value) => this.format_value(value, format, { compact: true }),
         textStyle: { color: this.text_color() },
       },
       series: [{
         type: 'heatmap',
         name: measureName(measure, labels),
         // A value in each cell when they are few enough to be read
-        label: { show: cells.length < 200, formatter: (params) => formatValue(params.value[2], format, { compact: true }), fontSize: 11 },
+        label: { show: cells.length < 200, formatter: (params) => this.format_value(params.value[2], format, { compact: true }), fontSize: 11 },
         itemStyle: { borderColor: background, borderWidth: 1 },
         emphasis: { itemStyle: { borderColor: this.text_color() } },
         data: cells.map((cell) => ({
@@ -384,7 +390,7 @@ class FunnelChart extends ShapeChart {
     this.label_values = new Map(by ? steps.map((step) => [step.name, step.raw]) : []);
     const selection = this.selection;
     const palette = this.dashboard.theme.palette;
-    const percent = (ratio) => (ratio === null ? '' : formatValue(ratio, 'pct'));
+    const percent = (ratio) => (ratio === null ? '' : this.format_value(ratio, 'pct'));
     this.chart.setOption({
       animationDuration: 250,
       tooltip: {
@@ -392,10 +398,10 @@ class FunnelChart extends ShapeChart {
         formatter: (params) => {
           const step = steps[params.dataIndex];
           return [
-            `<b>${escapeHtml(step.name)}</b>: ${escapeHtml(formatValue(step.value, format(params.dataIndex)))}`,
+            `<b>${escapeHtml(step.name)}</b>: ${escapeHtml(this.format_value(step.value, format(params.dataIndex)))}`,
             ...(params.dataIndex ? [
-              `${escapeHtml(percent(step.share))} ${escapeHtml(t('de la première étape', 'of the first step'))}`,
-              `${escapeHtml(percent(step.previous))} ${escapeHtml(t('de l\'étape précédente', 'of the step before'))}`,
+              `${escapeHtml(percent(step.share))} ${escapeHtml(this.msg('chart.of_first_step'))}`,
+              `${escapeHtml(percent(step.previous))} ${escapeHtml(this.msg('chart.of_previous_step'))}`,
             ] : []),
           ].join('<br>');
         },
@@ -418,7 +424,7 @@ class FunnelChart extends ShapeChart {
           color: this.text_color(),
           formatter: (params) => {
             const step = steps[params.dataIndex];
-            const value = formatValue(step.value, format(params.dataIndex), { compact: true });
+            const value = this.format_value(step.value, format(params.dataIndex), { compact: true });
             return params.dataIndex ? `${step.name}  ${value} · ${percent(step.share)}` : `${step.name}  ${value}`;
           },
         },
@@ -456,7 +462,7 @@ class WaterfallChart extends ShapeChart {
     const metrics = spec.metrics;
     const named = by ? rows.map((row) => String(row[by])) : metrics.map((metric) => measureName(metric, labels));
     const values = by ? rows.map((row) => row[metrics[0]]) : metrics.map((metric) => rows[0]?.[metric]);
-    const totalName = this.hasAttribute('total') ? (this.getAttribute('total').trim() || t('Total', 'Total')) : null;
+    const totalName = this.hasAttribute('total') ? (this.getAttribute('total').trim() || this.msg('chart.total')) : null;
     const steps = waterfallSteps(values, { start: !by, total: Boolean(totalName) });
     const names = [...named, ...(totalName ? [totalName] : [])];
     this.label_index = 0;  // a bar is [name, low, high]
@@ -471,7 +477,7 @@ class WaterfallChart extends ShapeChart {
     };
     const muted = echarts.color.modifyAlpha(this.text_color(), 0.8);
     const signed = (step, index) => {
-      const text = formatValue(step.value, format_of(index), { compact: true });
+      const text = this.format_value(step.value, format_of(index), { compact: true });
       return ['up', 'down'].includes(step.kind) && step.value > 0 ? `+${text}` : text;
     };
     this.chart.setOption({
@@ -480,7 +486,7 @@ class WaterfallChart extends ShapeChart {
         trigger: 'item',
         formatter: (params) => {
           const step = steps[params.dataIndex];
-          const value = formatValue(step.value, format_of(params.dataIndex));
+          const value = this.format_value(step.value, format_of(params.dataIndex));
           return `<b>${escapeHtml(names[params.dataIndex])}</b>: ${escapeHtml(['up', 'down'].includes(step.kind) && step.value > 0 ? `+${value}` : value)}`;
         },
       },
@@ -490,7 +496,7 @@ class WaterfallChart extends ShapeChart {
         type: 'value',
         name: this.show_axis_names && by ? measureName(metrics[0], labels) : undefined,
         nameTextStyle: { align: 'left' },
-        axisLabel: { formatter: (value) => formatValue(value, format_of(0), { compact: true }) },
+        axisLabel: { formatter: (value) => this.format_value(value, format_of(0), { compact: true }) },
       },
       series: [{
         type: 'custom',

@@ -1,5 +1,6 @@
 // The components, as one script that starts itself: `npm run build` turns this file into
-// dist/bi-components.js, a classic script with ECharts and ssf inside.
+// dist/bi-components.js, a classic script. It loads ECharts (echarts.js) and SSF (ssf.js) from its own folder
+// when a component needs them (src/libraries.js): a page without charts never downloads ECharts.
 //
 //   <script src="https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components.js" defer></script>
 //
@@ -34,3 +35,9 @@ import './components/score_cards.js';
 import './components/datatable.js';
 import './components/filters.js';
 import './components/bar_chart_grid.js';
+
+// The texts of the interface (src/i18n.js): BIComponents.setMessages('fr', { 'table.search': 'Chercher' }) adds or
+// replaces texts of a language; BIComponents.messages holds the shipped ones (English and French)
+import { MESSAGES, setMessages } from './i18n.js';
+
+window.BIComponents = Object.assign(window.BIComponents || {}, { setMessages, messages: MESSAGES });

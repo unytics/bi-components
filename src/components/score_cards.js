@@ -1,16 +1,19 @@
-import { ChartElement, escapeHtml, formatValue, t, titleify } from './base_chart.js';
+import { ChartElement, escapeHtml, formatValue, titleify } from './base_chart.js';
 import { sparklinePoints } from './sparkline.js';
-import { NAMED_FORMATS, formatDelta, readDelta, ruleOf, splitRules } from '../format.js';
+import { isNumberFormat, readDelta, ruleOf, splitRules } from '../format.js';
+import { localeOf } from '../i18n.js';
 import { previousRange } from '../periods.js';
 import { comparisonMethod, displayName } from '../query_spec.js';
+import { loadLibrary } from './libraries.js';
 
-// Formats: eur | pct | int | dec, or a spreadsheet pattern such as '#,##0' / '$#,##0.0,"k"'
-// https://customformats.com/
-async function format(value, pattern) {
-  if (!pattern || NAMED_FORMATS.includes(pattern) || typeof value !== 'number') {
-    return formatValue(value, pattern);
+// Formats: eur | pct | int | dec, a currency (usd, currency:USD), or a spreadsheet pattern such as '#,##0' /
+// '$#,##0.0,"k"' (https://customformats.com/). `locale`: the one of the component.
+async function format(value, pattern, locale) {
+  if (!pattern || isNumberFormat(pattern) || typeof value !== 'number') {
+    return formatValue(value, pattern, { locale });
   }
-  const { default: ssf } = await import('https://cdn.jsdelivr.net/npm/ssf@0.11.2/+esm');
+  // SSF, loaded the first time a pattern needs it: ssf.js next to bi-components.js (src/libraries.js)
+  const ssf = await loadLibrary('ssf');
   return ssf.format(pattern, value);
 }
 
@@ -44,7 +47,7 @@ class InlineValue extends ChartElement {
 
   async formatted_value({ rows, meta = {} }, spec) {
     const metric = spec.metrics[0];
-    return format(rows[0][metric], this.format_rules.format || meta.formats?.[metric]);
+    return format(rows[0][metric], this.format_rules.format || meta.formats?.[metric], localeOf(this));
   }
 
   async generate_html(result, spec) {
@@ -180,7 +183,10 @@ class ScoreCard extends InlineValue {
     const good = this.getAttribute('good');
     const tone = good === 'none' ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
     const label = this.getAttribute('compare-label');
-    return `<p><span class="delta ${delta < 0 ? 'down' : 'up'} ${tone}">${escapeHtml(formatDelta(delta))}</span>${label ? ` <span class="delta-label">${escapeHtml(label)}</span>` : ''}</p>`;
+    // Read as a whole by a screen reader: "+4.2% compared with the previous period" (the badge alone says "+4.2%")
+    const text = this.format_delta(delta);
+    const spoken = `${text} ${label || this.msg('scorecard.change')}`;
+    return `<p><span class="delta ${delta < 0 ? 'down' : 'up'} ${tone}" role="img" aria-label="${escapeHtml(spoken)}">${escapeHtml(text)}</span>${label ? ` <span class="delta-label" aria-hidden="true">${escapeHtml(label)}</span>` : ''}</p>`;
   }
 
   // An inline SVG: a card stays light, without ECharts.
@@ -200,8 +206,8 @@ class ScoreCard extends InlineValue {
     const describe = async (index) => {
       // (a period that is a number, such as a year, is written as it is: 2026, not 2,026)
       const at = time ? rows[index][time] : null;
-      const period = typeof at === 'number' ? String(at) : formatValue(at).replace(/T00:00:00(\.000)?Z?$/, '');
-      return `${period === '—' ? '' : `${period}: `}${await format(values[index], pattern)}`;
+      const period = typeof at === 'number' ? String(at) : this.format_value(at).replace(/T00:00:00(\.000)?Z?$/, '');
+      return `${period === '—' ? '' : `${period}: `}${await format(values[index], pattern, localeOf(this))}`;
     };
     const title = escapeHtml(`${await describe(values.findIndex((value) => value !== null))} → ${await describe(values.findLastIndex((value) => value !== null))}`);
     return `
@@ -226,8 +232,8 @@ class ScoreCard extends InlineValue {
     }
     const percent = Math.round((value / target) * 100);
     const filled = Math.max(0, Math.min(100, percent));
-    const share = formatValue(percent / 100, 'pct');
-    const text = label ? t(`${share} de ${label}`, `${share} of ${label}`) : t(`${share} de l'objectif`, `${share} of target`);
+    const share = this.format_value(percent / 100, 'pct');
+    const text = label ? this.msg('scorecard.target_named', { share, label }) : this.msg('scorecard.target', { share });
     return `
       <div class="target${value >= target ? ' reached' : ''}">
         <div class="target-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${filled}" aria-label="${escapeHtml(text)}">
@@ -247,8 +253,8 @@ class ScoreCard extends InlineValue {
     const sparkline = await this.sparkline_html(result, spec, this.format_rules.format || result.meta?.formats?.[metric]);
     const level = this.rule_class(result, spec);
     this.contentElement.innerHTML = `
-      <div class="container">
-        <p class="title">${escapeHtml(title)}</p>
+      <div class="container" role="group" aria-labelledby="bic-card-title">
+        <p class="title" id="bic-card-title">${escapeHtml(title)}</p>
         <p class="value"><code${level ? ` class="${level}"` : ''}>${escapeHtml(value)}</code></p>
         ${badge}
         ${sparkline}

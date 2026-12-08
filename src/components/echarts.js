@@ -1,10 +1,16 @@
-import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
-import { ChartElement, followDashboard, t } from './base_chart.js';
+// Without a build, this import is ECharts itself, downloaded with the module, as the page always did. The build
+// replaces it with an empty module (scripts/build.mjs): bi-components.js then loads echarts.js, next to it, when
+// the first chart renders (src/components/libraries.js). A page with no chart never downloads it.
+import * as withModule from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
+import { loadLibrary, loadLibraryNow, pageScriptsUse } from './libraries.js';
+import { ChartElement, followDashboard } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
-import { escapeHtml, formatValue, parseFormat } from '../format.js';
+import { escapeHtml, parseFormat } from '../format.js';
 import { displayName, selectedValues, splitList } from '../query_spec.js';
 import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent, tooltipRows } from './series.js';
 import { drawPanels, panelsCss } from './panels.js';
+import { describeChart } from '../describe.js';
+import { localeOf } from '../i18n.js';
 
 
 // ---------------------------------------------------------------------------
@@ -34,9 +40,15 @@ export function cssColor(variable, fallback) {
 }
 
 let registeredTheme;
+let lastTheme = {};
 
-// Called by the module and by every chart on a theme change: the work is done once per theme.
+// Called by the module and by every chart on a theme change: the work is done once per theme. Before ECharts is
+// loaded, the theme is kept for when it is.
 export function registerAppTheme(theme = {}) {
+  lastTheme = theme;
+  if (!echarts) {
+    return;
+  }
   const signature = JSON.stringify([theme, document.documentElement.dataset.theme]);
   if (signature === registeredTheme) {
     return;
@@ -82,8 +94,31 @@ function appTheme({ text, line, background, palette }) {
   };
 }
 
-registerAppTheme();
-window.echarts = window.echarts || echarts;
+// ECharts, once loaded: the one of the page when it has one (custom charts use window.echarts), else ours
+let echarts;
+
+function adopt(library) {
+  if (!echarts) {
+    window.echarts = window.echarts || library;
+    echarts = window.echarts;
+    registerAppTheme(lastTheme);
+  }
+  return echarts;
+}
+
+// The library, loaded once: every chart waits for it next to its query. Custom scripts can too:
+// `const echarts = await BIComponents.echarts()`.
+export function loadECharts() {
+  return echarts ? Promise.resolve(echarts) : loadLibrary('echarts').then(adopt);
+}
+window.BIComponents = Object.assign(window.BIComponents || {}, { echarts: loadECharts });
+
+// At start-up, at once: ECharts imported with this module (no build), or already on the page (loaded by the page,
+// or put before bi-components.js by a Host), or used right away by a script of the page (see loadLibraryNow).
+// Custom scripts that run next then find window.echarts and the theme "app", as before.
+if (withModule.init || window.echarts || (pageScriptsUse('echarts') && loadLibraryNow('echarts'))) {
+  adopt(window.echarts || withModule);
+}
 let unsubscribeTheme;
 followDashboard((dashboard) => {
   registerAppTheme(dashboard.theme);
@@ -362,6 +397,12 @@ class Chart extends ChartElement {
     return with_tooltip();
   }
 
+  // ECharts is loaded while the query runs, the first time
+  async get_data(spec) {
+    const [result] = await Promise.all([super.get_data(spec), loadECharts()]);
+    return result;
+  }
+
   generate_html(result, spec) {
     if (this.repeat_by) {
       return drawPanels(this, result, spec, echarts);
@@ -370,6 +411,44 @@ class Chart extends ChartElement {
       this.mount_chart();
     }
     this.chart.setOption(this.chart_option(result, spec), true);
+  }
+
+  // ---- Text alternative ----
+
+  // The measures the description speaks of: those drawn, not those of the tooltip
+  described_measures(spec) {
+    return spec.metrics.slice(0, this.drawn_count);
+  }
+
+  // The format of a measure, as chart_option finds it
+  described_format(name, meta, spec) {
+    const options = this.series_options;
+    return options.formats[name] ?? options.formats[displayName(name)] ?? (options.shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
+  }
+
+  // "Bar chart, Revenue by country. 5 points. Revenue: lowest €1,234 (Spain), highest..." (describe.js)
+  describe({ rows, meta = {} }, spec) {
+    const label = (name) => meta.labels?.[name] || displayName(name);
+    const breakdown = this.attr('breakdown-by') || this.repeat_by;
+    // The columns that name a point: the dimensions of the query, else the time column of a time series
+    const fallback = meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.metrics.includes(key) && key !== breakdown);
+    const dimensions = spec.dimensions?.length ? [...spec.dimensions] : [fallback].filter(Boolean);
+    if (breakdown && !dimensions.includes(breakdown) && rows.some((row) => row[breakdown] !== undefined)) {
+      dimensions.push(breakdown);
+    }
+    const first = dimensions[0];
+    const time = Boolean(first) && rows.length > 0 && rows.every((row) => ISO_DATE.test(String(row[first] ?? '')));
+    return describeChart({
+      tag: this.localName,
+      title: this.getAttribute('title'),
+      measures: this.described_measures(spec).map((name) => ({ key: name, label: label(name), format: this.described_format(name, meta, spec) })),
+      dimensions,
+      dimensionLabel: dimensions.map(label).join(', '),
+      rows,
+      time,
+      lang: this.language,
+      locale: localeOf(this),
+    });
   }
 
   // The ECharts option of one chart: the whole chart, or one panel of repeat-by
@@ -405,7 +484,7 @@ class Chart extends ChartElement {
       breakdown,
       labelKey: label_key,
       labels: meta.labels,
-      comparison: { column: meta.comparisons?.[metric], name: t('Période de comparaison', 'Comparison period') },
+      comparison: { column: meta.comparisons?.[metric], name: this.msg('chart.comparison') },
       lines: options.lines,
       rightAxis: options.right_axis,
       stacked: options.stacked,
@@ -433,7 +512,7 @@ class Chart extends ChartElement {
     const extra_values = extra_metrics.length ? tooltipRows(rows, label_key, extra_metrics) : null;
     const extra_lines = (label) => extra_metrics.map((name) => {
       const value = extra_values.get(label)?.[name];
-      return `<div>${escapeHtml(meta.labels?.[name] || displayName(name))} <b style="float: right; margin-left: 16px">${escapeHtml(formatValue(value, format_of(name)))}</b></div>`;
+      return `<div>${escapeHtml(meta.labels?.[name] || displayName(name))} <b style="float: right; margin-left: 16px">${escapeHtml(this.format_value(value, format_of(name)))}</b></div>`;
     }).join('');
 
     if (['pie', 'doughnut'].includes(this.chart_type)) {
@@ -441,8 +520,8 @@ class Chart extends ChartElement {
       return {
         tooltip: extra_values ? {
           trigger: 'item',
-          formatter: (params) => `<div>${params.marker}${escapeHtml(params.name)} <b style="float: right; margin-left: 16px">${escapeHtml(formatValue(params.value, format))}</b></div>${extra_lines(params.name)}`,
-        } : { trigger: 'item', valueFormatter: (value) => formatValue(value, format) },
+          formatter: (params) => `<div>${params.marker}${escapeHtml(params.name)} <b style="float: right; margin-left: 16px">${escapeHtml(this.format_value(params.value, format))}</b></div>${extra_lines(params.name)}`,
+        } : { trigger: 'item', valueFormatter: (value) => this.format_value(value, format) },
         legend: { type: 'scroll', top: 0, data: legend_data(labels) },
         animationDuration: 250,
         series: [{
@@ -450,7 +529,7 @@ class Chart extends ChartElement {
           radius: this.chart_type === 'doughnut' ? ['45%', '70%'] : '70%',
           center: ['50%', '55%'],
           // labels: the value and the share of each slice, under its name
-          label: options.labels ? { formatter: (params) => `${params.name}\n${formatValue(params.value, format, { compact: true })} · ${formatValue(params.percent / 100, 'pct')}` } : undefined,
+          label: options.labels ? { formatter: (params) => `${params.name}\n${this.format_value(params.value, format, { compact: true })} · ${this.format_value(params.percent / 100, 'pct')}` } : undefined,
           data: labels.map((label, k) => ({
             name: label,
             value: values[k],
@@ -475,7 +554,7 @@ class Chart extends ChartElement {
           show: true,
           position: horizontal ? 'right' : 'top',
           color: this.text_color(),
-          formatter: (params) => (totals[k][params.dataIndex] === null ? '' : formatValue(totals[k][params.dataIndex], item_format, { compact: true })),
+          formatter: (params) => (totals[k][params.dataIndex] === null ? '' : this.format_value(totals[k][params.dataIndex], item_format, { compact: true })),
         } : undefined;
       }
       if (options.labels !== 'value' || item.kind === 'comparison') {
@@ -487,7 +566,7 @@ class Chart extends ChartElement {
         position: inside ? 'inside' : type === 'bar' && horizontal ? 'right' : 'top',
         formatter: (params) => {
           const value = value_of(params.value);
-          return value === null || value === undefined || (labels.length > 60 && params.dataIndex % 2) ? '' : formatValue(value, item.raw ? 'pct' : item_format, { compact: true });
+          return value === null || value === undefined || (labels.length > 60 && params.dataIndex % 2) ? '' : this.format_value(value, item.raw ? 'pct' : item_format, { compact: true });
         },
       };
     };
@@ -511,7 +590,7 @@ class Chart extends ChartElement {
         label: value_label(item, k, type, item_format),
         endLabel: end_labels && type === 'line' ? {
           show: true,
-          formatter: (params) => `${params.seriesName} ${formatValue(value_of(params.value), item.raw ? 'pct' : item_format, { compact: true })}`,
+          formatter: (params) => `${params.seriesName} ${this.format_value(value_of(params.value), item.raw ? 'pct' : item_format, { compact: true })}`,
         } : undefined,
         lineStyle: { color, type: is_reference ? 'dashed' : 'solid' },
         // Areas that are not stacked overlap: light enough to see the ones behind
@@ -523,8 +602,8 @@ class Chart extends ChartElement {
         tooltip: {
           // A share is shown with the value it comes from
           valueFormatter: (value, index) => (item.raw
-            ? `${formatValue(value_of(value), 'pct')} (${formatValue(item.raw[index], item_format)})`
-            : formatValue(value_of(value), item_format)),
+            ? `${this.format_value(value_of(value), 'pct')} (${this.format_value(item.raw[index], item_format)})`
+            : this.format_value(value_of(value), item_format)),
         },
         data: item.values.map((value, index) => {
           const label = labels[index];
@@ -555,7 +634,7 @@ class Chart extends ChartElement {
       return {
         type: bounds.log ? 'log' : 'value',
         name: index === 1 || multiple_series || this.hasAttribute('hide-axis-names') ? undefined : (meta.labels?.[metric] || displayName(metric)),
-        axisLabel: { formatter: (value) => formatValue(value, format_of_axis(index), { compact: true }) },
+        axisLabel: { formatter: (value) => this.format_value(value, format_of_axis(index), { compact: true }) },
         min: end('min', is_percent(index) ? 0 : beyond ? (extent) => axisBounds(references, extent).min : undefined),
         max: end('max', is_percent(index) ? 1 : beyond ? (extent) => axisBounds(references, extent).max : undefined),
         // The grid lines of the first axis are enough: two sets would not fall on the same values
@@ -566,7 +645,7 @@ class Chart extends ChartElement {
     // Lines and bands: reference (on the value axis) and annotations (on the label axis)
     const value_key = horizontal ? 'xAxis' : 'yAxis';
     const label_key_of_mark = horizontal ? 'yAxis' : 'xAxis';
-    const written = (value) => formatValue(value, format_of_axis(0), { compact: true });
+    const written = (value) => this.format_value(value, format_of_axis(0), { compact: true });
     const lines = [];
     const bands = [];
     for (const reference of options.references) {

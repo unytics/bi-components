@@ -3,7 +3,7 @@
     python3 -m unittest discover python/tests
 
 The same files are read by tests/sql_compiler.test.mjs, tests/host_bridge.test.mjs, tests/query_spec.test.mjs,
-tests/measures.test.mjs and tests/events.test.mjs.
+tests/measures.test.mjs, tests/format.test.mjs and tests/events.test.mjs.
 A case is a call and what it gives: a value, or `error`, the whole message it is refused with. A case added
 for one language fails in the other until it is ported.
 """
@@ -92,6 +92,20 @@ class FixturesTest(unittest.TestCase):
                 self.assertEqual(model.prompt_text(), fixture["text"])
                 self.assertEqual(model.capabilities(), fixture["capabilities"])
 
+    def test_formats(self):
+        # The currencies of src/format.js, and the format of a measure in a file of measures
+        data = json.loads((FIXTURES / "formats.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(measures.CURRENCIES), sorted(data["currencies"]))
+        model = lambda fmt: {"version": 1, "table": "orders", "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": fmt}]}  # noqa: E731
+        for fmt in data["measure_formats"]["valid"]:
+            with self.subTest(fmt):
+                measures.load_measures(model(fmt))
+        for fmt in data["measure_formats"]["invalid"]:
+            with self.subTest(fmt), self.assertRaisesRegex(measures.MeasuresError, "is not eur, pct, int, dec, a currency"):
+                measures.load_measures(model(fmt))
+        self.assertEqual(measures.currency_of("Currency : usd"), "USD")
+        self.assertIsNone(measures.currency_of("currency:XYZ"))
+
     def test_events(self):
         # What an event says of a query (`describeQuery` of src/events.js): its names, never its values
         for fixture in fixtures("events"):
@@ -99,7 +113,8 @@ class FixturesTest(unittest.TestCase):
                 self.assertEqual(batch.describe_query(fixture["spec"]), fixture["event"])
 
     def test_every_file_is_read(self):
-        read = {"compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures", "events"}
+        # conversation.json: python/tests/test_conversation.py
+        read = {"conversation", "compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures", "formats", "events"}
         self.assertEqual({path.stem for path in FIXTURES.glob("*.json")}, read)
 
 

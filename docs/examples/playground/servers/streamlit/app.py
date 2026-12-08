@@ -4,11 +4,13 @@
 
 The whole interface is one component (st.components.v2). A component has a single value, not a message
 queue, so the page sends every query still waiting as one value, `pending_queries`; this script answers
-the ones it has not answered yet, and one rerun delivers them as `settled_queries`.
+the ones it has not answered yet, and one rerun delivers them as `settled_queries`. A question to the model
+(when one is connected, BIC_MODEL) travels the same way: `ask` out, `answers` back.
 """
 
 from __future__ import annotations
 
+import logging
 import sys
 from pathlib import Path
 
@@ -51,6 +53,7 @@ state.setdefault("pending", {})         # batch seen during the previous run
 state.setdefault("last_batch", None)
 state.setdefault("profile_id", None)    # profile the cached answers were computed for
 state.setdefault("engine_id", None)     # and the engine that computed them
+state.setdefault("answers", {})         # question id -> what the model answered (the last one only)
 
 # Answers for the batch seen during the previous run (an entry only counts for the exact query it answered).
 settled = {
@@ -61,9 +64,25 @@ settled = {
 
 result = _INTERFACE(
     key="playground",
-    data={**static_data(), "settled_queries": settled, "last_batch": state.last_batch},
+    data={**static_data(), "settled_queries": settled, "last_batch": state.last_batch, "answers": state.answers},
     on_pending_queries_change=lambda: None,
+    on_ask_change=lambda: None,
 )
+
+# A question to the model: answered once, delivered by one rerun
+question = result.ask if isinstance(result.ask, dict) else None
+if question and isinstance(question.get("id"), str) and question["id"] not in state.answers:
+    try:
+        answer = playground.ask(question.get("question"), question.get("history") or [])
+    except LookupError:
+        answer = {"error": "No model is connected."}
+    except ValueError as error:
+        answer = {"error": str(error)}
+    except Exception:  # noqa: BLE001 - the error of the model is logged here, never shown to the visitor
+        logging.getLogger(__name__).exception("The model could not answer")
+        answer = {"error": "The model could not answer. Try again in a moment."}
+    state.answers = {question["id"]: answer}
+    st.rerun()
 
 # Only the queries not answered yet are executed; one rerun then delivers the whole batch, and the loop stops.
 batch = result.pending_queries or {}

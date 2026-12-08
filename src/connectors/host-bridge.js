@@ -18,6 +18,8 @@ import { isCondition, satisfies } from '../query_spec.js';
 import { CSV, PNG, XLSX, EXTENSIONS, fileName, pngBytes, sanitizeCsv, saveFile } from '../export.js';
 import { MAX_CELL_TEXT, MAX_COLUMNS, MAX_ROWS } from '../xlsx.js';
 import { sanitizeSnapshot } from '../snapshot.js';
+import { LIBRARIES, LIBRARY_FILES } from '../libraries.js';
+import { msg } from '../i18n.js';
 import { clock, describeQuery, emitEvent, since } from '../events.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
@@ -980,8 +982,20 @@ function componentsFile(components, base = globalThis.location?.href) {
 
 const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'css', 'theme', 'lang', 'base'];
 
+// The libraries bi-components.js loads from its own folder when a component needs them (src/libraries.js):
+// echarts.js, ssf.js. The frame may load them, there and nowhere else.
+export function libraryFiles(components) {
+  return LIBRARY_FILES.map((file) => new URL(file, components).href);
+}
+
+// A dashboard whose scripts use window.echarts as soon as they run: echarts.js is put before bi-components.js, so
+// that it is there for them, as when ECharts was part of bi-components.js. Any mention counts (a guess on the side
+// of loading it); a dashboard of components alone loads it when its first chart renders, or never.
+const USES_ECHARTS = new RegExp(`\\b${LIBRARIES.echarts.global}\\b`);
+
 // The `srcdoc` of <iframe sandbox="allow-scripts">: the dashboard (`body`, untrusted), and all it needs.
-// The iframe may download bi-components.js (`components`) and the `resources`, those files and nothing else.
+// The iframe may download bi-components.js (`components`), the libraries next to it, and the `resources`: those
+// files and nothing else.
 export function buildSrcdoc(options = {}) {
   for (const name of Object.keys(options)) {
     if (!SRCDOC_OPTIONS.includes(name)) {
@@ -990,8 +1004,12 @@ export function buildSrcdoc(options = {}) {
   }
   const components = componentsFile(options.components, options.base);
   const { allowed, head } = frameResources(options.resources, options.base);
+  const libraries = libraryFiles(components);
   // The components come last, and run when the document is parsed (`defer`), before any dashboard script
-  allowed.scripts.push(fileSource(components));
+  if (USES_ECHARTS.test(String(options.body ?? ''))) {
+    head.push({ type: 'script', src: libraries[LIBRARY_FILES.indexOf(LIBRARIES.echarts.file)], defer: true, cors: false });
+  }
+  allowed.scripts.push(fileSource(components), ...libraries.map(fileSource));
   head.push({ type: 'script', src: components, defer: true, cors: false });
   const csp = buildCsp(allowed);
   const { body, css, theme, lang } = options;
@@ -1054,7 +1072,9 @@ export function embedDashboard(container, options = {}) {
   if (typeof options.resolveQuery !== 'function') {
     fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
   }
-  const { components, html, resources = [], css = '', theme, lang = 'en', title = 'Dashboard', base, ...bridgeOptions } = options;
+  const { components, html, resources = [], css = '', theme, lang = 'en', base, ...bridgeOptions } = options;
+  // The title of the frame, read by screen readers: in the language of the dashboard unless given
+  const title = options.title ?? msg('dashboard.title', {}, lang);
   // Checked now, not when the first dashboard is shown, and resolved once: a page whose address changes
   // (a route of a single-page app) still gives every dashboard the same files.
   const script = componentsFile(components, base);

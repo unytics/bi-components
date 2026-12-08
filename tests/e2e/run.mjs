@@ -232,11 +232,13 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   assert.equal(frame.parentFrame().parentFrame(), page.mainFrame());
   assert.equal(await frame.evaluate(() => document.head.firstElementChild.httpEquiv || document.querySelector('meta').httpEquiv), 'Content-Security-Policy');
   assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), /connect-src 'none'/);
-  // The frame may load bi-components.js (the one next to bi-components-host.js), and requests nothing else
-  const COMPONENTS = `${url}/docs/dist/bi-components.js`;  // the example imports docs/dist/bi-components-host.js
-  assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), new RegExp(`script-src 'unsafe-inline' ${COMPONENTS.replace(/[.]/g, '\\.')};`));
+  // The frame may load bi-components.js (the one next to bi-components-host.js) and the libraries next to it, and
+  // requests nothing else: here bi-components.js and echarts.js, for the charts
+  const DIST = `${url}/docs/dist`;  // the example imports docs/dist/bi-components-host.js
+  const COMPONENTS = `${DIST}/bi-components.js`;
+  assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), new RegExp(`script-src 'unsafe-inline' ${[COMPONENTS, `${DIST}/echarts.js`, `${DIST}/ssf.js`].join(' ').replace(/[.]/g, '\\.')};`));
   assert.equal(await frame.evaluate(() => document.querySelector('meta[name="bi-components"]').content), 'embedded');
-  assert.deepEqual([...new Set(iframeRequests)], [COMPONENTS]);
+  assert.deepEqual([...new Set(iframeRequests)].sort(), [COMPONENTS, `${DIST}/echarts.js`]);
 
   assert.ok((await states(frame)).every((state) => state.endsWith(':ready')));
   assert.match(await consoleText(), /batch ×5/);  // the 5 score cards made a single request
@@ -420,12 +422,13 @@ await check('resources: daisyUI and the Tailwind runtime work in the sandboxed f
   });
   assert.deepEqual(seen, { origin: 'null', columns: 3, padding: '16px', button: 'pointer', echarts: 'function', card: 'ready' });
   const CDN = 'https://cdn.jsdelivr.net/npm';
-  const ALLOWED = [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${url}/dist/bi-components.js`];
+  // The custom script uses window.echarts: the Host gives it echarts.js, next to bi-components.js
+  const ALLOWED = [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${url}/dist/bi-components.js`, `${url}/dist/echarts.js`];
   const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
-  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${CDN}/@tailwindcss/browser@4\\.3\\.5/dist/index\\.global\\.js ${url}/dist/bi-components\\.js;`));
+  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${CDN}/@tailwindcss/browser@4\\.3\\.5/dist/index\\.global\\.js ${url}/dist/bi-components\\.js ${url}/dist/echarts\\.js ${url}/dist/ssf\\.js;`));
   assert.match(csp, new RegExp(`style-src 'unsafe-inline' ${CDN}/daisyui@5\\.8\\.3/daisyui\\.css;`));
   const requests = () => frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort());
-  assert.deepEqual(await requests(), [...ALLOWED].sort());  // the two resources, and bi-components.js
+  assert.deepEqual(await requests(), [...ALLOWED].sort());  // the two resources, bi-components.js and echarts.js
   // Any other file is refused, as a script, a module or a stylesheet: on the same CDN, and on the site of the Host
   const others = await frame.evaluate(async (origin) => {
     const outcome = (element) => new Promise((resolve) => {
@@ -461,6 +464,10 @@ await check('built file in a page: one script tag gives the components, DuckDB-W
   await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
   assert.match(await text(page, 'score-card', 1), /Orders 911/);
   assert.deepEqual(page.problems, []);
+  // The custom script, written when ECharts was inside bi-components.js, works unchanged: echarts.js was loaded
+  // before it ran, once, for it and the bar chart
+  const dist = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name.match(/\/dist\/([\w-]+\.js)$/)?.[1]).filter(Boolean));
+  assert.deepEqual(dist, ['bi-components.js', 'echarts.js']);
   await page.close();
 
   // A page that has nothing to query (no <source-table>, no component) downloads none of DuckDB-WASM
@@ -472,6 +479,105 @@ await check('built file in a page: one script tag gives the components, DuckDB-W
   await empty.waitForTimeout(1000);
   assert.deepEqual(duckdb, []);
   await empty.close();
+});
+
+// The files of dist/ a page asked for, by name, in the order of the requests (every frame included)
+function distRequests(page) {
+  const names = [];
+  page.on('request', (request) => {
+    const match = request.url().match(/\/dist\/([\w-]+\.js)(?:\?|$)/);
+    if (match) {
+      names.push(match[1]);
+    }
+  });
+  return names;
+}
+
+await check('libraries on demand: a page without charts never downloads echarts.js, a page with charts downloads it once', async () => {
+  step('score cards and a table');
+  let page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+  let requested = distRequests(page);
+  await page.goto(`${url}/tests/e2e/pages/libraries.html`);
+  await settle(page);
+  assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+  // The spreadsheet format needs SSF: ssf.js, from the folder of bi-components.js
+  assert.match(await text(page, 'score-card', 0), /Revenue 1,121\.1k/);
+  assert.deepEqual(requested, ['bi-components.js', 'ssf.js']);
+  assert.equal(await page.evaluate(() => typeof window.echarts), 'undefined');
+  // A script can still ask for it, once
+  assert.equal(await page.evaluate(async () => {
+    const [a, b] = await Promise.all([window.BIComponents.echarts(), window.BIComponents.echarts()]);
+    return a === b && a === window.echarts && typeof a.init;
+  }), 'function');
+  assert.deepEqual(requested, ['bi-components.js', 'ssf.js', 'echarts.js']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('with a bar chart and a line chart');
+  page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(error.message));
+  requested = distRequests(page);
+  await page.goto(`${url}/tests/e2e/pages/libraries.html?charts`);
+  await settle(page);
+  const all = await states(page);
+  assert.equal(all.length, 5, all.join(' '));
+  assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
+  assert.deepEqual([...requested].sort(), ['bi-components.js', 'echarts.js', 'ssf.js']);  // each once, for two charts
+  assert.equal(await page.evaluate(() => window.bic.find('line-chart').chart.getOption().series[0].type), 'line');
+  await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
+  assert.match(await text(page, 'score-card', 1), /Orders 911/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('bi-components.js copied alone');
+  // Its folder has no echarts.js: the chart says what to do, the rest of the page works
+  page = await context.newPage();
+  await page.route(/\/dist\/echarts\.js$/, (route) => route.fulfill({ status: 404, body: 'Not found' }));
+  await page.goto(`${url}/tests/e2e/pages/libraries.html?charts`);
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.bic.find('bar-chart').dataset.state), 'error');
+  assert.match(await page.evaluate(() => window.bic.find('bar-chart').shadowRoot.textContent), /bi-components\.js loads echarts\.js from the same folder: copy it next to it/);
+  assert.equal(await page.evaluate(() => window.bic.find('score-card').dataset.state), 'ready');
+  await page.close();
+});
+
+await check('libraries on demand in a sandboxed frame: echarts.js and ssf.js next to bi-components.js, and nothing else', async () => {
+  step('a dashboard with charts and a custom chart');
+  let page = await open(context, `${url}/tests/e2e/pages/libraries_host.html?dashboard=charts`);
+  let frame = await dashboardFrame(page);
+  await settle(frame);
+  // The custom chart found window.echarts as it ran: the Host put echarts.js before bi-components.js
+  await frame.waitForFunction(() => document.body.dataset.custom === 'done');
+  assert.equal(await frame.evaluate(() => document.querySelectorAll('#custom canvas').length), 1);
+  assert.match(await text(frame, 'score-card'), /Revenue 12\.3k/);
+  assert.ok((await states(frame)).every((state) => state.endsWith(':ready')), (await states(frame)).join(' '));
+  const DIST = `${url}/dist`;
+  const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
+  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${DIST}/bi-components\\.js ${DIST}/echarts\\.js ${DIST}/ssf\\.js;`));
+  const loaded = () => frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort());
+  assert.deepEqual(await loaded(), [`${DIST}/bi-components.js`, `${DIST}/echarts.js`, `${DIST}/ssf.js`]);
+  // Any other file of that folder is refused
+  const other = await frame.evaluate((src) => new Promise((resolve) => {
+    const element = Object.assign(document.createElement('script'), { src, onload: () => resolve('loaded'), onerror: () => resolve('blocked') });
+    document.head.append(element);
+  }), `${DIST}/bi-components-host.js`);
+  assert.equal(other, 'blocked');
+  assert.deepEqual(page.problems.filter((problem) => !/\(csp\)$|Content[- ]Security[- ]Policy/.test(problem)), []);
+  await page.close();
+
+  step('score cards and a table only');
+  page = await open(context, `${url}/tests/e2e/pages/libraries_host.html?dashboard=plain`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.match(await text(frame, 'score-card'), /Revenue 12\.3k/);
+  frame = await dashboardFrame(page);
+  assert.deepEqual(await frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort()), [`${url}/dist/bi-components.js`, `${url}/dist/ssf.js`]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
 });
 
 await check('source-api: one POST per batch, and the right connector after each page change without reload', async () => {
@@ -715,6 +821,21 @@ await check('named measures on a file: <source-table measures-file>, the same ta
   assert.ok(capabilities.dictionary.measures.every((measure) => !('sql' in measure)));
   assert.ok(capabilities.tables.orders.includes('revenue'));
   assert.ok('returning_only' in capabilities.params);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('conformance suite: the engine of the browser passes the cases of `bi-components test-engine`, as the Python engine does', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/conformance.html`);
+  await settle(page);
+  // The same module as the command (src/conformance.js), run in the page; python/tests/test_conformance.py runs it on the Python engine
+  const report = await page.evaluate(() => window.testEngine());
+  const failed = report.results.filter((result) => result.status !== 'pass').map((result) => `${result.status} ${result.id}: ${result.reason}`);
+  assert.deepEqual(failed, []);
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.names, { measure: 'revenue', dimension: 'country', comparison: 'prev_period' });
+  assert.match(report.results.find((result) => result.id === 'capabilities').reason, /^modes semantic, table, named; 6 measures, 5 dimensions$/);
+  assert.match(report.results.find((result) => result.id === 'comparison').reason, /^prev_period on \d{4}-\d{2}-01 to \d{4}-\d{2}-\d{2}: 5 variations checked$/);
   assert.deepEqual(page.problems, []);
   await page.close();
 });
@@ -1080,9 +1201,10 @@ await check('data table · totals: one row computed by the engine, in the three 
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('plain').contentElement).overflow), 'auto');
   // The markup of main, to the character: one row is `<tr data-index data-value class>` and its cells, with no style
   const plain = await page.evaluate(() => document.getElementById('plain').contentElement.innerHTML);
-  assert.ok(plain.startsWith('<table><thead><tr>\n      <th class="" data-column="country">country</th>\n    \n      <th class="number" data-column="sum(revenue) as Revenue">Revenue ▼</th>\n    </tr></thead><tbody>\n      <tr data-index="0" data-value="" class="">\n        <td class="">France</td><td class="number">'), plain.slice(0, 400));
+  // (a header that sorts is a button, reached from the keyboard; aria-sort says the order)
+  assert.ok(plain.startsWith('<table><thead><tr><th class="" data-column="country"><button type="button" class="bic-sort">country</button></th><th class="number" data-column="sum(revenue) as Revenue" aria-sort="descending"><button type="button" class="bic-sort">Revenue<span aria-hidden="true"> ▼</span></button></th></tr></thead><tbody>\n      <tr data-index="0" data-value="" class="">\n        <td class="">France</td><td class="number">'), plain.slice(0, 400));
   assert.ok(plain.endsWith('</td>\n      </tr>\n    </tbody></table>'), plain.slice(-100));
-  assert.doesNotMatch(plain, /style=|<tfoot|bic-/);
+  assert.doesNotMatch(plain.replaceAll(' class="bic-sort"', ''), /style=|<tfoot|bic-/);
 
   step('static page: the total covers the rows cut by limit, and a rate is the rate of the whole');
   const total = await totalRow(page, '#full');
@@ -2890,7 +3012,7 @@ await check('download in a page: the CSV and the Excel file of a table, the CSV 
   step('which components have a button');
   assert.deepEqual(await button('table'), { hidden: false, label: 'Download', menu: ['CSV', 'XLSX'] });
   assert.deepEqual(await button('chart'), { hidden: false, label: 'Download', menu: ['CSV', 'PNG'] });
-  assert.deepEqual(await button('chart-csv'), { hidden: false, label: 'Download', menu: [] });
+  assert.deepEqual(await button('chart-csv'), { hidden: false, label: 'Download as CSV', menu: [] });
   assert.deepEqual(await button('card'), { hidden: false, label: 'Download', menu: ['CSV', 'XLSX'] });
   assert.equal(await button('table-empty').then((found) => found.hidden), true, 'no button on an empty component');
   assert.equal(await button('table-none'), null, 'no button for a format the component does not have');
@@ -3346,7 +3468,7 @@ await check('filters · calendar presets, two filters with a default, the measur
   const period = () => page.evaluate(() => window.dashboard.filters.getDateRange());
   assert.deepEqual(await period(), ['2026-10-01', '2026-10-31']);
   const presets = await page.evaluate(() => [...window.bic.find('#period').shadowRoot.querySelectorAll('option')].map((option) => `${option.value}:${option.textContent.trim()}`));
-  assert.deepEqual(presets, ['all:All Time', 'last_month:Last month', 'this_quarter:Quarter to date', 'last_quarter:Last quarter', 'ytd:Year To Date', 'last_year:Last year', '3m:Three months', 'custom:Custom']);
+  assert.deepEqual(presets, ['all:All time', 'last_month:Last month', 'this_quarter:Quarter to date', 'last_quarter:Last quarter', 'ytd:Year to date', 'last_year:Last year', '3m:Three months', 'custom:Custom']);
   assert.equal(await page.evaluate(() => window.bic.find('#period').shadowRoot.querySelector('select').value), 'last_month');
   const warnings = await page.evaluate(() => window.warnings);
   assert.ok(warnings.some((warning) => warning.includes('"nope" is not a preset')), warnings.join('\n'));
@@ -3730,6 +3852,106 @@ await check('data table · links from a sandboxed dashboard: only with links, op
     context.off('page', record);
     await Promise.all(opened.map((tab) => tab.close().catch(() => {})));
   }
+});
+
+await check('languages · a page in French: no English left in presets, tables, filters and labels; currencies; charts read by a screen reader', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/languages.html`);
+  await settle(page);
+  assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+
+  // Every text a viewer or a screen reader meets in a component: its text, its labels, placeholders and titles
+  const textsOf = (selector) => page.evaluate((s) => {
+    const found = [];
+    const walk = (root) => {
+      for (const node of root.querySelectorAll('*')) {
+        for (const name of ['aria-label', 'placeholder', 'title']) {
+          if (node.getAttribute(name)) {
+            found.push(node.getAttribute(name));
+          }
+        }
+        if (node.shadowRoot) {
+          walk(node.shadowRoot);
+        }
+      }
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent.trim();
+        if (text && walker.currentNode.parentElement?.localName !== 'style') {
+          found.push(text);
+        }
+      }
+    };
+    for (const element of document.querySelectorAll(s)) {
+      walk(element.shadowRoot);
+    }
+    return found;
+  }, selector);
+  // The English of the dictionary, where French says it otherwise: each piece between {parameters}, as a word
+  const english = await page.evaluate(() => {
+    const { en, fr } = window.BIComponents.messages;
+    return Object.keys(en).filter((key) => en[key] !== fr[key]).flatMap((key) => en[key].split(/\{\w+\}/)).map((piece) => piece.trim()).filter((piece) => piece.length >= 2);
+  });
+  const englishIn = (texts) => english.filter((piece) => {
+    const word = new RegExp(`(^|[^\\p{L}])${piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'u');
+    return texts.some((text) => word.test(text));
+  });
+  const french = 'body > :not(div):not(source-table)';
+
+  step('the presets, the table, the filters: in French');
+  const presets = await page.evaluate(() => [...window.bic.find('#period').shadowRoot.querySelectorAll('option')].map((option) => option.textContent.trim()));
+  assert.deepEqual(presets, ['Toute la période', '7 derniers jours', '30 derniers jours', '90 derniers jours', '365 derniers jours', 'Mois en cours', 'Année en cours', 'Personnalisée']);
+  const table = await page.evaluate(() => {
+    const root = window.bic.find('#table').shadowRoot;
+    return { search: root.querySelector('.bic-search').placeholder, range: root.querySelector('.bic-range').textContent, previous: root.querySelector('.bic-previous').getAttribute('aria-label'), total: root.querySelector('tfoot td').textContent };
+  });
+  assert.deepEqual(table, { search: 'Rechercher', range: '1–3 sur 5', previous: 'Page précédente', total: 'Total' });
+  assert.deepEqual(englishIn(await textsOf(french)), []);
+
+  step('numbers and currencies the French way');
+  assert.match((await text(page, '#card')).replace(/[\u202f\u00a0]/g, ' '), /^Chiffre d'affaires [\d ]+ \$US/);
+  assert.match(await page.evaluate(() => window.bic.find('#table').shadowRoot.querySelector('tbody td.number').textContent.replace(/[\u202f\u00a0]/g, ' ')), /^[\d ]+ £GB$/);
+  assert.match(await page.evaluate(() => window.bic.find('#card').shadowRoot.querySelector('.delta').getAttribute('aria-label')), /par rapport à la période précédente$/);
+
+  step('a chart is an image for a screen reader, described from its answer');
+  const label = (selector) => page.evaluate((s) => {
+    const content = window.bic.find(s).shadowRoot.querySelector('.bic-content');
+    return `${content.getAttribute('role')} ${content.getAttribute('aria-label')}`.replace(/[\u202f\u00a0]/g, ' ');
+  }, selector);
+  assert.match(await label('#chart'), /^img Graphique en barres : Chiffre d'affaires par pays, revenue par country\. 5 points\. revenue : minimum [\d ]+ € \(\w+\), maximum [\d ]+ € \(\w+\), total [\d ]+ €\.$/);
+  assert.match(await label('#months'), /^img Graphique en courbes, orders par \w+\. \d+ points\. orders : premier [\d ]+ \(\d{4}-\d{2}-\d{2}\), dernier/);
+
+  step('a part of the page with lang="en": in English, its numbers too');
+  assert.match(await label('#english'), /^img Bar chart, revenue by channel\. 3 points\. revenue: lowest \$[\d,]+ \(\w+\), highest \$[\d,]+ \(\w+\), total \$[\d,]+\.$/);
+  assert.equal(await page.evaluate(() => window.bic.find('#english-table').shadowRoot.querySelector('.bic-search').placeholder), 'Search');
+
+  step('the sort of a table from the keyboard: a button in each header, Enter then Space');
+  const sorted = () => page.evaluate(() => window.bic.find('#table').shadowRoot.querySelector('th[data-column="count(*) as orders"]').getAttribute('aria-sort'));
+  await page.locator('#table th[data-column="count(*) as orders"] button').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.bic.find('#table').shadowRoot.querySelector('th[data-column="count(*) as orders"]')?.getAttribute('aria-sort') === 'descending');
+  await settle(page);
+  await page.locator('#table th[data-column="count(*) as orders"] button').focus();
+  await page.keyboard.press(' ');
+  await page.waitForFunction(() => window.bic.find('#table').shadowRoot.querySelector('th[data-column="count(*) as orders"]')?.getAttribute('aria-sort') === 'ascending');
+  assert.equal(await sorted(), 'ascending');
+
+  step('no data, and texts the app gives: still no English');
+  await page.evaluate(() => window.dashboard.filters.set('channel', 'Nowhere'));
+  await settle(page);
+  assert.equal(await text(page, '#chart'), 'Aucune donnée');
+  assert.equal(await page.evaluate(() => window.bic.find('#chart').shadowRoot.querySelector('.bic-content').getAttribute('role')), null);
+  assert.deepEqual(englishIn(await textsOf(french)), []);
+  await page.evaluate(() => window.BIComponents.setMessages('fr', { 'state.empty': 'Rien à montrer', 'table.search': 'Chercher' }));
+  await page.waitForFunction(() => window.bic.text('#chart') === 'Rien à montrer');
+  await page.evaluate(() => window.dashboard.filters.set('channel', null));
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.bic.find('#table').shadowRoot.querySelector('.bic-search').placeholder), 'Chercher');
+  // From a Host: variables.messages
+  await page.evaluate(() => window.dashboard.sync({ variables: { messages: { fr: { 'table.search': 'Filtrer les lignes' } } } }));
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.bic.find('#table').shadowRoot.querySelector('.bic-search').placeholder), 'Filtrer les lignes');
+  assert.deepEqual(page.problems, []);
+  await page.close();
 });
 
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);

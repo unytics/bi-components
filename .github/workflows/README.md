@@ -8,10 +8,10 @@ Unit tests, the tests of the Python package (`python/tests`, which read the same
 
 Releases are made on purpose, not on every push to `main`. Set the version in `package.json` (`npm version 1.3.1 --no-git-tag-version`), add its section to `CHANGELOG.md`, merge, then in the Actions tab: **Release > Run workflow**, with the version (for instance `1.3.1`).
 
-The workflow runs the unit tests and builds `dist/bi-components.js` and `dist/bi-components-host.js`, then:
+The workflow runs the unit tests and builds `dist/` (`bi-components.js`, `bi-components-host.js`, and `echarts.js` and `ssf.js`, which `bi-components.js` loads from its folder), then:
 
 - publishes the package `bi-components` on npm, served by jsDelivr at `https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components.js`. No token: npm trusts this workflow (Trusted Publishing, set on npmjs.com in the settings of the package), and attaches provenance to the version;
-- publishes the Python package `bi-components` on PyPI (`pip install bi-components`), built and published with [uv](https://docs.astral.sh/uv/): `uv build python`, then `uv publish`. No token either: PyPI trusts this workflow (Trusted Publishing, set on pypi.org in the settings of the project). The package takes its version from `package.json` (one number for npm and PyPI) and carries `dist/bi-components.js` and `dist/bi-components-host.js`, built just before;
+- publishes the Python package `bi-components` on PyPI (`pip install bi-components`), built and published with [uv](https://docs.astral.sh/uv/): `uv build python`, then `uv publish`. No token either: PyPI trusts this workflow (Trusted Publishing, set on pypi.org in the settings of the project). The package takes its version from `package.json` (one number for npm and PyPI) and carries `dist/bi-components.js`, `dist/bi-components-host.js`, `dist/echarts.js` and `dist/ssf.js`, built just before;
 - creates the tag `v1.7.0` and the GitHub release, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.7.0/src/...`.
 
 Each step skips what is already published (a version on npm, files on PyPI, a release), so a run that failed half way, or a version published before PyPI was set up, can be run again with the same version.
@@ -22,7 +22,7 @@ To build the Python package by hand, from the root of the repository: `npm ci &&
 
 Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../docs)) and pushes it to the `gh-pages` branch, on every push to `main` that touches `mkdocs.yml`, `docs/`, `src/` or the build (`scripts/build.mjs`, `scripts/mkdocs_hooks.py`, `package.json`, `package-lock.json`). No setup is needed: GitHub Pages serves that branch at `https://unytics.io/bi-components/`.
 
-`docs/src` is a link to [`src/`](../../src) and `docs/dist` to `dist/`, built by the workflow: the modules are published with the site at `/bi-components/src/`, and the built files at `/bi-components/dist/` (`bi-components.js`, `bi-components-host.js`).
+`docs/src` is a link to [`src/`](../../src) and `docs/dist` to `dist/`, built by the workflow: the modules are published with the site at `/bi-components/src/`, and the built files at `/bi-components/dist/` (`bi-components.js`, `bi-components-host.js`, `echarts.js`, `ssf.js`).
 
 Once GitHub Pages serves the new version, the workflow purges everything under `unytics.io/bi-components` from the Cloudflare cache, so visitors get it at once. This uses the `CLOUDFLARE_API_TOKEN` secret, which needs the **Cache Purge** permission on the `unytics.io` zone; without it the site is still published and the step only shows a warning.
 
