@@ -2,7 +2,7 @@
 
 The dashboard of the [FastAPI example](../fastapi-direct.md), answered by a self-hosted [Cube](https://cube.dev) on the orders of the examples. The tags do not change: `<score-card measure="revenue" compare>` asks for `revenue`, and [`bi_components.cube`](../../../python/src/bi_components/cube.py) turns the query into a query of Cube's REST API.
 
-**On the site:** <https://unytics.io/bi-components/examples/cube-backend/>, with a screenshot and its code.
+**On the site:** <https://unytics.io/bi-components/examples/cube-backend/>, with a screenshot and its code. **Try it online:** <https://unytics.io/bi-components/examples/cube-backend/app/> (the page through `app.py`), and its `static` page (the browser asks Cube).
 
 ```
 dashboard.html ── POST /api/queries ──> app.py (FastAPI) ── /cubejs-api/v1/load ──> Cube ──> DuckDB, ../data/orders.csv
@@ -15,6 +15,7 @@ dashboard.html ── POST /api/queries ──> app.py (FastAPI) ── /cubejs-
 - `app.py`, `dashboard.html`: the page and its endpoint.
 - `static.html`: the same dashboard, whose queries go from the browser straight to Cube (`<source-cube>`). `app.py` serves it at `/static` and signs its tokens at `GET /cube-token?profile=...`.
 - `Dockerfile`: the Cube of the [live example](https://unytics.io/bi-components/examples/cube/), on Cloud Run.
+- `Dockerfile.app`: `app.py` and its pages, on Cloud Run, in front of that Cube.
 
 ```
 static.html ── GET /cube-token ──> app.py: a token for the viewer, signed with the secret of Cube
@@ -60,6 +61,15 @@ npx bi-components test-engine http://127.0.0.1:8000/api/queries
 ## On Cloud Run
 
 The workflow `deploy-playground.yml` builds `Dockerfile` (from the root of the repository) and deploys it as `bi-components-cube`; the site forwards `/bi-components/examples/cube-api/` to it. Its secret is the GitHub secret `CUBE_API_SECRET` if there is one, else the public one of the example: the data is the public sample orders, nothing else.
+
+The workflow `deploy-example-apps.yml` builds `Dockerfile.app` and deploys it as `bi-components-cube-backend`, at `/bi-components/examples/cube-backend/app/`: `app.py` asks `bi-components-cube` at its Cloud Run address, and the `static` page asks it at `https://unytics.io/bi-components/examples/cube-api/v1`, with the same secret. `app.py` reads:
+
+| Variable | |
+|---|---|
+| `CUBE_URL` | The Cube server, from `app.py`. `http://localhost:4000` by default. |
+| `CUBE_PUBLIC_URL` | Cube's REST API, from the browser (the `static` page). `http://localhost:4000/cubejs-api/v1` by default. |
+| `CUBEJS_API_SECRET` | The secret of Cube. |
+| `BASE_URL_PATH` | The path the app is served under: empty by default, `bi-components/examples/cube-backend/app` online. The pages use relative addresses. |
 
 [`../cube.md`](../cube.md) writes its tokens in the page. With another secret, sign them again:
 

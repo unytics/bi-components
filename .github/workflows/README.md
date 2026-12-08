@@ -50,7 +50,7 @@ Builds one image from [`docs/examples/playground`](../../docs/examples/playgroun
 
 The two Streamlit services keep the names they were created with, so that no orphan service is left behind. All three use the same two service accounts.
 
-It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare), which forwards each of these addresses to its service (WebSockets included) and redirects the addresses that moved: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), and the examples that were renamed or removed. Other pages under `/bi-components/examples/` pass through to the static site.
+It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare) (with `cloudflare/deploy.sh`, which `deploy-example-apps.yml` runs too), which forwards each of these addresses, and those of the example applications below, to its service (WebSockets included) and redirects the addresses that moved: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), and the examples that were renamed or removed. Other pages under `/bi-components/examples/` pass through to the static site.
 
 GitHub authenticates to Google Cloud with **Workload Identity Federation**: no key is stored in GitHub, and only workflows of this repository running on `main` can deploy.
 
@@ -142,3 +142,24 @@ The workflow reads six secrets in all; they appear as `***` in the run logs.
 ### If your organisation restricts public services
 
 The service is deployed with `--allow-unauthenticated`. If the organisation policy "Domain restricted sharing" is enforced, that step is refused and an administrator has to allow public access for this project.
+
+## `deploy-example-apps.yml`: the example applications on Cloud Run
+
+Builds one image per application, from the root of the repository, and deploys it as its own Cloud Run service, on every push to `main` that touches these examples, the library (`src/`, which the chats bundle), the Python package (which the Cube app imports) or the example data. It can also be started by hand from the Actions tab, on `main`.
+
+| Service | Image | Address on `unytics.io` |
+|---|---|---|
+| `bi-components-ai-sdk` | [`docs/examples/ai-sdk/Dockerfile`](../../docs/examples/ai-sdk/Dockerfile) | `/bi-components/examples/ai-sdk/live` |
+| `bi-components-copilotkit` | [`docs/examples/copilotkit/Dockerfile`](../../docs/examples/copilotkit/Dockerfile) | `/bi-components/examples/copilotkit/live` |
+| `bi-components-mcp-app` | [`docs/examples/mcp-app/Dockerfile`](../../docs/examples/mcp-app/Dockerfile) | `/bi-components/examples/mcp-app/mcp` (the MCP endpoint) |
+| `bi-components-cube-backend` | [`docs/examples/cube/Dockerfile.app`](../../docs/examples/cube/Dockerfile.app) | `/bi-components/examples/cube-backend/app/` |
+
+Each address is under the page of its example, which stays on the static site: `examples/ai-sdk/` is the page, `examples/ai-sdk/live` the app.
+
+- The two chats are Next.js servers (`output: 'standalone'`, with `basePath` set at build time), with `dist/` of the repository built in the image. They run in recorded mode: no `MODEL` and no key are deployed, and a recorded model answers the suggested questions (`lib/recorded.mjs` of each example).
+- The MCP server answers over streamable HTTP, statelessly, with read-only tools on the public sample orders.
+- The Cube app is `app.py` of the Cube example, in front of the `bi-components-cube` service of `deploy-playground.yml` (it is skipped, with a warning, while that service does not exist). It uses the same secret: `CUBE_API_SECRET` if the repository has one, else the public one of the example.
+
+All four use `--min-instances 0` (no cost without visitors; the first request after a while waits for an instance to start) and `--max-instances 2`. The workflow then checks each service at its Cloud Run address (with retries, while a new revision starts), deploys the Worker, and runs [`tests/example_apps.live.mjs`](../../tests/example_apps.live.mjs) against `unytics.io` in Chromium: a recorded question draws a dashboard whose queries are answered, the MCP server lists and calls its tools, the Cube app draws its two pages.
+
+It uses the same Google Cloud project, service accounts and secrets as `deploy-playground.yml`: nothing more to set up. The images are pushed to the same Artifact Registry repository (`ai-sdk`, `copilotkit`, `mcp-app`, `cube-backend`). The test job `example-apps` of `tests.yml` builds the images of the three Node applications on every pull request and runs the same checks against them; the job `cube` does it for the Cube app.

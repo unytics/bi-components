@@ -17,9 +17,9 @@
 </head>
 <body>
   <h1>Sales, answered by Cube</h1>
-  <p>Each component names a measure of the Cube data model. The server turns its query into a query of Cube's REST API, with the rights of the viewer.</p>
+  <p>Each component names a measure of the Cube data model. The server turns its query into a query of Cube's REST API, with the rights of the viewer. <a href="static">The same dashboard, querying Cube from the browser</a>.</p>
 
-  <source-api url="/api/queries" body='{"profile": "global_hq"}'></source-api>
+  <source-api url="api/queries" body='{"profile": "global_hq"}'></source-api>
 
   <div class="toolbar">
     <label>Viewing as
@@ -52,7 +52,7 @@
 
   <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
 
-  <script type="module" src="/src/bi-components.js"></script>
+  <script type="module" src="src/bi-components.js"></script>
   <script>
     // Who is looking: every component asks again
     document.getElementById('profile').addEventListener('change', (event) => {

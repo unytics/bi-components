@@ -1,6 +1,7 @@
 // Cloudflare Worker in front of unytics.io (routes in wrangler.toml):
-// - the Python examples and the Cube of the Cube example are forwarded to their Cloud Run service (see APPS),
-//   WebSockets included.
+// - the Python examples, the Cube of the Cube example and the example applications (the chats of the AI SDK and
+//   CopilotKit, the MCP server, the FastAPI app in front of Cube) are forwarded to their Cloud Run service (see
+//   APPS), WebSockets included.
 //   The path is kept as is: each application is served under its path (BASE_URL_PATH).
 // - addresses from before the project was renamed and its site reorganized are redirected for good:
 //     /static_bi/...                        -> /bi-components/...
@@ -16,6 +17,12 @@ const APPS = [
   [`${SITE}/examples/streamlit-basic`, 'STREAMLIT_BASIC_ORIGIN'],
   // the REST API of Cube (docs/examples/cube), which the page examples/cube/ calls from the browser
   [`${SITE}/examples/cube-api`, 'CUBE_ORIGIN'],
+  // The example applications (.github/workflows/deploy-example-apps.yml), under the page of their example, which
+  // stays on the static site: examples/ai-sdk/ is the page, examples/ai-sdk/live/ the app
+  [`${SITE}/examples/ai-sdk/live`, 'AI_SDK_ORIGIN'],
+  [`${SITE}/examples/copilotkit/live`, 'COPILOTKIT_ORIGIN'],
+  [`${SITE}/examples/mcp-app/mcp`, 'MCP_APP_ORIGIN'],          // the MCP endpoint, for Claude or another client
+  [`${SITE}/examples/cube-backend/app`, 'CUBE_BACKEND_ORIGIN'],
 ];
 const MOVED = [
   ['/static_bi', SITE],

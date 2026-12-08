@@ -17,6 +17,8 @@ import { createTools, RESOURCE_URI } from './tools.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3001);
+// The path of the endpoint: /mcp locally, /bi-components/examples/mcp-app/mcp on the site (Dockerfile)
+const MCP_PATH = process.env.MCP_PATH || '/mcp';
 // The interface loads this file, and its frames the bi-components.js next to it. Pin a version.
 const SCRIPT = process.env.BI_COMPONENTS_HOST || 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js';
 // What the user of the session may see: the queries of the dashboard are restricted to these countries
@@ -84,8 +86,8 @@ function mcpServer() {
 
 // One server and one transport per request (stateless): nothing is kept between two calls
 createServer(async (request, response) => {
-  if (new URL(request.url, 'http://localhost').pathname !== '/mcp') {
-    response.writeHead(404).end('The MCP endpoint is /mcp');
+  if (new URL(request.url, 'http://localhost').pathname !== MCP_PATH) {
+    response.writeHead(404).end(`The MCP endpoint is ${MCP_PATH}`);
     return;
   }
   const server = mcpServer();
@@ -97,5 +99,5 @@ createServer(async (request, response) => {
   await server.connect(transport);
   await transport.handleRequest(request, response);
 }).listen(PORT, () => {
-  console.log(`MCP server on http://localhost:${PORT}/mcp (interface: ${SCRIPT})`);
+  console.log(`MCP server on http://localhost:${PORT}${MCP_PATH} (interface: ${SCRIPT})`);
 });

@@ -6,13 +6,14 @@ import { embedDashboard } from '../../../../dist/bi-components-host.js';
 import { resolveQuery } from '../lib/queries.mjs';
 
 // The components the frame loads, and layout.css, echarts.js and ssf.js next to them: the build of the repository,
-// served by app/bi-components/[file]/route.ts
-const COMPONENTS = '/bi-components/bi-components.js';
+// served by app/bi-components/[file]/route.ts. BASE_PATH: the path the app is served under ('' locally).
+const BASE = process.env.BASE_PATH || '';
+const COMPONENTS = `${BASE}/bi-components/bi-components.js`;
 
 export function Dashboard({ json }: { json: unknown[] }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const dashboard = embedDashboard(ref.current!, { json, components: COMPONENTS, resolveQuery: resolveQuery('/api/queries'), autoHeight: true });
+    const dashboard = embedDashboard(ref.current!, { json, components: COMPONENTS, resolveQuery: resolveQuery(`${BASE}/api/queries`), autoHeight: true });
     return () => dashboard.destroy();
   }, [json]);
   return <div ref={ref} className="dashboard" />;

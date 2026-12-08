@@ -6,7 +6,14 @@ const ORIGIN = 'https://bi-components-playground-123.europe-west1.run.app';
 const STREAMLIT = 'https://bi-components-streamlit-123.europe-west1.run.app';
 const BASIC = 'https://bi-components-streamlit-example-123.europe-west1.run.app';
 const CUBE = 'https://bi-components-cube-123.europe-west1.run.app';
-const ORIGINS = { PLAYGROUND_ORIGIN: ORIGIN, PLAYGROUND_STREAMLIT_ORIGIN: STREAMLIT, STREAMLIT_BASIC_ORIGIN: BASIC, CUBE_ORIGIN: CUBE };
+const AI_SDK = 'https://bi-components-ai-sdk-123.europe-west1.run.app';
+const COPILOTKIT = 'https://bi-components-copilotkit-123.europe-west1.run.app';
+const MCP_APP = 'https://bi-components-mcp-app-123.europe-west1.run.app';
+const CUBE_BACKEND = 'https://bi-components-cube-backend-123.europe-west1.run.app';
+const ORIGINS = {
+  PLAYGROUND_ORIGIN: ORIGIN, PLAYGROUND_STREAMLIT_ORIGIN: STREAMLIT, STREAMLIT_BASIC_ORIGIN: BASIC, CUBE_ORIGIN: CUBE,
+  AI_SDK_ORIGIN: AI_SDK, COPILOTKIT_ORIGIN: COPILOTKIT, MCP_APP_ORIGIN: MCP_APP, CUBE_BACKEND_ORIGIN: CUBE_BACKEND,
+};
 
 async function call(url, { env = ORIGINS, headers = {}, method = 'GET', body } = {}) {
   const forwarded = [];
@@ -88,6 +95,34 @@ test('the Cube of the examples is forwarded to its service, token and query kept
   assert.equal(await forwarded[0].text(), body);
   const page = await call('https://unytics.io/bi-components/examples/cube/');
   assert.equal(page.forwarded[0].url, 'https://unytics.io/bi-components/examples/cube/');
+});
+
+test('the example applications are forwarded to their service; the pages of their examples stay on the site', async () => {
+  for (const [url, origin] of [
+    ['https://unytics.io/bi-components/examples/ai-sdk/live', AI_SDK],
+    ['https://unytics.io/bi-components/examples/ai-sdk/live/api/chat', AI_SDK],
+    ['https://unytics.io/bi-components/examples/copilotkit/live/_next/static/chunks/a.js', COPILOTKIT],
+    ['https://unytics.io/bi-components/examples/mcp-app/mcp', MCP_APP],
+    ['https://unytics.io/bi-components/examples/cube-backend/app/cube-token?profile=global_hq', CUBE_BACKEND],
+  ]) {
+    const { forwarded } = await call(url, { method: 'POST', body: '{}' });
+    assert.equal(forwarded.length, 1, url);
+    assert.equal(forwarded[0].url, `${origin}${new URL(url).pathname}${new URL(url).search}`);
+    assert.equal(forwarded[0].method, 'POST');
+  }
+  for (const url of [
+    'https://unytics.io/bi-components/examples/ai-sdk/',
+    'https://unytics.io/bi-components/examples/copilotkit/',
+    'https://unytics.io/bi-components/examples/mcp-app/',
+    'https://unytics.io/bi-components/examples/cube-backend/',
+    'https://unytics.io/bi-components/examples/ai-sdk/lively/',
+    'https://unytics.io/bi-components/examples/mcp-app/mcp-server',
+  ]) {
+    const { forwarded } = await call(url);
+    assert.equal(forwarded[0].url, url, 'the static site');
+  }
+  const missing = await call('https://unytics.io/bi-components/examples/mcp-app/mcp', { env: { PLAYGROUND_ORIGIN: ORIGIN } });
+  assert.equal(missing.response.status, 503);
 });
 
 test('neighbouring paths are left untouched', async () => {
