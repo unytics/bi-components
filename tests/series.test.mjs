@@ -1,7 +1,7 @@
 // src/components/series.js turns the rows of an answer into the series of a chart. No browser needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axisBounds, buildSeries, checkSeriesOptions, parseReferences, roundBeyond, toPercent } from '../src/components/series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, parseReferences, roundBeyond, sharedBounds, splitPanels, toPercent } from '../src/components/series.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 
 const MONTHS = [
@@ -151,4 +151,57 @@ test('a chart with several measures: sort-by on an alias, and the default sort o
   const ranking = buildQuerySpec({ measure: 'revenue, margin_rate', by: 'country' }, {}, { multi: true, defaultSort: { sort_by: 'revenue', sort_ascending: false } });
   assert.equal(ranking.sort_by, 'revenue');
   assert.equal(ranking.sort_ascending, false);
+});
+
+
+test('repeat-by: refused with breakdown-by, with several measures and on a pie', () => {
+  assert.throws(() => checkSeriesOptions({ measures: ['revenue'], breakdown: 'channel', repeat: 'region' }), /breakdown-by="channel" and repeat-by="region" cannot be used together/);
+  assert.throws(() => checkSeriesOptions({ measures: ['revenue', 'orders'], repeat: 'region' }), /repeat-by takes one measure/);
+  assert.throws(() => checkSeriesOptions({ measures: ['revenue'], repeat: 'region', single: true, tag: 'pie-chart' }), /<pie-chart> does not take repeat-by/);
+  checkSeriesOptions({ measures: ['revenue'], repeat: 'region' });
+});
+
+test('splitPanels: one panel per value, in ascending order, each with every label in the same order', () => {
+  const rows = [
+    { month: '2026-01-01', region: 'South', revenue: 10 },
+    { month: '2026-01-01', region: 'North', revenue: 5 },
+    { month: '2026-02-01', region: 'North', revenue: 7 },
+    { month: '2026-03-01', region: 'South', revenue: -2 },
+  ];
+  const { panels, labels, extent, cut } = splitPanels(rows, { repeat: 'region', labelKey: 'month', metrics: ['revenue'] });
+  assert.deepEqual(labels, ['2026-01-01', '2026-02-01', '2026-03-01']);
+  assert.deepEqual(panels.map((panel) => panel.value), ['North', 'South']);
+  assert.deepEqual(panels[0].rows, [
+    { month: '2026-01-01', revenue: 5 },
+    { month: '2026-02-01', revenue: 7 },
+    { month: '2026-03-01', revenue: null },
+  ]);
+  assert.deepEqual(panels[1].rows.map((row) => row.revenue), [10, null, -2]);
+  assert.deepEqual(extent, { min: -2, max: 10 });
+  assert.equal(cut, null);
+  // Dates are in the order of time, whichever panel comes first
+  const late = splitPanels([rows[3], ...rows], { repeat: 'region', labelKey: 'month', metrics: ['revenue'] });
+  assert.deepEqual(late.labels, labels);
+  assert.deepEqual(late.panels[1].rows.map((row) => row.revenue), [10, null, -2]);
+  // Numbers are in numeric order; the comparison column counts in the extent
+  const years = splitPanels([{ x: 'a', year: 2025, n: 1, n_prev: 40 }, { x: 'a', year: 999, n: 2, n_prev: 1 }], { repeat: 'year', labelKey: 'x', metrics: ['n', 'n_prev'] });
+  assert.deepEqual(years.panels.map((panel) => panel.value), [999, 2025]);
+  assert.deepEqual(years.extent, { min: 1, max: 40 });
+});
+
+test('splitPanels: beyond max, the panels with the largest total are kept, and the cut is said', () => {
+  const rows = Array.from({ length: 30 }, (_, index) => ({ label: 'a', region: `R${String(index).padStart(2, '0')}`, revenue: index }));
+  const { panels, cut } = splitPanels(rows, { repeat: 'region', labelKey: 'label', metrics: ['revenue'] });
+  assert.equal(panels.length, 12);
+  assert.deepEqual(panels.map((panel) => panel.value), Array.from({ length: 12 }, (_, index) => `R${index + 18}`));
+  assert.deepEqual(cut, { shown: 12, total: 30 });
+  assert.equal(splitPanels(rows, { repeat: 'region', labelKey: 'label', metrics: ['revenue'], max: 40 }).cut, null);
+});
+
+test('sharedBounds: from zero to round ends, references included', () => {
+  assert.deepEqual(sharedBounds({ min: 120, max: 9873 }), { min: 0, max: 10000 });
+  assert.deepEqual(sharedBounds({ min: -2, max: 10 }), { min: -2.5, max: 10 });
+  assert.deepEqual(sharedBounds({ min: 0.1, max: 0.6 }), { min: 0, max: 0.6 });
+  assert.deepEqual(sharedBounds({ min: 100, max: 200 }, [450]), { min: 0, max: 500 });
+  assert.deepEqual(sharedBounds({ min: 0, max: 0 }), { min: 0, max: 1 });
 });
