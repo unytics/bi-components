@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTools, RESOURCE_URI, DASHBOARD_RESOURCES } from '../docs/examples/mcp-app/tools.mjs';
 
-const SCRIPT = 'https://cdn.jsdelivr.net/npm/bi-components@1.6.0/dist/bi-components-host.js';
+const SCRIPT = 'https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components-host.js';
 const tables = { orders: ['date', 'country', 'category', 'channel', 'revenue'] };
 
 function setup() {

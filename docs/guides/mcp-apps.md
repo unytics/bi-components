@@ -45,7 +45,7 @@ import { compileSQL, validateTableSpec } from 'bi-components/src/connectors/sql_
 // resources/read of ui://bi-components/dashboard.html
 mcpAppResource({
   uri: 'ui://bi-components/dashboard.html',
-  script: 'https://cdn.jsdelivr.net/npm/bi-components@1.6.0/dist/bi-components-host.js',  // pin a version
+  script: 'https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components-host.js',  // pin a version
   resources: ['https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'],                  // what every dashboard gets
 });
 // -> { uri, mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains: ['https://cdn.jsdelivr.net'] } } } }
