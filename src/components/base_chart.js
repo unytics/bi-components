@@ -77,6 +77,8 @@ const SR_ONLY_CSS = '.bic-sr-only { position: absolute; width: 1px; height: 1px;
 // The look of every component: the --bic-* variables of the page (src/theme.css), with defaults of their own, so
 // that a component looks right in any page, with or without layout.css (which only arranges the page around them).
 const BASE_CSS = `
+  /* Safari on iOS enlarges text in a shadow root even where the page turns that off: keep the sizes written here */
+  :host, * { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   :host {
     display: block; color: var(--bic-fg, inherit); font: inherit; font-family: var(--bic-font, inherit);
     font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;

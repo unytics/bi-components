@@ -41,6 +41,8 @@ export function tabAfterKey(key, index, count) {
 }
 
 const CSS = `
+  /* Safari on iOS enlarges text in a shadow root even where the page turns that off: keep the sizes written here */
+  :host, * { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   :host { display: block; min-width: 0; font-family: var(--bic-font, inherit); }
   [role="tablist"] {
     display: flex; overflow-x: auto; scrollbar-width: thin; margin-bottom: var(--bic-gap, 1rem);
