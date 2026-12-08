@@ -18,6 +18,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY scripts/ scripts/
 COPY src/ src/
+# The build also writes the A2UI catalog and the types of the React and Vue components
+COPY packages/ packages/
 RUN npm run build
 
 FROM python:3.13-slim
