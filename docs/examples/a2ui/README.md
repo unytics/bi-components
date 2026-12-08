@@ -10,7 +10,7 @@ From the root of the repository:
 
 ```bash
 npm ci && npm run build
-npx esbuild docs/examples/a2ui/app.js --bundle --format=esm --outfile=docs/examples/a2ui/app.bundle.js
+npm run build:examples
 python3 -m http.server 8000
 ```
 

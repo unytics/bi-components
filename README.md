@@ -135,7 +135,7 @@ Before showing it, `validateDashboard(html)` finds what a browser would ignore w
 npx bi-components validate dashboard.html --setup sandbox
 ```
 
-A tool takes JSON: the same tags have a JSON form (`{ "tag": "bar-chart", "measure": "revenue", "by": "country" }`) with its JSON Schema, for the Vercel AI SDK or CopilotKit; and catalogs of components for A2UI and json-render (`bi-components/a2ui`, `bi-components/json-render`), where the agent names measures and your engine answers. And in Claude or ChatGPT, one command serves dashboards on your engine through MCP Apps:
+A tool takes JSON: the same tags have a JSON form (`{ "tag": "bar-chart", "measure": "revenue", "by": "country" }`) with its JSON Schema, for the Vercel AI SDK or CopilotKit; and catalogs of components for A2UI and json-render (`bi-components/a2ui`, `bi-components/json-render`), where the agent names measures and your engine answers: see a live conversation [in A2UI](https://unytics.io/bi-components/examples/generative-ui/a2ui.html) and [in json-render](https://unytics.io/bi-components/examples/generative-ui/json-render.html). And in Claude or ChatGPT, one command serves dashboards on your engine through MCP Apps:
 
 ``` bash
 npx bi-components mcp --engine https://example.com/api/queries
@@ -180,6 +180,7 @@ python3 -m http.server 8000
 - <http://localhost:8000/docs/examples/sales-dashboard/>: static page, DuckDB-WASM in the browser
 - <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html>: sandboxed dashboard and its Host, with a hostile dashboard to try
 - <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>: sandboxed dashboard in table mode, DuckDB-WASM in the Host
+- <http://localhost:8000/docs/examples/generative-ui/a2ui.html> and `json-render.html`: recorded conversations in A2UI and json-render, after `npm run build:examples`
 
 The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground). The documentation pages, including the dashboard answered by FastAPI, are served by `mkdocs serve`: see [the examples](https://github.com/unytics/bi-components/tree/main/docs/examples#run-them-locally).
 

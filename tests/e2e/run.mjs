@@ -4222,6 +4222,91 @@ for (const [name, framework] of [['a2ui', 'A2UI, Lit renderer'], ['json-render',
   });
 }
 
+// The live conversations of the site (docs/examples/generative-ui), on the bundles of `npm run build:examples`:
+// five recorded turns drawn by the real renderers, a reply refused by the validator, a filter sent to the agent
+const CONVERSATION_TAGS = 'score-card, line-chart, area-chart, bar-chart, doughnut-chart, scatter-chart, histogram-chart, data-table';
+async function conversationTags(page, count) {
+  await page.waitForFunction(([selector, expected]) => {
+    const tags = [...document.querySelectorAll(selector)];
+    return tags.length === expected && tags.every((element) => element.dataset.state === 'ready');
+  }, [CONVERSATION_TAGS, count], { timeout: 60000 });
+}
+
+for (const [name, framework] of [['a2ui', 'A2UI, Lit renderer'], ['json-render', 'json-render, React']]) {
+  await check(`conversation · ${framework}: every turn drawn and answered, the validator's problems sent back, a filter sent to the agent`, async () => {
+    const bundle = path.join(ROOT, `docs/examples/generative-ui/build/${name}.js`);
+    assert.ok(existsSync(bundle), `${bundle} is missing: run npm run build:examples`);
+    const page = await open(context, `${url}/docs/examples/generative-ui/${name}.html`);
+    step('the four turns of the viewer');
+    await page.waitForFunction(() => window.example?.turns?.length === 4 && window.example.turns.every((turn) => turn.replies.at(-1)?.state === 'rendered'), null, { timeout: 60000 });
+    await conversationTags(page, 10);
+    await page.evaluate(HELPERS);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.turn')].map((turn) => turn.querySelectorAll('.entry--agent').length)), [1, 1, 2, 1, 0]);
+
+    step('each component type of the catalog, with the components of the framework, answered by the engine');
+    const counts = await page.evaluate((selector) => {
+      const found = {};
+      document.querySelectorAll(`${selector}, period-filter, value-filter`).forEach((element) => { found[element.localName] = (found[element.localName] || 0) + 1; });
+      return found;
+    }, CONVERSATION_TAGS);
+    assert.deepEqual(counts, {
+      'score-card': 3, 'line-chart': 1, 'bar-chart': 1, 'doughnut-chart': 1, 'area-chart': 1, 'scatter-chart': 1, 'histogram-chart': 1, 'data-table': 1, 'period-filter': 1, 'value-filter': 1,
+    });
+    assert.match(await text(page, 'score-card'), /^Revenue €1,121,103/);
+    assert.equal(await page.locator('bar-chart').getAttribute('horizontal'), '');
+    assert.equal(await page.locator('bar-chart').getAttribute('breakdown-by'), 'channel');
+    assert.equal(await page.evaluate(() => window.bic.find('data-table').shadowRoot.querySelectorAll('tbody tr').length), 4);
+    assert.equal(await page.evaluate(() => window.bic.find('scatter-chart').chart.getOption().series[0].data.length), 5);
+    if (name === 'a2ui') {
+      assert.match(await page.locator('a2ui-basic-text').first().innerText(), /Here are the key figures/);
+      assert.equal(await page.locator('a2ui-basic-button').count(), 1);
+    }
+    else {
+      assert.match(await page.locator('.app-text').first().innerText(), /Here are the key figures/);
+      assert.equal(await page.locator('.app-button').count(), 1);
+    }
+    step('what the agent sent, under each answer');
+    assert.equal(await page.locator('.entry--agent details.sent').count(), 5);
+    const sent = JSON.parse(await page.locator('.entry--agent details.sent pre').first().textContent());
+    if (name === 'a2ui') {
+      assert.equal(sent[0].createSurface.surfaceId, 'overview');
+    }
+    else {
+      assert.equal(sent.elements.figures.type, 'Dashboard');
+    }
+
+    step('the validator refuses the first reply of the third turn, and the problem goes back to the agent');
+    assert.deepEqual(await page.evaluate(() => window.example.problems.map((problem) => [problem.componentId, problem.code])), [['countries', 'unknown-measure']]);
+    assert.equal(await page.locator('.turn[data-turn="3"] .entry--agent').first().getAttribute('data-state'), 'refused');
+    assert.match(await page.locator('.turn[data-turn="3"] .entry--validator').innerText(), /- countries: "avg_basket" is not a measure the server knows/);
+    assert.equal(await page.locator('.turn[data-turn="3"] .entry--agent').nth(1).getAttribute('data-state'), 'rendered');
+
+    step('a click on a filter: every answer asks again, the action goes to the agent, its answer is drawn');
+    await page.locator('value-filter button', { hasText: 'Web' }).click();
+    await page.waitForFunction(() => window.example.actions.length > 0 && window.example.turns.length === 5);
+    await conversationTags(page, 13);
+    assert.doesNotMatch(await text(page, 'score-card'), /1,121,103/);
+    const payload = JSON.parse(await page.locator('.turn[data-turn="5"] .entry--action pre').textContent());
+    if (name === 'a2ui') {
+      assert.deepEqual({ ...payload.action, timestamp: undefined }, {
+        name: 'filtersChanged', surfaceId: 'explore', sourceComponentId: 'explorer', timestamp: undefined, context: { filters: { channel: 'Web' }, dateRange: null },
+      });
+    }
+    else {
+      assert.deepEqual(payload, { action: 'filtersChanged', params: { filters: { channel: 'Web' } } });
+    }
+    assert.equal(await page.locator('.turn[data-turn="5"] .entry--agent').getAttribute('data-state'), 'rendered');
+    assert.match(await text(page, 'score-card', 3), /^Revenue of the selection €346,136/);
+
+    step('a button of the framework sends its action too');
+    await page.locator(name === 'a2ui' ? 'a2ui-basic-button button' : '.app-button').click();
+    await page.waitForFunction(() => window.example.actions.length === 2);
+    assert.match(await page.locator('.turn[data-action="askAgent"] .entry--action pre').textContent(), /Explain the difference between the countries/);
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+}
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;
