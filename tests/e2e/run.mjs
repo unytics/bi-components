@@ -1848,6 +1848,214 @@ await check('several measures in a chart, in a sandboxed frame: the Host receive
   await page.close();
 });
 
+await check('mcp app: the interface in a fake client draws the result of the server, batches its queries, takes its height and tells the model', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html`);
+  // Three frames deep: client > interface (policy of the client, frame-src 'none') > frame of the library > dashboard
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => window.origin), 'null');
+  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'bar-chart:ready']);
+  const mcp = () => page.evaluate(() => window.mcp);
+
+  step('the protocol');
+  let log = await mcp();
+  assert.equal(log.initialize.protocolVersion, '2026-01-26');
+  assert.equal(log.notifications[0], 'ui/initialize');
+  assert.equal(log.notifications[1], 'ui/notifications/initialized');
+  assert.ok(log.domains.length === 2, JSON.stringify(log.domains));
+  // The result of the server is shown, never the raw arguments of the model
+  assert.equal(await frame.evaluate(() => document.getElementById('raw')), null);
+  assert.ok(await frame.evaluate(() => document.querySelector('#countries') !== null));
+
+  step('the queries of a render leave together');
+  const queries = log.calls.reduce((sum, count) => sum + count, 0);
+  assert.ok(queries >= 3 && log.calls.length < queries, JSON.stringify(log.calls));
+
+  step('the height of the dashboard, then of the interface');
+  const viewHeight = (await page.locator('#view').boundingBox()).height;
+  assert.ok(log.sizes.length >= 1 && viewHeight > 500, `${viewHeight} ${JSON.stringify(log.sizes)}`);
+  assert.equal(log.sizes.at(-1).height, Math.round(viewHeight));
+
+  step('a click on a bar filters the other components, and the model is told');
+  const before = await text(frame, '#card');
+  await clickChart(page, frame, '#countries', 'Italy');
+  assert.notEqual(await text(frame, '#card'), before);
+  await page.waitForFunction(() => window.mcp.contexts.some((context) => context.includes('country = Italy')), null, { timeout: 10000 });
+  log = await mcp();
+  const description = log.contexts.at(-1);
+  assert.match(description, /Filters: country = Italy\./);
+  assert.match(description, /count\(\*\) \(table orders\): 1 row/);
+  assert.match(description, /sum\(revenue\) by channel \(table orders\)/);
+
+  step('a script of the dashboard reaches nothing');
+  assert.deepEqual(log.messages, []);
+  // It did post to every window above it: the client, which listens to its own frame only, ignored it
+  assert.ok(log.strangers.includes('ui/message'), JSON.stringify(log.strangers));
+  assert.ok(!log.notifications.includes('ui/message'));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// ---------------------------------------------------------------------------
+// Small multiples (repeat-by)
+// ---------------------------------------------------------------------------
+
+// The panels of a chart with repeat-by: title, labels, values, and where the value axis goes once laid out
+const panelsOf = (frame, selector) => frame.evaluate((s) => window.bic.find(s).panels.charts.map((chart) => {
+  const option = chart.getOption();
+  const horizontal = option.yAxis[0].type === 'category';
+  const points = option.series[0].data;
+  return {
+    title: option.title[0].text,
+    labels: horizontal ? option.yAxis[0].data : (option.xAxis[0].data || points.map((point) => point[0])),
+    values: points.map((point) => (Array.isArray(point) ? point[horizontal ? 0 : 1] : point)),
+    references: (option.series[0].markLine?.data || []).map((line) => line.yAxis ?? line.xAxis),
+    extent: chart.getModel().getComponent(horizontal ? 'xAxis' : 'yAxis', 0).axis.scale.getExtent(),
+    group: chart.group,
+  };
+}), selector);
+
+// Every panel has the labels and the value axis of the first, and the axis shows every value
+function assertShared(panels) {
+  const values = panels.flatMap((panel) => panel.values).filter((value) => value !== null && value !== undefined);
+  for (const panel of panels) {
+    assert.deepEqual(panel.labels, panels[0].labels, panel.title);
+    assert.deepEqual(panel.extent, panels[0].extent, panel.title);
+    assert.equal(panel.group, panels[0].group);
+  }
+  assert.ok(panels[0].extent[0] <= Math.min(0, ...values) && panels[0].extent[1] >= Math.max(...values), String(panels[0].extent));
+}
+
+await check('small multiples on a static page: one panel per value, the same labels and value axis, one query; the grid on order_date', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/small_multiples.html`);
+  await settle(page);
+  assert.deepEqual(await states(page), [
+    'score-card:ready', 'line-chart:ready', 'bar-chart:ready', 'area-chart:error',
+    'bar-chart-grid:ready', 'line-chart:ready', 'line-chart:ready', 'bar-chart:ready',
+  ]);
+
+  step('one line chart per country, in alphabetical order');
+  const weeks = await panelsOf(page, '#weeks');
+  assert.deepEqual(weeks.map((panel) => panel.title), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+  assertShared(weeks);
+  assert.equal(weeks[0].labels.length, 7);
+  // France sells most: its highest week sets the top of every axis, which Belgium alone would not reach
+  assert.ok(Math.max(...weeks[0].values) * 2 < weeks[0].extent[1]);
+
+  step('one ranking per country, the reference line in each');
+  const channels = await panelsOf(page, '#channels');
+  assertShared(channels);
+  assert.deepEqual(channels[0].labels, ['Store', 'Web', 'Marketplace']);
+  assert.ok(channels.every((panel) => panel.references[0] === 9000));
+  assert.ok(channels[0].extent[1] >= 9000);
+
+  step('a click on a bar filters on by; the other chart asks one query for all its panels');
+  await page.evaluate(() => {
+    window.specs = [];
+    const query = window.dashboard.query.bind(window.dashboard);
+    window.dashboard.query = (spec, options) => {
+      window.specs.push(spec);
+      return query(spec, options);
+    };
+  });
+  await clickChart(page, page.mainFrame(), '#channels', 'Web');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
+  const specs = (await page.evaluate(() => window.specs)).filter((spec) => spec.breakdown);
+  assert.deepEqual(specs.map((spec) => [spec.breakdown, spec.breakdown_limit, spec.date_granularity]), [['country', 12, 'week']]);
+  assert.deepEqual((await panelsOf(page, '#channels'))[0].labels, ['Store', 'Web', 'Marketplace']);  // the clicked chart keeps its bars
+
+  step('a filter on the repeated dimension leaves one panel');
+  await page.evaluate(() => window.dashboard.filters.set('country', 'France'));
+  await settle(page);
+  assert.deepEqual((await panelsOf(page, '#weeks')).map((panel) => panel.title), ['France']);
+  await page.evaluate(() => {
+    window.dashboard.filters.set('country', null);
+    window.dashboard.filters.set('channel', null);
+  });
+  await settle(page);
+  assert.deepEqual((await panelsOf(page, '#weeks')).map((panel) => panel.extent), weeks.map((panel) => panel.extent));
+
+  step('PNG: every panel in one image; CSV: the rows of the answer');
+  const width = await page.evaluate(async () => {
+    const element = window.bic.find('#weeks');
+    const image = new Image();
+    image.src = element.export_png();
+    await image.decode();
+    return { image: image.width, panel: element.chart.getWidth() * 2 };
+  });
+  assert.ok(width.image > 2 * width.panel, JSON.stringify(width));
+  const csv = await page.evaluate(() => window.bic.find('#weeks').export_csv());
+  assert.match(csv.split(/\r?\n/)[0], /^\uFEFF?order_date,country,/);
+
+  step('dark theme: drawn again, the same panels');
+  await page.evaluate(() => window.dashboard.sync({ theme: { mode: 'dark' } }));
+  await settle(page);
+  const dark = await panelsOf(page, '#weeks');
+  assert.deepEqual(dark.map((panel) => [panel.title, panel.extent]), weeks.map((panel) => [panel.title, panel.extent]));
+
+  step('what a chart cannot draw is said in it');
+  assert.match(await text(page, '#refused'), /breakdown-by="channel" and repeat-by="country" cannot be used together/);
+
+  step('the grid: one line chart per grain, on the date column of the table');
+  const grains = await page.evaluate(() => [...window.bic.find('#grid').shadowRoot.querySelectorAll('line-chart')].map((chart) => {
+    const option = chart.chart.getOption();
+    return [chart.getAttribute('time'), option.xAxis[0].type, option.series[0].data.length];
+  }));
+  assert.deepEqual(grains, [['month', 'time', 2], ['quarter', 'time', 2]]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('small multiples answered by a backend (source-api): one query, the panels in order, the same months', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  const requests = [];
+  await page.route('**/fake-api/measures', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    // South first, and without February
+    const rows = [
+      { date: '2026-01-01', region: 'South', revenue: 300 },
+      { date: '2026-03-01', region: 'South', revenue: 500 },
+      { date: '2026-01-01', region: 'North', revenue: 100 },
+      { date: '2026-02-01', region: 'North', revenue: 150 },
+      { date: '2026-03-01', region: 'North', revenue: 120 },
+    ];
+    const answers = Object.fromEntries(Object.keys(body.queries).map((id) => [id, { rows, meta: { time_col: 'date', labels: { revenue: 'Revenue' } } }]));
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/small_multiples_api.html`);
+  await settle(page);
+  assert.deepEqual(await states(page), ['line-chart:ready']);
+  assert.equal(requests.length, 1);
+  const [spec] = Object.values(requests[0].queries);
+  assert.deepEqual([spec.metrics, spec.dimensions, spec.date_granularity], [['revenue'], ['region'], 'month']);
+  const panels = await panelsOf(page, '#months');
+  assert.deepEqual(panels.map((panel) => panel.title), ['North', 'South']);
+  assertShared(panels);
+  assert.deepEqual(panels[1].values, [300, null, 500]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('small multiples in a sandboxed frame: the Host receives the query of a breakdown', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/small_multiples_sandbox.html`);
+  await page.waitForFunction(() => window.specs?.length > 0);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['line-chart:ready', 'bar-chart:ready']);
+  const specs = await page.evaluate(() => window.specs);
+  assert.deepEqual(specs.map((spec) => [spec.breakdown, spec.breakdown_limit]), [['country', 12], ['country', 12]]);
+  for (const selector of ['#weeks', '#channels']) {
+    const panels = await panelsOf(frame, selector);
+    assert.equal(panels.length, 5);
+    assertShared(panels);
+  }
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 // ---------------------------------------------------------------------------
 // Settings of a chart: labels, axis, colors, annotations, tooltip, legend
 // ---------------------------------------------------------------------------

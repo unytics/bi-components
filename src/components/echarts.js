@@ -4,6 +4,7 @@ import { DEFAULT_PALETTE } from '../dashboard.js';
 import { escapeHtml, formatValue, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
 import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent, tooltipRows } from './series.js';
+import { drawPanels, panelsCss } from './panels.js';
 
 
 // ---------------------------------------------------------------------------
@@ -111,21 +112,43 @@ class Chart extends ChartElement {
     return { sort_by: this.attr('by') || null, sort_ascending: true };
   }
 
+  // repeat-by="region": one small chart per value (src/components/panels.js)
+  get repeat_by() {
+    return (this.getAttribute('repeat-by') || '').trim() || null;
+  }
+
   get css() {
+    if (this.repeat_by) {
+      return panelsCss(this.getAttribute('height') || '200px');
+    }
     return `.bic-content { width: 100%; height: ${this.getAttribute('height') || '400px'}; }`;
   }
 
   connectedCallback() {
     super.connectedCallback();
-    this.resize_observer = this.resize_observer || new ResizeObserver(() => this.chart?.resize());
+    this.resize_observer = this.resize_observer || new ResizeObserver(() => this.charts.forEach((chart) => chart.resize()));
     this.resize_observer.observe(this.contentElement);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.resize_observer?.disconnect();
-    this.chart?.dispose();
+    this.dispose_charts();
+  }
+
+  // The ECharts instances of the chart: one, or one per panel with repeat-by (`this.chart` is the first)
+  get charts() {
+    return this.panels?.charts ?? (this.chart ? [this.chart] : []);
+  }
+
+  dispose_charts() {
+    this.charts.forEach((chart) => chart.dispose());
+    if (this.panels) {
+      echarts.disconnect(this.panels.group);
+      this.contentElement.replaceChildren();
+    }
     this.chart = undefined;
+    this.panels = undefined;
   }
 
   get export_formats() {
@@ -136,7 +159,7 @@ class Chart extends ChartElement {
   // breakdown, then each measure with its comparison.
   export_columns({ rows, meta = {} }, spec) {
     const metrics = spec.metrics || [];
-    const breakdown = this.attr('breakdown-by', 'breakdown_by');
+    const breakdown = this.attr('breakdown-by', 'breakdown_by', 'repeat-by');
     const label = this.by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !metrics.includes(key) && key !== breakdown);
     const compared = (metric) => [meta.comparisons?.[metric]].filter((column) => column && rows.some((row) => row[column] !== undefined));
     return [label, breakdown, ...metrics.flatMap((metric) => [metric, ...compared(metric)])].filter(Boolean);
@@ -146,7 +169,9 @@ class Chart extends ChartElement {
   // theme, or it would be unreadable once pasted in a dark slide.
   export_png() {
     const dark = this.dashboard.theme.mode === 'dark';
-    return this.chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff') });
+    const options = { type: 'png', pixelRatio: 2, backgroundColor: cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff') };
+    // repeat-by: every panel, in one image
+    return this.panels ? this.chart.getConnectedDataURL(options) : this.chart.getDataURL(options);
   }
 
   // Label of the element under the mouse: `name` on a category axis, one item of `value` on a time axis
@@ -156,9 +181,14 @@ class Chart extends ChartElement {
 
   // (Re)creates the ECharts instance, with the current "app" theme.
   mount_chart() {
-    this.chart?.dispose();
-    this.chart = echarts.init(this.contentElement, 'app');
-    this.chart.on('click', (params) => {
+    this.dispose_charts();
+    this.chart = this.init_chart(this.contentElement);
+  }
+
+  // An ECharts instance in `element`, whose clicks filter on `by`
+  init_chart(element) {
+    const chart = echarts.init(element, 'app');
+    chart.on('click', (params) => {
       const dimension = this.by;
       const value = this.label_values?.get(this.label_of(params));
       if (dimension && value !== undefined) {
@@ -170,26 +200,27 @@ class Chart extends ChartElement {
     // A legend of the values of a dimension (breakdown-by, or the slices of a pie): a click filters on the value,
     // as Ctrl + click on a bar, instead of hiding its series. ECharts has already hidden it when it tells: the
     // legend is put back first. A legend of measures still hides and shows them.
-    this.chart.on('legendselectchanged', (params) => {
+    chart.on('legendselectchanged', (params) => {
       const value = this.legend_values?.get(params.name);
       if (!this.legend_dimension || value === undefined) {
         return;
       }
-      this.chart.dispatchAction({ type: 'legendAllSelect' });
+      chart.dispatchAction({ type: 'legendAllSelect' });
       this.dashboard.filters.toggle(this.legend_dimension, value, { multi: true });
     });
-    this.chart.getZr().on('click', (event) => {
+    chart.getZr().on('click', (event) => {
       // Click on the background: reset the selection made on this chart
       if (!event.target && this.by && this.dashboard.filters.get(this.by) !== undefined) {
         this.dashboard.filters.set(this.by, null);
       }
     });
+    return chart;
   }
 
   on_theme_change() {
     registerAppTheme(this.dashboard.theme);
     if (this.chart && this.last_result && this.state === 'ready') {
-      this.mount_chart();
+      this.dispose_charts();
       this.generate_html(this.last_result, this.build_spec());
     }
   }
@@ -234,12 +265,13 @@ class Chart extends ChartElement {
     // tooltip="orders": more metrics in the same query, shown in the tooltip and not drawn
     const with_tooltip = () => ({ ...spec, metrics: [...spec.metrics, ...tooltip.filter((measure, k) => !spec.metrics.includes(measure) && tooltip.indexOf(measure) === k)] });
     if (!this.multi_measures) {
-      checkSeriesOptions({ measures: splitList(this.attr('measure', 'value')), single: true, tag: this.localName, type, labels });
+      checkSeriesOptions({ measures: splitList(this.attr('measure', 'value')), repeat: this.repeat_by, single: true, tag: this.localName, type, labels });
       return with_tooltip();
     }
     checkSeriesOptions({
       measures: spec.metrics,
       breakdown: this.attr('breakdown-by', 'breakdown_by'),
+      repeat: this.repeat_by,
       named,
       references,
       tag: this.localName,
@@ -253,10 +285,18 @@ class Chart extends ChartElement {
     return with_tooltip();
   }
 
-  generate_html({ rows, meta = {} }, spec) {
-    if (!this.chart) {
+  generate_html(result, spec) {
+    if (this.repeat_by) {
+      return drawPanels(this, result, spec, echarts);
+    }
+    if (!this.chart || this.panels) {
       this.mount_chart();
     }
+    this.chart.setOption(this.chart_option(result, spec), true);
+  }
+
+  // The ECharts option of one chart: the whole chart, or one panel of repeat-by
+  chart_option({ rows, meta = {} }, spec) {
     // (the measures of `tooltip` come after the ones drawn)
     const all_metrics = spec.metrics;
     const metrics = all_metrics.slice(0, this.drawn_count);
@@ -321,7 +361,7 @@ class Chart extends ChartElement {
 
     if (['pie', 'doughnut'].includes(this.chart_type)) {
       const values = built.series[0].values;
-      this.chart.setOption({
+      return {
         tooltip: extra_values ? {
           trigger: 'item',
           formatter: (params) => `<div>${params.marker}${escapeHtml(params.name)} <b style="float: right; margin-left: 16px">${escapeHtml(formatValue(params.value, format))}</b></div>${extra_lines(params.name)}`,
@@ -340,8 +380,7 @@ class Chart extends ChartElement {
             itemStyle: { opacity: selection.length && !selection.includes(label) ? 0.3 : 1, color: color_of(k, label) },
           })),
         }],
-      }, true);
-      return;
+      };
     }
 
     // `stacked="percent"`: computed here, for each label. (the `normalized` field of a query divides by the
@@ -502,7 +541,7 @@ class Chart extends ChartElement {
     const select_tool = this.getAttribute('select_tool');
     // The measures of a label are read together: the tooltip lists them all
     const several_measures = metrics.length > 1 && !breakdown;
-    this.chart.setOption({
+    return {
       useUTC: true,
       animationDuration: 250,
       tooltip: {
@@ -533,7 +572,7 @@ class Chart extends ChartElement {
           },
         },
       } : undefined,
-    }, true);
+    };
   }
 
 }

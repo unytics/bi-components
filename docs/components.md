@@ -47,6 +47,7 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
     | `measure` | Several measures, one series each: `measure="revenue, gross_margin"`. See [several measures](#several-measures). |
     | `time` | A time series: the measure per `day`, `week`, `month`, `quarter` or `year`, without `by`. With `table`, on the date column of the chart or of its `<source-table>`. Alone, it follows the option `date_granularity` of the page. |
     | `breakdown-by` | One measure, one series per value of a second dimension. |
+    | `repeat-by` | One measure, one small chart per value of a second dimension, with the same axes. See [small multiples](#small-multiples). |
     | `stacked` | The series are added up. `stacked="percent"`: each bar or point adds up to 100 %. |
     | `format` | One format for every measure, `format="eur"`, or one per measure, with how it is drawn: `format="revenue:eur, margin_rate:pct:line:right"`. `line`: drawn as a line over the bars (`<bar-chart>`). `right`: on a second value axis, on the right. |
     | `horizontal` | `<bar-chart>` only: horizontal bars, a ranking with the biggest values first. |
@@ -335,6 +336,27 @@ A `<line-chart>` whose series are filled, with the same attributes. `stacked` ad
     ```
 
 The shares are computed in the browser, for each value of `by`, on the rows the chart received.
+
+### Small multiples
+
+`repeat-by` draws one small chart per value of a dimension, in a grid that wraps with the width of the page. Every panel has the same labels and the same value axis, so the panels compare at a glance. It works on bar, line and area charts.
+
+=== "Result"
+    <line-chart table="orders" measure="sum(revenue) as Revenue" time="month" repeat-by="country" format="eur" height="180px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" format="eur" height="180px" horizontal></bar-chart>
+
+=== "HTML"
+    ``` html
+    <line-chart table="orders" measure="sum(revenue) as Revenue" time="month" repeat-by="country" format="eur" height="180px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" format="eur" height="180px" horizontal></bar-chart>
+    ```
+
+- One query for all the panels: the query of `breakdown-by`. With `table`, the engine keeps the 12 values with the largest measure (`breakdown-limit` changes it). Without, the chart keeps 12 and writes "12 of 30" under the grid.
+- The panels are in ascending order of their value. `height` is the height of one panel (`200px`).
+- The tooltip of one label shows on every panel. A click on a bar or a point filters on `by`, as on any chart. A filter on the repeated dimension applies: one region selected, one panel.
+- One measure, and no `breakdown-by`: the chart says so otherwise. The PNG download holds every panel.
 
 ### Pie and doughnut chart
 
