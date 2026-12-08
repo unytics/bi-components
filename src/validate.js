@@ -11,6 +11,7 @@ import { MANIFEST } from './manifest.js';
 import { parseFormat } from './format.js';
 import { buildQuerySpec, splitList, parseSort } from './query_spec.js';
 import { checkTableSpec, validateTableSpec } from './connectors/sql_compiler.js';
+import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from './components/series.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
 
@@ -91,6 +92,14 @@ function oldAttribute(name) {
   }
   return V1_ATTRIBUTES[name] ? `"${name}" is a name of version 1, removed in 1.6.0: write ${V1_ATTRIBUTES[name]}.` : `"${name}" is a name of version 1, removed in 1.6.0. Remove it.`;
 }
+
+// The settings of a chart the validator reads as the chart does: each parser throws the message of the chart
+const CHART_SETTINGS = {
+  axis: parseAxis,
+  colors: parseColors,
+  annotations: parseAnnotations,
+  reference: (value) => checkSeriesOptions({ references: parseReferences(value) }),
+};
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
 
@@ -472,6 +481,14 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       }
       else if (definition.type === 'formats') {
         checkFormats(name, attribute, definition, value, at);
+      }
+      else if (tag.kind === 'chart' && Object.hasOwn(CHART_SETTINGS, current)) {
+        try {
+          CHART_SETTINGS[current](value);
+        }
+        catch (exception) {
+          error('invalid-value', at, name, attribute, exception.message);
+        }
       }
       if (definition.type === 'measure' && oneMeasure && splitList(value).length > 1) {
         error('several-measures', at, name, attribute, `${attribute}="${value}" has ${splitList(value).length} measures. ${several}`);

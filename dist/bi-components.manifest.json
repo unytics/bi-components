@@ -140,11 +140,35 @@
         },
         "reference": {
           "type": "text",
-          "description": "Dashed lines across the chart, each at a value with an optional label: reference=\"100000:Target\", or reference=\"80000:Minimum, 100000:Target\"."
+          "description": "Dashed lines across the chart, each at a value with an optional label, or a band for a range: reference=\"100000:Target\", reference=\"80000:Minimum, 100000:Target\", reference=\"80000..100000:Target zone\"."
         },
         "repeat-by": {
           "type": "dimension",
           "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
+        },
+        "labels": {
+          "type": "enum",
+          "values": [
+            "last",
+            "total"
+          ],
+          "description": "Values on the marks: labels alone writes each value (on a pie, with its share), \"last\" the name and last value at the end of each line instead of a legend, \"total\" the total above each stack."
+        },
+        "axis": {
+          "type": "text",
+          "description": "Bounds and scale of the value axis: axis=\"0..120000\", axis=\"..1\" (a maximum only), axis=\"log\"; a second group for the right axis: axis=\"0..150000, right 0..1\"."
+        },
+        "colors": {
+          "type": "text",
+          "description": "A color per series, by measure, value of breakdown-by or slice: colors=\"Web:#2563eb, Store:#f59e0b\"; or the palette of the chart: colors=\"#2563eb, #f59e0b\". #rgb, #rrggbb, a CSS color name or var(--name)."
+        },
+        "annotations": {
+          "type": "text",
+          "description": "Texts on the label axis: a line at a date or a label, a band over a range: annotations=\"2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch\"."
+        },
+        "tooltip": {
+          "type": "measures",
+          "description": "Measures shown in the tooltip, not drawn: tooltip=\"orders, avg_basket\". Not with breakdown-by."
         },
         "horizontal": {
           "type": "boolean",
@@ -287,11 +311,35 @@
         },
         "reference": {
           "type": "text",
-          "description": "Dashed lines across the chart, each at a value with an optional label: reference=\"100000:Target\", or reference=\"80000:Minimum, 100000:Target\"."
+          "description": "Dashed lines across the chart, each at a value with an optional label, or a band for a range: reference=\"100000:Target\", reference=\"80000:Minimum, 100000:Target\", reference=\"80000..100000:Target zone\"."
         },
         "repeat-by": {
           "type": "dimension",
           "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
+        },
+        "labels": {
+          "type": "enum",
+          "values": [
+            "last",
+            "total"
+          ],
+          "description": "Values on the marks: labels alone writes each value (on a pie, with its share), \"last\" the name and last value at the end of each line instead of a legend, \"total\" the total above each stack."
+        },
+        "axis": {
+          "type": "text",
+          "description": "Bounds and scale of the value axis: axis=\"0..120000\", axis=\"..1\" (a maximum only), axis=\"log\"; a second group for the right axis: axis=\"0..150000, right 0..1\"."
+        },
+        "colors": {
+          "type": "text",
+          "description": "A color per series, by measure, value of breakdown-by or slice: colors=\"Web:#2563eb, Store:#f59e0b\"; or the palette of the chart: colors=\"#2563eb, #f59e0b\". #rgb, #rrggbb, a CSS color name or var(--name)."
+        },
+        "annotations": {
+          "type": "text",
+          "description": "Texts on the label axis: a line at a date or a label, a band over a range: annotations=\"2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch\"."
+        },
+        "tooltip": {
+          "type": "measures",
+          "description": "Measures shown in the tooltip, not drawn: tooltip=\"orders, avg_basket\". Not with breakdown-by."
         }
       }
     },
@@ -430,11 +478,35 @@
         },
         "reference": {
           "type": "text",
-          "description": "Dashed lines across the chart, each at a value with an optional label: reference=\"100000:Target\", or reference=\"80000:Minimum, 100000:Target\"."
+          "description": "Dashed lines across the chart, each at a value with an optional label, or a band for a range: reference=\"100000:Target\", reference=\"80000:Minimum, 100000:Target\", reference=\"80000..100000:Target zone\"."
         },
         "repeat-by": {
           "type": "dimension",
           "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
+        },
+        "labels": {
+          "type": "enum",
+          "values": [
+            "last",
+            "total"
+          ],
+          "description": "Values on the marks: labels alone writes each value (on a pie, with its share), \"last\" the name and last value at the end of each line instead of a legend, \"total\" the total above each stack."
+        },
+        "axis": {
+          "type": "text",
+          "description": "Bounds and scale of the value axis: axis=\"0..120000\", axis=\"..1\" (a maximum only), axis=\"log\"; a second group for the right axis: axis=\"0..150000, right 0..1\"."
+        },
+        "colors": {
+          "type": "text",
+          "description": "A color per series, by measure, value of breakdown-by or slice: colors=\"Web:#2563eb, Store:#f59e0b\"; or the palette of the chart: colors=\"#2563eb, #f59e0b\". #rgb, #rrggbb, a CSS color name or var(--name)."
+        },
+        "annotations": {
+          "type": "text",
+          "description": "Texts on the label axis: a line at a date or a label, a band over a range: annotations=\"2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch\"."
+        },
+        "tooltip": {
+          "type": "measures",
+          "description": "Measures shown in the tooltip, not drawn: tooltip=\"orders, avg_basket\". Not with breakdown-by."
         }
       }
     },
@@ -551,6 +623,22 @@
           "only": "table",
           "internal": true,
           "description": "Each value as a share of the total."
+        },
+        "labels": {
+          "type": "enum",
+          "values": [
+            "last",
+            "total"
+          ],
+          "description": "Values on the marks: labels alone writes each value (on a pie, with its share), \"last\" the name and last value at the end of each line instead of a legend, \"total\" the total above each stack."
+        },
+        "colors": {
+          "type": "text",
+          "description": "A color per series, by measure, value of breakdown-by or slice: colors=\"Web:#2563eb, Store:#f59e0b\"; or the palette of the chart: colors=\"#2563eb, #f59e0b\". #rgb, #rrggbb, a CSS color name or var(--name)."
+        },
+        "tooltip": {
+          "type": "measures",
+          "description": "Measures shown in the tooltip, not drawn: tooltip=\"orders, avg_basket\". Not with breakdown-by."
         }
       }
     },
@@ -667,6 +755,22 @@
           "only": "table",
           "internal": true,
           "description": "Each value as a share of the total."
+        },
+        "labels": {
+          "type": "enum",
+          "values": [
+            "last",
+            "total"
+          ],
+          "description": "Values on the marks: labels alone writes each value (on a pie, with its share), \"last\" the name and last value at the end of each line instead of a legend, \"total\" the total above each stack."
+        },
+        "colors": {
+          "type": "text",
+          "description": "A color per series, by measure, value of breakdown-by or slice: colors=\"Web:#2563eb, Store:#f59e0b\"; or the palette of the chart: colors=\"#2563eb, #f59e0b\". #rgb, #rrggbb, a CSS color name or var(--name)."
+        },
+        "tooltip": {
+          "type": "measures",
+          "description": "Measures shown in the tooltip, not drawn: tooltip=\"orders, avg_basket\". Not with breakdown-by."
         }
       }
     },

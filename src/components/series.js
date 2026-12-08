@@ -13,13 +13,18 @@ const listed = (names, metric) => names.some((name) => namesMeasure(name, metric
 
 
 // reference="80000:Minimum, 100000:Target" -> [{ value: 80000, label: "Minimum" }, { value: 100000, label: "Target" }].
+// A range draws a band: "80000..100000:Target zone" -> { value: 80000, to: 100000, label: "Target zone" }.
 // The label is optional; a value that is not a number is NaN, which checkSeriesOptions refuses.
 export function parseReferences(raw) {
+  const number = (text) => (text.trim() ? Number(text) : NaN);
   return splitList(raw).map((part) => {
     const colon = part.indexOf(':');
     const value = (colon === -1 ? part : part.slice(0, colon)).trim();
     const label = colon === -1 ? '' : part.slice(colon + 1).trim();
-    return { value: value ? Number(value) : NaN, label: label || null };
+    const ends = value.split('..');
+    return ends.length === 2
+      ? { value: number(ends[0]), to: number(ends[1]), label: label || null }
+      : { value: number(value), label: label || null };
   });
 }
 
@@ -29,7 +34,10 @@ export function parseReferences(raw) {
 // - breakdown: its `breakdown-by`; repeat: its `repeat-by`
 // - named: the measures named in `format`; references: the values of `reference`
 // - single: the tag takes one measure only (pies), `tag` names it in the message
-export function checkSeriesOptions({ measures = [], breakdown, repeat, named = [], references = [], single = false, tag = 'chart' }) {
+// - type: bar, line or pie (a doughnut is a pie); labels: parseLabels(labels); stacked: the attribute is there
+// - axis: parseAxis(axis); percent: stacked="percent"
+// - tooltip: the measures of `tooltip`, shown in the tooltip and not drawn (format may name them)
+export function checkSeriesOptions({ measures = [], breakdown, repeat, named = [], references = [], single = false, tag = 'chart', type = 'bar', labels = null, stacked = false, axis = [], percent = false, tooltip = [] }) {
   if (single && measures.length > 1) {
     throw new Error(`<${tag}> shows one measure: write measure="${measures[0]}" instead of measure="${measures.join(', ')}".`);
   }
@@ -45,15 +53,46 @@ export function checkSeriesOptions({ measures = [], breakdown, repeat, named = [
   if (measures.length > 1 && breakdown) {
     throw new Error(`measure="${measures.join(', ')}" and breakdown-by="${breakdown}" cannot be used together: keep one of the two (several measures, or one measure and breakdown-by).`);
   }
-  const unknown = named.find((name) => !measures.some((metric) => namesMeasure(name, metric)));
+  if (tooltip.length && breakdown) {
+    throw new Error(`tooltip="${tooltip.join(', ')}" and breakdown-by="${breakdown}" cannot be used together: the query of a breakdown carries one measure.`);
+  }
+  const unknown = named.find((name) => ![...measures, ...tooltip].some((metric) => namesMeasure(name, metric)));
   if (unknown !== undefined) {
     // An SQL expression may hold a ":" (a cast, x::int), which format reads as a separator: a name is safer
     const hint = /[(:\s]/.test(unknown) ? ' Name the measure with as: measure="sum(revenue) as revenue" format="revenue:eur".' : '';
-    throw new Error(`format: "${unknown}" is not one of the measures of this chart (${measures.map(displayName).join(', ')}).${hint}`);
+    throw new Error(`format: "${unknown}" is not one of the measures of this chart (${[...measures, ...tooltip].map(displayName).join(', ')}).${hint}`);
   }
-  if (references.some((reference) => !Number.isFinite(reference.value))) {
-    throw new Error('reference takes numbers, each with an optional label: reference="100000", or reference="80000:Minimum, 100000:Target".');
+  if (references.some((reference) => !Number.isFinite(reference.value) || (reference.to !== undefined && !(reference.to > reference.value)))) {
+    throw new Error('reference takes numbers, or ranges from low to high, each with an optional label: reference="100000", reference="80000:Minimum, 100000:Target", or reference="80000..100000:Target zone".');
   }
+  if (percent && axis.some((bounds) => bounds?.log)) {
+    throw new Error('axis="log" cannot draw shares: remove log, or stacked="percent".');
+  }
+  if (labels === 'last' && type !== 'line') {
+    throw new Error(`labels="last" writes the name of each line at its end: it is for <line-chart> and <area-chart>, not <${tag}>. Write labels alone for the values.`);
+  }
+  if (labels === 'total' && (type === 'pie' || !stacked)) {
+    throw new Error(`labels="total" writes the total of each stack: it needs stacked${type === 'pie' ? ', which a pie does not have' : ''}. Write labels alone for the values.`);
+  }
+}
+
+
+// labels: the values on the marks. labels alone -> "value" (each value), "last" (the name and the last value
+// at the end of each line), "total" (the total of each stack). No attribute -> null.
+export const LABELS = ['last', 'total'];
+
+export function parseLabels(raw) {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  const word = raw.trim();
+  if (word === '') {
+    return 'value';
+  }
+  if (!LABELS.includes(word)) {
+    throw new Error(`labels="${raw}": write labels alone (each value), labels="last" (the name of each line at its end) or labels="total" (the total of each stack).`);
+  }
+  return word;
 }
 
 
@@ -125,6 +164,187 @@ export function toPercent(series) {
     raw: item.values,
     values: item.values.map((value, index) => (value === null || value === undefined ? null : sums.get(item.stack)[index] ? Number(value) / sums.get(item.stack)[index] : 0)),
   }));
+}
+
+
+// axis: the bounds and the scale of the value axes. One group for the first axis, and one that starts with
+// "right" for the second: "0..150000, right 0..1". A group has a range, "log", or both: "log 1..1000000".
+// A bound may be left out: "..1" sets a maximum only.
+//   -> [{ min, max, log }, { min, max, log }], null for a bound not written. No attribute: no bound, no log.
+export function parseAxis(raw) {
+  const axes = [{ min: null, max: null, log: false }, { min: null, max: null, log: false }];
+  if (raw === null || raw === undefined) {
+    return axes;
+  }
+  const refuse = (why) => {
+    throw new Error(`axis="${raw}": ${why} Write for instance axis="0..120000", axis="..1", axis="log", or for a second axis axis="0..150000, right 0..1".`);
+  };
+  const seen = new Set();
+  splitList(raw).forEach((group, position) => {
+    const words = group.split(/\s+/).filter(Boolean);
+    const index = words[0] === 'right' ? 1 : 0;
+    if (index === 1) {
+      words.shift();
+    }
+    if (seen.has(index) || (position > 0 && index === 0)) {
+      refuse('one group for the first axis, then one that starts with "right" for the second.');
+    }
+    seen.add(index);
+    const axis = axes[index];
+    for (const word of words) {
+      if (word === 'log') {
+        axis.log = true;
+        continue;
+      }
+      const ends = word.split('..');
+      if (ends.length !== 2) {
+        refuse(`"${word}" is neither a range (min..max) nor log.`);
+      }
+      const [min, max] = ends.map((end) => {
+        if (end === '') {
+          return null;
+        }
+        const number = Number(end);
+        if (!Number.isFinite(number)) {
+          refuse(`"${end}" is not a number.`);
+        }
+        return number;
+      });
+      axis.min = min;
+      axis.max = max;
+    }
+    if (axis.min !== null && axis.max !== null && axis.min >= axis.max) {
+      refuse(`${axis.min} is not below ${axis.max}.`);
+    }
+    if (axis.log && ((axis.min !== null && axis.min <= 0) || (axis.max !== null && axis.max <= 0))) {
+      refuse('a logarithmic axis starts above zero.');
+    }
+  });
+  return axes;
+}
+
+
+// colors: a color per series, by name, or the palette of the chart in order.
+//   "revenue:#2563eb, Web:#f59e0b" -> { named: [["revenue", "#2563eb"], ["Web", "#f59e0b"]], palette: [] }
+//   "#2563eb, #f59e0b"             -> { named: [], palette: ["#2563eb", "#f59e0b"] }
+// A name is a measure (its name or its alias), a value of breakdown-by, or on a pie a value of by; one with a
+// comma goes between quotes. A color is #rgb, #rrggbb, a CSS color name or var(--name): nothing else, since
+// anything else would be a CSS value of the author's choosing.
+const COLOR = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6})|[a-z]+|var\(--[\w-]+\))$/i;
+
+const unquote = (text) => text.trim().replace(/^(['"])(.*)\1$/s, '$2');
+
+export function parseColors(raw) {
+  const colors = { named: [], palette: [] };
+  for (const part of splitList(raw)) {
+    const colon = part.lastIndexOf(':');
+    const color = part.slice(colon + 1).trim();
+    if (!COLOR.test(color)) {
+      throw new Error(`colors="${raw}": "${color}" is not a color. Write #rgb, #rrggbb, a CSS color name or var(--name), after a series name or alone: colors="Web:#2563eb, Store:#f59e0b", or colors="#2563eb, #f59e0b".`);
+    }
+    if (colon === -1) {
+      colors.palette.push(color);
+    }
+    else {
+      colors.named.push([unquote(part.slice(0, colon)), color]);
+    }
+  }
+  return colors;
+}
+
+// The color colors="..." gives a series: by its name (a value of breakdown-by, a label of the pie, the name
+// shown for a measure) or by its measure. undefined when it names none.
+export function namedColor(colors, name, metric) {
+  const found = colors.named.find(([key]) => key === name || (metric !== undefined && namesMeasure(key, metric)));
+  return found?.[1];
+}
+
+
+// annotations: places of the label axis, each with a text. A point draws a line, a range a band.
+//   "2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch" ->
+//     [{ from: "2026-03-01", to: "2026-03-15", text: "Spring sale" }, { from: "2026-06-12", to: null, text: "Launch" }]
+// A place is a date on a time axis, a label on a category axis. A text or a place with a comma goes between
+// quotes: 2026-06-12:'Launch, v2'.
+export function parseAnnotations(raw) {
+  return splitList(raw).map((part) => {
+    const quoted = /^(['"])(.*?)\1\s*(?::|$)/s.exec(part);
+    const colon = quoted ? quoted[0].length - 1 : part.indexOf(':');
+    const place = quoted ? quoted[2] : (colon === -1 ? part : part.slice(0, colon)).trim();
+    const text = colon === -1 || colon >= part.length - 1 ? '' : unquote(part.slice(colon + 1));
+    const ends = quoted ? [place] : place.split('..').map((end) => end.trim());
+    if (!ends[0] || ends.length > 2 || ends[1] === '') {
+      throw new Error(`annotations="${raw}": "${part}" is not place:text. Write for instance annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch", or on a category axis annotations="Paris:Flagship".`);
+    }
+    return { from: ends[0], to: ends[1] ?? null, text };
+  });
+}
+
+// The annotations that fall on the label axis, ready to draw. On a time axis a place is any date between the
+// first and the last label, and a range is cut to them; on a category axis a place is a label. The others
+// are left out (the filters of the page may have removed them).
+export function placeAnnotations(annotations, labels, isTime) {
+  if (!labels.length) {
+    return [];
+  }
+  if (!isTime) {
+    return annotations.filter(({ from, to }) => labels.includes(from) && (to === null || labels.includes(to)));
+  }
+  // Dates without a time zone are read as UTC, as the labels are
+  const time = (text) => Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(text) || /(Z|[+-]\d{2}:?\d{2})$/.test(text) ? text : `${text}Z`);
+  const first = time(labels[0]);
+  const last = time(labels[labels.length - 1]);
+  const placed = [];
+  for (const annotation of annotations) {
+    const from = time(annotation.from);
+    const to = annotation.to === null ? from : time(annotation.to);
+    if (Number.isNaN(from) || Number.isNaN(to) || to < first || from > last) {
+      continue;
+    }
+    placed.push(annotation.to === null ? annotation : {
+      ...annotation,
+      from: from < first ? labels[0] : annotation.from,
+      to: to > last ? labels[labels.length - 1] : annotation.to,
+    });
+  }
+  return placed;
+}
+
+
+// tooltip="orders, avg_basket": the values of these measures for each label, to write in the tooltip.
+//   -> Map { label (as text, as buildSeries gives it) -> { measure: value } }
+export function tooltipRows(rows, labelKey, measures) {
+  const values = new Map();
+  for (const row of rows) {
+    values.set(String(row[labelKey]), Object.fromEntries(measures.map((measure) => [measure, row[measure] ?? null])));
+  }
+  return values;
+}
+
+
+// `labels="total"`: the total of each stack, written above its last series. Gives one list per series, with the
+// total at the labels where that series is the last of its stack to have a value, and null elsewhere. The values
+// added are the raw ones (`raw`, kept by toPercent): a stack in percent shows its amount.
+export function stackTotals(series) {
+  const totals = series.map((item) => item.values.map(() => null));
+  const stacks = [...new Set(series.filter((item) => item.stack).map((item) => item.stack))];
+  for (const stack of stacks) {
+    const members = series.map((item, index) => [item, index]).filter(([item]) => item.stack === stack);
+    members[0][0].values.forEach((_, label) => {
+      let sum = 0;
+      let top = -1;
+      for (const [item, index] of members) {
+        const value = (item.raw || item.values)[label];
+        if (value !== null && value !== undefined) {
+          sum += Number(value) || 0;
+          top = index;
+        }
+      }
+      if (top !== -1) {
+        totals[top][label] = sum;
+      }
+    });
+  }
+  return totals;
 }
 
 

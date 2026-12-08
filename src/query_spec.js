@@ -102,9 +102,10 @@ export function comparisonMethod(value, option) {
 // - defaultSort: { sort_by, sort_ascending } used when no sort attribute is given
 // - excludeOwnFilter: the filter on the component's own dimension is not applied to it,
 //   so a clicked chart keeps showing every value (with the selection highlighted).
+// - excludeBreakdownFilter: nor the one on its breakdown-by (charts: every series stays, the selection highlighted)
 // - defaultBreakdownLimit: how many values of `breakdown-by` to keep when `breakdown-limit` is not given
 //   (6 series on a chart, 12 columns in a table: a year of months)
-export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort = {}, excludeOwnFilter = true, defaultBreakdownLimit = 6 } = {}) {
+export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort = {}, excludeOwnFilter = true, excludeBreakdownFilter = false, defaultBreakdownLimit = 6 } = {}) {
   const get = (...names) => {
     for (const name of names) {
       if (attrs[name] !== undefined && attrs[name] !== null) {
@@ -149,6 +150,10 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
   const filters = { ...(state.filters || {}) };
   if (excludeOwnFilter && dimensions.length) {
     delete filters[dimensions[0]];
+  }
+  // (the filter on repeat-by still applies: a panel per selected value)
+  if (excludeBreakdownFilter && breakdown && breakdown !== repeat) {
+    delete filters[breakdown];
   }
 
   let { sort_by, sort_ascending } = parseSort(get('sort-by'));
