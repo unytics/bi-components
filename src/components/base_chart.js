@@ -6,7 +6,7 @@
 // 3. renders the result (`generate_html`)
 // 4. re-renders when `window.dashboard.subscribe` reports a change
 
-import { buildQuerySpec, displayName, splitList } from '../query_spec.js';
+import { buildQuerySpec, displayName, optionValue, splitList, waitingOption } from '../query_spec.js';
 import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
 import { escapeHtml, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
 import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
@@ -171,8 +171,22 @@ class ChartElement extends HTMLElement {
     return '';
   }
 
-  // The value of the first attribute present among names: this.attr('sort-by')
+  // measure-option, by-option, breakdown-by-option: the options of the page these attributes follow
+  get option_attributes() {
+    return {
+      'measure-option': this.getAttribute('measure-option'),
+      'by-option': this.getAttribute('by-option'),
+      'breakdown-by-option': this.getAttribute('breakdown-by-option'),
+    };
+  }
+
+  // The value of the first attribute present among names: this.attr('sort-by'). For measure, by and
+  // breakdown-by, the value of their option first (measure-option="metric"), when it has one.
   attr(...names) {
+    const chosen = optionValue(this.option_attributes, names[0], this.dashboard?.filters.getOptions());
+    if (chosen !== undefined) {
+      return chosen;
+    }
     for (const name of names) {
       if (this.hasAttribute(name)) {
         return this.getAttribute(name);
@@ -258,8 +272,13 @@ class ChartElement extends HTMLElement {
     this.overlayElement = this.shadowRoot.querySelector('.bic-overlay');
   }
 
+  // The attributes, as { name: value }
+  get attributes_map() {
+    return Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
+  }
+
   build_spec() {
-    const attrs = Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
+    const attrs = this.attributes_map;
     const filters = this.dashboard?.filters;
     const state = filters ? { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() } : {};
     return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort, defaultBreakdownLimit: this.default_breakdown_limit });
@@ -511,6 +530,12 @@ class ChartElement extends HTMLElement {
     }
     const token = ++this.render_token;
     try {
+      // measure-option="metric" and no value for that option yet: nothing to ask
+      if (waitingOption(this.attributes_map, this.dashboard.filters.getOptions())) {
+        this.set_state('loading');
+        this.done_first_render();
+        return;
+      }
       const spec = this.build_spec();
       // The answer also depends on the global options the Host may read (a business switch such as
       // <option-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
@@ -541,6 +566,11 @@ class ChartElement extends HTMLElement {
       this.last_result = undefined;
       this.set_state('error', error?.message || String(error));
     }
+    this.done_first_render();
+  }
+
+  // The first render counts once, whatever it showed: `dashboard.ready()` is never held back
+  done_first_render() {
     if (this.first_render_pending) {
       this.first_render_pending = false;
       firstRenderDone();

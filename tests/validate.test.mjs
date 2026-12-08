@@ -288,6 +288,8 @@ test('missing-attribute: the groups come from the manifest', () => {
   const manifest = { tags: { 'my-chart': { kind: 'chart', attributes: { metric: { type: 'measure' }, 'metric-option': { type: 'text' } }, requires: [['metric', 'metric-option']] } } };
   assert.deepEqual(codes('<my-chart></my-chart>', { manifest }), ['missing-attribute']);
   assert.deepEqual(codes('<my-chart metric-option="kpi"></my-chart>', { manifest }), []);
+  // measure-option stands for measure, by-option for by on a table
+  assert.deepEqual(codes('<line-chart measure-option="metric" time="month"></line-chart><data-table by-option="axis"></data-table><score-card measure-option="metric"></score-card>'), []);
 });
 
 test('several-measures: one measure on a component that shows one', () => {

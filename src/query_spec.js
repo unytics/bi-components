@@ -95,6 +95,44 @@ export function comparisonMethod(value, option) {
 }
 
 
+// measure-option="metric": the measure is the value of the option `metric` of the page, set by an
+// <option-filter>. The same for by and breakdown-by. While the option has no value, the attribute itself is used.
+export const OPTION_ATTRIBUTES = { measure: 'measure-option', by: 'by-option', 'breakdown-by': 'breakdown-by-option' };
+
+// The value an `*-option` attribute gives: `attribute` is measure, by or breakdown-by. Undefined when the
+// component has no such attribute, or when its option has no value.
+export function optionValue(attrs, attribute, options) {
+  const option = (attrs[OPTION_ATTRIBUTES[attribute]] ?? '').trim();
+  const value = option ? options?.[option] : undefined;
+  return value === undefined || value === null || value === '' ? undefined : String(value);
+}
+
+// The attributes, with the values of their `*-option` in place
+export function resolveOptions(attrs, options) {
+  const resolved = { ...attrs };
+  for (const attribute of Object.keys(OPTION_ATTRIBUTES)) {
+    const value = optionValue(attrs, attribute, options);
+    if (value !== undefined) {
+      resolved[attribute] = value;
+    }
+  }
+  return resolved;
+}
+
+// The option a component waits for: it has measure-option (or by-option, breakdown-by-option), the option has
+// no value, and the attribute itself is not there either. Null when it waits for nothing.
+export function waitingOption(attrs, options) {
+  for (const [attribute, holder] of Object.entries(OPTION_ATTRIBUTES)) {
+    const option = (attrs[holder] ?? '').trim();
+    const written = attrs[attribute] ?? (attribute === 'measure' ? attrs.value : attribute === 'breakdown-by' ? attrs.breakdown_by : undefined);
+    if (option && optionValue(attrs, attribute, options) === undefined && (written === undefined || written === null || !String(written).trim())) {
+      return option;
+    }
+  }
+  return null;
+}
+
+
 // Builds the QuerySpec of a component.
 // - attrs: { [attribute name]: value } (as written in the HTML)
 // - state: { filters, dateRange, options } (from window.dashboard.filters)
@@ -104,7 +142,9 @@ export function comparisonMethod(value, option) {
 //   so a clicked chart keeps showing every value (with the selection highlighted).
 // - defaultBreakdownLimit: how many values of `breakdown-by` to keep when `breakdown-limit` is not given
 //   (6 series on a chart, 12 columns in a table: a year of months)
-export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort = {}, excludeOwnFilter = true, defaultBreakdownLimit = 6 } = {}) {
+export function buildQuerySpec(written, state = {}, { multi = false, defaultSort = {}, excludeOwnFilter = true, defaultBreakdownLimit = 6 } = {}) {
+  // measure-option, by-option, breakdown-by-option: the value of the option replaces the attribute
+  const attrs = resolveOptions(written, state.options);
   const get = (...names) => {
     for (const name of names) {
       if (attrs[name] !== undefined && attrs[name] !== null) {

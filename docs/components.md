@@ -484,19 +484,30 @@ Filters apply to the whole page: every component asks again with the new selecti
 Quick presets and two dates. It applies to the tables that declare a `date-column`, or is sent to your server.
 
 === "Result"
-    <period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></period-filter>
+    <period-filter presets="all, last_month, this_quarter, last_quarter, ytd, last_year, 90d" max="2026-11-30"></period-filter>
 
 === "HTML"
     ``` html
-    <period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></period-filter>
+    <period-filter presets="all, last_month, this_quarter, last_quarter, ytd, last_year, 90d" max="2026-11-30"></period-filter>
     ```
 
 ??? info "Attributes of the period"
     | Attribute | |
     |---|---|
-    | `presets` | Among `all`, `7d`, `30d`, `90d`, `365d` (any number of days), `mtd` and `ytd`. |
+    | `presets` | The presets of the list, separated by commas (default: `all,7d,30d,90d,365d,mtd,ytd`). A label after a colon replaces the one of the component: `presets="last_month:Previous month, ytd"`. |
     | `max` | The last day of the presets, when it is not today: the last day of your data. |
-    | `default` | The period at start: a preset (`default="90d"`) or two dates (`default="2026-06-01, 2026-11-29"`). |
+    | `default` | The period at start: a preset (`default="last_month"`) or two dates (`default="2026-06-01, 2026-11-29"`). |
+
+    | Preset | Period |
+    |---|---|
+    | `all` | No period. |
+    | `today`, `yesterday` | One day. |
+    | `7d`, `30d`... | The last N days, today included. |
+    | `3m`, `12m`... | The last N months, ending today. |
+    | `wtd`, `mtd`, `qtd`, `ytd` | From the start of the week (a Monday), month, quarter or year to today. Also written `this_month`, `this_quarter`, `this_year`. |
+    | `last_week`, `last_month`, `last_quarter`, `last_year` | The previous one, whole: on 31 March, `last_month` is 1 to 28 February. |
+
+    Dates are days in UTC, from `max` or from today. A word that is not a preset is left out of the list, with a warning in the console.
 
 ### Dimension filter
 
@@ -552,6 +563,25 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
 ```
 
 How your server reads an option of your own: [Your own parameters](guides/query-engine.md#your-own-parameters).
+
+An option can also choose what a component shows. `measure-option="metric"` takes the measure from the option `metric`; `by-option` and `breakdown-by-option` do the same for `by` and `breakdown-by`. While the option has no value, the component uses its own `measure` (or `by`), or waits.
+
+=== "Result"
+    <option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter>
+
+    <line-chart table="orders" measure-option="metric" time="month" height="300px"></line-chart>
+
+=== "HTML"
+    ``` html
+    <option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter>
+    <line-chart table="orders" measure-option="metric" time="month"></line-chart>
+
+    <!-- With named measures -->
+    <option-filter option="metric" type="segmented" choices="revenue:Revenue, orders:Orders, margin_rate:Margin" default="revenue"></option-filter>
+    <line-chart measure-option="metric" time="month"></line-chart>
+    ```
+
+The option holds one measure: `choices="revenue, orders"` is two choices. With `table`, it holds an SQL expression, checked as any other.
 
 ### Selection in the address
 
@@ -691,6 +721,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     | `measure` | What to compute. Several, separated by commas, for the columns of a `<data-table>` and the [series](#several-measures) of a bar, line or area chart. | ✓ | ✓ |
     | `by` | The dimension to split by. Clicking one of its values filters the other components. | ✓ | ✓ |
     | `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
+    | `measure-option`, `by-option`, `breakdown-by-option` | The name of an option of the page whose value replaces `measure`, `by` or `breakdown-by`: see [Option of the page](#option-of-the-page). | ✓ | ✓ |
     | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. | ✓ | ✓ |
     | `limit` | The number of rows. | ✓ | ✓ |
     | `format` | `eur`, `pct`, `int` or `dec`: see [number formats](guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:eur, margin_rate:pct"`). With named measures, your server can give it. | ✓ | ✓ |

@@ -9,7 +9,7 @@
 //   SHARD=1/2 npm run test:e2e           one check in two (the 1st, 3rd...): CI runs each half in a job of its own
 
 import assert from 'node:assert/strict';
-import { launch, startServer, open, settle, dashboardFrame } from './harness.mjs';
+import { launch, startServer, open, settle, dashboardFrame, HELPERS } from './harness.mjs';
 
 const session = await launch();
 if (!session) {
@@ -2631,6 +2631,52 @@ await check('print a sandboxed dashboard: only with the option, from a checked c
   assert.doesNotMatch(body.replace(/blocked-url\(\/evil\/\w+\.png\)|@blocked-import "\/evil\/import\.css"/g, ''), /evil/);
   assert.deepEqual(hostile.filter((address) => address.includes('/evil/')), [], 'no request leaves the print frame');
   assert.ok(!(await page.evaluate(() => window.messages)).includes('ran'), 'no code of the copy ran');
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('filters · calendar presets, two filters with a default, the measure and the dimension chosen by the viewer', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/filters.html`);
+  await page.evaluate(HELPERS);
+  await page.waitForFunction(() => window.bic.find('#split')?.dataset.state === 'ready' && window.bic.find('#category')?.dataset.state === 'ready');
+
+  step('presets: last_month on the last day of November, a label of the page, a word that is not a preset left out');
+  const period = () => page.evaluate(() => window.dashboard.filters.getDateRange());
+  assert.deepEqual(await period(), ['2026-10-01', '2026-10-31']);
+  const presets = await page.evaluate(() => [...window.bic.find('#period').shadowRoot.querySelectorAll('option')].map((option) => `${option.value}:${option.textContent.trim()}`));
+  assert.deepEqual(presets, ['all:All Time', 'last_month:Last month', 'this_quarter:Quarter to date', 'last_quarter:Last quarter', 'ytd:Year To Date', 'last_year:Last year', '3m:Three months', 'custom:Custom']);
+  assert.equal(await page.evaluate(() => window.bic.find('#period').shadowRoot.querySelector('select').value), 'last_month');
+  const warnings = await page.evaluate(() => window.warnings);
+  assert.ok(warnings.some((warning) => warning.includes('"nope" is not a preset')), warnings.join('\n'));
+  await page.evaluate(() => { const select = window.bic.find('#period').shadowRoot.querySelector('select'); select.value = 'last_quarter'; select.dispatchEvent(new Event('change')); });
+  assert.deepEqual(await period(), ['2026-07-01', '2026-09-30']);
+
+  step('two filters with a default: both applied, no error while the values of the first load');
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), { channel: 'Web', category: 'Glasses' });
+  assert.equal(await page.evaluate(() => window.bic.find('#channel').shadowRoot.querySelector('select').selectedOptions[0].textContent), 'Web');
+  assert.equal(await page.evaluate(() => window.bic.find('#category').shadowRoot.querySelector('select').selectedOptions[0].textContent), 'Glasses');
+
+  step('measure-option without a value for its option: the card waits, without a query');
+  assert.equal(await page.evaluate(() => window.bic.find('#total').dataset.state), 'loading');
+  assert.deepEqual(await page.evaluate(() => window.queries.filter((query) => query.metrics.length === 0 && query.dimensions.length === 0)), []);
+
+  step('a measure chosen: the card asks for it');
+  const choose = (id, label) => page.evaluate(([i, l]) => [...window.bic.find(i).shadowRoot.querySelectorAll('button')].find((button) => button.textContent === l).click(), [id, label]);
+  await choose('#metric', 'Orders');
+  await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
+  const orders = Number(await page.evaluate(async () => (await window.dashboard.sql("select count(*) as n from orders where channel = 'Web' and category = 'Glasses' and date between '2026-07-01' and '2026-09-30'"))[0].n));
+  assert.match(await text(page, '#total'), new RegExp(orders.toLocaleString('en-US')));
+  await choose('#metric', 'Revenue');
+  await page.waitForFunction(() => window.queries.at(-1).metrics[0] === 'sum(revenue) as Revenue');
+
+  step('a dimension chosen: the chart shows it, and a click filters it');
+  assert.deepEqual(await page.evaluate(() => window.bic.find('#split').chart.getOption().xAxis[0].data), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+  await choose('#axis', 'Category');
+  await page.waitForFunction(() => window.bic.find('#split').chart?.getOption().xAxis[0].data.includes('Lenses'));
+  await page.waitForTimeout(400);
+  await clickChart(page, page.mainFrame(), '#split', 'Lenses');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('category')), 'Lenses');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

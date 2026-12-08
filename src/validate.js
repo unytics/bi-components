@@ -499,7 +499,10 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
         const example = tag.example ? ` As in ${tag.example}` : '';
         const written = members.flatMap((member) => (writtenFor[member] || []).map((attribute) => `"${attribute}" is not "${member}"`));
         const hint = written.length ? ` ${written.join(', ')}.` : '';
-        error('missing-attribute', offset, name, members[0], `<${name}> needs ${members.length > 1 ? `one of these attributes: ${members.join(', ')}` : `a "${members[0]}" attribute`}.${hint}${example}`);
+        // measure-option stands for measure: the message names the attribute to write
+        const named = members.filter((member) => !member.endsWith('-option'));
+        const shown = named.length ? named : members;
+        error('missing-attribute', offset, name, shown[0], `<${name}> needs ${shown.length > 1 ? `one of these attributes: ${shown.join(', ')}` : `a "${shown[0]}" attribute`}.${hint}${example}`);
       }
     }
 

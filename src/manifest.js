@@ -68,15 +68,21 @@ const reference = { type: 'text', description: 'Dashed lines across the chart, e
 const download = { type: 'text', description: 'A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download="csv" that one only.' };
 const selectTool = { type: 'text', internal: true, description: 'Set by <bar-chart-grid> on its charts.' };
 
-const QUERY = { table, measure, by, 'sort-by': sortBy, limit, format, title, where, 'date-column': dateColumn, time, compare };
+// A switch for the viewer: <option-filter option="metric" choices="revenue, orders"> and measure-option="metric"
+const measureOption = { type: 'text', description: 'The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it.' };
+const byOption = { type: 'text', description: 'Like measure-option, for by.' };
+const breakdownByOption = { type: 'text', description: 'Like measure-option, for breakdown-by.' };
+
+const QUERY = { table, measure, by, 'sort-by': sortBy, limit, format, title, where, 'date-column': dateColumn, time, compare, 'measure-option': measureOption, 'by-option': byOption };
 QUERY.download = download;
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
 const SERIES_CHART = {
   ...CHART, measure: measures, format: seriesFormat, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, reference,
   'repeat-by': repeatBy,
+  'breakdown-by-option': breakdownByOption,
 };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
-const MEASURE_REQUIRED = [['measure']];
+const MEASURE_REQUIRED = [['measure', 'measure-option']];
 
 const maxHeight = { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' };
 
@@ -101,7 +107,7 @@ const DATA_TABLE = {
 };
 
 const PERIOD_FILTER = {
-  presets: { type: 'text', description: 'Among all, 7d, 30d, 90d, 365d (any number of days), mtd and ytd.' },
+  presets: { type: 'text', description: 'Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd".' },
   max: { type: 'text', description: 'The last day of the presets, when it is not today: YYYY-MM-DD.' },
   default: { type: 'text', description: 'The period at start: a preset, or two dates separated by a comma.' },
 };
@@ -179,7 +185,7 @@ export const MANIFEST = {
       kind: 'table',
       summary: 'A table: dimensions, attributes, then measures. A click on a header sorts, a click on a row filters.',
       example: '<data-table by="store" measure="revenue, growth" format="revenue:eur:bar, growth:pct:delta" sort-by="revenue desc" limit="20"></data-table>',
-      requires: [['measure', 'by', 'attributes']],
+      requires: [['measure', 'by', 'attributes', 'measure-option', 'by-option']],
       attributes: { ...DATA_TABLE },
     },
     'period-filter': {

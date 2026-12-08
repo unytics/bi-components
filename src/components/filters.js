@@ -2,6 +2,7 @@
 import { followDashboard, watchAttributes, escapeHtml, t } from './base_chart.js';
 import { splitList } from '../query_spec.js';
 import { layoutAttributes } from '../print.js';
+import { presetRange } from '../periods.js';
 
 const CSS = `
   :host { display: inline-flex; align-items: center; gap: .4em; color: var(--bic-fg, inherit); font-size: .9em; vertical-align: middle; }
@@ -50,11 +51,12 @@ class FilterElement extends HTMLElement {
       }
       this.unsubscribe?.();
       this.unsubscribe = dashboard.subscribe((change) => {
-        if (this.watched_changes.includes(change.type)) {
-          this.update();
-        }
-        else if (this.reloads_on?.(change)) {
+        if (this.reloads_on?.(change)) {
           this.reload();
+        }
+        // Not before the control is built: reload() calls update() once it is
+        else if (this.watched_changes.includes(change.type) && this.built) {
+          this.update();
         }
       });
       this.reload();
@@ -69,6 +71,7 @@ class FilterElement extends HTMLElement {
     const token = this.reload_token = (this.reload_token || 0) + 1;
     await this.init();
     if (token === this.reload_token) {
+      this.built = true;
       this.update();
     }
   }
@@ -134,44 +137,62 @@ class PeriodFilter extends FilterElement {
     return this.range_of(text);
   }
 
-  static get presets() {
-    return {
+  // The label of a preset, in the language of the page
+  static label(preset) {
+    const labels = {
       all: t('Toute la période', 'All Time'),
-      '7d': t('7 derniers jours', 'Last 7 days'),
-      '30d': t('30 derniers jours', 'Last 30 days'),
-      '90d': t('90 derniers jours', 'Last 90 days'),
-      '365d': t('365 derniers jours', 'Last 365 days'),
+      today: t("Aujourd'hui", 'Today'),
+      yesterday: t('Hier', 'Yesterday'),
+      wtd: t('Semaine en cours', 'Week to date'),
+      last_week: t('Semaine dernière', 'Last week'),
       mtd: t('Mois en cours', 'Month To Date'),
+      this_month: t('Mois en cours', 'Month To Date'),
+      last_month: t('Mois dernier', 'Last month'),
+      qtd: t('Trimestre en cours', 'Quarter to date'),
+      this_quarter: t('Trimestre en cours', 'Quarter to date'),
+      last_quarter: t('Trimestre dernier', 'Last quarter'),
       ytd: t('Année en cours', 'Year To Date'),
+      this_year: t('Année en cours', 'Year To Date'),
+      last_year: t('Année dernière', 'Last year'),
     };
+    const count = /^(\d+)([dm])$/.exec(preset);
+    if (count) {
+      return count[2] === 'd' ? t(`${count[1]} derniers jours`, `Last ${count[1]} days`) : t(`${count[1]} derniers mois`, `Last ${count[1]} months`);
+    }
+    return labels[preset];
   }
 
-  // preset -> ["YYYY-MM-DD", "YYYY-MM-DD"] | null
+  // The day the presets end on: `max`, or today (in UTC, as the dates of the period)
+  get today() {
+    return this.getAttribute('max') || iso(new Date());
+  }
+
+  // preset -> ["YYYY-MM-DD", "YYYY-MM-DD"] | null (all) | undefined (not a preset)
   range_of(preset) {
-    const end = this.getAttribute('max') ? new Date(`${this.getAttribute('max')}T00:00:00Z`) : new Date();
-    const start = new Date(end);
-    const days = preset.match(/^(\d+)d$/);
-    if (days) {
-      start.setUTCDate(end.getUTCDate() - parseInt(days[1], 10) + 1);
+    return presetRange(preset, this.today);
+  }
+
+  // presets="last_month:Previous month, ytd": the presets offered, with their label. A word that is not a
+  // preset is left out, with a warning.
+  get preset_choices() {
+    const presets = [];
+    for (const item of splitList(this.getAttribute('presets') || 'all,7d,30d,90d,365d,mtd,ytd')) {
+      const [preset, ...label] = item.split(':');
+      const value = preset.trim();
+      if (presetRange(value, '2026-01-01') === undefined) {
+        console.warn(`<${this.localName}>: "${value}" is not a preset. The presets are all, today, yesterday, <N>d, <N>m, wtd, last_week, mtd, last_month, qtd, last_quarter, ytd, last_year.`);
+        continue;
+      }
+      presets.push({ value, label: label.join(':').trim() || PeriodFilter.label(value) || value });
     }
-    else if (preset === 'mtd') {
-      start.setUTCDate(1);
-    }
-    else if (preset === 'ytd') {
-      start.setUTCMonth(0, 1);
-    }
-    else {
-      return null;
-    }
-    return [iso(start), iso(end)];
+    return presets;
   }
 
   init() {
-    const presets = splitList(this.getAttribute('presets') || 'all,7d,30d,90d,365d,mtd,ytd');
     this.shadowRoot.innerHTML = `
       <style>${CSS}</style>
       <select aria-label="${t('Période', 'Period')}">
-        ${presets.map((preset) => `<option value="${escapeHtml(preset)}">${escapeHtml(PeriodFilter.presets[preset] || preset)}</option>`).join('')}
+        ${this.preset_choices.map(({ value, label }) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('')}
         <option value="custom">${t('Personnalisée', 'Custom')}</option>
       </select>
       <input type="date" name="start" aria-label="${t('Début', 'Start')}">
@@ -180,7 +201,7 @@ class PeriodFilter extends FilterElement {
     [this.select, this.start, this.end] = this.shadowRoot.querySelectorAll('select, input');
     this.select.addEventListener('change', () => {
       if (this.select.value !== 'custom') {
-        this.dashboard.filters.setDateRange(this.range_of(this.select.value));
+        this.dashboard.filters.setDateRange(this.range_of(this.select.value) ?? null);
       }
     });
     for (const input of [this.start, this.end]) {
