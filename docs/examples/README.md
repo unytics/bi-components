@@ -10,7 +10,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 |---|---|
 | See what generative BI looks like: a chat, the dashboards a model wrote, the rights of the viewer | the [playground](#playground) |
 | Put a dashboard in a page you write, on a file | the [sales dashboard](sales-dashboard/index.html) |
-| Use the components in a React or Vue app, and show dashboards written by someone else | the [React app](react-app.md) or the [Vue app](vue-app.md) |
+| Use the components in a React, Vue or SvelteKit app, and show dashboards written by someone else | the [React app](react-app.md), the [Vue app](vue-app.md) or the [SvelteKit app](svelte-app.md) |
 | Answer the queries with your own server | the [dashboard on a FastAPI backend](fastapi-direct.md) |
 | Show a dashboard a model wrote, in your app | a [Host with a semantic layer](sandbox-semantic-layer/host.html), then the [playground](#playground) |
 | Let an agent place charts among the other components of its interface (A2UI, json-render) or in its text (Markdoc) | the [generative UI conversations](generative-ui/README.md) |
@@ -79,14 +79,15 @@ Files of the semantic layer example:
 - `presets.js`: the dashboards given to the frame.
 - `mock_semantic_backend.js`: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: [MetricFlow](../guides/metricflow.md), the semantic layer of dbt, or a [file of measures](../guides/measures.md), as in the playground.
 
-## React and Vue apps
+## React, Vue and Svelte apps
 
-Two apps built with Vite, each in both setups an app can use: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The same dashboard in both frameworks. [Guide](../guides/frameworks.md)
+Three apps built with Vite, each in both setups an app can use: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The same dashboard in the three frameworks. [Guide](../guides/frameworks.md)
 
 | Example | What it shows | Source |
 |---|---|---|
 | [A React app](react-app.md) ([open it](https://unytics.io/bi-components/examples/react/)) | React 19 and `bi-components/react`. **Static**: filters, score cards with a comparison, charts and a table on DuckDB-WASM and the file of measures; a measure chosen in the app, the selection read back by the app. **Sandbox**: `SandboxedDashboard`, every query sent to the FastAPI server of the playground, and a menu of viewers whose rights the server applies. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/react) |
 | [A Vue app](vue-app.md) ([open it](https://unytics.io/bi-components/examples/vue/)) | The same in Vue 3, with `<script setup>` and `bi-components/vue`. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/vue) |
+| [A SvelteKit app](svelte-app.md) ([open it](https://unytics.io/bi-components/examples/svelte/)) | The same in Svelte 5 and SvelteKit, prerendered with `adapter-static`: the tags written as they are, with no wrapper, the library loaded in `onMount`, and one route per mode. The sandbox is `embedDashboard` in an attachment. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte) |
 
 ## Generative UI: A2UI, json-render and Markdoc
 
@@ -138,7 +139,7 @@ CORS_ORIGINS=http://127.0.0.1:8000 uvicorn main:app --app-dir docs/examples/play
 
 Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries>. On unytics.io the page and the server share one address, so neither is needed there.
 
-The React and Vue apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
+The React, Vue and SvelteKit apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
 
 The playground, the Streamlit example, the Cube server, the MCP App and the two chat SDKs are applications: see their pages ([Cube through your backend](cube-backend.md), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md), [CopilotKit](copilotkit.md)) or their READMEs.
 
