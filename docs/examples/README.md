@@ -29,6 +29,7 @@ You write the dashboard, the browser queries a file with DuckDB-WASM. No backend
 | [Sales dashboard](sales-dashboard/index.html) | A local CSV file. Score cards, bar, line and pie charts, a table with several measures, period and dimension filters, a light and dark switch, cross-filtering with click and `Ctrl` / `Cmd` + click. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard) |
 | [GitHub stars](github-stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md) |
 | [Conference proposals](conference-proposals.md) | A nested JSON answer made flat by a SQL view, and a grid of charts to explore it. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
+| [Cube from the browser](cube.md) | Named measures answered by [Cube](../guides/cube.md#from-the-browser), queried by the page itself with `<source-cube>`. Two viewer profiles, each a token: Cube applies its countries. Public tokens, on public sample data. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) |
 
 ## 2 · Your backend
 

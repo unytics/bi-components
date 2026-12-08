@@ -36,6 +36,7 @@ from typing import Any
 
 from . import _attributes as A
 from ._js import SPACE, QueryError, trim
+from .comparisons import COMPARISON_METHODS
 from .measures import DuckDBEngine, Model, load_measures, sanitize_params
 from .spec import validate_spec
 from .sql import _table_expressions, check_table_spec, validate_expression, validate_table_spec
@@ -605,8 +606,10 @@ def validate_dashboard(
             return
         known = f"The engine knows: {', '.join(comparison_names)}." if comparison_names else "The engine compares no period."
         compare = trim(attrs.get("compare") or "")
-        if not has_table and tag["attributes"].get("compare") and "compare" in attrs and compare in A.COMPARISONS and A.COMPARISONS[compare] not in comparison_names:
-            error("comparison-not-accepted", lines.get("compare"), tag_name, "compare", f'compare="{compare}" asks the engine for "{A.COMPARISONS[compare]}", which it does not know. {known}')
+        method = A.COMPARISONS.get(compare, compare)
+        if not has_table and tag["attributes"].get("compare") and "compare" in attrs and method and re.fullmatch(r"\w{1,100}", method) and compare != "auto" and method not in comparison_names:
+            asks = f' asks the engine for "{method}", which it' if method != compare else " is a comparison the engine"
+            error("comparison-not-accepted", lines.get("compare"), tag_name, "compare", f'compare="{compare}"{asks} does not know. {known}')
         if tag_name == "option-filter" and trim(attrs.get("option") or "") == "period_comparison_method":
             for choice in A.split_list(attrs.get("choices")):
                 word = trim(choice.split(":")[0])
@@ -837,6 +840,11 @@ def validate_dashboard(
                 wrong = next((word for word in words if word not in definition["values"]), None)
             if wrong and wrong in REMOVED_VALUES.get(current, {}):
                 error("renamed", at, name, attribute, f'{attribute}="{wrong}" was removed in 1.8.0: write {REMOVED_VALUES[current][wrong]}.')
+            elif wrong and definition.get("open") and re.fullmatch(r"\w{1,100}", wrong):
+                # A name of the engine (compare="yoy_364"): checked against its capabilities when they are given
+                if comparison_names is None and wrong not in COMPARISON_METHODS:
+                    values = ", ".join(definition["values"])
+                    warning("invalid-value", at, name, attribute, f'{attribute}="{wrong}" is not {values} nor a comparison the components know ({", ".join(COMPARISON_METHODS)}): it works only if the engine declares it. Give the capabilities of the engine to check it.')
             elif wrong:
                 suggestion = _closest(wrong, definition["values"])
                 mean = f'Did you mean "{suggestion}"? ' if suggestion else ""

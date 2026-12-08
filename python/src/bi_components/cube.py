@@ -23,7 +23,6 @@ onto the other. See https://unytics.io/bi-components/guides/cube/
 from __future__ import annotations
 
 import base64
-import calendar
 import datetime
 import functools
 import hashlib
@@ -39,11 +38,13 @@ from typing import Any, Callable, Iterable
 
 from ._js import QueryError, fail
 from .batch import plain
-from .contract import COMPARISON_LABELS, CONTRACT, is_capabilities_query
+from .comparisons import COMPARISON_METHODS, aligned_periods, period_before, shift_of
+from .comparisons import truncate as _truncate
+from .contract import CONTRACT, is_capabilities_query
 from .measures import NAME, PARAM_TYPES, measures_text, sanitize_params
 from .spec import restrict_filters, validate_spec
 
-__all__ = ["CubeEngine", "cube_engine", "http_transport", "QUERY_KEYS"]
+__all__ = ["CubeEngine", "cube_engine", "cube_token", "http_transport", "QUERY_KEYS"]
 
 log = logging.getLogger("bi_components")
 
@@ -51,7 +52,7 @@ QUERY_KEYS = {
     "mode", "metrics", "dimensions", "attributes", "date_granularity", "date_range", "filters",
     "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options", "bins",
 }
-COMPARISONS = ["yoy", "mom", "prev_period"]
+COMPARISONS = list(COMPARISON_METHODS)  # yoy, mom, prev_period, yoy_364: bi_components.comparisons
 # Aggregations of Cube whose results can be added up again: a total of daily totals, the smallest of daily minimums
 ADDITIVE = {"sum": "sum", "count": "sum", "min": "min", "max": "max"}
 # Cube answers "Continue wait" while a query runs: asked again after this many seconds
@@ -115,6 +116,17 @@ def _jwt(secret: str, claims: dict) -> str:
     return f"{head}.{body}.{part(signature)}"
 
 
+def cube_token(api_secret: str, security_context: dict | None = None, *, expires_in: int = 900) -> dict:
+    """A token for a page that calls Cube itself (`<source-cube token-url="/cube-token">`): signed with the API
+    secret of Cube, carrying the security context of the viewer, valid `expires_in` seconds (15 minutes).
+
+    Returns `{"token", "expires_in"}`, what `token-url` reads. The secret stays on your server; the page gets a
+    token it cannot change: Cube checks its signature and applies its rules to the context it carries."""
+    now = int(time.time())
+    claims = {**(security_context or {}), "iat": now, "exp": now + expires_in}
+    return {"token": _jwt(api_secret, claims), "expires_in": expires_in}
+
+
 def cube_engine(url: str = "http://localhost:4000", **options: Any) -> "CubeEngine":
     """An engine answering the semantic queries of the components with Cube.
 
@@ -125,36 +137,6 @@ def cube_engine(url: str = "http://localhost:4000", **options: Any) -> "CubeEngi
 
 # ---------------------------------------------------------------------------------------------- dates
 
-def _add_months(day: datetime.date, months: int) -> datetime.date:
-    """`day` moved by whole months, on the last day of the month when it has fewer days: 2024-02-29 plus a
-    year is 2025-02-28, as in DuckDB."""
-    index = day.year * 12 + day.month - 1 + months
-    year, month = divmod(index, 12)
-    return day.replace(year=year, month=month + 1, day=min(day.day, calendar.monthrange(year, month + 1)[1]))
-
-
-def _shift(comparison: str, days: int) -> Callable[[datetime.date, int], datetime.date]:
-    """How a day of the period before is moved onto the current period (`sign` 1), or back (`sign` -1)."""
-    if comparison == "yoy":
-        return lambda day, sign: _add_months(day, 12 * sign)
-    if comparison == "mom":
-        return lambda day, sign: _add_months(day, sign)
-    return lambda day, sign: day + datetime.timedelta(days=days * sign)
-
-
-def _truncate(day: datetime.date, granularity: str | None) -> datetime.date:
-    """The first day of the period of a day, as Cube and DuckDB write it (weeks start on Monday)."""
-    if granularity == "week":
-        return day - datetime.timedelta(days=day.weekday())
-    if granularity == "month":
-        return day.replace(day=1)
-    if granularity == "quarter":
-        return day.replace(month=3 * ((day.month - 1) // 3) + 1, day=1)
-    if granularity == "year":
-        return day.replace(month=1, day=1)
-    return day
-
-
 def _as_day(value: Any) -> datetime.date | None:
     """A day of Cube (`2026-03-01T00:00:00.000`) as a date."""
     if isinstance(value, datetime.datetime):
@@ -164,35 +146,6 @@ def _as_day(value: Any) -> datetime.date | None:
     if isinstance(value, str) and len(value) >= 10:
         return datetime.date.fromisoformat(value[:10])
     return None
-
-
-def _days_before(start: datetime.date, end: datetime.date, shift: Callable) -> tuple[datetime.date, datetime.date]:
-    """The days whose shifted day falls in [start, end]: the period before. Moving by months is not exact at
-    the end of a month, so both ends are moved one day at a time until they are."""
-    one = datetime.timedelta(days=1)
-    first, last = shift(start, -1), shift(end, -1)
-    while shift(first, 1) < start:
-        first += one
-    while shift(first - one, 1) >= start:
-        first -= one
-    while shift(last, 1) > end:
-        last -= one
-    while shift(last + one, 1) <= end:
-        last += one
-    return first, last
-
-
-def _aligned(comparison: str, granularity: str | None, days: int) -> bool:
-    """Whether the periods of the period before, moved by the comparison, are periods of the current one:
-    then Cube can group the period before at the same granularity. A month moved by a year is a month; a
-    week moved by a year is not a week."""
-    if granularity in (None, "day"):
-        return True
-    if comparison == "yoy":
-        return granularity in ("month", "quarter", "year")
-    if comparison == "mom":
-        return granularity == "month"
-    return granularity == "week" and days % 7 == 0
 
 
 def _filter_text(item: Any) -> str:
@@ -442,13 +395,13 @@ class CubeEngine:
     @property
     def capabilities(self) -> dict[str, Any]:
         """What this engine answers to `{"mode": "capabilities"}`: semantic queries (and named ones when it has
-        some), the three comparisons when Cube has a time dimension, the measures and dimensions of `/meta`
+        some), the comparison methods of `bi_components.comparisons` when Cube has a time dimension, the measures and dimensions of `/meta`
         with their labels, formats, descriptions and synonyms, and its params without their filters."""
         described = self._described()
         return {
             "contract": CONTRACT,
             "modes": ["semantic", "named"] if self.named_queries else ["semantic"],
-            "comparisons": [{"name": name, "label": label} for name, label in COMPARISON_LABELS.items()] if self.time_dimension else [],
+            "comparisons": [{"name": name, "label": label} for name, label in COMPARISON_METHODS.items()] if self.time_dimension else [],
             "dictionary": {"measures": described["measures"], "dimensions": described["dimensions"]},
             "params": described["params"],
         }
@@ -712,12 +665,12 @@ class CubeEngine:
         }
         if comparison and metrics:
             days = (period[1] - period[0]).days + 1 if period else 0
-            shift = _shift(comparison, days)
+            shift = shift_of(comparison, days)
             if period is None:
                 before = []
             else:
-                before = self._rows(spec, filters, _days_before(period[0], period[1], shift), security_context, shift=shift,
-                                    aligned=_aligned(comparison, granularity, days))
+                before = self._rows(spec, filters, period_before(period[0], period[1], shift), security_context, shift=shift,
+                                    aligned=aligned_periods(comparison, granularity, days))
             previous = {tuple(json.dumps(plain(row[column])) for column in columns): row for row in before}
             for row in rows:
                 match = previous.get(tuple(json.dumps(plain(row[column])) for column in columns), {})

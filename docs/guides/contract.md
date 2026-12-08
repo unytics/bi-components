@@ -134,11 +134,30 @@ Give the same capabilities to the prompt of a model, so it is never told about a
 
 The tags carry names and values; what they mean is the engine's. Without any change to the library:
 
-- **Comparable periods.** `period_comparison_method` is a name. Besides `yoy`, `mom` and `prev_period`, list your own in `comparisons` with a label, and offer them in the page: `<option-filter option="period_comparison_method" choices="year:Last year, comparable_445:Comparable period">`, with `compare` alone on the cards to follow it. Answer `<metric>_prev` (and `<metric>_variation` if you compute it) and name it in `meta.comparisons`, as for the others.
+- **Comparable periods.** `period_comparison_method` is a name, and the engine says which ones it answers in `comparisons`. Besides those of the components (below), list your own with a label, and offer them in the page: `<option-filter option="period_comparison_method" choices="year:Last year, comparable_445:Comparable period">`, or `compare="comparable_445"` on a card. The components only send the name: your backend computes the period and answers `<metric>_prev` (and `<metric>_variation` if you compute it), named in `meta.comparisons`, as for the others. With capabilities, the validator reports a name the engine does not declare (`comparison-not-accepted`).
 - **Calendars and other rules, through `params`.** `<score-card measure="revenue" param-calendar="retail_445">` sends `params: { "calendar": "retail_445" }`: weeks, fiscal years, the comparable stores. List them in `params` of the capabilities. In a sandbox, `sanitizeParams` decides which ones reach `resolveQuery`.
 - **Variables.** The Host gives `variables` (`embedDashboard(container, { state: { variables: { locale: 'fr', region: 'emea' } } })`): who is looking, and how. They never travel in a query written by the page. Your `resolveQuery` reads them from `dashboard.state.variables` and passes them to the engine, as it does with the rights of the session.
 - **Options.** A switch of the page, `<option-filter option="exclude_discounts" type="toggle">`, is not part of a query: send `dashboard.state.options` (or `body` of `<source-api>`) next to it, see [Your own parameters](query-engine.md#your-own-parameters). The engine of a file of measures applies those named in its `params`.
 - **Formats and labels.** `meta.formats` and `meta.labels` of each answer, or `format` and `label` in the dictionary: the display follows your definitions.
+
+## Comparison methods
+
+Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>` and the Cube engine of the package use them; your engine may too.
+
+| Method | `compare` | The period compared with | 1-30 November 2026 compares with |
+|---|---|---|---|
+| `yoy` | `year` | The same dates a year before | 1-30 November 2025 |
+| `mom` | `month` | The same dates a month before | 1-31 October 2026 |
+| `prev_period` | `previous` | The same number of days, just before | 2-31 October 2026 |
+| `yoy_364` | `yoy_364` | 364 days before: the same weekdays, the retail convention | 2 November-1 December 2025 |
+
+A day the month before does not have is compared with its last day: 29 February 2024 with 28 February 2023, 31 March with 28 February. The period compared with goes from the day its start moves back to, to the day its end moves back to, and holds every day that moves into the period: November compares with the whole of October (31 October moves onto 30 November), February 2025 with the whole of February 2024, 29 February included.
+
+``` python
+from bi_components.comparisons import comparison_range
+
+comparison_range("yoy_364", ("2026-03-02", "2026-03-08"))   # ("2025-03-03", "2025-03-09"): Monday to Sunday again
+```
 
 ## Not in the contract
 

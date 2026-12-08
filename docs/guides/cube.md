@@ -1,6 +1,6 @@
 # Cube
 
-Your metrics are defined in [Cube](https://cube.dev), the semantic layer. The components ask for them by name, and the Python package answers through Cube's REST API:
+Your metrics are defined in [Cube](https://cube.dev), the semantic layer. The components ask for them by name, and Cube answers them: through your backend with the Python package, or [straight from the browser](#from-the-browser) with `<source-cube>`. With the Python package:
 
 ``` python
 from bi_components import answer_batch
@@ -115,14 +115,14 @@ Members hidden in Cube (`public: false`) are not offered. Segments, hierarchies 
 - Filters: values and lists (`equals`), `{"between": [a, b]}` (`gte`, `lte`), `{"contains": "text"}` (`contains`). Row-level security with `restrict_filters`.
 - `sort_by`, `sort_ascending`, `limit`, in the order of the measures engine.
 - The values of a dimension (a `<value-filter>` asks with no measure).
-- Comparisons: `yoy`, `mom`, `prev_period`. See below.
+- Comparisons: `yoy`, `mom`, `prev_period`, `yoy_364` (the [comparison methods](contract.md#comparison-methods)). See below.
 - Histograms (`bins`). See below.
 - Params, and options of the page named in `params`.
 - Named queries, and `{"mode": "capabilities"}`.
 
 ### Comparisons and histograms
 
-A comparison is a second query to Cube on the period before, joined in Python on the columns of the query, as the MetricFlow engine does. `revenue_prev` and `revenue_variation` are added to each row. Cube has `compareDateRange`, which returns the rows of several periods, but it does not move one period onto the other: the engine does that itself.
+A comparison is a second query to Cube on the period before, joined on the columns of the query, as the MetricFlow engine does. The period before is the one of the [comparison methods](contract.md#comparison-methods). `revenue_prev` and `revenue_variation` are added to each row. Cube has `compareDateRange`, which returns the rows of several periods in one request, but it does not move one period onto the other, and it applies the granularity, the order and the limit of the query to both: the engine sends two plain queries and joins them itself.
 
 When the periods of the period before are periods of the current one (a month a year before is a month), Cube groups both queries the same way, and any measure works. When they are not (a week a year before does not start on a Monday), Cube answers the period before by day, and the engine adds the days up again. A histogram is added up the same way, from each value of its dimension.
 
@@ -131,6 +131,7 @@ Adding up again works for measures of type `sum`, `count`, `min` and `max`, and 
 | Query | Any measure | Additive measures and declared ratios only |
 |---|---|---|
 | `compare="year"` | by day, month, quarter, year, or no time | by week |
+| `compare="yoy_364"` | by day, week, or no time | by month, quarter, year |
 | `compare="month"` | by day, month, or no time | by week, quarter, year |
 | `compare="previous"` | by day, by week when the period is whole weeks, or no time | by month, quarter, year |
 | `bin-width` | | always |
@@ -158,6 +159,55 @@ There are two places for the rights of the viewer, and you can use both:
 The data model is trusted: its SQL is yours. `params` are yours too: their filters are written by you, and only their value comes from the page.
 
 The checks are those of the measures engine: see [What your server must check](query-engine.md#what-your-server-must-check).
+
+## From the browser
+
+A static page can send its queries to Cube itself, with no backend between the page and Cube:
+
+``` html
+<source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
+<score-card measure="revenue" compare="year"></score-card>
+```
+
+The mapping is the one of the Python engine, in JavaScript ([`src/connectors/cube.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/cube.js)): the same Cube queries, the same answers, checked on the same cases ([`tests/fixtures/cube_cases.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/cube_cases.json)).
+
+### Who sees what
+
+The browser never holds the API secret of Cube. Your backend signs a short token for the viewer; Cube checks it and applies its own rules.
+
+```
+browser                      your backend                      Cube
+   |-- GET /cube-token -------->|                                 |
+   |   (session cookie)         | signs a JWT with the API        |
+   |<-- {"token": "..."} -------| secret: {"countries": [...]}    |
+   |                                                              |
+   |-- POST /cubejs-api/v1/load, Authorization: <token> --------->|
+   |                                        checks the signature, |
+   |<-- rows of the viewer's countries ---------- queryRewrite ---|
+   |   ... every query of the page, straight to Cube ...          |
+   |-- GET /cube-token (a minute before it expires) ->|           |
+```
+
+- **Your backend** is called once per token: at the first query, then a minute before the token expires, or when Cube refuses it (401, 403). Not for each query. With the Python package: `cube_token(api_secret, {"countries": user.countries})` returns `{"token", "expires_in"}` (15 minutes).
+- **Cube** reads the claims of the token as its security context. A rule of your model applies them to every query; in the example, `queryRewrite` in `cube.js` adds the countries as a filter. A filter of the page cannot widen it: the page would need another token, and only the holder of the secret can sign one.
+- **CORS**: Cube must allow the address of your site: `http.cors` in `cube.js` (or `CUBEJS_CORS`). The token is the credential: the page sends no cookie to Cube.
+- **An app that already holds a token** gives it as a header: `document.querySelector('source-cube').headers = () => ({ authorization: token })`.
+- **Public data only**: `token="..."` writes a long-lived token in the page, with a fixed security context. Whoever reads the page can use it. The [live example](../examples/cube.md) does that, on the public sample orders; never with data of your own.
+
+`params` (a property) gives the [`param-*`](query-engine.md#your-own-parameters) of the page as Cube filters, as `params` of the Python engine. The checks of the page are a first line only: the rules that matter are in Cube.
+
+### Without the tag
+
+The mapping is two pure functions, with no network, for a Node server, an MCP server, or an app that calls Cube itself (`import { cubeModel, toCubeQueries, fromCubeResults } from 'bi-components/cube'`):
+
+- `toCubeQueries(spec, model, { rowLevelFilters, options, period })`: a QuerySpec of the components becomes the Cube queries that answer it, in order (the `query` of `POST /cubejs-api/v1/load`).
+- `fromCubeResults(spec, results, model, context)`: the answers of Cube, one per query, become `{ rows, meta }`: comparison columns aligned, bins, totals.
+
+`model` is `cubeModel(meta, options)`, from the answer of `/meta`. A comparison without a period asks first for the first and last days of the data: `fromCubeResults` then gives `{ period }`, to pass back to `toCubeQueries`. `createCubeEngine({ url, token })` does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are in [`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js).
+
+### The example
+
+`docs/examples/cube/static.html` is the dashboard of the example with `<source-cube>`, served by `app.py` at `/static`; `GET /cube-token?profile=western_europe` signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, [Cube from the browser](../examples/cube.md) is the same dashboard, answered live by a Cube on Cloud Run.
 
 ## Cube or another engine
 

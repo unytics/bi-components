@@ -67,10 +67,10 @@ jobs:
       - run: python -m unittest -v python/tests/test_metricflow.py
 
   # The Cube example (docs/examples/cube): a Cube server from npm, on DuckDB, and the parity tests against it.
-  # Without it, python/tests/test_cube.py reads the answers Cube gave before (python/tests/fixtures/cube_answers.json).
+  # Without it, python/tests/test_cube.py reads the answers Cube gave before (tests/fixtures/cube_answers.json), and so does tests/cube.test.mjs.
   cube:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -91,6 +91,26 @@ jobs:
       - run: python -m unittest -v python/tests/test_cube.py
         env:
           CUBE_URL: http://localhost:4000
+      # The JavaScript connector (<source-cube>) against the same Cube: the shared cases, tokens, row-level security
+      - run: npm ci
+      - run: node --test tests/cube.test.mjs
+        env:
+          CUBE_URL: http://localhost:4000
+      # static.html in Chromium: the page queries Cube itself, app.py signs its tokens
+      - name: Start the app of the example
+        run: |
+          pip install fastapi uvicorn
+          uvicorn app:app --app-dir docs/examples/cube --port 8000 > app.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf "http://127.0.0.1:8000/cube-token?profile=global_hq" && break; sleep 1; done
+          curl -sf "http://127.0.0.1:8000/cube-token?profile=global_hq" || (cat app.log; exit 1)
+      - name: The page in a browser
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install chromium
+          node tests/cube.live.mjs
+        env:
+          CUBE_URL: http://localhost:4000
+          APP_URL: http://127.0.0.1:8000
 
   browsers:
     runs-on: ubuntu-latest

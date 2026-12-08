@@ -5,9 +5,10 @@ import worker, { currentPath } from '../.github/workflows/cloudflare/worker.js';
 const ORIGIN = 'https://bi-components-playground-123.europe-west1.run.app';
 const STREAMLIT = 'https://bi-components-streamlit-123.europe-west1.run.app';
 const BASIC = 'https://bi-components-streamlit-example-123.europe-west1.run.app';
-const ORIGINS = { PLAYGROUND_ORIGIN: ORIGIN, PLAYGROUND_STREAMLIT_ORIGIN: STREAMLIT, STREAMLIT_BASIC_ORIGIN: BASIC };
+const CUBE = 'https://bi-components-cube-123.europe-west1.run.app';
+const ORIGINS = { PLAYGROUND_ORIGIN: ORIGIN, PLAYGROUND_STREAMLIT_ORIGIN: STREAMLIT, STREAMLIT_BASIC_ORIGIN: BASIC, CUBE_ORIGIN: CUBE };
 
-async function call(url, { env = ORIGINS, headers = {} } = {}) {
+async function call(url, { env = ORIGINS, headers = {}, method = 'GET', body } = {}) {
   const forwarded = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (request) => {
@@ -15,7 +16,7 @@ async function call(url, { env = ORIGINS, headers = {} } = {}) {
     return new Response('upstream');
   };
   try {
-    const response = await worker.fetch(new Request(url, { headers }), env);
+    const response = await worker.fetch(new Request(url, { headers, method, body }), env);
     return { response, forwarded };
   }
   finally {
@@ -75,6 +76,18 @@ test('each Streamlit application is forwarded to its own service, WebSocket upgr
     assert.equal(missing.response.status, 503);
     assert.equal(missing.forwarded.length, 0);
   }
+});
+
+test('the Cube of the examples is forwarded to its service, token and query kept; its page is not', async () => {
+  const body = JSON.stringify({ query: { measures: ['orders.revenue'] } });
+  const { forwarded } = await call('https://unytics.io/bi-components/examples/cube-api/v1/load', { method: 'POST', body, headers: { Authorization: 'token', 'Content-Type': 'application/json' } });
+  assert.equal(forwarded.length, 1);
+  assert.equal(forwarded[0].url, `${CUBE}/bi-components/examples/cube-api/v1/load`);
+  assert.equal(forwarded[0].method, 'POST');
+  assert.equal(forwarded[0].headers.get('authorization'), 'token');
+  assert.equal(await forwarded[0].text(), body);
+  const page = await call('https://unytics.io/bi-components/examples/cube/');
+  assert.equal(page.forwarded[0].url, 'https://unytics.io/bi-components/examples/cube/');
 });
 
 test('neighbouring paths are left untouched', async () => {

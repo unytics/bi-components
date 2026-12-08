@@ -46,22 +46,27 @@ function wrap(tag) {
   return Component;
 }
 
-// <source-api>: `headers` (an object, or a function of the dashboard called for each request) is a property,
+// <source-api> and <source-cube>: `headers` (an object, or a function called for each request) is a property,
 // not an attribute. The element gets one function, set before its first request, which reads the latest
 // props: a new function at each render never makes the components ask again.
-const SourceApi = forwardRef(function SourceApi({ headers, ...props }, ref) {
-  const element = useElement(ref);
-  const latest = useRef(headers);
-  latest.current = headers;
-  useIsomorphicLayoutEffect(() => {
-    element.current.headers = (dashboard) => (typeof latest.current === 'function' ? latest.current(dashboard) : latest.current || {});
-  }, []);
-  useEffect(() => {
-    loadComponents();
-  }, []);
-  return render('source-api', element, props);
-});
-SourceApi.displayName = 'SourceApi';
+function withHeaders(tag) {
+  const Component = forwardRef(function Source({ headers, ...props }, ref) {
+    const element = useElement(ref);
+    const latest = useRef(headers);
+    latest.current = headers;
+    useIsomorphicLayoutEffect(() => {
+      element.current.headers = (dashboard) => (typeof latest.current === 'function' ? latest.current(dashboard) : latest.current || {});
+    }, []);
+    useEffect(() => {
+      loadComponents();
+    }, []);
+    return render(tag, element, props);
+  });
+  Component.displayName = componentName(tag);
+  return Component;
+}
+const SourceApi = withHeaders('source-api');
+const SourceCube = withHeaders('source-cube');
 
 // <source-table>: `data`, a list of records from the state of the application, instead of `url`. A new list
 // loads the table again and refreshes its components.
@@ -86,7 +91,7 @@ const SourceTable = forwardRef(function SourceTable({ data, ...props }, ref) {
 });
 SourceTable.displayName = 'SourceTable';
 
-const SPECIAL = { 'source-api': SourceApi, 'source-table': SourceTable };
+const SPECIAL = { 'source-api': SourceApi, 'source-cube': SourceCube, 'source-table': SourceTable };
 const COMPONENTS = Object.fromEntries(TAGS.map((tag) => [componentName(tag), SPECIAL[tag] || wrap(tag)]));
 
 export const {
@@ -98,7 +103,7 @@ export const {
   SourceView,
   BarChartGrid, TablesList, TableColumns,
 } = COMPONENTS;
-export { SourceApi, SourceTable };
+export { SourceApi, SourceCube, SourceTable };
 
 // The callbacks of the dashboard of the page (the tags rendered by this app, with <SourceApi> or <SourceTable>):
 // - onChange(state, change): the viewer changed a filter, the period, an option; state is

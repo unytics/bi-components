@@ -3,6 +3,8 @@
 // Pure functions, no DOM: this file runs in the browser and in Node (tests). Dates are computed in UTC,
 // so a range never moves by a day with the time zone of the viewer.
 
+import { COMPARISON_METHODS, comparisonRange } from './connectors/comparisons.js';
+
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_MS = 86400000;
 
@@ -29,30 +31,19 @@ function shiftMonths(time, months) {
   return Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(date.getUTCDate(), lastDay));
 }
 
-// The period a comparison looks at:
-// - yoy: both dates one year earlier (29 February becomes 28)
-// - mom: both dates one month earlier (a day the month does not have becomes its last one)
-// - prev_period: the same number of days, ending the day before `start`
-// Returns null when the range or the method is not understood: there is then nothing to compare with.
+// The period a comparison looks at: comparisonRange of connectors/comparisons.js, the definition the engines use
+// (yoy, mom, prev_period, yoy_364: every day that moves into the period). Returns null when the range or the method
+// is not understood: there is then nothing to compare with.
 export function previousRange(range, method) {
   if (!Array.isArray(range) || range.length !== 2) {
     return null;
   }
   const start = parse(range[0]);
   const end = parse(range[1]);
-  if (start === null || end === null || end < start) {
+  if (start === null || end === null || end < start || !Object.hasOwn(COMPARISON_METHODS, method)) {
     return null;
   }
-  if (method === 'yoy') {
-    return [format(shiftMonths(start, -12)), format(shiftMonths(end, -12))];
-  }
-  if (method === 'mom') {
-    return [format(shiftMonths(start, -1)), format(shiftMonths(end, -1))];
-  }
-  if (method === 'prev_period') {
-    return [format(start - (end - start) - DAY_MS), format(start - DAY_MS)];
-  }
-  return null;
+  return comparisonRange(method, [range[0], range[1]]);
 }
 
 // The period of a preset of <period-filter>, ending on `today` ("YYYY-MM-DD"). Weeks start on Monday.

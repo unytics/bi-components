@@ -1,6 +1,6 @@
 // Compiled by tests/wrappers.test.mjs (tsc --noEmit): what an application writes with bi-components/react.
 import { useRef } from 'react';
-import { BarChart, Dashboard, DataTable, SandboxedDashboard, ScoreCard, SourceApi, SourceTable, ValueFilter } from 'bi-components/react';
+import { BarChart, Dashboard, DataTable, SandboxedDashboard, ScoreCard, SourceApi, SourceCube, SourceTable, ValueFilter } from 'bi-components/react';
 import type { DashboardState, EmbeddedDashboard } from 'bi-components/react';
 
 export function Sales({ token, teams }: { token: () => string; teams: { team: string; points: number }[] }) {
@@ -8,6 +8,7 @@ export function Sales({ token, teams }: { token: () => string; teams: { team: st
   return (
     <Dashboard onChange={(state: DashboardState, change) => console.log(state.filters, change.type)} onEvent={(event) => console.log(event.type)} onReady={(dashboard) => dashboard.filters.set('country', 'France')}>
       <SourceApi url="/api/queries" body={{ workspace: 'emea' }} headers={() => ({ authorization: `Bearer ${token()}` })} />
+      <SourceCube url="https://cube.example.com/cubejs-api/v1" tokenUrl="/cube-token" />
       <SourceTable name="teams" data={teams} />
       <ValueFilter dimension="channel" type="segmented" />
       <ScoreCard measure="revenue" compare="year" format="eur" />

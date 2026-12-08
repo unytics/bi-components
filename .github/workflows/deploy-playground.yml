@@ -1,5 +1,7 @@
 # Deploys the Python examples to Cloud Run: one image, three services.
 #   the playground served by FastAPI, the same playground served by Streamlit, and the basic Streamlit example.
+# And the Cube of the Cube example (docs/examples/cube/Dockerfile), which the page examples/cube/ calls from the
+# browser: a fourth service, on its own image.
 #
 # Then deploys the Cloudflare Worker that routes unytics.io to it.
 #
@@ -13,6 +15,8 @@ on:
     paths:
       - 'docs/examples/playground/**'
       - 'docs/examples/streamlit-basic/**'
+      - 'docs/examples/cube/**'      # the Cube service: its configuration and data model
+      - 'docs/examples/cube.md'      # the page whose token the Cube service must accept
       - 'python/**'   # the Python package the image installs (its checks are the ones of the servers)
       - 'schema/**'   # the schemas of the contract, which the package carries
       - 'docs/examples/examples.css'
@@ -38,6 +42,9 @@ jobs:
       PLAYGROUND_SERVICE: bi-components-playground
       PLAYGROUND_STREAMLIT_SERVICE: bi-components-streamlit
       STREAMLIT_BASIC_SERVICE: bi-components-streamlit-example
+      CUBE_SERVICE: bi-components-cube
+      # The path of Cube's REST API under unytics.io (basePath of docs/examples/cube/cube.js)
+      CUBE_BASE_PATH: /bi-components/examples/cube-api
       # Where the "set this up at my company" button of the playground leads
       CONTACT_URL: https://www.linkedin.com/in/paul-marcombes
       CONTACT_LABEL: Contact me on LinkedIn
@@ -63,6 +70,12 @@ jobs:
           docker build -f docs/examples/playground/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
+      - name: Build the image of Cube (docs/examples/cube)
+        run: |
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/cube:$GITHUB_SHA"
+          docker build -f docs/examples/cube/Dockerfile -t "$IMAGE" .
+          docker push "$IMAGE"
+
       # Same image and service accounts for the three services: SERVER chooses what runs (see the Dockerfile)
       - name: Deploy to Cloud Run
         run: |
@@ -85,6 +98,32 @@ jobs:
           deploy "$PLAYGROUND_STREAMLIT_SERVICE" streamlit bi-components/examples/playground-streamlit --max-instances 1 --timeout 3600 --session-affinity
           deploy "$STREAMLIT_BASIC_SERVICE" streamlit-basic bi-components/examples/streamlit-basic --max-instances 1 --timeout 3600 --session-affinity
 
+      # Cube on the public sample orders. Its secret signs the tokens Cube accepts. The page examples/cube/ embeds a
+      # long-lived token signed with the example's public secret (dev-secret-for-the-example): that is acceptable
+      # only because the data is the public sample orders. CUBE_API_SECRET (a repository secret, if one is set)
+      # replaces it, and then docs/examples/cube.md needs a token signed with it: the last line checks that Cube
+      # accepts the token of the page, and fails the deploy otherwise.
+      - name: Deploy Cube to Cloud Run
+        env:
+          CUBE_API_SECRET: ${{ secrets.CUBE_API_SECRET }}
+        run: |
+          secret="${CUBE_API_SECRET:-dev-secret-for-the-example}"
+          gcloud run deploy "$CUBE_SERVICE" \
+            --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/cube:$GITHUB_SHA" \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --service-account "bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
+            --allow-unauthenticated \
+            --cpu 1 --memory 2Gi \
+            --min-instances 0 --max-instances 2 --timeout 60 \
+            --set-env-vars "CUBEJS_API_SECRET=$secret,CUBE_BASE_PATH=$CUBE_BASE_PATH" \
+            --quiet
+          url=$(gcloud run services describe "$CUBE_SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
+          token=$(grep -o 'token="[^"]*"' docs/examples/cube.md | head -1 | cut -d'"' -f2)
+          test -n "$token"
+          curl -sf --retry 5 --retry-all-errors --max-time 60 -H "Authorization: $token" "$url$CUBE_BASE_PATH/v1/meta" > /dev/null \
+            || { echo "Cube refuses the token of docs/examples/cube.md: sign a new one with its secret (docs/examples/cube/README.md)"; exit 1; }
+
       # Cloudflare Worker on unytics.io: each application path -> its service,
       # plus the redirects from old addresses. See .github/workflows/cloudflare.
       # The service URL contains secret values (region, project number): it is read and used in the same
@@ -99,5 +138,6 @@ jobs:
           playground=$(origin "$PLAYGROUND_SERVICE")
           playground_streamlit=$(origin "$PLAYGROUND_STREAMLIT_SERVICE")
           streamlit_basic=$(origin "$STREAMLIT_BASIC_SERVICE")
-          test -n "$playground" && test -n "$playground_streamlit" && test -n "$streamlit_basic"
-          npx --yes wrangler@4 deploy --var "PLAYGROUND_ORIGIN:$playground" --var "PLAYGROUND_STREAMLIT_ORIGIN:$playground_streamlit" --var "STREAMLIT_BASIC_ORIGIN:$streamlit_basic"
+          cube=$(origin "$CUBE_SERVICE")
+          test -n "$playground" && test -n "$playground_streamlit" && test -n "$streamlit_basic" && test -n "$cube"
+          npx --yes wrangler@4 deploy --var "PLAYGROUND_ORIGIN:$playground" --var "PLAYGROUND_STREAMLIT_ORIGIN:$playground_streamlit" --var "STREAMLIT_BASIC_ORIGIN:$streamlit_basic" --var "CUBE_ORIGIN:$cube"

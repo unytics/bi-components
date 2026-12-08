@@ -8,6 +8,10 @@ then open http://127.0.0.1:8000. The page is the dashboard of docs/examples/fast
 components name measures and dimensions (`revenue`, `country`), and `POST /api/queries` answers them with
 `bi_components.cube`, which turns each query into a query of Cube's REST API.
 
+http://127.0.0.1:8000/static is the same dashboard without this server between the page and Cube: its
+source-cube element sends the queries to Cube itself, with a token that `GET /cube-token` signs for the viewer. Cube
+applies the countries of the token (`queryRewrite` in cube.js).
+
 The viewer chooses a profile, as in the playground. Its countries are applied by the engine
 (`row_level_filters`); its name also goes to Cube in the token (`security_context`), where a `query_rewrite`
 of Cube could apply rules of its own.
@@ -33,11 +37,14 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "python" / "src"))  # the package of the repository: no install needed here
 
 from bi_components import QueryError, answer_batch  # noqa: E402
-from bi_components.cube import cube_engine  # noqa: E402
+from bi_components.cube import cube_engine, cube_token  # noqa: E402
+
+# The secret of Cube: on this server only, never in a page
+API_SECRET = os.environ.get("CUBEJS_API_SECRET", "dev-secret-for-the-example")
 
 engine = cube_engine(
     os.environ.get("CUBE_URL", "http://localhost:4000"),
-    api_secret=os.environ.get("CUBEJS_API_SECRET", "dev-secret-for-the-example"),
+    api_secret=API_SECRET,
     # The param of the playground's measures, as a Cube filter: the toggle "Without discounts" of the page
     params={"exclude_discounts": {"type": "boolean", "label": "Without discounts",
                                   "filters": [{"member": "orders.has_discount", "operator": "equals", "values": ["false"]}]}},
@@ -57,6 +64,25 @@ app.mount("/src", StaticFiles(directory=ROOT / "src"), name="src")  # the compon
 @app.get("/", response_class=HTMLResponse)
 def page() -> str:
     return (HERE / "dashboard.html").read_text(encoding="utf-8")
+
+
+@app.get("/static", response_class=HTMLResponse)
+def static_page() -> str:
+    """The dashboard answered by Cube itself, from the browser: this server only gives the token."""
+    return (HERE / "static.html").read_text(encoding="utf-8")
+
+
+@app.get("/cube-token")
+def token(profile: str = "global_hq") -> dict:
+    """A token for the token-url of the source-cube element: Cube checks its signature and applies its countries.
+    Asked once per page, then again before it expires (15 minutes): the queries go from the browser to Cube.
+
+    A real application reads the viewer from its session (a cookie of this site), never from the address."""
+    if profile not in PROFILES:
+        raise HTTPException(403, "Unknown profile")
+    rights = PROFILES[profile]
+    # No `countries`: every country (queryRewrite in cube.js); an empty list: Cube refuses every query
+    return cube_token(API_SECRET, {"profile": profile, **({"countries": rights["country"]} if rights is not None else {})})
 
 
 @app.post("/api/queries")

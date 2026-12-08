@@ -244,3 +244,5 @@ The agent of `evals/answers/blind-run` saw only the prompt and listed six doubts
 ## The freeze
 
 `CONTRIBUTING.md`, "The grammar is frozen": no new tag, attribute or value without an evaluation case that needs it, and `REFERENCE_BUDGET` (`tests/manifest.test.mjs`) at the size of 1.8.0 with a small margin: 15,900.
+
+**Lifted on 8 December 2026 by the maintainer.** A new tag, attribute or value no longer needs an evaluation case. `REFERENCE_BUDGET` stays, as a measure of the size of the reference: a change that makes it longer raises it.

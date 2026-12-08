@@ -88,9 +88,12 @@ def comparison_method(value: str | None) -> str | None:
     word = trim(value)
     if word in ("", "auto"):
         return None
-    if word not in COMPARISONS:
-        _refuse(f'compare="{value}": write compare="year", "month" or "previous" (or compare alone, to follow the page).')
-    return COMPARISONS[word]
+    if word in COMPARISONS:
+        return COMPARISONS[word]
+    # A comparison of the engine (yoy_364, or one it declares in its capabilities): sent as it is
+    if not re.fullmatch(r"\w{1,100}", word):
+        _refuse(f'compare="{value}": write compare="year", "month" or "previous", or a comparison of the engine (or compare alone, to follow the page).')
+    return word
 
 
 def build_query_spec(attrs: dict[str, str], *, multi: bool = False, default_sort: dict | None = None, default_breakdown_limit: int = 6) -> dict:

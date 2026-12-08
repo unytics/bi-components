@@ -230,7 +230,9 @@ test('invalid-value: enum, integer, json', () => {
   assert.deepEqual([error.code, error.attribute], ['invalid-value', 'time']);
   assert.match(error.message, /The values are: day, week, month, quarter, year\./);
   assert.match(only('<line-chart measure="revenue" time="mont"></line-chart>').message, /Did you mean "month"\?/);
-  assert.match(only('<line-chart measure="revenue" compare="yoy"></line-chart>').message, /The values are: year, month, previous\./);
+  // compare also takes the name of a comparison of the engine (yoy_364): not a sentence
+  assert.deepEqual(codes('<line-chart measure="revenue" compare="yoy_364"></line-chart>'), []);
+  assert.match(only('<line-chart measure="revenue" compare="last year"></line-chart>').message, /The values are: year, month, previous\./);
   // A list of values: each is checked
   assert.deepEqual(codes('<bar-chart-grid measure="orders" by="region" time="week, month"></bar-chart-grid>'), []);
   assert.match(only('<bar-chart-grid measure="orders" by="region" time="week, date"></bar-chart-grid>').message, /time="week, date" is not a value of "time"/);
@@ -536,8 +538,8 @@ test('not-allowed-in-sandbox: where and the sources', () => {
   assert.deepEqual([error.code, error.attribute], ['not-allowed-in-sandbox', 'where']);
   assert.deepEqual(codes(html, { setup: 'page' }), []);
   assert.deepEqual(codes(html), []);
-  const sources = '<source-table name="sales" url="sales.csv"></source-table>\n<source-view name="top">select 1 where 1 < 2</source-view>\n<source-api url="/api"></source-api>';
-  assert.deepEqual(codes(sources, { setup: 'sandbox' }), ['not-allowed-in-sandbox', 'not-allowed-in-sandbox', 'not-allowed-in-sandbox']);
+  const sources = '<source-table name="sales" url="sales.csv"></source-table>\n<source-view name="top">select 1 where 1 < 2</source-view>\n<source-api url="/api"></source-api>\n<source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>';
+  assert.deepEqual(codes(sources, { setup: 'sandbox' }), ['not-allowed-in-sandbox', 'not-allowed-in-sandbox', 'not-allowed-in-sandbox', 'not-allowed-in-sandbox']);
   assert.deepEqual(codes(sources, { setup: 'backend' }), []);
 });
 

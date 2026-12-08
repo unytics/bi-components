@@ -43,7 +43,7 @@ function wrap(tag) {
   });
 }
 
-// <source-api>: `headers` (an object, or a function of the dashboard called for each request) is a property,
+// <source-api> and <source-cube>: `headers` (an object, or a function called for each request) is a property,
 // not an attribute. The element gets one function, set before its first request, which reads the latest prop.
 // A directive, whose `created` runs before Vue puts the element in the page
 const headersDirective = {
@@ -55,17 +55,21 @@ const headersDirective = {
   },
 };
 
-export const SourceApi = defineComponent({
-  name: 'SourceApi',
-  inheritAttrs: false,
-  props: { headers: { type: [Object, Function], default: undefined } },
-  setup(_, { attrs, slots, expose }) {
-    const element = ref(null);
-    expose({ element });
-    onMounted(loadComponents);
-    return () => withDirectives(render('source-api', attrs, slots, element), [[headersDirective]]);
-  },
-});
+function withHeaders(tag) {
+  return defineComponent({
+    name: componentName(tag),
+    inheritAttrs: false,
+    props: { headers: { type: [Object, Function], default: undefined } },
+    setup(_, { attrs, slots, expose }) {
+      const element = ref(null);
+      expose({ element });
+      onMounted(loadComponents);
+      return () => withDirectives(render(tag, attrs, slots, element), [[headersDirective]]);
+    },
+  });
+}
+export const SourceApi = withHeaders('source-api');
+export const SourceCube = withHeaders('source-cube');
 
 // <source-table>: `data`, a list of records, instead of `url`. A new list loads the table again.
 export const SourceTable = defineComponent({
@@ -95,7 +99,7 @@ export const SourceTable = defineComponent({
   },
 });
 
-const SPECIAL = { 'source-api': SourceApi, 'source-table': SourceTable };
+const SPECIAL = { 'source-api': SourceApi, 'source-cube': SourceCube, 'source-table': SourceTable };
 const COMPONENTS = Object.fromEntries(TAGS.map((tag) => [componentName(tag), SPECIAL[tag] || wrap(tag)]));
 
 export const {

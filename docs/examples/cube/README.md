@@ -11,6 +11,13 @@ dashboard.html ── POST /api/queries ──> app.py (FastAPI) ── /cubejs-
 - `model/cubes/orders.yml`: the data model of Cube. Its measures and dimensions have the names of the other examples (`revenue`, `avg_order_value`, `country`...).
 - `cube.js`, `package.json`, `docker-compose.yml`: the Cube server, with Docker or without.
 - `app.py`, `dashboard.html`: the page and its endpoint.
+- `static.html`: the same dashboard, whose queries go from the browser straight to Cube (`<source-cube>`). `app.py` serves it at `/static` and signs its tokens at `GET /cube-token?profile=...`.
+- `Dockerfile`: the Cube of the [live example](https://unytics.io/bi-components/examples/cube/), on Cloud Run.
+
+```
+static.html ── GET /cube-token ──> app.py: a token for the viewer, signed with the secret of Cube
+            ── POST /cubejs-api/v1/load, Authorization: <token> ──> Cube: applies the countries of the token
+```
 
 Guide: [Cube](https://unytics.io/bi-components/guides/cube/).
 
@@ -38,6 +45,8 @@ uvicorn app:app --app-dir docs/examples/cube --port 8000
 
 Open http://127.0.0.1:8000. `app.py` imports the package from `python/src`: nothing else to install.
 
+Open http://127.0.0.1:8000/static for the page that queries Cube itself. Cube allows `localhost`, `127.0.0.1` and `unytics.io` (`http.cors` in `cube.js`).
+
 Test the endpoint with the conformance suite:
 
 ``` bash
@@ -46,6 +55,16 @@ npx bi-components test-engine http://127.0.0.1:8000/api/queries
 
 `CUBEJS_API_SECRET` is the secret Cube checks its tokens with. The example has a default one (`dev-secret-for-the-example`): set your own anywhere else, for Cube and for `app.py`.
 
+## On Cloud Run
+
+The workflow `deploy-playground.yml` builds `Dockerfile` (from the root of the repository) and deploys it as `bi-components-cube`; the site forwards `/bi-components/examples/cube-api/` to it. Its secret is the GitHub secret `CUBE_API_SECRET` if there is one, else the public one of the example: the data is the public sample orders, nothing else.
+
+[`../cube.md`](../cube.md) writes its tokens in the page. With another secret, sign them again:
+
+``` bash
+PYTHONPATH=python/src python -c "from bi_components.cube import cube_token; print(cube_token('<secret>', {'profile': 'global_hq'}, expires_in=5 * 365 * 86400)['token'])"
+```
+
 ## What was run
 
-`npm start` and the page were run with Cube 1.8.37 and its DuckDB driver, on Node 22: the conformance suite passes its 11 cases, and the parity tests (`python/tests/test_cube.py`) give the rows of the measures engine. `docker-compose.yml` was not run: it uses the image of the same version, with the same files.
+`npm start` and the page were run with Cube 1.8.37 and its DuckDB driver, on Node 22: the conformance suite passes its 11 cases, and the parity tests (`python/tests/test_cube.py`) give the rows of the measures engine. `static.html` was opened in Chromium against that Cube: no console error, requests to Cube and `/cube-token` only, and the Western Europe token shows France, Germany and Spain only. `docker-compose.yml` and `Dockerfile` were not run here: they use the image of the same version, with the same files.

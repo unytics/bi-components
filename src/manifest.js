@@ -16,6 +16,7 @@
 //   measure or column, with how it is drawn)
 // - values: the choices of an `enum`; for `formats`, the number formats a column may take
 // - list: an `enum` that takes several values, separated by commas
+// - open: an `enum` that also takes the names an engine declares (compare: the comparisons of its capabilities)
 // - draws: for `formats`, the words that say how a measure or a column is drawn (format="revenue:eur:bar")
 // - only: 'table' (works with `table="..."`: SQL expressions) or 'semantic' (works without: named measures)
 // - types: the values of the `type` attribute of the tag this attribute works with (min with type="range");
@@ -68,7 +69,7 @@ const repeatBy = { type: 'dimension', description: 'Small multiples: one small c
 const breakdownLimit = { type: 'integer', only: 'table', description: 'With breakdown-by: how many series to keep, the biggest first (6).' };
 const normalized = { type: 'boolean', only: 'table', internal: true, description: 'Each value as a share of the total.' };
 const time = { type: 'enum', values: GRANULARITIES, description: 'A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page.' };
-const compare = { type: 'enum', values: COMPARISONS, only: 'semantic', description: 'A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page.' };
+const compare = { type: 'enum', values: COMPARISONS, open: true, only: 'semantic', description: 'A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page.' };
 const height = { type: 'css-length', description: 'The height of the chart (400px).' };
 const stacked = { type: 'enum', values: ['percent'], description: 'With breakdown-by or several measures: the series add up. Without a value, their values; "percent": their shares of 100 %.' };
 const reference = { type: 'text', description: 'Dashed lines across the chart at values, with labels, or a band: reference="80000:Minimum, 100000:Target", reference="80000..100000:Target zone".' };
@@ -244,7 +245,7 @@ export const MANIFEST = {
         ...VALUE_QUERY,
         title,
         format: valueFormat,
-        compare: { type: 'enum', values: COMPARISONS, description: 'A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column.' },
+        compare: { type: 'enum', values: COMPARISONS, open: true, description: 'A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column.' },
         'compare-label': { type: 'text', description: 'A short text after the badge: compare-label="vs last year".' },
         good: { type: 'enum', values: ['up', 'down', 'none'], description: 'Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.' },
         sparkline: { type: 'enum', values: GRANULARITIES, description: 'A small line under the value, per grain as time (without a value: the date_granularity option, else month).' },
@@ -362,6 +363,19 @@ export const MANIFEST = {
         url: { type: 'url', description: 'Where the queries go, relative to the page.' },
         body: { type: 'json', description: 'A JSON object added to every request.' },
         credentials: { type: 'enum', values: ['same-origin', 'include', 'omit'], description: 'same-origin (default), or include for an API on another site.' },
+      },
+    },
+    'source-cube': {
+      kind: 'source',
+      summary: 'Cube, called from the browser: the queries of the page go to its REST API, with a token for the viewer.',
+      sandbox: 'refused',
+      example: '<source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>',
+      requires: [['url']],
+      attributes: {
+        url: { type: 'url', description: 'The REST API of Cube (.../cubejs-api/v1).' },
+        'token-url': { type: 'url', description: 'An address of your backend that gives a token for the viewer, asked again before it expires.' },
+        token: { type: 'text', description: 'A token written in the page: public data only.' },
+        'time-dimension': { type: 'text', description: 'The Cube time dimension of time series, when Cube has several.' },
       },
     },
     'bar-chart-grid': {

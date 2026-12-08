@@ -57,13 +57,12 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 - Anything that touches the sandboxed frame or the validation of its queries: explain the threat it addresses. See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
 - Existing dashboards should keep working. Until 2.0.0 a minor version may break the API, with what to change in `CHANGELOG.md`; from 2.0.0, no breaking change outside a major version.
 
-## The grammar is frozen
+## The grammar
 
 The tags and attributes are what a model reads before it writes a dashboard: every one costs tokens in its prompt, and one more way to get it wrong. So:
 
-- **No new tag, attribute or value without an evaluation case that needs it.** Add the case to `evals/public` (or say why it cannot be public), with the question a user asks and the queries it expects. The case must fail, or need a longer answer, without the new name.
 - A name that is renamed or removed stays known to the validator (`src/validate.js`), which reports it with what to write instead, as in 1.6.0 and 1.8.0.
-- The reference for a model (`componentsReference()`, `dist/components-reference.txt`) does not grow: `REFERENCE_BUDGET` in `tests/manifest.test.mjs` is about its size today. A change that needs more room frees it first.
+- `REFERENCE_BUDGET` in `tests/manifest.test.mjs` measures the size of the reference for a model (`componentsReference()`, `dist/components-reference.txt`). A change that makes it longer raises the budget in the same pull request, and says why.
 - `node scripts/grammar_usage.mjs` shows what each tag and attribute costs in the reference, and who writes it: the docs, the recorded answers of the evaluations and the playground. [The analysis of 1.8.0](docs/todo/grammar-reduction.md) used it.
 
 ## Releases

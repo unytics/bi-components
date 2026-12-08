@@ -11,7 +11,8 @@
 import { MANIFEST } from './manifest.js';
 import { RULE_LEVELS, WIDTH_UNITS, currencyProblem, isNumberFormat, parseFormat, splitRules } from './format.js';
 import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.js';
-import { COMPARISONS, buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
+import { COMPARISONS, COMPARISON_NAME, buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
+import { COMPARISON_METHODS } from './connectors/comparisons.js';
 import { capabilitiesDictionary, checkCapabilities } from './capabilities.js';
 import { checkTableSpec, validateExpression, validateTableSpec } from './connectors/sql_compiler.js';
 import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from './components/series.js';
@@ -571,6 +572,13 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       if (wrong && Object.hasOwn(REMOVED_VALUES, current) && Object.hasOwn(REMOVED_VALUES[current], wrong)) {
         error('renamed', at, name, attribute, `${attribute}="${wrong}" was removed in 1.8.0: write ${REMOVED_VALUES[current][wrong]}.`);
       }
+      else if (wrong && definition.open && COMPARISON_NAME.test(wrong)) {
+        // A name of the engine (compare="yoy_364"): checked against its capabilities when they are given
+        // (comparison-not-accepted), else only when it is no method the engines of the components know
+        if (!comparisonNames && !Object.hasOwn(COMPARISON_METHODS, wrong)) {
+          warning('invalid-value', at, name, attribute, `${attribute}="${wrong}" is not ${definition.values.join(', ')} nor a comparison the components know (${Object.keys(COMPARISON_METHODS).join(', ')}): it works only if the engine declares it. Give the capabilities of the engine to check it.`);
+        }
+      }
       else if (wrong) {
         const suggestion = closest(wrong, definition.values);
         error('invalid-value', at, name, attribute, `${attribute}="${value}" is not a value of "${attribute}" on <${name}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}The values are: ${definition.values.join(', ')}.`);
@@ -778,8 +786,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     }
     const known = comparisonNames.length ? `The engine knows: ${comparisonNames.join(', ')}.` : 'The engine compares no period.';
     const compare = (attrs.compare ?? '').trim();
-    if (!hasTable && tag.attributes.compare && 'compare' in attrs && Object.hasOwn(COMPARISONS, compare) && !comparisonNames.includes(COMPARISONS[compare])) {
-      error('comparison-not-accepted', offsets.compare, tagName, 'compare', `compare="${compare}" asks the engine for "${COMPARISONS[compare]}", which it does not know. ${known}`);
+    const method = Object.hasOwn(COMPARISONS, compare) ? COMPARISONS[compare] : compare;
+    if (!hasTable && tag.attributes.compare && 'compare' in attrs && method && COMPARISON_NAME.test(method) && compare !== 'auto' && !comparisonNames.includes(method)) {
+      const asks = method === compare ? '' : ` asks the engine for "${method}", which it`;
+      error('comparison-not-accepted', offsets.compare, tagName, 'compare', `compare="${compare}"${asks || ' is a comparison the engine'} does not know. ${known}`);
     }
     if (tagName === 'option-filter' && (attrs.option || '').trim() === 'period_comparison_method') {
       for (const choice of splitList(attrs.choices)) {

@@ -46,6 +46,7 @@ export declare const TablesList: Tag<A.TablesListAttributes>;
 export declare const TableColumns: Tag<A.TableColumnsAttributes>;
 
 export declare const SourceApi: Tag<A.SourceApiAttributes & { headers?: RequestHeaders }>;
+export declare const SourceCube: Tag<A.SourceCubeAttributes & { headers?: RequestHeaders }>;
 /** `data`: a list of records, instead of `url` */
 export declare const SourceTable: Tag<A.SourceTableAttributes & { data?: Record<string, unknown>[] }>;
 
