@@ -11,11 +11,19 @@ Streamlit page (trusted)                         Sandboxed iframe (untrusted das
         |  the queries, one batch                           ^
         v                                                   |  the answers
   resolve_query: validate, row-level security, DuckDB ------+
+
+Every event (the dashboard loaded, each query answered or refused, the first figure...) is printed as one line of
+JSON, and appended to the file named by BIC_EVENTS_FILE when it is set. `events_to_cases.py`, next to this file,
+turns that file into evaluation cases. See the guide "Observability".
 """
 
 from __future__ import annotations
 
+import json
+import os
 import sys
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import streamlit as st
@@ -57,6 +65,10 @@ DASHBOARD = """
 </div>
 """
 
+# The question this dashboard answers. In an application where a model writes the dashboard, it is what the
+# user typed; it is logged with the dashboard, so that the pair can become an evaluation case.
+QUESTION = "How are revenue, orders and basket doing this half-year compared with last year, by country and channel?"
+
 # Who is looking, and what they may see. Decided here, on the server.
 PROFILES = {
     "Global HQ": {},
@@ -79,6 +91,17 @@ def dashboard_html() -> str:
 
 engine = orders_engine()
 
+
+def log_event(event: dict) -> None:
+    """One line of JSON per event: on the console, and in BIC_EVENTS_FILE when it is set. The events hold no
+    data row: names of measures and dimensions, counts, durations, errors."""
+    line = json.dumps({"time": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"), **event}, ensure_ascii=False)
+    print(line, flush=True)
+    if os.environ.get("BIC_EVENTS_FILE"):
+        with open(os.environ["BIC_EVENTS_FILE"], "a", encoding="utf-8") as file:
+            file.write(line + "\n")
+
+
 # ------------------------------------------------------------------ native widgets
 st.title("Sales")
 st.caption(
@@ -99,6 +122,15 @@ def resolve_query(spec) -> dict:
 
 
 # ------------------------------------------------------------------ the dashboard, one element among others
+key = f"dashboard-{list(PROFILES).index(profile)}"
+# A visit: the events of one session go together (the same key is used by every visitor)
+session = st.session_state.setdefault("session", uuid.uuid4().hex[:12])
+# The question and the dashboard shown for it, once per session and viewer: with the queries logged for the same
+# `dashboard`, what an evaluation case needs (the dictionary is what a model would have been given)
+if st.session_state.get("logged") != key:
+    st.session_state["logged"] = key
+    log_event({"type": "dashboard", "session": session, "dashboard": key, "question": QUESTION, "html": DASHBOARD, "dictionary": engine.dictionary})
+
 dashboard_tab, source_tab = st.tabs(["Dashboard", "Its HTML"])
 with source_tab:
     st.code(DASHBOARD, language="html")
@@ -115,5 +147,7 @@ with dashboard_tab:
             "variables": {"profile": profile, "locale": "en-GB"},
         },
         # A dashboard per viewer: another viewer starts with no filter (one they could not see would refuse everything)
-        key=f"dashboard-{list(PROFILES).index(profile)}",
+        key=key,
+        # Each event, with `dashboard` set to the key: the queries from Python, the rest from the browser
+        on_event=lambda event: log_event({**event, "session": session}),
     )

@@ -595,9 +595,19 @@ await check('source-api: one POST per batch, and the right connector after each 
       : { rows: [{ revenue: total }], meta: { formats: { revenue: 'int' } } }]));
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
   });
+  // Observability: what an application would log, from the events of the page
+  await page.addInitScript(() => {
+    window.bicEvents = [];
+    document.addEventListener('bic:event', (event) => window.bicEvents.push(event.detail));
+  });
   await page.goto(`${url}/tests/e2e/pages/source_api.html`);
   await settle(page);
   step('first page');
+  await page.waitForFunction(() => window.bicEvents.some((event) => event.type === 'ready'));
+  const events = await page.evaluate(() => window.bicEvents);
+  assert.equal(events.filter((event) => event.type === 'query').length, 3, JSON.stringify(events));
+  assert.equal(events.filter((event) => event.type === 'first_figure').length, 1);
+  assert.ok(!JSON.stringify(events).includes('France'), 'no row in the events');
   assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
   assert.equal(requests.length, 1);  // the score card, the chart and the values of the filter: one request
   assert.equal(Object.keys(requests[0].queries).length, 3);
@@ -3225,6 +3235,56 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   assert.deepEqual(saved, []);
   assert.deepEqual(await page.evaluate(() => window.errors), ['Rejected DOWNLOAD_REQ: Not a PNG image', 'Rejected DOWNLOAD_REQ: Unsupported type: text/html']);
   assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('observability: onEvent of a Host gets the load, the queries, the first figure, the render, errors and downloads, never a row', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/export_host.html?downloads=on`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  await page.waitForFunction(() => window.events.some((event) => event.type === 'ready'));
+  let events = await page.evaluate(() => window.events);
+  assert.ok(events.every((event) => event.dashboard === 'export-host' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(event.time)), JSON.stringify(events));
+  const types = events.map((event) => event.type);
+  assert.equal(types[0], 'load');
+  assert.equal(types.filter((type) => type === 'query').length, 3, types.join(' '));
+  assert.ok(types.indexOf('first_figure') > types.indexOf('query'), types.join(' '));
+  const byStore = events.find((event) => event.type === 'query' && event.dimensions.length);
+  assert.deepEqual({ ...byStore, time: 0, duration_ms: 0 }, { type: 'query', time: 0, dashboard: 'export-host', mode: 'semantic', measures: ['revenue'], dimensions: ['store'], row_count: 2, duration_ms: 0 });
+  const ready = events.find((event) => event.type === 'ready');
+  assert.ok(Number.isInteger(ready.duration_ms) && ready.duration_ms >= events.find((event) => event.type === 'first_figure').duration_ms);
+
+  step('a query refused by the browser, one refused by resolveQuery, a runtime error, a download, an event of the application');
+  await page.evaluate(() => window.embedded.configure({ resolveQuery: () => { throw new Error('Unknown metrics: margin'); } }));
+  await frame.evaluate(() => {
+    window.parent.postMessage({ type: 'QUERY_REQ', reqId: 'x1', spec: { mode: 'sql', query: 'select * from stores' } }, '*');
+    window.parent.postMessage({ type: 'QUERY_REQ', reqId: 'x2', spec: { mode: 'semantic', metrics: ['margin'], filters: { store: 'Café Zoë' } } }, '*');
+    setTimeout(() => { throw new Error('boom in a script of the dashboard'); });
+    window.parent.postMessage({ type: 'DOWNLOAD_REQ', file: { name: 'report.csv', type: 'text/csv', content: 'store\r\nCafé Zoë\r\n' } }, '*');
+  });
+  await page.evaluate(() => window.embedded.emit('validation', { ok: true, errors: [] }));
+  await page.waitForFunction(() => ['query_refused', 'runtime_error', 'download', 'validation'].every((type) => window.events.some((event) => event.type === type)) && window.events.filter((event) => event.type === 'query_refused').length === 2);
+  events = await page.evaluate(() => window.events);
+  const strip = ({ time, duration_ms, ...event }) => event;
+  assert.deepEqual(events.filter((event) => event.type === 'query_refused').map(strip), [
+    { type: 'query_refused', dashboard: 'export-host', mode: null, measures: [], dimensions: [], refused_by: 'browser', error: 'Unsupported query mode: sql' },
+    { type: 'query_refused', dashboard: 'export-host', mode: 'semantic', measures: ['margin'], dimensions: [], filters: ['store'], refused_by: 'resolveQuery', error: 'Unknown metrics: margin' },
+  ]);
+  // WebKit hides the message of an error thrown by a timer in the frame ("Script error."): the event is there all the same
+  assert.match(events.find((event) => event.type === 'runtime_error').message, /boom in a script of the dashboard|^Script error\.$/);
+  assert.deepEqual(strip(events.find((event) => event.type === 'download')), { type: 'download', dashboard: 'export-host', file_type: 'text/csv', saved: true });
+  assert.deepEqual(strip(events.find((event) => event.type === 'validation')), { type: 'validation', dashboard: 'export-host', ok: true, errors: [] });
+
+  step('no data in the events: no row, no value of a filter, no file');
+  const logged = JSON.stringify(events);
+  for (const value of ['Café Zoë', '=1+1', '1234.5', '1222.5', 'Magasin']) {
+    assert.ok(!logged.includes(value), `${value} in ${logged}`);
+  }
+
+  step('an onEvent that throws: the dashboard goes on');
+  await page.evaluate(() => window.embedded.configure({ onEvent: () => { throw new Error('logger down'); }, resolveQuery: () => ({ rows: [{ revenue: 7 }], meta: {} }) }));
+  await page.evaluate(() => window.embedded.setState({ variables: { viewer: 'next' } }));
+  await frame.waitForFunction(() => /7/.test(document.querySelector('score-card').shadowRoot.textContent));
   await page.close();
 });
 

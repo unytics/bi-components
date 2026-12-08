@@ -154,6 +154,8 @@ embedDashboard(element, {
 
 Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the [security model](security.md#what-your-application-must-do).
 
+To log what happens (each query answered or refused, the time to the first figure, errors), give `onEvent`: see [Observability](observability.md).
+
 ### The selection in the address
 
 A frame cannot read or write the address of your page, and `<url-state>` does nothing in it. Two functions do it on your side, so a viewer can share a view as a link:

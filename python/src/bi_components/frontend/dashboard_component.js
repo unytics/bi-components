@@ -9,6 +9,8 @@
 import { embedDashboard } from "./bi-components-host.js";
 
 const COALESCING_WINDOW_MS = 10;
+const EVENTS_WINDOW_MS = 250;  // events of the browser go to Python together
+const MAX_EVENTS = 50;          // kept until Python has read them (it skips those it has, by their id)
 const instances = new WeakMap();  // parentElement -> state of one mounted dashboard
 
 // `param-*` attributes travel to Python, which decides what they mean (`validate_spec(sanitize_params=...)`).
@@ -19,10 +21,24 @@ const plainParams = (params) => Object.fromEntries(Object.entries(params).filter
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function create(parentElement, data) {
-  const inst = { unsettledSpecs: new Map(), inFlight: new Map(), timer: null, batchSeq: 0, rpcSeq: 0, html: undefined, given: {}, setStateValue: null };
+  const inst = { unsettledSpecs: new Map(), inFlight: new Map(), timer: null, batchSeq: 0, rpcSeq: 0, html: undefined, given: {}, setStateValue: null, events: [], eventSeq: 0, eventTimer: null, forward: false };
+  // The numbers of the events start again with each mounted component: Python reads them per `source`
+  inst.source = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
   inst.dashboard = embedDashboard(parentElement.querySelector(".bic-host-root"), {
     state: data.state,
     sanitizeParams: plainParams,
+    // With `dashboard(on_event=...)`: what happens in the browser, for Python to log. The queries are logged by
+    // answer_batch in Python (with their time there), so only a refusal of the browser's own checks is sent.
+    onEvent(event) {
+      if (!inst.forward || event.type === "query" || (event.type === "query_refused" && event.refused_by !== "browser")) {
+        return;
+      }
+      inst.events = [...inst.events, { ...event, id: ++inst.eventSeq }].slice(-MAX_EVENTS);
+      inst.eventTimer ||= setTimeout(() => {
+        inst.eventTimer = null;
+        inst.setStateValue("events", { source: inst.source, events: inst.events });
+      }, EVENTS_WINDOW_MS);
+    },
     // One Python rerun answers many queries: they are gathered, then sent together.
     resolveQuery(spec) {
       const rpcId = `r${++inst.rpcSeq}`;
@@ -57,6 +73,7 @@ export default function ({ parentElement, data, setStateValue }) {
     instances.set(parentElement, inst);
   }
   inst.setStateValue = setStateValue;
+  inst.forward = data.events === true;
 
   // Answers computed by Python during the last rerun
   for (const [rpcId, outcome] of Object.entries(data.settled_queries || {})) {
@@ -88,6 +105,7 @@ export default function ({ parentElement, data, setStateValue }) {
   return () => {
     inst.dashboard.destroy();  // the iframe goes with it
     clearTimeout(inst.timer);
+    clearTimeout(inst.eventTimer);
     instances.delete(parentElement);
   };
 }

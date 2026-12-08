@@ -12,13 +12,14 @@ from __future__ import annotations
 import datetime
 import logging
 import math
+import time
 import uuid
 from decimal import Decimal
 from typing import Any, Callable
 
 from ._js import QueryError
 
-__all__ = ["answer_batch", "plain"]
+__all__ = ["answer_batch", "describe_query", "plain"]
 
 log = logging.getLogger("bi_components")
 
@@ -47,32 +48,112 @@ def plain(value: Any) -> Any:
     return str(value)
 
 
-def _answer(spec: Any, resolve: Callable[[Any], Any]) -> dict[str, Any]:
+_MAX_NAMES = 50
+_MAX_NAME = 200
+
+
+def _text(value: Any) -> str | None:
+    return value[:_MAX_NAME] if isinstance(value, str) and value else None
+
+
+def _names(value: Any) -> list[str]:
+    return [name[:_MAX_NAME] for name in value if isinstance(name, str) and name][:_MAX_NAMES] if isinstance(value, list) else []
+
+
+def describe_query(spec: Any) -> dict[str, Any]:
+    """What a query asked, by its names: the fields of an event (`describeQuery` of `src/events.js`).
+
+    Never a value of a filter (a store, a customer, an amount): only which dimensions are filtered. The query
+    comes from the page, so only short texts are kept."""
+    if isinstance(spec, str):
+        return {"mode": "named", "name": _text(spec)}
+    if not isinstance(spec, dict):
+        return {"mode": None}
+    mode = spec.get("mode") if spec.get("mode") in ("semantic", "table", "named") else None
+    described: dict[str, Any] = {"mode": mode}
+    if mode == "named":
+        described["name"] = _text(spec.get("name"))
+    if mode == "table":
+        described["table"] = _text(spec.get("table"))
+    if mode != "named":
+        described["measures"] = _names(spec.get("metrics"))
+        breakdown = _text(spec.get("breakdown"))
+        described["dimensions"] = _names(spec.get("dimensions")) + ([breakdown] if breakdown else [])
+    filters = spec.get("filters")
+    names = [str(name)[:_MAX_NAME] for name in filters if str(name)][:_MAX_NAMES] if isinstance(filters, dict) else []
+    if names:
+        described["filters"] = names
+    for key, field in (("date_granularity", "granularity"), ("period_comparison_method", "compare")):
+        if _text(spec.get(key)):
+            described[field] = _text(spec.get(key))
+    date_range = spec.get("date_range")
+    if isinstance(date_range, list) and len(date_range) == 2 and all(isinstance(date, str) and len(date) <= 30 for date in date_range):
+        described["date_range"] = list(date_range)
+    return described
+
+
+def _now() -> str:
+    """As `new Date().toISOString()` writes it: UTC, milliseconds, a Z."""
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _emit(on_event: Callable[[dict[str, Any]], Any] | None, event_type: str, described: dict[str, Any], started: float, **fields: Any) -> None:
+    """Calls `on_event`: whatever it raises is logged, and the batch goes on."""
+    if on_event is None:
+        return
+    try:
+        event = {"type": event_type, "time": _now(), **described, **fields,
+                 "duration_ms": round((time.perf_counter() - started) * 1000)}
+        on_event(event)
+    except Exception:  # noqa: BLE001 - logging must never break the answers
+        log.exception("on_event failed")
+
+
+def _answer(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
+    started = time.perf_counter()
+    described = describe_query(spec) if on_event else {}  # before `resolve`, which may change the query
     try:
         result = resolve(spec)
     except ValueError as error:  # a QueryError is one: a refused query, said to the component that asked
-        return {"error": str(error) or "Invalid query"}
-    except Exception:  # noqa: BLE001 - the detail goes to the log, never to the browser
+        message = str(error) or "Invalid query"
+        _emit(on_event, "query_refused", described, started, refused_by="engine", error=message[:500])
+        return {"error": message}
+    except Exception as error:  # noqa: BLE001 - the detail goes to the log, never to the browser
         log.exception("A query failed")
+        _emit(on_event, "query_refused", described, started, refused_by="engine", error="Query failed", exception=type(error).__name__)
         return {"error": "Query failed"}
     if isinstance(result, dict):
         rows, meta = result.get("rows"), result.get("meta")
     else:
         rows, meta = result, None  # the rows alone
     try:
-        return {"rows": [plain(row) for row in (rows or [])], "meta": plain(meta) or {}}
-    except Exception:  # noqa: BLE001 - what `resolve` returned is not rows
+        answer = {"rows": [plain(row) for row in (rows or [])], "meta": plain(meta) or {}}
+    except Exception as error:  # noqa: BLE001 - what `resolve` returned is not rows
         log.exception("The answer of a query is not { rows, meta }")
+        _emit(on_event, "query_refused", described, started, refused_by="engine", error="Query failed", exception=type(error).__name__)
         return {"error": "Query failed"}
+    # A count, never the rows
+    _emit(on_event, "query", described, started, row_count=len(answer["rows"]))
+    return answer
 
 
-def answer_batch(body_or_queries: Any, resolve: Callable[[Any], Any], *, max_queries: int = 100) -> dict[str, Any]:
+def answer_batch(
+    body_or_queries: Any,
+    resolve: Callable[[Any], Any],
+    *,
+    max_queries: int = 100,
+    on_event: Callable[[dict[str, Any]], Any] | None = None,
+) -> dict[str, Any]:
     """Answers the queries of one request of `<source-api>`.
 
     - `body_or_queries`: the body of the request (`{"queries": {id: spec}, ...}`), or its queries (`{id: spec}`).
     - `resolve(spec)`: your function. It gets each query as the page sent it, and returns
       `{"rows": [...], "meta": {...}}` (or the rows alone). Check the query there: `validate_spec`.
     - `max_queries`: a bigger batch is refused as a whole.
+    - `on_event(event)`: called after each query, to log it. `{"type": "query", "time", "mode", "measures",
+      "dimensions", "row_count", "duration_ms", ...}`, or `{"type": "query_refused", ..., "refused_by": "engine",
+      "error"}` (and `"exception"`, the class name, for an error that is not a `ValueError`). Never a row, never
+      a value of a filter. What it raises is logged, and the batch goes on. See the guide "Observability".
 
     Returns `{"answers": {id: {"rows", "meta"} or {"error"}}}`, ready for `json.dumps`. One query that fails
     does not fail the others. A `QueryError`, or any `ValueError`, raised by `resolve` is the answer of that
@@ -88,4 +169,4 @@ def answer_batch(body_or_queries: Any, resolve: Callable[[Any], Any], *, max_que
         raise QueryError('A batch is { "queries": { id: query } }')
     if len(queries) > max_queries:
         raise QueryError(f"A batch is at most {max_queries} queries")
-    return {"answers": {str(query_id): _answer(spec, resolve) for query_id, spec in queries.items()}}
+    return {"answers": {str(query_id): _answer(spec, resolve, on_event) for query_id, spec in queries.items()}}

@@ -19,6 +19,7 @@ import { CSV, PNG, XLSX, EXTENSIONS, fileName, pngBytes, sanitizeCsv, saveFile }
 import { MAX_CELL_TEXT, MAX_COLUMNS, MAX_ROWS } from '../xlsx.js';
 import { sanitizeSnapshot } from '../snapshot.js';
 import { LIBRARIES, LIBRARY_FILES } from '../libraries.js';
+import { clock, describeQuery, emitEvent, since } from '../events.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
@@ -596,6 +597,8 @@ export class HostBridge {
   // - print: true to let `requestPrint()` ask the frame for a copy of itself (PRINT_REQ); false by default
   // - autoHeight: true to set the height of the iframe to the height of the dashboard (SIZE), at most 5,000 px,
   //   or that bound in pixels (false: SIZE is ignored)
+  // - onEvent(event): what happens, to log it (src/events.js): 'ready', 'first_figure', 'query', 'query_refused',
+  //   'runtime_error', 'download'. Plain objects, never a data row. `dashboardId` is copied into each event.
   // - every `sanitizeSpec` config key (valuesMetric, sanitizeParams, maxLimit, ...)
   constructor(options) {
     refuseRemoved(options, 'HostBridge');
@@ -614,9 +617,21 @@ export class HostBridge {
     this.openedAt = -Infinity;  // when the last link was asked, for the rate limit
     this.printRequests = new Map();  // reqId -> { resolve, reject, timer }
     this.printSequence = 0;
+    this.loadStarted();
     this.state = { filters: {}, dateRange: null, options: {}, variables: {}, theme: { mode: 'light' }, ...this.state };
     this.listener = (event) => this.handleMessage(event);
     this.target?.addEventListener('message', this.listener);
+  }
+
+  // Events for the application (option `onEvent`): an error there never reaches the dashboard
+  emit(type, fields) {
+    emitEvent(this.onEvent, this.dashboardId, type, fields);
+  }
+
+  // A new dashboard is shown: the durations of 'ready' and 'first_figure' count from now
+  loadStarted() {
+    this.loadedAt = clock();
+    this.figureShown = false;
   }
 
   destroy() {
@@ -737,11 +752,13 @@ export class HostBridge {
         this.handleSize(message);
         break;
       case 'DASHBOARD_READY':
+        this.emit('ready', { duration_ms: since(this.loadedAt) });
         this.onReady?.();
         break;
       case 'RUNTIME_ERROR':
         // Written by the dashboard: text of unknown origin, clipped. Never show it to someone else than the viewer.
         this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: clip(message.message, 500), line: Number(message.line) || undefined, stack: clip(message.stack, 2000) });
+        this.emit('runtime_error', { message: clip(message.message, 500), line: Number(message.line) || null });
         break;
       default:
         return false;
@@ -753,20 +770,31 @@ export class HostBridge {
     if (typeof reqId !== 'string' || reqId.length > 50) {
       return;
     }
+    const started = clock();
     if (this.pendingQueries >= this.maxPendingQueries) {
       // A dashboard cannot flood the engine with the rights of the person looking at it
+      this.emit('query_refused', { ...describeQuery(spec), refused_by: 'browser', error: 'Too many queries are running', duration_ms: 0 });
       return this.post({ type: 'QUERY_RES', reqId, error: 'Too many queries are running' });
     }
     this.pendingQueries += 1;
     const generation = this.generation;
     const post = (message) => generation === this.generation && this.post(message);
+    let clean;
     try {
-      const clean = sanitizeSpec(spec, this);
+      clean = sanitizeSpec(spec, this);
       const { rows, meta } = await this.resolveQuery(clean);
       post({ type: 'QUERY_RES', reqId, rows, meta: meta || {} });
+      // Counts and names only: the rows stay out of the events
+      this.emit('query', { ...describeQuery(clean), row_count: Array.isArray(rows) ? rows.length : 0, duration_ms: since(started) });
+      if (!this.figureShown && generation === this.generation) {
+        this.figureShown = true;  // the first answer the dashboard draws: the time to the first figure
+        this.emit('first_figure', { duration_ms: since(this.loadedAt) });
+      }
     }
     catch (error) {
       post({ type: 'QUERY_RES', reqId, error: String(error?.message || error) });
+      // Refused by the checks of this file (`clean` not built yet), or by resolveQuery (the Host, its engine)
+      this.emit('query_refused', { ...describeQuery(clean || spec), refused_by: clean ? 'resolveQuery' : 'browser', error: clip(error?.message || error, 500), duration_ms: since(started) });
     }
     finally {
       this.pendingQueries -= 1;
@@ -785,11 +813,14 @@ export class HostBridge {
       const clean = sanitizeDownload(file);
       const downloads = this.downloads;
       if (typeof downloads === 'function' && await downloads(clean) === false) {
+        this.emit('download', { file_type: clean.type, saved: false });
         return;  // refused, or handled, by the Host
       }
       await saveFile(clean, this.target?.document);
+      this.emit('download', { file_type: clean.type, saved: true });
     }
     catch (error) {
+      this.emit('download', { saved: false, error: clip(error?.message || error, 300) });
       this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected DOWNLOAD_REQ: ${clip(error?.message || error, 300)}` });
     }
   }
@@ -1014,6 +1045,7 @@ const BRIDGE_OPTIONS = [
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
   'downloads', 'print', 'autoHeight', 'links',
+  'onEvent', 'dashboardId',
 ];
 
 // Shows an untrusted dashboard in `container`, inside a sandboxed iframe this function creates, and
@@ -1024,6 +1056,7 @@ const BRIDGE_OPTIONS = [
 //   dashboard.state                                    // { filters, dateRange, options, variables, theme }
 //   dashboard.configure({ maxLimit: 500 });             // change a rule of the Host for the next queries
 //   dashboard.print();                                 // with `print: true`: prints a checked copy of the dashboard
+//   dashboard.emit('validation', { ok, errors });     // an event of the application, through onEvent (time, dashboardId)
 //   dashboard.destroy();                               // removes the iframe and the listener
 export function embedDashboard(container, options = {}) {
   if (!container || typeof container.append !== 'function') {
@@ -1099,14 +1132,26 @@ export function embedDashboard(container, options = {}) {
         const copy = await bridge.requestPrint();
         const page = buildPrintDocument({ html: copy, css, styles: stylesheets, lang, title });
         await printInFrame(container.ownerDocument, page);
+        bridge.emit('print', { printed: true });
+      }
+      catch (error) {
+        bridge.emit('print', { printed: false, error: clip(error?.message || error, 300) });
+        throw error;
       }
       finally {
         printing = false;
       }
     },
+    // Events of the application in the same stream as those of the Host: the result of validateDashboard, a
+    // correction asked to a model... `type` and the fields are the application's; `time` and `dashboard` are added.
+    emit(type, fields = {}) {
+      bridge.emit(String(type), fields);
+    },
     load(nextHtml, nextState = {}) {
       Object.assign(bridge.state, JSON.parse(selection), nextState);
       bridge.generation = (bridge.generation || 0) + 1;  // answers to the previous dashboard are dropped
+      bridge.loadStarted();
+      bridge.emit('load', { html_length: String(nextHtml ?? '').length });
       iframe.srcdoc = buildSrcdoc({ body: String(nextHtml ?? ''), components: script, resources: files, css, lang, theme: bridge.state.theme?.mode });
       bridge.onStateChange?.(bridge.state);  // the selection was reset
     },
