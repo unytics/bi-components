@@ -65,7 +65,7 @@ const height = { type: 'css-length', description: 'The height of the chart (400p
 const hideAxisNames = { type: 'boolean', description: 'No name on the axes.' };
 const stacked = { type: 'enum', values: ['percent'], description: 'With breakdown-by or several measures: the series are added up. Without a value, their values; with "percent", their shares: each bar or point adds up to 100 %.' };
 const reference = { type: 'text', description: 'Dashed lines across the chart, each at a value with an optional label: reference="100000:Target", or reference="80000:Minimum, 100000:Target".' };
-const download = { type: 'text', description: 'A download button on the component: download alone offers every format it has (csv, and png for a chart), download="csv" that one only.' };
+const download = { type: 'text', description: 'A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download="csv" that one only.' };
 const selectTool = { type: 'text', internal: true, description: 'Set by <bar-chart-grid> on its charts.' };
 
 const QUERY = { table, measure, by, 'sort-by': sortBy, limit, format, title, where, 'date-column': dateColumn, time, compare };

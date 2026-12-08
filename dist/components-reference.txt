@@ -16,7 +16,7 @@ Without table, measure and by are names the server knows. With table="...", they
 - date-column: The column the period of the page and time apply to, when it is not the one of the table. Only with table.
 - time (day | week | month | quarter | year | auto): A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or "auto"), follows the date_granularity option of the page.
 - compare (year | month | previous | auto): A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. Only without table.
-- download: A download button on the component: download alone offers every format it has (csv, and png for a chart), download="csv" that one only.
+- download: A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download="csv" that one only.
 - height: The height of the chart (400px).
 - hide-axis-names: No name on the axes.
 - breakdown-by: A second dimension: one series per value. With one measure only.

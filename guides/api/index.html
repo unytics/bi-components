@@ -1402,7 +1402,7 @@
 </tr>
 <tr>
 <td><code>subscribe(callback)</code></td>
-<td><code>callback({ type })</code> is called on every change: <code>filters</code>, <code>dateRange</code>, <code>options</code>, <code>variables</code>, <code>theme</code>, <code>sourcesReady</code>, and in a frame <code>capabilities</code> (the Host started or stopped accepting downloads). Returns <code>unsubscribe()</code>.</td>
+<td><code>callback({ type })</code> is called on every change: <code>filters</code>, <code>dateRange</code>, <code>options</code>, <code>variables</code>, <code>theme</code>, <code>sourcesReady</code>, and in a frame <code>capabilities</code> (the Host started or stopped accepting downloads or prints). Returns <code>unsubscribe()</code>.</td>
 </tr>
 <tr>
 <td><code>sync({ theme, variables, filters, dateRange, options })</code></td>
@@ -1422,7 +1422,7 @@
 </tr>
 <tr>
 <td><code>download({ name, type, content })</code></td>
-<td>Saves a file: what the <a href="../../components/#download"><code>download</code></a> button of a component calls. <code>type</code> is <code>'text/csv'</code> or <code>'image/png'</code>; <code>content</code> is a string, the text of the CSV or the data URL of the image. In a frame it exists only when the Host accepts downloads (<code>downloads</code>), and the Host saves the file after <a href="../security/#downloads">its checks</a>. Absent from a connector that cannot save a file: the components then show no button.</td>
+<td>Saves a file: what the <a href="../../components/#download"><code>download</code></a> button of a component calls. <code>type</code> is <code>'text/csv'</code>, <code>'image/png'</code> or the Excel type (<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code>); <code>content</code> is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, <code>{ columns: [{ key, label, format }], rows }</code>, from which the file is written. In a frame it exists only when the Host accepts downloads (<code>downloads</code>), and the Host saves the file after <a href="../security/#downloads">its checks</a>. Absent from a connector that cannot save a file: the components then show no button.</td>
 </tr>
 <tr>
 <td><code>ready()</code></td>
@@ -1647,6 +1647,14 @@
 </tr>
 <tr>
 <td><code>downloads</code></td>
+<td><code>false</code> by default: a dashboard cannot save a file, and its components show no <a href="../../components/#download">download</a> button. <code>true</code>: the Host saves the files the dashboard asks for, after <a href="../security/#downloads">its checks</a> (CSV, Excel and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function <code>downloads({ name, type, content })</code> is called with each checked file before it is saved, to log it or send it to your own export service; return <code>false</code> to refuse it, or when you handled it yourself.</td>
+</tr>
+<tr>
+<td><code>print</code></td>
+<td><code>false</code> by default. <code>true</code>: <code>print()</code> of the handle can ask the frame for a copy of the dashboard and print it. See <a href="../sandbox/#print-a-dashboard">Print a dashboard</a> and <a href="../security/#print">its checks</a>.</td>
+</tr>
+<tr>
+<td><code>downloads</code></td>
 <td><code>false</code> by default: a dashboard cannot save a file, and its components show no <a href="../../components/#download">download</a> button. <code>true</code>: the Host saves the files the dashboard asks for, after <a href="../security/#downloads">its checks</a> (CSV and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function <code>downloads({ name, type, content })</code> is called with each checked file before it is saved, to log it or send it to your own export service; return <code>false</code> to refuse it, or when you handled it yourself.</td>
 </tr>
 <tr>
@@ -1692,6 +1700,10 @@
 <tr>
 <td><code>configure(rules)</code></td>
 <td>Changes a rule for the next queries, for instance <code>{ maxLimit: 500 }</code> or another <code>resolveQuery</code>.</td>
+</tr>
+<tr>
+<td><code>print()</code></td>
+<td>With the <code>print</code> option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for.</td>
 </tr>
 <tr>
 <td><code>state</code></td>
@@ -1951,7 +1963,7 @@
 <tr>
 <td><code>STATE_SYNC</code></td>
 <td>Host → frame</td>
-<td><code>{ payload: { filters, dateRange, options, variables, theme } }</code>, with <code>capabilities: { downloads: true }</code> in the payload when the Host accepts downloads</td>
+<td><code>{ payload: { filters, dateRange, options, variables, theme } }</code>, with <code>capabilities</code> in the payload when the Host accepts downloads or prints: <code>{ downloads: true, print: true }</code>, each key only when it is true</td>
 </tr>
 <tr>
 <td><code>QUERY_REQ</code></td>
@@ -1982,6 +1994,16 @@
 <td><code>DOWNLOAD_REQ</code></td>
 <td>frame → Host</td>
 <td><code>{ file: { name, type, content } }</code>: a file to save. Ignored unless the Host passed <code>downloads</code>; nothing is answered.</td>
+</tr>
+<tr>
+<td><code>PRINT_REQ</code></td>
+<td>Host → frame</td>
+<td><code>{ reqId }</code>: asks for a copy of the dashboard to print. Sent only with the <code>print</code> option.</td>
+</tr>
+<tr>
+<td><code>PRINT_RES</code></td>
+<td>frame → Host</td>
+<td><code>{ reqId, html }</code>: the copy, as HTML. Ignored unless it answers a pending <code>PRINT_REQ</code>; the Host <a href="../security/#print">cleans it</a> before printing.</td>
 </tr>
 <tr>
 <td><code>SIZE</code></td>

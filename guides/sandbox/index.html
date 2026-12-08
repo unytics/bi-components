@@ -1443,6 +1443,18 @@
 <span class="p">});</span>
 </code></pre></div>
 <p><code>readUrlState</code> returns the filters, the period and the options written in the address; add your <code>variables</code> and <code>theme</code> to it. <code>writeUrlState</code> never writes those two: who is looking, and how, is not for a link. The address is written by anyone, like the dashboard: it only sets a selection, within limits, and its queries reach <code>resolveQuery</code> validated like the others. The format is the one of <a href="../../components/#selection-in-the-address"><code>&lt;url-state&gt;</code></a>.</p>
+<h3 id="print-a-dashboard">Print a dashboard<a class="headerlink" href="#print-a-dashboard" title="Permanent link">¶</a></h3>
+<p><code>Ctrl</code> + <code>P</code> on your page prints your page: the frame of the dashboard is cut at its height, and its scroll is lost. A dashboard cannot print itself either: its sandbox has no <code>allow-modals</code>. To print it, give the Host the <code>print</code> option and a button of your own:</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">print</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">printButton</span><span class="p">.</span><span class="nx">onclick</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">print</span><span class="p">();</span>
+</code></pre></div>
+<p><code>dashboard.print()</code> asks the frame for a copy of what it shows: each chart as a drawing, each table with every row it loaded, each filter as a line of text. The Host <a href="../security/#print">cleans the copy</a>, puts it in a frame of its own with your <code>resources</code> and <code>css</code>, and opens the print dialog of the browser. The viewer prints it or saves it as a PDF.</p>
+<ul>
+<li>It returns a promise, resolved once the dialog was asked for, and rejected when the frame does not answer within 10 seconds, or when a print is already running.</li>
+<li>The copy has no script and loads nothing but your stylesheets: anything that is not a component, a text, a table, an image or a drawing is left out. A <a href="../custom-charts/">custom chart</a> prints as an image.</li>
+<li>The classes <code>page-break</code>, <code>print-only</code> and <code>no-print</code> of <a href="../../components/#print">Print</a> work in the copy too.</li>
+</ul>
+<p>The option is off by default: without it the frame is never asked, and <code>print()</code> is refused.</p>
 <h2 id="6-give-dashboards-a-look">6. Give dashboards a look<a class="headerlink" href="#6-give-dashboards-a-look" title="Permanent link">¶</a></h2>
 <p>A frame starts empty: it gets the components, and what you add for every dashboard.</p>
 <div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>

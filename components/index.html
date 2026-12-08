@@ -567,6 +567,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#print" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Print
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-every-component-does" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1593,7 +1604,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p><code>time</code> and <code>compare</code> written without a value follow the page: an <code>&lt;option-filter option="date_granularity"&gt;</code> or <code>&lt;option-filter option="period_comparison_method"&gt;</code> then drives every component at once.</p>
 </details>
 <h3 id="download">Download<a class="headerlink" href="#download" title="Permanent link">¶</a></h3>
-<p><code>download</code> adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. <code>download</code> alone offers every format the component has; <code>download="csv"</code> that one only.</p>
+<p><code>download</code> adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. <code>download</code> alone offers every format the component has; <code>download="csv"</code> that one only, <code>download="csv, xlsx"</code> those two.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="19:2"><input checked="checked" id="__tabbed_19_1" name="__tabbed_19" type="radio" /><input id="__tabbed_19_2" name="__tabbed_19" type="radio" /><div class="tabbed-labels"><label for="__tabbed_19_1">Result</label><label for="__tabbed_19_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -1615,11 +1626,49 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>The button shows when the pointer is over the component, or when it has the focus. It saves what the component shows:</p>
 <ul>
 <li><code>csv</code>, for all: the rows of the last answer, so at most <code>limit</code> rows, with no new query. The columns are in the order the component shows them, under the same names. Values are raw (<code>1234.5</code>, not <code>€1,235</code>), so a spreadsheet reads numbers as numbers. A text that a spreadsheet would run as a formula (<code>=1+1</code>) gets a leading apostrophe;</li>
+<li><code>xlsx</code>, for all: the same rows as an Excel sheet, which LibreOffice and Google Sheets open too. Numbers are numbers with the format of their column (<code>eur</code>, <code>pct</code>, <code>int</code>, <code>dec</code>, or the spreadsheet pattern of a key figure), <code>YYYY-MM-DD</code> values are dates, the header row is bold and stays in view. A cell is never a formula: <code>=1+1</code> is a text;</li>
 <li><code>png</code>, for charts: the image of the chart, on the background of the theme.</li>
 </ul>
 <p>With one format the button downloads at once; with several it opens a menu. The file is named after the <code>title</code> of the component, or its measure.</p>
 <p>There is no button while the component is loading, empty or in error. In a <a href="../guides/sandbox/">sandbox</a> there is one only when the Host accepts downloads: the <code>downloads</code> option of <a href="../guides/api/#options"><code>embedDashboard</code></a>.</p>
 </details>
+<h2 id="print">Print<a class="headerlink" href="#print" title="Permanent link">¶</a></h2>
+<p>A dashboard prints as it is, with nothing to write: <code>Ctrl</code> + <code>P</code>, or "Save as PDF" in the print dialog for a PDF.</p>
+<ul>
+<li><strong>Charts</strong> are drawn again as vector drawings at the width of the sheet: sharp at any size.</li>
+<li><strong>Tables</strong> print every row they loaded, out of their scroll box, without the search box and the page buttons. Their header repeats on each sheet. <code>limit</code> still bounds what was asked.</li>
+<li><strong>Filters</strong> print as a line of text: "Region: North, South", "Period: Jan 1, 2026 – Mar 31, 2026".</li>
+<li><strong>Download buttons</strong> do not print. A component is kept whole on a sheet when it fits.</li>
+<li><strong>Colours</strong> are those of the light theme, even when the page is dark: a browser drops the backgrounds, and light text would not show.</li>
+</ul>
+<p>Three classes place the rest of the page:</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>On paper</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>page-break</code></td>
+<td>The element starts a new sheet.</td>
+</tr>
+<tr>
+<td><code>print-only</code></td>
+<td>Shown on paper only: a date, a source, a note.</td>
+</tr>
+<tr>
+<td><code>no-print</code></td>
+<td>Not printed: your own buttons, a menu.</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"store"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, margin_rate"</span> <span class="na">download</span><span class="o">=</span><span class="s">"csv, xlsx"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"print-only"</span><span class="p">&gt;</span>Figures as of the date printed below.<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">section</span> <span class="na">class</span><span class="o">=</span><span class="s">"page-break"</span><span class="p">&gt;</span>...<span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>A layout of its own for paper (landscape, margins) goes in your CSS, with <code>@page</code> and <code>@media print</code>. A <a href="../guides/custom-charts/">custom chart</a> prints as its canvas. A sandboxed dashboard prints from a button of its Host: see <a href="../guides/sandbox/#print-a-dashboard">Print a dashboard</a>.</p>
 <h2 id="what-every-component-does">What every component does<a class="headerlink" href="#what-every-component-does" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>It waits.</strong> A grey placeholder is shown until the first answer, and the content is dimmed while a new one loads.</li>

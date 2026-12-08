@@ -58,6 +58,11 @@ class BarChartGrid extends ChartElement {
     return { mode: 'describe', table: this.getAttribute('table') };
   }
 
+  // In a page a Host prints: the copy of each chart of the grid
+  print_body() {
+    return `<div class="bic-print-grid">${[...this.shadowRoot.querySelectorAll('bar-chart, line-chart')].map((chart) => chart.print_html()).join('')}</div>`;
+  }
+
   // The data of the grid is its list of dimensions
   async get_data(spec) {
     const by = splitList(this.attr('by'));

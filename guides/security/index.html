@@ -1173,6 +1173,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#print" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Print
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-height-of-the-frame" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1343,6 +1354,10 @@
 <td>A frame never saves a file. A Host that passed <code>downloads</code> saves it, after <a href="#downloads">its checks</a>. Without the option, the request is ignored.</td>
 </tr>
 <tr>
+<td>Print itself, or run code in what the Host prints</td>
+<td>No <code>allow-modals</code> in its sandbox. A Host with the <code>print</code> option prints a copy it <a href="#print">cleans and locks</a>, from a frame of its own.</td>
+</tr>
+<tr>
 <td>Run SQL or ask for anything outside the dictionary</td>
 <td>The validation of every query (no statement, sub-query or unsafe function), then your engine in <code>resolveQuery</code>, which refuses the mode, tables, columns or names it does not allow.</td>
 </tr>
@@ -1394,18 +1409,49 @@
 </code></pre></div>
 <p>The dashboard only holds data the viewer may see, since the Host answered each of its queries: a download leaks nothing new to the viewer. The threats are a dashboard that drops files on the viewer's disk without being asked, files that are not what they claim, and very large messages. So with <code>downloads</code>, the Host:</p>
 <ul>
-<li>accepts two types, <code>text/csv</code> and <code>image/png</code>, and makes the content match. An image must be a <code>data:image/png;base64,</code> address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type <code>text/csv</code>, whatever it contains;</li>
+<li>accepts three types, <code>text/csv</code>, <code>image/png</code> and Excel, and makes the content match. An image must be a <code>data:image/png;base64,</code> address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type <code>text/csv</code>, whatever it contains. For Excel the frame never sends a file: it sends the table as JSON (columns, then rows of numbers, texts, booleans and empty cells, within the limits of a sheet), the Host reads it again into a new table and writes the <code>.xlsx</code> itself. Every text is a text cell, never a formula;</li>
 <li>rebuilds the name (letters, digits, <code>-</code> and <code>_</code>, 80 characters at most) and takes the extension from the type. The frame never chooses an extension: <code>invoice.pdf.exe</code> sent as a CSV is saved as <code>invoice-pdf.csv</code>;</li>
 <li>refuses a content above 20 MB;</li>
 <li>accepts at most one download per second and five per minute for a dashboard. A refused request counts too. The rest is dropped, and reported to <code>onRuntimeError</code>;</li>
 <li>listens to its own frame only, as for every message.</li>
 </ul>
-<p><strong>A frame cannot prove that the viewer clicked.</strong> A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason <code>downloads</code> is off unless you ask: a hostile dashboard can save at most five small files a minute, each a <code>.csv</code> or a real <code>.png</code>, in the downloads folder of the viewer, who sees them arrive in the browser.</p>
+<p><strong>A frame cannot prove that the viewer clicked.</strong> A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason <code>downloads</code> is off unless you ask: a hostile dashboard can save at most five small files a minute, each a <code>.csv</code>, an <code>.xlsx</code> written by the Host or a real <code>.png</code>, in the downloads folder of the viewer, who sees them arrive in the browser.</p>
 <p>What remains yours:</p>
 <ul>
 <li><strong>The content of a CSV is written by the dashboard.</strong> A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.</li>
 <li><strong>A function sees every checked file before it is saved</strong>: <code>downloads: (file) =&gt; { ... }</code> gets <code>{ name, type, content }</code>, to log it, to ask the viewer, or to send it to your own export service. Returning <code>false</code> stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.</li>
 </ul>
+<h2 id="print">Print<a class="headerlink" href="#print" title="Permanent link">¶</a></h2>
+<p>A dashboard cannot print: its sandbox has no <code>allow-modals</code>, so a print dialog opened by its scripts would show nothing, and <code>Ctrl</code> + <code>P</code> on the Host prints the frame cut at its height. With the <code>print</code> option, <code>dashboard.print()</code> of the Host prints a copy instead (<a href="../sandbox/#print-a-dashboard">how to use it</a>). It is <strong>off by default</strong>: without it the Host never asks for a copy, ignores any copy it is sent, and <code>print()</code> is refused.</p>
+<p>The copy is written by the frame, so by the author of the dashboard. The threats are:</p>
+<ul>
+<li><strong>a copy that runs code</strong>, in a frame that can open a print dialog: scripts, event attributes (<code>onerror</code>, <code>onload</code>), <code>javascript:</code> addresses, SVG <code>&lt;foreignObject&gt;</code>, <code>&lt;use href&gt;</code> or animations, a <code>&lt;meta http-equiv="refresh"&gt;</code>;</li>
+<li><strong>a copy that sends data out</strong> when it loads: an image, a stylesheet, a font or a background in CSS (<code>url()</code>, <code>@import</code>, <code>image-set()</code>), a link prefetched, a form, a nested frame. The copy is printed, so the viewer may also be shown links they should not follow;</li>
+<li><strong>a copy that is not what the dashboard showed</strong>, or that looks like the Host's own interface;</li>
+<li><strong>a very large copy</strong>, or prints started without the viewer.</li>
+</ul>
+<p>What the Host does:</p>
+<ol>
+<li><strong>It asks; the frame cannot start a print.</strong> The Host sends <code>PRINT_REQ</code> when your code calls <code>print()</code>, and takes only the <code>PRINT_RES</code> that answers it: a request of its own frame, pending, with the same identifier, a text of 20 MB at most, within 10 seconds. One print at a time.</li>
+<li>
+<p><strong>It rebuilds the copy from an allowlist.</strong> The copy is read by a tokenizer of the library and written again: the Host never gives the browser the text it received. Only these are kept:</p>
+<ul>
+<li>HTML elements of text, layout, lists and tables, <code>&lt;img&gt;</code> and <code>&lt;style&gt;</code>;</li>
+<li>SVG elements of drawing: <code>svg</code>, <code>g</code>, <code>path</code>, <code>rect</code>, <code>circle</code>, <code>ellipse</code>, <code>line</code>, <code>polyline</code>, <code>polygon</code>, <code>text</code>, <code>tspan</code>, <code>clipPath</code>, gradients, <code>mask</code>, <code>marker</code>, <code>symbol</code>, <code>defs</code>, <code>title</code>, <code>desc</code>;</li>
+<li>attributes <code>class</code>, <code>id</code>, <code>style</code>, <code>title</code>, <code>lang</code>, <code>dir</code>, <code>role</code>, <code>hidden</code>, <code>aria-*</code>, those of tables and lists, and the drawing attributes of SVG. A <code>url()</code> in an SVG attribute must point inside the document (<code>url(#id)</code>);</li>
+<li>for <code>&lt;img&gt;</code>, a <code>src</code> that is a <code>data:</code> image (PNG, JPEG, GIF, WebP) and nothing else.</li>
+</ul>
+<p>Anything else is left out: an unknown element keeps its text and loses its tag (<code>&lt;a&gt;</code>, a custom element), a dangerous one goes with its content (<code>&lt;script&gt;</code>, <code>&lt;iframe&gt;</code>, <code>&lt;object&gt;</code>, <code>&lt;foreignObject&gt;</code>, <code>&lt;use&gt;</code>, <code>&lt;animate&gt;</code>, <code>&lt;meta&gt;</code>, <code>&lt;link&gt;</code>, <code>&lt;base&gt;</code>, form controls). Every other attribute is dropped: event attributes, <code>href</code>, <code>xlink:href</code>, <code>srcset</code>, <code>action</code>, <code>formaction</code>, <code>ping</code>. Every text is escaped again when written, so the browser sees exactly the elements written. In CSS (<code>&lt;style&gt;</code> and <code>style</code>), <code>url()</code> to anything but <code>data:</code> or <code>#</code>, <code>@import</code>, <code>image-set()</code>, <code>cross-fade()</code> and <code>element()</code> are made invalid, and a <code>style</code> attribute with a <code>\</code> escape is dropped.
+3. <strong>It locks the document it prints.</strong> The copy is placed in a document written by the Host, whose policy comes first: <code>default-src 'none'</code>, one script allowed by its hash (the one that prints and says when it is done), images and fonts from <code>data:</code> only, styles inline or from the stylesheets of <code>resources</code>, no form, no frame, no <code>&lt;base&gt;</code>. A mistake of the allowlist would still meet this wall.
+4. <strong>It prints from its own frame.</strong> The document goes in an <code>&lt;iframe sandbox="allow-scripts allow-modals"&gt;</code>, out of sight, created by the Host. Only the Host's script runs in it, and only a message from the Host's page starts the print. The frame is removed once printed. The frames of dashboards never get <code>allow-modals</code>.</p>
+</li>
+</ol>
+<p>What remains yours:</p>
+<ul>
+<li><strong>The copy shows what the dashboard chose.</strong> As on screen, the author decides what is drawn, including wrong numbers or a text that imitates your product. Print what you would show.</li>
+<li><strong>Call <code>print()</code> from a click of the viewer.</strong> The Host prints only when your code asks, so a dashboard cannot open dialogs on its own; keep it that way.</li>
+</ul>
+<p>The tests send hostile copies (scripts, event attributes, <code>&lt;meta&gt;</code>, links, <code>javascript:</code> addresses, CSS <code>url()</code>, SVG <code>&lt;foreignObject&gt;</code> and <code>&lt;use href&gt;</code>, and random tag soups) through the allowlist, and check in Chromium that the printed frame makes no request.</p>
 <h2 id="the-height-of-the-frame">The height of the frame<a class="headerlink" href="#the-height-of-the-frame" title="Permanent link">¶</a></h2>
 <p>By default the iframe takes the height of its container, and the dashboard scrolls inside it. With the <code>autoHeight</code> option of <code>embedDashboard</code>, the iframe takes the height of the dashboard instead: the frame reports it with a <code>SIZE</code> message, and the Host sets the height of the iframe.</p>
 <div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">autoHeight</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>

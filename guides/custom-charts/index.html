@@ -940,6 +940,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#on-paper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On paper
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#in-a-sandboxed-frame" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1316,6 +1327,13 @@
 <span class="p">});</span>
 </code></pre></div>
 <p>After a change of theme, create the chart again to pick up the new colors: <code>echarts.init(element, 'app')</code>. <code>dashboard.theme</code> is <code>{ mode: 'light' | 'dark', palette: [...] }</code>.</p>
+<h2 id="on-paper">On paper<a class="headerlink" href="#on-paper" title="Permanent link">¶</a></h2>
+<p>A page prints your chart as its canvas, at the size it has on screen: the components redraw theirs for the sheet, yours is printed as it is. Two ways to make it sharper:</p>
+<ul>
+<li>draw it as SVG: <code>window.echarts.init(element, 'app', { renderer: 'svg' })</code>;</li>
+<li>or redraw it at the width of the sheet on <code>beforeprint</code>, and back on <code>afterprint</code>, with <code>chart.resize()</code>.</li>
+</ul>
+<p>In the copy a sandboxed dashboard <a href="../sandbox/#print-a-dashboard">prints</a>, a canvas becomes an image of what it shows, and an SVG chart is kept as a drawing.</p>
 <h2 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h2>
 <p>The same script, with two differences:</p>
 <ul>

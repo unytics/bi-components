@@ -101,7 +101,7 @@
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
@@ -248,7 +248,7 @@
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
@@ -391,7 +391,7 @@
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
@@ -531,7 +531,7 @@
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
@@ -647,7 +647,7 @@
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
         },
         "height": {
           "type": "css-length",
@@ -729,7 +729,7 @@
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
         },
         "title": {
           "type": "text",
@@ -835,7 +835,7 @@
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
         }
       }
     },
@@ -926,7 +926,7 @@
         },
         "download": {
           "type": "text",
-          "description": "A download button on the component: download alone offers every format it has (csv, and png for a chart), download=\"csv\" that one only."
+          "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
         },
         "attributes": {
           "type": "dimensions",

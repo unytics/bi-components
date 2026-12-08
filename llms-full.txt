@@ -847,7 +847,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 
 ### Download
 
-`download` adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. `download` alone offers every format the component has; `download="csv"` that one only.
+`download` adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. `download` alone offers every format the component has; `download="csv"` that one only, `download="csv, xlsx"` those two.
 
 === "Result"
     <div class="grid" markdown>
@@ -869,11 +869,38 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     The button shows when the pointer is over the component, or when it has the focus. It saves what the component shows:
 
     - `csv`, for all: the rows of the last answer, so at most `limit` rows, with no new query. The columns are in the order the component shows them, under the same names. Values are raw (`1234.5`, not `€1,235`), so a spreadsheet reads numbers as numbers. A text that a spreadsheet would run as a formula (`=1+1`) gets a leading apostrophe;
+    - `xlsx`, for all: the same rows as an Excel sheet, which LibreOffice and Google Sheets open too. Numbers are numbers with the format of their column (`eur`, `pct`, `int`, `dec`, or the spreadsheet pattern of a key figure), `YYYY-MM-DD` values are dates, the header row is bold and stays in view. A cell is never a formula: `=1+1` is a text;
     - `png`, for charts: the image of the chart, on the background of the theme.
 
     With one format the button downloads at once; with several it opens a menu. The file is named after the `title` of the component, or its measure.
 
     There is no button while the component is loading, empty or in error. In a [sandbox](guides/sandbox.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](guides/api.md#options).
+
+## Print
+
+A dashboard prints as it is, with nothing to write: `Ctrl` + `P`, or "Save as PDF" in the print dialog for a PDF.
+
+- **Charts** are drawn again as vector drawings at the width of the sheet: sharp at any size.
+- **Tables** print every row they loaded, out of their scroll box, without the search box and the page buttons. Their header repeats on each sheet. `limit` still bounds what was asked.
+- **Filters** print as a line of text: "Region: North, South", "Period: Jan 1, 2026 – Mar 31, 2026".
+- **Download buttons** do not print. A component is kept whole on a sheet when it fits.
+- **Colours** are those of the light theme, even when the page is dark: a browser drops the backgrounds, and light text would not show.
+
+Three classes place the rest of the page:
+
+| Class | On paper |
+|---|---|
+| `page-break` | The element starts a new sheet. |
+| `print-only` | Shown on paper only: a date, a source, a note. |
+| `no-print` | Not printed: your own buttons, a menu. |
+
+``` html
+<data-table by="store" measure="revenue, margin_rate" download="csv, xlsx"></data-table>
+<div class="print-only">Figures as of the date printed below.</div>
+<section class="page-break">...</section>
+```
+
+A layout of its own for paper (landscape, margins) goes in your CSS, with `@page` and `@media print`. A [custom chart](guides/custom-charts.md) prints as its canvas. A sandboxed dashboard prints from a button of its Host: see [Print a dashboard](guides/sandbox.md#print-a-dashboard).
 
 ## What every component does
 
@@ -1524,6 +1551,8 @@ provides the components below, Tailwind CSS 4 and daisyUI 5.
   badge-success...). They follow the light and dark themes; a fixed color does not.
 - What you write at the top level is stacked with a gap. Start with one <h1 class="text-2xl font-semibold">.
 - Filters go in <div class="flex flex-wrap items-center gap-3">.
+- On paper: class="page-break" starts a new sheet, "print-only" shows an element on paper only,
+  "no-print" hides it there.
 - Key figures and charts go in grids ("grid gap-4 sm:grid-cols-3", "grid gap-4 md:grid-cols-2") of cards:
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Title</h2> ...
@@ -2126,6 +2155,23 @@ Give filters a value at start with `default`, so that the first render already a
 
 A page has either a `<source-api>` or `<source-table>` elements, not both.
 
+## A PDF on the server
+
+To send a dashboard by e-mail or to archive it, print it in a headless browser. With [Playwright](https://playwright.dev/), open the page with the session of the person the PDF is for, wait for the first render, and print:
+
+``` js
+import { chromium } from 'playwright';
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ extraHTTPHeaders: { Authorization: `Bearer ${token}` } });
+await page.goto('https://your.app/dashboards/sales', { waitUntil: 'domcontentloaded' });
+await page.evaluate(() => new Promise((resolve) => document.addEventListener('dashboard-rendered', resolve, { once: true })));
+await page.pdf({ path: 'sales.pdf', format: 'A4', printBackground: true });
+await browser.close();
+```
+
+`page.pdf()` prints the page as `Ctrl` + `P` does: charts redrawn as drawings, every row of the tables, filters as text, light colours. See [Print](../components.md#print) for the classes that place the rest. The PDF holds what the token may see: give it the rights of the person who receives it.
+
 ## Go further
 
 - [Answer the queries](query-engine.md): the fields of a query, what `meta` holds, comparisons, time series, what to check.
@@ -2311,6 +2357,23 @@ embedDashboard(element, {
 ```
 
 `readUrlState` returns the filters, the period and the options written in the address; add your `variables` and `theme` to it. `writeUrlState` never writes those two: who is looking, and how, is not for a link. The address is written by anyone, like the dashboard: it only sets a selection, within limits, and its queries reach `resolveQuery` validated like the others. The format is the one of [`<url-state>`](../components.md#selection-in-the-address).
+
+### Print a dashboard
+
+`Ctrl` + `P` on your page prints your page: the frame of the dashboard is cut at its height, and its scroll is lost. A dashboard cannot print itself either: its sandbox has no `allow-modals`. To print it, give the Host the `print` option and a button of your own:
+
+``` js
+const dashboard = embedDashboard(element, { html, resolveQuery, print: true });
+printButton.onclick = () => dashboard.print();
+```
+
+`dashboard.print()` asks the frame for a copy of what it shows: each chart as a drawing, each table with every row it loaded, each filter as a line of text. The Host [cleans the copy](security.md#print), puts it in a frame of its own with your `resources` and `css`, and opens the print dialog of the browser. The viewer prints it or saves it as a PDF.
+
+- It returns a promise, resolved once the dialog was asked for, and rejected when the frame does not answer within 10 seconds, or when a print is already running.
+- The copy has no script and loads nothing but your stylesheets: anything that is not a component, a text, a table, an image or a drawing is left out. A [custom chart](custom-charts.md) prints as an image.
+- The classes `page-break`, `print-only` and `no-print` of [Print](../components.md#print) work in the copy too.
+
+The option is off by default: without it the frame is never asked, and `print()` is refused.
 
 ## 6. Give dashboards a look
 
@@ -2887,6 +2950,15 @@ const unsubscribe = dashboard.subscribe((change) => {
 ```
 
 After a change of theme, create the chart again to pick up the new colors: `echarts.init(element, 'app')`. `dashboard.theme` is `{ mode: 'light' | 'dark', palette: [...] }`.
+
+## On paper
+
+A page prints your chart as its canvas, at the size it has on screen: the components redraw theirs for the sheet, yours is printed as it is. Two ways to make it sharper:
+
+- draw it as SVG: `window.echarts.init(element, 'app', { renderer: 'svg' })`;
+- or redraw it at the width of the sheet on `beforeprint`, and back on `afterprint`, with `chart.resize()`.
+
+In the copy a sandboxed dashboard [prints](sandbox.md#print-a-dashboard), a canvas becomes an image of what it shows, and an SVG chart is kept as a drawing.
 
 ## In a sandboxed frame
 
@@ -3611,6 +3683,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose policy is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
+| Print itself, or run code in what the Host prints | No `allow-modals` in its sandbox. A Host with the `print` option prints a copy it [cleans and locks](#print), from a frame of its own. |
 | Run SQL or ask for anything outside the dictionary | The validation of every query (no statement, sub-query or unsafe function), then your engine in `resolveQuery`, which refuses the mode, tables, columns or names it does not allow. |
 | See more than the viewer | `restrictFilters` in `resolveQuery`, on the Host, and the rights checked again by your server. |
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
@@ -3658,18 +3731,49 @@ embedDashboard(container, { html, resolveQuery, downloads: true });
 
 The dashboard only holds data the viewer may see, since the Host answered each of its queries: a download leaks nothing new to the viewer. The threats are a dashboard that drops files on the viewer's disk without being asked, files that are not what they claim, and very large messages. So with `downloads`, the Host:
 
-- accepts two types, `text/csv` and `image/png`, and makes the content match. An image must be a `data:image/png;base64,` address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type `text/csv`, whatever it contains;
+- accepts three types, `text/csv`, `image/png` and Excel, and makes the content match. An image must be a `data:image/png;base64,` address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type `text/csv`, whatever it contains. For Excel the frame never sends a file: it sends the table as JSON (columns, then rows of numbers, texts, booleans and empty cells, within the limits of a sheet), the Host reads it again into a new table and writes the `.xlsx` itself. Every text is a text cell, never a formula;
 - rebuilds the name (letters, digits, `-` and `_`, 80 characters at most) and takes the extension from the type. The frame never chooses an extension: `invoice.pdf.exe` sent as a CSV is saved as `invoice-pdf.csv`;
 - refuses a content above 20 MB;
 - accepts at most one download per second and five per minute for a dashboard. A refused request counts too. The rest is dropped, and reported to `onRuntimeError`;
 - listens to its own frame only, as for every message.
 
-**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason `downloads` is off unless you ask: a hostile dashboard can save at most five small files a minute, each a `.csv` or a real `.png`, in the downloads folder of the viewer, who sees them arrive in the browser.
+**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason `downloads` is off unless you ask: a hostile dashboard can save at most five small files a minute, each a `.csv`, an `.xlsx` written by the Host or a real `.png`, in the downloads folder of the viewer, who sees them arrive in the browser.
 
 What remains yours:
 
 - **The content of a CSV is written by the dashboard.** A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.
 - **A function sees every checked file before it is saved**: `downloads: (file) => { ... }` gets `{ name, type, content }`, to log it, to ask the viewer, or to send it to your own export service. Returning `false` stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.
+
+## Print
+
+A dashboard cannot print: its sandbox has no `allow-modals`, so a print dialog opened by its scripts would show nothing, and `Ctrl` + `P` on the Host prints the frame cut at its height. With the `print` option, `dashboard.print()` of the Host prints a copy instead ([how to use it](sandbox.md#print-a-dashboard)). It is **off by default**: without it the Host never asks for a copy, ignores any copy it is sent, and `print()` is refused.
+
+The copy is written by the frame, so by the author of the dashboard. The threats are:
+
+- **a copy that runs code**, in a frame that can open a print dialog: scripts, event attributes (`onerror`, `onload`), `javascript:` addresses, SVG `<foreignObject>`, `<use href>` or animations, a `<meta http-equiv="refresh">`;
+- **a copy that sends data out** when it loads: an image, a stylesheet, a font or a background in CSS (`url()`, `@import`, `image-set()`), a link prefetched, a form, a nested frame. The copy is printed, so the viewer may also be shown links they should not follow;
+- **a copy that is not what the dashboard showed**, or that looks like the Host's own interface;
+- **a very large copy**, or prints started without the viewer.
+
+What the Host does:
+
+1. **It asks; the frame cannot start a print.** The Host sends `PRINT_REQ` when your code calls `print()`, and takes only the `PRINT_RES` that answers it: a request of its own frame, pending, with the same identifier, a text of 20 MB at most, within 10 seconds. One print at a time.
+2. **It rebuilds the copy from an allowlist.** The copy is read by a tokenizer of the library and written again: the Host never gives the browser the text it received. Only these are kept:
+    - HTML elements of text, layout, lists and tables, `<img>` and `<style>`;
+    - SVG elements of drawing: `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `text`, `tspan`, `clipPath`, gradients, `mask`, `marker`, `symbol`, `defs`, `title`, `desc`;
+    - attributes `class`, `id`, `style`, `title`, `lang`, `dir`, `role`, `hidden`, `aria-*`, those of tables and lists, and the drawing attributes of SVG. A `url()` in an SVG attribute must point inside the document (`url(#id)`);
+    - for `<img>`, a `src` that is a `data:` image (PNG, JPEG, GIF, WebP) and nothing else.
+
+    Anything else is left out: an unknown element keeps its text and loses its tag (`<a>`, a custom element), a dangerous one goes with its content (`<script>`, `<iframe>`, `<object>`, `<foreignObject>`, `<use>`, `<animate>`, `<meta>`, `<link>`, `<base>`, form controls). Every other attribute is dropped: event attributes, `href`, `xlink:href`, `srcset`, `action`, `formaction`, `ping`. Every text is escaped again when written, so the browser sees exactly the elements written. In CSS (`<style>` and `style`), `url()` to anything but `data:` or `#`, `@import`, `image-set()`, `cross-fade()` and `element()` are made invalid, and a `style` attribute with a `\` escape is dropped.
+3. **It locks the document it prints.** The copy is placed in a document written by the Host, whose policy comes first: `default-src 'none'`, one script allowed by its hash (the one that prints and says when it is done), images and fonts from `data:` only, styles inline or from the stylesheets of `resources`, no form, no frame, no `<base>`. A mistake of the allowlist would still meet this wall.
+4. **It prints from its own frame.** The document goes in an `<iframe sandbox="allow-scripts allow-modals">`, out of sight, created by the Host. Only the Host's script runs in it, and only a message from the Host's page starts the print. The frame is removed once printed. The frames of dashboards never get `allow-modals`.
+
+What remains yours:
+
+- **The copy shows what the dashboard chose.** As on screen, the author decides what is drawn, including wrong numbers or a text that imitates your product. Print what you would show.
+- **Call `print()` from a click of the viewer.** The Host prints only when your code asks, so a dashboard cannot open dialogs on its own; keep it that way.
+
+The tests send hostile copies (scripts, event attributes, `<meta>`, links, `javascript:` addresses, CSS `url()`, SVG `<foreignObject>` and `<use href>`, and random tag soups) through the allowlist, and check in Chromium that the printed frame makes no request.
 
 ## The height of the frame
 
@@ -3783,12 +3887,12 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `filters.getOptions()` / `filters.setOption(key, value)` | Options of the page (`period_comparison_method`, `date_granularity`, or any key of your own). |
 | `variables` | Read-only values given by the Host, such as `locale`. |
 | `theme` | `{ mode: "light" \| "dark", palette: string[] }`. |
-| `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads). Returns `unsubscribe()`. |
+| `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads or prints). Returns `unsubscribe()`. |
 | `sync({ theme, variables, filters, dateRange, options })` | Pushes a state from outside: how a page of your own switches to dark mode, and what a Host's `setState` does in a frame. |
 | `registerSource(config)` | Static page only. Used by `<source-table>` / `<source-view>`: `{ name, url \| data \| sql, columns, dateColumn }`. |
 | `sql(query)` | Static page only. Runs raw SQL on the local database and returns the rows. |
 | `refresh()` | With `<source-api>` only. Every component asks again. |
-| `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'` or `'image/png'`; `content` is a string, the text of the CSV or the data URL of the image. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
+| `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'`, `'image/png'` or the Excel type (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `content` is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, `{ columns: [{ key, label, format }], rows }`, from which the file is written. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
 | `ready()` | Called automatically when every component has rendered once: a Host gets `onReady`, a page of your own the `dashboard-rendered` event on `document`. |
 
 The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`.
@@ -3926,6 +4030,8 @@ const dashboard = embedDashboard(container, options);
 | `comparisons` | The comparison methods you accept (`['yoy', 'mom', 'prev_period']`). |
 | `maxLimit` | The highest `limit` a query may ask (10000). |
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
+| `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV, Excel and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
+| `print` | `false` by default. `true`: `print()` of the handle can ask the frame for a copy of the dashboard and print it. See [Print a dashboard](sandbox.md#print-a-dashboard) and [its checks](security.md#print). |
 | `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
 | `autoHeight` | `false` by default: the iframe takes the height of `container`. `true`: the iframe takes the height of the dashboard, which its frame reports with a `SIZE` message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an [MCP App](mcp-apps.md). See the [security model](security.md#the-height-of-the-frame). |
 | `onReady()` | The first render of the dashboard is done. |
@@ -3942,6 +4048,7 @@ An unknown option is refused, with the list of those that exist.
 | `setState(partial)` | Pushes theme, filters, period, options or variables to the running dashboard. Nothing is reloaded. |
 | `load(html, state)` | Shows another dashboard. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by `state`. Answers to the previous dashboard never reach the new one. |
 | `configure(rules)` | Changes a rule for the next queries, for instance `{ maxLimit: 500 }` or another `resolveQuery`. |
+| `print()` | With the `print` option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for. |
 | `state` | The current state, including what the viewer selected. |
 | `iframe` | The element it created. |
 | `destroy()` | Removes the iframe and stops listening. |
@@ -4095,13 +4202,15 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | Message | Direction | Payload |
 |---|---|---|
 | `BRIDGE_READY` | frame → Host | the bridge is installed, waiting for the state |
-| `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, variables, theme } }`, with `capabilities: { downloads: true }` in the payload when the Host accepts downloads |
+| `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, variables, theme } }`, with `capabilities` in the payload when the Host accepts downloads or prints: `{ downloads: true, print: true }`, each key only when it is true |
 | `QUERY_REQ` | frame → Host | `{ reqId, spec }` |
 | `QUERY_RES` | Host → frame | `{ reqId, rows, meta }` or `{ reqId, error }` |
 | `FILTER_SET` | frame → Host | `{ filters, dateRange, options }` after a user interaction |
 | `DASHBOARD_READY` | frame → Host | initial render done |
 | `RUNTIME_ERROR` | frame → Host | `{ message, line, stack }` from `window.onerror` / unhandled rejections |
 | `DOWNLOAD_REQ` | frame → Host | `{ file: { name, type, content } }`: a file to save. Ignored unless the Host passed `downloads`; nothing is answered. |
+| `PRINT_REQ` | Host → frame | `{ reqId }`: asks for a copy of the dashboard to print. Sent only with the `print` option. |
+| `PRINT_RES` | frame → Host | `{ reqId, html }`: the copy, as HTML. Ignored unless it answers a pending `PRINT_REQ`; the Host [cleans it](security.md#print) before printing. |
 | `SIZE` | frame → Host | `{ height }`: the height of the content, in pixels, when it changes. Ignored unless the Host passed `autoHeight`. |
 
 - **Batching**: queries for named measures without dimensions (score cards) that are identical apart from their metrics, issued within 4 ms, travel as one `QUERY_REQ` with all their metrics. Each caller gets back its own metric.

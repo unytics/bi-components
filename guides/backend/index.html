@@ -757,6 +757,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-pdf-on-the-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A PDF on the server
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#go-further" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1513,6 +1524,18 @@
 <span class="p">&lt;</span><span class="nt">option-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"period_comparison_method"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="na">choices</span><span class="o">=</span><span class="s">"prev_period:vs previous period, yoy:vs last year"</span> <span class="na">default</span><span class="o">=</span><span class="s">"yoy"</span><span class="p">&gt;&lt;/</span><span class="nt">option-filter</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>A page has either a <code>&lt;source-api&gt;</code> or <code>&lt;source-table&gt;</code> elements, not both.</p>
+<h2 id="a-pdf-on-the-server">A PDF on the server<a class="headerlink" href="#a-pdf-on-the-server" title="Permanent link">¶</a></h2>
+<p>To send a dashboard by e-mail or to archive it, print it in a headless browser. With <a href="https://playwright.dev/">Playwright</a>, open the page with the session of the person the PDF is for, wait for the first render, and print:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">chromium</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'playwright'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">browser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">chromium</span><span class="p">.</span><span class="nx">launch</span><span class="p">();</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">browser</span><span class="p">.</span><span class="nx">newPage</span><span class="p">({</span><span class="w"> </span><span class="nx">extraHTTPHeaders</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Authorization</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bearer </span><span class="si">${</span><span class="nx">token</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="s1">'https://your.app/dashboards/sales'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">waitUntil</span><span class="o">:</span><span class="w"> </span><span class="s1">'domcontentloaded'</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">evaluate</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">resolve</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'dashboard-rendered'</span><span class="p">,</span><span class="w"> </span><span class="nx">resolve</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">once</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">})));</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">pdf</span><span class="p">({</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="s1">'sales.pdf'</span><span class="p">,</span><span class="w"> </span><span class="nx">format</span><span class="o">:</span><span class="w"> </span><span class="s1">'A4'</span><span class="p">,</span><span class="w"> </span><span class="nx">printBackground</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">browser</span><span class="p">.</span><span class="nx">close</span><span class="p">();</span>
+</code></pre></div>
+<p><code>page.pdf()</code> prints the page as <code>Ctrl</code> + <code>P</code> does: charts redrawn as drawings, every row of the tables, filters as text, light colours. See <a href="../../components/#print">Print</a> for the classes that place the rest. The PDF holds what the token may see: give it the rights of the person who receives it.</p>
 <h2 id="go-further">Go further<a class="headerlink" href="#go-further" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../query-engine/">Answer the queries</a>: the fields of a query, what <code>meta</code> holds, comparisons, time series, what to check.</li>
