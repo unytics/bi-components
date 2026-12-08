@@ -57,6 +57,7 @@ nav:
       - MetricFlow (dbt): guides/metricflow.md
       - dbt Semantic Layer: guides/dbt-semantic-layer.md
       - Cube: guides/cube.md
+      - Supabase: guides/supabase.md
       - Write a connector for your engine: guides/engines.md
     - Generative AI:
       - Generative AI: guides/generative-ai.md
@@ -172,6 +173,7 @@ exclude_docs: |
   /examples/ai-sdk/
   /examples/copilotkit/
   /examples/cube/
+  /examples/supabase/
   /examples/react/
   /examples/vue/
   /examples/svelte/
