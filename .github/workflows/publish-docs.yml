@@ -44,18 +44,24 @@ jobs:
 
       # The site serves /dist/bi-components.js (docs/dist is a link to dist/): the examples and the
       # playground load the build of the main branch from there
-      # and the conversations in A2UI and json-render, bundled with their packages (docs/examples/generative-ui/build)
+      # and the conversations in A2UI, json-render and Markdoc, bundled with their packages (docs/examples/generative-ui/build)
       - name: Build dist/ and the bundled examples
         run: npm ci && npm run build && npm run build:examples
 
       - name: Install mkdocs
         run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
 
-      - name: Build and publish
+      # The pages load the library from assets/bi-components/<hash>/ (scripts/versioned_library.py): an address that
+      # changes with each build, so that no browser keeps an old one after a deploy. The folders of the last
+      # deploys are kept, for pages a browser kept from before (BIC_KEEP_VERSIONS_FROM). Checked before publishing.
+      - name: Build, check and publish
+        env:
+          BIC_KEEP_VERSIONS_FROM: gh-pages
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin gh-pages:gh-pages   # publish on top of the current site
+          mkdocs build --strict && python3 scripts/versioned_library.py site
           mkdocs gh-deploy --strict --message "Deployed {sha} with MkDocs version {version}"
 
       # unytics.io is served through Cloudflare, which keeps pages for a while. Once GitHub Pages

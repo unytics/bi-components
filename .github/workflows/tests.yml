@@ -181,8 +181,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # And the conversations in A2UI and json-render (docs/examples/generative-ui/build), bundled with their packages
+      # And the conversations in A2UI, json-render and Markdoc (docs/examples/generative-ui/build), bundled with their packages
       - name: Build dist/, which the site publishes (docs/dist), and the bundled examples
         run: npm ci && npm run build && npm run build:examples
       - run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
       - run: mkdocs build --strict
+      # The pages load the library from a versioned address, never from src/ or dist/ (scripts/versioned_library.py)
+      - run: python3 scripts/versioned_library.py site

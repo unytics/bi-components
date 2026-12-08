@@ -1,0 +1,36 @@
+{
+  "about": "A conversation recorded with an agent that answers in Markdoc: prose, with the tags of BI Components where a figure or a chart is needed, and one tag of the application ({% ask-agent %}, a button). Each turn: the question of the viewer, then the answers of the agent. An answer the check refuses is followed by the one the agent wrote after reading the problems. The last turn answers the action a filter sends. The questions are those of the conversations in A2UI and json-render.",
+  "turns": [
+    {
+      "user": "How are sales doing this year?",
+      "replies": [
+        "Revenue is {% inline-value measure=\"revenue\" format=\"eur\" /%}, from {% inline-value measure=\"orders\" /%} orders. Here are the key figures, each against the same period of last year:\n\n{% score-card title=\"Revenue\" measure=\"revenue\" compare=\"year\" /%}\n{% score-card title=\"Orders\" measure=\"orders\" compare=\"year\" /%}\n{% score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"year\" /%}\n\nAnd the revenue month by month. The dashed line is last year:\n\n{% line-chart title=\"Revenue by month, against last year\" measure=\"revenue\" time=\"month\" compare=\"year\" /%}\n"
+      ]
+    },
+    {
+      "user": "Where does the revenue come from?",
+      "replies": [
+        "By country first, each bar split by channel, then by category:\n\n{% bar-chart title=\"Revenue by country and channel\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\" stacked=true horizontal=true /%}\n{% doughnut-chart title=\"Share of each category\" measure=\"revenue\" by=\"category\" /%}\n\nThe share of each channel changes over the year:\n\n{% area-chart title=\"Share of each channel, month by month\" measure=\"revenue\" time=\"month\" breakdown-by=\"channel\" stacked=\"percent\" /%}\n\n*Click a bar to filter every answer on a country.* {% ask-agent question=\"Explain the difference between the countries\" %}Explain the difference{% /ask-agent %}\n"
+      ]
+    },
+    {
+      "user": "Do the countries with a bigger basket sell more? And how big is an order?",
+      "replies": [
+        "Each point is a country: its average basket across, its orders up, its revenue as the size of the point.\n\n{% scatter-chart title=\"Basket and orders by country\" measure=[\"avg_basket\", \"orders\"] by=\"country\" size=\"revenue\" /%}\n{% histogram-chart title=\"Orders by amount\" measure=\"orders\" by=\"order_amount\" bin-width=50 /%}\n",
+        "Each point is a country: its average order across, its orders up, its revenue as the size of the point.\n\n{% scatter-chart title=\"Basket and orders by country\" measure=[\"avg_order_value\", \"orders\"] by=\"country\" size=\"revenue\" /%}\n{% histogram-chart title=\"Orders by amount\" measure=\"orders\" by=\"order_amount\" bin-width=50 /%}\n\nAn order is {% inline-value measure=\"avg_order_value\" format=\"eur\" /%} on average.\n"
+      ]
+    },
+    {
+      "user": "I want to look at one channel and one period.",
+      "replies": [
+        "Pick a period and a channel: the table follows, and so do the answers above. I am told what you pick.\n\n{% period-filter presets=\"all, ytd, last_year, 90d\" default=\"all\" max=\"2026-11-30\" /%}\n{% value-filter dimension=\"channel\" type=\"segmented\" /%}\n\n{% data-table title=\"By category\" measure=[\"revenue\", \"orders\", \"web_share\"] by=\"category\" totals=true /%}\n"
+      ]
+    },
+    {
+      "action": "filtersChanged",
+      "replies": [
+        "Noted. Every answer now shows your selection: {% inline-value measure=\"revenue\" format=\"eur\" /%} of revenue, from {% inline-value measure=\"orders\" /%} orders.\n\n{% score-card title=\"Revenue of the selection\" measure=\"revenue\" /%}\n{% score-card title=\"Orders of the selection\" measure=\"orders\" /%}\n\nHow its orders are spread by amount:\n\n{% histogram-chart title=\"Orders of the selection by amount\" measure=\"orders\" by=\"order_amount\" bin-width=50 /%}\n"
+      ]
+    }
+  ]
+}

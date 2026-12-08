@@ -56,7 +56,7 @@ jobs:
         run: node --test tests/preview_worker.test.mjs
 
       # The site serves /dist/bi-components.js (docs/dist is a link to dist/), built from this branch
-      # and the conversations in A2UI and json-render, bundled with their packages (docs/examples/generative-ui/build)
+      # and the conversations in A2UI, json-render and Markdoc, bundled with their packages (docs/examples/generative-ui/build)
       - name: Build dist/ and the bundled examples
         run: npm ci && npm run build && npm run build:examples
 
@@ -66,6 +66,7 @@ jobs:
       - name: Build the site
         run: |
           mkdocs build --strict --site-dir preview/bi-components
+          python3 scripts/versioned_library.py preview/bi-components
           cp .github/workflows/cloudflare/preview/_worker.js preview/_worker.js
           # Links written with the full address of the site stay in the preview
           grep -rl --include='*.html' 'href="https://unytics.io/bi-components/' preview \
