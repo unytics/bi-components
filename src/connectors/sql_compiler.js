@@ -133,27 +133,32 @@ export function compileSQL(spec, options = {}) {
 }
 
 
-// One row per (dimension, breakdown) pair, restricted to the top breakdown values
-// and to the first `limit` dimension values. The components pivot the result. With a time series, the
-// periods take the place of the dimension.
+// One row per (dimensions, breakdown) tuple, restricted to the top breakdown values (chosen on the first
+// measure) and to the first `limit` tuples of dimensions. Every dimension, attribute and measure is kept: a
+// chart sends one dimension and one measure, a pivot table may send more. The components pivot the result.
+// With a time series, the periods take the place of the dimensions.
 function compileBreakdown(spec, where, limit, time) {
   if (!(time || spec.dimensions?.[0]) || !spec.metrics?.[0]) {
     throw new Error('A breakdown needs one dimension (by) and one measure');
   }
-  const by = time ? time.expression : sql(spec.dimensions[0]);
-  const byName = time ? time.name : spec.dimensions[0];
+  const keys = time ? [time] : [...spec.dimensions, ...(spec.attributes || [])].map((name) => ({ expression: sql(name), name }));
+  const by = keys[0].expression;
   const ordered = time && !spec.sort_by ? { ...spec, sort_ascending: true } : spec;
   const metric = sql(spec.metrics[0]);
   const breakdown = sql(spec.breakdown);
   const breakdownLimit = parseInt(spec.breakdown_limit, 10) || 6;
-  const measure = spec.normalized ? `(${metric}) / nullif(sum(${metric}) over (partition by ${by}), 0)` : metric;
+  const partition = keys.map((key) => key.expression).join(', ');
+  const measure = (text) => (spec.normalized ? `(${sql(text)}) / nullif(sum(${sql(text)}) over (partition by ${partition}), 0)` : sql(text));
+  // The first key, measure, ... keep their names of one dimension and one measure: k, d, m; then k2, d2, m2...
+  const nth = (letter, i) => (i ? `${letter}${i + 1}` : letter);
+  const numbers = (count) => Array.from({ length: count }, (_, i) => i + 1).join(', ');
   return [
     'with',
-    `__by__ as (select ${by} as k, row_number() over (order by ${orderClause(ordered, by)}) as rn from ${spec.table} ${where} group by 1),`,
+    `__by__ as (select ${keys.map((key, i) => `${key.expression} as ${nth('k', i)}`).join(', ')}, row_number() over (order by ${orderClause(ordered, by)}) as rn from ${spec.table} ${where} group by ${numbers(keys.length)}),`,
     `__breakdown__ as (select ${breakdown} as k from ${spec.table} ${where} group by 1 order by ${metric} desc nulls last limit ${breakdownLimit}),`,
-    `__groups__ as (select ${by} as d, ${breakdown} as b, ${measure} as m from ${spec.table} ${where} group by 1, 2)`,
-    `select g.d as ${alias(byName)}, g.b as ${alias(spec.breakdown)}, g.m as ${alias(spec.metrics[0])}`,
-    'from __groups__ g join __by__ on g.d is not distinct from __by__.k',
+    `__groups__ as (select ${keys.map((key, i) => `${key.expression} as ${nth('d', i)}`).join(', ')}, ${breakdown} as b, ${spec.metrics.map((text, i) => `${measure(text)} as ${nth('m', i)}`).join(', ')} from ${spec.table} ${where} group by ${numbers(keys.length + 1)})`,
+    `select ${keys.map((key, i) => `g.${nth('d', i)} as ${alias(key.name)}`).join(', ')}, g.b as ${alias(spec.breakdown)}, ${spec.metrics.map((text, i) => `g.${nth('m', i)} as ${alias(text)}`).join(', ')}`,
+    `from __groups__ g join __by__ on ${keys.map((_, i) => `g.${nth('d', i)} is not distinct from __by__.${nth('k', i)}`).join(' and ')}`,
     `where g.b in (select k from __breakdown__)${limit ? ` and __by__.rn <= ${limit}` : ''}`,
     'order by __by__.rn, g.b',
   ].join('\n');

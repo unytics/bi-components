@@ -198,28 +198,47 @@ def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_
     ]))
 
 
-# One row per (dimension, breakdown) pair, restricted to the top breakdown values
-# and to the first `limit` dimension values. The components pivot the result. With a time series, the
-# periods take the place of the dimension.
+# One row per (dimensions, breakdown) tuple, restricted to the top breakdown values (chosen on the first
+# measure) and to the first `limit` tuples of dimensions. Every dimension, attribute and measure is kept: a
+# chart sends one dimension and one measure, a pivot table may send more. The components pivot the result.
+# With a time series, the periods take the place of the dimensions.
 def _compile_breakdown(spec: dict, where: str, limit: int | None, time: dict[str, str] | None = None) -> str:
     dimensions = _list(spec, "dimensions")
     metrics = _list(spec, "metrics")
     if not (time or (dimensions and truthy(dimensions[0]))) or not metrics or not truthy(metrics[0]):
         fail("A breakdown needs one dimension (by) and one measure")
-    by = time["expression"] if time else _sql(dimensions[0])
-    by_name = time["name"] if time else dimensions[0]
+    keys = [time] if time else [{"expression": _sql(name), "name": name} for name in [*dimensions, *_list(spec, "attributes")]]
+    expressions = [key["expression"] for key in keys]
     ordered = {**spec, "sort_ascending": True} if time and not truthy(spec.get("sort_by")) else spec
     metric = _sql(metrics[0])
     breakdown = _sql(spec["breakdown"])
     breakdown_limit = parse_int(spec.get("breakdown_limit")) or 6
-    measure = f"({metric}) / nullif(sum({metric}) over (partition by {by}), 0)" if truthy(spec.get("normalized")) else metric
+    partition = ", ".join(expressions)
+
+    def measure(text):
+        return f"({_sql(text)}) / nullif(sum({_sql(text)}) over (partition by {partition}), 0)" if truthy(spec.get("normalized")) else _sql(text)
+
+    # The first key, measure, ... keep their names of one dimension and one measure: k, d, m; then k2, d2, m2...
+    def nth(letter, i):
+        return f"{letter}{i + 1}" if i else letter
+
+    def numbers(count):
+        return ", ".join(str(i + 1) for i in range(count))
+
+    table = spec["table"]
+    by_keys = ", ".join(f"{expression} as {nth('k', i)}" for i, expression in enumerate(expressions))
+    group_keys = ", ".join(f"{expression} as {nth('d', i)}" for i, expression in enumerate(expressions))
+    group_measures = ", ".join(f"{measure(text)} as {nth('m', i)}" for i, text in enumerate(metrics))
+    selected_keys = ", ".join(f"g.{nth('d', i)} as {_alias(key['name'])}" for i, key in enumerate(keys))
+    selected_measures = ", ".join(f"g.{nth('m', i)} as {_alias(text)}" for i, text in enumerate(metrics))
+    join = " and ".join(f"g.{nth('d', i)} is not distinct from __by__.{nth('k', i)}" for i in range(len(keys)))
     return "\n".join([
         "with",
-        f"__by__ as (select {by} as k, row_number() over (order by {_order_clause(ordered, by)}) as rn from {spec['table']} {where} group by 1),",
-        f"__breakdown__ as (select {breakdown} as k from {spec['table']} {where} group by 1 order by {metric} desc nulls last limit {breakdown_limit}),",
-        f"__groups__ as (select {by} as d, {breakdown} as b, {measure} as m from {spec['table']} {where} group by 1, 2)",
-        f"select g.d as {_alias(by_name)}, g.b as {_alias(spec['breakdown'])}, g.m as {_alias(metrics[0])}",
-        "from __groups__ g join __by__ on g.d is not distinct from __by__.k",
+        f"__by__ as (select {by_keys}, row_number() over (order by {_order_clause(ordered, expressions[0])}) as rn from {table} {where} group by {numbers(len(keys))}),",
+        f"__breakdown__ as (select {breakdown} as k from {table} {where} group by 1 order by {metric} desc nulls last limit {breakdown_limit}),",
+        f"__groups__ as (select {group_keys}, {breakdown} as b, {group_measures} from {table} {where} group by {numbers(len(keys) + 1)})",
+        f"select {selected_keys}, g.b as {_alias(spec['breakdown'])}, {selected_measures}",
+        f"from __groups__ g join __by__ on {join}",
         f"where g.b in (select k from __breakdown__){f' and __by__.rn <= {limit}' if limit else ''}",
         "order by __by__.rn, g.b",
     ])

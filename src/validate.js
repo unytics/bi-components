@@ -475,6 +475,11 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       }
     }
 
+    // Subtotals group the rows by the first dimensions: with one, there is no group
+    if (tag.attributes.subtotals && 'subtotals' in attrs && attrs.subtotals !== 'false' && splitList(attrs.by).length < 2) {
+      warning('subtotals-one-dimension', offsets.subtotals, name, 'subtotals', `<${name} subtotals> needs two dimensions or more in by: by="country, category". With one, it shows no subtotal.`);
+    }
+
     if (hasTable && (tables || setup !== 'page')) {
       checkTableQuery(name, tag, attrs, offset);
     }

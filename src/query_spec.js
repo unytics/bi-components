@@ -102,7 +102,9 @@ export function comparisonMethod(value, option) {
 // - defaultSort: { sort_by, sort_ascending } used when no sort attribute is given
 // - excludeOwnFilter: the filter on the component's own dimension is not applied to it,
 //   so a clicked chart keeps showing every value (with the selection highlighted).
-export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort = {}, excludeOwnFilter = true } = {}) {
+// - defaultBreakdownLimit: how many values of `breakdown-by` to keep when `breakdown-limit` is not given
+//   (6 series on a chart, 12 columns in a table: a year of months)
+export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort = {}, excludeOwnFilter = true, defaultBreakdownLimit = 6 } = {}) {
   const get = (...names) => {
     for (const name of names) {
       if (attrs[name] !== undefined && attrs[name] !== null) {
@@ -195,7 +197,7 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
       spec.date_granularity = date_granularity;
     }
     if (breakdown) {
-      spec.breakdown_limit = parseInt(get('breakdown-limit', 'breakdown_limit'), 10) || 6;
+      spec.breakdown_limit = parseInt(get('breakdown-limit', 'breakdown_limit'), 10) || defaultBreakdownLimit;
     }
     if (flag('normalized')) {
       spec.normalized = true;

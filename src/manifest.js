@@ -93,7 +93,10 @@ const DATA_TABLE = {
   attributes: { type: 'dimensions', description: 'Columns that describe a dimension: attributes="city, manager".' },
   format: tableFormat,
   'max-height': maxHeight,
-  totals: { type: 'boolean', description: 'A total row, computed by the engine on everything the table covers, not on the rows loaded.' },
+  totals: { type: 'boolean', description: 'A total row, computed by the engine on everything the table covers, not on the rows loaded. With breakdown-by, a Total column too.' },
+  'breakdown-by': { type: 'dimension', aliases: ['breakdown_by'], description: 'A dimension in columns: a group of columns per value, a column per measure in each.' },
+  'breakdown-limit': { type: 'integer', aliases: ['breakdown_limit'], description: 'With breakdown-by: how many values to show in columns, the biggest first with table (12).' },
+  subtotals: { type: 'boolean', description: 'With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes.' },
   search: { type: 'boolean', description: 'A search box above the table. It filters the rows loaded, on the text of their cells.' },
   'page-size': { type: 'integer', description: 'The rows loaded are shown by pages of this size, with previous and next buttons.' },
 };

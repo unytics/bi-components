@@ -181,6 +181,13 @@ test('unknown-tag: a custom element of the page is accepted, with a warning that
   assert.ok(!far.message.includes('<table-chart>') && !far.message.includes('<generic-chart>'), 'no deprecated or internal tag in the list');
 });
 
+test('subtotals-one-dimension: subtotals need two dimensions in by', () => {
+  const warning = onlyWarning('<data-table table="sales" by="region"\n  measure="sum(revenue)" subtotals></data-table>');
+  assert.deepEqual([warning.code, warning.line, warning.attribute], ['subtotals-one-dimension', 2, 'subtotals']);
+  assert.deepEqual(warningCodes('<data-table table="sales" by="region, date" measure="sum(revenue)" subtotals></data-table>'), []);
+  assert.deepEqual(warningCodes('<data-table table="sales" by="region" measure="sum(revenue)" subtotals="false"></data-table>'), []);
+});
+
 test('self-closed-tag', () => {
   const error = only('<bar-chart measure="revenue" />\n<p>after</p>');
   assert.equal(error.code, 'self-closed-tag');
