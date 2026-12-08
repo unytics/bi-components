@@ -1493,6 +1493,8 @@ Someone else writes the dashboard: a model, another user. It lives in `<iframe s
 | An MCP App, in Claude or ChatGPT | An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. [Guide](../guides/mcp-apps.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
 | A chat on the Vercel AI SDK | A Next.js app: the tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it, and the page draws each dashboard the model wrote with `embedDashboard`. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
 | A chat on CopilotKit | The same with CopilotKit: `show_dashboard` is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) |
+| An A2UI surface | A recorded message of an agent with the [A2UI catalog](../guides/generative-ui-catalogs.md) of BI Components, drawn by the Lit renderer of A2UI next to a `Text` of the basic catalog, answered by DuckDB-WASM. A filter sends an A2UI action to the agent; a second message, with an unknown measure, is refused by the validator. No key. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/a2ui) |
+| A json-render spec | The same with the [json-render catalog](../guides/generative-ui-catalogs.md): a recorded spec, the React registry, an action of the catalog that tells the agent what the viewer selected. No key. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/json-render) |
 
 The two playgrounds are interchangeable servers for one interface: an application needs only one. See [Python, FastAPI, Streamlit](../guides/python.md).
 
@@ -2227,6 +2229,8 @@ Two examples draw a dashboard as the result of a tool, in a React app:
 
 - [**Vercel AI SDK**](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
 - [**CopilotKit**](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
+
+An agent built on A2UI or json-render places components from a catalog instead: BI Components ships one for each, `bi-components/a2ui` and `bi-components/json-render`, with your measures in their instructions and the validator on what the agent wrote. See [A2UI and json-render catalogs](generative-ui-catalogs.md).
 
 ## A semantic layer, or SQL expressions
 
@@ -4968,6 +4972,229 @@ To show another dashboard in the same frame, call `dashboard.load(otherHtml)` in
 
 ---
 
+Page: A2UI and json-render catalogs
+Address: https://unytics.io/bi-components/guides/generative-ui-catalogs/
+
+# A2UI and json-render catalogs
+
+An agent built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev) places components from a catalog. BI Components ships a catalog for each: charts, key figures, tables and filters that the agent places by naming measures and dimensions. Your engine computes the figures, through the connection your application gives (a [`<source-api>`](backend.md), or a file). The agent never writes a figure.
+
+=== "A2UI 1.0"
+
+    ``` json
+    { "id": "root", "component": "Dashboard", "columns": 2, "children": ["revenue", "by_country"] },
+    { "id": "revenue", "component": "ScoreCard", "measure": "revenue", "compare": "year" },
+    { "id": "by_country", "component": "BarChart", "measure": "revenue", "by": "country", "horizontal": true }
+    ```
+
+=== "json-render"
+
+    ``` json
+    { "root": "dashboard", "elements": {
+      "dashboard": { "type": "Dashboard", "props": { "columns": 2 }, "children": ["revenue", "by_country"] },
+      "revenue": { "type": "ScoreCard", "props": { "measure": "revenue", "compare": "year" }, "children": [] },
+      "by_country": { "type": "BarChart", "props": { "measure": "revenue", "by": "country", "horizontal": true }, "children": [] } } }
+    ```
+
+=== "The same in HTML"
+
+    ``` html
+    <score-card measure="revenue" compare="year"></score-card>
+    <bar-chart measure="revenue" by="country" horizontal></bar-chart>
+    ```
+
+Each component is a tag of BI Components. Its props are the attributes of the tag, in camelCase (`breakdownBy` for `breakdown-by`). A list is accepted where the tag takes names separated by commas: `"measure": ["revenue", "orders"]`.
+
+This page was written in December 2026 with `@a2ui/web_core` and `@a2ui/lit` 0.17.0 (A2UI protocol 1.0), and `@json-render/core` and `@json-render/react` 0.23.2. Both projects change quickly.
+
+## What the catalogs hold
+
+- **A `Dashboard`**, the container. It holds the connection to your engine, which your application gives and the agent never sees. Its children are the components; filters in it filter all of them, a click on a bar filters the others. `columns` lays them out in a grid, `span` on a child takes several columns.
+- **The components that ask the engine**: `ScoreCard`, `InlineValue`, `BarChart`, `LineChart`, `AreaChart`, `PieChart`, `DoughnutChart`, `ScatterChart`, `HistogramChart`, `HeatmapChart`, `FunnelChart`, `WaterfallChart`, `DataTable`, `PeriodFilter`, `ValueFilter`, `OptionFilter`.
+- **Named measures only.** The attributes that take SQL (`table`, `where`, `date-column`) are left out, and so are the sources, `<url-state>` and the tags that explore a table. They belong to the application.
+- **`params`**: an object for the `param-*` attributes. `{ "scope": "like_for_like" }` is `param-scope="like_for_like"`.
+
+Both catalogs are written from the [manifest](generative-ai.md#the-system-prompt), as the reference and the validator are. A new attribute of a tag is in the catalogs at the next release.
+
+## A2UI
+
+``` bash
+npm install bi-components @a2ui/web_core @a2ui/lit lit
+```
+
+### The catalog, on the side of the agent
+
+``` js
+import { a2uiCatalog, validateA2ui, problemsText } from 'bi-components/a2ui';
+
+const catalog = a2uiCatalog({ catalogId: 'https://example.com/catalogs/sales.json', measures });
+```
+
+`catalog` is an A2UI catalog document: `catalogId`, `instructions`, and one JSON Schema per component. Give it to your agent as any catalog: `Catalog.fromJson(catalog)` with `@a2ui/agent`, or the `instructions` in your own prompt.
+
+- **`measures`** is the JSON of a [file of measures](measures.md). `capabilities` (what your engine answers to `{ mode: 'capabilities' }`) or `dictionary` (`{ metrics, dimensions }`) work too. With them, the instructions end with your data dictionary, and the `measure` and `by` props take your names only (`$defs.Measure`, `$defs.Dimension`).
+- **`catalogId`**: give your own with your measures. The catalog is a contract, and yours is no longer the generic one.
+- Without options, it is the generic catalog: `bi-components/a2ui/catalog.json` in the package, and [online](https://unytics.io/bi-components/dist/bi-components.catalog.json) at its `catalogId`. Its instructions end with `{{DATA_DICTIONARY}}`, for you to replace.
+
+The instructions are short rules (no figures, the names of the dictionary only, a `Dashboard` at the root), an example message, the reference of every component and prop, and the data dictionary.
+
+### Check each message before it is sent
+
+``` js
+const result = validateA2ui(messages, { catalogId: catalog.catalogId, measures });
+if (!result.ok) {
+  return askAgentAgain(problemsText(result.errors));
+}
+```
+
+`validateA2ui` reads the surfaces of the messages (`createSurface`, `updateComponents`, `deleteSurface`), turns each one into the [JSON form](api.md#the-json-form) of the tags and runs the validator on it. Each problem names the component the agent wrote, in the words of the catalog:
+
+``` text
+The components have problems. Fix them and send the components again:
+- margin_card: "gross_margin" is not a measure the server knows. The measures are: revenue, orders, units, avg_order_value, web_revenue, web_share.
+- by_country: "contry" is not a dimension the server knows. Did you mean "country"? The dimensions are: country, channel, category, customer_type, order_amount.
+```
+
+Components of other catalogs (a `Text`, a `Row` of the basic catalog) are left to them; what they hold is checked. `a2uiToDashboardJson(messages)` gives the JSON form alone, for `dashboardToHtml` or a Python backend.
+
+The validator runs in your agent and in the browser. It is a first line: your engine, on the server, decides what is answered, with the rights of the viewer. See [Security](security.md).
+
+### The renderer
+
+``` js
+import { MessageProcessor } from '@a2ui/web_core';
+import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
+import { biCatalog } from 'bi-components/a2ui/lit';
+
+const catalog = biCatalog({
+  catalogId: 'https://example.com/catalogs/sales.json',
+  measures,
+  source: { tag: 'source-api', url: '/api/queries', headers: () => ({ authorization: `Bearer ${token()}` }) },
+});
+const processor = new MessageProcessor([catalog, basicCatalog], undefined, { outboundListener: sendToAgent, unifiedOutbound: true });
+```
+
+`biCatalog` takes the options of `a2uiCatalog`, and gives each component an element: a universal A2UI element (`A2uiLitElement`) that draws the tag with its props as attributes. The Lit, React and Angular renderers of A2UI mount these elements as they are.
+
+`source` is the connection of the `Dashboard`: a node of the JSON form, `<source-api>` for your backend (its `headers` a function) or `<source-table>` on a file. Without it, the page has its own connection.
+
+A surface whose `catalogId` is yours can still use the basic catalog for text and layout, with `@catalogId` on those components:
+
+``` json
+{ "id": "intro", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Revenue is up on last year." }
+```
+
+### What the viewer selects goes back to the agent
+
+When the viewer changes a filter, the period or an option, the `Dashboard` writes `{ filters, dateRange, options }` to the data model of the surface at `/dashboard`, then sends its `onFilterChange` action, if the agent gave one:
+
+``` json
+{ "id": "root", "component": "Dashboard", "children": ["..."],
+  "onFilterChange": { "event": { "name": "filtersChanged", "context": { "filters": { "@path": "/dashboard/filters" } } } } }
+```
+
+The agent gets an A2UI `action` message:
+
+``` json
+{ "version": "1.0", "action": { "name": "filtersChanged", "surfaceId": "sales", "sourceComponentId": "root", "context": { "filters": { "channel": "Web" } } } }
+```
+
+Only once the viewer acted in the dashboard: the defaults of the filters, at start, send nothing. The components do not wait for the agent: they ask the engine again at once. `biCatalog({ onChange })` gives the same state to your application.
+
+## json-render
+
+``` bash
+npm install bi-components @json-render/core @json-render/react zod react react-dom
+```
+
+### The catalog and the prompt
+
+``` js
+import { biCatalog } from 'bi-components/json-render/react';
+import { biRules, validateSpec, problemsText } from 'bi-components/json-render';
+
+const catalog = biCatalog({ measures });
+const system = catalog.prompt({ customRules: biRules({ measures }) });
+```
+
+`biCatalog` calls `defineCatalog` of json-render with the schema of `@json-render/react`. To mix with your own components (shadcn, yours), spread the definitions:
+
+``` js
+import { defineCatalog } from '@json-render/core';
+import { schema } from '@json-render/react/schema';
+import { biComponents } from 'bi-components/json-render';
+
+const catalog = defineCatalog(schema, { components: { ...shadcnComponents, ...biComponents({ measures }) }, actions });
+```
+
+`biComponents` gives the Zod schemas of the props, written from the manifest. With `measures`, `measure` and `by` are enums of your names. `biRules` gives the rules and the data dictionary for `customRules`; `biRules({ reference: true })` adds what each prop means, since the prompt of json-render lists the props with their types only.
+
+The prompt of json-render asks for "realistic sample data". The rules of `biRules` tell the model the opposite for these components: figures come from your engine.
+
+### Check each spec
+
+``` js
+const result = validateSpec(spec, { measures });
+if (!result.ok) {
+  return askAgentAgain(problemsText(result.errors));
+}
+```
+
+`catalog.validate(spec)` of json-render checks the structure. `validateSpec` checks the components with the validator of BI Components, each problem with the key of its element. Elements of other catalogs (a `Card`) are left to them.
+
+### The registry
+
+``` js
+import { JSONUIProvider, Renderer } from '@json-render/react';
+import { biRegistry } from 'bi-components/json-render/react';
+
+const { registry, handlers } = biRegistry(catalog, {
+  source: { tag: 'source-api', url: '/api/queries', headers: () => ({ authorization: `Bearer ${token()}` }) },
+  actions: { tellAgent: async (params) => sendToAgent(params) },
+});
+
+<JSONUIProvider registry={registry} handlers={handlers(() => setState, () => state)}>
+  <Renderer spec={spec} registry={registry} />
+</JSONUIProvider>
+```
+
+Each element is drawn by the [React component](frameworks.md) of its tag. The `Dashboard` renders the connection. `biRegistryComponents()` gives the render functions alone, to spread in a registry of your own.
+
+When the viewer filters, the `Dashboard` writes `{ filters, dateRange, options }` to the state at `/dashboard` and emits `filterChange`. The agent binds it to an action of your catalog:
+
+``` json
+"on": { "filterChange": { "action": "tellAgent", "params": { "filters": { "$state": "/dashboard/filters" } } } }
+```
+
+## The examples
+
+Two pages with no agent and no key: a recorded message (A2UI) or spec (json-render) of an agent, checked, drawn, and answered by DuckDB-WASM in the page, on the orders of the examples. Each has a second recorded answer, with an unknown measure, that the validator refuses.
+
+- [`docs/examples/a2ui`](https://github.com/unytics/bi-components/tree/main/docs/examples/a2ui): the Lit renderer of A2UI, a `Text` of the basic catalog among the components, and the A2UI actions in a panel.
+- [`docs/examples/json-render`](https://github.com/unytics/bi-components/tree/main/docs/examples/json-render): the React renderer of json-render, and an action of the catalog that tells the agent.
+
+From the root of the repository:
+
+``` bash
+npm ci && npm run build
+npx esbuild docs/examples/a2ui/app.js --bundle --format=esm --outfile=docs/examples/a2ui/app.bundle.js
+npx esbuild docs/examples/json-render/app.js --bundle --format=esm --outfile=docs/examples/json-render/app.bundle.js --define:process.env.NODE_ENV='"production"'
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000/docs/examples/a2ui/> and <http://localhost:8000/docs/examples/json-render/>. The browser tests run both.
+
+## Limits
+
+- **One connection per page.** The components of every surface ask the engine of the last `Dashboard` shown. Several dashboards with their own filters in one conversation: use [`embedDashboard`](sandbox.md), one frame each.
+- **The web only.** The elements are Web Components on ECharts. The Flutter, SwiftUI and Jetpack Compose renderers of A2UI cannot draw them natively; they need a web view.
+- **No figures in the message.** A component that draws data the agent sends is not in these catalogs on purpose. If your agent has rows from a tool, a chart of the framework is the right tool.
+- **Props are literals.** A2UI data bindings (`{ "@path": ... }`) and json-render `$state` expressions are resolved by the frameworks before the components get them, but the validator checks what the agent wrote: give measures and dimensions as names.
+
+See also [A2UI, json-render, CopilotKit, AI SDK](../compare/generative-ui.md) for when to use what.
+
+---
+
 Page: Many apps, one engine
 Address: https://unytics.io/bi-components/guides/platform/
 
@@ -6671,7 +6898,7 @@ Many products on these pages are better choices when what you need is a whole pr
 | A data app in Python | [Streamlit](streamlit.md) | Used inside Streamlit, for dashboards written by a model or a user. |
 | A report as code, versioned in Git | [Evidence](evidence.md), [dbt Charts](dbt-charts.md) | Close. BI Components adds the sandbox, your engine, and dashboards written at run time. |
 | Interactive charts on millions of rows, in the browser | [Mosaic](mosaic.md) | The same architecture; Mosaic for research-grade visualisation, BI Components for business dashboards. |
-| Generative UI in your React app or your agent protocol | [A2UI, CopilotKit, AI SDK](generative-ui.md) | Partners: BI Components is the data dashboard they draw. |
+| Generative UI in your React app or your agent protocol | [A2UI, json-render, CopilotKit, AI SDK](generative-ui.md) | Partners: BI Components is a catalog of data components for them. |
 | One chart, in the answer of a model | [A chart written by the model](llm-charts.md) | Fine for one figure. Tags for a dashboard that filters itself, on live data. |
 | Exactly the dashboards your team designs, no more | [Building it yourself](build-it-yourself.md) | Weeks for the first version; the months go into what the library already does. |
 
@@ -6993,104 +7220,94 @@ See also [BI Components vs nao](nao.md), an analytics agent that also answers in
 
 ---
 
-Page: A2UI, CopilotKit, AI SDK
+Page: A2UI, json-render, CopilotKit, AI SDK
 Address: https://unytics.io/bi-components/compare/generative-ui/
 
-# BI Components with A2UI, CopilotKit and the Vercel AI SDK
+# BI Components with A2UI, json-render, CopilotKit and the AI SDK
 
-"Generative UI" is the name for an agent that answers with an interface instead of text: a form to confirm, a card, a list to pick from. Three projects are often met when building one:
+"Generative UI" is the name for an agent that answers with an interface instead of text: a form to confirm, a card, a list to pick from. Four projects are often met when building one:
 
-- **[A2UI](https://a2ui.org)**, an open protocol started by Google. The client keeps a **catalog** of approved components. The agent sends a declarative JSON description of what to show, built only from that catalog, never code. Each app draws it with its own native components: React, Angular, Lit, Flutter, SwiftUI. Version 1.0, the first stable one, was [announced in November 2026](https://developers.googleblog.com/en/a2ui-1-0-generative-ui). It is Apache 2.0.
-- **[CopilotKit](https://copilotkit.ai)** and **[AG-UI](https://docs.ag-ui.com)**, its protocol between an agent and a user interface. AG-UI carries the events of an agent run (messages, tool calls, state) to the page. It is a transport, not a format for interfaces: it can carry A2UI, MCP Apps, or components you define. CopilotKit adds React components for chats and copilots on top.
+- **[A2UI](https://a2ui.org)**, an open protocol started by Google. The client keeps **catalogs** of approved components. The agent sends a declarative JSON description of a surface, built only from those catalogs, never code. Each app draws it with its own native components: Lit, React, Angular, Flutter, SwiftUI, Jetpack Compose. Version 1.0 of the protocol is the current one. Apache 2.0.
+- **[json-render](https://json-render.dev)**, from Vercel Labs. You define a catalog of components with Zod schemas, `catalog.prompt()` writes the system prompt, and the model answers with a spec (a flat list of elements) that a registry draws: React, Vue, Svelte, React Native and more. Apache 2.0.
+- **[CopilotKit](https://copilotkit.ai)** and **[AG-UI](https://docs.ag-ui.com)**, its protocol between an agent and a user interface. AG-UI carries the events of an agent run (messages, tool calls, state) to the page. It is a transport, not a format for interfaces: it can carry A2UI, json-render specs, MCP Apps, or components you define. CopilotKit adds React components for chats and copilots on top.
 - **The [Vercel AI SDK](https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces)**, a TypeScript toolkit for model calls. Its generative UI connects the result of a tool call to a React component you wrote: the model calls `getWeather`, the page draws `<Weather>` with the result.
 
-These projects and BI Components share a philosophy: the model writes a **declarative** description, from a **catalog** someone approved, and your application draws it. None of them is a competitor. They do not have data components, and BI Components has no agent, no chat and no protocol for one. They fit together.
+These projects and BI Components share a philosophy: the model writes a **declarative** description, from a **catalog** someone approved, and your application draws it. None of them is a competitor. They have no data components that ask an engine, and BI Components has no agent, no chat and no protocol for one. They fit together.
 
-This page was written in December 2026, from the announcement of A2UI 1.0, the documentation of CopilotKit and of the Vercel AI SDK. These projects change quickly: check their documentation for what changed since.
+This page was written in December 2026, with `@a2ui/web_core` and `@a2ui/lit` 0.17.0 (protocol 1.0) and `@json-render/core` and `@json-render/react` 0.23.2, and from the documentation of CopilotKit and of the AI SDK. These projects change quickly: check their documentation for what changed since.
 
 <div class="compare" markdown>
 
-| | A2UI, CopilotKit, Vercel AI SDK | BI Components |
+| | A2UI, json-render, CopilotKit, AI SDK | BI Components |
 |---|---|---|
 | What it is | A way for an agent to show interfaces in your app | A catalog of data components, and the sandbox they run in |
 | The agent | Yours, connected by their SDKs and protocols | Yours, with no SDK |
 | Components | General: cards, buttons, forms, lists. Yours, registered in the catalog | For data: charts, key figures, tables, filters |
-| Data in a component | Sent by the agent, in the message or the tool result | Asked for by the component, answered by your engine |
-| Format | JSON (A2UI), events (AG-UI), React props (AI SDK) | HTML tags |
+| Data in a component | Sent by the agent, in the message, the state or the tool result | Asked for by the component, answered by your engine |
+| Format | JSON (A2UI, json-render), events (AG-UI), React props (AI SDK) | HTML tags, their JSON form, or a catalog of A2UI and json-render |
 
 </div>
 
-## What generative UI frameworks leave to you
+## What their charts leave to you
 
-A chart in A2UI, or in a CopilotKit or AI SDK app, is a component you register. The agent gives it its data, as properties. This is the pattern of [a chart written by the model](llm-charts.md), with a component in place of a spec:
+The basic catalog of A2UI 1.0 has no chart: a chart is a component of a catalog of yours, usually fed by the message or the data model of the surface. In the documentation of json-render, a `Metric` takes its `value` as a prop, and a chart its points. In a CopilotKit or AI SDK app, a chart is a component you write, drawn with the result of a tool. In each case the agent, or a tool it called, gives the rows. This is the pattern of [a chart written by the model](llm-charts.md):
 
-=== "A tool result drawn by a component"
+=== "A chart of the framework"
 
-    ``` tsx
-    // The tool ran the query and returned the rows; the model chose the component
-    case 'tool-revenueByCountry':
-      return <RevenueChart rows={part.output.rows} />;
+    ``` json
+    { "type": "BarGraph", "props": { "data": [{ "label": "France", "value": 84210 }, { "label": "Spain", "value": 29455 }] } }
     ```
 
-    The chart draws rows it received. To filter it, the agent runs the tool again.
+    The chart draws rows it received. To filter it, the agent runs its query again and sends new rows.
 
-=== "BI Components"
+=== "BI Components in the same catalog"
 
-    ``` html
-    <period-filter presets="ytd, last_year"></period-filter>
-    <score-card measure="revenue" compare="year"></score-card>
-    <bar-chart measure="revenue" by="country" compare="year"></bar-chart>
+    ``` json
+    { "type": "BarChart", "props": { "measure": "revenue", "by": "country", "horizontal": true } }
     ```
 
-    The tags hold no data. They ask your engine, and ask again when the period changes or a bar is clicked.
+    The component holds no data. It asks your engine, and asks again when the period changes or a bar is clicked.
 
-What a catalog of data components needs, and what you would write for each of these frameworks:
+What the catalog of BI Components brings to these frameworks:
 
-- **A query described, not data embedded.** The component says what it shows (`measure="revenue" by="country"`), and your engine answers when it is displayed, for the person looking. Nothing goes through the model.
-- **Cross-filtering.** A click on a bar filters the other components of the answer, with no round trip to the agent.
-- **Comparisons.** `compare="year"`: a badge, a dashed series, a "Δ" column, with the comparable period your engine defines.
+- **A query described, not data embedded.** The component says what it shows, and your engine answers when it is displayed, for the person looking. Nothing goes through the model, and the model cannot make up a figure.
+- **Cross-filtering.** A click on a bar filters the other components of the dashboard, with no round trip to the agent. What the viewer selected goes back to the agent as an action, if it asks.
+- **Comparisons.** `compare: "year"`: a badge, a dashed series, a "Δ" column, with the comparable period your engine defines.
 - **Pivots and totals** computed by the engine, not summed in the browser. See the [data table](../components.md#data-table).
 - **Exports**: CSV, Excel, PNG, print.
-- **A validator** whose errors are written for the model, and a [reference](../guides/generative-ai.md#the-system-prompt) to put in its prompt.
+- **A validator** whose errors name the component the agent wrote, and the measures it may use.
 
-## How they work together today
+## How they work together
 
-The agent writes the HTML of the tags. Your interface shows it with [`embedDashboard`](../guides/sandbox.md), in a sandboxed frame with no network, and its queries go to your server.
+**With A2UI**, `bi-components/a2ui` is a catalog of A2UI 1.0: one component per tag (`ScoreCard`, `BarChart`, `DataTable`, `PeriodFilter`...) and a `Dashboard` that holds the connection to your engine. Its instructions carry your data dictionary. Its elements are universal A2UI elements: the Lit, React and Angular renderers draw them. The agent places them next to the components of the basic catalog, in the same surface. See [A2UI and json-render catalogs](../guides/generative-ui-catalogs.md).
 
-**With the Vercel AI SDK**, a tool `showDashboard({ html })` checks the HTML with [`validateDashboard`](../guides/generative-ai.md#check-before-you-show) and returns the errors to the model, or the HTML. A React component draws its result:
+**With json-render**, `bi-components/json-render` gives the definitions of the same components (Zod schemas), rules for `catalog.prompt()`, and a React registry. Spread them into your catalog next to shadcn or your own components.
 
-``` tsx
-function Dashboard({ html }: { html: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const dashboard = embedDashboard(ref.current!, { html, resolveQuery });
-    return () => dashboard.destroy();
-  }, [html]);
-  return <div ref={ref} style={{ height: 600 }} />;
-}
-```
+**With the Vercel AI SDK**, a tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it with the validator and returns the errors to the model, or the dashboard, which a React component draws with [`embedDashboard`](../guides/sandbox.md). See the [example with the AI SDK](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk). An AI SDK app can also render json-render specs or A2UI surfaces, with the catalogs above.
 
-The tool can also take the dashboard as JSON, in the [JSON form of the tags](../guides/generative-ai.md#json-instead-of-html), with its JSON Schema as the input of the tool. The [example with the AI SDK](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) does so.
+**With CopilotKit**, the same: a tool whose render draws the dashboard, as any tool UI of CopilotKit, in the [example with CopilotKit](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
 
-**With CopilotKit**, the same component renders the result of the same tool, as any tool UI of CopilotKit. See the [example with CopilotKit](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit).
-
-**With A2UI**, register one custom component in your catalog, say `Dashboard`, whose only property is the dashboard, as HTML or in its JSON form, and whose renderer calls `embedDashboard`. The agent places it like any other component of the catalog: next to a text, under a form, in a card.
-
-In the three cases, BI Components is the analytics part of the catalog, and your server stays the boundary: the checks in the browser are a first line, your server decides what is answered, with the rights of the viewer.
+In every case your server stays the boundary: the checks in the browser and in the agent are a first line, your engine decides what is answered, with the rights of the viewer.
 
 **In an assistant**, the same tags are shown by [MCP Apps](../guides/mcp-apps.md), which A2UI and CopilotKit also support.
 
-## What is not there yet
+## Catalog or sandbox
 
-**A catalog of A2UI components.** The tags have a [JSON form](../guides/api.md#the-json-form) (`{ "tag": "bar-chart", "measure": "revenue", "by": "country" }`), but BI Components ships no A2UI catalog: a dashboard goes into one component of yours, as above. Each tag as a component of the catalog, drawn natively by each A2UI renderer, would let an agent mix data components and forms in one message, on mobile too. It is a direction, not something BI Components ships.
+The catalogs draw the components in your page, next to the other components of the agent: one design, one surface, filters that the agent sees. A dashboard in [`embedDashboard`](../guides/sandbox.md) runs in a sandboxed frame, with its own state and no access to the page. Pick the catalog when the agent composes your interface, the sandbox when it writes whole dashboards, several per conversation, or HTML you show as it is.
+
+## What is not there
 
 **Native rendering.** BI Components runs in a browser, as Web Components on ECharts. An A2UI renderer for Flutter, SwiftUI or Jetpack Compose cannot draw it natively: in those apps it needs a web view.
 
+**One engine per page.** The components of every surface of a page ask the engine of the last `Dashboard` shown.
+
 ## When to use which
 
-**Your agent shows forms, confirmations, lists, cards.** Use A2UI, CopilotKit or the AI SDK. BI Components has no such components.
+**Your agent shows forms, confirmations, lists, cards.** Use A2UI, json-render, CopilotKit or the AI SDK. BI Components has no such components.
 
-**Your agent shows figures.** Use BI Components for those, inside the framework you chose for the rest.
+**Your agent shows figures from your data.** Use the catalog of BI Components inside the framework you chose for the rest, so that the figures come from your engine.
+
+**Your agent shows a few numbers it already has**, from a tool or the conversation, with no filter and no engine behind. A chart or a metric of the framework is simpler.
 
 **You need native mobile interfaces from an agent.** Use A2UI. BI Components is for the web, and web views.
 
