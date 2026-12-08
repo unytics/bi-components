@@ -1,5 +1,5 @@
 ---
-title: 6 · Table cells and columns
+title: 16 · Table cells and columns
 search:
   exclude: true
 robots: noindex, nofollow
@@ -7,18 +7,18 @@ robots: noindex, nofollow
 
 # 6 · Table cells and columns
 
-Priority 6 of the [roadmap](index.md). Size: L. Better after [item 1](01-signatures.md). [Item 5](05-pivot-table.md) changes the same files (`datatable.js`, `table_helpers.js`): merge one before starting the other. The five parts are independent: one pull request each is fine.
+Priority 6 of the [roadmap](second-ten.md). Size: L. Better after [item 1](11-signatures.md). [Item 5](15-pivot-table.md) changes the same files (`datatable.js`, `table_helpers.js`): merge one before starting the other. The five parts are independent: one pull request each is fine.
 
 ## Why
 
 Six comparison pages ask for more in the cells of a table:
 
-- [dbt Charts](../compare/dbt-charts.md): "Sparklines in cells, links per cell, conditional formats with rules, frozen columns."
-- [Evidence](../compare/evidence.md): "A sparkline in a cell. Conditional colors for a row. A link per row, images, groups of columns, frozen columns."
-- [Lightdash](../compare/lightdash.md): "Conditional formats on rules: a color when a value is above a threshold, on a cell or a key figure. Frozen columns, hidden columns."
-- [nao](../compare/nao.md): "Conditional formats in a table. BI Components has three fixed cell formats."
-- [Rill](../compare/rill.md): "Column widths, wrapping, alignment and a label per column. Conditional formats by rules."
-- [Streamlit](../compare/streamlit.md): "Column types: a link, an image, a sparkline. Pinned columns."
+- [dbt Charts](../../compare/dbt-charts.md): "Sparklines in cells, links per cell, conditional formats with rules, frozen columns."
+- [Evidence](../../compare/evidence.md): "A sparkline in a cell. Conditional colors for a row. A link per row, images, groups of columns, frozen columns."
+- [Lightdash](../../compare/lightdash.md): "Conditional formats on rules: a color when a value is above a threshold, on a cell or a key figure. Frozen columns, hidden columns."
+- [nao](../../compare/nao.md): "Conditional formats in a table. BI Components has three fixed cell formats."
+- [Rill](../../compare/rill.md): "Column widths, wrapping, alignment and a label per column. Conditional formats by rules."
+- [Streamlit](../../compare/streamlit.md): "Column types: a link, an image, a sparkline. Pinned columns."
 
 What BI Components does today:
 
@@ -42,7 +42,7 @@ What BI Components does today:
 
 ## Design
 
-The reference for a model has a budget (`REFERENCE_BUDGET = 12000` in `tests/manifest.test.mjs`) and about 570 characters left. So: new words in `formats` rather than new attributes. This item adds one attribute name (`link`) and gives `<data-table>` two names `<score-card>` already has (`sparkline-granularity`, `sparkline-by`). With [item 1](01-signatures.md) merged, the words go in `format` (`format="Revenue:eur:sparkline"`), and `sparkline="month"` replaces the two sparkline attributes.
+The reference for a model has a budget (`REFERENCE_BUDGET = 12000` in `tests/manifest.test.mjs`) and about 570 characters left. So: new words in `formats` rather than new attributes. This item adds one attribute name (`link`) and gives `<data-table>` two names `<score-card>` already has (`sparkline-granularity`, `sparkline-by`). With [item 1](11-signatures.md) merged, the words go in `format` (`format="Revenue:eur:sparkline"`), and `sparkline="month"` replaces the two sparkline attributes.
 
 ### 1. Rules: a color when a value crosses a threshold
 
@@ -70,7 +70,7 @@ The reference for a model has a budget (`REFERENCE_BUDGET = 12000` in `tests/man
 ### 4. Frozen dimensions
 
 - No attribute: when the table is wider than its box, the columns of `by` stay in view while it scrolls sideways (`position: sticky; left: ...`, offsets measured after drawing). The header cell at the corner stays above the others.
-- Nothing changes for a table that fits its box, which is every table today. Pivots of [item 5](05-pivot-table.md) are the wide tables this is for.
+- Nothing changes for a table that fits its box, which is every table today. Pivots of [item 5](15-pivot-table.md) are the wide tables this is for.
 
 ### 5. Widths and labels
 
@@ -123,7 +123,7 @@ Read `CONTRIBUTING.md` first. What matters most for this task:
 - A component never builds SQL and never imports a connector. It turns its attributes into a query (`buildQuerySpec` in `src/query_spec.js`), asks `window.dashboard.query(spec)`, and draws `{ rows, meta }`. Keep it that way.
 - The same dashboard must work in the three setups: a static page (DuckDB-WASM, `src/connectors/duckdb-wasm.js`), your backend (`<source-api>`, `src/connectors/http-api.js`) and the sandbox (`embedDashboard`, `src/connectors/host-bridge.js` and `iframe-bridge.js`).
 - A field added to the query must be accepted by `sanitizeSpec` in `src/connectors/host-bridge.js`, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.
-- Use the attribute names of [item 1](01-signatures.md) if it is merged; otherwise the current ones.
+- Use the attribute names of [item 1](11-signatures.md) if it is merged; otherwise the current ones.
 - Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as `src/query_spec.js` and `src/format.js` do. `src/components/echarts.js` imports ECharts from a CDN and cannot be imported in Node.
 - A change in behaviour comes with a test and a line in `CHANGELOG.md`, under the section of the next version, at the top of `CHANGELOG.md`.
 - Documentation is in English, in short plain sentences. Every tag and attribute is listed in `docs/components.md`.
@@ -142,4 +142,4 @@ npm install && npm install --no-save playwright && npx playwright install chromi
 pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 ```
 
-[Back to the list](index.md)
+[Back to the list](second-ten.md)

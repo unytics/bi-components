@@ -1,5 +1,5 @@
 ---
-title: 3 · More chart types
+title: 13 · More chart types
 search:
   exclude: true
 robots: noindex, nofollow
@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # 3 · More chart types
 
-Priority 3 of the [roadmap](index.md). Size: M. Better after [item 1](01-signatures.md): it shortens the components reference, which these tags need room in. Part 0 goes first; then one pull request per tag, in any order. Only the histogram changes the query format.
+Priority 3 of the [roadmap](second-ten.md). Size: M. Better after [item 1](11-signatures.md): it shortens the components reference, which these tags need room in. Part 0 goes first; then one pull request per tag, in any order. Only the histogram changes the query format.
 
 ## Why
 
@@ -19,7 +19,7 @@ Every comparison page lists chart types BI Components does not draw:
 - **Funnel**: dbt Charts, Evidence, Lightdash, Rill.
 - **Waterfall**: Evidence, Rill.
 
-BI Components draws bars, lines, areas, pies and doughnuts. They are all one class, `Chart` in `src/components/echarts.js`, with thin subclasses (`LineChart`, `AreaChart`, `BarChart`, `PieChart`, `DoughnutChart`) that set `chart_type` and `default_sort`. `Chart.generate_html` turns `{ rows, meta }` into series with `buildSeries` (`src/components/series.js`, pure, tested in Node), then calls `this.chart.setOption`. A click goes through `mount_chart`: `label_of(params)` gives the label, `label_values` its raw value, and `dashboard.filters.toggle(this.by, value)` filters the page. Anything else needs a [custom chart](../guides/custom-charts.md), a script, which needs the sandbox.
+BI Components draws bars, lines, areas, pies and doughnuts. They are all one class, `Chart` in `src/components/echarts.js`, with thin subclasses (`LineChart`, `AreaChart`, `BarChart`, `PieChart`, `DoughnutChart`) that set `chart_type` and `default_sort`. `Chart.generate_html` turns `{ rows, meta }` into series with `buildSeries` (`src/components/series.js`, pure, tested in Node), then calls `this.chart.setOption`. A click goes through `mount_chart`: `label_of(params)` gives the label, `label_values` its raw value, and `dashboard.filters.toggle(this.by, value)` filters the page. Anything else needs a [custom chart](../../guides/custom-charts.md), a script, which needs the sandbox.
 
 The ECharts build loaded from the CDN (`echarts.esm.min.js`) is the full one: scatter, heatmap, funnel and `visualMap` are already in it.
 
@@ -76,7 +76,7 @@ The browser never has the rows, so the bins are a grouping the engine does. A co
 - Answer: a server that computes bins says so in `meta.bins: { "amount": 50 }`. The component shows "This server does not compute bins" when it is missing, instead of drawing one bar per raw value. Semantic engines that do not support it refuse the field.
 - `bin-width="50"`: the width. `bins="20"`: about this many bins (default 20), with `table` only: the component first asks the bounds, `{ table, metrics: ["min(amount)", "max(amount)"], dimensions: [] }` with the filters of the chart, then picks a round width (1, 2 or 5 times a power of ten) with a pure `binWidth(min, max, count)`. This is the one place a component wraps the author's expression in an aggregate; the expression is checked as any other. Without `table`, `bin-width` is required (named measures have no bounds to ask); the validator says so.
 - `measure`: optional with `table` (`count(*)` by default), required without.
-- Drawn as bars with no gap, the label axis a value axis with the bounds of each bin. A click filters `by` with `{ between: [start, start + width] }` when the filters of [item 2](02-filters.md) (part 5) are merged; before, a click does nothing. Its own filter on `by` is removed from its query, as `excludeOwnFilter` does for the other charts.
+- Drawn as bars with no gap, the label axis a value axis with the bounds of each bin. A click filters `by` with `{ between: [start, start + width] }` when the filters of [item 2](12-filters.md) (part 5) are merged; before, a click does nothing. Its own filter on `by` is removed from its query, as `excludeOwnFilter` does for the other charts.
 
 ### 4. `<heatmap-chart>`
 
@@ -124,7 +124,7 @@ The browser never has the rows, so the bins are a grouping the engine does. A co
 - Density and hexbins for a million points (Mosaic); a scatter of raw rows with no `by`.
 - Sankey, treemap, radar, box plot, gauge, bullet, calendar heatmap.
 - A histogram on dates (use a bar chart with `granularity`), or with bins of unequal width.
-- Brushing an interval on a histogram ("Not in the ten" of the [roadmap](index.md)).
+- Brushing an interval on a histogram ("Not in the ten" of the [roadmap](second-ten.md)).
 
 ## Done when
 
@@ -141,7 +141,7 @@ Read `CONTRIBUTING.md` first. What matters most for this task:
 - A component never builds SQL and never imports a connector. It turns its attributes into a query (`buildQuerySpec` in `src/query_spec.js`), asks `window.dashboard.query(spec)`, and draws `{ rows, meta }`. Keep it that way.
 - The same dashboard must work in the three setups: a static page (DuckDB-WASM, `src/connectors/duckdb-wasm.js`), your backend (`<source-api>`, `src/connectors/http-api.js`) and the sandbox (`embedDashboard`, `src/connectors/host-bridge.js` and `iframe-bridge.js`).
 - A field added to the query must be accepted by `sanitizeSpec` in `src/connectors/host-bridge.js`, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.
-- Use the attribute names of [item 1](01-signatures.md) if it is merged; otherwise the current ones.
+- Use the attribute names of [item 1](11-signatures.md) if it is merged; otherwise the current ones.
 - Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as `src/query_spec.js` and `src/format.js` do. `src/components/echarts.js` imports ECharts from a CDN and cannot be imported in Node.
 - A change in behaviour comes with a test and a line in `CHANGELOG.md`, under the section of the next version, at the top of CHANGELOG.md.
 - Documentation is in English, in short plain sentences. Every tag and attribute is listed in `docs/components.md`.
@@ -164,4 +164,4 @@ pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 npm ci && npm run build && pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt httpx && python3 -m unittest discover python/tests && python3 -m unittest docs/examples/playground/test_playground.py
 ```
 
-[Back to the list](index.md)
+[Back to the list](second-ten.md)

@@ -1,5 +1,5 @@
 ---
-title: 1 · Signatures before 2.0
+title: 11 · Signatures before 2.0
 search:
   exclude: true
 robots: noindex, nofollow
@@ -7,11 +7,11 @@ robots: noindex, nofollow
 
 # 1 · Signatures before 2.0
 
-Priority 1 of the [roadmap](index.md). Size: M. Needs a decision first: the "Decisions" section lists what to settle before any code. Every other item adds attributes, so this one goes first: renaming later costs a migration for every new attribute.
+Priority 1 of the [roadmap](second-ten.md). Size: M. Needs a decision first: the "Decisions" section lists what to settle before any code. Every other item adds attributes, so this one goes first: renaming later costs a migration for every new attribute.
 
 ## Why
 
-The attributes grew one feature at a time. Each choice was reasonable when it was made, but together they now say the same thing in several ways. A model reads the [components reference](../dist/components-reference.txt) once and writes from it: every second way to say something is a second chance to mix them. The validator catches a wrong name, but the best error is the one a model cannot make.
+The attributes grew one feature at a time. Each choice was reasonable when it was made, but together they now say the same thing in several ways. A model reads the [components reference](../../dist/components-reference.txt) once and writes from it: every second way to say something is a second chance to mix them. The validator catches a wrong name, but the best error is the one a model cannot make.
 
 What the reference shows today (`componentsReference()` in `src/manifest.js`, 151 lines, about 11,400 characters of a budget of 12,000):
 
@@ -152,4 +152,4 @@ npm install && npm install --no-save playwright && npx playwright install chromi
 pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 ```
 
-[Back to the list](index.md)
+[Back to the list](second-ten.md)

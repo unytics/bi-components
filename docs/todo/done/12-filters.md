@@ -1,5 +1,5 @@
 ---
-title: 2 · Filters and periods
+title: 12 · Filters and periods
 search:
   exclude: true
 robots: noindex, nofollow
@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # 2 · Filters and periods
 
-Priority 2 of the [roadmap](index.md). Size: L. Better after [item 1](01-signatures.md), which renames the filter tags. Seven parts, in four pull requests that merge one by one: **A** (parts 1 and 2, and the bug), **B** (parts 3 and 4), **C** (part 5, the filter format, no new tag), **D** (parts 6 and 7, after C).
+Priority 2 of the [roadmap](second-ten.md). Size: L. Better after [item 1](11-signatures.md), which renames the filter tags. Seven parts, in four pull requests that merge one by one: **A** (parts 1 and 2, and the bug), **B** (parts 3 and 4), **C** (part 5, the filter format, no new tag), **D** (parts 6 and 7, after C).
 
 ## Why
 
@@ -19,7 +19,7 @@ Every comparison page lists filters that BI Components does not have:
 - **Filters that are not equalities.** A slider or a number range (Evidence, Streamlit, Mosaic with bounds read from the data, dbt Charts), a text field or "contains" (Evidence, Streamlit, nao, Rill, Lightdash's operators). Today a filter is a value or a list of values everywhere: `filters.set` in `src/dashboard.js`, `sanitizeFilters` and `restrictFilters` in `src/connectors/host-bridge.js`, `whereClause` in `src/connectors/sql_compiler.js`, their ports `sanitize_filters`, `restrict_filters` and `_where_clause` in `python/src/bi_components/`, and `encodeState` / `decodeState` in `src/url_state.js`.
 - **A filter required before the dashboard shows.** Lightdash, Rill, dbt Charts. Nothing in BI Components holds a component back.
 
-The [first brief](done/07-filters-first-brief.md) designed parts 1 to 4 and was not built. Since then `src/periods.js` exists (`previousRange`, used by `<score-card compare>` with `table`), `<url-state>` gives filters a value before their `default`, and `FilterElement` rebuilds its control when an attribute changes (`watchAttributes`). The rest of `filters.js` has not changed, and the bug it describes is still there: `update()` runs from `dashboard.subscribe` before `init()` has built the control.
+The [first brief](07-filters-first-brief.md) designed parts 1 to 4 and was not built. Since then `src/periods.js` exists (`previousRange`, used by `<score-card compare>` with `table`), `<url-state>` gives filters a value before their `default`, and `FilterElement` rebuilds its control when an attribute changes (`watchAttributes`). The rest of `filters.js` has not changed, and the bug it describes is still there: `update()` runs from `dashboard.subscribe` before `init()` has built the control.
 
 ## Goal
 
@@ -129,7 +129,7 @@ As in the first brief: two `<ui-filter dimension>` with `default` log `TypeError
 
 - Filters on a measure (revenue above 1,000: a `having`), excluded values, a pasted list, starts with (Rill, Lightdash).
 - A filter builder with several conditions on one dimension (Evidence).
-- An interval brushed on a chart (Mosaic): it would set a `between`, but it is a selection on a chart ("Not in the ten" of the [roadmap](index.md)).
+- An interval brushed on a chart (Mosaic): it would set a `between`, but it is a selection on a chart ("Not in the ten" of the [roadmap](second-ten.md)).
 - A single date input, radio buttons, a calendar of two months, fiscal years, weeks starting on Sunday.
 - Text completion from a column in `type="text"`: `searchable` covers a list.
 
@@ -150,7 +150,7 @@ Read `CONTRIBUTING.md` first. What matters most for this task:
 - A component never builds SQL and never imports a connector. It turns its attributes into a query (`buildQuerySpec` in `src/query_spec.js`), asks `window.dashboard.query(spec)`, and draws `{ rows, meta }`. Keep it that way.
 - The same dashboard must work in the three setups: a static page (DuckDB-WASM, `src/connectors/duckdb-wasm.js`), your backend (`<source-api>`, `src/connectors/http-api.js`) and the sandbox (`embedDashboard`, `src/connectors/host-bridge.js` and `iframe-bridge.js`).
 - A field added to the query must be accepted by `sanitizeSpec` in `src/connectors/host-bridge.js`, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.
-- Use the attribute names of [item 1](01-signatures.md) if it is merged; otherwise the current ones.
+- Use the attribute names of [item 1](11-signatures.md) if it is merged; otherwise the current ones.
 - Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as `src/query_spec.js` and `src/format.js` do. `src/components/echarts.js` imports ECharts from a CDN and cannot be imported in Node.
 - A change in behaviour comes with a test and a line in `CHANGELOG.md`, under the section of the next version, at the top of CHANGELOG.md.
 - Documentation is in English, in short plain sentences. Every tag and attribute is listed in `docs/components.md`.
@@ -173,4 +173,4 @@ pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 npm ci && npm run build && pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt httpx && python3 -m unittest discover python/tests && python3 -m unittest docs/examples/playground/test_playground.py
 ```
 
-[Back to the list](index.md)
+[Back to the list](second-ten.md)
