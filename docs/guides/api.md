@@ -173,6 +173,7 @@ const dashboard = embedDashboard(container, options);
 |---|---|
 | `resolveQuery(query)` | **Required.** Gets every query once validated, and answers it: `{ rows, meta }`, or a promise of it. `query.mode` is `'semantic'`, `'table'` or `'named'`. Throw for what you do not accept: the message is shown in the component that asked. |
 | `html` | The dashboard: a string of HTML. Without it, nothing is shown until `load(html)`. |
+| `json` | The dashboard in its [JSON form](#the-json-form), in place of `html`. |
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
@@ -296,6 +297,26 @@ The page of that resource calls `showMcpDashboard(element, { resources, css, lan
 ## `createConversation(options)`
 
 The conversation loop: `createConversation({ model, measures }).ask(question)` sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns `{ ok, html, reply, problems, warnings, corrections, attempts, history, id }`. Also `import { createConversation } from 'bi-components/conversation'`. The options, the events and the Python and Streamlit versions are in [The conversation loop](conversation.md).
+
+## The JSON form
+
+The same tags as JSON, one to one with the HTML, for what speaks JSON: the input or the result of a tool, a catalog of A2UI, a structured output. Exported by `bi-components-host.js`, and by `src/dashboard_json.js`, which runs in Node.
+
+``` js
+import { dashboardToHtml, dashboardFromHtml, validateDashboardJson, dashboardJsonSchema } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+dashboardToHtml([{ tag: 'bar-chart', measure: 'revenue', by: 'country', horizontal: true }]);
+// -> '<bar-chart measure="revenue" by="country" horizontal></bar-chart>'
+```
+
+A dashboard is a list of nodes, or `{ "dashboard": [nodes] }`. A node is a text, or an object: `tag`, its attributes, and the nodes it holds in `children`. An attribute is a text, a number, or `true` for an attribute written without a value; `false` and `null` leave it out. The key is `tag` and not `type`, since `<value-filter>` has an attribute named `type`.
+
+| Function | |
+|---|---|
+| `dashboardToHtml(json)` | The HTML, one element per line. Throws a `DashboardJsonError` whose `errors` are `{ path, message }`: `dashboard[1].children[0].measure: an attribute is a text, a number or true, not a list`. It checks the shape only: what the tags mean is the job of the validator. |
+| `dashboardFromHtml(html)` | The JSON of the HTML: integers as numbers, an attribute without a value as `true`, comments and blank text left out. `dashboardToHtml(dashboardFromHtml(html))` gives the same dashboard. |
+| `validateDashboardJson(json, options)` | [`validateDashboard`](#validatedashboardhtml-options) on its HTML, with the same options: `{ ok, errors, warnings, html }`, and each problem has the `path` of its node. A problem of shape is an error of code `json`. |
+| `dashboardJsonSchema(options)` | The JSON Schema (2020-12) of `{ "dashboard": [nodes] }`, written from the manifest: one definition per tag, with its attributes, the values of each enum and the attributes it requires, and the elements of the layout (`div`, `h2`, `p`...) with `class`. `{ descriptions: false }` leaves out the descriptions of the attributes: about 20 kB instead of 70, for the input of a tool whose model reads the [reference](generative-ai.md#the-system-prompt) in its prompt. |
 
 ## `validateDashboard(html, options)`
 

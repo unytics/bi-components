@@ -1,0 +1,24 @@
+{
+  "name": "bi-components-ai-sdk-example",
+  "private": true,
+  "type": "module",
+  "description": "A chat on the Vercel AI SDK whose tool showDashboard draws a BI Components dashboard, written as JSON by the model.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@ai-sdk/react": "4.0.196",
+    "@duckdb/node-api": "1.5.6-r.2",
+    "ai": "7.1.1",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
+}

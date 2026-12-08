@@ -158,4 +158,6 @@ exclude_docs: |
   /examples/playground/
   /examples/streamlit-basic/
   /examples/mcp-app/
+  /examples/ai-sdk/
+  /examples/copilotkit/
   /site_theme_overrides/

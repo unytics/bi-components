@@ -135,6 +135,12 @@ Before showing it, `validateDashboard(html)` finds what a browser would ignore w
 npx bi-components validate dashboard.html --setup sandbox
 ```
 
+A tool takes JSON: the same tags have a JSON form (`{ "tag": "bar-chart", "measure": "revenue", "by": "country" }`) with its JSON Schema, for the Vercel AI SDK, CopilotKit or A2UI. And in Claude or ChatGPT, one command serves dashboards on your engine through MCP Apps:
+
+``` bash
+npx bi-components mcp --engine https://example.com/api/queries
+```
+
 <br>
 
 ## Why it fits generative AI

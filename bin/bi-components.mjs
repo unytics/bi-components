@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// The command of BI Components. Three commands:
+// The command of BI Components. Four commands:
+//
+//   bi-components mcp (--engine <url> | --csv <file.csv>) [options]     (bin/mcp.mjs: an MCP server of dashboards)
 //
 //   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
 //
@@ -21,12 +23,14 @@ import { validateDashboard, SETUPS } from '../src/validate.js';
 import { measuresDictionary } from '../src/measures.js';
 import { testEngine, httpEngine } from '../src/conformance.js';
 import { evalCommand, USAGE as EVAL_USAGE, UsageError as EvalUsageError } from './eval.mjs';
+import { mcp, MCP_USAGE, McpUsageError } from './mcp.mjs';
 
 const USAGE = `Usage: bi-components validate <file.html | -> [options]
        bi-components test-engine <url> [options]
        bi-components eval <cases dir> --model <name> (--answers <dir> | --command "..." | --hook file.mjs) [options]
+       bi-components mcp (--engine <url> | --csv <file.csv>) [options]
 
-bi-components validate --help, bi-components test-engine --help, bi-components eval --help: the options of each.
+bi-components validate --help, bi-components test-engine --help, bi-components eval --help, bi-components mcp --help: the options of each.
 `;
 
 const VALIDATE_USAGE = `Usage: bi-components validate <file.html | -> [options]
@@ -306,7 +310,8 @@ async function evaluate(args) {
   }
 }
 
-const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE] };
+// mcp runs until its input closes (stdio) or the process stops (HTTP): no exit code of its own
+const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], mcp: [mcp, MCP_USAGE] };
 
 const [command, ...args] = process.argv.slice(2);
 const [run, usage] = COMMANDS[command] || [null, USAGE];
@@ -322,9 +327,9 @@ try {
   }
 }
 catch (error) {
-  if (!(error instanceof UsageError)) {
+  if (!(error instanceof UsageError || error instanceof McpUsageError)) {
     throw error;
   }
-  console.error(`${error.message}\n\n${usage}`);
+  console.error(`${error.message}\n\n${error instanceof McpUsageError ? MCP_USAGE : usage}`);
   process.exitCode = 2;
 }

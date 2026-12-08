@@ -122,6 +122,26 @@ dashboard.html:12  error  missing-attribute  <bar-chart> needs one of these attr
 
 Which model, which prompt? [Evaluations](evals.md) measure it on a set of questions: how many dashboards pass the validator, how many send the queries a right answer sends, and what the prompt costs.
 
+## JSON instead of HTML
+
+A tool takes JSON, and so do A2UI and structured outputs. The same dashboard has a JSON form, one to one with the HTML:
+
+``` json
+{ "dashboard": [
+  { "tag": "div", "class": "grid grid-cols-2 gap-4", "children": [
+    { "tag": "score-card", "measure": "revenue", "compare": "year" },
+    { "tag": "bar-chart", "measure": "revenue", "by": "country", "horizontal": true }
+  ] }
+] }
+```
+
+Give the model `dashboardJsonSchema({ descriptions: false })` as the input of a tool, and the [reference](#the-system-prompt) in its prompt. Check what it wrote with `validateDashboardJson`: each error has the path of its node (`dashboard[0].children[1]`), which the model finds more easily than a line. Show it with `embedDashboard(container, { json, resolveQuery })`. See the [JavaScript API](api.md#the-json-form).
+
+Two examples draw a dashboard as the result of a tool, in a React app:
+
+- [**Vercel AI SDK**](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
+- [**CopilotKit**](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
+
 ## A semantic layer, or SQL expressions
 
 Both work, with the same components and the same sandbox. You choose what the model is allowed to ask for:

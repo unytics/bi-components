@@ -31,6 +31,27 @@ client (Claude, ChatGPT...)
 - The theme, the language and the colors of the client (`hostContext.theme`, `locale`, `styles.variables`) are given to the dashboard, and a change of theme follows without a reload.
 - One second after the viewer changes the selection, the interface tells the model what is on screen with `ui/update-model-context`: the filters and the period, then the first ten rows of each answer, 4,000 characters at most ([`describeView`](api.md#describeviewstate-answers-options)).
 
+## In one command: `npx bi-components mcp`
+
+The package has the server: the three tools and the resource, on any engine that follows the [contract](contract.md).
+
+```bash
+npx bi-components mcp --engine https://example.com/api/queries --header "Authorization: Bearer $TOKEN"
+```
+
+It speaks over the standard input and output, as a local client starts it. In Claude Desktop, `claude_desktop_config.json`:
+
+``` json
+{ "mcpServers": { "dashboards": { "command": "npx", "args": ["bi-components", "mcp", "--engine", "https://example.com/api/queries"] } } }
+```
+
+- **The engine.** Each render sends one `POST` of `{ queries }`, as [`<source-api>`](backend.md) does, with the headers you give. At start, the server asks `{ "mode": "capabilities" }` once: the names, tables and comparisons of the engine go into `bi_components_reference`, and `show_dashboard` refuses a dashboard the engine would refuse. An engine that does not answer it still works; the model is then not told its names.
+- **No engine yet?** `--csv orders.csv` queries a file with DuckDB in the process, with SQL expressions on its columns. Add `--measures measures.json` (a [file of measures](measures.md), in JSON) for named measures instead. DuckDB is not a dependency of the package: `npx -p bi-components -p @duckdb/node-api bi-components mcp --csv orders.csv --measures measures.json`.
+- **Over HTTP**, for a client on the internet: `--port 3001` serves `http://127.0.0.1:3001/mcp`, without sessions (each `POST` is answered as JSON). Put it behind HTTPS, or a tunnel for a test, as for the example below. A request from a page of another origin is refused.
+- `--script` gives the address of `bi-components-host.js` the interface loads (jsDelivr, the version of the package, by default) and `--domain` the origin of your app. `npx bi-components mcp --help` lists the options.
+
+Who sees what is the job of the engine: the server forwards the queries with the headers it was given, after the checks of the sandbox. For rights per user, put the server in front of an engine that knows the user, or write your own server with the example below.
+
 ## Run the example
 
 [`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. Its README says how to run it and connect it to Claude and to ChatGPT.
@@ -81,8 +102,9 @@ What the library and the example are tested for:
 | The tools of the example: validation, rights, tables, bounds | Unit tests (`tests/mcp_example.test.mjs`), and the SDK client against the running server |
 | The interface in a client page with the policy of the specification (`frame-src 'none'`, `resourceDomains`): the nested frames load, a click filters, the height follows, the model is told, a `ui/message` of the dashboard reaches nothing | Browser test (`tests/e2e/pages/mcp_app.html`), in Chromium, Firefox and WebKit |
 | The interface driven by the `AppBridge` of `@modelcontextprotocol/ext-apps` 2.1.0 | By hand, in Chromium |
+| `bi-components mcp`: initialize, the tools and the resource over stdio and HTTP, an engine of its own (capabilities, batches, headers), a CSV file with and without a file of measures | Unit tests that start the command (`tests/mcp_server.test.mjs`) |
 
-**Not yet tested in Claude nor in ChatGPT.** What depends on the client:
+**Not yet tested in Claude nor in ChatGPT**, neither the example nor `bi-components mcp`. What depends on the client:
 
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
 2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js` and `ssf.js` next to it, from `https://cdn.jsdelivr.net`. A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client.
@@ -95,4 +117,4 @@ The example's [README](https://github.com/unytics/bi-components/tree/main/docs/e
 
 - **Downloads and print** in a client. They will come with `ui/download-file`, once it is stable, as the `downloads` function of `embedDashboard`.
 - **Buttons that ask the model a question** (`ui/message` from the dashboard).
-- **Named measures.** The example uses SQL expressions on tables (`table="orders"`). A server on the semantic layer of your company answers `run_queries` with its own engine, as in the [sandbox setup](sandbox.md#4-named-measures-sql-expressions-named-queries).
+- **Rights per user in `bi-components mcp`.** The command has no authentication of its own: the rights are those of the engine, for the headers it was given. The example shows rights per session.
