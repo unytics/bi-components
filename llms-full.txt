@@ -244,6 +244,7 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
     | `measure` | Several measures, one series each: `measure="revenue, gross_margin"`. See [several measures](#several-measures). |
     | `time` | A time series: the measure per `day`, `week`, `month`, `quarter` or `year`, without `by`. With `table`, on the date column of the chart or of its `<source-table>`. Alone, it follows the option `date_granularity` of the page. |
     | `breakdown-by` | One measure, one series per value of a second dimension. |
+    | `repeat-by` | One measure, one small chart per value of a second dimension, with the same axes. See [small multiples](#small-multiples). |
     | `stacked` | The series are added up. `stacked="percent"`: each bar or point adds up to 100 %. |
     | `format` | One format for every measure, `format="eur"`, or one per measure, with how it is drawn: `format="revenue:eur, margin_rate:pct:line:right"`. `line`: drawn as a line over the bars (`<bar-chart>`). `right`: on a second value axis, on the right. |
     | `horizontal` | `<bar-chart>` only: horizontal bars, a ranking with the biggest values first. |
@@ -410,6 +411,27 @@ A `<line-chart>` whose series are filled, with the same attributes. `stacked` ad
     ```
 
 The shares are computed in the browser, for each value of `by`, on the rows the chart received.
+
+### Small multiples
+
+`repeat-by` draws one small chart per value of a dimension, in a grid that wraps with the width of the page. Every panel has the same labels and the same value axis, so the panels compare at a glance. It works on bar, line and area charts.
+
+=== "Result"
+    <line-chart table="orders" measure="sum(revenue) as Revenue" time="month" repeat-by="country" format="eur" height="180px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" format="eur" height="180px" horizontal></bar-chart>
+
+=== "HTML"
+    ``` html
+    <line-chart table="orders" measure="sum(revenue) as Revenue" time="month" repeat-by="country" format="eur" height="180px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" format="eur" height="180px" horizontal></bar-chart>
+    ```
+
+- One query for all the panels: the query of `breakdown-by`. With `table`, the engine keeps the 12 values with the largest measure (`breakdown-limit` changes it). Without, the chart keeps 12 and writes "12 of 30" under the grid.
+- The panels are in ascending order of their value. `height` is the height of one panel (`200px`).
+- The tooltip of one label shows on every panel. A click on a bar or a point filters on `by`, as on any chart. A filter on the repeated dimension applies: one region selected, one panel.
+- One measure, and no `breakdown-by`: the chart says so otherwise. The PNG download holds every panel.
 
 ### Pie and doughnut chart
 
@@ -1525,6 +1547,7 @@ Business switch       <option-filter option="exclude_discounts" type="toggle" la
   Two at most, never with breakdown-by, never on a pie.
 - Shares over time: <area-chart measure="M" time="month" breakdown-by="D" stacked="percent"></area-chart>.
   A target: reference="100000:Target" on a bar, line or area chart.
+- One small chart per value, with the same axes: <line-chart measure="M" time="month" repeat-by="D"></line-chart> (one measure, no breakdown-by).
 - time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
 - Clicking a bar, a point or a table row filters the other components. You have nothing to code for that.
@@ -2408,7 +2431,7 @@ A **query** is a JSON description of what a component shows. An **answer** is `{
 |---|---|---|
 | `mode` | The absence of `table` | `"semantic"`: names of measures. See [three kinds of queries](#three-kinds-of-queries). |
 | `metrics` | `measure` | Names of measures. Empty when a filter asks for the [values of a dimension](#the-values-of-a-dimension). |
-| `dimensions` | `by`, then `breakdown-by` | Names to group by, or `null`. |
+| `dimensions` | `by`, then `breakdown-by` or `repeat-by` | Names to group by, or `null`. |
 | `attributes` | `attributes` | Columns that describe a dimension (the city of a store), or `null`. |
 | `date_granularity` | `time` | `day`, `week`, `month`, `quarter` or `year`: a [time series](#a-time-series) is asked. |
 | `date_range` | The period selected in the page | `["YYYY-MM-DD", "YYYY-MM-DD"]`, or `null`. |
@@ -2463,6 +2486,8 @@ Several score cards of a page may arrive as one query with all their metrics (th
 One row per value of the dimensions, in the order to display: `[{ "country": "France", "revenue": 417942.98 }, ...]`.
 
 With `breakdown-by`, `dimensions` holds two names and the rows are long: one row per pair, `{ "country": "France", "channel": "Web", "revenue": 120443.1 }`. The chart makes one series per value of the second dimension.
+
+`repeat-by` (small multiples) asks the same query: your server receives one more dimension, as for `breakdown-by`, and the chart draws one small chart per value of it, 12 at most.
 
 A `<data-table measure="revenue, orders" attributes="city">` asks for several metrics and attributes at once, and shows its columns in the order it declared them.
 
@@ -4042,6 +4067,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
 | `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<value-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
 | `several-measures` | Several measures on a component that shows one. |
+| `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare`, `granularity`) with `table`. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |

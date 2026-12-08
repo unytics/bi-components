@@ -1328,7 +1328,7 @@
 </tr>
 <tr>
 <td><code>dimensions</code></td>
-<td><code>by</code>, then <code>breakdown-by</code></td>
+<td><code>by</code>, then <code>breakdown-by</code> or <code>repeat-by</code></td>
 <td>Names to group by, or <code>null</code>.</td>
 </tr>
 <tr>
@@ -1424,6 +1424,7 @@
 <h3 id="a-chart-or-a-table-by-dimension">A chart or a table by dimension<a class="headerlink" href="#a-chart-or-a-table-by-dimension" title="Permanent link">¶</a></h3>
 <p>One row per value of the dimensions, in the order to display: <code>[{ "country": "France", "revenue": 417942.98 }, ...]</code>.</p>
 <p>With <code>breakdown-by</code>, <code>dimensions</code> holds two names and the rows are long: one row per pair, <code>{ "country": "France", "channel": "Web", "revenue": 120443.1 }</code>. The chart makes one series per value of the second dimension.</p>
+<p><code>repeat-by</code> (small multiples) asks the same query: your server receives one more dimension, as for <code>breakdown-by</code>, and the chart draws one small chart per value of it, 12 at most.</p>
 <p>A <code>&lt;data-table measure="revenue, orders" attributes="city"&gt;</code> asks for several metrics and attributes at once, and shows its columns in the order it declared them.</p>
 <h3 id="the-total-row-of-a-table">The total row of a table<a class="headerlink" href="#the-total-row-of-a-table" title="Permanent link">¶</a></h3>
 <p><code>&lt;data-table by="store" measure="revenue, margin_rate" totals&gt;</code> sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: <code>[{ "revenue": 592881.64, "margin_rate": 0.31 }]</code>. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.</p>

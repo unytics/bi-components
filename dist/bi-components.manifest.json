@@ -167,6 +167,10 @@
           "type": "text",
           "description": "Dashed lines across the chart, each at a value with an optional label: reference=\"100000:Target\", or reference=\"80000:Minimum, 100000:Target\"."
         },
+        "repeat-by": {
+          "type": "dimension",
+          "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
+        },
         "horizontal": {
           "type": "boolean",
           "description": "Horizontal bars: a ranking, the biggest values first."
@@ -334,6 +338,10 @@
         "reference": {
           "type": "text",
           "description": "Dashed lines across the chart, each at a value with an optional label: reference=\"100000:Target\", or reference=\"80000:Minimum, 100000:Target\"."
+        },
+        "repeat-by": {
+          "type": "dimension",
+          "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
         }
       }
     },
@@ -498,6 +506,10 @@
         "reference": {
           "type": "text",
           "description": "Dashed lines across the chart, each at a value with an optional label: reference=\"100000:Target\", or reference=\"80000:Minimum, 100000:Target\"."
+        },
+        "repeat-by": {
+          "type": "dimension",
+          "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
         }
       }
     },
@@ -933,6 +945,10 @@
         "reference": {
           "type": "text",
           "description": "Dashed lines across the chart, each at a value with an optional label: reference=\"100000:Target\", or reference=\"80000:Minimum, 100000:Target\"."
+        },
+        "repeat-by": {
+          "type": "dimension",
+          "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
         },
         "horizontal": {
           "type": "boolean",

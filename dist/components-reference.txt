@@ -23,6 +23,7 @@ Without table, measure and by are names the server knows. With table="...", they
 - breakdown-limit: With breakdown-by: how many series to keep, the biggest first (6). Only with table.
 - stacked (percent): With breakdown-by or several measures: the series are added up. Without a value, their values; with "percent", their shares: each bar or point adds up to 100 %.
 - reference: Dashed lines across the chart, each at a value with an optional label: reference="100000:Target", or reference="80000:Minimum, 100000:Target".
+- repeat-by: Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by.
 - max-height: The height from which the table scrolls, under a fixed header.
 - param-*: Anything else the server understands: param-scope="like_for_like" travels as params.scope in the query.
 
@@ -30,16 +31,16 @@ Without table, measure and by are names the server knows. With table="...", they
 
 <bar-chart measure="revenue, margin_rate" by="region" format="revenue:eur, margin_rate:pct:line:right" sort-by="revenue desc" limit="10"></bar-chart>
 <bar-chart>: Compares a measure across the values of a dimension.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, download, height, hide-axis-names, breakdown-by, breakdown-limit, stacked, reference.
+Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, download, height, hide-axis-names, breakdown-by, breakdown-limit, stacked, reference, repeat-by.
 - horizontal: Horizontal bars: a ranking, the biggest values first.
 
 <line-chart measure="revenue" time="month" compare="year" reference="100000:Target"></line-chart>
 <line-chart>: A trend over time.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, download, height, hide-axis-names, breakdown-by, breakdown-limit, stacked, reference.
+Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, download, height, hide-axis-names, breakdown-by, breakdown-limit, stacked, reference, repeat-by.
 
 <area-chart measure="revenue" time="month" breakdown-by="channel" stacked="percent"></area-chart>
 <area-chart>: A line chart whose series are filled: volumes over time, and with stacked their sum or their shares.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, download, height, hide-axis-names, breakdown-by, breakdown-limit, stacked, reference.
+Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, time, compare, download, height, hide-axis-names, breakdown-by, breakdown-limit, stacked, reference, repeat-by.
 
 <pie-chart measure="revenue" by="channel"></pie-chart>
 <pie-chart>: The share of each value of a dimension.
