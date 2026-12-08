@@ -54,6 +54,9 @@ function sourceElement(source) {
   if (tag === 'source-cube') {
     return createElement(wrappers.SourceCube, props);
   }
+  if (tag === 'source-supabase') {
+    return createElement(wrappers.SourceSupabase, props);
+  }
   if (tag === 'source-table') {
     return createElement(wrappers.SourceTable, props);
   }

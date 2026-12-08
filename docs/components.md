@@ -13,7 +13,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
 | [Layout](#layout) | `<tab-group>` |
-| [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` |
+| [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 
 The examples of this page are live. They form one dashboard, a [static page](guides/static-page.md) on a CSV file of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
@@ -1023,7 +1023,7 @@ A dashboard is its tags in reading order. With [layout.css](guides/layout.md), t
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, or one `<source-cube>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers.
+Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers.
 
 ### Source table
 
@@ -1089,6 +1089,26 @@ Sends the queries of the page to the REST API of [Cube](guides/cube.md), from th
     | `time-dimension` | The Cube time dimension of time series and periods, when Cube has several. |
 
     Its `headers` property takes an object or a function, for an app that already holds a token: `element.headers = () => ({ authorization: token })`. Its `params` property gives the [`param-*`](guides/query-engine.md#your-own-parameters) as Cube filters. See [Cube from the browser](guides/cube.md#from-the-browser).
+
+### Source Supabase
+
+Sends the queries of the page to a [Supabase](guides/supabase.md) project, from the browser, with the session of the signed-in user. Postgres answers them with `bi.bi_query`, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.
+
+``` html
+<source-supabase url="https://abcdefgh.supabase.co" anon-key="eyJ..."></source-supabase>
+```
+
+??? info "Attributes of a source Supabase"
+    | Attribute | |
+    |---|---|
+    | `url` | The project, `https://<project>.supabase.co`, or a PostgREST of your own. |
+    | `anon-key` | The anon (publishable) key of the project. Public: it is sent as `apikey`, and gives no access to `bi.bi_query` by itself. |
+    | `token-url` | An address of your backend that answers `{"token": "..."}`: the JWT of the user, when the page has no supabase-js session. |
+    | `token` | A JWT written in the page: tests and demos only. |
+    | `storage-key` | Where supabase-js keeps the session, when not `sb-<project>-auth-token`. |
+    | `rest-path` | The path of the REST API: `/rest/v1` by default, `""` for a PostgREST served at `url` itself. |
+
+    Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](guides/supabase.md).
 
 ## Explore a table
 

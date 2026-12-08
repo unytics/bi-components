@@ -1802,6 +1802,50 @@
         }
       }
     },
+    "source-supabase": {
+      "render": "source-supabase",
+      "selfClosing": true,
+      "description": "Supabase, called from the browser with the session of the signed-in user: row-level security decides the rows.",
+      "attributes": {
+        "url": {
+          "type": "String",
+          "description": "The project, https://<project>.supabase.co.",
+          "required": true
+        },
+        "anon-key": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The anon (publishable) key of the project: public, sent as apikey."
+        },
+        "token-url": {
+          "type": "String",
+          "description": "An address of your backend that gives the JWT of the user, without a supabase-js session."
+        },
+        "token": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "A JWT written in the page: tests and demos only."
+        },
+        "storage-key": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "Where supabase-js keeps the session: sb-<project>-auth-token by default."
+        },
+        "rest-path": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The path of the REST API: /rest/v1 by default, \"\" for a PostgREST served at the url itself."
+        }
+      }
+    },
     "bar-chart-grid": {
       "render": "bar-chart-grid",
       "selfClosing": true,

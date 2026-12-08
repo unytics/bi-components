@@ -142,7 +142,7 @@ The tags carry names and values; what they mean is the engine's. Without any cha
 
 ## Comparison methods
 
-Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>`, the Cube, MetricFlow and dbt Semantic Layer engines of the package use them, through [the layer of the engines](engines.md); your engine may too.
+Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>`, `<source-supabase>`, the Cube, MetricFlow and dbt Semantic Layer engines of the package use them, through [the layer of the engines](engines.md); your engine may too.
 
 | Method | `compare` | The period compared with | 1-30 November 2026 compares with |
 |---|---|---|---|

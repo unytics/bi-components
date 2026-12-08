@@ -47,6 +47,8 @@ export declare const TableColumns: Tag<A.TableColumnsAttributes>;
 
 export declare const SourceApi: Tag<A.SourceApiAttributes & { headers?: RequestHeaders }>;
 export declare const SourceCube: Tag<A.SourceCubeAttributes & { headers?: RequestHeaders }>;
+/** `client`: the supabase-js client of the application, whose session gives the user's JWT */
+export declare const SourceSupabase: Tag<A.SourceSupabaseAttributes & { client?: unknown }>;
 /** `data`: a list of records, instead of `url` */
 export declare const SourceTable: Tag<A.SourceTableAttributes & { data?: Record<string, unknown>[] }>;
 

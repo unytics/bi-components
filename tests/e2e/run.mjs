@@ -2103,6 +2103,78 @@ await check('playground with Cube: the Host asks Cube for a sandboxed dashboard,
   await page.close();
 });
 
+// <source-supabase>: the example of docs/examples/supabase, answered by Postgres (PGlite, in this process) behind a
+// local HTTP server that does what PostgREST does (tests/supabase_postgrest.mjs): the JWT checked, its role and
+// claims set, bi.bi_query called. The page signs in as supabase-js would: a session in localStorage.
+await check('supabase: the example renders with the session of the page, Postgres keeps the countries of the user', async () => {
+  let postgrest;
+  try {
+    postgrest = await import('../supabase_postgrest.mjs');
+  }
+  catch {
+    console.log('  PGlite is not installed (npm ci): skipped');
+    return;
+  }
+  const database = await postgrest.createDatabase();
+  const local = await postgrest.startPostgrestServer(database);
+  const sent = [];
+  const session = (appMetadata) => JSON.stringify({ access_token: postgrest.userToken(appMetadata), token_type: 'bearer', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { email: 'someone@example.com' } });
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  try {
+    // The project of the example, answered by the local server
+    await page.route('https://your-project.supabase.co/**', async (route) => {
+      const request = route.request();
+      if (request.method() === 'POST') {
+        sent.push({ path: new URL(request.url()).pathname, headers: request.headers(), body: request.postDataJSON() });
+      }
+      const target = `${local.url}${new URL(request.url()).pathname}`;
+      const response = await route.fetch({ url: target });
+      await route.fulfill({ response });
+    });
+    await page.addInitScript((value) => localStorage.setItem('sb-your-project-auth-token', value), session({ countries: ['France', 'Spain'] }));
+    await page.goto(`${url}/docs/examples/supabase/index.html`);
+    await settle(page);
+    const all = await states(page);
+    assert.ok(all.length >= 9 && all.every((state) => state.endsWith(':ready')), all.join(' '));
+    // Only the countries of the claim: France and Spain
+    assert.deepEqual((await page.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data)).sort(), ['France', 'Spain']);
+    const expected = await database.transaction(async (tx) => {
+      await tx.query(`select set_config('role', 'authenticated', true), set_config('request.jwt.claims', '{"app_metadata": {"countries": ["France", "Spain"]}}', true)`);
+      return (await tx.query(`select bi.bi_query('{"metrics": ["revenue"], "date_range": ["2026-06-01", "2026-11-29"]}') as r`)).rows[0].r.rows[0].revenue;
+    });
+    assert.match(await text(page, 'score-card'), new RegExp(`^Revenue €${Math.round(expected).toLocaleString('en-US')}`));
+    // What leaves the page: names and values for bi.bi_query, the user's JWT, never SQL
+    assert.ok(sent.length > 5);
+    assert.ok(sent.every((call) => ['/rest/v1/rpc/bi_query', '/rest/v1/rpc/bi_capabilities'].includes(call.path)), sent.map((call) => call.path).join());
+    assert.ok(sent.every((call) => call.headers['content-profile'] === 'bi' && call.headers.apikey === 'your-anon-key' && call.headers.authorization.startsWith('Bearer ey')));
+    const keys = new Set(sent.filter((call) => call.body.spec).flatMap((call) => Object.keys(call.body.spec)));
+    assert.deepEqual([...keys].sort(), ['date_granularity', 'date_range', 'dimensions', 'filters', 'limit', 'metrics', 'order', 'params', 'role']);
+
+    step('the toggle "Without discounts": a param of bi.params');
+    const before = sent.length;
+    await page.locator('option-filter[option="exclude_discounts"] input').click();
+    await settle(page);
+    assert.ok(sent.slice(before).some((call) => call.body.spec?.params?.exclude_discounts === true));
+    assert.deepEqual(page.problems, []);
+
+    step('signed out: no session, the components say so');
+    await page.evaluate(() => {
+      localStorage.removeItem('sb-your-project-auth-token');
+      document.querySelector('source-supabase').refresh();
+    });
+    await page.waitForFunction(() => document.querySelector('score-card').dataset.state === 'error', null, { timeout: 30000 });
+    assert.match(await text(page, 'score-card'), /Sign in to see this dashboard/);
+  }
+  finally {
+    await page.close();
+    local.server.close();
+    await database.close();
+  }
+});
+
 // What a chart draws, read from its ECharts option
 const drawing = (frame, selector) => frame.evaluate((s) => {
   const chart = window.bic.find(s).chart;

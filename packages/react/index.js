@@ -68,6 +68,22 @@ function withHeaders(tag) {
 const SourceApi = withHeaders('source-api');
 const SourceCube = withHeaders('source-cube');
 
+// <source-supabase>: `client`, the supabase-js client of the application, is a property: its session gives the
+// user's JWT. Set before the first query; another client makes the components ask again.
+const SourceSupabase = forwardRef(function SourceSupabase({ client, ...props }, ref) {
+  const element = useElement(ref);
+  useIsomorphicLayoutEffect(() => {
+    if (client !== undefined && element.current.client !== client) {
+      element.current.client = client;
+    }
+  }, [client]);
+  useEffect(() => {
+    loadComponents();
+  }, []);
+  return render('source-supabase', element, props);
+});
+SourceSupabase.displayName = 'SourceSupabase';
+
 // <source-table>: `data`, a list of records from the state of the application, instead of `url`. A new list
 // loads the table again and refreshes its components.
 const SourceTable = forwardRef(function SourceTable({ data, ...props }, ref) {
@@ -91,7 +107,7 @@ const SourceTable = forwardRef(function SourceTable({ data, ...props }, ref) {
 });
 SourceTable.displayName = 'SourceTable';
 
-const SPECIAL = { 'source-api': SourceApi, 'source-cube': SourceCube, 'source-table': SourceTable };
+const SPECIAL = { 'source-api': SourceApi, 'source-cube': SourceCube, 'source-supabase': SourceSupabase, 'source-table': SourceTable };
 const COMPONENTS = Object.fromEntries(TAGS.map((tag) => [componentName(tag), SPECIAL[tag] || wrap(tag)]));
 
 export const {
@@ -103,7 +119,7 @@ export const {
   SourceView,
   BarChartGrid, TablesList, TableColumns,
 } = COMPONENTS;
-export { SourceApi, SourceCube, SourceTable };
+export { SourceApi, SourceCube, SourceSupabase, SourceTable };
 
 // The callbacks of the dashboard of the page (the tags rendered by this app, with <SourceApi> or <SourceTable>):
 // - onChange(state, change): the viewer changed a filter, the period, an option; state is

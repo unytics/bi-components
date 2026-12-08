@@ -107,6 +107,7 @@ These folders are not pages. The examples above run on them.
 |---|---|---|
 | [`data`](https://github.com/unytics/bi-components/tree/main/docs/examples/data) | The sample orders (`orders.csv`, written by `generate_orders.mjs`) and their file of measures (`measures.json`). | Every example, the tests and the [evaluations](../guides/evals.md) |
 | [`metricflow`](https://github.com/unytics/bi-components/tree/main/docs/examples/metricflow) | A dbt project on the orders, with the same measures, for [MetricFlow](../guides/metricflow.md). | The playground, as a second engine |
+| [`supabase`](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase) | The orders in a Supabase project, with row-level security and the same measures (`sample.sql`), and the dashboard of the Cube example answered by Postgres from the browser, with the session of the signed-in user (`index.html`). Needs a project of yours. [Guide](../guides/supabase.md) | |
 | [`cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) | A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. [Guide](../guides/cube.md) | [Cube from the browser](cube.md), [Cube through your backend](cube-backend.md), the playground |
 
 ## Run them locally

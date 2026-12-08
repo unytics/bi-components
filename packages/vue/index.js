@@ -71,6 +71,33 @@ function withHeaders(tag) {
 export const SourceApi = withHeaders('source-api');
 export const SourceCube = withHeaders('source-cube');
 
+// <source-supabase>: `client`, the supabase-js client of the application, is a property: its session gives the
+// user's JWT. Set before Vue puts the element in the page; another client makes the components ask again.
+const clientDirective = {
+  created(element, binding) {
+    if (binding.value !== undefined) {
+      element.client = binding.value;
+    }
+  },
+  updated(element, binding) {
+    if (binding.value !== undefined && element.client !== binding.value) {
+      element.client = binding.value;
+    }
+  },
+};
+
+export const SourceSupabase = defineComponent({
+  name: 'SourceSupabase',
+  inheritAttrs: false,
+  props: { client: { type: Object, default: undefined } },
+  setup(props, { attrs, slots, expose }) {
+    const element = ref(null);
+    expose({ element });
+    onMounted(loadComponents);
+    return () => withDirectives(render('source-supabase', attrs, slots, element), [[clientDirective, props.client]]);
+  },
+});
+
 // <source-table>: `data`, a list of records, instead of `url`. A new list loads the table again.
 export const SourceTable = defineComponent({
   name: 'SourceTable',
@@ -99,7 +126,7 @@ export const SourceTable = defineComponent({
   },
 });
 
-const SPECIAL = { 'source-api': SourceApi, 'source-cube': SourceCube, 'source-table': SourceTable };
+const SPECIAL = { 'source-api': SourceApi, 'source-cube': SourceCube, 'source-supabase': SourceSupabase, 'source-table': SourceTable };
 const COMPONENTS = Object.fromEntries(TAGS.map((tag) => [componentName(tag), SPECIAL[tag] || wrap(tag)]));
 
 export const {

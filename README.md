@@ -212,4 +212,4 @@ BI Components is open source (MIT License), made by [Unytics](https://unytics.io
 - Found a way out of the sandbox? See [SECURITY.md](https://github.com/unytics/bi-components/blob/main/SECURITY.md)
 - [Join the Slack](https://join.slack.com/t/unytics/shared_invite/zt-1gbv491mu-cs03EJbQ1fsHdQMcFN7E1Q)
 
-Ideas: more engines plugged in (Cube, Supabase, PostgREST, warehouses), layout components (tabs, columns), more examples.
+Ideas: more engines plugged in (warehouses), layout components (tabs, columns), more examples.

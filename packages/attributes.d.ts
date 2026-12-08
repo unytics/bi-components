@@ -586,6 +586,22 @@ export interface SourceCubeAttributes {
   timeDimension?: string;
 }
 
+/** <source-supabase>: Supabase, called from the browser with the session of the signed-in user: row-level security decides the rows. */
+export interface SourceSupabaseAttributes {
+  /** The project, https://<project>.supabase.co. */
+  url?: string;
+  /** The anon (publishable) key of the project: public, sent as apikey. */
+  anonKey?: string;
+  /** An address of your backend that gives the JWT of the user, without a supabase-js session. */
+  tokenUrl?: string;
+  /** A JWT written in the page: tests and demos only. */
+  token?: string;
+  /** Where supabase-js keeps the session: sb-<project>-auth-token by default. */
+  storageKey?: string;
+  /** The path of the REST API: /rest/v1 by default, "" for a PostgREST served at the url itself. */
+  restPath?: string;
+}
+
 /** <bar-chart-grid>: One bar chart per dimension, to explore a table. */
 export interface BarChartGridAttributes {
   /** The table to query: measure and by are then SQL, computed by the database. */
@@ -660,6 +676,7 @@ export interface TagAttributes {
   'source-view': SourceViewAttributes;
   'source-api': SourceApiAttributes;
   'source-cube': SourceCubeAttributes;
+  'source-supabase': SourceSupabaseAttributes;
   'bar-chart-grid': BarChartGridAttributes;
   'tables-list': TablesListAttributes;
   'table-columns': TableColumnsAttributes;

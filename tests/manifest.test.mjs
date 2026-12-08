@@ -12,6 +12,7 @@ const sources = [
   ...readdirSync(new URL('../src/components/', import.meta.url)).filter((file) => file.endsWith('.js')).map((file) => read(`../src/components/${file}`)),
   read('../src/connectors/http-api.js'),
   read('../src/connectors/cube.js'),
+  read('../src/connectors/supabase.js'),
   read('../src/query_spec.js'),
 ];
 const documentation = read('../docs/components.md');
@@ -138,8 +139,8 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // of 1.8.0 was lifted on 8 December 2026, see CONTRIBUTING.md). A change that makes the reference longer raises
 // the budget, and says why. 1.8.0: 15,809 characters with a version. <tab-group> and the line on the layout
 // (layout.css): 350 more. <source-cube> (Cube from the browser): 420 more. compare takes the comparisons an engine
-// declares (yoy_364): 50 more.
-const REFERENCE_BUDGET = 16800;
+// declares (yoy_364): 50 more. <source-supabase> (Supabase from the browser): 700 more.
+const REFERENCE_BUDGET = 17500;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });

@@ -393,14 +393,15 @@ function duckdb() {
 }
 
 // Called by <source-table> and <source-view>: a page reached without reloading (instant navigation) may
-// come after a page whose <source-api> or <source-cube> installed another connector.
+// come after a page whose <source-api>, <source-cube> or <source-supabase> installed another connector.
 export function useDuckDB() {
   if (window.dashboard !== duckdb()) {
     installDashboard(duckdb());
   }
 }
 
-// (an element with id="dashboard" also shows up as window.dashboard; a <source-api> or <source-cube> installs its own)
-if (typeof window.dashboard?.query !== 'function' && !document.querySelector('source-api, source-cube')) {
+// (an element with id="dashboard" also shows up as window.dashboard; a <source-api>, <source-cube> or
+// <source-supabase> installs its own)
+if (typeof window.dashboard?.query !== 'function' && !document.querySelector('source-api, source-cube, source-supabase')) {
   useDuckDB();
 }

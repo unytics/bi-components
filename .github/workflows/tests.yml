@@ -133,6 +133,64 @@ jobs:
           CUBE_URL: http://localhost:4000
           APP_URL: http://127.0.0.1:8000
 
+  # <source-supabase> against a real Postgres and a real PostgREST (what a Supabase project runs): the roles and
+  # auth.jwt() of Supabase (tests/fixtures/supabase/supabase.sql), sql/supabase/install.sql, the sample and its orders.
+  # npm test runs the same cases on PGlite, with an emulation of PostgREST (tests/supabase.test.mjs).
+  supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: The database, as the guide installs it
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f tests/fixtures/supabase/supabase.sql -f sql/supabase/install.sql -f docs/examples/supabase/sample.sql
+          psql -v ON_ERROR_STOP=1 -c "\\copy public.orders (date, country, category, channel, customer_type, quantity, revenue) from 'docs/examples/data/orders.csv' with (format csv, header)"
+      - name: PostgREST in front of it, with the JWT secret of the tests (tests/supabase_postgrest.mjs)
+        run: |
+          docker run -d --name postgrest --network host \
+            -e PGRST_DB_URI=postgres://authenticator:authenticator@localhost:5432/postgres \
+            -e PGRST_DB_SCHEMAS=public,bi -e PGRST_DB_ANON_ROLE=anon -e PGRST_SERVER_PORT=3000 \
+            -e PGRST_JWT_SECRET="a secret of the tests of bi-components, never a real one" \
+            postgrest/postgrest:v13.0.4
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
+          curl -sf -o /dev/null http://localhost:3000/ || (docker logs postgrest; exit 1)
+      - run: node --test tests/supabase.live.mjs
+        env:
+          SUPABASE_TEST_URL: http://localhost:3000
+      # The statement_timeout of the function, which PostgREST applies to the call: 1 second, and a measure of 3
+      - name: The timeout of bi.bi_query
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "alter function bi.bi_query(jsonb) set statement_timeout = '1s'" \
+            -c "insert into bi.measures (name, table_name, sql, additive) values ('slow', 'orders', 'sum(revenue) + 0 * length((select pg_sleep(3))::text)', 'sum')" \
+            -c "notify pgrst, 'reload schema'"
+          sleep 2
+          SUPABASE_TEST_SLOW=1 node --test tests/supabase.live.mjs
+        env:
+          SUPABASE_TEST_URL: http://localhost:3000
+      # The audit passes on the sample (the timeout set again first)
+      - name: bi-components check-supabase
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "alter function bi.bi_query(jsonb) set statement_timeout = '8s'"
+          npm install --no-save pg@8
+          node bin/bi-components.mjs check-supabase --db-url "$DATABASE_URL"
+
   browsers:
     runs-on: ubuntu-latest
     # The image of Playwright has the browsers and their system libraries: no apt, which took from 30 seconds
