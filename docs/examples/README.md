@@ -15,7 +15,9 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 | Show a dashboard a model wrote, in your app | a [Host with a semantic layer](sandbox-semantic-layer/host.html), then the [playground](#playground) |
 | Let an agent place charts among the other components of its interface (A2UI, json-render) or in its text (Markdoc) | the [generative UI conversations](generative-ui/README.md) |
 | Add dashboards to a Streamlit app | [in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) |
-| Add dashboards to a chat built on the Vercel AI SDK, CopilotKit, or an MCP App | [the chat SDKs](#3-sandbox) (in the repository, they need a key) |
+| Add dashboards to a chat built on the Vercel AI SDK or CopilotKit | the chat on the [AI SDK](ai-sdk.md) or on [CopilotKit](copilotkit.md) (applications: run them with the key of a model provider) |
+| Show dashboards in Claude or ChatGPT | [an MCP App](mcp-app.md) (a server: run it, then connect a client) |
+| Answer the queries with Cube | [Cube from the browser](cube.md), or [Cube through your backend](cube-backend.md) |
 
 ## Playground
 
@@ -53,6 +55,7 @@ You write the dashboard, your server answers. No frame and no DuckDB-WASM: `<sou
 | Example | What it shows | Source |
 |---|---|---|
 | [A dashboard on a FastAPI backend](fastapi-direct.md) | A Markdown page of this site. Named measures (no `table` attribute), answered by the FastAPI server of the playground, used as it is. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request. The server answers named measures only; an endpoint can also accept SQL expressions and named queries ([guide](../guides/backend.md#3-sql-expressions-and-named-queries)). | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
+| [A dashboard on Cube, through your backend](cube-backend.md) | The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: Cube and FastAPI run on your machine; the page shows the code and a screenshot. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) |
 
 ## 3 · Sandbox
 
@@ -65,9 +68,9 @@ Someone else writes the dashboard: a model, another user. It lives in `<iframe s
 | [A Host with a semantic layer](sandbox-semantic-layer/host.html) | The smallest Host to read: a static page, no server. Generated dashboards including custom ECharts charts and a hostile page, a light and dark switch without reload, user profiles with row-level security, and a live view of the messages between the frame and the Host. Named measures, answered by a JavaScript simulation of a measures engine (see below). | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer) |
 | [A Host with direct queries](sandbox-direct-queries/host.html) | SQL expressions from the frame. The Host validates each query (`validateTableSpec`: the columns of `orders` only), compiles it to SQL, runs it in its own DuckDB-WASM and shows the SQL it ran. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) |
 | [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) | A sandboxed dashboard as one element of an ordinary Streamlit page, among native widgets: a select box for the viewer, a toggle for the theme, tabs. Queries are answered in Python by DuckDB, with row-level security. Start here to add dashboards to a Streamlit app. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
-| An MCP App, in Claude or ChatGPT | An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. [Guide](../guides/mcp-apps.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
-| A chat on the Vercel AI SDK | A Next.js app: the tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it, and the page draws each dashboard the model wrote with `embedDashboard`. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
-| A chat on CopilotKit | The same with CopilotKit: `show_dashboard` is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) |
+| [An MCP App, in Claude or ChatGPT](mcp-app.md) | An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. [Guide](../guides/mcp-apps.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
+| [A chat on the Vercel AI SDK](ai-sdk.md) | A Next.js app: the tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it, and the page draws each dashboard the model wrote with `embedDashboard`. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
+| [A chat on CopilotKit](copilotkit.md) | The same with CopilotKit: `show_dashboard` is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) |
 
 Files of the semantic layer example:
 
@@ -104,7 +107,7 @@ These folders are not pages. The examples above run on them.
 |---|---|---|
 | [`data`](https://github.com/unytics/bi-components/tree/main/docs/examples/data) | The sample orders (`orders.csv`, written by `generate_orders.mjs`) and their file of measures (`measures.json`). | Every example, the tests and the [evaluations](../guides/evals.md) |
 | [`metricflow`](https://github.com/unytics/bi-components/tree/main/docs/examples/metricflow) | A dbt project on the orders, with the same measures, for [MetricFlow](../guides/metricflow.md). | The playground, as a second engine |
-| [`cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) | A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. [Guide](../guides/cube.md) | [Cube from the browser](cube.md), the playground |
+| [`cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) | A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. [Guide](../guides/cube.md) | [Cube from the browser](cube.md), [Cube through your backend](cube-backend.md), the playground |
 
 ## Run them locally
 
@@ -136,6 +139,6 @@ Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http
 
 The React and Vue apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
 
-The playground, the Streamlit example, the MCP App and the two chat SDKs are applications: see their READMEs.
+The playground, the Streamlit example, the Cube server, the MCP App and the two chat SDKs are applications: see their pages ([Cube through your backend](cube-backend.md), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md), [CopilotKit](copilotkit.md)) or their READMEs.
 
 The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download `dist/bi-components.js`, next to the `dist/bi-components-host.js` their Host imports.

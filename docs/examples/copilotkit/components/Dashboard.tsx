@@ -4,9 +4,9 @@ import { useEffect, useRef } from 'react';
 import { embedDashboard } from '../../../../dist/bi-components-host.js';
 import { resolveQuery } from '../lib/queries.mjs';
 
-// The components the frame loads, and layout.css next to them: the build of the repository, served by
-// app/bi-components.js/route.ts and app/layout.css/route.ts
-const COMPONENTS = '/bi-components.js';
+// The components the frame loads, and layout.css, echarts.js and ssf.js next to them: the build of the repository,
+// served by app/bi-components/[file]/route.ts
+const COMPONENTS = '/bi-components/bi-components.js';
 
 export function Dashboard({ html }: { html: string }) {
   const ref = useRef<HTMLDivElement>(null);
