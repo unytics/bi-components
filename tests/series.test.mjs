@@ -1,7 +1,7 @@
 // src/components/series.js turns the rows of an answer into the series of a chart. No browser needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, roundBeyond, stackTotals, toPercent } from '../src/components/series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, roundBeyond, stackTotals, toPercent, tooltipRows } from '../src/components/series.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 
 const MONTHS = [
@@ -259,4 +259,15 @@ test('placeAnnotations: what falls on the label axis, ranges cut to it', () => {
     { from: 'Lyon', to: 'Nice', text: 'South' },
   ]);
   assert.deepEqual(placeAnnotations(annotations, [], true), []);
+});
+
+test('tooltip: the values of the measures not drawn, per label; format may name them; refused with breakdown-by', () => {
+  const rows = [{ month: '2026-01-01', revenue: 100, orders: 4 }, { month: '2026-02-01', revenue: 120, orders: null }];
+  const values = tooltipRows(rows, 'month', ['orders']);
+  assert.deepEqual([...values], [['2026-01-01', { orders: 4 }], ['2026-02-01', { orders: null }]]);
+  // Numbers as labels: read as buildSeries gives them, as text
+  assert.deepEqual(tooltipRows([{ year: 2026, n: 1 }], 'year', ['n']).get('2026'), { n: 1 });
+  checkSeriesOptions({ measures: ['revenue'], tooltip: ['orders'], named: ['orders'] });
+  assert.throws(() => checkSeriesOptions({ measures: ['revenue'], breakdown: 'channel', tooltip: ['orders'] }), /tooltip="orders" and breakdown-by="channel" cannot be used together/);
+  assert.throws(() => checkSeriesOptions({ measures: ['revenue'], tooltip: ['orders'], named: ['margin'] }), /not one of the measures of this chart \(revenue, orders\)/);
 });

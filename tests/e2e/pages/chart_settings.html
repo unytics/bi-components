@@ -31,6 +31,10 @@
     annotations="2025-06-10..2025-06-20:Spring sale, 2025-07-01:Launch, 2027-01-01:Later" height="240px"></line-chart>
   <bar-chart id="annotated-categories" table="orders" measure="sum(revenue)" by="country" annotations="France:Flagship, Narnia:Nowhere, Germany..Spain:South" height="240px"></bar-chart>
 
+  <!-- tooltip -->
+  <bar-chart id="tooltip" table="orders" measure="sum(revenue) as revenue" by="country" tooltip="count(*) as orders, avg(revenue) as basket, sum(revenue) as revenue"
+    format="revenue:eur, orders:int, basket:eur" height="240px" download></bar-chart>
+
   <!-- refused, each with a message -->
   <bar-chart id="refused-labels" table="orders" measure="sum(revenue)" by="country" labels="all" height="80px"></bar-chart>
   <bar-chart id="refused-axis" table="orders" measure="sum(revenue)" by="country" axis="zero..10" height="80px"></bar-chart>
@@ -39,6 +43,7 @@
   <bar-chart id="refused-colors" table="orders" measure="sum(revenue)" by="country" colors="url(x)" height="80px"></bar-chart>
   <line-chart id="refused-annotations" table="orders" measure="sum(revenue)" by="week" annotations=":Launch" height="80px"></line-chart>
   <line-chart id="refused-range" table="orders" measure="sum(revenue)" by="week" reference="14000..10000" height="80px"></line-chart>
+  <bar-chart id="refused-tooltip" table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" tooltip="count(*)" height="80px"></bar-chart>
   <bar-chart id="refused-last" table="orders" measure="sum(revenue)" by="country" labels="last" height="80px"></bar-chart>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>

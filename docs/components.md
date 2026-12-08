@@ -54,6 +54,7 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
     | `annotations` | Texts on the label axis: `annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"`. See [settings of a chart](#settings-of-a-chart). |
     | `axis` | Bounds and scale of the value axis: `axis="0..120000"`, `axis="log"`, and for the right axis `axis="0..150000, right 0..1"`. |
     | `colors` | A color per series: `colors="Web:#2563eb, Store:#f59e0b"`, or the palette of the chart: `colors="#2563eb, #f59e0b"`. Also on pies. |
+    | `tooltip` | Measures shown in the tooltip, not drawn: `tooltip="orders, avg_basket"`. Also on pies. |
     | `labels` | The values on the marks: `labels`, `labels="last"` (lines), `labels="total"` (stacks). See [settings of a chart](#settings-of-a-chart). |
 
 ### Bar chart
@@ -234,12 +235,37 @@ Each setting is one attribute, on `<bar-chart>`, `<line-chart>` and `<area-chart
     </line-chart>
     ```
 
+`tooltip` adds measures to the tooltip without drawing them. They come in the same query, and in the CSV of `download`:
+
+=== "Result"
+    <bar-chart
+      table="orders"
+      measure="sum(revenue) as Revenue"
+      by="country"
+      tooltip="count(*) as Orders, avg(revenue) as Basket"
+      format="Revenue:eur, Orders:int, Basket:eur"
+      height="280px">
+    </bar-chart>
+
+=== "HTML"
+    ``` html
+    <bar-chart
+      table="orders"
+      measure="sum(revenue) as Revenue"
+      by="country"
+      tooltip="count(*) as Orders, avg(revenue) as Basket"
+      format="Revenue:eur, Orders:int, Basket:eur"
+      height="280px">
+    </bar-chart>
+    ```
+
 ??? note "Rules of the settings"
     - `labels` alone: above a bar, right of a horizontal bar, inside a stacked one. Above 60 labels on the axis, one value in two is written. On a pie, the value and the share of each slice.
     - `labels="last"` is for lines and areas; `labels="total"` needs `stacked`.
     - A bound written in `axis` wins over the room a chart makes for a `reference` line. The label axis has no bounds: its period is set by the filters.
     - `axis="log"` cannot draw a value at or below zero: the chart names the measure. It is refused with `stacked="percent"`.
     - In `annotations`, a place is a date on a time axis (any day between the first and the last point), a label on a category axis (`annotations="Paris:Flagship"`). A place the axis does not show, because the filters removed it, is skipped. A text with a comma goes between quotes: `annotations="2026-06-12:'Launch, v2'"`.
+    - `tooltip` is refused with `breakdown-by`: the query of a breakdown carries one measure. `format` may name a measure of `tooltip`. On a pie, the tooltip of a slice lists them too.
     - A color in `colors` is `#rgb`, `#rrggbb`, a CSS color name or `var(--name)`, which follows the theme. Anything else is an error. A name with a comma goes between quotes: `colors="'Paris, FR':#2563eb"`. Series not named keep the palette; the comparison period stays dashed and the values not selected stay faded.
 
 ### Line chart

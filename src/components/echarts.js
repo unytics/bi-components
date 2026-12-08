@@ -1,9 +1,9 @@
 import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
 import { ChartElement, followDashboard, t } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
-import { formatValue, parseFormat } from '../format.js';
+import { escapeHtml, formatValue, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
-import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent } from './series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent, tooltipRows } from './series.js';
 
 
 // ---------------------------------------------------------------------------
@@ -205,17 +205,26 @@ class Chart extends ChartElement {
       axis: parseAxis(this.getAttribute('axis')),
       colors: parseColors(this.getAttribute('colors')),
       annotations: parseAnnotations(this.getAttribute('annotations')),
+      tooltip: splitList(this.getAttribute('tooltip')),
     };
+  }
+
+  // The measures the chart draws: those of `measure`. `build_spec` adds the ones of `tooltip` after them.
+  get drawn_count() {
+    const raw = this.attr('measure', 'value') ?? '';
+    return this.multi_measures ? splitList(raw).length : [raw.trim()].filter(Boolean).length;
   }
 
   // What the chart cannot draw is an error shown in the component, before any query.
   build_spec() {
     const spec = super.build_spec();
-    const { named, references, labels, stacked, axis, percent } = this.series_options;
+    const { named, references, labels, stacked, axis, percent, tooltip } = this.series_options;
     const type = this.multi_measures ? (this.chart_type === 'bar' ? 'bar' : 'line') : 'pie';
+    // tooltip="orders": more metrics in the same query, shown in the tooltip and not drawn
+    const with_tooltip = () => ({ ...spec, metrics: [...spec.metrics, ...tooltip.filter((measure, k) => !spec.metrics.includes(measure) && tooltip.indexOf(measure) === k)] });
     if (!this.multi_measures) {
       checkSeriesOptions({ measures: splitList(this.attr('measure', 'value')), single: true, tag: this.localName, type, labels });
-      return spec;
+      return with_tooltip();
     }
     checkSeriesOptions({
       measures: spec.metrics,
@@ -228,21 +237,25 @@ class Chart extends ChartElement {
       stacked,
       axis,
       percent,
+      tooltip,
     });
-    return spec;
+    return with_tooltip();
   }
 
   generate_html({ rows, meta = {} }, spec) {
     if (!this.chart) {
       this.mount_chart();
     }
-    const metrics = spec.metrics;
+    // (the measures of `tooltip` come after the ones drawn)
+    const all_metrics = spec.metrics;
+    const metrics = all_metrics.slice(0, this.drawn_count);
+    const extra_metrics = all_metrics.slice(this.drawn_count);
     const metric = metrics[0];
     const by = this.by;
     const breakdown = this.attr('breakdown-by', 'breakdown_by');
     // Time series (time="month") have no `by`: the engine names the time column.
     const has_by = Boolean(by);
-    const label_key = has_by ? by : (meta.time_col || Object.keys(rows[0]).find((key) => !metrics.includes(key) && key !== breakdown));
+    const label_key = has_by ? by : (meta.time_col || Object.keys(rows[0]).find((key) => !all_metrics.includes(key) && key !== breakdown));
     const options = this.series_options;
     // The format of a measure: its own (format="revenue:eur"), else the one of the chart (format="eur"), else
     // the one the server gives
@@ -278,12 +291,22 @@ class Chart extends ChartElement {
     this.label_index = horizontal ? 1 : 0;
     const is_selected = (params) => selection.includes(this.label_of(params));
     const multiple_series = built.series.length > 1;
+    // tooltip="orders": their values under the series, each in its format. The text of the data is escaped: the
+    // tooltip is HTML.
+    const extra_values = extra_metrics.length ? tooltipRows(rows, label_key, extra_metrics) : null;
+    const extra_lines = (label) => extra_metrics.map((name) => {
+      const value = extra_values.get(label)?.[name];
+      return `<div>${escapeHtml(meta.labels?.[name] || displayName(name))} <b style="float: right; margin-left: 16px">${escapeHtml(formatValue(value, format_of(name)))}</b></div>`;
+    }).join('');
     const text_color = () => cssColor('--bic-fg', this.dashboard.theme.mode === 'dark' ? '#e5e7eb' : '#1f2937');
 
     if (['pie', 'doughnut'].includes(this.chart_type)) {
       const values = built.series[0].values;
       this.chart.setOption({
-        tooltip: { trigger: 'item', valueFormatter: (value) => formatValue(value, format) },
+        tooltip: extra_values ? {
+          trigger: 'item',
+          formatter: (params) => `<div>${params.marker}${escapeHtml(params.name)} <b style="float: right; margin-left: 16px">${escapeHtml(formatValue(params.value, format))}</b></div>${extra_lines(params.name)}`,
+        } : { trigger: 'item', valueFormatter: (value) => formatValue(value, format) },
         legend: { type: 'scroll', top: 0 },
         animationDuration: 250,
         series: [{
@@ -462,8 +485,15 @@ class Chart extends ChartElement {
       useUTC: true,
       animationDuration: 250,
       tooltip: {
-        trigger: this.chart_type === 'line' || is_time || several_measures ? 'axis' : 'item',
-        axisPointer: several_measures && this.chart_type === 'bar' && !is_time ? { type: 'shadow' } : undefined,
+        trigger: this.chart_type === 'line' || is_time || several_measures || extra_values ? 'axis' : 'item',
+        axisPointer: (several_measures || extra_values) && this.chart_type === 'bar' && !is_time ? { type: 'shadow' } : undefined,
+        // tooltip="orders": the series of the label, then the measures not drawn
+        formatter: extra_values ? (params) => {
+          const list = [].concat(params);
+          const label = this.label_of(list[0]);
+          const drawn_lines = list.map((point) => `<div>${point.marker}${escapeHtml(point.seriesName)} <b style="float: right; margin-left: 16px">${escapeHtml(series[point.seriesIndex].tooltip.valueFormatter(point.value, point.dataIndex))}</b></div>`).join('');
+          return `<div>${escapeHtml(list[0].axisValueLabel ?? label)}</div>${drawn_lines}${extra_lines(label)}`;
+        } : undefined,
       },
       legend: multiple_series && !end_labels ? { type: 'scroll', top: 0 } : { show: false },
       grid: { containLabel: true, left: 12, right: end_labels ? 120 : 24, top: multiple_series && !end_labels ? 40 : 30, bottom: horizontal ? 12 : 34 },

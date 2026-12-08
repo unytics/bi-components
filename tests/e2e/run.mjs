@@ -1927,6 +1927,31 @@ await check('chart settings: labels, axis, colors, annotations, tooltip, a legen
   assert.deepEqual(categories.markLine.data.map((line) => line.xAxis), ['France']);  // Narnia is not on the axis
   assert.deepEqual(categories.markArea.data.map(([from, to]) => [from.xAxis, to.xAxis]), [['Germany', 'Spain']]);
 
+  step('tooltip: the measures not drawn are in the query, and listed under the series, each in its format');
+  const tooltip = await page.evaluate(() => {
+    const element = window.bic.find('#tooltip');
+    const option = element.chart.getOption();
+    const index = option.xAxis[0].data.indexOf('France');
+    const point = { seriesIndex: 0, seriesName: 'revenue', dataIndex: index, name: 'France', value: option.series[0].data[index], marker: '', axisValueLabel: 'France' };
+    return { metrics: element.build_spec().metrics, series: option.series.length, trigger: option.tooltip[0].trigger, html: option.tooltip[0].formatter([point]) };
+  });
+  assert.deepEqual(tooltip.metrics, ['sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as basket']);
+  assert.equal(tooltip.series, 1);
+  assert.equal(tooltip.trigger, 'axis');
+  assert.match(tooltip.html, /^<div>France<\/div><div>revenue <b[^>]*>€[\d,]+<\/b><\/div><div>orders <b[^>]*>\d+<\/b><\/div><div>basket <b[^>]*>€[\d,.]+<\/b><\/div>$/);
+  // Shown when the pointer is on a bar
+  await clickChart(page, page.mainFrame(), '#tooltip', 'France');
+  await page.evaluate(() => window.dashboard.filters.set('country', null));
+  await settle(page);
+  const point = await page.evaluate(() => window.bic.point('#tooltip', 'Italy'));
+  await page.mouse.move(point.x, point.y);
+  await page.waitForFunction(() => /basket/.test(window.bic.find('#tooltip').contentElement.textContent));
+  // The CSV has them
+  assert.deepEqual(await page.evaluate(() => {
+    const element = window.bic.find('#tooltip');
+    return element.export_columns(element.last_result, element.build_spec());
+  }), ['country', 'sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as basket']);
+
   step('what a chart cannot read is said in it');
   assert.match(await text(page, '#refused-labels'), /labels="all": write labels alone/);
   assert.match(await text(page, '#refused-last'), /labels="last" .* not <bar-chart>/);
@@ -1936,6 +1961,7 @@ await check('chart settings: labels, axis, colors, annotations, tooltip, a legen
   assert.match(await text(page, '#refused-colors'), /colors="url\(x\)": "url\(x\)" is not a color/);
   assert.match(await text(page, '#refused-annotations'), /annotations=":Launch": ":Launch" is not place:text/);
   assert.match(await text(page, '#refused-range'), /ranges from low to high/);
+  assert.match(await text(page, '#refused-tooltip'), /tooltip="count\(\*\)" and breakdown-by="channel" cannot be used together/);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

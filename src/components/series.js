@@ -36,18 +36,22 @@ export function parseReferences(raw) {
 // - single: the tag takes one measure only (pies), `tag` names it in the message
 // - type: bar, line or pie (a doughnut is a pie); labels: parseLabels(labels); stacked: the attribute is there
 // - axis: parseAxis(axis); percent: stacked="percent"
-export function checkSeriesOptions({ measures = [], breakdown, named = [], references = [], single = false, tag = 'chart', type = 'bar', labels = null, stacked = false, axis = [], percent = false }) {
+// - tooltip: the measures of `tooltip`, shown in the tooltip and not drawn (format may name them)
+export function checkSeriesOptions({ measures = [], breakdown, named = [], references = [], single = false, tag = 'chart', type = 'bar', labels = null, stacked = false, axis = [], percent = false, tooltip = [] }) {
   if (single && measures.length > 1) {
     throw new Error(`<${tag}> shows one measure: write measure="${measures[0]}" instead of measure="${measures.join(', ')}".`);
   }
   if (measures.length > 1 && breakdown) {
     throw new Error(`measure="${measures.join(', ')}" and breakdown-by="${breakdown}" cannot be used together: keep one of the two (several measures, or one measure and breakdown-by).`);
   }
-  const unknown = named.find((name) => !measures.some((metric) => namesMeasure(name, metric)));
+  if (tooltip.length && breakdown) {
+    throw new Error(`tooltip="${tooltip.join(', ')}" and breakdown-by="${breakdown}" cannot be used together: the query of a breakdown carries one measure.`);
+  }
+  const unknown = named.find((name) => ![...measures, ...tooltip].some((metric) => namesMeasure(name, metric)));
   if (unknown !== undefined) {
     // An SQL expression may hold a ":" (a cast, x::int), which format reads as a separator: a name is safer
     const hint = /[(:\s]/.test(unknown) ? ' Name the measure with as: measure="sum(revenue) as revenue" format="revenue:eur".' : '';
-    throw new Error(`format: "${unknown}" is not one of the measures of this chart (${measures.map(displayName).join(', ')}).${hint}`);
+    throw new Error(`format: "${unknown}" is not one of the measures of this chart (${[...measures, ...tooltip].map(displayName).join(', ')}).${hint}`);
   }
   if (references.some((reference) => !Number.isFinite(reference.value) || (reference.to !== undefined && !(reference.to > reference.value)))) {
     throw new Error('reference takes numbers, or ranges from low to high, each with an optional label: reference="100000", reference="80000:Minimum, 100000:Target", or reference="80000..100000:Target zone".');
@@ -294,6 +298,17 @@ export function placeAnnotations(annotations, labels, isTime) {
     });
   }
   return placed;
+}
+
+
+// tooltip="orders, avg_basket": the values of these measures for each label, to write in the tooltip.
+//   -> Map { label (as text, as buildSeries gives it) -> { measure: value } }
+export function tooltipRows(rows, labelKey, measures) {
+  const values = new Map();
+  for (const row of rows) {
+    values.set(String(row[labelKey]), Object.fromEntries(measures.map((measure) => [measure, row[measure] ?? null])));
+  }
+  return values;
 }
 
 
