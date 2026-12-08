@@ -600,6 +600,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube from the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1427,6 +1455,17 @@
     <span class="md-ellipsis">
       
         What an engine may customise
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparison-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison methods
       
     </span>
   </a>
@@ -3074,6 +3113,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#comparison-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison methods
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-in-the-contract" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3258,12 +3308,55 @@
 <h2 id="what-an-engine-may-customise">What an engine may customise<a class="headerlink" href="#what-an-engine-may-customise" title="Permanent link">¶</a></h2>
 <p>The tags carry names and values; what they mean is the engine's. Without any change to the library:</p>
 <ul>
-<li><strong>Comparable periods.</strong> <code>period_comparison_method</code> is a name. Besides <code>yoy</code>, <code>mom</code> and <code>prev_period</code>, list your own in <code>comparisons</code> with a label, and offer them in the page: <code>&lt;option-filter option="period_comparison_method" choices="year:Last year, comparable_445:Comparable period"&gt;</code>, with <code>compare</code> alone on the cards to follow it. Answer <code>&lt;metric&gt;_prev</code> (and <code>&lt;metric&gt;_variation</code> if you compute it) and name it in <code>meta.comparisons</code>, as for the others.</li>
+<li><strong>Comparable periods.</strong> <code>period_comparison_method</code> is a name, and the engine says which ones it answers in <code>comparisons</code>. Besides those of the components (below), list your own with a label, and offer them in the page: <code>&lt;option-filter option="period_comparison_method" choices="year:Last year, comparable_445:Comparable period"&gt;</code>, or <code>compare="comparable_445"</code> on a card. The components only send the name: your backend computes the period and answers <code>&lt;metric&gt;_prev</code> (and <code>&lt;metric&gt;_variation</code> if you compute it), named in <code>meta.comparisons</code>, as for the others. With capabilities, the validator reports a name the engine does not declare (<code>comparison-not-accepted</code>).</li>
 <li><strong>Calendars and other rules, through <code>params</code>.</strong> <code>&lt;score-card measure="revenue" param-calendar="retail_445"&gt;</code> sends <code>params: { "calendar": "retail_445" }</code>: weeks, fiscal years, the comparable stores. List them in <code>params</code> of the capabilities. In a sandbox, <code>sanitizeParams</code> decides which ones reach <code>resolveQuery</code>.</li>
 <li><strong>Variables.</strong> The Host gives <code>variables</code> (<code>embedDashboard(container, { state: { variables: { locale: 'fr', region: 'emea' } } })</code>): who is looking, and how. They never travel in a query written by the page. Your <code>resolveQuery</code> reads them from <code>dashboard.state.variables</code> and passes them to the engine, as it does with the rights of the session.</li>
 <li><strong>Options.</strong> A switch of the page, <code>&lt;option-filter option="exclude_discounts" type="toggle"&gt;</code>, is not part of a query: send <code>dashboard.state.options</code> (or <code>body</code> of <code>&lt;source-api&gt;</code>) next to it, see <a href="../query-engine/#your-own-parameters">Your own parameters</a>. The engine of a file of measures applies those named in its <code>params</code>.</li>
 <li><strong>Formats and labels.</strong> <code>meta.formats</code> and <code>meta.labels</code> of each answer, or <code>format</code> and <code>label</code> in the dictionary: the display follows your definitions.</li>
 </ul>
+<h2 id="comparison-methods">Comparison methods<a class="headerlink" href="#comparison-methods" title="Permanent link">¶</a></h2>
+<p>Four methods have one definition, in JavaScript (<a href="https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js"><code>src/connectors/comparisons.js</code></a>, <code>comparisonRange</code>) and in Python (<code>bi_components.comparisons.comparison_range</code>), checked on the same cases (<a href="https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json"><code>tests/fixtures/comparison_ranges.json</code></a>). <code>&lt;source-cube&gt;</code> and the Cube engine of the package use them; your engine may too.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th><code>compare</code></th>
+<th>The period compared with</th>
+<th>1-30 November 2026 compares with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>yoy</code></td>
+<td><code>year</code></td>
+<td>The same dates a year before</td>
+<td>1-30 November 2025</td>
+</tr>
+<tr>
+<td><code>mom</code></td>
+<td><code>month</code></td>
+<td>The same dates a month before</td>
+<td>1-31 October 2026</td>
+</tr>
+<tr>
+<td><code>prev_period</code></td>
+<td><code>previous</code></td>
+<td>The same number of days, just before</td>
+<td>2-31 October 2026</td>
+</tr>
+<tr>
+<td><code>yoy_364</code></td>
+<td><code>yoy_364</code></td>
+<td>364 days before: the same weekdays, the retail convention</td>
+<td>2 November-1 December 2025</td>
+</tr>
+</tbody>
+</table>
+<p>A day the month before does not have is compared with its last day: 29 February 2024 with 28 February 2023, 31 March with 28 February. The period compared with goes from the day its start moves back to, to the day its end moves back to, and holds every day that moves into the period: November compares with the whole of October (31 October moves onto 30 November), February 2025 with the whole of February 2024, 29 February included.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.comparisons</span><span class="w"> </span><span class="kn">import</span> <span class="n">comparison_range</span>
+
+<span class="n">comparison_range</span><span class="p">(</span><span class="s2">"yoy_364"</span><span class="p">,</span> <span class="p">(</span><span class="s2">"2026-03-02"</span><span class="p">,</span> <span class="s2">"2026-03-08"</span><span class="p">))</span>   <span class="c1"># ("2025-03-03", "2025-03-09"): Monday to Sunday again</span>
+</code></pre></div>
 <h2 id="not-in-the-contract">Not in the contract<a class="headerlink" href="#not-in-the-contract" title="Permanent link">¶</a></h2>
 <p>The static page also uses two queries of its own, <code>{ "mode": "tables" }</code> and <code>{ "mode": "describe", "table": ... }</code>, which <code>&lt;tables-list&gt;</code>, <code>&lt;table-columns&gt;</code> and <code>&lt;bar-chart-grid&gt;</code> send to DuckDB in the browser. A server does not need to answer them.</p>
 

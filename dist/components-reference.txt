@@ -15,7 +15,7 @@ Without table, measure and by are names the server knows. With table="...", they
 - where: An SQL condition for this component only. Refused in a sandboxed dashboard. Only with table.
 - date-column: The column the period of the page and time apply to, when it is not the one of the table. Only with table.
 - time (day | week | month | quarter | year): A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page.
-- compare (year | month | previous): A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. Only without table.
+- compare (year | month | previous): A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. Only without table.
 - download: A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only.
 - height: The height of the chart (400px).
 - breakdown-by: A second dimension: one series per value. With one measure only.
@@ -180,6 +180,13 @@ Shared attributes: format.
 - url: Where the queries go, relative to the page.
 - body: A JSON object added to every request.
 - credentials (same-origin | include | omit): same-origin (default), or include for an API on another site.
+
+<source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
+<source-cube>: Cube, called from the browser: the queries of the page go to its REST API, with a token for the viewer.
+- url: The REST API of Cube (.../cubejs-api/v1).
+- token-url: An address of your backend that gives a token for the viewer, asked again before it expires.
+- token: A token written in the page: public data only.
+- time-dimension: The Cube time dimension of time series, when Cube has several.
 
 ## Explore a table
 

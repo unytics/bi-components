@@ -95,8 +95,9 @@
             "month",
             "previous"
           ],
+          "open": true,
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
+          "description": "A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
@@ -261,8 +262,9 @@
             "month",
             "previous"
           ],
+          "open": true,
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
+          "description": "A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
@@ -423,8 +425,9 @@
             "month",
             "previous"
           ],
+          "open": true,
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
+          "description": "A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
@@ -582,8 +585,9 @@
             "month",
             "previous"
           ],
+          "open": true,
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
+          "description": "A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
@@ -709,8 +713,9 @@
             "month",
             "previous"
           ],
+          "open": true,
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
+          "description": "A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
@@ -1248,6 +1253,7 @@
             "month",
             "previous"
           ],
+          "open": true,
           "description": "A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column."
         },
         "compare-label": {
@@ -1427,8 +1433,9 @@
             "month",
             "previous"
           ],
+          "open": true,
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
+          "description": "A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         },
         "download": {
           "type": "text",
@@ -1786,6 +1793,35 @@
         }
       }
     },
+    "source-cube": {
+      "kind": "source",
+      "summary": "Cube, called from the browser: the queries of the page go to its REST API, with a token for the viewer.",
+      "sandbox": "refused",
+      "example": "<source-cube url=\"https://cube.example.com/cubejs-api/v1\" token-url=\"/cube-token\"></source-cube>",
+      "requires": [
+        [
+          "url"
+        ]
+      ],
+      "attributes": {
+        "url": {
+          "type": "url",
+          "description": "The REST API of Cube (.../cubejs-api/v1)."
+        },
+        "token-url": {
+          "type": "url",
+          "description": "An address of your backend that gives a token for the viewer, asked again before it expires."
+        },
+        "token": {
+          "type": "text",
+          "description": "A token written in the page: public data only."
+        },
+        "time-dimension": {
+          "type": "text",
+          "description": "The Cube time dimension of time series, when Cube has several."
+        }
+      }
+    },
     "bar-chart-grid": {
       "kind": "explore",
       "summary": "One bar chart per dimension, to explore a table.",
@@ -1879,8 +1915,9 @@
             "month",
             "previous"
           ],
+          "open": true,
           "only": "semantic",
-          "description": "A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
+          "description": "A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page."
         }
       }
     },

@@ -74,8 +74,11 @@ export const isAggregate = (expression) => AGGREGATE.test(expression || '');
 
 
 // compare="year | month | previous": the period one year before, one month before, or just before. The query
-// keeps the names its engines know (`period_comparison_method`).
+// keeps the names its engines know (`period_comparison_method`). compare="yoy_364", or any name an engine declares
+// in its capabilities (`comparisons`), goes to the engine as it is: the engine computes its own methods.
 export const COMPARISONS = { year: 'yoy', month: 'mom', previous: 'prev_period' };
+// The name of a comparison method of an engine
+export const COMPARISON_NAME = /^\w{1,100}$/;
 
 // The comparison of a component: `value` is its `compare` attribute (undefined when absent), `option` the
 // `period_comparison_method` option of the page, which `compare` alone follows. An option may hold
@@ -88,10 +91,13 @@ export function comparisonMethod(value, option) {
   if (word === '') {
     return option === null || option === undefined ? null : COMPARISONS[option] ?? option;
   }
-  if (!Object.hasOwn(COMPARISONS, word)) {
-    throw new Error(`compare="${value}": write compare="year", "month" or "previous" (or compare alone, to follow the page).`);
+  if (Object.hasOwn(COMPARISONS, word)) {
+    return COMPARISONS[word];
   }
-  return COMPARISONS[word];
+  if (word === 'auto' || !COMPARISON_NAME.test(word)) {
+    throw new Error(`compare="${value}": write compare="year", "month" or "previous", or a comparison of the engine (or compare alone, to follow the page).`);
+  }
+  return word;
 }
 
 

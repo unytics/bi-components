@@ -249,7 +249,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
 | [Layout](#layout) | `<tab-group>` |
-| [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` |
+| [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` |
 | [Explore a table](#explore-a-table) | `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 
 The examples of this page are live. They form one dashboard, a [static page](guides/static-page.md) on a CSV file of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
@@ -1259,7 +1259,7 @@ A dashboard is its tags in reading order. With [layout.css](guides/layout.md), t
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers.
+Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, or one `<source-cube>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers.
 
 ### Source table
 
@@ -1307,6 +1307,24 @@ Sends the queries of the page to your server, one `POST` per render: the [backen
     | `credentials` | `same-origin` (default) or `include`, for an API on another site. |
 
     Its `headers` and `body` properties take an object or a function: see [Who is looking](guides/backend.md#who-is-looking).
+
+### Source Cube
+
+Sends the queries of the page to the REST API of [Cube](guides/cube.md), from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.
+
+``` html
+<source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
+```
+
+??? info "Attributes of a source Cube"
+    | Attribute | |
+    |---|---|
+    | `url` | The REST API of Cube, `.../cubejs-api/v1`. |
+    | `token-url` | An address of your backend that answers `{"token": "..."}` for the viewer. Asked at the first query, again a minute before the token expires, and when Cube refuses it. |
+    | `token` | A token written in the page, instead of `token-url`. Whoever reads the page can use it: public data only. |
+    | `time-dimension` | The Cube time dimension of time series and periods, when Cube has several. |
+
+    Its `headers` property takes an object or a function, for an app that already holds a token: `element.headers = () => ({ authorization: token })`. Its `params` property gives the [`param-*`](guides/query-engine.md#your-own-parameters) as Cube filters. See [Cube from the browser](guides/cube.md#from-the-browser).
 
 ## Explore a table
 
@@ -1520,6 +1538,7 @@ You write the dashboard, the browser queries a file with DuckDB-WASM. No backend
 | [Sales dashboard](sales-dashboard/index.html) | A local CSV file. Score cards, bar, line and pie charts, a table with several measures, period and dimension filters, a light and dark switch, cross-filtering with click and `Ctrl` / `Cmd` + click. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard) |
 | [GitHub stars](github-stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md) |
 | [Conference proposals](conference-proposals.md) | A nested JSON answer made flat by a SQL view, and a grid of charts to explore it. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
+| [Cube from the browser](cube.md) | Named measures answered by [Cube](../guides/cube.md#from-the-browser), queried by the page itself with `<source-cube>`. Two viewer profiles, each a token: Cube applies its countries. Public tokens, on public sample data. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) |
 
 ## 2 · Your backend
 
@@ -1814,6 +1833,95 @@ Proposals sent to a conference, read from an API that answers nested JSON. A `<s
 <script type="module" src="../../src/components/bar_chart_grid.js"></script>
 <script type="module" src="../../src/components/datatable.js"></script>
 <script type="module" src="../../src/components/score_cards.js"></script>
+
+---
+
+Page: Cube from the browser
+Address: https://unytics.io/bi-components/examples/cube/
+
+# Cube from the browser
+
+<span class="setup__tag">1 · Static page</span>
+
+[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) · [Guide](../guides/cube.md#from-the-browser)
+
+The components of this page send their queries straight to [Cube](https://cube.dev), with no server of ours between them: `<source-cube>` turns each query into a query of Cube's REST API. Cube runs on Cloud Run, on the public sample orders of the examples ([its folder](https://github.com/unytics/bi-components/tree/main/docs/examples/cube)).
+
+**A public token, for public data only.** This page writes its tokens in the HTML, signed with the public secret of the example: anyone can read them and use them. That is fine for sample orders, never for your data. With your data, the page asks your backend for a short token signed for the viewer (`token-url`), and Cube applies its rules: see [Who sees what](../guides/cube.md#who-sees-what).
+
+<style>
+.md-typeset .grid.cards.kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.md-typeset .grid.cards.charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.md-typeset .grid.cards > ul > li > p:first-child { margin-top: 0; }
+.bic-toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 1rem 0; }
+</style>
+
+<!-- The token of "Global HQ": no `countries` claim, every country. Signed with dev-secret-for-the-example. -->
+<source-cube url="https://unytics.io/bi-components/examples/cube-api/v1" token="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM"></source-cube>
+<script>
+  // Locally: ?cube=http://localhost:4000/cubejs-api/v1 (the Cube of docs/examples/cube, same secret). Only on this machine.
+  if (['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('cube')) {
+    document.querySelector('source-cube').setAttribute('url', new URLSearchParams(location.search).get('cube'));
+  }
+</script>
+
+<div class="bic-toolbar">
+  <label>Viewing as
+    <select id="profile">
+      <option value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM">Global HQ: every country</option>
+      <option value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoid2VzdGVybl9ldXJvcGUiLCJjb3VudHJpZXMiOlsiRnJhbmNlIiwiR2VybWFueSIsIlNwYWluIl0sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.hG05DRURgXk3mk2o1-a8ktymbHtibmpALehZ8NhXDTQ">Western Europe: France, Germany, Spain</option>
+    </select>
+  </label>
+  <period-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+  <value-filter dimension="country" type="select" label="Country"></value-filter>
+  <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year, yoy_364:vs 52 weeks before"></option-filter>
+</div>
+
+<div class="grid cards kpis" markdown>
+
+-   <score-card title="Revenue" measure="revenue" compare></score-card>
+
+-   <score-card title="Orders" measure="orders" compare></score-card>
+
+-   <score-card title="Average order value" measure="avg_order_value" compare></score-card>
+
+-   <score-card title="Discount rate" measure="discount_rate" compare></score-card>
+
+</div>
+
+<div class="grid cards charts" markdown>
+
+-   **Revenue by country**
+
+    <bar-chart measure="revenue" by="country" sort-by="revenue desc" height="280px"></bar-chart>
+
+-   **Revenue by week**
+
+    <line-chart measure="revenue" time="week" compare height="280px"></line-chart>
+
+-   **Orders by category**
+
+    <pie-chart measure="orders" by="category" height="280px"></pie-chart>
+
+-   **Order amounts**
+
+    <histogram-chart measure="orders" by="order_amount" bin-width="100" height="280px"></histogram-chart>
+
+</div>
+
+<data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
+
+The "Western Europe" token carries `"countries": ["France", "Germany", "Spain"]`: Cube adds them as a filter to every query (`queryRewrite` in [`cube.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/cube/cube.js)). The country filter of the page cannot show another country: the page would need another token.
+
+<script type="module" src="../../src/bi-components.js"></script>
+
+<script>
+  // Who is looking: another token, then every component asks again
+  document.getElementById('profile').addEventListener('change', (event) => {
+    document.querySelector('source-cube').setAttribute('token', event.target.value);
+  });
+</script>
 
 ---
 
@@ -3306,11 +3414,30 @@ Give the same capabilities to the prompt of a model, so it is never told about a
 
 The tags carry names and values; what they mean is the engine's. Without any change to the library:
 
-- **Comparable periods.** `period_comparison_method` is a name. Besides `yoy`, `mom` and `prev_period`, list your own in `comparisons` with a label, and offer them in the page: `<option-filter option="period_comparison_method" choices="year:Last year, comparable_445:Comparable period">`, with `compare` alone on the cards to follow it. Answer `<metric>_prev` (and `<metric>_variation` if you compute it) and name it in `meta.comparisons`, as for the others.
+- **Comparable periods.** `period_comparison_method` is a name, and the engine says which ones it answers in `comparisons`. Besides those of the components (below), list your own with a label, and offer them in the page: `<option-filter option="period_comparison_method" choices="year:Last year, comparable_445:Comparable period">`, or `compare="comparable_445"` on a card. The components only send the name: your backend computes the period and answers `<metric>_prev` (and `<metric>_variation` if you compute it), named in `meta.comparisons`, as for the others. With capabilities, the validator reports a name the engine does not declare (`comparison-not-accepted`).
 - **Calendars and other rules, through `params`.** `<score-card measure="revenue" param-calendar="retail_445">` sends `params: { "calendar": "retail_445" }`: weeks, fiscal years, the comparable stores. List them in `params` of the capabilities. In a sandbox, `sanitizeParams` decides which ones reach `resolveQuery`.
 - **Variables.** The Host gives `variables` (`embedDashboard(container, { state: { variables: { locale: 'fr', region: 'emea' } } })`): who is looking, and how. They never travel in a query written by the page. Your `resolveQuery` reads them from `dashboard.state.variables` and passes them to the engine, as it does with the rights of the session.
 - **Options.** A switch of the page, `<option-filter option="exclude_discounts" type="toggle">`, is not part of a query: send `dashboard.state.options` (or `body` of `<source-api>`) next to it, see [Your own parameters](query-engine.md#your-own-parameters). The engine of a file of measures applies those named in its `params`.
 - **Formats and labels.** `meta.formats` and `meta.labels` of each answer, or `format` and `label` in the dictionary: the display follows your definitions.
+
+## Comparison methods
+
+Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>` and the Cube engine of the package use them; your engine may too.
+
+| Method | `compare` | The period compared with | 1-30 November 2026 compares with |
+|---|---|---|---|
+| `yoy` | `year` | The same dates a year before | 1-30 November 2025 |
+| `mom` | `month` | The same dates a month before | 1-31 October 2026 |
+| `prev_period` | `previous` | The same number of days, just before | 2-31 October 2026 |
+| `yoy_364` | `yoy_364` | 364 days before: the same weekdays, the retail convention | 2 November-1 December 2025 |
+
+A day the month before does not have is compared with its last day: 29 February 2024 with 28 February 2023, 31 March with 28 February. The period compared with goes from the day its start moves back to, to the day its end moves back to, and holds every day that moves into the period: November compares with the whole of October (31 October moves onto 30 November), February 2025 with the whole of February 2024, 29 February included.
+
+``` python
+from bi_components.comparisons import comparison_range
+
+comparison_range("yoy_364", ("2026-03-02", "2026-03-08"))   # ("2025-03-03", "2025-03-09"): Monday to Sunday again
+```
 
 ## Not in the contract
 
@@ -3919,7 +4046,7 @@ Address: https://unytics.io/bi-components/guides/cube/
 
 # Cube
 
-Your metrics are defined in [Cube](https://cube.dev), the semantic layer. The components ask for them by name, and the Python package answers through Cube's REST API:
+Your metrics are defined in [Cube](https://cube.dev), the semantic layer. The components ask for them by name, and Cube answers them: through your backend with the Python package, or [straight from the browser](#from-the-browser) with `<source-cube>`. With the Python package:
 
 ``` python
 from bi_components import answer_batch
@@ -4034,14 +4161,14 @@ Members hidden in Cube (`public: false`) are not offered. Segments, hierarchies 
 - Filters: values and lists (`equals`), `{"between": [a, b]}` (`gte`, `lte`), `{"contains": "text"}` (`contains`). Row-level security with `restrict_filters`.
 - `sort_by`, `sort_ascending`, `limit`, in the order of the measures engine.
 - The values of a dimension (a `<value-filter>` asks with no measure).
-- Comparisons: `yoy`, `mom`, `prev_period`. See below.
+- Comparisons: `yoy`, `mom`, `prev_period`, `yoy_364` (the [comparison methods](contract.md#comparison-methods)). See below.
 - Histograms (`bins`). See below.
 - Params, and options of the page named in `params`.
 - Named queries, and `{"mode": "capabilities"}`.
 
 ### Comparisons and histograms
 
-A comparison is a second query to Cube on the period before, joined in Python on the columns of the query, as the MetricFlow engine does. `revenue_prev` and `revenue_variation` are added to each row. Cube has `compareDateRange`, which returns the rows of several periods, but it does not move one period onto the other: the engine does that itself.
+A comparison is a second query to Cube on the period before, joined on the columns of the query, as the MetricFlow engine does. The period before is the one of the [comparison methods](contract.md#comparison-methods). `revenue_prev` and `revenue_variation` are added to each row. Cube has `compareDateRange`, which returns the rows of several periods in one request, but it does not move one period onto the other, and it applies the granularity, the order and the limit of the query to both: the engine sends two plain queries and joins them itself.
 
 When the periods of the period before are periods of the current one (a month a year before is a month), Cube groups both queries the same way, and any measure works. When they are not (a week a year before does not start on a Monday), Cube answers the period before by day, and the engine adds the days up again. A histogram is added up the same way, from each value of its dimension.
 
@@ -4050,6 +4177,7 @@ Adding up again works for measures of type `sum`, `count`, `min` and `max`, and 
 | Query | Any measure | Additive measures and declared ratios only |
 |---|---|---|
 | `compare="year"` | by day, month, quarter, year, or no time | by week |
+| `compare="yoy_364"` | by day, week, or no time | by month, quarter, year |
 | `compare="month"` | by day, month, or no time | by week, quarter, year |
 | `compare="previous"` | by day, by week when the period is whole weeks, or no time | by month, quarter, year |
 | `bin-width` | | always |
@@ -4077,6 +4205,55 @@ There are two places for the rights of the viewer, and you can use both:
 The data model is trusted: its SQL is yours. `params` are yours too: their filters are written by you, and only their value comes from the page.
 
 The checks are those of the measures engine: see [What your server must check](query-engine.md#what-your-server-must-check).
+
+## From the browser
+
+A static page can send its queries to Cube itself, with no backend between the page and Cube:
+
+``` html
+<source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
+<score-card measure="revenue" compare="year"></score-card>
+```
+
+The mapping is the one of the Python engine, in JavaScript ([`src/connectors/cube.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/cube.js)): the same Cube queries, the same answers, checked on the same cases ([`tests/fixtures/cube_cases.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/cube_cases.json)).
+
+### Who sees what
+
+The browser never holds the API secret of Cube. Your backend signs a short token for the viewer; Cube checks it and applies its own rules.
+
+```
+browser                      your backend                      Cube
+   |-- GET /cube-token -------->|                                 |
+   |   (session cookie)         | signs a JWT with the API        |
+   |<-- {"token": "..."} -------| secret: {"countries": [...]}    |
+   |                                                              |
+   |-- POST /cubejs-api/v1/load, Authorization: <token> --------->|
+   |                                        checks the signature, |
+   |<-- rows of the viewer's countries ---------- queryRewrite ---|
+   |   ... every query of the page, straight to Cube ...          |
+   |-- GET /cube-token (a minute before it expires) ->|           |
+```
+
+- **Your backend** is called once per token: at the first query, then a minute before the token expires, or when Cube refuses it (401, 403). Not for each query. With the Python package: `cube_token(api_secret, {"countries": user.countries})` returns `{"token", "expires_in"}` (15 minutes).
+- **Cube** reads the claims of the token as its security context. A rule of your model applies them to every query; in the example, `queryRewrite` in `cube.js` adds the countries as a filter. A filter of the page cannot widen it: the page would need another token, and only the holder of the secret can sign one.
+- **CORS**: Cube must allow the address of your site: `http.cors` in `cube.js` (or `CUBEJS_CORS`). The token is the credential: the page sends no cookie to Cube.
+- **An app that already holds a token** gives it as a header: `document.querySelector('source-cube').headers = () => ({ authorization: token })`.
+- **Public data only**: `token="..."` writes a long-lived token in the page, with a fixed security context. Whoever reads the page can use it. The [live example](../examples/cube.md) does that, on the public sample orders; never with data of your own.
+
+`params` (a property) gives the [`param-*`](query-engine.md#your-own-parameters) of the page as Cube filters, as `params` of the Python engine. The checks of the page are a first line only: the rules that matter are in Cube.
+
+### Without the tag
+
+The mapping is two pure functions, with no network, for a Node server, an MCP server, or an app that calls Cube itself (`import { cubeModel, toCubeQueries, fromCubeResults } from 'bi-components/cube'`):
+
+- `toCubeQueries(spec, model, { rowLevelFilters, options, period })`: a QuerySpec of the components becomes the Cube queries that answer it, in order (the `query` of `POST /cubejs-api/v1/load`).
+- `fromCubeResults(spec, results, model, context)`: the answers of Cube, one per query, become `{ rows, meta }`: comparison columns aligned, bins, totals.
+
+`model` is `cubeModel(meta, options)`, from the answer of `/meta`. A comparison without a period asks first for the first and last days of the data: `fromCubeResults` then gives `{ period }`, to pass back to `toCubeQueries`. `createCubeEngine({ url, token })` does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are in [`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js).
+
+### The example
+
+`docs/examples/cube/static.html` is the dashboard of the example with `<source-cube>`, served by `app.py` at `/static`; `GET /cube-token?profile=western_europe` signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, [Cube from the browser](../examples/cube.md) is the same dashboard, answered live by a Cube on Cloud Run.
 
 ## Cube or another engine
 

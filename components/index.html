@@ -600,6 +600,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube from the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3307,7 +3335,7 @@
 </tr>
 <tr>
 <td><a href="#data-sources">Data sources</a></td>
-<td><code>&lt;source-table&gt;</code> <code>&lt;source-view&gt;</code> <code>&lt;source-api&gt;</code></td>
+<td><code>&lt;source-table&gt;</code> <code>&lt;source-view&gt;</code> <code>&lt;source-api&gt;</code> <code>&lt;source-cube&gt;</code></td>
 </tr>
 <tr>
 <td><a href="#explore-a-table">Explore a table</a></td>
@@ -4546,7 +4574,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li>Its look: <code>--bic-primary</code>, <code>--bic-muted</code>, <code>--bic-border</code>, and <code>::part(tablist)</code>, <code>::part(tab)</code>.</li>
 </ul>
 <h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">¶</a></h2>
-<p>Invisible elements that say where the data comes from. A page has either <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code> elements, or one <code>&lt;source-api&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers.</p>
+<p>Invisible elements that say where the data comes from. A page has either <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code> elements, or one <code>&lt;source-api&gt;</code>, or one <code>&lt;source-cube&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers.</p>
 <h3 id="source-table">Source table<a class="headerlink" href="#source-table" title="Permanent link">¶</a></h3>
 <p>Loads a file, or records given by a script, into the database of the browser: the <a href="../guides/static-page/">static page setup</a>. The <code>orders</code> table of this page is one, <a href="#components">at the top</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">columns</span><span class="o">=</span><span class="s">"*, revenue - cost as margin"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
@@ -4624,6 +4652,40 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tbody>
 </table>
 <p>Its <code>headers</code> and <code>body</code> properties take an object or a function: see <a href="../guides/backend/#who-is-looking">Who is looking</a>.</p>
+</details>
+<h3 id="source-cube">Source Cube<a class="headerlink" href="#source-cube" title="Permanent link">¶</a></h3>
+<p>Sends the queries of the page to the REST API of <a href="../guides/cube/">Cube</a>, from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-cube</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://cube.example.com/cubejs-api/v1"</span> <span class="na">token-url</span><span class="o">=</span><span class="s">"/cube-token"</span><span class="p">&gt;&lt;/</span><span class="nt">source-cube</span><span class="p">&gt;</span>
+</code></pre></div>
+<details class="info">
+<summary>Attributes of a source Cube</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>url</code></td>
+<td>The REST API of Cube, <code>.../cubejs-api/v1</code>.</td>
+</tr>
+<tr>
+<td><code>token-url</code></td>
+<td>An address of your backend that answers <code>{"token": "..."}</code> for the viewer. Asked at the first query, again a minute before the token expires, and when Cube refuses it.</td>
+</tr>
+<tr>
+<td><code>token</code></td>
+<td>A token written in the page, instead of <code>token-url</code>. Whoever reads the page can use it: public data only.</td>
+</tr>
+<tr>
+<td><code>time-dimension</code></td>
+<td>The Cube time dimension of time series and periods, when Cube has several.</td>
+</tr>
+</tbody>
+</table>
+<p>Its <code>headers</code> property takes an object or a function, for an app that already holds a token: <code>element.headers = () =&gt; ({ authorization: token })</code>. Its <code>params</code> property gives the <a href="../guides/query-engine/#your-own-parameters"><code>param-*</code></a> as Cube filters. See <a href="../guides/cube/#from-the-browser">Cube from the browser</a>.</p>
 </details>
 <h2 id="explore-a-table">Explore a table<a class="headerlink" href="#explore-a-table" title="Permanent link">¶</a></h2>
 <p>Three components to look at a dataset before building its dashboard.</p>

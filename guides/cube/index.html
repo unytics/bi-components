@@ -600,6 +600,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube from the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1611,6 +1639,17 @@
     <span class="md-ellipsis">
       
         Security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-the-browser" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From the browser
       
     </span>
   </a>
@@ -3162,6 +3201,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#from-the-browser" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From the browser
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#cube-or-another-engine" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3193,7 +3243,7 @@
 
 
 <h1 id="cube">Cube<a class="headerlink" href="#cube" title="Permanent link">¶</a></h1>
-<p>Your metrics are defined in <a href="https://cube.dev">Cube</a>, the semantic layer. The components ask for them by name, and the Python package answers through Cube's REST API:</p>
+<p>Your metrics are defined in <a href="https://cube.dev">Cube</a>, the semantic layer. The components ask for them by name, and Cube answers them: through your backend with the Python package, or <a href="#from-the-browser">straight from the browser</a> with <code>&lt;source-cube&gt;</code>. With the Python package:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">answer_batch</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.cube</span><span class="w"> </span><span class="kn">import</span> <span class="n">cube_engine</span>
 
@@ -3357,13 +3407,13 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span
 <li>Filters: values and lists (<code>equals</code>), <code>{"between": [a, b]}</code> (<code>gte</code>, <code>lte</code>), <code>{"contains": "text"}</code> (<code>contains</code>). Row-level security with <code>restrict_filters</code>.</li>
 <li><code>sort_by</code>, <code>sort_ascending</code>, <code>limit</code>, in the order of the measures engine.</li>
 <li>The values of a dimension (a <code>&lt;value-filter&gt;</code> asks with no measure).</li>
-<li>Comparisons: <code>yoy</code>, <code>mom</code>, <code>prev_period</code>. See below.</li>
+<li>Comparisons: <code>yoy</code>, <code>mom</code>, <code>prev_period</code>, <code>yoy_364</code> (the <a href="../contract/#comparison-methods">comparison methods</a>). See below.</li>
 <li>Histograms (<code>bins</code>). See below.</li>
 <li>Params, and options of the page named in <code>params</code>.</li>
 <li>Named queries, and <code>{"mode": "capabilities"}</code>.</li>
 </ul>
 <h3 id="comparisons-and-histograms">Comparisons and histograms<a class="headerlink" href="#comparisons-and-histograms" title="Permanent link">¶</a></h3>
-<p>A comparison is a second query to Cube on the period before, joined in Python on the columns of the query, as the MetricFlow engine does. <code>revenue_prev</code> and <code>revenue_variation</code> are added to each row. Cube has <code>compareDateRange</code>, which returns the rows of several periods, but it does not move one period onto the other: the engine does that itself.</p>
+<p>A comparison is a second query to Cube on the period before, joined on the columns of the query, as the MetricFlow engine does. The period before is the one of the <a href="../contract/#comparison-methods">comparison methods</a>. <code>revenue_prev</code> and <code>revenue_variation</code> are added to each row. Cube has <code>compareDateRange</code>, which returns the rows of several periods in one request, but it does not move one period onto the other, and it applies the granularity, the order and the limit of the query to both: the engine sends two plain queries and joins them itself.</p>
 <p>When the periods of the period before are periods of the current one (a month a year before is a month), Cube groups both queries the same way, and any measure works. When they are not (a week a year before does not start on a Monday), Cube answers the period before by day, and the engine adds the days up again. A histogram is added up the same way, from each value of its dimension.</p>
 <p>Adding up again works for measures of type <code>sum</code>, <code>count</code>, <code>min</code> and <code>max</code>, and for a <code>number</code> measure that divides two of them, declared in its <code>meta</code>: <code>ratio: [revenue, orders]</code>. <code>/meta</code> says how a measure aggregates, not what a <code>number</code> measure computes: without <code>meta.ratio</code>, the engine cannot know. A <code>count_distinct</code>, an <code>avg</code>, a rolling window or a <code>number</code> measure without <code>meta.ratio</code> cannot be added up: such a query is refused.</p>
 <table>
@@ -3379,6 +3429,11 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span
 <td><code>compare="year"</code></td>
 <td>by day, month, quarter, year, or no time</td>
 <td>by week</td>
+</tr>
+<tr>
+<td><code>compare="yoy_364"</code></td>
+<td>by day, week, or no time</td>
+<td>by month, quarter, year</td>
 </tr>
 <tr>
 <td><code>compare="month"</code></td>
@@ -3416,6 +3471,42 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span
 </ul>
 <p>The data model is trusted: its SQL is yours. <code>params</code> are yours too: their filters are written by you, and only their value comes from the page.</p>
 <p>The checks are those of the measures engine: see <a href="../query-engine/#what-your-server-must-check">What your server must check</a>.</p>
+<h2 id="from-the-browser">From the browser<a class="headerlink" href="#from-the-browser" title="Permanent link">¶</a></h2>
+<p>A static page can send its queries to Cube itself, with no backend between the page and Cube:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-cube</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://cube.example.com/cubejs-api/v1"</span> <span class="na">token-url</span><span class="o">=</span><span class="s">"/cube-token"</span><span class="p">&gt;&lt;/</span><span class="nt">source-cube</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>The mapping is the one of the Python engine, in JavaScript (<a href="https://github.com/unytics/bi-components/blob/main/src/connectors/cube.js"><code>src/connectors/cube.js</code></a>): the same Cube queries, the same answers, checked on the same cases (<a href="https://github.com/unytics/bi-components/blob/main/tests/fixtures/cube_cases.json"><code>tests/fixtures/cube_cases.json</code></a>).</p>
+<h3 id="who-sees-what">Who sees what<a class="headerlink" href="#who-sees-what" title="Permanent link">¶</a></h3>
+<p>The browser never holds the API secret of Cube. Your backend signs a short token for the viewer; Cube checks it and applies its own rules.</p>
+<div class="highlight"><pre><span></span><code>browser                      your backend                      Cube
+   |-- GET /cube-token --------&gt;|                                 |
+   |   (session cookie)         | signs a JWT with the API        |
+   |&lt;-- {"token": "..."} -------| secret: {"countries": [...]}    |
+   |                                                              |
+   |-- POST /cubejs-api/v1/load, Authorization: &lt;token&gt; ---------&gt;|
+   |                                        checks the signature, |
+   |&lt;-- rows of the viewer's countries ---------- queryRewrite ---|
+   |   ... every query of the page, straight to Cube ...          |
+   |-- GET /cube-token (a minute before it expires) -&gt;|           |
+</code></pre></div>
+<ul>
+<li><strong>Your backend</strong> is called once per token: at the first query, then a minute before the token expires, or when Cube refuses it (401, 403). Not for each query. With the Python package: <code>cube_token(api_secret, {"countries": user.countries})</code> returns <code>{"token", "expires_in"}</code> (15 minutes).</li>
+<li><strong>Cube</strong> reads the claims of the token as its security context. A rule of your model applies them to every query; in the example, <code>queryRewrite</code> in <code>cube.js</code> adds the countries as a filter. A filter of the page cannot widen it: the page would need another token, and only the holder of the secret can sign one.</li>
+<li><strong>CORS</strong>: Cube must allow the address of your site: <code>http.cors</code> in <code>cube.js</code> (or <code>CUBEJS_CORS</code>). The token is the credential: the page sends no cookie to Cube.</li>
+<li><strong>An app that already holds a token</strong> gives it as a header: <code>document.querySelector('source-cube').headers = () =&gt; ({ authorization: token })</code>.</li>
+<li><strong>Public data only</strong>: <code>token="..."</code> writes a long-lived token in the page, with a fixed security context. Whoever reads the page can use it. The <a href="../../examples/cube/">live example</a> does that, on the public sample orders; never with data of your own.</li>
+</ul>
+<p><code>params</code> (a property) gives the <a href="../query-engine/#your-own-parameters"><code>param-*</code></a> of the page as Cube filters, as <code>params</code> of the Python engine. The checks of the page are a first line only: the rules that matter are in Cube.</p>
+<h3 id="without-the-tag">Without the tag<a class="headerlink" href="#without-the-tag" title="Permanent link">¶</a></h3>
+<p>The mapping is two pure functions, with no network, for a Node server, an MCP server, or an app that calls Cube itself (<code>import { cubeModel, toCubeQueries, fromCubeResults } from 'bi-components/cube'</code>):</p>
+<ul>
+<li><code>toCubeQueries(spec, model, { rowLevelFilters, options, period })</code>: a QuerySpec of the components becomes the Cube queries that answer it, in order (the <code>query</code> of <code>POST /cubejs-api/v1/load</code>).</li>
+<li><code>fromCubeResults(spec, results, model, context)</code>: the answers of Cube, one per query, become <code>{ rows, meta }</code>: comparison columns aligned, bins, totals.</li>
+</ul>
+<p><code>model</code> is <code>cubeModel(meta, options)</code>, from the answer of <code>/meta</code>. A comparison without a period asks first for the first and last days of the data: <code>fromCubeResults</code> then gives <code>{ period }</code>, to pass back to <code>toCubeQueries</code>. <code>createCubeEngine({ url, token })</code> does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are in <a href="https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js"><code>src/connectors/comparisons.js</code></a>.</p>
+<h3 id="the-example_1">The example<a class="headerlink" href="#the-example_1" title="Permanent link">¶</a></h3>
+<p><code>docs/examples/cube/static.html</code> is the dashboard of the example with <code>&lt;source-cube&gt;</code>, served by <code>app.py</code> at <code>/static</code>; <code>GET /cube-token?profile=western_europe</code> signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, <a href="../../examples/cube/">Cube from the browser</a> is the same dashboard, answered live by a Cube on Cloud Run.</p>
 <h2 id="cube-or-another-engine">Cube or another engine<a class="headerlink" href="#cube-or-another-engine" title="Permanent link">¶</a></h2>
 <p>Cube is one of the engines BI Components can sit on. Use it when your measures are already in Cube, or when you want its caching, pre-aggregations and access policies behind your dashboards. Cube also has its own embedded analytics and AI features: see <a href="../../compare/cube/">the comparison</a>.</p>
 
