@@ -1442,10 +1442,72 @@
 <p>What your engine does with one:</p>
 <ol>
 <li><strong>Grant it, or refuse it.</strong> Accept <code>mode: "table"</code> only on the tables you expose, and only for the users you choose. A profile that may explore gets the expressions; the others get the measures.</li>
-<li><strong>Check each expression on the server.</strong> A table you expose, its columns, safe functions, one expression each, no statement or sub-query. <code>compileSQL(spec, { tables })</code> in JavaScript, <code>compile_sql(spec, tables=...)</code> in Python, check them and write the SQL. A check on the syntax tree, such as <a href="https://github.com/tobymao/sqlglot">sqlglot</a> in Python, with a list of allowed columns and functions, is stronger still.</li>
+<li><strong>Check each expression on the server.</strong> A table you expose, its columns, safe functions, one expression each, no statement or sub-query. <code>compileSQL(spec, { tables })</code> in JavaScript, <code>compile_sql(spec, tables=...)</code> in Python, check them and write the SQL. In Python, <code>check="ast"</code> also checks each expression on its syntax tree (below).</li>
 <li><strong>Apply the rights</strong> as for any query: they are filters your engine adds, whatever the expression.</li>
-<li><strong>Mind the dialect.</strong> The expressions of the library are written for DuckDB. An engine that runs them on Snowflake or BigQuery translates them (<code>sqlglot.transpile(sql, read="duckdb", write="snowflake")</code>), or tells the model which dialect to write in its prompt.</li>
+<li><strong>Mind the dialect.</strong> The expressions of the library are written for DuckDB. An engine that runs them on Snowflake or BigQuery writes the SQL in that dialect (<code>dialect="snowflake"</code>, below), or tells the model which dialect to write in its prompt.</li>
 </ol>
+<h3 id="the-check-on-the-syntax-tree">The check on the syntax tree<a class="headerlink" href="#the-check-on-the-syntax-tree" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_sql</span>
+
+<span class="n">TABLES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"orders"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"date"</span><span class="p">,</span> <span class="s2">"country"</span><span class="p">,</span> <span class="s2">"channel"</span><span class="p">,</span> <span class="s2">"revenue"</span><span class="p">]}</span>
+
+<span class="n">sql</span> <span class="o">=</span> <span class="n">compile_sql</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">TABLES</span><span class="p">,</span> <span class="n">date_columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"orders"</span><span class="p">:</span> <span class="s2">"date"</span><span class="p">},</span> <span class="n">check</span><span class="o">=</span><span class="s2">"ast"</span><span class="p">)</span>
+<span class="n">sql</span> <span class="o">=</span> <span class="n">compile_sql</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">TABLES</span><span class="p">,</span> <span class="n">date_columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"orders"</span><span class="p">:</span> <span class="s2">"date"</span><span class="p">},</span> <span class="n">check</span><span class="o">=</span><span class="s2">"ast"</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="s2">"snowflake"</span><span class="p">)</span>
+</code></pre></div>
+<p><code>pip install "bi-components[sqlglot]"</code> first: the check uses <a href="https://github.com/tobymao/sqlglot">sqlglot</a>. Without it, <code>compile_sql</code> checks words as before, and <code>check="ast"</code> raises an <code>ImportError</code> that says what to install.</p>
+<p>The word check reads an expression as a list of words: each must be a column of the table or a safe word. The check on the syntax tree reads it as the database does, and allows only:</p>
+<ul>
+<li>the columns of the table of the query, with no table before them (<code>revenue</code>, <code>"revenue"</code>; not <code>other.revenue</code>);</li>
+<li>literals and operators: numbers, strings, <code>date '2026-01-01'</code>, <code>interval 1 day</code>, arithmetic, comparisons, <code>and</code>, <code>or</code>, <code>in (...)</code>, <code>between</code>, <code>like</code>, <code>||</code>, <code>case</code>, a cast to a plain type;</li>
+<li>the functions the word check allows: <code>sum</code>, <code>count</code>, <code>round</code>, <code>coalesce</code>, <code>date_trunc</code>, <code>strftime</code>, <code>lower</code>... One list for both checks.</li>
+</ul>
+<p>Anything else is refused, however it is written or nested. Most hostile expressions are already refused by their words (<code>select</code>, <code>read_csv</code>, a comment). The tree also sees what words cannot:</p>
+<table>
+<thead>
+<tr>
+<th>Expression, on a table with the columns <code>revenue</code>, <code>country</code>, <code>getvariable</code></th>
+<th>Refused with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>getvariable('key')</code>: a column name, called</td>
+<td><code>Forbidden function "getvariable" in expression: …</code></td>
+</tr>
+<tr>
+<td><code>revenue::int[]</code></td>
+<td><code>Forbidden type "INT[]" in expression: …</code></td>
+</tr>
+<tr>
+<td><code>revenue[1]</code>, <code>[revenue, country]</code></td>
+<td><code>Lists, structs and indexes are not allowed in expression: …</code></td>
+</tr>
+<tr>
+<td><code>revenue -&gt; 'key'</code></td>
+<td><code>JSON operators (-&gt;, -&gt;&gt;) are not allowed in expression: …</code></td>
+</tr>
+<tr>
+<td><code>revenue.country</code></td>
+<td><code>Only the columns of the table are allowed, not "revenue.country", in expression: …</code></td>
+</tr>
+<tr>
+<td><code>revenue country</code></td>
+<td><code>An alias is only allowed at the end, as in "sum(revenue) as total" in expression: …</code></td>
+</tr>
+</tbody>
+</table>
+<p>The messages are written for the author of the dashboard: a model that gets one back corrects its expression.</p>
+<p><code>compile_sql</code> runs the check on the syntax tree after the word check, never instead of it: a query passes both. The two read the text in different ways, so an expression one of them misreads is refused by the other. Then <code>compile_sql</code> reads the whole statement again, and refuses it if it reads another table than the one of the query.</p>
+<p><code>validate_expression_tree(expression, columns)</code> checks one expression on its tree alone, for an engine that builds its SQL itself.</p>
+<h3 id="another-dialect">Another dialect<a class="headerlink" href="#another-dialect" title="Permanent link">¶</a></h3>
+<p><code>dialect="snowflake"</code> (or <code>"bigquery"</code>, <code>"postgres"</code>, any dialect of sqlglot) writes the statement for that database. The expressions are still read as DuckDB, the language of the library, so a dashboard does not change with the database:</p>
+<div class="highlight"><pre><span></span><code><span class="n">compile_sql</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"table"</span><span class="p">,</span> <span class="s2">"table"</span><span class="p">:</span> <span class="s2">"orders"</span><span class="p">,</span> <span class="s2">"metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"sum(revenue)"</span><span class="p">],</span> <span class="s2">"dimensions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"strftime(date, '%Y')"</span><span class="p">]},</span>
+    <span class="n">tables</span><span class="o">=</span><span class="n">TABLES</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="s2">"ast"</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="s2">"bigquery"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># SELECT FORMAT_DATE('%Y', date) AS `strftime(date, '%Y')`, SUM(revenue) AS `sum(revenue)` FROM orders GROUP BY 1</span>
+</code></pre></div>
+<p>With <code>check="ast"</code>, the SQL your database runs is written from the tree that was checked. An engine that runs on several databases keeps one set of dashboards.</p>
 <p>The browser checks expressions before they leave a sandboxed frame: no statement, no sub-query, no unsafe function. That check gives a quick error to the author or the model. It is not the security boundary: your engine is. See <a href="../query-engine/#what-your-server-must-check">What your server must check</a>.</p>
 <h2 id="which-one-when">Which one, when<a class="headerlink" href="#which-one-when" title="Permanent link">¶</a></h2>
 <ul>
