@@ -295,6 +295,13 @@ test('several-measures: one measure on a component that shows one', () => {
   assert.deepEqual(codes('<data-table measure="revenue, orders"></data-table>'), []);
 });
 
+test('conflicting-attributes: repeat-by takes one measure and no breakdown-by', () => {
+  const both = only('<line-chart measure="revenue" time="month" breakdown-by="channel" repeat-by="region"></line-chart>');
+  assert.deepEqual([both.code, both.attribute], ['conflicting-attributes', 'repeat-by']);
+  assert.match(only('<bar-chart measure="revenue, orders" by="channel" repeat-by="region"></bar-chart>').message, /repeat-by takes one measure/);
+  assert.deepEqual(codes('<bar-chart table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" horizontal></bar-chart>'), []);
+});
+
 test('wrong-mode: attributes for SQL expressions, attributes for named measures', () => {
   const error = only('<bar-chart measure="revenue" by="region" breakdown-by="channel" breakdown-limit="3"></bar-chart>');
   assert.deepEqual([error.code, error.attribute], ['wrong-mode', 'breakdown-limit']);

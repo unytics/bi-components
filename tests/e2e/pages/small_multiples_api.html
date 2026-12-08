@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Small multiples, answered by an HTTP API</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <line-chart id="months" measure="revenue" time="month" repeat-by="region"></line-chart>
+  <source-api url="/fake-api/measures"></source-api>
+</body>
+</html>

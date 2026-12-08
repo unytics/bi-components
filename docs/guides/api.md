@@ -326,6 +326,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
 | `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` on a `<value-filter>`, `option` on an `<option-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
 | `several-measures` | Several measures on a component that shows one. |
+| `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare` on a chart) with `table`. |
 | `renamed` | A tag or an attribute of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`... The message gives the name to write. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |

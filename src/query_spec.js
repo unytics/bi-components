@@ -138,7 +138,9 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
   const rawMeasures = get('measure') ?? '';
   const metrics = multi ? parseMeasures(rawMeasures) : [rawMeasures.trim()].filter(Boolean);
   const dimensions = splitList(get('by'));
-  const breakdown = (get('breakdown-by') || '').trim() || null;
+  // repeat-by="region" (small multiples) asks the same rows as breakdown-by: one panel per value, 12 at most
+  const repeat = (get('repeat-by') || '').trim() || null;
+  const breakdown = (get('breakdown-by') || '').trim() || repeat;
   const attributes = splitList(get('attributes'));
   const table = (get('table') || '').trim() || null;
 
@@ -192,7 +194,7 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
       spec.date_granularity = date_granularity;
     }
     if (breakdown) {
-      spec.breakdown_limit = parseInt(get('breakdown-limit'), 10) || 6;
+      spec.breakdown_limit = parseInt(get('breakdown-limit'), 10) || (breakdown === repeat ? 12 : 6);
     }
     if (flag('normalized')) {
       spec.normalized = true;

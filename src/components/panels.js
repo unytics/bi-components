@@ -1,0 +1,78 @@
+// repeat-by="region" on bar, line and area charts (small multiples): one small chart per value, in a grid
+// that wraps with the width of the page, with the same labels and the same value axis in every panel.
+// The rows are those of breakdown-by (one query); `splitPanels` cuts them into panels, and the chart
+// (`src/components/echarts.js`) builds the option of each panel as it builds its own.
+
+import { t } from './base_chart.js';
+import { escapeHtml } from '../format.js';
+import { sharedBounds, splitPanels } from './series.js';
+
+
+// The style of the chart with repeat-by: `height` is the height of one panel.
+export function panelsCss(height) {
+  return `
+    .bic-panels { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+    .bic-panel { width: 100%; height: ${height}; min-width: 0; }
+    .bic-panels-cut { font-size: .8em; opacity: .7; margin-top: .3em; }
+    .bic-panels-cut:empty { display: none; }
+  `;
+}
+
+
+// Draws the answer `{ rows, meta }` of `element` (a Chart) as panels. `echarts` is the library.
+export function drawPanels(element, { rows, meta = {} }, spec, echarts) {
+  const repeat = element.repeat_by;
+  const metrics = spec.metrics;
+  const comparison = meta.comparisons?.[metrics[0]];
+  const compared = comparison && rows.some((row) => row[comparison] !== undefined) ? [comparison] : [];
+  // Time series have no `by`: the engine names the time column
+  const labelKey = element.by || meta.time_col || Object.keys(rows[0]).find((key) => !metrics.includes(key) && key !== repeat && key !== comparison);
+  const { panels, extent, cut } = splitPanels(rows, { repeat, labelKey, metrics: [...metrics, ...compared] });
+
+  // The instances are kept while the panels are the same: a new selection only draws them again
+  const key = JSON.stringify(panels.map((panel) => String(panel.value)));
+  if (element.panels?.key !== key) {
+    element.dispose_charts();
+    const content = element.contentElement;
+    content.innerHTML = `<div class="bic-panels">${panels.map(() => '<div class="bic-panel"></div>').join('')}</div><div class="bic-panels-cut"></div>`;
+    const group = `bic-panels-${element.uid}`;
+    const charts = [...content.querySelectorAll('.bic-panel')].map((panel) => {
+      const chart = element.init_chart(panel);
+      chart.group = group;
+      return chart;
+    });
+    // The tooltip and the pointer of one label show on every panel
+    echarts.connect(group);
+    element.panels = { key, group, charts };
+    element.chart = charts[0];
+  }
+  element.contentElement.querySelector('.bic-panels-cut').innerHTML = cut ? escapeHtml(t(`${cut.shown} sur ${cut.total}`, `${cut.shown} of ${cut.total}`)) : '';
+
+  const references = element.series_options.references.map((reference) => reference.value);
+  const bounds = sharedBounds(extent, references);
+  const horizontal = element.is_horizontal;
+  panels.forEach((panel, index) => {
+    const option = element.chart_option({ rows: panel.rows, meta }, spec);
+    shareValueAxis(option, horizontal ? 'xAxis' : 'yAxis', bounds);
+    // A panel is narrow: labels that would overlap are left out
+    const labelAxis = horizontal ? 'yAxis' : 'xAxis';
+    option[labelAxis] = { ...option[labelAxis], axisLabel: { ...option[labelAxis].axisLabel, hideOverlap: true } };
+    option.title = { text: String(panel.value ?? ''), left: 0, top: 0, textStyle: { fontSize: 13, fontWeight: 600 } };
+    option.tooltip = { ...option.tooltip, trigger: 'axis' };
+    if (option.legend?.show !== false) {
+      option.legend = { ...option.legend, left: undefined, right: 0 };
+    }
+    element.panels.charts[index].setOption(option, true);
+  });
+}
+
+// The first value axis of a panel: the bounds of every panel, and no name (the title of the panel is there)
+function shareValueAxis(option, key, bounds) {
+  const axes = [].concat(option[key]);
+  const [first] = axes;
+  if (first?.type !== 'value' || (first.min === 0 && first.max === 1)) {
+    return;  // shares (stacked="percent") already go from 0 to 1
+  }
+  axes[0] = { ...first, min: bounds.min, max: bounds.max, name: undefined };
+  option[key] = Array.isArray(option[key]) ? axes : axes[0];
+}

@@ -26,12 +26,21 @@ export function parseReferences(raw) {
 
 // Refuses, with a message for the author of the dashboard, what a chart cannot draw.
 // - measures: the measures of the chart
-// - breakdown: its `breakdown-by`
+// - breakdown: its `breakdown-by`; repeat: its `repeat-by`
 // - named: the measures named in `format`; references: the values of `reference`
 // - single: the tag takes one measure only (pies), `tag` names it in the message
-export function checkSeriesOptions({ measures = [], breakdown, named = [], references = [], single = false, tag = 'chart' }) {
+export function checkSeriesOptions({ measures = [], breakdown, repeat, named = [], references = [], single = false, tag = 'chart' }) {
   if (single && measures.length > 1) {
     throw new Error(`<${tag}> shows one measure: write measure="${measures[0]}" instead of measure="${measures.join(', ')}".`);
+  }
+  if (repeat && single) {
+    throw new Error(`<${tag}> does not take repeat-by: small multiples are bar, line and area charts.`);
+  }
+  if (repeat && breakdown) {
+    throw new Error(`breakdown-by="${breakdown}" and repeat-by="${repeat}" cannot be used together: a chart takes one second dimension.`);
+  }
+  if (repeat && measures.length > 1) {
+    throw new Error(`repeat-by takes one measure: write measure="${measures[0]}" instead of measure="${measures.join(', ')}".`);
   }
   if (measures.length > 1 && breakdown) {
     throw new Error(`measure="${measures.join(', ')}" and breakdown-by="${breakdown}" cannot be used together: keep one of the two (several measures, or one measure and breakdown-by).`);
@@ -143,4 +152,80 @@ export function axisBounds(references, extent) {
     min: lowest < Math.min(extent.min, 0) ? roundBeyond(lowest) : null,
     max: highest > Math.max(extent.max, 0) ? roundBeyond(highest) : null,
   };
+}
+
+
+// repeat-by (small multiples): the long rows of a breakdown -> one panel per value of `repeat`.
+// - labelKey: the column of the labels; metrics: the columns of the values drawn (measure, comparison)
+// - max: the number of panels kept. The engine keeps the biggest values with table; without, the panels
+//   with the largest total of the first column of `metrics` are kept here.
+// Returns { panels: [{ value, rows }], labels, extent, cut }:
+// - panels, in ascending order of their value. The rows of a panel have every label of `labels`, in the same
+//   order (null values where the panel has no row), and no `repeat` column.
+// - labels: the union of the labels of all panels, in the order of the rows (of time, for dates), as text
+// - extent: { min, max } of the values of all panels kept
+// - cut: { shown, total } when panels were left out, else null
+export function splitPanels(rows, { repeat, labelKey, metrics, max = 12 }) {
+  const labelValues = new Map();
+  const groups = new Map();  // text of the value -> { value, cells: label -> row }
+  for (const row of rows) {
+    const label = String(row[labelKey]);
+    if (!labelValues.has(label)) {
+      labelValues.set(label, row[labelKey]);
+    }
+    const key = String(row[repeat]);
+    if (!groups.has(key)) {
+      groups.set(key, { value: row[repeat], cells: new Map() });
+    }
+    groups.get(key).cells.set(label, row);
+  }
+  const number = (value) => (value === null || value === undefined || value === '' ? NaN : Number(value));
+  const total = (group) => [...group.cells.values()].reduce((sum, row) => sum + (Number.isFinite(number(row[metrics[0]])) ? number(row[metrics[0]]) : 0), 0);
+  let kept = [...groups.values()];
+  if (kept.length > max) {
+    kept = kept.map((group) => ({ group, total: total(group) })).sort((a, b) => b.total - a.total).slice(0, max).map(({ group }) => group);
+  }
+  const ascending = (a, b) => (typeof a.value === 'number' && typeof b.value === 'number'
+    ? a.value - b.value
+    : String(a.value).localeCompare(String(b.value), undefined, { numeric: true }));
+  kept.sort(ascending);
+
+  // Dates are put in order: a panel may have a period that the first rows do not have
+  const labels = [...labelValues.keys()];
+  if (labels.every((label) => /^\d{4}-\d{2}-\d{2}/.test(label))) {
+    labels.sort();
+  }
+  const values = [];
+  const panels = kept.map(({ value, cells }) => ({
+    value,
+    rows: labels.map((label) => {
+      const row = cells.get(label);
+      const { [repeat]: _, ...rest } = row || { [labelKey]: labelValues.get(label), ...Object.fromEntries(metrics.map((metric) => [metric, null])) };
+      metrics.forEach((metric) => values.push(number(rest[metric])));
+      return rest;
+    }),
+  }));
+  const finite = values.filter(Number.isFinite);
+  return {
+    panels,
+    labels,
+    extent: finite.length ? { min: Math.min(...finite), max: Math.max(...finite) } : { min: 0, max: 0 },
+    cut: groups.size > kept.length ? { shown: kept.length, total: groups.size } : null,
+  };
+}
+
+
+// The value axis shared by the panels of repeat-by: from zero (a value axis shows it) to round ends around
+// `extent` and the reference lines, on steps of 1, 2, 2.5 or 5 times a power of ten. [0, 9873] -> [0, 10000].
+export function sharedBounds(extent, references = []) {
+  const low = Math.min(extent.min, 0, ...references);
+  const high = Math.max(extent.max, 0, ...references);
+  if (low === high) {
+    return { min: 0, max: 1 };
+  }
+  const rough = (high - low) / 5;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((candidate) => candidate >= rough * (1 - 1e-9));
+  const round = (value) => Number(value.toPrecision(12));
+  return { min: round(Math.floor(low / step + 1e-9) * step), max: round(Math.ceil(high / step - 1e-9) * step) };
 }
