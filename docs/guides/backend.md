@@ -292,4 +292,4 @@ await browser.close();
 - [Custom charts and scripts](custom-charts.md): `window.dashboard.query(...)` sends your own queries to the same endpoint.
 - [Python, FastAPI, Streamlit](python.md).
 
-Example of this setup: [a dashboard on a FastAPI backend](../examples/fastapi-direct.md), a Markdown page of this site, with three viewer profiles whose rights are applied by the server.
+Examples of this setup: [a dashboard on a FastAPI backend](../examples/fastapi-direct.md), a Markdown page of this site, with three viewer profiles whose rights are applied by the server; and [the same dashboard on Cube](../examples/cube-backend.md), whose server turns each query into a query of Cube.

@@ -2,6 +2,8 @@
 
 An MCP server whose answers are BI Components dashboards, drawn in the conversation by clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps). Ask "show me revenue by country and by channel": the model writes a dashboard, the server checks it, and the client shows it. A click on a bar filters the other charts, and the model is told what is selected.
 
+**On the site:** <https://unytics.io/bi-components/examples/mcp-app/>, with its code.
+
 How it works and its security model: [MCP Apps guide](https://unytics.io/bi-components/guides/mcp-apps/).
 
 Without rights per user, `npx bi-components mcp` is the same server in one command, on your engine or a CSV file: see the [guide](https://unytics.io/bi-components/guides/mcp-apps/#in-one-command-npx-bi-components-mcp). This example shows how to write your own, with the official SDK.
