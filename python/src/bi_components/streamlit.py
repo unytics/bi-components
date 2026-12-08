@@ -91,7 +91,7 @@ def dashboard(
       `{"rows": [...], "meta": {...}}`. The page runs in the browser of the viewer: check the query there
       (`validate_spec`) and apply the rights of the user (`restrict_filters`). Errors are handled as by
       `answer_batch`: a `QueryError` is shown where the chart would be, anything else is logged.
-      When the dashboard has options (`<ui-filter option="with_tax" type="toggle">`), the query holds them
+      When the dashboard has options (`<option-filter option="with_tax" type="toggle">`), the query holds them
       under `"options"`: `validate_spec` drops that key, so read it before, as any input of the page.
     - `height`: in pixels.
     - `theme`: `"light"` or `"dark"`.

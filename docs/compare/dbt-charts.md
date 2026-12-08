@@ -79,10 +79,10 @@ This page was written in December 2026, from the source of dbt Charts (version 0
     ``` html
     <source-api url="/api/queries"></source-api>
 
-    <date-range-filter default="365d"></date-range-filter>
-    <ui-filter dimension="channel"></ui-filter>
+    <period-filter default="365d"></period-filter>
+    <value-filter dimension="channel"></value-filter>
 
-    <score-card measure="revenue" compare="yoy"></score-card>
+    <score-card measure="revenue" compare="year"></score-card>
     <bar-chart measure="revenue" by="country" title="Revenue by country"></bar-chart>
 
     <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
@@ -143,7 +143,7 @@ The two work together. The models and the MetricFlow measures a dbt project defi
 - The author has the whole power of SQL: joins, window functions, a comparison with last year written by hand.
 - The price is that each board repeats its logic. Two queries that should follow the same filter both write `{{ filter('channel', channel) }}`, and a comparison is SQL to write, in each board that shows one.
 
-**BI Components uses the language of the browser.** `<bar-chart>` is a custom element: the browser parses it and runs it. A tag says what to compute (`measure="revenue" by="country" compare="yoy"`), never how. The query that reaches your server is a small object: measures, dimensions, filters, period.
+**BI Components uses the language of the browser.** `<bar-chart>` is a custom element: the browser parses it and runs it. A tag says what to compute (`measure="revenue" by="country" compare="year"`), never how. The query that reaches your server is a small object: measures, dimensions, filters, period.
 
 - There is nothing to build and nothing to adopt: the same tag works in a static file, a React component, a Markdown site, a Streamlit app.
 - Filters, comparisons and totals are written once, by the engine, not in each dashboard.
@@ -245,6 +245,6 @@ Not counting what makes dbt Charts a platform (hosting, Git sync, sign-in and ac
 - **The viewer is your user.** Each query arrives at your API with the session of your application, so each reader sees their own rows.
 - **The whole dashboard can be untrusted.** It holds no SQL statement; the sandbox holds the HTML and the scripts, and every query is checked before it reaches your engine.
 - **Click to filter, and filters for the whole page**, with nothing to wire in each query.
-- **Comparisons and totals computed by the engine**: `compare="yoy"` on a card, `totals` on a table, with no SQL to write.
+- **Comparisons and totals computed by the engine**: `compare="year"` on a card, `totals` on a table, with no SQL to write.
 - **A CSV of what a component shows**, from a button on the component.
 - **No server at all** for a static page: the browser queries the file.

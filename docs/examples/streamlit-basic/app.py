@@ -32,19 +32,19 @@ st.set_page_config(page_title="BI Components in Streamlit", layout="wide")
 # A dashboard as plain HTML. Measures and dimensions are names of the engine's dictionary.
 DASHBOARD = """
 <div class="toolbar">
-  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
-  <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
-  <ui-filter option="exclude_discounts" type="toggle" label="Exclude discounted orders"></ui-filter>
+  <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+  <option-filter option="exclude_discounts" type="toggle" label="Exclude discounted orders"></option-filter>
 </div>
 <div class="grid cards">
-  <div class="card"><score-card measure="revenue" compare="yoy"></score-card></div>
-  <div class="card"><score-card measure="orders" compare="yoy"></score-card></div>
-  <div class="card"><score-card measure="avg_order_value" compare="yoy"></score-card></div>
+  <div class="card"><score-card measure="revenue" compare="year"></score-card></div>
+  <div class="card"><score-card measure="orders" compare="year"></score-card></div>
+  <div class="card"><score-card measure="avg_order_value" compare="year"></score-card></div>
 </div>
 <div class="grid">
   <div class="card">
     <h2>Monthly revenue vs last year</h2>
-    <line-chart measure="revenue" granularity="month" compare="yoy" height="300px"></line-chart>
+    <line-chart measure="revenue" time="month" compare="year" height="300px"></line-chart>
   </div>
   <div class="card">
     <h2>Revenue by country and channel</h2>
@@ -52,7 +52,7 @@ DASHBOARD = """
   </div>
   <div class="card wide">
     <h2>Countries</h2>
-    <data-table by="country" measures="revenue,orders,avg_order_value,discount_rate" sort-by="revenue"></data-table>
+    <data-table by="country" measure="revenue,orders,avg_order_value,discount_rate" sort-by="revenue"></data-table>
   </div>
 </div>
 """

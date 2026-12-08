@@ -50,6 +50,26 @@ function whereClause(spec, { dateColumns = {} } = {}) {
 }
 
 
+// time="month" with table (`date_granularity` of a table-mode query): the date column of the table, truncated.
+// The column is named after the date column, or "date" when that is an expression. The grain is one of a fixed
+// list: it is written in the SQL.
+const GRANULARITIES = ['day', 'week', 'month', 'quarter', 'year'];
+
+function timeColumn(spec, { dateColumns = {} } = {}) {
+  if (spec.date_granularity === null || spec.date_granularity === undefined) {
+    return null;
+  }
+  if (!GRANULARITIES.includes(spec.date_granularity)) {
+    throw new Error(`date_granularity must be one of ${GRANULARITIES.join(', ')}`);
+  }
+  const column = spec.date_column || dateColumns[spec.table];
+  if (!column) {
+    throw new Error(`A time series needs the date column of ${spec.table}: date-column on the component or on its <source-table>`);
+  }
+  return { expression: `date_trunc('${spec.date_granularity}', ${column})`, name: /^\w+$/.test(column) ? column : 'date' };
+}
+
+
 function orderClause(spec, fallback) {
   const expression = sql(spec.sort_by || fallback || '');
   return expression ? `${expression} ${spec.sort_ascending ? 'asc' : 'desc'} nulls last` : '';
@@ -57,7 +77,7 @@ function orderClause(spec, fallback) {
 
 
 // Options:
-// - dateColumns: { [table]: column } used to apply `spec.date_range`
+// - dateColumns: { [table]: column } used to apply `spec.date_range` and `spec.date_granularity`
 // - tables: { [table]: [columns] } when given, the spec is validated in strict mode
 //   (see `validateTableSpec`) before any SQL is produced.
 export function compileSQL(spec, options = {}) {
@@ -74,9 +94,10 @@ export function compileSQL(spec, options = {}) {
   const where = whereClause(spec, options);
   const metrics = spec.metrics || [];
   const by = spec.dimensions || [];
+  const time = timeColumn(spec, options);
 
   if (spec.breakdown) {
-    return compileBreakdown(spec, where, limit);
+    return compileBreakdown(spec, where, limit, time);
   }
 
   const columns = [...by, ...(spec.attributes || [])];
@@ -84,21 +105,23 @@ export function compileSQL(spec, options = {}) {
   const measure = (metric) => (
     spec.normalized && isAggregate(metric) ? `(${sql(metric)}) / nullif(sum(${sql(metric)}) over (), 0)` : sql(metric)
   );
-  const selected = [
+  const keys = [
+    ...(time ? [`${time.expression} as ${alias(time.name)}`] : []),
     ...columns.map((column) => `${sql(column)} as ${alias(column)}`),
-    ...metrics.map((metric) => `${measure(metric)} as ${alias(metric)}`),
   ];
+  const selected = [...keys, ...metrics.map((metric) => `${measure(metric)} as ${alias(metric)}`)];
 
   let groupBy = '';
   if (aggregated) {
-    groupBy = columns.length ? `group by ${columns.map((_, i) => i + 1).join(', ')}` : '';
+    groupBy = keys.length ? `group by ${keys.map((_, i) => i + 1).join(', ')}` : '';
   }
   else if (selected.length && (isAggregate(spec.sort_by) || !metrics.length)) {
     // No aggregated measure: distinct rows (optionally sorted by an aggregate)
     groupBy = `group by ${selected.map((_, i) => i + 1).join(', ')}`;
   }
 
-  const order = orderClause(spec);
+  // A time series goes from the first period to the last, unless it is sorted otherwise
+  const order = time && !spec.sort_by ? `${time.expression} asc nulls last` : orderClause(spec);
   return [
     `select ${selected.length ? selected.join(', ') : '*'}`,
     `from ${spec.table}`,
@@ -111,22 +134,25 @@ export function compileSQL(spec, options = {}) {
 
 
 // One row per (dimension, breakdown) pair, restricted to the top breakdown values
-// and to the first `limit` dimension values. The components pivot the result.
-function compileBreakdown(spec, where, limit) {
-  if (!spec.dimensions[0] || !spec.metrics[0]) {
+// and to the first `limit` dimension values. The components pivot the result. With a time series, the
+// periods take the place of the dimension.
+function compileBreakdown(spec, where, limit, time) {
+  if (!(time || spec.dimensions?.[0]) || !spec.metrics?.[0]) {
     throw new Error('A breakdown needs one dimension (by) and one measure');
   }
-  const by = sql(spec.dimensions[0]);
+  const by = time ? time.expression : sql(spec.dimensions[0]);
+  const byName = time ? time.name : spec.dimensions[0];
+  const ordered = time && !spec.sort_by ? { ...spec, sort_ascending: true } : spec;
   const metric = sql(spec.metrics[0]);
   const breakdown = sql(spec.breakdown);
   const breakdownLimit = parseInt(spec.breakdown_limit, 10) || 6;
   const measure = spec.normalized ? `(${metric}) / nullif(sum(${metric}) over (partition by ${by}), 0)` : metric;
   return [
     'with',
-    `__by__ as (select ${by} as k, row_number() over (order by ${orderClause(spec, by)}) as rn from ${spec.table} ${where} group by 1),`,
+    `__by__ as (select ${by} as k, row_number() over (order by ${orderClause(ordered, by)}) as rn from ${spec.table} ${where} group by 1),`,
     `__breakdown__ as (select ${breakdown} as k from ${spec.table} ${where} group by 1 order by ${metric} desc nulls last limit ${breakdownLimit}),`,
     `__groups__ as (select ${by} as d, ${breakdown} as b, ${measure} as m from ${spec.table} ${where} group by 1, 2)`,
-    `select g.d as ${alias(spec.dimensions[0])}, g.b as ${alias(spec.breakdown)}, g.m as ${alias(spec.metrics[0])}`,
+    `select g.d as ${alias(byName)}, g.b as ${alias(spec.breakdown)}, g.m as ${alias(spec.metrics[0])}`,
     'from __groups__ g join __by__ on g.d is not distinct from __by__.k',
     `where g.b in (select k from __breakdown__)${limit ? ` and __by__.rn <= ${limit}` : ''}`,
     'order by __by__.rn, g.b',

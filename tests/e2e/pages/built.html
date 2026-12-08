@@ -10,13 +10,13 @@
   <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
   <source-table name="from_script"></source-table>
 
-  <date-range-filter max="2026-11-30"></date-range-filter>
-  <ui-filter dimension="channel" type="segmented" table="orders"></ui-filter>
+  <period-filter max="2026-11-30"></period-filter>
+  <value-filter dimension="channel" type="segmented" table="orders"></value-filter>
   <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card>
   <score-card title="Orders" table="orders" measure="count(*)"></score-card>
   <score-card title="Records" table="from_script" measure="sum(value)"></score-card>
   <bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
-  <data-table table="orders" by="country" measures="sum(revenue), count(*)"></data-table>
+  <data-table table="orders" by="country" measure="sum(revenue), count(*)"></data-table>
   <div id="custom" style="height: 200px"></div>
 
   <!-- A custom script: it runs after the deferred script above, window.dashboard and window.echarts are there -->
