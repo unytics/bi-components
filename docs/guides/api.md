@@ -76,7 +76,7 @@ What a component sends, and what `query()` takes. The presence of the `table` at
 | the filters of the page, minus the component's own dimension | `filters` |
 | the period of the page | `date_range` |
 
-`time` and `compare` written without a value follow the option of the same meaning (`date_granularity`, `period_comparison_method`), so a `<option-filter option="date_granularity">` can drive them.
+`time` and `compare` written without a value follow the option of the same meaning (`date_granularity`, `period_comparison_method`), so an `<option-filter option="date_granularity">` can drive them.
 
 What your code answers, field by field: [Answer the queries](query-engine.md).
 

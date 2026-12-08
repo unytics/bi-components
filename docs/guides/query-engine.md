@@ -107,7 +107,7 @@ When this query fails, the table shows its rows without the total row.
 { "rows": [{ "date": "2026-09-01", "revenue": 31840.2 }, { "date": "2026-10-01", "revenue": 35310.9 }], "meta": { "time_col": "date" } }
 ```
 
-`time` written without a value follows the option `date_granularity` of the page, which a `<option-filter option="date_granularity">` drives; the query always holds the resolved value.
+`time` written without a value follows the option `date_granularity` of the page, which an `<option-filter option="date_granularity">` drives; the query always holds the resolved value.
 
 ### A comparison
 

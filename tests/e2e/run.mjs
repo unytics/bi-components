@@ -124,9 +124,9 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   await settle(page);
 
   // Sort by clicking a column header
-  await page.locator('data-table th', { hasText: 'count(*)' }).click();
+  await page.locator('data-table th', { hasText: 'orders' }).click();
   await settle(page);
-  await page.locator('data-table th', { hasText: 'count(*)' }).click();
+  await page.locator('data-table th', { hasText: 'orders' }).click();
   await settle(page);
   const firstCell = page.locator('data-table tbody tr td').first();
   for (let attempt = 0; attempt < 25 && await firstCell.textContent() !== 'Belgium'; attempt++) {
@@ -1392,7 +1392,7 @@ await check('data table · compare: the variation of each measure in a column na
   assert.deepEqual(await headers(), ['store', 'city', 'Revenue ▼', 'margin_rate', 'growth']);
 
   step('with compare: Δ next to the measure that has a comparison value, in the rows and in the total row');
-  await page.evaluate(() => document.querySelector('data-table').setAttribute('compare', 'yoy'));
+  await page.evaluate(() => document.querySelector('data-table').setAttribute('compare', 'year'));
   await page.waitForFunction(() => window.bic.find('data-table').shadowRoot.querySelectorAll('th').length === 6);
   await settle(page);
   assert.deepEqual(await headers(), ['store', 'city', 'Revenue ▼', 'Δ', 'margin_rate', 'growth']);
