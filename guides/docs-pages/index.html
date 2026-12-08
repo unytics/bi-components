@@ -1695,7 +1695,7 @@
   <span class="md-ellipsis">
     
   
-    A2UI and json-render catalogs
+    A2UI, json-render and Markdoc catalogs
   
 
     
@@ -2019,6 +2019,17 @@
     <span class="md-ellipsis">
       
         In Docusaurus, Hugo, Jekyll
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-markdoc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In Markdoc
       
     </span>
   </a>
@@ -2553,7 +2564,7 @@
   <span class="md-ellipsis">
     
   
-    A2UI, json-render, CopilotKit, AI SDK
+    A2UI, json-render, Markdoc, CopilotKit, AI SDK
   
 
     
@@ -3113,6 +3124,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#in-markdoc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In Markdoc
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-it-is-for" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3178,6 +3200,12 @@ The figures below are read from <span class="sb">`orders.parquet`</span>, publis
 </ul>
 <h2 id="in-docusaurus-hugo-jekyll">In Docusaurus, Hugo, Jekyll<a class="headerlink" href="#in-docusaurus-hugo-jekyll" title="Permanent link">¶</a></h2>
 <p>The same tags in the Markdown or the template of the page. In MDX (Docusaurus), write the attributes as in HTML, and load the script once in the configuration (<code>scripts</code> in <code>docusaurus.config.js</code>).</p>
+<h2 id="in-markdoc">In Markdoc<a class="headerlink" href="#in-markdoc" title="Permanent link">¶</a></h2>
+<p><a href="https://markdoc.dev">Markdoc</a> does not let HTML through: a <code>&lt;bar-chart&gt;</code> in a Markdoc page is shown as text. Write the tags as Markdoc tags instead, with the config of <code>bi-components/markdoc</code>:</p>
+<div class="highlight"><pre><span></span><code>{% score-card measure="revenue" compare=true /%}
+{% bar-chart measure="revenue" by="country" horizontal=true /%}
+</code></pre></div>
+<p>Each one renders as its element, <code>&lt;bar-chart measure="revenue" by="country" horizontal&gt;</code>. Load the script once in the layout of the site. See <a href="../generative-ui-catalogs/#markdoc">Markdoc</a>.</p>
 <h2 id="what-it-is-for">What it is for<a class="headerlink" href="#what-it-is-for" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>The documentation of a data product</strong>: its volumes, its distributions, its freshness, read from the published file.</li>

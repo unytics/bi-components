@@ -27,7 +27,7 @@
     
     
       
-        <title>A2UI, json-render, CopilotKit, AI SDK - BI Components</title>
+        <title>A2UI, json-render, Markdoc, CopilotKit, AI SDK - BI Components</title>
       
     
     
@@ -69,14 +69,14 @@
   
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
-  <meta property="og:title" content="A2UI, json-render, CopilotKit, AI SDK · BI Components">
+  <meta property="og:title" content="A2UI, json-render, Markdoc, CopilotKit, AI SDK · BI Components">
   <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/compare/generative-ui/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="A2UI, json-render, CopilotKit, AI SDK · BI Components">
+  <meta name="twitter:title" content="A2UI, json-render, Markdoc, CopilotKit, AI SDK · BI Components">
   <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
@@ -103,7 +103,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#bi-components-with-a2ui-json-render-copilotkit-and-the-ai-sdk" class="md-skip">
+        <a href="#bi-components-with-a2ui-json-render-markdoc-copilotkit-and-the-ai-sdk" class="md-skip">
           Skip to content
         </a>
       
@@ -138,7 +138,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              A2UI, json-render, CopilotKit, AI SDK
+              A2UI, json-render, Markdoc, CopilotKit, AI SDK
             
           </span>
         </div>
@@ -1690,7 +1690,7 @@
   <span class="md-ellipsis">
     
   
-    A2UI and json-render catalogs
+    A2UI, json-render and Markdoc catalogs
   
 
     
@@ -2471,7 +2471,7 @@
   <span class="md-ellipsis">
     
   
-    A2UI, json-render, CopilotKit, AI SDK
+    A2UI, json-render, Markdoc, CopilotKit, AI SDK
   
 
     
@@ -2489,7 +2489,7 @@
   <span class="md-ellipsis">
     
   
-    A2UI, json-render, CopilotKit, AI SDK
+    A2UI, json-render, Markdoc, CopilotKit, AI SDK
   
 
     
@@ -2530,6 +2530,17 @@
     <span class="md-ellipsis">
       
         How they work together
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#markdoc-a-format-to-write-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Markdoc: a format to write pages
       
     </span>
   </a>
@@ -3124,6 +3135,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#markdoc-a-format-to-write-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Markdoc: a format to write pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#catalog-or-sandbox" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3176,16 +3198,17 @@
   
 
 
-<h1 id="bi-components-with-a2ui-json-render-copilotkit-and-the-ai-sdk">BI Components with A2UI, json-render, CopilotKit and the AI SDK<a class="headerlink" href="#bi-components-with-a2ui-json-render-copilotkit-and-the-ai-sdk" title="Permanent link">¶</a></h1>
-<p>"Generative UI" is the name for an agent that answers with an interface instead of text: a form to confirm, a card, a list to pick from. Four projects are often met when building one:</p>
+<h1 id="bi-components-with-a2ui-json-render-markdoc-copilotkit-and-the-ai-sdk">BI Components with A2UI, json-render, Markdoc, CopilotKit and the AI SDK<a class="headerlink" href="#bi-components-with-a2ui-json-render-markdoc-copilotkit-and-the-ai-sdk" title="Permanent link">¶</a></h1>
+<p>"Generative UI" is the name for an agent that answers with an interface instead of text: a form to confirm, a card, a list to pick from. Four projects are often met when building one, and a fifth, Markdoc, when the answer is a page:</p>
 <ul>
 <li><strong><a href="https://a2ui.org">A2UI</a></strong>, an open protocol started by Google. The client keeps <strong>catalogs</strong> of approved components. The agent sends a declarative JSON description of a surface, built only from those catalogs, never code. Each app draws it with its own native components: Lit, React, Angular, Flutter, SwiftUI, Jetpack Compose. Version 1.0 of the protocol is the current one. Apache 2.0.</li>
 <li><strong><a href="https://json-render.dev">json-render</a></strong>, from Vercel Labs. You define a catalog of components with Zod schemas, <code>catalog.prompt()</code> writes the system prompt, and the model answers with a spec (a flat list of elements) that a registry draws: React, Vue, Svelte, React Native and more. Apache 2.0.</li>
 <li><strong><a href="https://copilotkit.ai">CopilotKit</a></strong> and <strong><a href="https://docs.ag-ui.com">AG-UI</a></strong>, its protocol between an agent and a user interface. AG-UI carries the events of an agent run (messages, tool calls, state) to the page. It is a transport, not a format for interfaces: it can carry A2UI, json-render specs, MCP Apps, or components you define. CopilotKit adds React components for chats and copilots on top.</li>
 <li><strong>The <a href="https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces">Vercel AI SDK</a></strong>, a TypeScript toolkit for model calls. Its generative UI connects the result of a tool call to a React component you wrote: the model calls <code>getWeather</code>, the page draws <code>&lt;Weather&gt;</code> with the result.</li>
+<li><strong><a href="https://markdoc.dev">Markdoc</a></strong>, from Stripe, which made it for its documentation. Markdown with tags: <code>{% callout %}</code>. A text is parsed into a tree, checked against a schema of tags and attributes, and rendered to HTML or React. It was not made for agents, but <a href="../evidence/">Evidence</a> writes its pages in it, and Evidence has an agent that writes them. MIT.</li>
 </ul>
 <p>These projects and BI Components share a philosophy: the model writes a <strong>declarative</strong> description, from a <strong>catalog</strong> someone approved, and your application draws it. None of them is a competitor. They have no data components that ask an engine, and BI Components has no agent, no chat and no protocol for one. They fit together.</p>
-<p>This page was written in December 2026, with <code>@a2ui/web_core</code> and <code>@a2ui/lit</code> 0.17.0 (protocol 1.0) and <code>@json-render/core</code> and <code>@json-render/react</code> 0.23.2, and from the documentation of CopilotKit and of the AI SDK. These projects change quickly: check their documentation for what changed since.</p>
+<p>This page was written in December 2026, with <code>@a2ui/web_core</code> and <code>@a2ui/lit</code> 0.17.0 (protocol 1.0), <code>@json-render/core</code> and <code>@json-render/react</code> 0.23.2 and <code>@markdoc/markdoc</code> 0.7.0, and from the documentation of CopilotKit and of the AI SDK. What it says of Evidence was checked on December 8, 2026, in <a href="https://docs.evidence.dev">its documentation</a> and the source of Evidence Core. These projects change quickly: check their documentation for what changed since.</p>
 <div class="compare">
 <table>
 <thead>
@@ -3219,7 +3242,7 @@
 <tr>
 <td>Format</td>
 <td>JSON (A2UI, json-render), events (AG-UI), React props (AI SDK)</td>
-<td>HTML tags, their JSON form, or a catalog of A2UI and json-render</td>
+<td>HTML tags, their JSON form, Markdoc tags, or a catalog of A2UI and json-render</td>
 </tr>
 </tbody>
 </table>
@@ -3256,7 +3279,148 @@
 <p><strong>With the Vercel AI SDK</strong>, a tool <code>showDashboard</code> takes the dashboard in its <a href="../../guides/generative-ai/#json-instead-of-html">JSON form</a>, checks it with the validator and returns the errors to the model, or the dashboard, which a React component draws with <a href="../../guides/sandbox/"><code>embedDashboard</code></a>. See the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk">example with the AI SDK</a>. An AI SDK app can also render json-render specs or A2UI surfaces, with the catalogs above.</p>
 <p><strong>With CopilotKit</strong>, the same: a tool whose render draws the dashboard, as any tool UI of CopilotKit, in the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit">example with CopilotKit</a>. Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.</p>
 <p>In every case your server stays the boundary: the checks in the browser and in the agent are a first line, your engine decides what is answered, with the rights of the viewer.</p>
+<p><strong>With Markdoc</strong>, <code>bi-components/markdoc</code> is a Markdoc config: every tag of BI Components as a Markdoc tag, with the same names and attributes. <code>{% bar-chart measure="revenue" by="country" /%}</code> renders as <code>&lt;bar-chart measure="revenue" by="country"&gt;</code>. See <a href="#markdoc-a-format-to-write-pages">Markdoc</a> below.</p>
 <p><strong>In an assistant</strong>, the same tags are shown by <a href="../../guides/mcp-apps/">MCP Apps</a>, which A2UI and CopilotKit also support.</p>
+<h2 id="markdoc-a-format-to-write-pages">Markdoc: a format to write pages<a class="headerlink" href="#markdoc-a-format-to-write-pages" title="Permanent link">¶</a></h2>
+<p>A2UI and json-render describe an interface as JSON. Markdoc describes a page as text: Markdown, with tags where the page needs more than Markdown. It is two things here: another format for the dashboards a model writes, and one more host for the tags of BI Components.</p>
+<h3 id="how-evidence-uses-it">How Evidence uses it<a class="headerlink" href="#how-evidence-uses-it" title="Permanent link">¶</a></h3>
+<p>Evidence writes its pages in Markdoc (Evidence Core depends on a fork of <code>@markdoc/markdoc</code>, and draws the tree with Svelte 5). From <a href="https://docs.evidence.dev/core-concepts/markdown">its documentation</a>:</p>
+<ul>
+<li><strong>Components are Markdoc tags</strong>, in snake case: <code>{% bar_chart data="demo.daily_orders" x="category" y="sum(total_sales)" /%}</code>. <code>data</code> is a table, or the name of a query of the page. Attributes are typed (text, number, true or false, object) and checked.</li>
+<li><strong>Queries are code blocks.</strong> A block <code>```sql name</code> runs on the data of the project (ClickHouse SQL, unless a direct connector is used), and <code>{% table data="name" /%}</code> shows its rows. A query can use another one: <code>{{other_query}}</code>.</li>
+<li><strong>Variables</strong> come from the frontmatter and from inputs: <code>{% dropdown id="category" %}</code> gives <code>{{ category }}</code>, usable in text and in SQL.</li>
+<li><strong>Checks</strong>: <code>evidence validate</code> checks every page of a project, and the editor underlines a wrong tag or attribute.</li>
+</ul>
+<h3 id="the-same-dashboard-three-ways">The same dashboard, three ways<a class="headerlink" href="#the-same-dashboard-three-ways" title="Permanent link">¶</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Evidence (Markdoc)</label><label for="__tabbed_2_2">BI Components (Markdoc)</label><label for="__tabbed_2_3">BI Components (HTML)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="gh"># Sales</span>
+
+<span class="sb">```sql</span><span class="w"> </span>big_orders
+<span class="k">select</span><span class="w"> </span><span class="n">order_id</span><span class="p">,</span><span class="w"> </span><span class="n">country</span><span class="p">,</span><span class="w"> </span><span class="n">revenue</span>
+<span class="k">from</span><span class="w"> </span><span class="n">shop</span><span class="p">.</span><span class="n">orders</span>
+<span class="k">where</span><span class="w"> </span><span class="n">revenue</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1000</span>
+<span class="sb">```</span>
+
+{% big_value
+    data="shop.orders"
+    value="sum(revenue)"
+    fmt="usd"
+    date_range={ date="date" range="last 12 months" }
+    comparison={ compare_vs="prior year" }
+/%}
+
+{% bar_chart data="shop.orders" x="country" y="sum(revenue)" /%}
+
+{% table data="big_orders" /%}
+</code></pre></div>
+<p>SQL in the page and in the attributes. The Evidence server runs it on the warehouse.</p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="gh"># Sales</span>
+
+{% period-filter default="365d" /%}
+
+{% score-card measure="revenue" format="usd" compare="year" /%}
+
+{% bar-chart measure="revenue" by="country" /%}
+
+{% data-table by="category" measure=["revenue", "orders"] totals=true /%}
+</code></pre></div>
+<p>The same Markdoc, with the config of <code>bi-components/markdoc</code>. Names of measures and dimensions, no SQL: your engine answers.</p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Sales<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">default</span><span class="o">=</span><span class="s">"365d"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">format</span><span class="o">=</span><span class="s">"usd"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"category"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, orders"</span> <span class="na">totals</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>What the Markdoc on the left renders to, and what a model writes without Markdoc.</p>
+</div>
+</div>
+</div>
+<h3 id="side-by-side">Side by side<a class="headerlink" href="#side-by-side" title="Permanent link">¶</a></h3>
+<div class="compare">
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Markdoc, and Evidence</th>
+<th>BI Components</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What the model writes</td>
+<td>Markdown with <code>{% %}</code> tags. In Evidence, SQL blocks and SQL expressions in the attributes</td>
+<td>HTML tags, or their JSON form. Markdoc tags with <code>bi-components/markdoc</code></td>
+</tr>
+<tr>
+<td>Validation</td>
+<td><code>Markdoc.validate</code> against the schema of the tags: an unknown tag or attribute, a wrong type, a value outside its choices, a missing attribute, checks of your own. Each problem with its line. Evidence: <code>evidence validate</code>, on every page of a project</td>
+<td><code>validateDashboard</code>: attributes, values, the measures and dimensions of your dictionary, what a sandbox refuses. Each problem with its line. <code>validateMarkdoc</code> runs Markdoc's checks, then this one</td>
+</tr>
+<tr>
+<td>Streaming</td>
+<td>No streaming API: <code>parse</code> takes the whole text. A text cut in the middle still parses; the unfinished tag at the end is shown as text</td>
+<td>No streaming API either. The browser draws an unfinished HTML text; the validator checks the whole answer before it is shown</td>
+</tr>
+<tr>
+<td>What runs</td>
+<td>Nothing the author writes: HTML is shown as text, and a tag is what the config defines. Evidence runs JavaScript only in three tags (<code>html</code>, <code>custom_echart</code>, <code>custom_map</code>), each in a sandboxed frame</td>
+<td>The tags. In HTML, scripts too (<a href="../../guides/custom-charts/">custom charts</a>): a dashboard written by someone else goes in a <a href="../../guides/sandbox/">sandbox</a>. In Markdoc, no script</td>
+</tr>
+<tr>
+<td>How data is queried</td>
+<td>Markdoc has no data. Evidence: the SQL of the page, run by the Evidence server with the identity of its connection. Evidence Studio adds rules per viewer</td>
+<td>Each component describes its query (measures, dimensions, filters, period). The browser sends it to your engine, which checks it and answers for the viewer. Or DuckDB-WASM, on a file</td>
+</tr>
+<tr>
+<td>Rendering</td>
+<td>An HTML string or React elements; a renderer of your own. Evidence: Svelte 5</td>
+<td>Custom elements, in any page and any framework</td>
+</tr>
+<tr>
+<td>Text around the figures</td>
+<td>Markdown, made for it: headings, lists, a value in a sentence. Evidence adds variables, conditions, partials</td>
+<td>HTML. <code>&lt;inline-value&gt;</code> puts a figure in a sentence</td>
+</tr>
+<tr>
+<td>Fit for a model</td>
+<td>Short and readable. The tags look like Liquid or Jinja templates. The errors of the schema are precise</td>
+<td>Models write HTML well. A <a href="../../guides/generative-ai/#the-system-prompt">reference</a> of about 3,000 tokens, and a validator whose errors name your measures</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="where-markdoc-is-better">Where Markdoc is better<a class="headerlink" href="#where-markdoc-is-better" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>People write it.</strong> A page in Markdoc reads as a document: headings, paragraphs, a few tags. HTML is longer to write and to review.</li>
+<li><strong>Documents.</strong> Markdoc has what a long report needs, and Evidence adds variables in sentences, sections shown when a query has rows, partials, components of your own.</li>
+<li><strong>A mature parser</strong> with a real schema: every attribute typed, the choices listed, errors with their line, an HTML renderer that escapes every text. Stripe documents its products with it.</li>
+<li><strong>Nothing to sandbox.</strong> A Markdoc page cannot hold a script, so its author cannot run code in it. A dashboard in HTML can, which is why BI Components needs a sandbox for dashboards written by someone else.</li>
+</ul>
+<h3 id="where-bi-components-differs">Where BI Components differs<a class="headerlink" href="#where-bi-components-differs" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>The tags are HTML.</strong> They work in any page, with no parser and no build: a static file, React, a docs site, an MCP App. Markdoc tags mean something only to the Markdoc config that defines them, and Evidence tags only inside an Evidence project.</li>
+<li><strong>A typed data contract.</strong> A tag names measures and dimensions; the validator checks them against the dictionary of your engine, and your engine checks the query again. In Evidence, a page holds SQL, and what it may read is what its connection may read, or what the rules of Evidence Studio allow the viewer.</li>
+<li><strong>Queries from the browser, to your engine.</strong> Each component asks for its data when it is shown, with the session of the viewer, and asks again when a filter changes. Nothing runs on a server of BI Components.</li>
+</ul>
+<h3 id="bi-components-in-markdoc">BI Components in Markdoc<a class="headerlink" href="#bi-components-in-markdoc" title="Permanent link">¶</a></h3>
+<p>The two are not exclusive. <code>bi-components/markdoc</code> gives the tags of BI Components as Markdoc tags, as <code>bi-components/a2ui</code> does for A2UI. A Markdoc site, or a model that writes Markdoc, gets the components with their checks:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">Markdoc</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@markdoc/markdoc'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">markdocConfig</span><span class="p">,</span><span class="w"> </span><span class="nx">validateMarkdoc</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/markdoc'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ok</span><span class="p">,</span><span class="w"> </span><span class="nx">errors</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">validateMarkdoc</span><span class="p">(</span><span class="nx">source</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">measures</span><span class="w"> </span><span class="p">});</span><span class="w">    </span><span class="c1">// errors: [{ line, code, message }]</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">html</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Markdoc</span><span class="p">.</span><span class="nx">renderers</span><span class="p">.</span><span class="nx">html</span><span class="p">(</span><span class="nx">Markdoc</span><span class="p">.</span><span class="nx">transform</span><span class="p">(</span><span class="nx">Markdoc</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">source</span><span class="p">),</span><span class="w"> </span><span class="nx">markdocConfig</span><span class="p">()));</span>
+</code></pre></div>
+<p>The config is written from the manifest of the library, as the catalogs are. See <a href="../../guides/generative-ui-catalogs/#markdoc">Markdoc</a> and the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc">example</a>.</p>
 <h2 id="catalog-or-sandbox">Catalog or sandbox<a class="headerlink" href="#catalog-or-sandbox" title="Permanent link">¶</a></h2>
 <p>The catalogs draw the components in your page, next to the other components of the agent: one design, one surface, filters that the agent sees. A dashboard in <a href="../../guides/sandbox/"><code>embedDashboard</code></a> runs in a sandboxed frame, with its own state and no access to the page. Pick the catalog when the agent composes your interface, the sandbox when it writes whole dashboards, several per conversation, or HTML you show as it is.</p>
 <h2 id="what-is-not-there">What is not there<a class="headerlink" href="#what-is-not-there" title="Permanent link">¶</a></h2>
@@ -3267,6 +3431,8 @@
 <p><strong>Your agent shows figures from your data.</strong> Use the catalog of BI Components inside the framework you chose for the rest, so that the figures come from your engine.</p>
 <p><strong>Your agent shows a few numbers it already has</strong>, from a tool or the conversation, with no filter and no engine behind. A chart or a metric of the framework is simpler.</p>
 <p><strong>You need native mobile interfaces from an agent.</strong> Use A2UI. BI Components is for the web, and web views.</p>
+<p><strong>People write reports as documents, and a team reads them.</strong> Use Evidence, in Markdoc. If the figures must come from your engine, or show in your own site, use the Markdoc tags of BI Components.</p>
+<p><strong>Your site, or your model, already writes Markdoc.</strong> Add <code>bi-components/markdoc</code> to its config: the same components, checked by Markdoc and by the validator.</p>
 <p><strong>You have not chosen an agent framework.</strong> BI Components does not need one: a model call, <code>validateDashboard</code> and <code>embedDashboard</code> are enough. See the <a href="../../guides/generative-ai/">Generative AI guide</a>.</p>
 
 

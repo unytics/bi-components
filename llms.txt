@@ -46,7 +46,7 @@
 - [Generative AI](https://unytics.io/bi-components/guides/generative-ai/)
 - [The conversation loop](https://unytics.io/bi-components/guides/conversation/)
 - [Evaluations](https://unytics.io/bi-components/guides/evals/)
-- [A2UI and json-render catalogs](https://unytics.io/bi-components/guides/generative-ui-catalogs/)
+- [A2UI, json-render and Markdoc catalogs](https://unytics.io/bi-components/guides/generative-ui-catalogs/)
 - [MCP Apps, in Claude or ChatGPT](https://unytics.io/bi-components/guides/mcp-apps/)
 
 ## Guides · In your apps
@@ -78,7 +78,7 @@
 ## Compare · AI assistants and generative UI
 
 - [Claude and ChatGPT](https://unytics.io/bi-components/compare/assistants/)
-- [A2UI, json-render, CopilotKit, AI SDK](https://unytics.io/bi-components/compare/generative-ui/)
+- [A2UI, json-render, Markdoc, CopilotKit, AI SDK](https://unytics.io/bi-components/compare/generative-ui/)
 - [nao](https://unytics.io/bi-components/compare/nao/)
 
 ## Compare · BI tools and data apps
