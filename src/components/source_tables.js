@@ -41,7 +41,7 @@ class SourceTable extends HTMLElement {
       url: this.data ? undefined : this.source_url,
       data: this.data,
       columns: this.columns,
-      dateColumn: this.getAttribute('date-column') || this.getAttribute('date_column') || undefined,
+      dateColumn: this.getAttribute('date-column') || undefined,
       format: this.getAttribute('format') || undefined,
       force: force_reload,
     });
@@ -78,7 +78,7 @@ class SourceView extends HTMLElement {
     await dashboard.registerSource({
       name: this.name,
       sql: this.sql,
-      dateColumn: this.getAttribute('date-column') || this.getAttribute('date_column') || undefined,
+      dateColumn: this.getAttribute('date-column') || undefined,
       force,
     });
     this.dispatchEvent(new CustomEvent(`data-loaded:${this.name}`, { bubbles: true, composed: true }));

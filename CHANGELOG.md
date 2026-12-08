@@ -8,7 +8,7 @@ Not released yet.
 
 ### Changed
 
-- Attributes and tags renamed: one word for one idea. The old names are removed, with no alias. The validator reports each one as `renamed`, with the new name: `"measures" was renamed in 1.6.0: write measure="a, b".` A component that receives an old attribute ignores it, as it ignores any unknown attribute. What to change:
+- Attributes and tags renamed: one word for one idea. The old names are removed, with no alias, and so are the names of version 1 that 1.5 still read. The validator reports each one as `renamed`, with the new name: `"measures" was renamed in 1.6.0: write measure="a, b".` A component that receives an old attribute ignores it, as it ignores any unknown attribute. What to change:
 
   | Before | From 1.6.0 |
   |---|---|
@@ -27,8 +27,19 @@ Not released yet.
   | `<simple-value>` | `<inline-value>` |
   | `<tables-list-chart>` | `<tables-list>` |
   | `<table-description-chart>` | `<table-columns>` |
+  | `value="..."` (version 1) | `measure="..."` |
+  | `order_by`, `order-by`, `sort_by` (version 1) | `sort-by="revenue desc"` |
+  | `sort-asc`, `sort_asc` (version 1) | `sort-by="revenue asc"` |
+  | `breakdown_by`, `breakdown_limit`, `date_column` (version 1) | `breakdown-by`, `breakdown-limit`, `date-column` |
+  | `style_value` on `<score-card>` (version 1) | nothing: remove it |
+  | `<table-chart>` (version 1) | `<data-table>` |
+  | `<date-range-picker>` (version 1) | `<period-filter>` |
+  | `<generic-chart type="...">` (version 1) | `<bar-chart>`, `<line-chart>`, `<pie-chart>` or `<doughnut-chart>` |
+  | `<unytics-app>` (version 1) | a `<source-table>` per table |
+  | `src/connectors/duckdb.js` (version 1) | `src/connectors/duckdb-wasm.js`, or `dist/bi-components.js` |
+  | `src/components/date_range_picker.js` (version 1) | `src/components/filters.js` |
 
-  The query does not change: `compare="year"` still sends `period_comparison_method: "yoy"`, and the option `period_comparison_method` of the page takes `year`, `month` and `previous` as well as `yoy`, `mom` and `prev_period`. A name in `format` must be a measure of the component: a measure written as an expression gets an alias (`measure="sum(revenue) as revenue" format="revenue:eur"`). The v1 names (`value`, `order_by`, `breakdown_by`, `<table-chart>`, `<date-range-picker>`...) still work.
+  The query does not change: `compare="year"` still sends `period_comparison_method: "yoy"`, and the option `period_comparison_method` of the page takes `year`, `month` and `previous` as well as `yoy`, `mom` and `prev_period`. A name in `format` must be a measure of the component: a measure written as an expression gets an alias (`measure="sum(revenue) as revenue" format="revenue:eur"`). A name of version 1 gets its own message: `"order_by" is a name of version 1, removed in 1.6.0: write sort-by="revenue desc".` The manifest has no `aliases` and no `deprecated` tag any more, and the `deprecated` warning of the validator is gone.
 
 - `download` alone offers Excel too: `csv` and `xlsx` on a table or a key figure, and `png` as well on a chart. Write `download="csv"` to keep one format. `saveFile` of `src/export.js` now returns a promise.
 
@@ -42,8 +53,11 @@ Not released yet.
 - Print: a dashboard prints as it is, with `Ctrl` + `P` or a headless browser (`page.pdf()`). Charts are redrawn as vector drawings at the width of the sheet, tables print every row they loaded with their header on each sheet, filters print as a line of text, download buttons are hidden, and a dark page prints in light colours. The classes `page-break`, `print-only` and `no-print` place the rest. See [Print](https://unytics.io/bi-components/components/#print).
 - Print a sandboxed dashboard: the Host option `print` (off by default) and `dashboard.print()`. The Host asks the frame for a copy of itself (`PRINT_REQ` / `PRINT_RES`), cleans it with an allowlist of elements and attributes, and prints it from a frame of its own whose policy lets no other script run and nothing load but the Host's stylesheets (`buildPrintDocument`). See [Print a dashboard](https://unytics.io/bi-components/guides/sandbox/#print-a-dashboard) and the [security model](https://unytics.io/bi-components/guides/security/#print).
 - Excel download: `download="xlsx"` saves the rows of a component as an `.xlsx` sheet, with numbers as numbers in the format of their column, `YYYY-MM-DD` values as dates, a bold header that stays in view, and no formula. The file is written in the browser, with no library. In a sandbox, the frame sends the table as JSON and the Host checks it and writes the file itself.
+- Small multiples: `repeat-by` on `<bar-chart>`, `<line-chart>` and `<area-chart>` draws one small chart per value of a dimension, in a grid that wraps with the page, with the same labels and the same value axis in every panel: `<line-chart measure="revenue" time="month" repeat-by="region">`. One query for all panels, the query of `breakdown-by` (12 values at most); the tooltip of a label shows on every panel, and the PNG download holds them all. One measure, and not with `breakdown-by`: the chart and the validator (`conflicting-attributes`) say so.
 
 ### Fixed
+
+- `<bar-chart-grid table="..." time="month">` works on a table whose date column is not named `date`: its line charts use the date column of the grid or of its `<source-table>`, for every grain. Before, `time-by` assumed a column named `date`, and only for `month`.
 
 ## 1.5.0
 

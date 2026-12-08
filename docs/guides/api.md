@@ -71,7 +71,7 @@ What a component sends, and what `query()` takes. The presence of the `table` at
 | `attributes="store_name,city"` | `attributes: string[] \| null` |
 | `time="day\|week\|month\|quarter\|year"` | `date_granularity` |
 | `compare="year\|month\|previous"` | `period_comparison_method` (`yoy`, `mom`, `prev_period`) |
-| `sort-by` (or `order_by`), `sort-asc`, `limit` | `sort_by`, `sort_ascending`, `limit` |
+| `sort-by` (`"revenue desc"`), `limit` | `sort_by`, `sort_ascending`, `limit` |
 | `param-*` | `params` |
 | the filters of the page, minus the component's own dimension | `filters` |
 | the period of the page | `date_range` |
@@ -318,7 +318,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
   "line": 12,
   "tag": "bar-chart",
   "attribute": "measure",
-  "message": "<bar-chart> needs one of these attributes: measure, measures. \"metric\" is not \"measure\". As in <bar-chart measure=\"revenue\" by=\"region\" breakdown-by=\"channel\" stacked sort-by=\"revenue desc\" limit=\"10\"></bar-chart>"
+  "message": "<bar-chart> needs a \"measure\" attribute. \"metric\" is not \"measure\". As in <bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>"
 }
 ```
 
@@ -327,9 +327,11 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `self-closed-tag` | `<bar-chart ... />`: HTML does not close a custom element this way. |
 | `unclosed-tag` | A component, or another custom element, without its closing tag. |
 | `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
-| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<value-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
+| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` on a `<value-filter>`, `option` on an `<option-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
 | `several-measures` | Several measures on a component that shows one. |
-| `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare`, `granularity`) with `table`. |
+| `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
+| `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare` on a chart) with `table`. |
+| `renamed` | A tag or an attribute of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`... The message gives the name to write. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
 | `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-view>`, `<source-api>`. |
@@ -339,7 +341,6 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `external-resource` | With `setup: 'sandbox'`: a `<script src>`, `<link href>`, `<img src>` or `<iframe src>` with an address, which the frame cannot load. |
 | `unknown-attribute` | An attribute the tag does not have, close to one it has (`group-by` for `by`, `granularty`): it is read by nobody. Any other attribute is accepted without a word (`onclick`, `x-data`, `hx-get`): the page may use it. |
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
-| `deprecated` | A historical tag or spelling. The message gives the current one. |
 | `no-component` | The document has no component at all. |
 
 The rules come from the [manifest](generative-ai.md#the-system-prompt) of the library, so they follow each release. The same check as a command, for a server in another language or a test:

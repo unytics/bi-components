@@ -53,6 +53,44 @@ const RENAMED_ATTRIBUTES = {
   time_by: 'time="month"',
   options: 'choices="..."',
 };
+// The names of version 1, read until 1.5 and removed in 1.6.0. null: nothing replaces it.
+const V1_TAGS = {
+  'table-chart': '<data-table>',
+  'date-range-picker': '<period-filter>',
+  'generic-chart': '<bar-chart>, <line-chart>, <pie-chart> or <doughnut-chart>',
+  'unytics-app': '<source-table name="..." url="..."> for each table',
+};
+const V1_ATTRIBUTES = {
+  value: 'measure="..."',
+  breakdown_by: 'breakdown-by="..."',
+  breakdown_limit: 'breakdown-limit="..."',
+  sort_by: 'sort-by="revenue desc"',
+  order_by: 'sort-by="revenue desc"',
+  'order-by': 'sort-by="revenue desc"',
+  'sort-asc': 'sort-by="revenue asc"',
+  sort_asc: 'sort-by="revenue asc"',
+  date_column: 'date-column="..."',
+  style_value: null,
+};
+// The attribute an old name stands for: written, it counts as present (one error, not a second one for a missing measure)
+const STANDS_FOR = { measures: 'measure', value: 'measure' };
+
+function oldTag(name) {
+  if (Object.hasOwn(RENAMED_TAGS, name)) {
+    return `<${name}> was renamed in 1.6.0: write ${RENAMED_TAGS[name]}.`;
+  }
+  return Object.hasOwn(V1_TAGS, name) ? `<${name}> is a name of version 1, removed in 1.6.0: write ${V1_TAGS[name]}.` : null;
+}
+
+function oldAttribute(name) {
+  if (Object.hasOwn(RENAMED_ATTRIBUTES, name)) {
+    return `"${name}" was renamed in 1.6.0: write ${RENAMED_ATTRIBUTES[name]}.`;
+  }
+  if (!Object.hasOwn(V1_ATTRIBUTES, name)) {
+    return null;
+  }
+  return V1_ATTRIBUTES[name] ? `"${name}" is a name of version 1, removed in 1.6.0: write ${V1_ATTRIBUTES[name]}.` : `"${name}" is a name of version 1, removed in 1.6.0. Remove it.`;
+}
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
 
@@ -184,24 +222,13 @@ function closest(name, names) {
 
 const quoted = (names) => names.map((name) => `"${name}"`).join(', ');
 const oneOf = (names) => (names.length > 1 ? `${quoted(names.slice(0, -1))} or "${names[names.length - 1]}"` : quoted(names));
-const shown = (item) => !item.deprecated && !item.internal;
+const shown = (item) => !item.internal;
 const names = (list) => (Array.isArray(list) ? list.map((item) => (typeof item === 'string' ? item : item?.name)).filter(Boolean) : null);
 
 
-// Every spelling a tag reads -> { name: the current spelling, definition }
+// Every attribute a tag reads -> { name, definition }
 function spellings(tag) {
-  const known = new Map();
-  for (const [name, definition] of Object.entries(tag.attributes)) {
-    known.set(name, { name, definition });
-  }
-  for (const [name, definition] of Object.entries(tag.attributes)) {
-    for (const alias of definition.aliases || []) {
-      if (!known.has(alias)) {  // `value` is an alias of `measure` on a chart, and an attribute of <value-filter>
-        known.set(alias, { name, definition, alias: true });
-      }
-    }
-  }
-  return known;
+  return new Map(Object.entries(tag.attributes).map(([name, definition]) => [name, { name, definition }]));
 }
 
 // The attribute to write instead of `name`: a name models often write (`mistakes` in the manifest:
@@ -353,8 +380,8 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     }
     // A custom element that is not a component is accepted: a page may define its own. A warning, in case it
     // was meant as a component; its attributes are its own and are not checked.
-    if (!tag && Object.hasOwn(RENAMED_TAGS, name)) {
-      error('renamed', offset, name, null, `<${name}> was renamed in 1.6.0: write ${RENAMED_TAGS[name]}.`);
+    if (!tag && oldTag(name)) {
+      error('renamed', offset, name, null, oldTag(name));
       unknownTags += 1;
       continue;
     }
@@ -365,9 +392,6 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       continue;
     }
     components += 1;
-    if (tag.deprecated) {
-      warning('deprecated', offset, name, null, tag.replacedBy ? `<${name}> is the historical name of <${tag.replacedBy}>. Write <${tag.replacedBy}>.` : `<${name}> is deprecated.`);
-    }
     if (sandbox && tag.kind === 'source') {
       error('not-allowed-in-sandbox', offset, name, null, `<${name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host. Remove it.`);
     }
@@ -399,10 +423,10 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
         continue;
       }
       if (!known.has(attribute)) {
-        if (Object.hasOwn(RENAMED_ATTRIBUTES, attribute)) {
-          error('renamed', at, name, attribute, `"${attribute}" was renamed in 1.6.0: write ${RENAMED_ATTRIBUTES[attribute]}.`);
-          if (attribute === 'measures') {
-            present.add('measure');  // one error, not a second one for a missing measure
+        if (oldAttribute(attribute)) {
+          error('renamed', at, name, attribute, oldAttribute(attribute));
+          if (STANDS_FOR[attribute]) {
+            present.add(STANDS_FOR[attribute]);
           }
           continue;
         }
@@ -416,13 +440,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
         }
         continue;
       }
-      const { name: current, definition, alias } = known.get(attribute);
-      if (alias) {
-        warning('deprecated', at, name, attribute, `"${attribute}" is a historical spelling of "${current}" on <${name}>. Write ${current}="...".`);
-      }
-      else if (definition.deprecated) {
-        warning('deprecated', at, name, attribute, `"${attribute}" is deprecated on <${name}>.`);
-      }
+      const { name: current, definition } = known.get(attribute);
       if (sandbox && current === 'where') {
         // The Host refuses it (sanitizeSpec in src/connectors/host-bridge.js): free SQL from an untrusted page
         error('not-allowed-in-sandbox', at, name, attribute, `"where" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end).`);
@@ -464,9 +482,19 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       }
     }
 
+    // repeat-by: one second dimension per chart, and one measure (checkSeriesOptions in src/components/series.js)
+    if (present.has('repeat-by') && tag.attributes['repeat-by']) {
+      const measures = splitList(attrs.measure ?? attrs.value);
+      if (present.has('breakdown-by')) {
+        error('conflicting-attributes', offsets['repeat-by'], name, 'repeat-by', `breakdown-by and repeat-by cannot be used together on <${name}>: a chart takes one second dimension. Keep one of the two.`);
+      }
+      else if (measures.length > 1) {
+        error('conflicting-attributes', offsets['repeat-by'], name, 'repeat-by', `repeat-by takes one measure: write one <${name}> per measure, or measure="${measures[0]}".`);
+      }
+    }
+
     for (const group of tag.requires || []) {
-      // `value` on a chart is an alias of `measure`: one name for the two
-      const members = [...new Set(group.map((member) => known.get(member)?.name || member))];
+      const members = group;
       if (!members.some((member) => present.has(member))) {
         const example = tag.example ? ` As in ${tag.example}` : '';
         const written = members.flatMap((member) => (writtenFor[member] || []).map((attribute) => `"${attribute}" is not "${member}"`));

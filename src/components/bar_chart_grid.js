@@ -85,12 +85,12 @@ class BarChartGrid extends ChartElement {
       .join(' ');
     // One line chart per grain: time="month" (with table, on the date column of the table)
     const line_charts = splitList(this.attr('time')).map((grain) => `<line-chart ${forwarded} time="${escapeHtml(grain)}"></line-chart>`).join('');
-    const order_by = this.attr('sort-by', 'order_by');
+    const sort_by = this.attr('sort-by');
     const bar_charts = rows.map(({ dimension }) => `
       <bar-chart
         ${forwarded}
         by="${escapeHtml(dimension)}"
-        ${order_by ? `order_by="${escapeHtml(order_by)}"` : ''}
+        ${sort_by ? `sort-by="${escapeHtml(sort_by)}"` : ''}
         ${this.hasAttribute('limit') ? `limit="${escapeHtml(this.getAttribute('limit'))}"` : ''}
         ${this.hasAttribute('horizontal') && this.getAttribute('horizontal') !== 'false' ? 'horizontal' : ''}
         ${this.is_table_mode ? 'normalized' : ''}

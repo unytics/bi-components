@@ -18,7 +18,6 @@
 // - list: an `enum` that takes several values, separated by commas
 // - draws: for `formats`, the words that say how a measure or a column is drawn (format="revenue:eur:bar")
 // - only: 'table' (works with `table="..."`: SQL expressions) or 'semantic' (works without: named measures)
-// - aliases: historical spellings the components still read. Never shown in the generated texts.
 // - internal: read by the components, not meant to be written in a dashboard. Never shown either.
 // - mistakes: names a model often writes instead, which no component reads. The validator (src/validate.js)
 //   suggests the attribute. Never shown either.
@@ -27,7 +26,6 @@
 // - kind: chart | value | table | filter | source | explore
 // - requires: groups of attributes; one attribute of each group must be present
 // - content: what goes between the opening and the closing tag, when it means something
-// - deprecated: a historical name, kept for the dashboards that use it; `replacedBy` names the current tag
 
 import { CELL_FORMATS, NAMED_FORMATS, SERIES_STYLES } from './format.js';
 import { COMPARISONS as COMPARISON_WORDS } from './query_spec.js';
@@ -42,12 +40,11 @@ const BY_MISTAKES = ['group-by', 'group_by', 'groupby', 'dimension', 'dimensions
 // is one measure on a pie, a list on a bar chart, and one line in the reference.
 const table = { type: 'table', description: 'The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database.' };
 const MEASURE = 'What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line and area charts and tables take several, separated by commas: measure="revenue, margin_rate".';
-const measure = { type: 'measure', aliases: ['value'], mistakes: MEASURE_MISTAKES, description: MEASURE };
-const measures = { type: 'measures', aliases: ['value'], mistakes: MEASURE_MISTAKES, description: MEASURE };
+const measure = { type: 'measure', mistakes: MEASURE_MISTAKES, description: MEASURE };
+const measures = { type: 'measures', mistakes: MEASURE_MISTAKES, description: MEASURE };
 const by = { type: 'dimension', mistakes: BY_MISTAKES, description: 'The dimension to split by. Clicking one of its values filters the other components.' };
-const breakdownBy = { type: 'dimension', aliases: ['breakdown_by'], description: 'A second dimension: one series per value. With one measure only.' };
-const sortBy = { type: 'text', aliases: ['sort_by', 'order-by', 'order_by'], description: 'A measure or a dimension, with an optional direction: sort-by="revenue desc".' };
-const sortAsc = { type: 'boolean', aliases: ['sort_asc'], internal: true, description: 'Historical: the direction of sort-by.' };
+const breakdownBy = { type: 'dimension', description: 'A second dimension: one series per value. With one measure only.' };
+const sortBy = { type: 'text', description: 'A measure or a dimension, with an optional direction: sort-by="revenue desc".' };
 const limit = { type: 'integer', description: 'The number of rows.' };
 // One description for the formats of charts, tables and key figures: one line in the reference. Each tag
 // accepts its own words (`values`, `draws`); key figures take one format, which may be a spreadsheet pattern.
@@ -58,8 +55,9 @@ const tableFormat = { type: 'formats', values: NAMED_FORMATS, draws: CELL_FORMAT
 const valueFormat = { type: 'format', description: FORMAT };
 const title = { type: 'text', description: 'A title above the component.' };
 const where = { type: 'sql', only: 'table', description: 'An SQL condition for this component only. Refused in a sandboxed dashboard.' };
-const dateColumn = { type: 'sql', only: 'table', aliases: ['date_column'], description: 'The column the period of the page and time apply to, when it is not the one of the table.' };
-const breakdownLimit = { type: 'integer', only: 'table', aliases: ['breakdown_limit'], description: 'With breakdown-by: how many series to keep, the biggest first (6).' };
+const dateColumn = { type: 'sql', only: 'table', description: 'The column the period of the page and time apply to, when it is not the one of the table.' };
+const repeatBy = { type: 'dimension', description: 'Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by.' };
+const breakdownLimit = { type: 'integer', only: 'table', description: 'With breakdown-by: how many series to keep, the biggest first (6).' };
 const normalized = { type: 'boolean', only: 'table', internal: true, description: 'Each value as a share of the total.' };
 const time = { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or "auto"), follows the date_granularity option of the page.' };
 const compare = { type: 'enum', values: [...COMPARISONS, 'auto'], only: 'semantic', description: 'A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page.' };
@@ -70,11 +68,12 @@ const reference = { type: 'text', description: 'Dashed lines across the chart, e
 const download = { type: 'text', description: 'A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download="csv" that one only.' };
 const selectTool = { type: 'text', internal: true, description: 'Set by <bar-chart-grid> on its charts.' };
 
-const QUERY = { table, measure, by, 'sort-by': sortBy, 'sort-asc': sortAsc, limit, format, title, where, 'date-column': dateColumn, time, compare };
+const QUERY = { table, measure, by, 'sort-by': sortBy, limit, format, title, where, 'date-column': dateColumn, time, compare };
 QUERY.download = download;
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
 const SERIES_CHART = {
   ...CHART, measure: measures, format: seriesFormat, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, reference,
+  'repeat-by': repeatBy,
 };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure']];
@@ -150,14 +149,6 @@ export const MANIFEST = {
       requires: MEASURE_REQUIRED,
       attributes: { ...CHART },
     },
-    'generic-chart': {
-      kind: 'chart',
-      internal: true,
-      summary: 'The chart the others are made from: type="bar", "line", "pie" or "doughnut".',
-      example: '<generic-chart type="bar" measure="revenue" by="region"></generic-chart>',
-      requires: MEASURE_REQUIRED,
-      attributes: { ...SERIES_CHART, horizontal, type: { type: 'enum', values: ['bar', 'line', 'pie', 'doughnut'], description: 'The kind of chart (bar).' } },
-    },
     'score-card': {
       kind: 'value',
       summary: 'A key figure with its title and, on demand, its variation, its trend and its progress to a target.',
@@ -172,7 +163,6 @@ export const MANIFEST = {
         good: { type: 'enum', values: ['up', 'down', 'none'], description: 'Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.' },
         sparkline: { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'A small line under the value: the measure per day, week, month, quarter or year. Without a value (or "auto"), follows the date_granularity option of the page (month). With table, on the date column.' },
         target: { type: 'text', description: 'A number to reach, and its name after a colon: target="1200000:Budget". A progress bar and "82% of Budget" under the value.' },
-        style_value: { type: 'text', internal: true, description: 'Historical: CSS of the value.' },
       },
     },
     'inline-value': {
@@ -189,27 +179,10 @@ export const MANIFEST = {
       requires: [['measure', 'by', 'attributes']],
       attributes: { ...DATA_TABLE },
     },
-    'table-chart': {
-      kind: 'table',
-      deprecated: true,
-      replacedBy: 'data-table',
-      summary: 'The historical name of <data-table>.',
-      example: '<table-chart by="store" measure="revenue, orders"></table-chart>',
-      requires: [['measure', 'by', 'attributes']],
-      attributes: { ...DATA_TABLE },
-    },
     'period-filter': {
       kind: 'filter',
       summary: 'The period of the page: presets and two dates.',
       example: '<period-filter presets="all,30d,90d,365d,ytd" default="90d"></period-filter>',
-      attributes: { ...PERIOD_FILTER },
-    },
-    'date-range-picker': {
-      kind: 'filter',
-      deprecated: true,
-      replacedBy: 'period-filter',
-      summary: 'The historical name of <period-filter>.',
-      example: '<date-range-picker></date-range-picker>',
       attributes: { ...PERIOD_FILTER },
     },
     'value-filter': {
@@ -260,7 +233,7 @@ export const MANIFEST = {
         name: { type: 'text', description: 'The name components use in table="...".' },
         url: { type: 'url', description: 'A Parquet, CSV or JSON file, or an API that returns JSON.' },
         columns: { type: 'sql', description: 'The columns to keep or compute, as in an SQL select. * by default.' },
-        'date-column': { type: 'sql', aliases: ['date_column'], description: 'The column the period of the page applies to.' },
+        'date-column': { type: 'sql', description: 'The column the period of the page applies to.' },
         format: { type: 'enum', values: ['parquet', 'csv', 'tsv', 'json'], description: 'When the address does not end with it.' },
       },
     },
@@ -272,7 +245,7 @@ export const MANIFEST = {
       requires: [['name']],
       attributes: {
         name: { type: 'text', description: 'The name components use in table="...".' },
-        'date-column': { type: 'sql', aliases: ['date_column'], description: 'The column the period of the page applies to.' },
+        'date-column': { type: 'sql', description: 'The column the period of the page applies to.' },
       },
     },
     'source-api': {
@@ -290,20 +263,19 @@ export const MANIFEST = {
       kind: 'explore',
       summary: 'One bar chart per dimension, to explore a table.',
       example: '<bar-chart-grid table="orders" measure="count(*)" by="channel, country" horizontal limit="8"></bar-chart-grid>',
-      // The grid gives its charts these attributes under these names only: no historical spelling
       requires: [['measure']],
       attributes: {
         table,
-        measure: { ...measure, aliases: undefined },
+        measure,
         by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'The dimensions, one chart each. With table and without by: every text column.' },
         time: { type: 'enum', list: true, values: GRANULARITIES, description: 'One line chart per grain: time="month", or time="week, month". With table, on the date column.' },
-        'sort-by': { ...sortBy, aliases: ['order_by'] },
+        'sort-by': sortBy,
         limit,
         horizontal,
         format,
         title,
         where,
-        'date-column': { ...dateColumn, aliases: undefined },
+        'date-column': dateColumn,
         compare,
       },
     },
@@ -320,16 +292,6 @@ export const MANIFEST = {
       requires: [['table']],
       attributes: { table, title, format: tableFormat, 'max-height': maxHeight },
     },
-    'unytics-app': {
-      kind: 'source',
-      deprecated: true,
-      summary: 'Historical: the page of a Unytics application.',
-      example: '<unytics-app dataset="sales"></unytics-app>',
-      attributes: {
-        dataset: { type: 'text', description: 'Historical.' },
-        tables: { type: 'text', description: 'Historical.' },
-      },
-    },
   },
 };
 
@@ -343,7 +305,7 @@ const KINDS = [
   ['explore', 'Explore a table'],
 ];
 
-const shown = (item) => !item.deprecated && !item.internal;
+const shown = (item) => !item.internal;
 
 function describe(name, attribute) {
   const values = attribute.type === 'enum' ? ` (${attribute.values.join(' | ')})` : '';
@@ -357,7 +319,7 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
   const tags = Object.entries(manifest.tags).filter(([, tag]) => shown(tag));
   // An attribute is "shared" when three tags or more describe it the same way. Compared by the line it
   // prints, not by object: the manifest read from dist/bi-components.manifest.json gives the same text, and
-  // what the reference does not show (aliases, mistakes) does not make two definitions differ.
+  // what the reference does not show (mistakes) does not make two definitions differ.
   const keyOf = (name, attribute) => describe(name, attribute);
   const uses = new Map();
   for (const [, tag] of tags) {

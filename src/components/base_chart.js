@@ -166,7 +166,7 @@ class ChartElement extends HTMLElement {
     return '';
   }
 
-  // First existing attribute among aliases: this.attr('breakdown-by', 'breakdown_by')
+  // The value of the first attribute present among names: this.attr('sort-by')
   attr(...names) {
     for (const name of names) {
       if (this.hasAttribute(name)) {

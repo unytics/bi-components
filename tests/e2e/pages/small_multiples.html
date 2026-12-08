@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Small multiples (repeat-by), and a grid on a table whose date column is not named date</title>
+</head>
+<body>
+  <!-- The date column is order_date: no column is named date -->
+  <source-table name="orders" url="../data/orders_sample.parquet" columns="* exclude (date), date as order_date" date-column="order_date"></source-table>
+
+  <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
+
+  <!-- one line chart per country, by week -->
+  <line-chart id="weeks" table="orders" measure="sum(revenue)" time="week" repeat-by="country" format="eur"></line-chart>
+
+  <!-- one ranking per country, with a reference line -->
+  <bar-chart id="channels" table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" reference="9000" horizontal height="180px"></bar-chart>
+
+  <!-- refused -->
+  <area-chart id="refused" table="orders" measure="sum(revenue)" time="week" breakdown-by="channel" repeat-by="country" height="80px"></area-chart>
+
+  <!-- the grid: one line chart per grain, on order_date -->
+  <bar-chart-grid id="grid" table="orders" measure="count(*)" by="channel" time="month, quarter"></bar-chart-grid>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+  <script type="module" src="../../../src/components/bar_chart_grid.js"></script>
+</body>
+</html>

@@ -178,7 +178,6 @@ test('unknown-tag: a custom element of the page is accepted, with a warning that
   const far = onlyWarning('<scatter-chart measure="revenue"></scatter-chart>');
   assert.equal(far.code, 'unknown-tag');
   assert.match(far.message, /The components are: <bar-chart>, <line-chart>/);
-  assert.ok(!far.message.includes('<table-chart>') && !far.message.includes('<generic-chart>'), 'no deprecated or internal tag in the list');
 });
 
 test('self-closed-tag', () => {
@@ -296,6 +295,13 @@ test('several-measures: one measure on a component that shows one', () => {
   assert.deepEqual(codes('<data-table measure="revenue, orders"></data-table>'), []);
 });
 
+test('conflicting-attributes: repeat-by takes one measure and no breakdown-by', () => {
+  const both = only('<line-chart measure="revenue" time="month" breakdown-by="channel" repeat-by="region"></line-chart>');
+  assert.deepEqual([both.code, both.attribute], ['conflicting-attributes', 'repeat-by']);
+  assert.match(only('<bar-chart measure="revenue, orders" by="channel" repeat-by="region"></bar-chart>').message, /repeat-by takes one measure/);
+  assert.deepEqual(codes('<bar-chart table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" horizontal></bar-chart>'), []);
+});
+
 test('wrong-mode: attributes for SQL expressions, attributes for named measures', () => {
   const error = only('<bar-chart measure="revenue" by="region" breakdown-by="channel" breakdown-limit="3"></bar-chart>');
   assert.deepEqual([error.code, error.attribute], ['wrong-mode', 'breakdown-limit']);
@@ -381,14 +387,24 @@ test('external-resource: what a sandboxed frame cannot load', () => {
   assert.deepEqual(warningCodes(html, { setup: 'page' }), []);
 });
 
-test('deprecated: a historical tag, a historical spelling', () => {
-  const result = validateDashboard('<table-chart by="region" measure="revenue" order_by="revenue"></table-chart>\n<score-card value="revenue"></score-card>');
-  assert.equal(result.ok, true);
-  assert.deepEqual(result.warnings.map((warning) => [warning.code, warning.line, warning.attribute]), [['deprecated', 1, undefined], ['deprecated', 1, 'order_by'], ['deprecated', 2, 'value']]);
-  assert.match(result.warnings[0].message, /Write <data-table>/);
-  assert.match(result.warnings[1].message, /Write sort-by="\.\.\."/);
+test('renamed: the names of version 1 are errors too, with the name to write', () => {
+  const result = validateDashboard('<table-chart by="region" measure="revenue"></table-chart>\n<score-card value="revenue" order_by="revenue" style_value="color: red"></score-card>');
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.warnings, []);
+  assert.deepEqual(result.errors.map((error) => [error.code, error.line, error.attribute]), [['renamed', 1, undefined], ['renamed', 2, 'value'], ['renamed', 2, 'order_by'], ['renamed', 2, 'style_value']]);
+  assert.equal(result.errors[0].message, '<table-chart> is a name of version 1, removed in 1.6.0: write <data-table>.');
+  assert.equal(result.errors[1].message, '"value" is a name of version 1, removed in 1.6.0: write measure="...".');
+  assert.equal(result.errors[2].message, '"order_by" is a name of version 1, removed in 1.6.0: write sort-by="revenue desc".');
+  assert.equal(result.errors[3].message, '"style_value" is a name of version 1, removed in 1.6.0. Remove it.');
+  for (const old of ['date-range-picker', 'generic-chart', 'unytics-app']) {
+    assert.match(validateDashboard(`<${old}></${old}>`).errors[0].message, new RegExp(`^<${old}> is a name of version 1, removed in 1\\.6\\.0: write <`));
+  }
+  for (const old of ['breakdown_by', 'breakdown_limit', 'sort_by', 'order-by', 'sort-asc', 'sort_asc', 'date_column']) {
+    assert.deepEqual(codes(`<bar-chart table="orders" measure="sum(revenue)" by="country" ${old}="x"></bar-chart>`), ['renamed'], old);
+  }
   // `value` is an attribute of its own on <value-filter>
   assert.deepEqual(warningCodes('<value-filter dimension="channel" type="toggle" value="Web"></value-filter>'), []);
+  assert.deepEqual(codes('<value-filter dimension="channel" type="toggle" value="Web"></value-filter>'), []);
 });
 
 test('no-component', () => {
@@ -449,7 +465,6 @@ test('bi-components validate: one line per problem, exit code 0 without error', 
   assert.equal(warned.stdout.split('\n')[0], '<stdin>:2  warning  unknown-attribute  <bar-chart> has no "group-by" attribute: it is ignored. Did you mean "by"?');
   const right = run(['validate', FIXTURE, '--setup', 'page']);
   assert.equal(right.status, 0, right.stdout);
-  assert.match(right.stdout, /index\.html:\d+  warning  deprecated  /);
   assert.equal(run(['validate', FIXTURE, '--setup=sandbox']).status, 1, '<source-table> in a sandbox');
 });
 
