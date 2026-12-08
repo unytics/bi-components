@@ -15,11 +15,16 @@
 //
 // The page runs in the visitor's browser: the server validates every query and applies the rights of the
 // signed-in user itself. This connector decides nothing about security.
+//
+// Observability: each query answered or refused, the first figure and the end of the first render are a
+// `bic:event` on the document, its `detail` the same plain object as `onEvent` of embedDashboard gets (src/events.js):
+//   document.addEventListener('bic:event', (event) => navigator.sendBeacon('/api/events', JSON.stringify(event.detail)));
 
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { saveFile } from '../export.js';
 import { formatValue } from '../format.js';
 import { msg } from '../i18n.js';
+import { clock, describeQuery, emitEvent, since } from '../events.js';
 
 // Charts (sent at once) and score cards of the same render leave in the same request.
 const BATCH_WINDOW_MS = 10;
@@ -54,12 +59,26 @@ export function createHttpConnector(settings, options = {}) {
   let waiting = [];          // callers of the next request
   let timer = null;
   let sequence = 0;
+  const loadedAt = clock();
+  let figureShown = false;
+  // A listener that throws does not stop the dispatch, nor the dashboard
+  const report = (type, fields) => emitEvent((detail) => win.document?.dispatchEvent(new CustomEvent('bic:event', { detail })), null, type, fields);
 
   function settle(caller, { rows = [], meta = {}, error } = {}) {
     if (caller.done) {
       return;  // replaced by a newer query of the same component, or timed out
     }
     caller.done = true;
+    if (error) {
+      report('query_refused', { ...describeQuery(caller.spec), refused_by: 'server', error: String(error).slice(0, 500), duration_ms: since(caller.started) });
+    }
+    else {
+      report('query', { ...describeQuery(caller.spec), row_count: Array.isArray(rows) ? rows.length : 0, duration_ms: since(caller.started) });
+      if (!figureShown) {
+        figureShown = true;
+        report('first_figure', { duration_ms: since(loadedAt) });
+      }
+    }
     win.clearTimeout(caller.timer);
     if (latest.get(caller.key) === caller) {
       latest.delete(caller.key);
@@ -113,7 +132,7 @@ export function createHttpConnector(settings, options = {}) {
         const filters = dashboard.filters.getAll();
         spec = { mode: 'named', name: spec, filters: Object.keys(filters).length ? filters : null, date_range: dashboard.filters.getDateRange() };
       }
-      const caller = { id: `q${++sequence}`, spec, resolve, reject, key };
+      const caller = { id: `q${++sequence}`, spec, resolve, reject, key, started: clock() };
       if (key !== undefined) {
         const previous = latest.get(key);
         if (previous && !previous.done) {
@@ -132,7 +151,10 @@ export function createHttpConnector(settings, options = {}) {
 
   const { dashboard, emit } = createDashboard({
     query,
-    ready: () => win.document?.dispatchEvent(new CustomEvent('dashboard-rendered')),
+    ready: () => {
+      report('ready', { duration_ms: since(loadedAt) });
+      win.document?.dispatchEvent(new CustomEvent('dashboard-rendered'));
+    },
     download: (file) => saveFile(file, win.document),
     // A link of a table: a new tab, which does not know this page
     open: (url) => { win.open(url, '_blank', 'noopener,noreferrer'); },

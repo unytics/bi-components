@@ -60,6 +60,48 @@ class AnswerBatchTest(unittest.TestCase):
         with self.assertLogs("bi_components", level="ERROR"):
             self.assertEqual(answer_batch({"a": 1}, lambda spec: {"rows": 42})["answers"]["a"], {"error": "Query failed"})
 
+    def test_on_event_for_each_query_answered_or_refused_without_its_rows(self):
+        secret = "Store Lyon-Part-Dieu"
+
+        def resolve(spec):
+            if spec["metrics"] == ["margin"]:
+                raise QueryError("Unknown metrics: margin")
+            if spec["metrics"] == ["broken"]:
+                raise RuntimeError("password=hunter2")
+            spec["filters"] = {"region": ["changed by resolve"]}  # the event describes the query as the page sent it
+            return {"rows": [{"store": secret, "revenue": 4812.5}, {"store": "Nice", "revenue": 1}], "meta": {}}
+
+        events = []
+        semantic = {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"], "filters": {"store_code": ["M001"]},
+                    "date_range": ["2026-01-01", "2026-03-31"], "period_comparison_method": "yoy"}
+        with self.assertLogs("bi_components", level="ERROR"):
+            answers = answer_batch({"queries": {
+                "a": semantic,
+                "b": {"mode": "semantic", "metrics": ["margin"]},
+                "c": {"mode": "semantic", "metrics": ["broken"]},
+            }}, resolve, on_event=events.append)["answers"]
+        self.assertEqual(answers["a"]["rows"][0]["store"], secret)
+        for event in events:
+            self.assertRegex(event.pop("time"), r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
+            self.assertIsInstance(event.pop("duration_ms"), int)
+        self.assertEqual(events, [
+            {"type": "query", "mode": "semantic", "measures": ["revenue"], "dimensions": ["store"], "filters": ["store_code"],
+             "compare": "yoy", "date_range": ["2026-01-01", "2026-03-31"], "row_count": 2},
+            {"type": "query_refused", "mode": "semantic", "measures": ["margin"], "dimensions": [], "refused_by": "engine", "error": "Unknown metrics: margin"},
+            {"type": "query_refused", "mode": "semantic", "measures": ["broken"], "dimensions": [], "refused_by": "engine", "error": "Query failed", "exception": "RuntimeError"},
+        ])
+        logged = json.dumps(events)
+        for value in (secret, "M001", "4812", "hunter2"):
+            self.assertNotIn(value, logged)
+
+    def test_an_on_event_that_raises_never_breaks_the_answers(self):
+        def on_event(event):
+            raise OSError("disk full")
+        with self.assertLogs("bi_components", level="ERROR") as logs:
+            answers = answer_batch({"a": {"mode": "semantic", "metrics": ["revenue"]}}, lambda spec: {"rows": [{"x": 1}]}, on_event=on_event)
+        self.assertEqual(answers, {"answers": {"a": {"rows": [{"x": 1}], "meta": {}}}})
+        self.assertIn("on_event failed", "\n".join(logs.output))
+
     def test_what_is_not_a_batch_is_refused_as_a_whole(self):
         for body in (None, "select 1", [TABLE], {"queries": "select 1"}, {"queries": [TABLE]}, {"queries": None}):
             with self.subTest(body=body), self.assertRaisesRegex(QueryError, "A batch is"):

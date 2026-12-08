@@ -31,3 +31,19 @@ dashboard(html, resolve_query=resolve_query, height=720, theme="light", state={"
 `resolve_query` gets each query of the dashboard and returns its rows. The engine it calls comes from the playground's [`core/`](../playground/core) folder; the playground's README explains what is checked on the server. The [playground](../playground) itself is a different kind of application, a chat product with two interchangeable servers (FastAPI or Streamlit).
 
 What the answers depend on besides the queries (the viewer) is given in `state["variables"]`: when one changes, the dashboard asks again. See the [Python guide](https://unytics.io/bi-components/guides/python/).
+
+## Events and evaluation cases
+
+`dashboard(..., on_event=log_event)` gives every event to `log_event`: the dashboard loaded, each query answered or refused (names and counts, never rows), the first figure, runtime errors. The app also logs the question the dashboard answers, with the dictionary. Each event is one line of JSON on the console, and in a file when `BIC_EVENTS_FILE` is set:
+
+```bash
+BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit-basic/app.py
+```
+
+`events_to_cases.py` turns that file into evaluation cases, one JSON file per question, with the question anonymised (names listed in `--names`, codes, amounts, dates, e-mail addresses):
+
+```bash
+python docs/examples/streamlit-basic/events_to_cases.py events.jsonl cases/ --names names.txt
+```
+
+See the [Observability guide](https://unytics.io/bi-components/guides/observability/).

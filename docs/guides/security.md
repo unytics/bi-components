@@ -47,6 +47,7 @@ The browser no longer lets data out directly, so the remaining ways out go **thr
 1. **Anything the Host stores or shows to other people is a way out.** The dashboard chooses the filter values, the options and the text of its error reports. If the Host saves that state in a shared place (a saved view, a shareable URL) or shows a dashboard's errors to its author, the author can encode the viewer's data in it and read it later.
     - Keep what comes from the iframe private to the viewer. Do not persist it in anything the author can read.
     - Never give `onRuntimeError` messages to the author or to a shared log without review. `embedDashboard` clips them (500 characters, 2000 for the stack) and bounds filter values (256 characters), which limits the volume but does not close the channel.
+    - The same holds for the events of `onEvent` (see [Observability](observability.md)): they hold no data row, but the names of a refused query and the message of a runtime error are written by the dashboard. Keep the log private to your team.
 2. **`variables` are readable by the dashboard.** Never put tokens, e-mail addresses or anything secret in them.
 3. **Other message listeners of your page.** The dashboard can call `postMessage` on any window above it. `embedDashboard` only accepts messages from its own iframe; your other `message` listeners must check `event.source` or `event.origin` (which is `"null"` for the dashboard) too.
 4. **The viewer can be fooled.** The dashboard can ask the viewer to copy a text, scan a QR code or type a password. Show clearly, outside the frame, who wrote the dashboard, and never let a dashboard's content look like your own interface.
@@ -61,7 +62,7 @@ In short: with these protections a malicious dashboard cannot take over the view
 Your engine is the security boundary. The Host and the frame run in the viewer's browser: their checks stop a dashboard, not a viewer who opens the developer tools and calls your API directly. So your engine, as any API:
 
 - rebuilds each query from the names it knows, and refuses the others;
-- refuses SQL expressions, or checks each one on the server: its table, its columns, its functions;
+- refuses SQL expressions, or checks each one on the server: its table, its columns, its functions. In Python, check them on their syntax tree: `compile_sql(spec, tables=..., check="ast")` (`pip install "bi-components[sqlglot]"`). It allows only the columns of the table, literals, operators and a list of functions, however an expression is written; see [The check on the syntax tree](measures-and-sql.md#the-check-on-the-syntax-tree);
 - applies the rights of the session to every query, failing closed;
 - bounds rows, names and values.
 
