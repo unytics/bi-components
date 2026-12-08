@@ -69,6 +69,14 @@ class DataTable extends ChartElement {
       .bic-pager button:disabled { opacity: .4; cursor: default; }
       .bic-tools[hidden], .bic-foot[hidden], .bic-pager[hidden] { display: none; }
       tfoot td { position: sticky; bottom: 0; background: var(--bic-bg, #fff); font-weight: 600; border-bottom: 0; box-shadow: inset 0 1px 0 var(--bic-border, #ddd); }
+      /* Print: the whole table, out of its scroll box (its header then repeats on each sheet), no search, no pages */
+      @media print {
+        :host { break-inside: auto; }
+        .bic-scroll, .bic-content { max-height: none !important; overflow: visible !important; }
+        th, tfoot td { position: static; }
+        tr { break-inside: avoid; }
+        .bic-tools, .bic-foot { display: none !important; }
+      }
     `;
   }
 
@@ -210,10 +218,13 @@ class DataTable extends ChartElement {
     if (this.search_cache?.result !== result || this.search_cache.stamp !== stamp) {
       this.search_cache = { result, stamp, texts: new Map() };
     }
-    const found = this.has_search ? searchRows(rows, columns, this.search_text, text, this.search_cache.texts) : rows;
-    const page = pageOf(found, this.page, this.page_size);
+    // On paper, every row loaded: the search and the pages are things of the screen
+    const found = this.has_search && !this.printing ? searchRows(rows, columns, this.search_text, text, this.search_cache.texts) : rows;
+    const page = pageOf(found, this.page, this.printing ? 0 : this.page_size);
     const shown = page.rows;
-    this.page = page.page;
+    if (!this.printing) {
+      this.page = page.page;
+    }
     // The index of a row is its place among the rows drawn: a click finds the right value once the rows are
     // searched and paged
     this.row_values = shown.map((row) => (by ? row[by] : undefined));
@@ -246,6 +257,28 @@ class DataTable extends ChartElement {
     parts.previous.disabled = page.page === 0;
     parts.next.disabled = page.page >= page.pages - 1;
     parts.foot.hidden = !cut && !this.page_size;
+  }
+
+  // Print: every row loaded, drawn before the sheets are laid out, then the table as it was
+  before_print() {
+    this.printing = true;
+    this.redraw();
+  }
+
+  after_print() {
+    this.printing = false;
+    this.redraw();
+  }
+
+  // In a page a Host prints: the table of every row loaded
+  print_body() {
+    const printing = this.printing;
+    this.printing = true;
+    this.redraw();
+    const table = this.contentElement.querySelector('table')?.outerHTML || '';
+    this.printing = printing;
+    this.redraw();
+    return `<div class="bic-print-scroll">${table}</div>`;
   }
 
   // The elements around the table. They are made once and kept from one drawing to the next: the search

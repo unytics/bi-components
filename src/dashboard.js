@@ -26,6 +26,27 @@ const THEME_CSS = `
   --bic-border: var(--color-base-300, #374151);
   --bic-success: var(--color-success, #4ade80);
   --bic-error: var(--color-error, #f87171);
+}
+/* Print: light colours whatever the theme (a browser drops the backgrounds, light text would not show), and
+   three classes for the author: page-break, print-only, no-print */
+@media print {
+  :root[data-theme="dark"] {
+    --bic-bg: #ffffff !important;
+    --bic-fg: #1f2937 !important;
+    --bic-border: #e5e7eb !important;
+    --bic-success: #15803d !important;
+    --bic-error: #b91c1c !important;
+    --color-base-100: #ffffff !important;
+    --color-base-200: #ffffff !important;
+    --color-base-300: #e5e7eb !important;
+    --color-base-content: #1f2937 !important;
+    color-scheme: light !important;
+  }
+  .page-break { break-before: page; }
+  .no-print { display: none !important; }
+}
+@media not print {
+  .print-only { display: none !important; }
 }`;
 
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));

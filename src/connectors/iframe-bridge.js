@@ -7,9 +7,12 @@
 //   iframe -> Host : BRIDGE_READY, QUERY_REQ, FILTER_SET, DASHBOARD_READY, RUNTIME_ERROR
 //   Host -> iframe : QUERY_RES, STATE_SYNC
 //   iframe -> Host : DOWNLOAD_REQ, only for a Host that said it takes them (`capabilities` of STATE_SYNC)
+//   Host -> iframe : PRINT_REQ, answered with PRINT_RES { html }: a static copy of the page, which the Host
+//                    checks and prints. Only for a Host that said it prints (`capabilities.print`).
 //   iframe -> Host : SIZE { height }, the height of the dashboard, used by a Host with the `autoHeight` option
 
 import { createDashboard, installDashboard } from '../dashboard.js';
+import { snapshotHtml, whenSettled } from '../print.js';
 
 // Subscribers are all notified in the same tick: a few milliseconds are enough to gather the score cards.
 const BATCH_WINDOW_MS = 4;
@@ -168,6 +171,21 @@ export function createIframeBridge(win = window) {
     return Promise.resolve();
   };
 
+  // A frame cannot print (no `allow-modals`): it gives the Host a copy of itself, once its components have
+  // their answers (5 s at most). The copy is taken in the frame, with the drawings of its charts.
+  let printing = false;
+  async function answerPrint(reqId) {
+    await whenSettled(win.document, 5000);
+    let html = '';
+    try {
+      html = snapshotHtml(win.document);
+    }
+    catch (error) {
+      console.error(error);
+    }
+    post({ type: 'PRINT_RES', reqId, html });
+  }
+
   win.addEventListener('message', (event) => {
     if (event.source !== host || !event.data) {
       return;
@@ -175,7 +193,13 @@ export function createIframeBridge(win = window) {
     if (event.data.type === 'QUERY_RES') {
       settle(event.data.reqId, event.data);
     }
+    else if (event.data.type === 'PRINT_REQ') {
+      if (printing && typeof event.data.reqId === 'string') {
+        answerPrint(event.data.reqId);
+      }
+    }
     else if (event.data.type === 'STATE_SYNC') {
+      printing = event.data.payload?.capabilities?.print === true;
       // `dashboard.download` exists only for a Host that accepts downloads: the components show no button otherwise
       const accepted = event.data.payload?.capabilities?.downloads === true;
       const changed = accepted !== Boolean(dashboard.download);

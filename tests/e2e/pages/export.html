@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Download: the CSV of a table, the CSV and the PNG of a chart</title>
+  <title>Download: the CSV and the Excel file of a table, the CSV and the PNG of a chart</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 1.5rem; background: var(--bic-bg); color: var(--bic-fg); }
     .cards { display: flex; gap: 1rem; margin-bottom: 1rem; }
@@ -29,7 +29,7 @@
     <data-table id="table" title="Stores" table="stores" by="store" attributes="region" measure='sum(revenue) as Revenue, avg(margin_rate) as "Margin rate"' format="Revenue:eur, Margin rate:pct" sort-by="store" download></data-table>
     <data-table id="table-plain" table="stores" by="store" measure="sum(revenue) as Revenue" sort-by="store"></data-table>
     <data-table id="table-empty" title="Nothing" table="stores" by="store" measure="sum(revenue)" where="revenue > 1000000" download></data-table>
-    <data-table id="table-none" table="stores" by="store" measure="sum(revenue)" download="xlsx"></data-table>
+    <data-table id="table-none" table="stores" by="store" measure="sum(revenue)" download="pdf"></data-table>
   </div>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
