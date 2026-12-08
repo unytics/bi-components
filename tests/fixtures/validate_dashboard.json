@@ -3442,6 +3442,34 @@
    "warnings": []
   },
   {
+   "name": "date-column in a sandbox: a column name",
+   "html": "<line-chart table=\"orders\" measure=\"sum(revenue) as revenue\" time=\"month\" date-column=\"ordered_at\"></line-chart>",
+   "options": "sandbox",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "date-column in a sandbox: an expression is refused",
+   "html": "<line-chart table=\"orders\" measure=\"sum(revenue) as revenue\" time=\"month\" date-column=\"cast(ordered_at as date)\"></line-chart>",
+   "options": "sandbox",
+   "errors": [
+    {
+     "code": "not-allowed-in-sandbox",
+     "line": 1,
+     "tag": "line-chart",
+     "attribute": "date-column",
+     "message": "date-column=\"cast(ordered_at as date)\" is refused in a sandboxed dashboard: write the name of a column (letters, digits and _), not an expression."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "date-column outside a sandbox: an expression is accepted",
+   "html": "<source-table name=\"orders\" url=\"orders.parquet\"></source-table>\n<line-chart table=\"orders\" measure=\"sum(revenue) as revenue\" time=\"month\" date-column=\"cast(ordered_at as date)\"></line-chart>",
+   "errors": [],
+   "warnings": []
+  },
+  {
    "name": "dateColumns",
    "html": "<line-chart table=\"orders\" measure=\"sum(revenue) as revenue\" time=\"month\"></line-chart>",
    "options": {

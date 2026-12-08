@@ -254,6 +254,14 @@ def validate_spec(
         date_granularity = _one_of(raw.get("date_granularity"), GRANULARITIES, "date_granularity")
         if date_granularity:
             spec["date_granularity"] = date_granularity
+        # date-column="..." of the component: the column the period, the time series and the comparisons apply to,
+        # when it is not the one you know for the table. A column name only, never an expression: which columns
+        # exist is for you to say (`compile_sql(spec, tables=...)` checks it).
+        date_column = raw.get("date_column")
+        if date_column is not None and date_column != "":
+            if not isinstance(date_column, str) or not IDENTIFIER.fullmatch(date_column):
+                fail(f"Invalid date_column: {text(date_column)[:50]}")
+            spec["date_column"] = date_column
         if "breakdown_limit" in raw:
             spec["breakdown_limit"] = _sanitize_limit(raw["breakdown_limit"], 100)
         if raw.get("normalized") is True:

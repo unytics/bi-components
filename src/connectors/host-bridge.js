@@ -217,6 +217,12 @@ export function sanitizeSpec(raw, config = {}) {
     if (date_granularity) {
       spec.date_granularity = date_granularity;
     }
+    // date-column="..." of the component: the column the period, the time series and the comparisons apply to,
+    // when it is not the one the engine knows for the table. A column name only, never an expression: which
+    // columns exist is for resolveQuery to say (compileSQL with `tables` checks it).
+    if (raw.date_column !== undefined && raw.date_column !== null && raw.date_column !== '') {
+      spec.date_column = typeof raw.date_column === 'string' && IDENTIFIER.test(raw.date_column) ? raw.date_column : fail(`Invalid date_column: ${String(raw.date_column).slice(0, 50)}`);
+    }
     if (raw.breakdown_limit !== undefined) {
       spec.breakdown_limit = sanitizeLimit(raw.breakdown_limit, 100);
     }

@@ -38,6 +38,7 @@ from . import _attributes as A
 from ._js import SPACE, QueryError, trim
 from .comparisons import COMPARISON_METHODS
 from .measures import DuckDBEngine, Model, load_measures, sanitize_params
+from .spec import IDENTIFIER as _COLUMN_NAME
 from .spec import validate_spec
 from .sql import _table_expressions, check_table_spec, validate_expression, validate_table_spec
 
@@ -825,6 +826,9 @@ def validate_dashboard(
             current, definition = attribute, known[attribute]
             if sandbox and current == "where":
                 error("not-allowed-in-sandbox", at, name, attribute, '"where" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end).')
+            if sandbox and current == "date-column" and trim(value) and not _COLUMN_NAME.fullmatch(trim(value)):
+                # The Host takes a column name only (validate_spec): an expression would fail every query of the component
+                error("not-allowed-in-sandbox", at, name, attribute, f'date-column="{trim(value)}" is refused in a sandboxed dashboard: write the name of a column (letters, digits and _), not an expression.')
             kind = trim(attrs.get("type") or "select")
             if definition.get("types") and kind not in definition["types"]:
                 warning("ignored-attribute", at, name, attribute, f'"{attribute}" does nothing with type="{kind}" on <{name}>: remove it.')

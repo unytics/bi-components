@@ -9,6 +9,10 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 - `bi-components/markdoc`: the tags of BI Components as [Markdoc](https://markdoc.dev) tags, with the same names and attributes as in HTML: `{% bar-chart measure="revenue" by="country" horizontal=true /%}` renders as `<bar-chart measure="revenue" by="country" horizontal>`. `markdocConfig()` gives the config, written from the manifest; Markdoc checks the types, the choices and the required attributes. `validateMarkdoc(source, { measures, setup })` runs Markdoc's checks, then the validator of the library on the HTML, each problem with its line in the Markdoc text. `bi-components/markdoc/schema.json` (also `dist/bi-components.markdoc.json`) is the same schema as JSON. `@markdoc/markdoc` is an optional peer dependency. Example: `docs/examples/markdoc`.
 - The comparison page with generative UI frameworks covers Markdoc, and how Evidence uses it.
 
+### Fixed
+
+- In a sandboxed dashboard, `date-column` on a table-mode component is kept: `sanitizeSpec` (Python: `validate_spec`) dropped it, so the period, time series, comparisons and sparklines used the date column of the table, or none. It must be a column name; the validators report an expression in a sandbox (`not-allowed-in-sandbox`).
+
 ## 1.9.0
 
 A smaller grammar for models. The grammar is frozen: no new tag, attribute or value without an evaluation case that needs it. A model is told only what its engine and its setup accept: with a semantic engine in a sandbox, the reference it reads goes from 16,462 to 12,966 characters, and the prompt of the public evaluations from about 4,760 to 3,770 tokens, with the same scores. Read **Breaking** before you update: a few attributes are removed, and the validators say what to write instead.
