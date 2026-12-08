@@ -397,7 +397,7 @@ const PRINT_CSS = `
 html { color-scheme: light; }
 body { margin: 0; color: #1f2937; background: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .bic-print { break-inside: avoid; }
-.bic-print-data-table, .bic-print-table-chart { break-inside: auto; }
+.bic-print-data-table { break-inside: auto; }
 .bic-print-title { font-weight: 600; font-size: .95em; margin-bottom: .35em; }
 .bic-print-note { opacity: .6; font-size: .85em; }
 .bic-print-figure svg, .bic-print-image { display: block; width: 100%; height: auto; }

@@ -600,6 +600,9 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     | `search` | A search box above the table. It filters the rows already loaded, on the text of every cell as displayed, ignoring case and accents; several words must all be found. The text is local to the table: it does not filter the page. When `limit` cut the result, a line under the table says how many rows the search covers. |
     | `page-size` | Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143": `page-size="20"`. The pages are made in the browser from the rows loaded: `limit` still bounds what is asked. Sorting on a header goes back to the first page, and the total row stays on every page. |
     | `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as a `delta` column. The total row has it too. |
+    | `breakdown-by` | A pivot table: a dimension in columns, a group of columns per value and a column per measure in each, values in ascending order. With `totals`, a "Total" column at the right too. See below. |
+    | `breakdown-limit` | With `breakdown-by`: how many values to show in columns (12). With `table`, the biggest on the first measure; without, the first ones the server returns. |
+    | `subtotals` | With two dimensions or more in `by`: a subtotal row before each group of the first dimension (two levels with three dimensions), with an arrow that closes and opens the group. See below. |
 
 ??? info "Cell formats"
     After the number format of a column in `format`:
@@ -611,6 +614,63 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     | `delta` | A variation: `format="Web_vs_Store:pct:delta"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
 
     One cell format per column. The number format may be left out (`Price:heatmap`), and the order of the two words does not matter. Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
+
+A pivot table puts the values of a dimension in columns: `breakdown-by`, the same attribute as on charts. With `totals`, the "Total" column at the right is each row without the breakdown, and the total row is each column without the rows. Every number is computed by the engine: the price of a row in the "Total" column is the price of all its orders, not a sum of prices.
+
+=== "Result"
+    <data-table
+      table="orders"
+      by="country"
+      breakdown-by="channel"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur, Price:eur"
+      totals>
+    </data-table>
+
+=== "HTML"
+    ``` html
+    <data-table
+      table="orders"
+      by="country"
+      breakdown-by="channel"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur, Price:eur"
+      totals>
+    </data-table>
+    ```
+
+`subtotals` adds a row before each group of the first dimension, computed by the engine too. Click its arrow to close or open the group; click the row itself to filter on its value, as on any row.
+
+=== "Result"
+    <data-table
+      table="orders"
+      by="country, category"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur:bar, Price:eur"
+      sort-by="Revenue desc"
+      subtotals totals max-height="420px">
+    </data-table>
+
+=== "HTML"
+    ``` html
+    <data-table
+      table="orders"
+      by="country, category"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur:bar, Price:eur"
+      sort-by="Revenue desc"
+      subtotals totals max-height="420px">
+    </data-table>
+    ```
+
+??? info "How a pivot table works"
+    - Only the header of a dimension and the header of the "Total" column sort the rows: the engine cannot sort on one value of the breakdown.
+    - `bar` and `heatmap` are measured on every cell of the measure, all values together; never on the "Total" column, the subtotals or the total row.
+    - The groups are in the order of `sort-by` when it is a measure or the first dimension, else from A to Z. The rows of a group keep the order of the table. The groups are open at start; closing one does not filter the page.
+    - `limit` cuts the rows, not the subtotals: a subtotal counts every row of its group, as the total row does. A note under the table says so.
+    - `search` keeps a group when one of its rows matches. `page-size` counts the rows, not the subtotal rows; a group cut by a page shows its subtotal row again at the top of the next page.
+    - Without `table`, the server receives the breakdown as a last dimension, as for a chart, and `limit` counts what it returns: one row per (row, value) pair. Leave `limit` out, or set it high.
+    - The CSV of `download` is the grid as shown: a column per value and measure, named "Web · Revenue", and a first column that marks the subtotal and total rows.
 
 ## Filters
 
@@ -1566,6 +1626,7 @@ Trend over time       <line-chart measure="M" time="month" compare="year"></line
 Comparison            <bar-chart measure="M" by="D" breakdown-by="D2" stacked horizontal sort-by="M" limit="10"></bar-chart>
 Share                 <pie-chart measure="M" by="D"></pie-chart>
 Table                 <data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="20"></data-table>
+Pivot table           <data-table by="D" breakdown-by="D2" measure="M1,M2" totals></data-table>   (by="D,D3" subtotals: a subtotal per D)
 Period                <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
 Filter on a dimension <value-filter dimension="D" type="select" label="..."></value-filter>   (type: select | segmented)
 Business switch       <option-filter option="exclude_discounts" type="toggle" label="..."></option-filter>
@@ -2558,6 +2619,21 @@ A `<data-table measure="revenue, orders" attributes="city">` asks for several me
 `<data-table by="store" measure="revenue, margin_rate" totals>` sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: `[{ "revenue": 592881.64, "margin_rate": 0.31 }]`. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.
 
 When this query fails, the table shows its rows without the total row.
+
+### A pivot table
+
+`<data-table by="country" breakdown-by="channel" measure="revenue, margin_rate" totals>` puts the values of `channel` in columns. It sends ordinary queries, all in the same request, each with its own key:
+
+| Query | Dimensions | Gives |
+|---|---|---|
+| the cells | `["country", "channel"]`, long rows as for a chart | one cell per (country, channel, measure) |
+| the "Total" column | `["country"]`, no limit | each row without the breakdown |
+| the total row | `["channel"]`, no order, no limit | each column without the rows |
+| the corner | none, as for the total row of a table | everything |
+
+`subtotals`, with `by="country, category"`, adds one query per level: `["country"]` (and `["country", "channel"]` with a breakdown), no attribute, no limit; with `totals` and a breakdown, also `["country"]` without it. The order of the groups is the order of that answer.
+
+Every number of the table comes from an answer: the browser never adds, averages or divides them. Answer each query as the others, with the rate of each group computed on the group. `limit` counts the rows of the cells query, one per pair: leave it out, or set it high. A query besides the cells that fails leaves its cells empty. With `table="..."`, the SQL connector answers the cells query with one row per (dimensions, value) for the top values of the breakdown on the first measure (`breakdown-limit`, 12 for a table).
 
 ### A time series
 

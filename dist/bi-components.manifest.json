@@ -938,7 +938,19 @@
         },
         "totals": {
           "type": "boolean",
-          "description": "A total row, computed by the engine on everything the table covers, not on the rows loaded."
+          "description": "A total row, computed by the engine on everything the table covers, not on the rows loaded. With breakdown-by, a Total column too."
+        },
+        "breakdown-by": {
+          "type": "dimension",
+          "description": "A dimension in columns: a group of columns per value, a column per measure in each."
+        },
+        "breakdown-limit": {
+          "type": "integer",
+          "description": "With breakdown-by: how many values to show in columns, the biggest first with table (12)."
+        },
+        "subtotals": {
+          "type": "boolean",
+          "description": "With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes."
         },
         "search": {
           "type": "boolean",

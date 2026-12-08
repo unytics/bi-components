@@ -1429,6 +1429,41 @@
 <h3 id="the-total-row-of-a-table">The total row of a table<a class="headerlink" href="#the-total-row-of-a-table" title="Permanent link">¶</a></h3>
 <p><code>&lt;data-table by="store" measure="revenue, margin_rate" totals&gt;</code> sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: <code>[{ "revenue": 592881.64, "margin_rate": 0.31 }]</code>. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.</p>
 <p>When this query fails, the table shows its rows without the total row.</p>
+<h3 id="a-pivot-table">A pivot table<a class="headerlink" href="#a-pivot-table" title="Permanent link">¶</a></h3>
+<p><code>&lt;data-table by="country" breakdown-by="channel" measure="revenue, margin_rate" totals&gt;</code> puts the values of <code>channel</code> in columns. It sends ordinary queries, all in the same request, each with its own key:</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Dimensions</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the cells</td>
+<td><code>["country", "channel"]</code>, long rows as for a chart</td>
+<td>one cell per (country, channel, measure)</td>
+</tr>
+<tr>
+<td>the "Total" column</td>
+<td><code>["country"]</code>, no limit</td>
+<td>each row without the breakdown</td>
+</tr>
+<tr>
+<td>the total row</td>
+<td><code>["channel"]</code>, no order, no limit</td>
+<td>each column without the rows</td>
+</tr>
+<tr>
+<td>the corner</td>
+<td>none, as for the total row of a table</td>
+<td>everything</td>
+</tr>
+</tbody>
+</table>
+<p><code>subtotals</code>, with <code>by="country, category"</code>, adds one query per level: <code>["country"]</code> (and <code>["country", "channel"]</code> with a breakdown), no attribute, no limit; with <code>totals</code> and a breakdown, also <code>["country"]</code> without it. The order of the groups is the order of that answer.</p>
+<p>Every number of the table comes from an answer: the browser never adds, averages or divides them. Answer each query as the others, with the rate of each group computed on the group. <code>limit</code> counts the rows of the cells query, one per pair: leave it out, or set it high. A query besides the cells that fails leaves its cells empty. With <code>table="..."</code>, the SQL connector answers the cells query with one row per (dimensions, value) for the top values of the breakdown on the first measure (<code>breakdown-limit</code>, 12 for a table).</p>
 <h3 id="a-time-series">A time series<a class="headerlink" href="#a-time-series" title="Permanent link">¶</a></h3>
 <p><code>&lt;line-chart measure="revenue" time="month"&gt;</code> sends <code>date_granularity: "month"</code> and no dimension. Answer one row per period, with the first day of the period in a column of your choice, named in <code>meta.time_col</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"rows"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"date"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-09-01"</span><span class="p">,</span><span class="w"> </span><span class="nt">"revenue"</span><span class="p">:</span><span class="w"> </span><span class="mf">31840.2</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"date"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-10-01"</span><span class="p">,</span><span class="w"> </span><span class="nt">"revenue"</span><span class="p">:</span><span class="w"> </span><span class="mf">35310.9</span><span class="w"> </span><span class="p">}],</span><span class="w"> </span><span class="nt">"meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"time_col"</span><span class="p">:</span><span class="w"> </span><span class="s2">"date"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>

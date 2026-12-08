@@ -1178,6 +1178,18 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <td><code>compare</code></td>
 <td>With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as a <code>delta</code> column. The total row has it too.</td>
 </tr>
+<tr>
+<td><code>breakdown-by</code></td>
+<td>A pivot table: a dimension in columns, a group of columns per value and a column per measure in each, values in ascending order. With <code>totals</code>, a "Total" column at the right too. See below.</td>
+</tr>
+<tr>
+<td><code>breakdown-limit</code></td>
+<td>With <code>breakdown-by</code>: how many values to show in columns (12). With <code>table</code>, the biggest on the first measure; without, the first ones the server returns.</td>
+</tr>
+<tr>
+<td><code>subtotals</code></td>
+<td>With two dimensions or more in <code>by</code>: a subtotal row before each group of the first dimension (two levels with three dimensions), with an arrow that closes and opens the group. See below.</td>
+</tr>
 </tbody>
 </table>
 </details>
@@ -1208,11 +1220,75 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </table>
 <p>One cell format per column. The number format may be left out (<code>Price:heatmap</code>), and the order of the two words does not matter. Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the <a href="../guides/customization/">theme</a>.</p>
 </details>
+<p>A pivot table puts the values of a dimension in columns: <code>breakdown-by</code>, the same attribute as on charts. With <code>totals</code>, the "Total" column at the right is each row without the breakdown, and the total row is each column without the rows. Every number is computed by the engine: the price of a row in the "Total" column is the price of all its orders, not a sum of prices.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="15:2"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><input id="__tabbed_15_2" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">Result</label><label for="__tabbed_15_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><data-table
+  table="orders"
+  by="country"
+  breakdown-by="channel"
+  measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+  format="Revenue:eur, Price:eur"
+  totals>
+</data-table></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">data-table</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"country"</span>
+  <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"channel"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"Revenue:eur, Price:eur"</span>
+  <span class="na">totals</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>subtotals</code> adds a row before each group of the first dimension, computed by the engine too. Click its arrow to close or open the group; click the row itself to filter on its value, as on any row.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="16:2"><input checked="checked" id="__tabbed_16_1" name="__tabbed_16" type="radio" /><input id="__tabbed_16_2" name="__tabbed_16" type="radio" /><div class="tabbed-labels"><label for="__tabbed_16_1">Result</label><label for="__tabbed_16_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><data-table
+  table="orders"
+  by="country, category"
+  measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+  format="Revenue:eur:bar, Price:eur"
+  sort-by="Revenue desc"
+  subtotals totals max-height="420px">
+</data-table></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">data-table</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"country, category"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"Revenue:eur:bar, Price:eur"</span>
+  <span class="na">sort-by</span><span class="o">=</span><span class="s">"Revenue desc"</span>
+  <span class="na">subtotals</span> <span class="na">totals</span> <span class="na">max-height</span><span class="o">=</span><span class="s">"420px"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<details class="info">
+<summary>How a pivot table works</summary>
+<ul>
+<li>Only the header of a dimension and the header of the "Total" column sort the rows: the engine cannot sort on one value of the breakdown.</li>
+<li><code>bar</code> and <code>heatmap</code> are measured on every cell of the measure, all values together; never on the "Total" column, the subtotals or the total row.</li>
+<li>The groups are in the order of <code>sort-by</code> when it is a measure or the first dimension, else from A to Z. The rows of a group keep the order of the table. The groups are open at start; closing one does not filter the page.</li>
+<li><code>limit</code> cuts the rows, not the subtotals: a subtotal counts every row of its group, as the total row does. A note under the table says so.</li>
+<li><code>search</code> keeps a group when one of its rows matches. <code>page-size</code> counts the rows, not the subtotal rows; a group cut by a page shows its subtotal row again at the top of the next page.</li>
+<li>Without <code>table</code>, the server receives the breakdown as a last dimension, as for a chart, and <code>limit</code> counts what it returns: one row per (row, value) pair. Leave <code>limit</code> out, or set it high.</li>
+<li>The CSV of <code>download</code> is the grid as shown: a column per value and measure, named "Web · Revenue", and a first column that marks the subtotal and total rows.</li>
+</ul>
+</details>
 <h2 id="filters">Filters<a class="headerlink" href="#filters" title="Permanent link">¶</a></h2>
 <p>Filters apply to the whole page: every component asks again with the new selection.</p>
 <h3 id="period">Period<a class="headerlink" href="#period" title="Permanent link">¶</a></h3>
 <p>Quick presets and two dates. It applies to the tables that declare a <code>date-column</code>, or is sent to your server.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="15:2"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><input id="__tabbed_15_2" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">Result</label><label for="__tabbed_15_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="17:2"><input checked="checked" id="__tabbed_17_1" name="__tabbed_17" type="radio" /><input id="__tabbed_17_2" name="__tabbed_17" type="radio" /><div class="tabbed-labels"><label for="__tabbed_17_1">Result</label><label for="__tabbed_17_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></period-filter></p>
@@ -1250,7 +1326,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </details>
 <h3 id="dimension-filter">Dimension filter<a class="headerlink" href="#dimension-filter" title="Permanent link">¶</a></h3>
 <p><code>&lt;value-filter&gt;</code> filters one dimension: buttons (<code>type="segmented"</code>), a list (<code>type="select"</code>, with <code>multiple</code> for several values) or a checkbox (<code>type="toggle"</code>).</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="16:2"><input checked="checked" id="__tabbed_16_1" name="__tabbed_16" type="radio" /><input id="__tabbed_16_2" name="__tabbed_16" type="radio" /><div class="tabbed-labels"><label for="__tabbed_16_1">Result</label><label for="__tabbed_16_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="18:2"><input checked="checked" id="__tabbed_18_1" name="__tabbed_18" type="radio" /><input id="__tabbed_18_2" name="__tabbed_18" type="radio" /><div class="tabbed-labels"><label for="__tabbed_18_1">Result</label><label for="__tabbed_18_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><value-filter dimension="channel" type="segmented" choices="Web:Online, Store:In store, Marketplace" label="Channel"></value-filter></p>
@@ -1446,7 +1522,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>Three components to look at a dataset before building its dashboard.</p>
 <h3 id="bar-chart-grid">Bar chart grid<a class="headerlink" href="#bar-chart-grid" title="Permanent link">¶</a></h3>
 <p>One small chart per dimension, all filtering each other. Without <code>by</code>, every text column of the table gets its chart. <code>time</code> adds line charts above the bars, one per grain: <code>time="month"</code>, or <code>time="week, month"</code>. With SQL expressions, on the date column of the grid or of its <code>&lt;source-table&gt;</code>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="17:2"><input checked="checked" id="__tabbed_17_1" name="__tabbed_17" type="radio" /><input id="__tabbed_17_2" name="__tabbed_17" type="radio" /><div class="tabbed-labels"><label for="__tabbed_17_1">Result</label><label for="__tabbed_17_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="19:2"><input checked="checked" id="__tabbed_19_1" name="__tabbed_19" type="radio" /><input id="__tabbed_19_2" name="__tabbed_19" type="radio" /><div class="tabbed-labels"><label for="__tabbed_19_1">Result</label><label for="__tabbed_19_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><bar-chart-grid
@@ -1474,7 +1550,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>With SQL expressions, each chart shows shares of the total, and the tool at its top right breaks the other charts down by its dimension.</p>
 <h3 id="tables-and-columns">Tables and columns<a class="headerlink" href="#tables-and-columns" title="Permanent link">¶</a></h3>
 <p>In a static page, <code>&lt;tables-list&gt;</code> lists the tables of the page and <code>&lt;table-columns&gt;</code> the columns of one:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="18:2"><input checked="checked" id="__tabbed_18_1" name="__tabbed_18" type="radio" /><input id="__tabbed_18_2" name="__tabbed_18" type="radio" /><div class="tabbed-labels"><label for="__tabbed_18_1">Result</label><label for="__tabbed_18_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="20:2"><input checked="checked" id="__tabbed_20_1" name="__tabbed_20" type="radio" /><input id="__tabbed_20_2" name="__tabbed_20" type="radio" /><div class="tabbed-labels"><label for="__tabbed_20_1">Result</label><label for="__tabbed_20_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><tables-list></tables-list></p>
@@ -1605,7 +1681,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </details>
 <h3 id="download">Download<a class="headerlink" href="#download" title="Permanent link">¶</a></h3>
 <p><code>download</code> adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. <code>download</code> alone offers every format the component has; <code>download="csv"</code> that one only, <code>download="csv, xlsx"</code> those two.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="19:2"><input checked="checked" id="__tabbed_19_1" name="__tabbed_19" type="radio" /><input id="__tabbed_19_2" name="__tabbed_19" type="radio" /><div class="tabbed-labels"><label for="__tabbed_19_1">Result</label><label for="__tabbed_19_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="21:2"><input checked="checked" id="__tabbed_21_1" name="__tabbed_21" type="radio" /><input id="__tabbed_21_2" name="__tabbed_21" type="radio" /><div class="tabbed-labels"><label for="__tabbed_21_1">Result</label><label for="__tabbed_21_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="grid" markdown>

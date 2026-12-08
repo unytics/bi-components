@@ -72,7 +72,10 @@ Shared attributes: table, measure, by, sort-by, limit, format, where, date-colum
 Shared attributes: table, measure, sort-by, limit, format, title, where, date-column, compare, download, max-height.
 - by: One or several dimensions: by="country, channel". A click on a row filters on the first.
 - attributes: Columns that describe a dimension: attributes="city, manager".
-- totals: A total row, computed by the engine on everything the table covers, not on the rows loaded.
+- totals: A total row, computed by the engine on everything the table covers, not on the rows loaded. With breakdown-by, a Total column too.
+- breakdown-by: A dimension in columns: a group of columns per value, a column per measure in each.
+- breakdown-limit: With breakdown-by: how many values to show in columns, the biggest first with table (12).
+- subtotals: With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes.
 - search: A search box above the table. It filters the rows loaded, on the text of their cells.
 - page-size: The rows loaded are shown by pages of this size, with previous and next buttons.
 
