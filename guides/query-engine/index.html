@@ -980,6 +980,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test your engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../measures-and-sql/" class="md-nav__link">
         
   
@@ -1497,6 +1525,7 @@
 </table>
 <p>A <strong>query</strong> is a JSON description of what a component shows: names and values, never SQL unless your engine accepts SQL expressions. An <strong>answer</strong> is <code>{ rows, meta }</code>. What happens in between is yours.</p>
 <p>The same contract is in two JSON Schemas, to test an engine against, and an engine may say what it accepts: see <a href="../contract/">The contract</a>.</p>
+<p>To check your engine against it, run <code>npx bi-components test-engine http://localhost:8000/api/queries</code>: one line per case, pass, fail or skip, with the reason. See <a href="../conformance/">Test your engine</a>.</p>
 <h2 id="what-stays-in-your-engine">What stays in your engine<a class="headerlink" href="#what-stays-in-your-engine" title="Permanent link">¶</a></h2>
 <p>The tags never say how a figure is computed. That is the point: your rules stay where they are, and neither a developer nor a model can rewrite them in a dashboard.</p>
 <ul>
@@ -1777,6 +1806,7 @@
 </ul>
 <p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../python/#what-each-function-checks">Python, FastAPI, Streamlit</a>.</p>
 <p>For named measures, the package also has an engine to start from: write your measures in <a href="../measures/">a file of measures</a>, and <code>load_measures("measures.yaml").duckdb(connection)</code> answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with <code>&lt;source-table measures-file&gt;</code>. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. The <a href="../backend/#2-the-endpoint">backend guide</a> has a shorter engine to start from, in any language.</p>
+<p><code>npx bi-components test-engine &lt;url&gt;</code> checks part of it, from outside: an unknown name refused with a message, a limit kept, a failing query that does not fail the others. See <a href="../conformance/">Test your engine</a>.</p>
 <p>These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here.</p>
 
 

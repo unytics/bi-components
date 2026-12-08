@@ -16,7 +16,7 @@
         <link rel="prev" href="../query-engine/">
       
       
-        <link rel="next" href="../measures-and-sql/">
+        <link rel="next" href="../conformance/">
       
       
         
@@ -936,6 +936,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test your engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../measures-and-sql/" class="md-nav__link">
         
   
@@ -1453,6 +1481,7 @@
 <span class="kd">const</span><span class="w"> </span><span class="nx">validQuery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Ajv2020</span><span class="p">().</span><span class="nx">compile</span><span class="p">(</span><span class="nx">querySchema</span><span class="p">);</span>
 <span class="nx">validQuery</span><span class="p">({</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'semantic'</span><span class="p">,</span><span class="w"> </span><span class="nx">metrics</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'revenue'</span><span class="p">],</span><span class="w"> </span><span class="nx">limit</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="p">});</span><span class="w">  </span><span class="c1">// false: a limit is 1 or more</span>
 </code></pre></div>
+<p>To run the queries of the components against your engine and check every answer, use the conformance suite: <code>npx bi-components test-engine &lt;url&gt;</code>, see <a href="../conformance/">Test your engine</a>.</p>
 <p>The schemas say what is accepted <strong>as written</strong>. The checks of the library (<code>sanitizeSpec</code>, <code>validate_spec</code>) are more lenient: they repair what they can, such as a limit written as text, and drop unknown fields. A query that follows the schema is one they keep as it is. What a schema cannot say stays in <a href="../query-engine/">the guide</a>: which names exist, what a comparison means, the rights of the viewer.</p>
 <p><strong>Versions.</strong> Both files follow contract <code>"1"</code>: <code>#/$defs/contract</code> holds it, and an engine says the one it follows in its capabilities. A new optional field keeps the version. A field removed or changed in a way an engine or a page would notice gives a new version, said in the changelog.</p>
 <h2 id="capabilities">Capabilities<a class="headerlink" href="#capabilities" title="Permanent link">¶</a></h2>
