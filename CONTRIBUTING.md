@@ -27,8 +27,10 @@ npm ci && npm run build && pip install -r docs/examples/playground/servers/fasta
 ```
 
 ```bash
-pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
+npm run build && pip install mkdocs-material mkdocs-redirects && mkdocs build --strict && python3 scripts/versioned_library.py site
 ```
+
+The pages of the site load `src/bi-components.js`: `mkdocs serve` keeps it, so an edit of `src/` shows at once. `mkdocs build` publishes the built files of `dist/` in `assets/bi-components/<hash>/` and points the pages there instead, so that a browser never keeps an old library after a deploy ([`scripts/versioned_library.py`](scripts/versioned_library.py)). A page of the site loads the library with that one script, not with modules of `src/components/`.
 
 ```bash
 npm run build && npx bi-components eval evals/public --answers evals/answers/reference-run --baseline evals/results/reference-run.json

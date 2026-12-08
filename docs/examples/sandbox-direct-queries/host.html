@@ -85,8 +85,7 @@
     </div>
   </template>
 
-  <script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
-  <script type="module" src="../../src/components/source_tables.js"></script>
+  <script type="module" src="../../src/bi-components.js"></script>
   <script type="module">
     import { embedDashboard, validateTableSpec } from '../../dist/bi-components-host.js';  // built by `npm run build`
 
@@ -100,6 +99,11 @@
       entry.lastChild.textContent = detail;
       log.append(entry);
       log.scrollTop = log.scrollHeight;
+    }
+
+    // The connector of this page (DuckDB-WASM) comes with bi-components.js, maybe after this script
+    if (!window.dashboard) {
+      await new Promise((resolve) => document.addEventListener('dashboard-ready', resolve, { once: true }));
     }
 
     // DuckDB runs the expressions of the dashboard as they are: the table and the columns it may reference.

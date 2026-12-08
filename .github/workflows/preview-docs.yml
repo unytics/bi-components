@@ -66,6 +66,7 @@ jobs:
       - name: Build the site
         run: |
           mkdocs build --strict --site-dir preview/bi-components
+          python3 scripts/versioned_library.py preview/bi-components
           cp .github/workflows/cloudflare/preview/_worker.js preview/_worker.js
           # Links written with the full address of the site stay in the preview
           grep -rl --include='*.html' 'href="https://unytics.io/bi-components/' preview \

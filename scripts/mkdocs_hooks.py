@@ -6,14 +6,29 @@ Writes two files at the root of the site, for agents that read documentation as 
 - llms-full.txt: their Markdown, one page after the other.
 
 Only the pages of the navigation: a page that no menu links to is not listed here either.
+
+With `mkdocs build` and `mkdocs gh-deploy`, not `mkdocs serve`, also publishes the built library at an address
+that changes with its content, and points the pages there (versioned_library.py).
 """
 
+import logging
+import os
 import re
+import sys
 from pathlib import Path
 
 from mkdocs.structure.toc import TableOfContents
 
+sys.path.insert(0, str(Path(__file__).parent))
+import versioned_library  # noqa: E402
+
 _markdown: dict[str, str] = {}
+_command: str | None = None
+
+
+def on_startup(command, dirty):
+    global _command
+    _command = command
 _sections: list[tuple[str, list]] = []
 
 
@@ -85,3 +100,8 @@ def on_post_build(config):
 
     (site / "llms.txt").write_text("\n".join(index), encoding="utf-8")
     (site / "llms-full.txt").write_text("\n".join(full), encoding="utf-8")
+
+    # `mkdocs serve` keeps the modules of src/, as the pages are written: an edit shows without a build
+    if _command != "serve":
+        name = versioned_library.publish(site, keep_from=os.environ.get("BIC_KEEP_VERSIONS_FROM") or None)
+        logging.getLogger("mkdocs.hooks").info(f"The pages load the library from {versioned_library.FOLDER}/{name}/")

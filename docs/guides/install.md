@@ -134,7 +134,7 @@ In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloade
 
 ## Without the built file
 
-`src/bi-components.js` is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. This is how the pages of this site load them.
+`src/bi-components.js` is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. It is for trying things out: a browser keeps each module for a while, and after an update it can run old modules next to new ones. In production, load the built file at an address with a version.
 
 ``` html
 <script type="module" src="https://unytics.io/bi-components/src/bi-components.js"></script>
