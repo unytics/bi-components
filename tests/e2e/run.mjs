@@ -91,6 +91,9 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   assert.match(await text(page, 'score-card', 1), /Orders 911/);
   // The clicked chart keeps its 5 bars; the table highlights the selected row
   assert.equal(await page.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data.length), 5);
+  // The labels of a category axis are drawn: an `axisLabel: undefined` once replaced the default and hid them all
+  assert.notEqual(await page.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].axisLabel?.show), false);
+  assert.ok(await page.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].axisLabel), 'the category axis has its label settings');
   assert.equal(await page.evaluate(() => window.bic.find('data-table').shadowRoot.querySelector('tr.selected td').textContent), 'Germany');
 
   await clickChart(page, page.mainFrame(), 'bar-chart', 'Spain', { ctrl: true });
