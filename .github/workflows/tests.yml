@@ -125,6 +125,15 @@ jobs:
           node tests/cube.live.mjs
       # The playground with Cube: the Host asks Cube for its sandboxed frame. The browser test answers it from
       # tests/fixtures/cube_playground.json; here it asks this Cube, and the recording must not change.
+      # The image of the app on Cloud Run (Dockerfile.app), under its path on the site, in front of this Cube
+      - name: The Cube app of the site (Dockerfile.app) in a browser
+        run: |
+          docker build -f docs/examples/cube/Dockerfile.app -t bi-components-cube-backend .
+          docker run -d --name cube-backend --network host -e PORT=8001 -e CUBE_URL=http://localhost:4000 \
+            -e CUBE_PUBLIC_URL=http://localhost:4000/cubejs-api/v1 bi-components-cube-backend
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8001/bi-components/examples/cube-backend/app/ >/dev/null && break; sleep 1; done
+          CUBE_BACKEND_URL=http://127.0.0.1:8001/bi-components/examples/cube-backend/app/ CI=1 node tests/example_apps.live.mjs \
+            || (docker logs cube-backend; exit 1)
       - name: The answers of the playground with Cube
         run: |
           npm run build
@@ -133,6 +142,41 @@ jobs:
         env:
           CUBE_URL: http://localhost:4000
           APP_URL: http://127.0.0.1:8000
+
+  # The example applications as Cloud Run runs them: the image of each, built and started here. The chats of the
+  # AI SDK and CopilotKit run in recorded mode (no key): a recorded question draws a dashboard in Chromium, its
+  # queries answered by DuckDB in the app. The MCP server lists and calls its tools over HTTP.
+  # (The Cube app is checked in the job cube, which has a Cube.)
+  example-apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and start the images
+        run: |
+          port=8081
+          for app in ai-sdk copilotkit mcp-app; do
+            docker build -f docs/examples/$app/Dockerfile -t bi-components-$app .
+            docker run -d --name $app -p $port:8080 bi-components-$app
+            port=$((port + 1))
+          done
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: The applications in a browser
+        run: node tests/example_apps.live.mjs
+        env:
+          CI: 1
+          AI_SDK_URL: http://localhost:8081/bi-components/examples/ai-sdk/live
+          COPILOTKIT_URL: http://localhost:8082/bi-components/examples/copilotkit/live
+          MCP_URL: http://localhost:8083/bi-components/examples/mcp-app/mcp
+      - name: Logs of the applications
+        if: always()
+        run: for app in ai-sdk copilotkit mcp-app; do echo "== $app"; docker logs $app 2>&1 | tail -50; done
 
   browsers:
     runs-on: ubuntu-latest

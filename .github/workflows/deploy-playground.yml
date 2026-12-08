@@ -3,7 +3,8 @@
 # And the Cube of the Cube example (docs/examples/cube/Dockerfile), which the page examples/cube/ calls from the
 # browser: a fourth service, on its own image.
 #
-# Then deploys the Cloudflare Worker that routes unytics.io to it.
+# Then deploys the Cloudflare Worker that routes unytics.io to it (and to the example applications of
+# deploy-example-apps.yml).
 #
 # One-time setup (Google Cloud resources, then six repository secrets): see README.md in this folder.
 # Authentication uses Workload Identity Federation: no key is stored in GitHub.
@@ -148,23 +149,15 @@ jobs:
           done
           echo "Cube did not answer in 3 minutes"; exit 1
 
-      # Cloudflare Worker on unytics.io: each application path -> its service,
-      # plus the redirects from old addresses. See .github/workflows/cloudflare.
-      # The service URL contains secret values (region, project number): it is read and used in the same
-      # step, because GitHub blanks secret values wherever they would be passed on as outputs.
+      # Cloudflare Worker on unytics.io: each application path -> its service, the example applications of
+      # deploy-example-apps.yml included, plus the redirects from old addresses. See .github/workflows/cloudflare.
+      # The service URLs contain secret values (region, project number): deploy.sh reads and uses them itself,
+      # because GitHub blanks secret values wherever they would be passed on as outputs.
       - name: Deploy the Cloudflare Worker
-        working-directory: .github/workflows/cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          origin() { gcloud run services describe "$1" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)'; }
-          playground=$(origin "$PLAYGROUND_SERVICE")
-          playground_streamlit=$(origin "$PLAYGROUND_STREAMLIT_SERVICE")
-          streamlit_basic=$(origin "$STREAMLIT_BASIC_SERVICE")
-          cube=$(origin "$CUBE_SERVICE")
-          test -n "$playground" && test -n "$playground_streamlit" && test -n "$streamlit_basic" && test -n "$cube"
-          npx --yes wrangler@4 deploy --var "PLAYGROUND_ORIGIN:$playground" --var "PLAYGROUND_STREAMLIT_ORIGIN:$playground_streamlit" --var "STREAMLIT_BASIC_ORIGIN:$streamlit_basic" --var "CUBE_ORIGIN:$cube"
+        run: .github/workflows/cloudflare/deploy.sh "$PLAYGROUND_SERVICE" "$PLAYGROUND_STREAMLIT_SERVICE" "$STREAMLIT_BASIC_SERVICE" "$CUBE_SERVICE"
 
       # Answers kept by Cloudflare before the Worker bypassed its cache (or by any rule that still caches them) would
       # be served instead of the new services for up to 2 hours. A fetch() from the Worker is cached under the URL

@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sales, answered by Cube from the browser</title>
   <!-- The dashboard of dashboard.html, whose queries go from the browser straight to Cube: <source-cube> instead
-       of <source-api>. The server of the page (app.py) only signs a token for the viewer: GET /cube-token. -->
+       of <source-api>. The server of the page (app.py) only signs a token for the viewer: GET cube-token. The
+       addresses are relative: app.py may serve the page under a path (BASE_URL_PATH). -->
   <style>
     body { font-family: system-ui, sans-serif; margin: 1.5rem auto; max-width: 72rem; padding: 0 1rem; color: #1f2933; }
     .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 1rem 0; }
@@ -18,9 +19,9 @@
 </head>
 <body>
   <h1>Sales, answered by Cube from the browser</h1>
-  <p>Each component names a measure of the Cube data model, and the page sends its query to Cube's REST API itself. The token comes from <code>/cube-token</code>, signed for the viewer: Cube applies its countries.</p>
+  <p>Each component names a measure of the Cube data model, and the page sends its query to Cube's REST API itself. The token comes from <code>/cube-token</code>, signed for the viewer: Cube applies its countries. <a href="./">The same dashboard, through the server</a>.</p>
 
-  <source-cube url="http://localhost:4000/cubejs-api/v1" token-url="/cube-token?profile=global_hq"></source-cube>
+  <source-cube url="http://localhost:4000/cubejs-api/v1" token-url="cube-token?profile=global_hq"></source-cube>
 
   <div class="toolbar">
     <label>Viewing as
@@ -53,14 +54,14 @@
 
   <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
 
-  <script type="module" src="/src/bi-components.js"></script>
+  <script type="module" src="src/bi-components.js"></script>
   <script>
     const source = document.querySelector('source-cube');
     // The toggle "Without discounts": an option of the page that becomes a Cube filter
     source.params = { exclude_discounts: { type: 'boolean', filters: [{ member: 'orders.has_discount', operator: 'equals', values: ['false'] }] } };
     // Who is looking: another token, then every component asks again
     document.getElementById('profile').addEventListener('change', (event) => {
-      source.setAttribute('token-url', `/cube-token?profile=${event.target.value}`);
+      source.setAttribute('token-url', `cube-token?profile=${event.target.value}`);
     });
   </script>
 </body>

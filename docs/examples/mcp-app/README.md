@@ -4,6 +4,8 @@ An MCP server whose answers are BI Components dashboards, drawn in the conversat
 
 **On the site:** <https://unytics.io/bi-components/examples/mcp-app/>, with its code.
 
+**Try it online:** this server runs at `https://unytics.io/bi-components/examples/mcp-app/mcp` (streamable HTTP, no authentication, read-only, on the public sample orders). Add it in Claude or ChatGPT as below, or open it with `npx @modelcontextprotocol/inspector`.
+
 How it works and its security model: [MCP Apps guide](https://unytics.io/bi-components/guides/mcp-apps/).
 
 Without rights per user, `npx bi-components mcp` is the same server in one command, on your engine or a CSV file: see the [guide](https://unytics.io/bi-components/guides/mcp-apps/#in-one-command-npx-bi-components-mcp). This example shows how to write your own, with the official SDK.
@@ -30,12 +32,24 @@ npm start          # MCP server on http://localhost:3001/mcp
 | `PORT` | `3001` by default. |
 | `BI_COMPONENTS_HOST` | The address of `bi-components-host.js` the interface loads, and its frames the `bi-components.js` next to it. By default `https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js`. Before 1.6.0 is published, use the build of the main branch: `https://unytics.io/bi-components/dist/bi-components-host.js`. |
 | `APP_DOMAIN` | The origin of your app, given as `_meta.ui.domain`. ChatGPT asks for it to publish an app. |
+| `MCP_PATH` | The path of the endpoint, `/mcp` by default. |
 
 To try the tools without a client: `npx @modelcontextprotocol/inspector`, then connect to `http://localhost:3001/mcp`.
 
+## The online server
+
+`Dockerfile`, built from the root of the repository, is the online server: Cloud Run runs it (`.github/workflows/deploy-example-apps.yml`) with `MCP_PATH=/bi-components/examples/mcp-app/mcp`, behind unytics.io. One server and one transport per request: nothing is kept between two calls, so any instance answers.
+
+```bash
+docker build -f docs/examples/mcp-app/Dockerfile -t bi-components-mcp-app .     # at the root of the repository
+docker run --rm -p 8080:8080 -e MCP_PATH=/mcp bi-components-mcp-app             # http://localhost:8080/mcp
+```
+
+`tests/example_apps.live.mjs` checks it over HTTP, in the continuous integration and after each deploy: `initialize`, `tools/list`, `show_dashboard` (a dashboard shown, one refused) and `run_queries` (Belgium, outside the rights, never appears).
+
 ## Connect it
 
-Claude and ChatGPT reach a server on the internet, over HTTPS. For a test, expose the local server with a tunnel (`cloudflared tunnel --url http://localhost:3001`, or `ngrok http 3001`) and use the address it gives, followed by `/mcp`.
+Claude and ChatGPT reach a server on the internet, over HTTPS: the online one, or yours. For a test of yours, expose the local server with a tunnel (`cloudflared tunnel --url http://localhost:3001`, or `ngrok http 3001`) and use the address it gives, followed by `/mcp`.
 
 - **Claude** (claude.ai or Claude Desktop): Settings, Connectors, Add custom connector, then the address. In a conversation, turn the connector on.
 - **ChatGPT**: Settings, Apps, Advanced settings, turn developer mode on; then Create app, with the address and no authentication. In a conversation, choose the app.

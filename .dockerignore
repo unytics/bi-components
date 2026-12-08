@@ -1,0 +1,7 @@
+# What the images never need (docker build . sends the rest to the builder): installed packages and builds of
+# this machine, which the images make for themselves, and the history
+**/node_modules
+**/.next
+**/__pycache__
+.git
+site

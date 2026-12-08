@@ -1,0 +1,173 @@
+# Deploys the example applications to Cloud Run, one image and one service each:
+#   the chat of the AI SDK example (docs/examples/ai-sdk) and of the CopilotKit example (docs/examples/copilotkit),
+#   in recorded mode: no model and no key are deployed, the recorded answers of lib/recorded.mjs reply;
+#   the MCP server of docs/examples/mcp-app, a remote MCP server over streamable HTTP, read-only;
+#   the FastAPI app of docs/examples/cube (app.py), in front of the Cube that deploy-playground.yml deploys.
+# Then deploys the Cloudflare Worker that routes unytics.io to them, and checks them there in Chromium.
+#
+# Same Google Cloud project, secrets and service accounts as deploy-playground.yml: see README.md in this folder.
+# Authentication uses Workload Identity Federation: no key is stored in GitHub.
+name: Deploy example apps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/examples/ai-sdk/**'
+      - 'docs/examples/copilotkit/**'
+      - 'docs/examples/mcp-app/**'
+      - 'docs/examples/cube/app.py'
+      - 'docs/examples/cube/dashboard.html'
+      - 'docs/examples/cube/static.html'
+      - 'docs/examples/cube/Dockerfile.app'
+      - 'docs/examples/data/**'
+      # The apps import src/ and dist/ of the repository (built in the images), the Cube app the Python package
+      - 'src/**'
+      - 'scripts/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'python/src/**'
+      - 'schema/**'
+      - '.dockerignore'
+      - 'tests/example_apps.live.mjs'
+      - 'tests/router_worker.test.mjs'
+      - '.github/workflows/deploy-example-apps.yml'
+      - '.github/workflows/cloudflare/**'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-example-apps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write   # Workload Identity Federation
+    env:
+      AI_SDK_SERVICE: bi-components-ai-sdk
+      COPILOTKIT_SERVICE: bi-components-copilotkit
+      MCP_APP_SERVICE: bi-components-mcp-app
+      CUBE_BACKEND_SERVICE: bi-components-cube-backend
+      # Their paths under unytics.io: under the page of each example, which stays on the static site
+      AI_SDK_PATH: /bi-components/examples/ai-sdk/live
+      COPILOTKIT_PATH: /bi-components/examples/copilotkit/live
+      MCP_APP_PATH: /bi-components/examples/mcp-app/mcp
+      CUBE_BACKEND_PATH: /bi-components/examples/cube-backend/app
+      # The Cube of deploy-playground.yml, and the path of its REST API (CUBE_BASE_PATH there)
+      CUBE_SERVICE: bi-components-cube
+      CUBE_API_PATH: /bi-components/examples/cube-api/v1
+      SITE: https://unytics.io
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      REGION: ${{ secrets.GCP_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the Cloudflare Worker
+        run: node --test tests/router_worker.test.mjs
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      # Each image is built from the root of the repository (see the Dockerfile of each example)
+      - name: Build the images
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          for pair in ai-sdk=docs/examples/ai-sdk/Dockerfile copilotkit=docs/examples/copilotkit/Dockerfile \
+                      mcp-app=docs/examples/mcp-app/Dockerfile cube-backend=docs/examples/cube/Dockerfile.app; do
+            image="$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/${pair%%=*}:$GITHUB_SHA"
+            docker build -f "${pair#*=}" -t "$image" .
+            docker push "$image"
+          done
+
+      # Nothing is kept between two requests: any instance answers, and none runs without visitors. The data is the
+      # public sample orders, read-only. No model key: the chats answer with their recorded answers (no MODEL).
+      # The Cube app uses the secret of the Cube service: CUBE_API_SECRET if the repository has one, else the public
+      # one of the example (see deploy-playground.yml). --set-env-vars replaces every variable.
+      - name: Deploy to Cloud Run
+        env:
+          CUBE_API_SECRET: ${{ secrets.CUBE_API_SECRET }}
+        run: |
+          deploy() {  # service, image, more flags
+            service=$1; image=$2; shift 2
+            gcloud run deploy "$service" \
+              --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/$image:$GITHUB_SHA" \
+              --project "$PROJECT_ID" \
+              --region "$REGION" \
+              --service-account "bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
+              --allow-unauthenticated \
+              --cpu 1 --memory 1Gi \
+              --min-instances 0 --max-instances 2 --timeout 60 \
+              --quiet "$@"
+          }
+          deploy "$AI_SDK_SERVICE" ai-sdk
+          deploy "$COPILOTKIT_SERVICE" copilotkit
+          deploy "$MCP_APP_SERVICE" mcp-app --set-env-vars "MCP_PATH=$MCP_APP_PATH"
+          cube=$(gcloud run services describe "$CUBE_SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' || true)
+          if [ -z "$cube" ]; then
+            echo "::warning::No Cloud Run service $CUBE_SERVICE (deploy-playground.yml deploys it): the Cube app is not deployed"
+          else
+            secret="${CUBE_API_SECRET:-dev-secret-for-the-example}"
+            deploy "$CUBE_BACKEND_SERVICE" cube-backend \
+              --set-env-vars "^|^BASE_URL_PATH=${CUBE_BACKEND_PATH#/}|CUBE_URL=$cube$CUBE_API_PATH|CUBE_PUBLIC_URL=$SITE$CUBE_API_PATH|CUBEJS_API_SECRET=$secret"
+          fi
+
+      # Each service, at its Cloud Run address: a new revision takes a while to start (up to 3 minutes)
+      - name: Check the services
+        run: |
+          origin() { gcloud run services describe "$1" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' 2>/dev/null || true; }
+          wait_for() {  # what, expected text, curl arguments...
+            what=$1; expected=$2; shift 2
+            for i in $(seq 1 18); do
+              body=$(curl -s --max-time 60 "$@" || true)
+              if echo "$body" | grep -q "$expected"; then echo "$what: answers"; return 0; fi
+              echo "$what: not yet ($(echo "$body" | head -c 200))"
+              sleep 10
+            done
+            echo "$what did not answer in 3 minutes"; return 1
+          }
+          query='{"queries":{"a":{"mode":"measures","measures":["revenue"],"dimensions":["country"]}}}'
+          for pair in "$AI_SDK_SERVICE=$AI_SDK_PATH" "$COPILOTKIT_SERVICE=$COPILOTKIT_PATH"; do
+            url="$(origin "${pair%%=*}")${pair#*=}"
+            wait_for "${pair%%=*}: the page" 'Recorded answers' "$url"
+            wait_for "${pair%%=*}: the queries" '"rows"' -X POST -H 'content-type: application/json' --data "$query" "$url/api/queries"
+          done
+          wait_for "$MCP_APP_SERVICE: initialize" '"serverInfo"' -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"deploy","version":"1"}}}' \
+            "$(origin "$MCP_APP_SERVICE")$MCP_APP_PATH"
+          cube_backend=$(origin "$CUBE_BACKEND_SERVICE")
+          if [ -n "$cube_backend" ]; then
+            wait_for "$CUBE_BACKEND_SERVICE: the page" 'source-api' "$cube_backend$CUBE_BACKEND_PATH/"
+            wait_for "$CUBE_BACKEND_SERVICE: the queries, answered by Cube" '"rows"' -X POST -H 'content-type: application/json' \
+              --data '{"profile":"global_hq","queries":{"a":{"mode":"measures","measures":["revenue"],"dimensions":["country"]}}}' "$cube_backend$CUBE_BACKEND_PATH/api/queries"
+          fi
+
+      # Cloudflare Worker on unytics.io: each application path -> its service, the Python examples of
+      # deploy-playground.yml included. See .github/workflows/cloudflare. The service URLs contain secret values
+      # (region, project number): deploy.sh reads and uses them itself.
+      - name: Deploy the Cloudflare Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: .github/workflows/cloudflare/deploy.sh "$AI_SDK_SERVICE" "$COPILOTKIT_SERVICE" "$MCP_APP_SERVICE"
+
+      # The applications on unytics.io, in Chromium: a recorded question draws a dashboard whose queries are
+      # answered, the MCP server lists and calls its tools, the Cube app draws its two pages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the applications on unytics.io
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          cube_backend=""
+          if gcloud run services describe "$CUBE_BACKEND_SERVICE" --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then cube_backend="$SITE$CUBE_BACKEND_PATH/"; fi
+          AI_SDK_URL="$SITE$AI_SDK_PATH" COPILOTKIT_URL="$SITE$COPILOTKIT_PATH" MCP_URL="$SITE$MCP_APP_PATH" CUBE_BACKEND_URL="$cube_backend" CI=1 \
+            node tests/example_apps.live.mjs

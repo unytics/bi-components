@@ -1,12 +1,14 @@
 // The parts of the examples with the Vercel AI SDK and CopilotKit (docs/examples/ai-sdk, docs/examples/copilotkit)
 // that do not call a model: the tool definitions, the instructions, the check of what a model writes, the
-// batching of the queries and the engine. Neither the SDKs nor a key are needed.
+// batching of the queries, the engine, and the recorded model of the demos. Neither the SDKs nor a key are needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import Ajv2020 from 'ajv/dist/2020.js';
 import * as aiSdk from '../docs/examples/ai-sdk/lib/dashboard.mjs';
 import * as copilotkit from '../docs/examples/copilotkit/lib/dashboard.mjs';
+import * as aiSdkRecorded from '../docs/examples/ai-sdk/lib/recorded.mjs';
+import * as copilotkitRecorded from '../docs/examples/copilotkit/lib/recorded.mjs';
 import { answerQueries } from '../docs/examples/ai-sdk/lib/engine.mjs';
 import { resolveQuery } from '../docs/examples/ai-sdk/lib/queries.mjs';
 import { dashboardFromHtml, dashboardToHtml } from '../src/dashboard_json.js';
@@ -68,6 +70,69 @@ test('CopilotKit: the handler of show_dashboard answers the model with "shown" o
   for (const html of [undefined, '', 'x'.repeat(200001)]) {
     assert.equal(copilotkit.checkDashboard({ html }).shown, false);
   }
+});
+
+// The parts the recorded model streams, as the AI SDK reads them
+async function streamed(model, prompt) {
+  const { stream } = await model.doStream({ prompt });
+  const parts = [];
+  for await (const part of stream) {
+    parts.push(part);
+  }
+  return parts;
+}
+
+test('recorded mode: each recorded dashboard is refused or shown by the real check, as the recording says', () => {
+  for (const [name, recorded, check] of [
+    ['AI SDK', aiSdkRecorded.RECORDED, (step) => aiSdk.showDashboard(step).shown],
+    ['CopilotKit', copilotkitRecorded.RECORDED, (step) => copilotkit.checkDashboard(step).shown],
+  ]) {
+    assert.deepEqual(recorded.map(({ prompt }) => prompt), aiSdkRecorded.RECORDED.map(({ prompt }) => prompt), 'the same questions');
+    for (const { prompt, steps } of recorded) {
+      const results = steps.map((step) => (typeof step === 'string' ? 'text' : check(step)));
+      // The first question shows a correction: a dashboard refused, then the corrected one
+      const expected = prompt === recorded[0].prompt ? [false, true, 'text'] : [true, 'text'];
+      assert.deepEqual(results, expected, `${name}: ${prompt}`);
+    }
+  }
+  // The two forms say the same: the JSON form of the AI SDK is the HTML of CopilotKit
+  aiSdkRecorded.RECORDED.forEach(({ steps }, index) => steps.forEach((step, at) => {
+    const other = copilotkitRecorded.RECORDED[index].steps[at];
+    assert.equal(typeof step === 'string' ? step : dashboardToHtml(step.dashboard).replace(/\s+/g, ' '), typeof other === 'string' ? other : other.html.replace(/\s+/g, ' '));
+  }));
+});
+
+test('recorded mode: the model streams the next step of the question asked, or says it only knows the suggested ones', async () => {
+  const model = aiSdkRecorded.recordedModel({ delayMs: 0 });
+  assert.equal(model.specificationVersion, 'v3');
+  const user = (text) => ({ role: 'user', content: [{ type: 'text', text }] });
+  const call = (id) => ({ role: 'assistant', content: [{ type: 'tool-call', toolCallId: id, toolName: 'showDashboard', input: {} }] });
+  const result = (id) => ({ role: 'tool', content: [{ type: 'tool-result', toolCallId: id, toolName: 'showDashboard', output: { type: 'json', value: {} } }] });
+  const system = { role: 'system', content: 'instructions' };
+
+  // Step 1: the call of the tool with the dashboard that is refused, whatever the case and the punctuation
+  let parts = await streamed(model, [system, user('revenue by country and by channel.')]);
+  assert.deepEqual(parts.map((part) => part.type), ['stream-start', 'tool-call', 'finish']);
+  assert.equal(parts[1].toolName, 'showDashboard');
+  assert.deepEqual(JSON.parse(parts[1].input), aiSdkRecorded.RECORDED[0].steps[0]);
+  assert.equal(parts[2].finishReason.unified, 'tool-calls');
+  // Step 2, after the answer of the tool: the corrected dashboard; step 3: the text, word by word
+  parts = await streamed(model, [system, user('Revenue by country and by channel'), call('a'), result('a')]);
+  assert.deepEqual(JSON.parse(parts[1].input), aiSdkRecorded.RECORDED[0].steps[1]);
+  parts = await streamed(model, [system, user('Revenue by country and by channel'), call('a'), result('a'), call('b'), result('b')]);
+  assert.equal(parts.filter((part) => part.type === 'text-delta').map((part) => part.delta).join(''), aiSdkRecorded.RECORDED[0].steps[2]);
+  assert.equal(parts.at(-1).finishReason.unified, 'stop');
+  // A second question of the same conversation starts its own recording; the ids of the calls never repeat
+  parts = await streamed(model, [system, user('Revenue by country and by channel'), call('a'), result('a'), user('How are sales trending?')]);
+  assert.deepEqual(JSON.parse(parts[1].input), aiSdkRecorded.RECORDED[1].steps[0]);
+  assert.notEqual(parts[1].toolCallId, 'call-1-0');
+  // Any other question: a text that says what this demo is
+  parts = await streamed(model, [system, user('What is the profit in Spain?')]);
+  assert.match(parts.filter((part) => part.type === 'text-delta').map((part) => part.delta).join(''), /No model runs here.*suggested questions/);
+  // CopilotKit: the same, with its tool
+  parts = await streamed(copilotkitRecorded.recordedModel({ delayMs: 0 }), [user('Revenue by country and by channel')]);
+  assert.equal(parts[1].toolName, 'show_dashboard');
+  assert.deepEqual(JSON.parse(parts[1].input), copilotkitRecorded.RECORDED[0].steps[0]);
 });
 
 test('resolveQuery of the examples: the queries of a render in one POST, each with its answer or its error', async () => {
