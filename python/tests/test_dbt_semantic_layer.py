@@ -535,6 +535,9 @@ class ParityTest(unittest.TestCase):
         for comparison, granularity, date_range in (
             ("yoy", "month", ["2026-06-15", "2026-10-31"]),
             ("mom", "day", ["2026-03-25", "2026-04-05"]),
+            # Several days compared with one: 30 and 31 March move onto 30 April, 28 to 31 January onto 28 February
+            ("mom", "day", ["2026-04-25", "2026-05-05"]),
+            ("mom", "day", ["2026-02-20", "2026-03-03"]),
             ("prev_period", None, ["2026-03-01", "2026-03-31"]),
             ("yoy", "week", ["2026-06-08", "2026-08-30"]),       # the weeks a year before, added up again from days
             ("mom", "quarter", ["2026-01-01", "2026-06-30"]),
@@ -546,6 +549,24 @@ class ParityTest(unittest.TestCase):
             answer = self.same(spec)
             self.assertTrue(any(row["revenue_prev"] is not None for row in answer["rows"]), spec)
         self.same({"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "period_comparison_method": "yoy"})  # no period
+
+    def test_a_distinct_count_on_days_compared_with_several_days(self):
+        # Asked again on those days together (a third query of dbt, with no grain), as the measures engine counts them
+        data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
+        measures = [*data["measures"], {"name": "countries", "sql": "count(distinct country)", "label": "Countries", "format": "int"}]
+        reference = load_measures({**data, "measures": measures, "table": "orders"}).duckdb(self.connection)
+        spec = {"mode": "semantic", "metrics": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
+                "period_comparison_method": "mom", "date_range": ["2026-04-29", "2026-04-30"]}
+        sent = len(self.transport.created)
+        expected, answer = reference.query(spec), self.dbt.query(spec)
+        self.assertTrue(close(expected["rows"], answer["rows"])[0], f"{expected['rows']}\n{answer['rows']}")
+        last = [row for row in answer["rows"] if row["date"] == "2026-04-30"]
+        self.assertTrue(last and all(row["countries_prev"] is not None for row in last))
+        extra = self.transport.created[sent + 2:]
+        self.assertEqual(len(extra), 1)
+        self.assertEqual(extra[0]["metrics"], [{"name": "countries"}])
+        self.assertEqual([item["name"] for item in extra[0]["groupBy"]], ["order__channel"])  # no metric_time
+        self.assertEqual([item["sql"] for item in extra[0]["where"]], ["{{ TimeDimension('metric_time', 'day') }} >= '2026-03-30'", "{{ TimeDimension('metric_time', 'day') }} <= '2026-03-31'"])
 
     def test_a_saved_query_with_its_where(self):
         answer = self.dbt.query({"mode": "named", "name": "web_revenue_by_month", "date_range": ["2026-01-01", "2026-03-31"]})
