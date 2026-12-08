@@ -12,6 +12,9 @@
 //   rows moved onto the current period and joined on the columns: `<measure>_prev`, `<measure>_variation`;
 // - a comparison whose periods are not periods of the current one (weeks a year before): the period compared
 //   with asked by day, and its days grouped again here. Only for measures that can be added up again (`parts`);
+// - a comparison by day where several days of the period compared with move onto the same day (31 March and
+//   30 March onto 30 April a month after, 29 February onto 28 February a year after): their rows added up again
+//   (`parts`), as the measures engine does; a measure that cannot be added up asked for those days together;
 // - a comparison without a period: the first and last days are asked first;
 // - a histogram (bins): the values of the dimension asked, cut into bins and added up again here;
 // - the order of the measures engine, the limit, meta (formats, labels, time_col, comparisons, bins);
@@ -37,10 +40,16 @@
 //     rowLimit: 50000, ratioHint: ' (meta.ratio)', native: { comparisons: [], bins: false }, valuesMeasure: null }
 // - parts: how a measure is added up again: { add: 'sum' | 'min' | 'max' }, or { ratio: [numerator, denominator] },
 //   two measures added up first; null when it cannot be (a distinct count).
+// - A simple query of role 'compared' with no date_granularity and a date_range of a few days may come after the
+//   first one: a measure that cannot be added up, on days of the period compared with that move onto one day.
 // - rowLimit: the most rows of one query the layer groups again; reached, the query is refused, never cut.
 // - native: what the engine does itself. A comparison method it computes (a retail calendar) is sent in the
 //   simple query (`period_comparison_method`) and its rows give `<measure>_prev`; `bins: true` sends `bins`.
-import { alignedPeriods, daysIn, periodBefore, shiftOf, truncate } from './comparisons.js';
+import { addDays, alignedPeriods, daysIn, periodBefore, shiftOf, truncate } from './comparisons.js';
+
+// The most queries a comparison by day asks for the days compared with several days (a measure that cannot be
+// added up): mom by day finds about five a year, yoy one each leap year.
+export const MAX_MERGED_DAYS = 31;
 
 const fail = (message) => {
   throw new Error(message);
@@ -72,7 +81,11 @@ export function regroup(rows, columns, asked, metrics, parts) {
       continue;
     }
     for (const name of asked) {
-      const how = parts[name].add;
+      const how = parts[name]?.add;
+      if (!how) {  // a measure that cannot be added up (no parts): no value for a group of several rows
+        group[name] = null;
+        continue;
+      }
       const values = [group[name], row[name]].filter((value) => value !== null && value !== undefined);
       group[name] = !values.length ? null : how === 'sum' ? values[0] + (values[1] ?? 0) : how === 'min' ? Math.min(...values) : Math.max(...values);
     }
@@ -80,7 +93,7 @@ export function regroup(rows, columns, asked, metrics, parts) {
   return [...groups.values()].map((group) => {
     const out = Object.fromEntries(columns.map((column) => [column, group[column]]));
     for (const name of metrics) {
-      const ratio = parts[name].ratio;
+      const ratio = parts[name]?.ratio;
       if (ratio) {
         const [numerator, denominator] = [group[ratio[0]], group[ratio[1]]];
         out[name] = numerator === null || numerator === undefined || !denominator ? null : numerator / denominator;
@@ -158,11 +171,16 @@ function read(spec, engine) {
 // One simple query for the rows of a period, and how to read its rows. `shift`: the rows of the period compared
 // with, moved onto the current one. Asked at the grain of the query when the periods match (`aligned`), else by
 // day and grouped again here; so are the bins of a histogram.
-function rowsPart(spec, engine, asked, period, { role, shift = null, aligned = true, order = [], limit = null }) {
+function rowsPart(spec, engine, asked, period, { role, shift = null, aligned = true, merging = false, order = [], limit = null }) {
   const { metrics, dimensions, granularity, bins } = asked;
-  const regrouped = Object.keys(bins).length > 0 || !aligned;
+  const regrouped = Object.keys(bins).length > 0 || !aligned || merging;
   let measures = [...metrics];
-  if (regrouped) {  // what each measure is added up from
+  if (merging && aligned && !Object.keys(bins).length) {
+    // Days of the period compared with that move onto one day: added up from the parts of each measure; a
+    // measure without parts is kept, and asked again for those days together (mergedParts)
+    measures = [...new Set(metrics.flatMap((name) => engine.measures[name]?.parts?.ratio || [name]))];
+  }
+  else if (regrouped) {  // what each measure is added up from
     for (const name of metrics) {
       if (!engine.measures[name]?.parts) {
         const reason = Object.keys(bins).length ? 'a histogram (bins)' : `this comparison by ${granularity}`;
@@ -226,9 +244,47 @@ export function planQueries(spec, engine, { period } = {}) {
   if (comparing && current) {
     const days = daysIn(current);
     const shift = shiftOf(comparison, days);
-    parts.push(rowsPart(spec, engine, asked, periodBefore(current, shift), { role: 'compared', shift, aligned: alignedPeriods(comparison, granularity, days) }));
+    const before = periodBefore(current, shift);
+    const merged = granularity === 'day' ? mergedDays(before, current, shift) : [];
+    parts.push(rowsPart(spec, engine, asked, before, { role: 'compared', shift, aligned: alignedPeriods(comparison, granularity, days), merging: merged.length > 0 }));
+    parts.push(...mergedParts(engine, asked, merged));
   }
   return { spec, engine, asked, parts, queries: parts.map((part) => part.query), columns, sortOrder, ascending, comparing };
+}
+
+// The days of the current period onto which several days of the period compared with move: [[day, [first, last]]],
+// by day. Only by day: a month, a quarter, a year or a week moved by a comparison is one period. `before`: the
+// period compared with; `current`: the current period.
+export function mergedDays(before, [start, end], shift) {
+  const found = new Map();
+  for (let day = before[0]; day <= before[1]; day = addDays(day, 1)) {
+    const moved = shift(day, 1);
+    if (moved >= start && moved <= end) {
+      found.set(moved, [...(found.get(moved) || []), day]);
+    }
+  }
+  return [...found].filter(([, days]) => days.length > 1).map(([day, days]) => [day, [days[0], days[days.length - 1]]]);
+}
+
+// For the measures that cannot be added up (a distinct count), one query for each day of `merged`: its days of the
+// period compared with together, as the measures engine counts them. The measures that can are added up again.
+function mergedParts(engine, asked, merged) {
+  const whole = asked.metrics.filter((name) => !engine.measures[name]?.parts);
+  if (!whole.length || !merged.length) {
+    return [];
+  }
+  if (merged.length > MAX_MERGED_DAYS) {
+    fail(`${engine.name || 'The engine'} cannot answer this comparison by day with ${whole[0]}: ${merged.length} days are compared with several days, each asked apart (${MAX_MERGED_DAYS} at most). Ask for a shorter period`);
+  }
+  return merged.map(([day, range]) => ({
+    query: {
+      role: 'compared', metrics: whole, dimensions: [...asked.dimensions], date_granularity: null, date_range: range,
+      filters: asked.filters, params: asked.params, order: [], limit: engine.rowLimit || null,
+    },
+    regrouped: false,
+    shift: null,
+    day,
+  }));
 }
 
 // ---------------------------------------------------------------------------------------------- composing
@@ -249,7 +305,10 @@ function readRows(plan, part, found) {
   const extra = query.period_comparison_method ? metrics.flatMap((name) => [`${name}_prev`, `${name}_variation`]) : [];
   const rows = found.map((row) => {
     const out = {};
-    if (query.date_granularity) {
+    if (part.day) {  // the days of a period compared with that move onto one day: that day
+      out[time] = part.day;
+    }
+    else if (query.date_granularity) {
       let day = asDay(row[time]);
       if (day !== null && part.shift) {
         day = truncate(part.shift(day, 1), granularity);
@@ -298,6 +357,18 @@ export function composeAnswer(plan, answers) {
   };
   if (plan.comparing) {
     const before = plan.parts[1] ? readRows(plan, plan.parts[1], answers[1]) : [];
+    if (plan.parts.length > 2) {  // the measures that cannot be added up, on the days compared with several days
+      const merged = plan.parts.slice(2);
+      const whole = merged[0].query.metrics;
+      const days = new Set(merged.map((part) => part.day));
+      const values = new Map(merged.flatMap((part, index) => readRows(plan, part, answers[index + 2]).map((row) => [keyOf(row, plan.columns), row])));
+      for (const row of before.filter((one) => days.has(one[engine.timeColumn]))) {
+        const value = values.get(keyOf(row, plan.columns)) || {};
+        for (const name of whole) {
+          row[name] = value[name] ?? null;
+        }
+      }
+    }
     meta.comparisons = joinComparison(rows, before, plan.columns, metrics);
   }
   else if (asked.nativeComparison && metrics.length) {
