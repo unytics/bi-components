@@ -22,7 +22,7 @@ from bi_components import QueryError, restrict_filters  # noqa: E402
 
 from core import bundler, playground  # noqa: E402
 from core.conversations import CONVERSATIONS, CUBE_V2  # noqa: E402
-from core.semantic_engine import MODEL, NAMED_QUERIES, semantic_engine  # noqa: E402
+from core.semantic_engine import MODEL, NAMED_QUERIES, orders_connection, semantic_engine  # noqa: E402
 
 ORDERS = bundler.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
@@ -465,7 +465,7 @@ class ServersTest(unittest.TestCase):
         from core.semantic_engine import dbt_semantic_layer_engine
 
         with mock.patch.dict(os.environ, {"DBT_SL_TOKEN": "dbtc_not-a-real-token", "DBT_SL_ENVIRONMENT_ID": "12345"}):
-            dbt, why_not = dbt_semantic_layer_engine(transport=fake.FakeSemanticLayer(fake.metricflow_backend(fake.orders_connection())))
+            dbt, why_not = dbt_semantic_layer_engine(transport=fake.FakeSemanticLayer(fake.metricflow_backend(orders_connection(ORDERS))))
         self.assertIsNone(why_not)
         running, _ = playground._engines()
         with mock.patch.object(playground, "_engines", return_value=({**running, "dbt_sl": dbt}, {})):

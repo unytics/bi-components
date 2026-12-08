@@ -1,0 +1,164 @@
+// The React and Vue apps of the examples (docs/examples/react, docs/examples/vue), built, in a browser:
+//
+//   npm run build && npm run build:apps
+//   uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001      the API of the sandbox mode
+//   API_URL=http://127.0.0.1:8001 node tests/apps.e2e.mjs
+//   SITE=site API_URL=... node tests/apps.e2e.mjs      the apps of the built site (mkdocs build), on the library of the site
+//
+// The apps are served as on the site: /examples/react/ and /examples/vue/, and /examples/playground/api/ forwarded
+// to the FastAPI server of the playground (on unytics.io, a Cloudflare Worker does it).
+// - Static mode: the components render on DuckDB-WASM, a filter and a prop of the app change the figures.
+// - Sandbox mode: the frame renders, its queries are answered by the server, and another viewer gets other rows.
+// Without API_URL the sandbox checks are skipped (a failure in continuous integration). BROWSER=chromium by default.
+
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import { launch, open, settle, dashboardFrame, ROOT } from './e2e/harness.mjs';
+
+const APPS = (process.env.APPS || 'react,vue').split(',');  // APPS=react: one of them
+const API_URL = process.env.API_URL?.replace(/\/$/, '');
+// SITE=site: the apps as the built site has them, pointed at the library of the site (versioned_library.py)
+const SITE = process.env.SITE && path.resolve(process.env.SITE);
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.csv': 'text/csv', '.json': 'application/json' };
+
+for (const app of APPS) {
+  if (!SITE && !existsSync(path.join(ROOT, `docs/examples/${app}/dist/index.html`))) {
+    console.error(`docs/examples/${app}/dist is missing: run npm run build:apps`);
+    process.exit(1);
+  }
+}
+const session = await launch();
+if (!session) {
+  console.log('Playwright is not installed: the tests of the apps are skipped.');
+  process.exit(process.env.CI ? 1 : 0);
+}
+if (!API_URL) {
+  console.log('API_URL is not set: the sandbox checks are skipped.');
+  if (process.env.CI) {
+    process.exit(1);
+  }
+}
+
+// The batches the server received, by app: { profile, queries }
+const batches = [];
+const server = http.createServer(async (request, response) => {
+  const { pathname, search } = new URL(request.url, 'http://localhost');
+  if (pathname.startsWith('/examples/playground/api/')) {
+    const chunks = [];
+    for await (const chunk of request) {
+      chunks.push(chunk);
+    }
+    const body = Buffer.concat(chunks);
+    if (request.method === 'POST') {
+      batches.push(JSON.parse(body.toString()));
+    }
+    const answer = await fetch(`${API_URL}${pathname.replace('/examples/playground', '')}${search}`, {
+      method: request.method, headers: { 'content-type': 'application/json' }, body: request.method === 'POST' ? body : undefined,
+    });
+    response.writeHead(answer.status, { 'content-type': 'application/json' });
+    response.end(Buffer.from(await answer.arrayBuffer()));
+    return;
+  }
+  const match = pathname.match(/^\/examples\/(react|vue)\/(.*)$/);
+  const file = SITE
+    ? path.join(SITE, pathname.endsWith('/') ? `${pathname}index.html` : pathname)
+    : match && path.join(ROOT, `docs/examples/${match[1]}/dist`, match[2] || 'index.html');
+  try {
+    // A sandboxed frame has no origin: it may load bi-components.js only when served with this header, as GitHub Pages does
+    response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
+    response.end(await readFile(file));
+  } catch {
+    response.writeHead(404).end('Not found');
+  }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const { browser, context } = session;
+const text = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.bic.text(s, i), [selector, index]);
+const labels = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.bic.find(s, i).chart.getOption().xAxis[0].data, [selector, index]);
+const values = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.bic.find(s, i).chart.getOption().series[0].data.map((point) => (typeof point === 'object' && point ? point.value : point)), [selector, index]);
+// The components settle again after a change: wait until the figure moves, then for the end of the render
+async function changed(frame, read, before) {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    await settle(frame);
+    const now = await read();
+    if (JSON.stringify(now) !== JSON.stringify(before)) {
+      return now;
+    }
+    await frame.waitForTimeout(100);
+  }
+  throw new Error(`Still ${JSON.stringify(before)}`);
+}
+
+let failed = false;
+async function check(name, run) {
+  const started = Date.now();
+  try {
+    await run();
+    console.log(`✔ ${name} (${Date.now() - started} ms)`);
+  } catch (error) {
+    failed = true;
+    console.log(`✖ ${name}\n${error.stack}`);
+  }
+}
+
+for (const app of APPS) {
+  await check(`${app}: static mode renders the components on DuckDB-WASM, and filters and props change them`, async () => {
+    const page = await open(context, `${base}/examples/${app}/`);
+    await settle(page);
+    assert.deepEqual(page.problems, []);
+    assert.match(await text(page, 'score-card[measure="revenue"]'), /€/);
+    assert.deepEqual([...await labels(page, 'bar-chart')].sort(), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+    assert.equal(await page.locator('data-table').evaluate((element) => element.shadowRoot.querySelectorAll('tbody tr').length), 4);
+
+    // A filter of the dashboard: every component follows, and the app reads the selection (onChange / @change)
+    const revenue = await text(page, 'score-card[measure="revenue"]');
+    await page.locator('value-filter[dimension="channel"] button', { hasText: 'Web' }).click();
+    assert.notEqual(await changed(page, () => text(page, 'score-card[measure="revenue"]'), revenue), revenue);
+    assert.match(await page.getByTestId('selection').textContent(), /channel: Web/);
+
+    // A prop from the state of the app: the charts ask again
+    const before = await values(page, 'bar-chart');
+    await page.locator('.toolbar select').selectOption('orders');
+    await changed(page, () => values(page, 'bar-chart'), before);
+    assert.match(await page.locator('bar-chart').first().getAttribute('title'), /^Orders/);
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+
+  if (!API_URL) {
+    continue;
+  }
+  await check(`${app}: sandbox mode renders the frame, the FastAPI server answers its queries with the rights of the viewer`, async () => {
+    batches.length = 0;
+    const page = await open(context, `${base}/examples/${app}/#sandbox`);
+    const frame = await dashboardFrame(page);
+    await settle(frame);
+    assert.deepEqual(page.problems, []);
+    assert.match(await text(frame, 'score-card[measure="revenue"]'), /€/);
+    assert.deepEqual([...await labels(frame, 'bar-chart')].sort(), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+    assert.ok(batches.length > 0 && batches.every((batch) => batch.profile === 'global_hq'), 'the queries reached the server, for Global HQ');
+    // A render is a few batches, not one request per query
+    assert.ok(batches.length < batches.reduce((sum, batch) => sum + Object.keys(batch.queries).length, 0));
+
+    // Another viewer: the server applies their countries
+    batches.length = 0;
+    await page.locator('.toolbar select').selectOption('western_europe');
+    const countries = await changed(frame, async () => [...await labels(frame, 'bar-chart')].sort(), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+    assert.deepEqual(countries, ['France', 'Germany', 'Spain']);
+    assert.ok(batches.length > 0 && batches.every((batch) => batch.profile === 'western_europe'));
+
+    // No rights: the server refuses, the components say so
+    await page.locator('.toolbar select').selectOption('unprovisioned');
+    await frame.waitForFunction(() => window.bic.find('bar-chart').dataset.state === 'error', null, { timeout: 30000 });
+    await page.close();
+  });
+}
+
+await browser.close();
+server.close();
+process.exit(failed ? 1 : 0);
