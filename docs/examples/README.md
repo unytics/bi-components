@@ -17,6 +17,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 | Add dashboards to a Streamlit app | [in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) |
 | Add dashboards to a chat built on the Vercel AI SDK or CopilotKit | the chat on the [AI SDK](ai-sdk.md) or on [CopilotKit](copilotkit.md) (applications: run them with the key of a model provider) |
 | Show dashboards in Claude or ChatGPT | [an MCP App](mcp-app.md) (a server: run it, then connect a client) |
+| Answer with dashboards in Open WebUI, the open-source chat interface | [in Open WebUI](open-webui.md) |
 | Answer the queries with Cube | [Cube from the browser](cube.md), or [Cube through your backend](cube-backend.md) |
 
 ## Playground
@@ -71,6 +72,7 @@ Someone else writes the dashboard: a model, another user. It lives in `<iframe s
 | [An MCP App, in Claude or ChatGPT](mcp-app.md) | An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. [Guide](../guides/mcp-apps.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
 | [A chat on the Vercel AI SDK](ai-sdk.md) | A Next.js app: the tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it, and the page draws each dashboard the model wrote with `embedDashboard`. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
 | [A chat on CopilotKit](copilotkit.md) | The same with CopilotKit: `show_dashboard` is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) |
+| [In Open WebUI](open-webui.md) | The open-source chat interface, with any model: a tool server checks the dashboard the model wrote with the Python validator and shows it in the conversation; a refused one goes back to the model. Its queries are answered by the file of measures, with the rights of the user. Run locally with Docker; checked in Open WebUI 0.14.0 with a recorded model. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui) |
 
 Files of the semantic layer example:
 

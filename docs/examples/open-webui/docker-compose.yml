@@ -1,0 +1,53 @@
+# Open WebUI with the tool server of BI Components, on http://localhost:3000.
+#
+#   docker compose up                                  # with Ollama on this machine (http://localhost:11434)
+#   OPENAI_API_BASE_URL=https://api.example.com/v1 OPENAI_API_KEY=... docker compose up   # an OpenAI-compatible endpoint
+#   OPENAI_API_BASE_URL=http://recorded-model:8099/v1 docker compose --profile recorded up   # no model: a recording
+#
+# Open WebUI keeps its settings in its volume: TOOL_SERVER_CONNECTIONS is read at the first start only. To change
+# it, use Admin Panel, Settings, External Tools, or start again from nothing with `docker compose down -v`.
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.0
+    ports:
+      - "3000:8080"
+    environment:
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-change-me}
+      # The email of the user in X-OpenWebUI-User-Email: server.py gives each user their rights
+      ENABLE_FORWARD_USER_INFO_HEADERS: "true"
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # The tool server, for every user. Open WebUI calls it from its server: the address inside this network.
+      TOOL_SERVER_CONNECTIONS: >-
+        [{"type": "openapi", "url": "http://dashboards:8765", "path": "openapi.json",
+          "auth_type": "bearer", "key": "${TOOL_KEY:-dev-key}",
+          "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]},
+          "info": {"id": "bi-components", "name": "BI Components", "description": "Dashboards answered by a file of measures"}}]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - open-webui:/app/backend/data
+    depends_on:
+      - dashboards
+
+  dashboards:
+    build:
+      context: ..
+      dockerfile: open-webui/Dockerfile
+    ports:
+      - "8765:8765"
+    environment:
+      # The address of this server for the browser: the page in the conversation loads the components and sends
+      # its queries there
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8765}
+      TOOL_KEY: ${TOOL_KEY:-dev-key}
+      SECRET: ${SECRET:-}
+
+  # A model that replays recorded_conversation.json, to try without one
+  recorded-model:
+    profiles: ["recorded"]
+    build:
+      context: ..
+      dockerfile: open-webui/Dockerfile
+    command: ["python", "fake_model.py"]

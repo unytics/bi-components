@@ -12,6 +12,8 @@ It is a server in Node, with the official TypeScript SDK and DuckDB, on the orde
 
 Without rights per user, `npx bi-components mcp` is the same server in one command, on your engine or a CSV file: see [In one command](../guides/mcp-apps.md#in-one-command-npx-bi-components-mcp). This example shows how to write your own.
 
+Open WebUI renders MCP Apps too, but asks the user to confirm each call of a tool by the interface, so each render of a dashboard: for Open WebUI, see [A dashboard in Open WebUI](open-webui.md).
+
 ## The tools
 
 | Tool | Called by | |
