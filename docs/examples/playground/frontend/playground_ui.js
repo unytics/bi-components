@@ -5,7 +5,7 @@
 // Everything a visitor clicks is handled here; the server only answers the queries of the dashboard.
 //
 // The same file is served by two interchangeable servers. It talks to them through two functions:
-//   - `send(batch)`: the queries still waiting for an answer, `{ seq, profile, queries: { id: query } }`
+//   - `send(batch)`: the queries still waiting for an answer, `{ seq, profile, engine, queries: { id: query } }`
 //   - `settle(inst, answers)`: their answers, `{ id: { rows, meta } | { error } }`
 // `startHttp` (plain HTTP, servers/fastapi) and the default export (a Streamlit component,
 // servers/streamlit) are the two ways of plugging them.
@@ -155,6 +155,7 @@ function create(root, data, send) {
       versions: {},                   // conversation id -> version on screen (the last one by default)
       view: "preview",
       profile: data.profiles[0].id,   // who is looking: sent with every batch, applied by Python
+      engine: data.engines?.[0]?.id,  // which engine answers: the file of measures, or MetricFlow when the server has it
       theme: "light",
     },
   };
@@ -169,7 +170,7 @@ function create(root, data, send) {
     lang: "en",
     valuesMetric: "orders",
     sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
-    state: { dateRange: data.date_range, theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, locale: "en-GB" } },
+    state: { dateRange: data.date_range, theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, engine: inst.ui.engine, locale: "en-GB" } },
     // One round trip answers many queries: they are gathered, then sent together.
     resolveQuery(spec) {
       const excludeDiscounts = spec.params?.exclude_discounts === true || inst.dashboard.state.options.exclude_discounts === true;
@@ -185,7 +186,7 @@ function create(root, data, send) {
         inst.timer = setTimeout(() => {
           inst.timer = null;
           if (inst.unsettledSpecs.size > 0) {
-            inst.send({ seq: ++inst.batchSeq, profile: inst.ui.profile, queries: Object.fromEntries(inst.unsettledSpecs) });
+            inst.send({ seq: ++inst.batchSeq, profile: inst.ui.profile, engine: inst.ui.engine, queries: Object.fromEntries(inst.unsettledSpecs) });
           }
         }, COALESCING_WINDOW_MS);
       }
@@ -210,13 +211,17 @@ function create(root, data, send) {
       ${inst.data.profiles.map((item) => `<button class="pg-menu-item" role="menuitemradio" data-action="profile" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === inst.ui.profile}">
         <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}
       <div class="pg-menu-note">Dashboards run with the rights of the person looking at them. Row-level security is applied on the server.</div>
-      <hr>
+      <hr>${(inst.data.engines || []).length > 1 ? `<div class="pg-menu-label">Metrics engine</div>
+      ${inst.data.engines.map((item) => `<button class="pg-menu-item" role="menuitemradio" data-action="engine" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === inst.ui.engine}">
+        <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}
+      <div class="pg-menu-note">The same names, the same rows: the dashboards do not change.</div>
+      <hr>` : ""}
       <div class="pg-menu-row">Dashboard theme
         <div class="pg-seg">${["light", "dark"].map((mode) => `<button data-action="theme" data-mode="${mode}" aria-pressed="${mode === inst.ui.theme}">${mode === "light" ? "Light" : "Dark"}</button>`).join("")}</div>
       </div>
       <hr>
       <div class="pg-menu-note">${batch
-        ? `Last batch: ${batch.total} ${batch.total === 1 ? "query" : "queries"} answered in one round trip, ${batch.engine_ms} ms in DuckDB.`
+        ? `Last batch: ${batch.total} ${batch.total === 1 ? "query" : "queries"} answered in one round trip, ${batch.engine_ms} ms in ${escapeHtml(batch.engine === "MetricFlow" ? "MetricFlow and DuckDB" : "DuckDB")}.`
         : "No query yet."}</div>`;
   }
 
@@ -342,6 +347,15 @@ function create(root, data, send) {
       inst.dashboard.setState({ theme: { ...inst.dashboard.state.theme, mode: inst.ui.theme } });
       renderMenu();
     },
+    engine(target) {
+      if (target.dataset.id !== inst.ui.engine) {
+        // Another engine: the dashboard asks again (a variable changed), and the server answers with that engine
+        inst.ui.engine = target.dataset.id;
+        inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, engine: inst.ui.engine } });
+      }
+      setMenu(false);
+      renderMenu();
+    },
     profile(target) {
       if (target.dataset.id !== inst.ui.profile) {
         // Another viewer: the dashboard asks again, and the server answers with the rights of that viewer
@@ -420,7 +434,7 @@ export async function startHttp(root, { api = "api" } = {}) {
       const response = await fetch(`${api}/queries`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ profile: batch.profile, queries }),
+        body: JSON.stringify({ profile: batch.profile, engine: batch.engine, queries }),
       });
       if (!response.ok) { throw new Error(`The server refused the queries (HTTP ${response.status})`); }
       const body = await response.json();

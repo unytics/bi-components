@@ -5,10 +5,11 @@
 The page is static; it calls two endpoints:
 
     GET  api/config    what the interface shows (conversations, viewer profiles)
-    POST api/queries   { "profile": ..., "queries": { id: query } }  ->  { "answers": { id: { rows, meta } | { error } } }
+    POST api/queries   { "profile": ..., "engine": ..., "queries": { id: query } }  ->  { "answers": { id: { rows, meta } | { error } } }
 
 Each query was already checked in the page by embedDashboard. It is checked again here (the page runs in
-the visitor's browser), then answered by DuckDB with the rights of the viewer.
+the visitor's browser), then answered with the rights of the viewer, by the engine the visitor chose: the
+file of measures on DuckDB, or MetricFlow when it is installed.
 
 `POST api/queries` also answers pages that call it directly, without a frame: the example
 docs/examples/fastapi-direct.md, a page of the documentation site, uses it through <source-api>. On
@@ -92,6 +93,7 @@ def page_html() -> str:
 
 class Batch(BaseModel):
     profile: str | None = None   # who is looking; a real application reads it from the signed-in session
+    engine: str | None = None    # "measures" (the default) or "metricflow": see playground.ENGINES
     queries: dict[str, Any]
 
 
@@ -144,7 +146,7 @@ def config(request: Request) -> Response:
 @router.post("/api/queries")
 def queries(batch: Batch) -> dict:
     try:
-        answers, figures = playground.answer_batch(batch.queries, batch.profile)
+        answers, figures = playground.answer_batch(batch.queries, batch.profile, batch.engine)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return {"answers": answers, "last_batch": figures}
@@ -168,4 +170,4 @@ def build_once() -> None:
     """The interface and the engine are built before the first visitor, not for them."""
     page_html()
     config_body()
-    playground.engine()
+    playground.engines()

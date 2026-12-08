@@ -63,6 +63,7 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 | `answer_batch(body, resolve)` | Answers a request of `<source-api>`: calls `resolve` for each query, and turns what it raises into the error of that query alone. |
 | `bi_components.streamlit.dashboard(html, resolve_query=...)` | Shows a sandboxed dashboard in a Streamlit app. |
 | `load_measures("measures.yaml")` | Reads a [file of measures](https://unytics.io/bi-components/guides/measures/). `.duckdb(connection).query(spec, rights)` answers the named measures on DuckDB; `.dictionary` is for the validator; `.prompt_text()` is for a model. YAML needs `pip install "bi-components[yaml]"`. |
+| `bi_components.metricflow.metricflow_engine(dbt_project, connection)` | The same engine, on the metrics of a dbt project: [MetricFlow](https://unytics.io/bi-components/guides/metricflow/) computes them. Needs `pip install "bi-components[metricflow]"`. |
 
 A refused query raises `bi_components.QueryError`, a `ValueError`. Its message is written for the author of the dashboard: `answer_batch` shows it where the chart would be. Any other exception is logged and answered with "Query failed".
 

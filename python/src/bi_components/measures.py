@@ -338,23 +338,29 @@ class Model:
 
     def sanitize_params(self, params: dict) -> dict:
         """The `param-*` of a query, checked against `params` of the file. Unknown or wrong ones are refused."""
-        unknown = [name for name in params if name not in self.params]
-        if unknown:
-            fail(f"Unknown params: {', '.join(map(str, unknown))[:100]}")
-        clean = {}
-        for name, value in params.items():
-            kind = self.params[name]["type"]
-            valid = (
-                isinstance(value, bool) if kind == "boolean"
-                else isinstance(value, str) and len(value) <= 256 if kind == "string"
-                else isinstance(value, (int, float)) and not isinstance(value, bool) if kind == "number"
-                else not isinstance(value, bool) and value in kind
-            )
-            if not valid:
-                fail(f"Invalid value for param {name}")
-            if value is not False:
-                clean[name] = value
-        return clean
+        return sanitize_params(self.params, params)
+
+
+def sanitize_params(definitions: dict, params: dict) -> dict:
+    """`params` of a query, checked against `{name: {type, ...}}`: unknown names and wrong values are refused,
+    a boolean that is false is left out. Also used by the MetricFlow engine (`bi_components.metricflow`)."""
+    unknown = [name for name in params if name not in definitions]
+    if unknown:
+        fail(f"Unknown params: {', '.join(map(str, unknown))[:100]}")
+    clean = {}
+    for name, value in params.items():
+        kind = definitions[name]["type"]
+        valid = (
+            isinstance(value, bool) if kind == "boolean"
+            else isinstance(value, str) and len(value) <= 256 if kind == "string"
+            else isinstance(value, (int, float)) and not isinstance(value, bool) if kind == "number"
+            else not isinstance(value, bool) and value in kind
+        )
+        if not valid:
+            fail(f"Invalid value for param {name}")
+        if value is not False:
+            clean[name] = value
+    return clean
 
 
 def _type_text(kind: Any) -> str:

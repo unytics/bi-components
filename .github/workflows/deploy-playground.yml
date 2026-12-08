@@ -17,6 +17,7 @@ on:
       - 'schema/**'   # the schemas of the contract, which the package carries
       - 'docs/examples/examples.css'
       - 'docs/examples/data/orders.csv'
+      - 'docs/examples/metricflow/semantic_manifest.json'   # read by the MetricFlow engine of the playground
       - 'tests/router_worker.test.mjs'
       - '.github/workflows/deploy-playground.yml'
       - '.github/workflows/cloudflare/**'

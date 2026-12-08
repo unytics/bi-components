@@ -1,0 +1,304 @@
+"""`bi_components.metricflow`: MetricFlow answering the queries of the components, and its parity with the
+measures engine on the orders of the examples.
+
+    uv run --isolated --no-project --python 3.13 --with pyyaml --with duckdb --with "metricflow>=0.214,<0.215" \\
+        python -m unittest python/tests/test_metricflow.py
+
+The same queries go to the measures engine (docs/examples/playground/core/measures.yaml and
+docs/examples/data/measures.json) and to MetricFlow (the dbt project docs/examples/metricflow): the rows must
+be the same, within rounding. Skipped when MetricFlow or DuckDB is not installed. With dbt (dbt-metricflow
+and dbt-duckdb), a test also checks that docs/examples/metricflow/semantic_manifest.json is the one dbt writes.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE.parent / "src"))
+
+from bi_components import QueryError, answer_batch, load_measures  # noqa: E402
+
+try:
+    import duckdb
+    from bi_components.metricflow import metricflow_engine
+except ImportError:
+    metricflow_engine = None
+try:  # `--with jsonschema`: the answers are checked against the contract
+    import jsonschema
+    from bi_components.contract import schema
+except ImportError:
+    jsonschema = None
+
+PROJECT = ROOT / "docs" / "examples" / "metricflow"
+EXAMPLES = ROOT / "docs" / "examples"
+needs_metricflow = unittest.skipIf(metricflow_engine is None, 'MetricFlow is not installed: pip install "bi-components[metricflow]"')
+
+# The params of the two files of measures, written as filters of MetricFlow
+PARAMS = {
+    "exclude_discounts": {"type": "boolean", "where": "NOT {{ Dimension('order__has_discount') }}", "description": "Leaves out the orders with a discount."},
+    "returning_only": {"type": "boolean", "where": "{{ Dimension('order__customer_type') }} = 'Returning'", "label": "Returning customers only"},
+}
+NAMED_QUERIES = {"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}}
+
+
+def orders_connection():
+    """The orders of the examples, as the dbt model builds them (docs/examples/metricflow/models/orders.sql)."""
+    connection = duckdb.connect(":memory:")
+    sql = (PROJECT / "models" / "orders.sql").read_text(encoding="utf-8").replace("'../data/orders.csv'", "?")
+    connection.execute(f"create table orders as {sql}", [str(EXAMPLES / "data" / "orders.csv")])
+    return connection
+
+
+def close(left, right, path=""):
+    """Rows equal, numbers within rounding."""
+    if isinstance(left, float) or isinstance(right, float):
+        if left is None or right is None:
+            return left is right, path
+        return math.isclose(left, right, rel_tol=1e-9, abs_tol=1e-6), path
+    if isinstance(left, dict) and isinstance(right, dict):
+        if set(left) != set(right):
+            return False, f"{path} keys {sorted(left)} != {sorted(right)}"
+        for key in left:
+            same, where = close(left[key], right[key], f"{path}.{key}")
+            if not same:
+                return False, where
+        return True, path
+    if isinstance(left, list) and isinstance(right, list):
+        if len(left) != len(right):
+            return False, f"{path} {len(left)} rows != {len(right)} rows"
+        for index, (one, other) in enumerate(zip(left, right)):
+            same, where = close(one, other, f"{path}[{index}]")
+            if not same:
+                return False, where
+        return True, path
+    return left == right, path
+
+
+@needs_metricflow
+class ParityTest(unittest.TestCase):
+    """The measures engine and MetricFlow give the same rows."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.connection = orders_connection()
+        cls.metricflow = metricflow_engine(PROJECT / "semantic_manifest.json", cls.connection, params=PARAMS, named_queries=NAMED_QUERIES)
+        cls.playground = load_measures(EXAMPLES / "playground" / "core" / "measures.yaml").duckdb(cls.connection, named_queries=NAMED_QUERIES)
+        data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
+        cls.examples = load_measures({**data, "table": "orders"}).duckdb(cls.connection)
+
+    def same(self, engine, spec, row_level_filters=None):
+        expected = engine.query(spec, row_level_filters)
+        answer = self.metricflow.query(spec, row_level_filters)
+        same, where = close(expected["rows"], answer["rows"])
+        self.assertTrue(same, f"{json.dumps(spec)}: {where}\nmeasures:   {expected['rows'][:3]}\nmetricflow: {answer['rows'][:3]}")
+        for key in ("formats", "time_col", "comparisons", "bins"):
+            self.assertEqual(expected["meta"].get(key), answer["meta"].get(key), f"{json.dumps(spec)}: meta.{key}")
+        self.assertTrue(answer["rows"] or not expected["rows"])
+        return answer
+
+    def test_the_names_of_the_two_files_are_in_the_manifest(self):
+        dictionary = self.metricflow.dictionary
+        for engine in (self.playground, self.examples):
+            self.assertLessEqual(set(engine.dictionary["metrics"]), set(dictionary["metrics"]))
+            self.assertLessEqual(set(engine.dictionary["dimensions"]), set(dictionary["dimensions"]))
+        self.assertEqual(dictionary["synonyms"]["aov"], "avg_order_value")
+
+    def test_totals(self):
+        self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "net_revenue", "orders", "units", "avg_order_value", "discount_rate"]})
+        self.same(self.examples, {"mode": "semantic", "metrics": ["web_revenue", "web_share"]})
+        # Nothing found: no revenue, and 0 orders (fill_nulls_with in the dbt project)
+        self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "orders", "avg_order_value"], "filters": {"country": "Nowhere"}})
+        self.same(self.playground, {"mode": "semantic", "metrics": ["orders"], "date_range": ["2030-01-01", "2030-12-31"]})
+
+    def test_dimensions_sort_and_limit(self):
+        for spec in (
+            {"metrics": ["revenue", "orders"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3},
+            {"metrics": ["revenue"], "dimensions": ["country", "channel"], "sort_by": "revenue", "sort_ascending": True},
+            {"metrics": ["avg_order_value"], "dimensions": ["category", "country"]},
+            {"metrics": ["units"], "dimensions": ["channel"], "sort_by": "channel"},
+            {"metrics": ["discount_rate"], "dimensions": ["channel"], "sort_by": "discount_rate", "limit": 2},
+        ):
+            self.same(self.playground, {"mode": "semantic", **spec})
+        self.same(self.examples, {"mode": "semantic", "metrics": ["web_share"], "dimensions": ["customer_type"]})
+
+    def test_time_series(self):
+        for granularity in ("day", "week", "month", "quarter", "year"):
+            self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "avg_order_value"], "date_granularity": granularity, "date_range": ["2025-11-12", "2026-03-03"]})
+        self.same(self.playground, {"mode": "semantic", "metrics": ["orders"], "dimensions": ["channel"], "date_granularity": "month", "sort_by": "orders", "limit": 5})
+
+    def test_filters(self):
+        for filters in (
+            {"country": ["France", "Spain"]},
+            {"channel": "Web", "category": ["Glasses"]},
+            {"order_amount": {"between": [100, 300]}},
+            {"order_amount": {"between": [None, 50.5]}},
+            {"country": {"contains": "AN"}},
+            {"country": "O'Brien"},                              # a quote: a value, nothing found
+            {"country": "{{ Dimension('order__channel') }}"},   # Jinja: a value too, never rendered
+            {"country": "{% raw %}x"},
+        ):
+            self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["category"], "filters": filters})
+
+    def test_row_level_security(self):
+        spec = {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}
+        answer = self.same(self.playground, spec, {"country": ["France", "Germany"]})
+        self.assertEqual([row["country"] for row in answer["rows"]], ["France", "Germany"])
+        with self.assertRaisesRegex(QueryError, "Access denied"):
+            self.metricflow.query(spec, {"country": []})
+
+    def test_params_and_options(self):
+        self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["channel"], "params": {"exclude_discounts": True}})
+        self.same(self.playground, {"mode": "semantic", "metrics": ["revenue"], "options": {"exclude_discounts": True}})
+        self.same(self.examples, {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "params": {"returning_only": True}})
+        with self.assertRaisesRegex(QueryError, "Unknown params"):
+            self.metricflow.query({"mode": "semantic", "metrics": ["revenue"], "params": {"drop_table": True}})
+
+    def test_comparisons(self):
+        for comparison, granularity, date_range in (
+            ("yoy", None, ["2026-06-01", "2026-08-31"]),  # the data starts on 2025-06-01
+            ("yoy", "month", ["2026-06-15", "2026-10-31"]),
+            ("yoy", "quarter", ["2026-07-01", "2026-11-29"]),
+            ("mom", "month", ["2026-02-01", "2026-04-30"]),
+            ("mom", "day", ["2026-03-25", "2026-04-05"]),
+            ("prev_period", None, ["2026-03-01", "2026-03-31"]),
+            ("prev_period", "day", ["2026-04-01", "2026-04-20"]),
+            ("prev_period", "week", ["2026-03-02", "2026-03-29"]),
+            # The periods before are not periods of the current one: added up again from days
+            ("yoy", "week", ["2026-06-08", "2026-08-30"]),
+            ("mom", "quarter", ["2026-01-01", "2026-06-30"]),
+            ("prev_period", "month", ["2026-03-15", "2026-05-20"]),
+        ):
+            spec = {"mode": "semantic", "metrics": ["revenue", "avg_order_value", "discount_rate"], "dimensions": ["channel"],
+                    "period_comparison_method": comparison, "date_range": date_range}
+            if granularity:
+                spec["date_granularity"] = granularity
+            answer = self.same(self.playground, spec)
+            self.assertTrue(any(row["revenue_prev"] is not None for row in answer["rows"]), spec)  # something to compare with
+        # Without a period: the whole data, compared with the year before it
+        self.same(self.playground, {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "period_comparison_method": "yoy"})
+
+    def test_histogram(self):
+        self.same(self.playground, {"mode": "semantic", "metrics": ["orders"], "dimensions": ["order_amount"], "bins": {"order_amount": 100}})
+        self.same(self.playground, {"mode": "semantic", "metrics": ["orders", "avg_order_value"], "dimensions": ["order_amount", "channel"], "bins": {"order_amount": 250}, "sort_by": "orders", "limit": 4})
+
+    def test_values_of_a_dimension(self):
+        self.same(self.playground, {"mode": "semantic", "dimensions": ["channel"]})
+
+    def test_named_queries(self):
+        self.same(self.playground, {"mode": "named", "name": "category_mix", "filters": {"country": ["Italy"]}})
+        self.assertEqual(self.metricflow.capabilities["modes"], ["semantic", "named"])
+        with self.assertRaisesRegex(QueryError, "Unknown named query"):
+            self.metricflow.query({"mode": "named", "name": "everything"})
+
+
+@needs_metricflow
+class MetricFlowEngineTest(unittest.TestCase):
+    """What only the MetricFlow engine does: its capabilities, and what it refuses."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = metricflow_engine(PROJECT, orders_connection(), params=PARAMS)
+
+    def test_capabilities_come_from_the_manifest(self):
+        capabilities = self.engine.capabilities
+        self.assertEqual(capabilities["contract"], "1")
+        self.assertEqual(capabilities["modes"], ["semantic"])
+        self.assertEqual([item["name"] for item in capabilities["comparisons"]], ["yoy", "mom", "prev_period"])
+        revenue = next(item for item in capabilities["dictionary"]["measures"] if item["name"] == "revenue")
+        self.assertEqual(revenue, {"name": "revenue", "label": "Revenue", "format": "eur", "description": "Revenue of the orders, before discounts.", "synonyms": ["sales", "turnover"]})
+        country = next(item for item in capabilities["dictionary"]["dimensions"] if item["name"] == "country")
+        self.assertEqual(country["synonyms"], ["market"])
+        self.assertNotIn("order_date", [item["name"] for item in capabilities["dictionary"]["dimensions"]])  # the time column is not a dimension
+        self.assertEqual(capabilities["params"]["returning_only"], {"type": "boolean", "label": "Returning customers only"})  # never the where
+        if jsonschema is not None:
+            jsonschema.Draft202012Validator(schema("answer")).validate({"capabilities": capabilities})
+
+    def test_answer_batch_answers_capabilities_and_queries(self):
+        answers = answer_batch({"queries": {
+            "c": {"mode": "capabilities"},
+            "q": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["channel"]},
+            "x": {"mode": "semantic", "metrics": ["profit"]},
+        }}, self.engine.query)["answers"]
+        self.assertIn("dictionary", answers["c"]["capabilities"])
+        self.assertEqual(len(answers["q"]["rows"]), 3)
+        self.assertEqual(answers["x"], {"error": "Unknown metrics: profit"})
+        if jsonschema is not None:
+            jsonschema.Draft202012Validator(schema("answer")).validate(answers["q"])
+
+    def test_refusals(self):
+        refused = {
+            "Only semantic queries": {"mode": "table", "table": "orders", "metrics": ["sum(revenue)"]},
+            "Unexpected fields": {"mode": "semantic", "metrics": ["revenue"], "where": "1=1"},
+            "Unknown metrics": {"mode": "semantic", "metrics": ["revenue; drop table orders"]},
+            "Unknown dimensions": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["order__country__x"]},
+            "Unknown dimension in filters": {"mode": "semantic", "metrics": ["revenue"], "filters": {"discount": 0}},
+            "MetricFlow has no attributes": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "attributes": ["country"]},
+            # A distinct count cannot be added up from other groups
+            "cannot answer a histogram": {"mode": "semantic", "metrics": ["countries"], "dimensions": ["order_amount"], "bins": {"order_amount": 100}},
+            "cannot answer this comparison by week": {"mode": "semantic", "metrics": ["countries"], "date_granularity": "week", "period_comparison_method": "yoy", "date_range": ["2026-01-05", "2026-02-01"]},
+        }
+        for message, spec in refused.items():
+            with self.subTest(message), self.assertRaisesRegex(QueryError, message):
+                self.engine.query(spec)
+
+    def test_a_distinct_count_is_compared_when_the_periods_match(self):
+        answer = self.engine.query({"mode": "semantic", "metrics": ["countries"], "date_granularity": "month", "period_comparison_method": "yoy", "date_range": ["2026-01-01", "2026-02-28"]})
+        self.assertEqual([row["countries"] for row in answer["rows"]], [5, 5])
+        self.assertEqual([row["countries_prev"] for row in answer["rows"]], [None, None])  # no data a year before
+
+    def test_text_literals_never_reach_jinja_or_sql(self):
+        from bi_components.metricflow import _text_literal
+
+        self.assertEqual(_text_literal("O'Brien", "DuckDB"), "'O''Brien'")
+        self.assertEqual(_text_literal("a{{b", "DuckDB"), "'a{' || '{' || 'b'")
+        self.assertNotIn("{{", _text_literal("{{ x }}{%{#", "DuckDB"))
+        self.assertEqual(_text_literal("a\\'", "BigQuery"), "'a\\\\'''")
+        with self.assertRaises(QueryError):
+            _text_literal("a\x00", "DuckDB")
+
+    def test_prompt_text_reads_like_a_file_of_measures(self):
+        text = self.engine.prompt_text()
+        self.assertIn("- revenue: Revenue, eur. Revenue of the orders, before discounts. Also: sales, turnover.", text)
+        self.assertIn("Time column: date.", text)
+
+    def test_dimension_names_can_be_chosen(self):
+        engine = metricflow_engine(PROJECT, orders_connection(), dimensions={"market": "order__country"})
+        self.assertEqual(engine.dictionary["dimensions"], ["market"])
+        self.assertEqual(len(engine.query({"mode": "semantic", "metrics": ["orders"], "dimensions": ["market"]})["rows"]), 5)
+        with self.assertRaisesRegex(ValueError, "no categorical dimension"):
+            metricflow_engine(PROJECT, orders_connection(), dimensions={"x": "order__nothing"})
+
+
+def by_name(value):
+    """A manifest whose lists of named things are in the order of their names: dbt writes them in any order."""
+    if isinstance(value, dict):
+        return {key: by_name(item) for key, item in value.items()}
+    if isinstance(value, list):
+        items = [by_name(item) for item in value]
+        return sorted(items, key=lambda item: item["name"]) if all(isinstance(item, dict) and "name" in item for item in items) else items
+    return value
+
+
+@unittest.skipIf(metricflow_engine is None or shutil.which("dbt") is None, "dbt is not installed: pip install dbt-metricflow[dbt-duckdb]")
+class DbtProjectTest(unittest.TestCase):
+    def test_the_semantic_manifest_is_the_one_dbt_writes(self):
+        with tempfile.TemporaryDirectory() as target:
+            env = {**os.environ, "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"}
+            subprocess.run(["dbt", "parse", "--profiles-dir", ".", "--target-path", target, "--quiet"], cwd=PROJECT, env=env, check=True)
+            written = by_name(json.loads(Path(target, "semantic_manifest.json").read_text(encoding="utf-8")))
+        committed = by_name(json.loads((PROJECT / "semantic_manifest.json").read_text(encoding="utf-8")))
+        self.assertEqual(committed, written, "Run `dbt parse --profiles-dir .` in docs/examples/metricflow and copy target/semantic_manifest.json next to dbt_project.yml")
+
+
+if __name__ == "__main__":
+    unittest.main()

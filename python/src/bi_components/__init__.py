@@ -8,7 +8,9 @@
 - `answer_batch` answers a request of `<source-api>`;
 - `capabilities` says what your engine accepts, for `{"mode": "capabilities"}` (`bi_components.contract`);
 - `load_measures` reads a file of measures: an engine for named measures, a dictionary, a text for a model;
-- `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app.
+- `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app;
+- `bi_components.metricflow.metricflow_engine` answers the queries with MetricFlow, the semantic layer of dbt
+  (`pip install "bi-components[metricflow]"`).
 
 No dependency (PyYAML for a file of measures in YAML: `pip install "bi-components[yaml]"`; sqlglot for
 `compile_sql(..., check="ast", dialect=...)`: `pip install "bi-components[sqlglot]"`). The first three are ports of the JavaScript of the library (`src/connectors/`), and run the

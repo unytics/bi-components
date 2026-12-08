@@ -4,7 +4,7 @@ What a "chat with your data" product looks like once a model writes the dashboar
 
 **Live:** <https://unytics.io/bi-components/examples/playground/>
 
-No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a DuckDB semantic engine on the server, with the rights of the person looking at it.
+No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a semantic engine on the server, with the rights of the person looking at it: the file of measures `core/measures.yaml` on DuckDB, or [MetricFlow](../../guides/metricflow.md), the semantic layer of dbt, on the dbt project [`docs/examples/metricflow`](../metricflow), which has the same names.
 
 ## Two interchangeable servers: run one
 
@@ -33,7 +33,7 @@ playground/
 ├── core/                what any server needs; no web framework in it
 │   ├── playground.py        viewer profiles, what the interface shows, how a batch of queries is answered
 │   ├── measures.yaml        the measures, dimensions and params: what the engine answers and what a model reads
-│   ├── semantic_engine.py   loads the data and the measures into the engine of the Python package (DuckDB)
+│   ├── semantic_engine.py   loads the data into DuckDB, for the two engines of the Python package: measures.yaml, MetricFlow
 │   ├── bundler.py           the code of the interface, with where it imports BI Components from
 │   ├── conversations.py     the recorded conversations and the HTML of each dashboard
 │   ├── system_prompt.md     what a model is given: the components, the CSS framework and the data dictionary
@@ -54,7 +54,7 @@ Neither server imports the other. Each one imports `core/` and serves `frontend/
 - **"A report with tabs and a ranking"**: a band of figures, tabs, badges and a ranking with progress bars, written with daisyUI and Tailwind classes only.
 - **"When the model invents a measure"**: the unknown name is refused and shown in the component, then corrected at the next turn.
 - **"Stress test"**: a dashboard that tries to leave its sandbox and to read what it should not.
-- **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), light / dark, and the figures of the last batch of queries.
+- **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, or MetricFlow when it is installed: the same dashboards, the same figures), light / dark, and the figures of the last batch of queries.
 - **A phone**: the conversation, the sidebar and the dashboard take the screen in turn.
 
 "New chat" and the reply box open a dialog saying that no model is connected, with a contact button (`CONTACT_URL` and `CONTACT_LABEL` environment variables; the issues of the repository when unset).
@@ -99,7 +99,7 @@ The [smaller Streamlit example](../streamlit-basic) gives its dashboards no othe
 
 - The frame can only download the files listed above. A dashboard that asks for another address, even on the same CDN, is refused by the browser.
 - The interface runs in the page with the privileges of the page. The dashboard HTML is never inserted there: it only lives in `<iframe sandbox="allow-scripts">`, behind `embedDashboard` (see the [security model](../../guides/security.md)). In the Code view it is shown as escaped text.
-- The page runs in the visitor's browser, so the server trusts nothing it receives: the engine rebuilds every query from the names of `measures.yaml`, rejects unknown fields, and applies `restrict_filters`, where an empty list of allowed values means "access denied", never "no restriction".
+- The page runs in the visitor's browser, so the server trusts nothing it receives: the engine rebuilds every query from the names of `measures.yaml` (or of the semantic manifest, for MetricFlow), rejects unknown fields, and applies `restrict_filters`, where an empty list of allowed values means "access denied", never "no restriction".
 - SQL names come from white lists; every value is a query parameter.
 - The viewer travels with each batch. Here it is a choice in the account menu; a real application reads it from the signed-in session. An unknown viewer sees nothing.
 
