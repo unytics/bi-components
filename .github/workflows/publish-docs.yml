@@ -45,7 +45,7 @@ jobs:
       # The site serves /dist/bi-components.js (docs/dist is a link to dist/): the examples and the
       # playground load the build of the main branch from there
       # and the conversations in A2UI, json-render and Markdoc, bundled with their packages (docs/examples/generative-ui/build)
-      # and the React and Vue apps, built with Vite (docs/examples/react, docs/examples/vue), published at examples/react/ and examples/vue/
+      # and the React, Vue and SvelteKit apps, built with Vite (docs/examples/react, docs/examples/vue, docs/examples/svelte), published at examples/<app>/
       - name: Build dist/ and the bundled examples
         run: npm ci && npm run build && npm run build:examples && npm run build:apps
 
