@@ -168,6 +168,9 @@ test('the reference prints a list of shared attributes once, then names the tag 
   assert.equal(new Set(lists).size, lists.length, 'a list printed twice');
   assert.match(reference, /<line-chart>: .*\nShared attributes: as <bar-chart>\.\n/);
   assert.match(reference, /<doughnut-chart>: .*\nShared attributes: as <pie-chart>\.\n/);
+  // what a tag lacks, when that is shorter than what it has
+  assert.match(reference, /<bar-chart>: .*\nShared attributes: all except max-height\.\n/);
+  assert.match(reference, /<data-table>: .*\nShared attributes: table, measure, sort-by, /);
 });
 
 test('the reference is the same from the published JSON manifest', () => {

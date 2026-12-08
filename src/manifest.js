@@ -455,7 +455,9 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
       const common = Object.entries(tag.attributes).filter((entry) => shown(entry[1]) && isShared(entry)).map(([attribute]) => attribute);
       lines.push('', tag.example, `<${name}>: ${tag.summary}`);
       if (common.length) {
-        const list = common.join(', ');
+        // The list, or what it lacks of the shared attributes when that is shorter: "all except max-height"
+        const missing = shared.map(([, { name: attribute }]) => attribute).filter((attribute) => !common.includes(attribute));
+        const list = missing.length && missing.join(', ').length + 'all except '.length < common.join(', ').length ? `all except ${missing.join(', ')}` : common.join(', ');
         lines.push(`Shared attributes: ${printed.has(list) ? `as <${printed.get(list)}>` : list}.`);
         if (!printed.has(list)) {
           printed.set(list, name);
