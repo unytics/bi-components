@@ -611,8 +611,9 @@ class Chart extends ChartElement {
     const label_axis = {
       type: is_time ? 'time' : 'category',
       data: is_time ? undefined : labels,
-      // A time axis writes a label at each month and at days between them: on a narrow chart they would overlap
-      axisLabel: is_time ? { hideOverlap: true } : undefined,
+      // A time axis writes a label at each month and at days between them: on a narrow chart they would overlap.
+      // Never `axisLabel: undefined`: ECharts takes it as the whole setting and draws no label on the axis.
+      ...(is_time ? { axisLabel: { hideOverlap: true } } : {}),
       name: this.hasAttribute('hide-axis-names') ? undefined : displayName(label_key),
       nameLocation: 'middle',
       nameGap: 28,
