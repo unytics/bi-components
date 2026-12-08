@@ -10,6 +10,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 |---|---|
 | See what generative BI looks like: a chat, the dashboards a model wrote, the rights of the viewer | the [playground](#playground) |
 | Put a dashboard in a page you write, on a file | the [sales dashboard](sales-dashboard/index.html) |
+| Use the components in a React or Vue app, and show dashboards written by someone else | the [React app](react-app.md) or the [Vue app](vue-app.md) |
 | Answer the queries with your own server | the [dashboard on a FastAPI backend](fastapi-direct.md) |
 | Show a dashboard a model wrote, in your app | a [Host with a semantic layer](sandbox-semantic-layer/host.html), then the [playground](#playground) |
 | Let an agent place charts among the other components of its interface (A2UI, json-render) or in its text (Markdoc) | the [generative UI conversations](generative-ui/README.md) |
@@ -74,6 +75,15 @@ Files of the semantic layer example:
 - `presets.js`: the dashboards given to the frame.
 - `mock_semantic_backend.js`: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: [MetricFlow](../guides/metricflow.md), the semantic layer of dbt, or a [file of measures](../guides/measures.md), as in the playground.
 
+## React and Vue apps
+
+Two apps built with Vite, each in both setups an app can use: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The same dashboard in both frameworks. [Guide](../guides/frameworks.md)
+
+| Example | What it shows | Source |
+|---|---|---|
+| [A React app](react-app.md) ([open it](https://unytics.io/bi-components/examples/react/)) | React 19 and `bi-components/react`. **Static**: filters, score cards with a comparison, charts and a table on DuckDB-WASM and the file of measures; a measure chosen in the app, the selection read back by the app. **Sandbox**: `SandboxedDashboard`, every query sent to the FastAPI server of the playground, and a menu of viewers whose rights the server applies. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/react) |
+| [A Vue app](vue-app.md) ([open it](https://unytics.io/bi-components/examples/vue/)) | The same in Vue 3, with `<script setup>` and `bi-components/vue`. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/vue) |
+
 ## Generative UI: A2UI, json-render and Markdoc
 
 The agent does not write a whole dashboard: it places the components of BI Components next to the other components of its interface, with the [catalogs](../guides/generative-ui-catalogs.md) for A2UI and json-render, or writes them as tags in its text, with the [Markdoc tags](../guides/generative-ui-catalogs.md#markdoc). The agent names measures; the engine of the page answers.
@@ -123,6 +133,8 @@ CORS_ORIGINS=http://127.0.0.1:8000 uvicorn main:app --app-dir docs/examples/play
 ```
 
 Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries>. On unytics.io the page and the server share one address, so neither is needed there.
+
+The React and Vue apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
 
 The playground, the Streamlit example, the MCP App and the two chat SDKs are applications: see their READMEs.
 

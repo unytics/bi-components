@@ -91,7 +91,7 @@ The Mosaic version says more: which selection each chart follows, which gesture 
 | Rights of the viewer | None: the page sends SQL statements | Checked for every query, [by your server](../guides/query-engine.md#what-your-server-must-check) |
 | Untrusted authors | Not a goal | The [sandbox](../guides/sandbox.md) |
 | Notebooks | A Jupyter and marimo widget, a Python API | A [Python package](../guides/python.md): a Streamlit component, and the checks of queries for your server |
-| Frameworks | Your own client in React, Svelte or Vue, with `makeClient` | The tags, [as they are](../guides/frameworks.md) |
+| Frameworks | Your own client in React, Svelte or Vue, with `makeClient` | The tags, [as they are](../guides/frameworks.md), or the React and Vue components ([React app](../examples/react-app.md), [Vue app](../examples/vue-app.md)) |
 | License, version | BSD. 0.35, with breaking changes between minor versions | MIT. 1.x, where a minor version may change the API until 2.0 |
 
 </div>

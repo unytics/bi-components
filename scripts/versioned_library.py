@@ -18,6 +18,12 @@ in a folder named after their content, assets/bi-components/<hash>/, and point t
   the bi-components.js next to it;
 - the other scripts of the pages (`host.js`, `build/a2ui.js`) get `?v=<hash of the file>`.
 
+The React and Vue apps of the examples (APPS), built by Vite (scripts/build_apps.mjs) and copied into the site by
+mkdocs_hooks.py, bundle the components themselves under addresses Vite names after their content. They name the folder
+of bi-components.js, echarts.js and ssf.js once, in their index.html (`<meta name="bi-components-libraries"
+content="./bi-components/">`, a copy of dist/ made by their build): in the site, the meta names the folder of this
+deploy instead, and the copy goes. Their sandboxed frames load the bi-components.js of that folder.
+
 A page kept by a browser from an earlier deploy still names its own folder: the deploy keeps the folders of the
 last deploys (KEEP), read from the published branch (BIC_KEEP_VERSIONS_FROM=gh-pages, see publish-docs.yml).
 
@@ -56,6 +62,10 @@ LOCAL = re.compile(r"^(?![a-z][a-z0-9+.-]*:|//|/|#|data:)", re.IGNORECASE)  # a 
 SKIP = ("assets/", "dist/", "src/", "schema/")  # folders of the site whose files are not rewritten
 LIBRARIES_META = "bi-components-libraries"
 # Pages that must load the library from the folder (checked by `check`)
+# The apps of the examples (see the docstring), and the copy of dist/ each one carries
+APPS = ("examples/react", "examples/vue")
+APP_LIBRARY = "bi-components"
+LIBRARIES_TAG = re.compile(r"""(<meta\s+name=(["'])bi-components-libraries\2\s+content=)(["'])([^"']*)\3""", re.IGNORECASE)
 EXPECTED = ("index.html", "examples/cube/index.html", "examples/github-stars/index.html", "examples/sales-dashboard/index.html")
 
 
@@ -176,6 +186,8 @@ def publish(site: Path, dist: Path = ROOT / "dist", keep_from: str | None = None
     (site / FOLDER / LIST).write_text("\n".join(names) + "\n")
 
     folder = f"{FOLDER}/{name}"
+    for app in APPS:
+        publish_app(site, app, folder)
     # The scripts first: the `?v=` of a page is the hash of the script as published
     for suffix, rewrite in ((".js", rewrite_imports), (".html", lambda text, page, folder: rewrite_html(text, page, folder, site))):
         for file in sorted(site.rglob(f"*{suffix}")):
@@ -189,9 +201,43 @@ def publish(site: Path, dist: Path = ROOT / "dist", keep_from: str | None = None
     return name
 
 
-def check(site: Path) -> list[str]:
-    """What is wrong in a built site: a page that still loads src/ or dist/, a versioned address that is missing."""
+def publish_app(site: Path, app: str, folder: str) -> bool:
+    """Points the app at `folder`, and removes its own copy of dist/. False when the site has no such app."""
+    index = site / app / "index.html"
+    if not index.is_file():
+        return False
+    shutil.rmtree(site / app / APP_LIBRARY, ignore_errors=True)
+    html = index.read_text(encoding="utf-8")
+    target = _relative(folder, f"{app}/index.html") + "/"
+    rewritten, count = LIBRARIES_TAG.subn(lambda match: f"{match.group(1)}{match.group(3)}{target}{match.group(3)}", html)
+    if count != 1:
+        raise ValueError(f"{app}/index.html: one <meta name=\"bi-components-libraries\"> expected, found {count}")
+    index.write_text(rewritten, encoding="utf-8")
+    return True
+
+
+def check_apps(site: Path, required: bool = False) -> list[str]:
+    """Each app of the site names a versioned folder, and carries no copy of dist/."""
     problems = []
+    for app in APPS:
+        index = site / app / "index.html"
+        if not index.is_file():
+            if required:
+                problems.append(f"{app}/index.html is missing: run `npm run build:apps` before `mkdocs build`")
+            continue
+        match = LIBRARIES_TAG.search(index.read_text(encoding="utf-8"))
+        path = _resolve(match.group(4), f"{app}/index.html") if match else None
+        if not path or not path.startswith(FOLDER + "/") or not (site / path / "bi-components.js").is_file():
+            problems.append(f"{app}/index.html: its <meta name=\"bi-components-libraries\"> does not name a versioned folder")
+        if (site / app / APP_LIBRARY).exists():
+            problems.append(f"{app}/{APP_LIBRARY}/: the copy of dist/ of the app is still in the site")
+    return problems
+
+
+def check(site: Path, apps: bool = False) -> list[str]:
+    """What is wrong in a built site: a page that still loads src/ or dist/, a versioned address that is missing.
+    `apps`: the React and Vue apps must be in the site (the published one has them)."""
+    problems = check_apps(site, required=apps)
     pages_with_library = set()
     for file in sorted(site.rglob("*")):
         page = file.relative_to(site).as_posix()
@@ -232,8 +278,10 @@ def check(site: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    site = Path(sys.argv[1] if len(sys.argv) > 1 else "site")
-    found = check(site)
+    # python3 scripts/versioned_library.py site [--apps]   (--apps: the React and Vue apps must be there)
+    arguments = [argument for argument in sys.argv[1:] if argument != "--apps"]
+    site = Path(arguments[0] if arguments else "site")
+    found = check(site, apps="--apps" in sys.argv[1:])
     for problem in found:
         print(problem, file=sys.stderr)
     if found:

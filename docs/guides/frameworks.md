@@ -10,6 +10,8 @@ React and Vue also have components of their own, `bi-components/react` and `bi-c
 
 The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5.
 
+**Two complete apps**, in [React](../examples/react-app.md) and in [Vue](../examples/vue-app.md): Vite, the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React app](https://unytics.io/bi-components/examples/react/) · [Open the Vue app](https://unytics.io/bi-components/examples/vue/)
+
 ## React and Vue components
 
 ``` bash
@@ -359,6 +361,8 @@ Without the wrappers, create the frame when the component is mounted, and destro
 
     <div use:sandbox style="height: 600px"></div>
     ```
+
+The [React app](../examples/react-app.md#sandbox-a-dashboard-someone-else-wrote) and the [Vue app](../examples/vue-app.md#sandbox-a-dashboard-someone-else-wrote) of the examples do this with a FastAPI server, and change the viewer with `setState`.
 
 To show another dashboard in the same frame, call `dashboard.load(otherHtml)` instead of creating a new one; `dashboard.setState(...)` changes the theme or the filters without reloading. See [Drive the dashboard](sandbox.md#5-drive-the-dashboard).
 

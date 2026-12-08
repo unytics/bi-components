@@ -8,12 +8,15 @@ Writes two files at the root of the site, for agents that read documentation as 
 Only the pages of the navigation: a page that no menu links to is not listed here either.
 
 With `mkdocs build` and `mkdocs gh-deploy`, not `mkdocs serve`, also publishes the built library at an address
-that changes with its content, and points the pages there (versioned_library.py).
+that changes with its content, and points the pages there (versioned_library.py). Before that, copies the React
+and Vue apps of the examples, built by `npm run build:apps`, to examples/react/ and examples/vue/: their sources
+are not pages (exclude_docs in mkdocs.yml).
 """
 
 import logging
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -103,5 +106,11 @@ def on_post_build(config):
 
     # `mkdocs serve` keeps the modules of src/, as the pages are written: an edit shows without a build
     if _command != "serve":
+        for app in versioned_library.APPS:
+            built = Path(config["docs_dir"]) / app / "dist"
+            if (built / "index.html").is_file():
+                shutil.copytree(built, site / app, dirs_exist_ok=True)
+            else:
+                logging.getLogger("mkdocs.hooks").info(f"{app} is not built (npm run build:apps): the site goes without it")
         name = versioned_library.publish(site, keep_from=os.environ.get("BIC_KEEP_VERSIONS_FROM") or None)
         logging.getLogger("mkdocs.hooks").info(f"The pages load the library from {versioned_library.FOLDER}/{name}/")

@@ -25,6 +25,9 @@ nav:
       - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit-basic/
       - Host with a semantic layer: examples/sandbox-semantic-layer/host.html
       - Host with direct queries: examples/sandbox-direct-queries/host.html
+    - React and Vue apps:
+      - A React app: examples/react-app.md
+      - A Vue app: examples/vue-app.md
     - Generative UI:
       - About these conversations: examples/generative-ui/README.md
       - A conversation in A2UI: examples/generative-ui/a2ui.html
@@ -157,4 +160,6 @@ exclude_docs: |
   /examples/ai-sdk/
   /examples/copilotkit/
   /examples/cube/
+  /examples/react/
+  /examples/vue/
   /site_theme_overrides/
