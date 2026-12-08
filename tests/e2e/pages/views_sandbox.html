@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A view in a sandboxed frame</title>
+  <style>
+    body { margin: 0; }
+    #sandbox { height: 900px; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+
+  <!-- What a model wrote for an engine that takes views: the server keeps the view, the frame never gets it -->
+  <template id="dashboard-template">
+    <source-view name="regional_sales">select o.country, c.region, o.revenue from orders o join countries c using (country)</source-view>
+    <bar-chart id="view" table="regional_sales" measure="sum(revenue) as revenue" by="region" height="240px"></bar-chart>
+    <bar-chart id="certified" measure="revenue" by="country" height="240px"></bar-chart>
+  </template>
+
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    window.specs = [];
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      title: 'A view',
+      // The server of an engine with views: a table query reads the view it signed, and its answer is not certified
+      async resolveQuery(spec) {
+        window.specs.push(spec);
+        if (spec.mode === 'table') {
+          return { rows: [{ region: 'North-West', revenue: 1200 }, { region: 'South', revenue: 800 }], meta: { certified: false, view: spec.table } };
+        }
+        return { rows: [{ country: 'France', revenue: 900 }, { country: 'Spain', revenue: 600 }], meta: {} };
+      },
+    });
+  </script>
+</body>
+</html>

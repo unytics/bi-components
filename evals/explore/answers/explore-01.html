@@ -1,0 +1,8 @@
+<h1>Best categories by country</h1>
+<source-view name="top_categories">
+  select country, category, sum(revenue) as revenue
+  from orders
+  group by country, category
+  qualify row_number() over (partition by country order by sum(revenue) desc) <= 2
+</source-view>
+<data-table table="top_categories" by="country, category" measure="sum(revenue) as Revenue" title="The two best categories of each country"></data-table>

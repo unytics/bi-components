@@ -402,6 +402,54 @@ CUBE_V2 = """\
 """
 
 
+# Written for the exploration engine (the engine "explore" of the account menu): the measures answer the key figures,
+# and two views the model wrote answer what they cannot (a join with the countries, a ranking within each region, a
+# moving average). The server checks the views and keeps them; the frame only sends table="...". Their components
+# are marked exploratory.
+EXPLORE_HEAD = """\
+<h1>Regions and categories</h1>
+<period-filter presets="all,90d,ytd,last_year"></period-filter>
+<score-card measure="revenue" compare="year"></score-card>
+<score-card measure="orders" compare="year"></score-card>
+<source-view name="regional_sales" date-column="date">
+  select o.date, o.country, c.region, o.category, o.revenue, c.population_m
+  from orders o join countries c using (country)
+</source-view>
+<source-view name="category_ranks" date-column="month">
+  select date_trunc('month', o.date) as month, c.region, o.category, sum(o.revenue) as revenue,
+    rank() over (partition by date_trunc('month', o.date), c.region order by sum(o.revenue) desc) as rank_in_region
+  from orders o join countries c using (country)
+  group by 1, 2, 3
+</source-view>
+<div class="bic-row">
+  <bar-chart table="regional_sales" measure="sum(revenue) as Revenue" by="region" breakdown-by="category" stacked title="Revenue by region and category"></bar-chart>
+  <bar-chart table="regional_sales" measure='sum(revenue) / max(population_m) as "Revenue per million people"' by="country" title="Revenue per million people" format="eur"></bar-chart>
+</div>
+"""
+
+EXPLORE_RANKS = """\
+<data-table table="category_ranks" by="region, category" measure='count(case when rank_in_region = 1 then 1 end) as "Months first", sum(revenue) as Revenue' title="How often each category leads its region"></data-table>
+"""
+
+# The second answer adds a third view, a moving average by week, with its chart
+EXPLORE_WEEKLY = """\
+<source-view name="weekly_regions" date-column="week">
+  with weekly as (
+    select date_trunc('week', o.date) as week, c.region, sum(o.revenue) as revenue
+    from orders o join countries c using (country)
+    group by 1, 2
+  )
+  select week, region, revenue,
+    avg(revenue) over (partition by region order by week rows between 3 preceding and current row) as moving_average
+  from weekly
+</source-view>
+<line-chart table="weekly_regions" measure='sum(moving_average) as "4-week average"' time="week" breakdown-by="region" title="Weekly revenue, 4-week moving average"></line-chart>
+"""
+
+EXPLORE_V1 = EXPLORE_HEAD + EXPLORE_RANKS
+EXPLORE_V2 = EXPLORE_HEAD + EXPLORE_WEEKLY + EXPLORE_RANKS
+
+
 CONVERSATIONS = [
     {
         "id": "sales-overview",
@@ -507,6 +555,26 @@ CONVERSATIONS = [
                 "Cube can compare each day with the same weekday 52 weeks before (364 days), so I made it the default. "
                 "The switch at the top goes back to the same dates a year before, or to the period just before.",
                 "Weekly sales", CUBE_V2,
+            ),
+        ],
+    },
+    {
+        "id": "exploration",
+        "title": "Exploration: views the model writes",
+        "engine": "explore",  # shown with the exploration engine, which runs the views of the dashboard
+        "messages": [
+            _user("Compare our regions: which categories lead in each one, and how much do we sell per person in each country?"),
+            _assistant(
+                "The measures give the key figures. Regions and population are not measures, so I wrote two views on the orders "
+                "and the countries: revenue by region and category, revenue per million people, and how often each category "
+                "leads its region month after month. Their charts are marked exploratory: they are not certified measures.",
+                "Regions and categories", EXPLORE_V1,
+            ),
+            _user("Add the weekly trend of each region, smoothed over four weeks."),
+            _assistant(
+                "I added a third view: weekly revenue per region with a moving average over the last four weeks, "
+                "computed before the period filter so that the first weeks of the period are smoothed too.",
+                "Regions and categories", EXPLORE_V2,
             ),
         ],
     },

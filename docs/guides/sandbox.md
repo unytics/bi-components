@@ -129,6 +129,33 @@ resolveQuery: (query) => {
 
 Refuse a mode you do not want: throw an `Error` with a message saying so.
 
+### Views written by the model
+
+Some questions the measures cannot answer: a top N within each group, a moving average, a share within a group, a join with another table. With an engine that takes **views**, a model may write one `<source-view>`: one SELECT on the tables you allow, which its components read with `table="its name"`. It is opt-in, and the view never reaches the frame:
+
+1. Your server reads the answer of the model, checks its views and signs them: `ViewRegistry` in Python. The validator reports a view it would refuse, with a code (`view-not-select`, `view-table`, `view-function`...), so the model corrects it in the loop.
+2. `embedDashboard` leaves the views out of the frame, and the token goes to the page, which sends it back with the queries of that dashboard.
+3. A query with `table="top_categories"` runs on your server as `with top_categories as (<the checked view>) <the query>`, with the rights of the viewer applied to each table the view reads.
+
+``` python
+from bi_components import Conversation, load_measures
+from bi_components.views import ViewRegistry, duckdb_describe, views_engine
+
+tables = {"orders": ["date", "country", "category", "revenue"], "countries": ["country", "region"]}
+registry = ViewRegistry(tables, secret=os.environ["BIC_VIEWS_SECRET"], dialect="duckdb", describe=duckdb_describe(connection))
+engine = views_engine(load_measures("measures.yaml").duckdb(connection), connection, registry)
+
+answer = Conversation(model, measures=measures, views=registry).ask("Which two categories sell best in each country?")
+# answer["views"]: the token of its views. embedDashboard leaves the <source-view> of answer["html"] out of the frame
+engine.query(query, row_level_filters, views=answer["views"])
+```
+
+The engine declares `views` in its capabilities (`{dialect, tables, max_views}`): the reference of the components given to a model then lists `<source-view>`, and the validator accepts it in the sandbox. Without it, `<source-view>` stays `not-allowed-in-sandbox`.
+
+The answers of a view are marked `meta.certified: false`, and its components show an "Exploratory" badge (the `badge` part, see [Customization](customization.md#parts)): a view is a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.
+
+Today the views run in DuckDB. Running them on a warehouse (BigQuery, Snowflake), and materializing them there, is planned: the checks are written for any dialect sqlglot reads, the execution is not yet. The security model is in [Views written by the model](security.md#views-written-by-the-model). The [playground](https://unytics.io/bi-components/examples/playground/) has an "Exploration (views)" engine to try it.
+
 ## 5. Drive the dashboard
 
 `embedDashboard` returns a handle. Nothing here reloads the frame, except `load`.

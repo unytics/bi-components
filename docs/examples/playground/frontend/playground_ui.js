@@ -5,7 +5,8 @@
 // Everything a visitor clicks is handled here; the server only answers the queries of the dashboard.
 //
 // The same file is served by two interchangeable servers. It talks to them through two functions:
-//   - `send(batch)`: the queries still waiting for an answer, `{ seq, profile, engine, queries: { id: query } }`
+//   - `send(batch)`: the queries still waiting for an answer, `{ seq, profile, engine, views, queries: { id: query } }`
+//     (`views`: the token the server gave the dashboard for its views, with the exploration engine)
 //   - `settle(inst, answers)`: their answers, `{ id: { rows, meta } | { error } }`
 // `startHttp` (plain HTTP, servers/fastapi) and the default export (a Streamlit component,
 // servers/streamlit) are the two ways of plugging them.
@@ -220,14 +221,15 @@ function create(root, data, send, ask) {
         inst.timer = setTimeout(() => {
           inst.timer = null;
           if (inst.unsettledSpecs.size > 0) {
-            inst.send({ seq: ++inst.batchSeq, profile: inst.ui.profile, engine: inst.ui.engine, queries: Object.fromEntries(inst.unsettledSpecs) });
+            inst.send({ seq: ++inst.batchSeq, profile: inst.ui.profile, engine: inst.ui.engine, views: inst.views, queries: Object.fromEntries(inst.unsettledSpecs) });
           }
         }, COALESCING_WINDOW_MS);
       }
       return answer;
     },
   });
-  const systemPrompt = () => (viaCube() ? cube().system_prompt : inst.data.system_prompt);
+  // The prompt of the chosen engine: Cube's data model, or the views of the exploration engine
+  const systemPrompt = () => (inst.data.engines || []).find((item) => item.id === inst.ui.engine)?.system_prompt || inst.data.system_prompt;
 
   const dashboards = () => inst.ui.conversation.messages.filter((message) => message.dashboard).map((message) => message.dashboard);
   const version = () => Math.min(inst.ui.versions[inst.ui.conversation.id] ?? Infinity, dashboards().length - 1);
@@ -320,6 +322,9 @@ function create(root, data, send, ask) {
       inst.inFlight.forEach((waiting) => waiting.reject(new Error("Dashboard replaced")));
       inst.inFlight.clear();
       inst.unsettledSpecs.clear();
+      // The views of the dashboard stay on the server: the page only holds their token, for its queries.
+      // embedDashboard takes the views out of what the frame gets.
+      inst.views = dashboard.views || null;
       inst.dashboard.load(dashboard.html, { variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile, engine: inst.ui.engine } });
     }
   }
@@ -375,7 +380,7 @@ function create(root, data, send, ask) {
       if (live.title === "New chat") { live.title = answer.title; }
       const problems = answer.ok ? "" : `\n\nThe dashboard still had problems after ${answer.corrections} corrections, so it is not shown:\n${answer.problems.map((problem) => `- ${problem}`).join("\n")}`;
       message = { role: "assistant", text: `${answer.reply || (answer.ok ? "Here is the dashboard." : "")}${problems}`.trim() };
-      if (answer.ok) { message.dashboard = { title: answer.title, html: answer.html }; }
+      if (answer.ok) { message.dashboard = { title: answer.title, html: answer.html, views: answer.views || null }; }
     }
     catch (error) {
       message = { role: "assistant", text: error.message || "The model could not answer." };
@@ -546,7 +551,7 @@ export async function startHttp(root, { api = "api" } = {}) {
       const response = await fetch(`${api}/queries`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ profile: batch.profile, engine: batch.engine, queries }),
+        body: JSON.stringify({ profile: batch.profile, engine: batch.engine, views: batch.views, queries }),
       });
       if (!response.ok) { throw new Error(`The server refused the queries (HTTP ${response.status})`); }
       const body = await response.json();

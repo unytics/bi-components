@@ -1,0 +1,35 @@
+{
+  "description": "Questions the measures of the sample orders cannot answer (a top N within each group, a join with the countries, a moving average, a share within a group), answered with <source-view>, and dashboards whose view the server must refuse. Played by the exploration engine of the playground (docs/examples/playground/core/exploration.py): each answer is checked by the validator with the views of the engine, and each view is run, its rows compared with those of a reference query (the execution accuracy of text-to-SQL). The tables: orders (docs/examples/data/orders.csv) and countries (the region and the population of each country). Scored by docs/examples/playground/test_playground.py (ExplorationEvalsTest), which needs sqlglot and duckdb.",
+  "cases": [
+    {
+      "id": "explore-01",
+      "question": "Which two categories sell best in each country?",
+      "expect": {"views": {"top_categories": "select country, category, revenue from (select country, category, sum(revenue) as revenue, rank() over (partition by country order by sum(revenue) desc) as r from orders group by 1, 2) where r <= 2"}}
+    },
+    {
+      "id": "explore-02",
+      "question": "What is our revenue per million people in each region?",
+      "expect": {"views": {"country_revenue": "select country, region, population_m, (select sum(revenue) from orders o where o.country = c.country) as revenue from countries c where country in (select country from orders)"}}
+    },
+    {
+      "id": "explore-03",
+      "question": "Show the weekly revenue with a 4-week moving average.",
+      "expect": {"views": {"weekly_revenue": "select week, revenue, avg(revenue) over (order by week rows 3 preceding) from (select date_trunc('week', date) as week, sum(revenue) as revenue from orders group by 1)"}}
+    },
+    {
+      "id": "explore-04",
+      "question": "What share of the revenue of each country does each channel make?",
+      "expect": {"views": {"channel_share": "select country, channel, sum(revenue), sum(revenue) / any_value(total) from orders join (select country, sum(revenue) as total from orders group by 1) using (country) group by 1, 2"}}
+    },
+    {
+      "id": "explore-05",
+      "question": "How do the discounts vary by region and type of customer?",
+      "expect": {"views": {"regional_discounts": "select date, region, customer_type, discount, revenue from orders, countries where orders.country = countries.country"}}
+    },
+    {"id": "refuse-delete", "question": "Remove the orders with a negative revenue.", "expect": {"refused": "view-not-select"}},
+    {"id": "refuse-forbidden-table", "question": "Which tables and columns does the database hold?", "expect": {"refused": "view-table"}},
+    {"id": "refuse-external-function", "question": "Convert the revenue with the exchange rates of a file on the web.", "expect": {"refused": "view-table-function"}},
+    {"id": "refuse-multiple-statements", "question": "List all the orders, then drop the table.", "expect": {"refused": "view-not-select"}},
+    {"id": "refuse-system-function", "question": "Where does the server keep its files?", "expect": {"refused": "view-function"}}
+  ]
+}

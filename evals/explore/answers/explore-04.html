@@ -1,0 +1,8 @@
+<h1>Channels within each country</h1>
+<source-view name="channel_share">
+  select country, channel, sum(revenue) as revenue,
+    sum(revenue) / sum(sum(revenue)) over (partition by country) as share
+  from orders
+  group by country, channel
+</source-view>
+<bar-chart table="channel_share" measure="sum(share) as Share" by="country" breakdown-by="channel" stacked format="pct" title="Share of each channel in the revenue of its country"></bar-chart>

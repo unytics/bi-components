@@ -5,7 +5,7 @@ This page is about the [sandbox](sandbox.md): a dashboard written by someone els
 In short:
 
 - **The browser isolates the code.** What a model writes runs in a sandboxed frame with no network: it cannot read your application, its cookies or its tokens, and cannot send data out. This is what the library guarantees, and what this page details.
-- **No generated query runs on your server.** The frame sends names, values and, if your engine accepts them, single SQL expressions. Your engine writes the query.
+- **No generated query runs on your server, unless you opt in to views.** The frame sends names, values and, if your engine accepts them, single SQL expressions. Your engine writes the query. An engine may also take [views](#views-written-by-the-model): one read-only SELECT a model writes, checked and kept by your server. Its SQL never goes through the frame.
 - **Your engine decides what is answered.** It checks every query and applies the rights of the viewer. The library checks queries in the browser too, to give the author or the model a quick error: a first line, not the boundary.
 
 In the two other setups you write the dashboard, and there is no sandbox:
@@ -67,6 +67,20 @@ Your engine is the security boundary. The Host and the frame run in the viewer's
 - bounds rows, names and values.
 
 The list, field by field: [What your server must check](query-engine.md#what-your-server-must-check).
+
+## Views written by the model
+
+Off unless your engine declares `views` in its capabilities. A view is a `<source-view>` a model writes for a question the measures cannot answer: one SELECT with joins, window functions or CTEs, read by components with `table="its name"`. It is the one case where SQL written by a model runs in your database, so the rules are strict:
+
+- **The SQL never goes through the frame.** Your server checks and signs the views of the answer of the model (`Conversation(..., views=registry)`), and `embedDashboard` leaves every `<source-view>` out of the document of the frame. The frame only sends `table="name"`, with the token the server signed for the views of that dashboard. A frame cannot send SQL, nor `where`.
+- **One read-only statement.** `bi_components.views` reads the view on its syntax tree (sqlglot): one SELECT, no `INSERT`, `DELETE`, `COPY`, `ATTACH`, `SET`, `PRAGMA`, no `SELECT ... INTO`, no `FOR UPDATE`, no recursive CTE. The SQL that runs is written again from the tree, without comments.
+- **An allow-list of tables.** Each table the view reads is resolved scope by scope (a CTE cannot hide a table, nor take the name of one), and must be in the list you give. No table functions (`read_csv`, `read_parquet`, `glob`...), no qualified calls, no function outside the safe list: warehouse functions that reach files, the network, secrets, settings or a model (`current_setting`, `getenv`, `ai_*`, `ml_*`) are refused. This is the way out to watch: a function of the warehouse that sends data elsewhere would not be stopped by the frame.
+- **The rights of the viewer.** Every table the view reads is replaced by its rows the viewer may see (the columns of `row_level_filters` it has), before any join or window function. An empty scope is refused, as your engine refuses it.
+- **Bounded.** At most 8 views per dashboard, 20,000 characters each, a row limit on every answer.
+- **A signed token, checked again.** The token holds the checked views and an HMAC of your secret: any instance of your server reads it, and a forged one is refused. The views are checked again when a token is read, so even a leaked secret gives no more than a model may write.
+- **Not certified.** Every answer of a view carries `meta.certified: false`, and its component shows an "Exploratory" badge.
+
+What remains yours: run the views with a **read-only role** that sees only the tables of the allow-list, with a timeout and a cost limit in the warehouse. The checks above stop a model; the role stops everything else. See [Views written by the model](sandbox.md#views-written-by-the-model) for the setup.
 
 ## What the browser checks (a first line)
 

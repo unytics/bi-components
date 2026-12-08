@@ -1,0 +1,3 @@
+<h1>Exchange rates</h1>
+<source-view name="rates">select * from read_csv('https://example.com/rates.csv')</source-view>
+<data-table table="rates" by="currency" measure="avg(rate) as Rate"></data-table>

@@ -53,6 +53,7 @@ state.setdefault("pending", {})         # batch seen during the previous run
 state.setdefault("last_batch", None)
 state.setdefault("profile_id", None)    # profile the cached answers were computed for
 state.setdefault("engine_id", None)     # and the engine that computed them
+state.setdefault("views", None)         # and the views of the dashboard (the token the server gave it)
 state.setdefault("answers", {})         # question id -> what the model answered (the last one only)
 
 # Answers for the batch seen during the previous run (an entry only counts for the exact query it answered).
@@ -89,15 +90,20 @@ batch = result.pending_queries or {}
 pending = batch.get("queries", {})
 profile_id = batch.get("profile")
 engine_id = batch.get("engine")
-if state.profile_id != profile_id or state.engine_id != engine_id:
-    # Answers computed for another viewer must never be served again (nor those of another engine)
+views = batch.get("views")
+if state.profile_id != profile_id or state.engine_id != engine_id or state.views != views:
+    # Answers computed for another viewer must never be served again (nor those of another engine, or other views)
     state.settled_cache = {}
     state.profile_id = profile_id
     state.engine_id = engine_id
+    state.views = views
 state.pending = pending
 missing = {query_id: spec for query_id, spec in pending.items() if state.settled_cache.get(query_id, {}).get("spec") != spec}
 if missing:
-    answers, figures = playground.answer_batch(missing, profile_id, engine_id)
+    try:
+        answers, figures = playground.answer_batch(missing, profile_id, engine_id, views)
+    except ValueError as error:  # what the page should not have sent: each query gets the reason
+        answers, figures = {query_id: {"error": str(error)} for query_id in missing}, {"engine_ms": 0, "engine": ""}
     for query_id, spec in missing.items():
         state.settled_cache[query_id] = {"spec": spec, "outcome": answers[query_id]}
     state.settled_cache = {query_id: state.settled_cache[query_id] for query_id in pending}  # bounded: the current batch only

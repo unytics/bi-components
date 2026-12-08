@@ -402,7 +402,7 @@ function fakePage() {
 test('bi-components-host.js exports embedDashboard, restrictFilters and validateTableSpec; its frames load the bi-components.js next to it', () => {
   assert.deepEqual(Object.keys(published).sort(), [
     'DashboardJsonError', 'correctionMessage', 'createConversation', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'dictionaryText',
-    'embedDashboard', 'extractHtml', 'fetchCapabilities', 'mcpAppResource', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
+    'embedDashboard', 'extractHtml', 'extractViews', 'fetchCapabilities', 'mcpAppResource', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
     'validateDashboardJson', 'validateTableSpec', 'writeUrlState',
   ]);
   // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file
@@ -435,6 +435,16 @@ test('embedDashboard creates the sandboxed iframe and writes the dashboard in it
   assert.equal(iframe.title, 'Dashboard');
   assert.equal(iframe.srcdoc, buildSrcdoc({ body: '<bar-chart></bar-chart>', components: BIC, resources: [LAYOUT, DAISY], css: '', lang: 'en', theme: 'dark' }));
   assert.equal(dashboard.state.theme.mode, 'dark');
+});
+
+test('embedDashboard never sends the SQL of a <source-view> to the frame: it is for the server', () => {
+  const { container } = fakePage();
+  const html = '<source-view name="top" date-column="date">select date, sum(revenue) as secret_total from orders group by 1</source-view>\n<bar-chart table="top" measure="sum(secret_total)"></bar-chart>';
+  const dashboard = embed(container, { html, resolveQuery: async () => ({ rows: [] }) });
+  assert.equal(container.children[0].srcdoc, buildSrcdoc({ body: '\n<bar-chart table="top" measure="sum(secret_total)"></bar-chart>', components: BIC, resources: [LAYOUT], css: '', lang: 'en' }));
+  dashboard.load(`<SOURCE-VIEW name="v">select 1 as x from orders</SOURCE-VIEW>${html}`);
+  assert.doesNotMatch(container.children[0].srcdoc, /from orders/i);
+  assert.equal(typeof published.extractViews, 'function');
 });
 
 test('embedDashboard: layout.css, next to bi-components.js, lays out the dashboard unless layout is false', () => {

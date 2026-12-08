@@ -19,6 +19,9 @@ export const MESSAGES = {
     'state.empty': 'No data',
     'state.waiting_period': 'Choose a period to see the data',
     'state.waiting': 'Choose {label} to see the data',
+    // An answer computed from a view written in the dashboard (<source-view>), not from the measures of the engine
+    'badge.exploratory': 'Exploratory',
+    'badge.exploratory_title': 'Computed from a view written for this dashboard, not from a certified measure',
     // Errors shown to viewers (the errors of an author, in attributes, stay in English: the validator reports them)
     'error.timeout': 'No answer after {seconds} s',
     'error.refused': 'The server refused the queries (HTTP {status})',
@@ -170,6 +173,8 @@ export const MESSAGES = {
     'state.empty': 'Aucune donnée',
     'state.waiting_period': 'Choisissez une période pour voir les données',
     'state.waiting': 'Choisissez {label} pour voir les données',
+    'badge.exploratory': 'Exploratoire',
+    'badge.exploratory_title': 'Calculé à partir d\'une vue écrite pour ce tableau de bord, pas d\'une mesure certifiée',
     'error.timeout': 'Pas de réponse après {seconds} s',
     'error.refused': 'Le serveur a refusé les requêtes (HTTP {status})',
     'error.no_bins': 'Ce serveur ne calcule pas les intervalles : un histogramme a besoin d\'un moteur qui lit le champ bins de la requête et renvoie meta.bins.',

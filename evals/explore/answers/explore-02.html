@@ -1,0 +1,7 @@
+<h1>Revenue per head</h1>
+<source-view name="country_revenue">
+  select o.country, c.region, c.population_m, sum(o.revenue) as revenue
+  from orders o join countries c on c.country = o.country
+  group by o.country, c.region, c.population_m
+</source-view>
+<bar-chart table="country_revenue" measure='sum(revenue) / sum(population_m) as "Revenue per million people"' by="region" title="Revenue per million people, by region"></bar-chart>

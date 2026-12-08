@@ -2332,6 +2332,33 @@ await check('several measures in a chart, in a sandboxed frame: the Host receive
   await page.close();
 });
 
+await check('views in a sandboxed frame: the frame never gets the SQL of a <source-view>, and an answer of a view is marked Exploratory', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/views_sandbox.html`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['bar-chart:ready', 'bar-chart:ready']);
+
+  step('the frame holds no view');
+  const html = await frame.evaluate(() => document.documentElement.outerHTML);
+  assert.doesNotMatch(html, /source-view|join countries/);
+  const specs = await page.evaluate(() => window.specs);
+  assert.ok(specs.some((spec) => spec.mode === 'table' && spec.table === 'regional_sales'));
+  assert.ok(specs.every((spec) => !JSON.stringify(spec).includes('join')));
+
+  step('the badge');
+  const badge = (selector) => frame.evaluate((s) => {
+    const badges = document.querySelector(s).shadowRoot.querySelector('[part="badges"]');
+    return { hidden: badges.hidden, text: badges.textContent.trim(), title: badges.querySelector('[part="badge"]').title };
+  }, selector);
+  const exploratory = await badge('#view');
+  assert.equal(exploratory.hidden, false);
+  assert.equal(exploratory.text, 'Exploratory');
+  assert.match(exploratory.title, /not from a certified measure/);
+  assert.equal((await badge('#certified')).hidden, true);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('mcp app: the interface in a fake client draws the result of the server, batches its queries, takes its height and tells the model', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html`);
   // Three frames deep: client > interface (policy of the client, frame-src 'none') > frame of the library > dashboard

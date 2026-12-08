@@ -150,7 +150,8 @@ class ConversationTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node") and (REPOSITORY / "src" / "manifest.js").is_file(), "needs Node.js and the repository")
     def test_the_reference_of_an_engine_is_the_one_of_javascript(self):
         manifest = validate_module.load_manifest()
-        engines = (None, {"contract": "1", "modes": ["semantic"]}, {"contract": "1", "modes": ["table"]}, {"contract": "1", "modes": ["semantic", "table"]}, {"contract": "1", "modes": ["named"]})
+        engines = (None, {"contract": "1", "modes": ["semantic"]}, {"contract": "1", "modes": ["table"]}, {"contract": "1", "modes": ["semantic", "table"]}, {"contract": "1", "modes": ["named"]},
+                   {"contract": "1", "modes": ["semantic", "table"], "views": {"dialect": "duckdb", "tables": {"orders": ["date"], "countries": ["country"]}}})
         for capabilities, setup in [(engine, setup) for engine in engines for setup in (None, "sandbox")]:
             with self.subTest(capabilities=capabilities, setup=setup):
                 # The manifest on the standard input: the JavaScript reads the same JSON as the Python

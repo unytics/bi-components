@@ -4,7 +4,7 @@ What a "chat with your data" product looks like once a model writes the dashboar
 
 **Live:** <https://unytics.io/bi-components/examples/playground/>
 
-No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a semantic engine on the server, with the rights of the person looking at it: the file of measures `core/measures.yaml` on DuckDB, or [MetricFlow](../../guides/metricflow.md), the semantic layer of dbt, on the dbt project [`docs/examples/metricflow`](../metricflow), which has the same names, or the [dbt Semantic Layer](../../guides/dbt-semantic-layer.md) of a dbt account that deploys that project. One more engine is not on the server: [Cube](../../guides/cube.md), which the page asks for the dashboard, from the visitor's browser, with the token of the viewer.
+No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a semantic engine on the server, with the rights of the person looking at it: the file of measures `core/measures.yaml` on DuckDB, or [MetricFlow](../../guides/metricflow.md), the semantic layer of dbt, on the dbt project [`docs/examples/metricflow`](../metricflow), which has the same names, or the [dbt Semantic Layer](../../guides/dbt-semantic-layer.md) of a dbt account that deploys that project. A fourth, **Exploration (views)**, answers with the measures too, and lets a model write [views](../../guides/sandbox.md#views-written-by-the-model) for what they cannot answer: one SELECT on `orders` and `countries` (a join, a ranking, a moving average), which the server checks, signs and runs (`core/exploration.py`); the frame only sends `table="name"` and a token, and its components are marked "Exploratory". It needs sqlglot (in the requirements). Set `BIC_VIEWS_SECRET` (32 characters or more) on a deployed server; without it, the playground signs with a public key, safe only because the server checks the views again when it reads a token. One more engine is not on the server: [Cube](../../guides/cube.md), which the page asks for the dashboard, from the visitor's browser, with the token of the viewer.
 
 ## Two interchangeable servers: run one
 
@@ -35,6 +35,7 @@ playground/
 │   ├── measures.yaml        the measures, dimensions and params: what the engine answers and what a model reads
 │   ├── cube_meta.json       the data model of the Cube of docs/examples/cube, as its /meta answers it: what a model reads with Cube
 │   ├── semantic_engine.py   loads the data into DuckDB, for the engines of the Python package: measures.yaml, MetricFlow; and the dbt Semantic Layer when the server has its token
+│   ├── exploration.py       the exploration engine: the measures, and the views a model writes, checked and signed (bi_components.views)
 │   ├── bundler.py           the code of the interface, with where it imports BI Components from
 │   ├── conversations.py     the recorded conversations and the HTML of each dashboard
 │   ├── system_prompt.md     what a model is given: the components, one line on the layout, and the data dictionary

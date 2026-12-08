@@ -1,0 +1,236 @@
+"""<source-view> in a sandboxed dashboard: views written by a model, checked and run by the server.
+
+    uv run --isolated --no-project --python 3.13 --with pyyaml --with sqlglot --with duckdb python -m unittest discover python/tests
+
+The cases of tests/fixtures/views.json run here and in tests/views.test.mjs. What needs sqlglot (the check of the
+SQL) or DuckDB (the views run) is skipped without them.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "src"))
+
+from bi_components import Conversation, QueryError, capabilities, load_measures, validate_dashboard  # noqa: E402
+from bi_components.views import ViewError, ViewRegistry, check_view, duckdb_describe, extract_views, view_problems, views_engine  # noqa: E402
+
+try:
+    import sqlglot
+except ImportError:
+    sqlglot = None
+try:
+    import duckdb
+except ImportError:
+    duckdb = None
+
+ROOT = HERE.parents[1]
+FIXTURE = json.loads((ROOT / "tests" / "fixtures" / "views.json").read_text(encoding="utf-8"))
+TABLES = FIXTURE["tables"]
+ORDERS = ROOT / "docs" / "examples" / "data" / "orders.csv"
+SECRET = "a secret of the tests, long enough to sign"
+
+
+def connection():
+    database = duckdb.connect(":memory:")
+    database.execute("create table orders as select * from read_csv(?, header = true)", [str(ORDERS)])
+    database.execute("""create table countries as select * from (values ('France', 'West'), ('Germany', 'West'), ('Spain', 'South'),
+                        ('Italy', 'South'), ('United Kingdom', 'West'), ('Netherlands', 'West')) as t(country, region)""")
+    return database
+
+
+class ExtractTest(unittest.TestCase):
+
+    def test_the_cases_of_the_fixture(self):
+        for item in FIXTURE["extract"]:
+            with self.subTest(item["name"]):
+                html, views = extract_views(item["html"])
+                self.assertEqual(views, item["views"])
+                self.assertEqual(html, item["html_without"])
+
+    def test_what_can_be_said_without_reading_the_sql(self):
+        for item in FIXTURE["problems"]:
+            with self.subTest(item["name"]):
+                self.assertEqual([problem["code"] for problem in view_problems(item["views"], tables=TABLES)], item["codes"])
+
+
+@unittest.skipIf(sqlglot is None, "sqlglot is not installed")
+class CheckTest(unittest.TestCase):
+
+    def test_the_cases_of_the_fixture(self):
+        for item in FIXTURE["check"]:
+            with self.subTest(item["name"]):
+                if "code" in item:
+                    with self.assertRaises(ViewError) as caught:
+                        check_view(item["sql"], tables=TABLES, name="v")
+                    self.assertEqual(caught.exception.code, item["code"], str(caught.exception))
+                    self.assertIn('<source-view name="v">', str(caught.exception))
+                else:
+                    checked = check_view(item["sql"], tables=TABLES)
+                    self.assertEqual(checked["tables"], item["tables"])
+                    self.assertNotIn("--", checked["sql"])  # what runs is written from the tree, without comments
+
+    def test_a_view_is_read_in_the_dialect_of_the_database(self):
+        sql = "select country, sum(revenue) as revenue from orders group by 1 qualify row_number() over (order by sum(revenue) desc) <= 3"
+        self.assertIn("QUALIFY", check_view(sql, tables=TABLES, dialect="snowflake")["sql"])
+        self.assertEqual(check_view("select * from analytics.orders", tables=["analytics.orders"], dialect="bigquery")["tables"], ["analytics.orders"])
+        with self.assertRaises(ViewError):
+            check_view("select * from orders", tables=["analytics.orders"], dialect="bigquery")
+
+    def test_the_names_of_the_registry(self):
+        registry = ViewRegistry(TABLES, secret=SECRET)
+        for name, code in (("order", "view-name"), ("countries", "view-name"), ("top stores", "view-name"), ("top_stores", None)):
+            with self.subTest(name):
+                view = {"name": name, "sql": "select country from orders", "date_column": None}
+                if code:
+                    with self.assertRaises(ViewError) as caught:
+                        registry.check_one(view)
+                    self.assertEqual(caught.exception.code, code)
+                else:
+                    self.assertEqual(registry.check_one(view)["name"], name)
+        with self.assertRaises(ViewError) as caught:
+            registry.check([{"name": "v", "sql": "select 1 as x"}] * 2)
+        self.assertEqual(caught.exception.code, "view-name")
+        with self.assertRaises(ViewError) as caught:
+            registry.check([{"name": f"v{index}", "sql": "select 1 as x"} for index in range(9)])
+        self.assertEqual(caught.exception.code, "view-limit")
+        with self.assertRaises(ValueError):
+            ViewRegistry(TABLES, secret="short")
+
+    def test_a_token_is_the_server_s_only(self):
+        registry = ViewRegistry(TABLES, secret=SECRET)
+        token = registry.register([{"name": "v", "sql": "select country, revenue from orders -- all", "date_column": None}])
+        self.assertEqual(list(registry.resolve(token)), ["v"])
+        self.assertNotIn("--", registry.resolve(token)["v"]["sql"])
+        self.assertEqual(registry.resolve(None), {})
+        payload, signature = token.split(".")
+        forged = json.dumps([{"name": "v", "sql": "select * from secrets", "date_column": None, "columns": None}]).encode()
+        import base64
+        for wrong in (f"{payload}.{signature[:-2]}AA", f"{base64.urlsafe_b64encode(forged).decode().rstrip('=')}.{signature}", "x", 42, "a.b.c"):
+            with self.subTest(wrong=wrong), self.assertRaises(ViewError) as caught:
+                registry.resolve(wrong)
+            self.assertEqual(caught.exception.code, "view-token")
+        # Signed with the key of the server (a leaked key): the views are checked again, so no more than a model may write
+        import hashlib
+        import hmac
+        for sql in ("select * from secrets", "delete from orders", "select * from read_csv('/etc/passwd')"):
+            payload = base64.urlsafe_b64encode(json.dumps([{"name": "v", "sql": sql, "date_column": None, "columns": None}]).encode()).decode().rstrip("=")
+            signed = f"{payload}.{base64.urlsafe_b64encode(hmac.new(registry._key, payload.encode(), hashlib.sha256).digest()).decode().rstrip('=')}"
+            with self.subTest(sql=sql), self.assertRaises(ViewError) as caught:
+                registry.resolve(signed)
+            self.assertNotEqual(caught.exception.code, "view-token")
+        # Another secret, another allow-list or another dialect: not the same server
+        for other in (ViewRegistry(TABLES, secret=SECRET + "!"), ViewRegistry({"orders": TABLES["orders"]}, secret=SECRET), ViewRegistry(TABLES, secret=SECRET, dialect="postgres")):
+            with self.assertRaises(ViewError):
+                other.resolve(token)
+
+    def test_the_capabilities_of_an_engine_with_views(self):
+        registry = ViewRegistry(TABLES, secret=SECRET)
+        found = capabilities(modes=["semantic", "table"], views=registry.capabilities)
+        self.assertEqual(found["views"]["dialect"], "duckdb")
+        with self.assertRaisesRegex(TypeError, "views needs \"table\" in modes"):
+            capabilities(modes=["semantic"], views=registry.capabilities)
+        with self.assertRaisesRegex(TypeError, "views is"):
+            capabilities(modes=["table"], views={"dialect": "duckdb"})
+
+
+@unittest.skipIf(sqlglot is None or duckdb is None, "sqlglot and duckdb are needed")
+class EngineTest(unittest.TestCase):
+
+    def setUp(self):
+        self.database = connection()
+        self.registry = ViewRegistry(TABLES, secret=SECRET, describe=duckdb_describe(self.database))
+        self.model = load_measures({**json.loads((ROOT / "docs" / "examples" / "data" / "measures.json").read_text(encoding="utf-8")), "table": "orders"})
+        self.engine = views_engine(self.model.duckdb(self.database), self.database, self.registry)
+        self.token = self.registry.register([
+            {"name": "by_region", "sql": "select o.date, o.country, c.region, o.revenue from orders o join countries c using (country)", "date_column": "date"},
+            {"name": "top_categories", "sql": "select country, category, sum(revenue) as revenue from orders group by 1, 2 qualify row_number() over (partition by country order by sum(revenue) desc) <= 2", "date_column": None},
+        ])
+
+    def query(self, spec, rights=None, token=None):
+        return self.engine.query({"mode": "table", **spec}, rights or {}, views=self.token if token is None else token)
+
+    def test_a_view_is_a_table_for_the_components(self):
+        answer = self.query({"table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["region"], "sort_by": "sum(revenue)"})
+        self.assertEqual(answer["meta"], {"certified": False, "view": "by_region"})
+        expected = dict(self.database.execute("select c.region, sum(o.revenue) from orders o join countries c using (country) group by 1").fetchall())
+        self.assertEqual({row["region"]: round(row["sum(revenue)"], 2) for row in answer["rows"]}, {key: round(value, 2) for key, value in expected.items()})
+        # The period and the time series apply to the date column of the view; a breakdown, a click filter too
+        monthly = self.query({"table": "by_region", "metrics": ["sum(revenue)"], "date_granularity": "month", "date_range": ["2026-01-01", "2026-03-31"], "filters": {"region": ["West"]}})
+        self.assertEqual([row["date"][:10] for row in monthly["rows"]], ["2026-01-01", "2026-02-01", "2026-03-01"])
+        stacked = self.query({"table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["country"], "breakdown": "region"})
+        self.assertTrue(stacked["rows"])
+        self.assertEqual(len(self.query({"table": "top_categories", "metrics": ["sum(revenue)"], "dimensions": ["country", "category"]})["rows"]), 2 * self.database.execute("select count(distinct country) from orders").fetchone()[0])
+
+    def test_the_rights_of_the_viewer_apply_to_each_table_the_view_reads(self):
+        france = self.query({"table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["country"]}, {"country": ["France"]})
+        self.assertEqual([row["country"] for row in france["rows"]], ["France"])
+        for nobody in ({"country": []}, {"country": None}):  # an empty scope is "nothing", refused as the engines refuse it
+            with self.subTest(rights=nobody), self.assertRaisesRegex(QueryError, "Access denied"):
+                self.query({"table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["country"]}, nobody)
+        # A view that only reads a table of the rights is filtered too, before its window functions
+        top = self.query({"table": "top_categories", "metrics": ["sum(revenue)"], "dimensions": ["country"]}, {"country": ["Spain"]})
+        self.assertEqual([row["country"] for row in top["rows"]], ["Spain"])
+
+    def test_what_the_frame_may_not_do(self):
+        refused = (
+            ({"table": "orders", "metrics": ["sum(revenue)"]}, "Unknown table: orders"),               # a table: only views
+            ({"table": "by_region", "metrics": ["sum(secret)"]}, "Unknown column"),                   # the columns of the view
+            ({"table": "by_region", "metrics": ["sum(revenue)"], "where": "1=1"}, "where"),           # still refused
+            ({"table": "by_region", "metrics": ["(select 1)"]}, "orbidden"),
+        )
+        for spec, message in refused:
+            with self.subTest(spec=spec), self.assertRaisesRegex(QueryError, message):
+                self.query(spec)
+        with self.assertRaises(ViewError):
+            self.query({"table": "by_region", "metrics": ["sum(revenue)"]}, token="forged.token")
+        with self.assertRaisesRegex(QueryError, "Unknown table"):
+            self.query({"table": "by_region", "metrics": ["sum(revenue)"]}, token="")
+
+    def test_other_queries_go_to_the_engine(self):
+        answer = self.engine.query({"mode": "semantic", "metrics": ["revenue"]}, {}, views=self.token)
+        self.assertNotIn("certified", answer["meta"])
+        found = self.engine.query({"mode": "capabilities"})["capabilities"]
+        self.assertIn("table", found["modes"])
+        self.assertEqual(found["tables"], {})
+        self.assertEqual(found["views"]["tables"], TABLES)
+
+    def test_the_validator_checks_the_views_as_the_server_runs_them(self):
+        found = self.engine.capabilities
+        html = (
+            '<source-view name="u" date-column="day">select date, revenue from orders</source-view>\n'
+            '<source-view name="w">select region, nope from countries</source-view>\n'
+            '<source-view name="x">select * from customers</source-view>\n'
+            '<bar-chart table="v" measure="sum(margin)" by="date"></bar-chart>\n'
+            '<source-view name="v" date-column="date">select date, revenue from orders</source-view>'
+        )
+        codes = [(error["code"], error["line"]) for error in validate_dashboard(html, setup="sandbox", capabilities=found, views=self.registry)["errors"]]
+        self.assertIn(("view-date-column", 1), codes)
+        self.assertIn(("view-database", 2), codes)
+        self.assertIn(("view-table", 3), codes)
+        self.assertIn(("invalid-table-query", 4), codes)  # margin is not a column of v
+        # Without the registry, sqlglot still reads the SQL of each view
+        codes = [error["code"] for error in validate_dashboard(html, setup="sandbox", capabilities=found)["errors"]]
+        self.assertEqual(codes, ["view-table"])
+
+    def test_a_conversation_gives_the_token_of_its_views(self):
+        answers = iter([
+            '```html\n<source-view name="v">select country from customers</source-view>\n<bar-chart table="v" measure="count(*)" by="country"></bar-chart>\n```',
+            '```html\n<source-view name="v">select country from orders</source-view>\n<bar-chart table="v" measure="count(*)" by="country"></bar-chart>\n```',
+        ])
+        conversation = Conversation(lambda **_: next(answers), measures=self.model, views=self.registry)
+        self.assertIn("<source-view>: A view", conversation.system)
+        self.assertIn("It reads orders, countries.", conversation.system)
+        answer = conversation.ask("Orders by country, from a view")
+        self.assertTrue(answer["ok"], answer["problems"])
+        self.assertEqual(answer["corrections"], 1)
+        self.assertEqual(list(self.registry.resolve(answer["views"])), ["v"])
+        self.assertIn("view-table", json.dumps(answer["attempts"][0]["problems"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

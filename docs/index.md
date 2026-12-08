@@ -181,7 +181,7 @@ With a coding agent, a few chart components, an endpoint and a prompt take a few
 ## Security, where it belongs
 
 - **Generated code runs isolated in the browser.** A dashboard written by a model runs in a sandboxed frame with no network: it cannot read your app, its cookies or its tokens, and cannot send data out.
-- **No generated query runs on your server.** Your server receives names, values and, if you allow them, single SQL expressions. It writes the query itself.
+- **No generated query runs on your server, unless you opt in.** Your server receives names, values and, if you allow them, single SQL expressions. It writes the query itself. Views a model writes are opt-in, read-only and checked by your server: their SQL never goes through the frame.
 - **Your engine decides.** It checks every query and answers with the rights of the person looking. The browser checks a query first, to give the model a quick error; that is a convenience, not the boundary.
 
 [Security model](guides/security.md){ .md-button }

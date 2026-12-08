@@ -192,6 +192,10 @@ The continuous integration of the repository runs the public set on these answer
 npx bi-components eval evals/public --answers evals/answers/reference-run --model reference-run --out evals/results
 ```
 
+### Views
+
+`evals/explore` holds ten cases for an engine that takes [views](sandbox.md#views-written-by-the-model): five questions only a view answers (the two best categories of each country, the revenue per head of each region, a 4-week moving average, the share of each channel in its country, the discounts by region), and five dashboards whose view the server must refuse (a `DELETE`, a table outside the list, a table function, two statements, a system function), each with the code it expects. `bi-components eval` does not run views yet: the playground scores the set, in Python (`ExplorationEvalsTest` of `docs/examples/playground/test_playground.py`, with sqlglot and DuckDB). An answer passes the validator with the views of the engine, and each view must give the rows of the reference query of its case: the execution accuracy of text-to-SQL, whatever SQL the model wrote.
+
 ## A set of your own questions
 
 The questions of your users say more than any public set. [Observability](observability.md#from-a-logged-question-to-an-evaluation-case) shows how to log them, and its script turns the logged events into cases of this format, anonymised:

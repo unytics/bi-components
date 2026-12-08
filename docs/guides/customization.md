@@ -102,7 +102,7 @@ tab-group::part(tab) { font-size: .875rem; }
 
 | Component | Parts |
 |---|---|
-| Charts and tables | `title`, `body`, `content`, `overlay`, `download-button` |
+| Charts and tables | `title`, `body`, `content`, `overlay`, `download-button`, `badges`, `badge` (the "Exploratory" badge of an answer from a [view](sandbox.md#views-written-by-the-model)) |
 | `<score-card>` | `card`, `label`, `value`, `sparkline` |
 | `<tab-group>` | `tablist`, `tab` |
 

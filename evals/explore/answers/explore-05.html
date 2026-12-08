@@ -1,0 +1,9 @@
+<h1>Discounts by region</h1>
+<period-filter presets="all,90d,ytd"></period-filter>
+<score-card measure="discount_rate"></score-card>
+<source-view name="regional_discounts" date-column="date">
+  select o.date, c.region, o.customer_type, o.discount, o.revenue
+  from orders as o
+  inner join countries as c using (country)
+</source-view>
+<data-table table="regional_discounts" by="region, customer_type" measure='avg(discount) as "Average discount", sum(revenue) as Revenue' title="Discounts by region and type of customer"></data-table>

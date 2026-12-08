@@ -17,9 +17,11 @@ from typing import Any, Callable
 
 from bi_components import Conversation, QueryError
 from bi_components.cube import cube_engine
+from bi_components.views import extract_views
 
 from .bundler import FRONTEND, REPO_ROOT, build_host_component_js, components_url
 from .conversations import CONVERSATIONS
+from .exploration import exploration_engine, views_prompt
 from .semantic_engine import MODEL, dbt_semantic_layer_engine, metricflow_engine, orders_connection, semantic_engine
 
 DOCS_URL = "https://unytics.io/bi-components/"
@@ -62,6 +64,7 @@ ENGINES = {
     "measures": {"name": "File of measures", "description": "measures.yaml, compiled to SQL by the Python package"},
     "metricflow": {"name": "MetricFlow", "description": "The semantic layer of dbt, on the dbt project of the examples"},
     "dbt_sl": {"name": "dbt Semantic Layer", "description": "The same dbt project, served by dbt Cloud"},
+    "explore": {"name": "Exploration (views)", "description": "The file of measures, and views the model writes, run on DuckDB"},
     "cube": {"name": "Cube", "description": "Asked by this page, with the token of the viewer"},
 }
 
@@ -79,11 +82,14 @@ CUBE_META = FRONTEND.parent / "core" / "cube_meta.json"
 def _engines() -> tuple[dict, dict]:
     """({id: engine} for the engines that can run here, {id: why not} for the others). The file of measures and
     MetricFlow share one DuckDB database; MetricFlow only when it is installed and the semantic manifest of
-    docs/examples/metricflow is there. The dbt Semantic Layer only when the server has its token."""
+    docs/examples/metricflow is there. The dbt Semantic Layer only when the server has its token. Exploration: the
+    file of measures, and the views of the dashboards on the same database, when sqlglot is installed."""
     connection = orders_connection(ORDERS_CSV)
     dbt_sl, why_not = dbt_semantic_layer_engine()
-    found = {"measures": semantic_engine(ORDERS_CSV, connection), "metricflow": metricflow_engine(ORDERS_CSV, connection), "dbt_sl": dbt_sl}
-    off = {"dbt_sl": why_not} if dbt_sl is None else {}
+    measures = semantic_engine(ORDERS_CSV, connection)
+    explore, why_no_views = exploration_engine(connection, measures)
+    found = {"measures": measures, "metricflow": metricflow_engine(ORDERS_CSV, connection), "dbt_sl": dbt_sl, "explore": explore}
+    off = {**({"dbt_sl": why_not} if dbt_sl is None else {}), **({"explore": why_no_views} if explore is None else {})}
     return {engine_id: engine for engine_id, engine in found.items() if engine is not None}, off
 
 
@@ -138,8 +144,11 @@ def interface_css() -> str:
 @lru_cache(maxsize=4)
 def system_prompt(engine_id: str | None = None) -> str:
     """The instructions a model would receive: the grammar of the components and the data dictionary, written
-    from measures.yaml; with Cube, from the data model of Cube and the comparisons it declares."""
+    from measures.yaml; with Cube, from the data model of Cube and the comparisons it declares; with exploration,
+    the views it may write too."""
     template = (FRONTEND.parent / "core" / "system_prompt.md").read_text(encoding="utf-8")
+    if engine_id == "explore" and "explore" in engines():
+        return template.replace("{{dictionary}}", MODEL.prompt_text()) + "\n" + views_prompt(engines()["explore"])
     if engine_id != "cube":
         return template.replace("{{dictionary}}", MODEL.prompt_text())
     comparisons = cube_capabilities()["comparisons"]
@@ -179,6 +188,9 @@ def conversation(model: Callable[..., str], on_event: Callable[[dict], Any] | No
     before anything is shown."""
     if engine_id == "cube":
         return Conversation(model, capabilities=cube_capabilities(), system=system_prompt("cube"), on_event=on_event)
+    if engine_id == "explore" and "explore" in engines():
+        # The views of the answer are checked as the server runs them, and come back as a token for its queries
+        return Conversation(model, measures=MODEL, system=system_prompt("explore"), on_event=on_event, views=engines()["explore"].registry)
     return Conversation(model, measures=MODEL, system=system_prompt(), on_event=on_event)
 
 
@@ -202,7 +214,8 @@ def ask(question: Any, history: Any = (), on_event: Callable[[dict], Any] | None
         raise LookupError("No model is connected: set BIC_MODEL")
     if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
         raise ValueError(f"question is a text of at most {MAX_QUESTION} characters")
-    answer = conversation(found[0], on_event, "cube" if engine_id == "cube" else None).ask(question.strip(), _history(list(history) if isinstance(history, (list, tuple)) else history))
+    engine_id = engine_id if engine_id in ("cube", "explore") else None
+    answer = conversation(found[0], on_event, engine_id).ask(question.strip(), _history(list(history) if isinstance(history, (list, tuple)) else history))
     title = re.search(r"<h1[^>]*>([^<]{1,120})</h1>", answer["html"] or "")
     return {
         "ok": answer["ok"],
@@ -212,6 +225,7 @@ def ask(question: Any, history: Any = (), on_event: Callable[[dict], Any] | None
         "problems": [problem["message"] for problem in answer["problems"]],
         "corrections": answer["corrections"],
         "history": answer["history"],
+        "views": answer.get("views"),  # the token of its views, sent back with each batch of its queries
     }
 
 
@@ -229,7 +243,7 @@ def static_data(server: str) -> dict:
     return {
         "server": server,
         "model": model[1] if model else None,  # the name of the connected model: the reply box then asks it
-        "conversations": CONVERSATIONS,
+        "conversations": recorded_conversations(),
         "system_prompt": system_prompt(),
         "dashboard_css": dashboard_css,
         "logo": logo(),
@@ -241,18 +255,45 @@ def static_data(server: str) -> dict:
         # The token of each profile for Cube: public tokens of public data (see PROFILES). The rules stay on the server.
         "profiles": [{"id": profile_id, **{key: profile[key] for key in ("name", "initials", "description", "cube_token")}} for profile_id, profile in PROFILES.items()],
         # Cube is asked by the page: its address, and the prompt a model gets for it
-        "engines": engine_choices([{"id": "cube", **ENGINES["cube"], "url": CUBE_URL, "system_prompt": system_prompt("cube")}]),
+        # With exploration, the prompt also tells the model how to write a view
+        "engines": [{**choice, "system_prompt": system_prompt("explore")} if choice["id"] == "explore" and not choice.get("disabled") else choice
+                    for choice in engine_choices([{"id": "cube", **ENGINES["cube"], "url": CUBE_URL, "system_prompt": system_prompt("cube")}])],
         "date_range": ["2026-06-01", "2026-11-29"],  # whole weeks, up to the last day of data
     }
+
+
+def views_token(html: str) -> str | None:
+    """The token of the views of a dashboard, checked by the exploration engine; None without views (or without the
+    engine)."""
+    views = extract_views(html)[1]
+    if not views or "explore" not in engines():
+        return None
+    return engines()["explore"].registry.register(views)
+
+
+@lru_cache(maxsize=1)
+def recorded_conversations() -> list[dict]:
+    """The recorded conversations, each dashboard with the token of its views: the page sends it with its queries."""
+    found = []
+    for conversation in CONVERSATIONS:
+        messages = []
+        for message in conversation["messages"]:
+            dashboard = message.get("dashboard")
+            token = views_token(dashboard["html"]) if dashboard else None
+            messages.append({**message, "dashboard": {**dashboard, "views": token}} if token else message)
+        found.append({**conversation, "messages": messages})
+    return found
 
 
 def row_level_filters(profile_id) -> dict:
     return PROFILES[profile_id]["row_level_filters"] if profile_id in PROFILES else NO_ACCESS
 
 
-def run_query(payload, profile_id, engine_id=None) -> dict:
-    """One answer. Errors go back to the component that asked."""
+def run_query(payload, profile_id, engine_id=None, views=None) -> dict:
+    """One answer. Errors go back to the component that asked. `views`: the token of the views of the dashboard."""
     try:
+        if engine_id == "explore" and "explore" in engines():
+            return engines()["explore"].query(payload, row_level_filters(profile_id), views=views)
         return engine(engine_id).query(payload, row_level_filters(profile_id))
     except QueryError as error:  # refused by the package: its message is written for the dashboard
         return {"error": str(error)}
@@ -260,13 +301,15 @@ def run_query(payload, profile_id, engine_id=None) -> dict:
         return {"error": f"Invalid query: {error}"}
 
 
-def answer_batch(queries: dict, profile_id, engine_id=None) -> tuple[dict, dict]:
+def answer_batch(queries: dict, profile_id, engine_id=None, views=None) -> tuple[dict, dict]:
     """Answers `{id: query}` for one viewer, with the engine they chose. Returns `({id: answer}, figures about
-    the batch)`."""
+    the batch)`. `views`: the token the server gave the dashboard with its views (exploration only)."""
     if not isinstance(queries, dict) or len(queries) > MAX_QUERIES_PER_BATCH:
         raise ValueError(f"A batch is at most {MAX_QUERIES_PER_BATCH} queries")
+    if views is not None and not isinstance(views, str):
+        raise ValueError("views is the token the server gave with the dashboard")
     engine_id = engine_id if engine_id in engines() else "measures"
     started = time.perf_counter()
-    answers = {str(query_id): run_query(payload, profile_id, engine_id) for query_id, payload in queries.items()}
+    answers = {str(query_id): run_query(payload, profile_id, engine_id, views) for query_id, payload in queries.items()}
     figures = {"total": len(answers), "engine_ms": round((time.perf_counter() - started) * 1000, 1), "engine": ENGINES[engine_id]["name"]}
     return answers, figures
