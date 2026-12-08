@@ -616,7 +616,7 @@
 <tbody>
 <tr>
 <td>1</td>
-<td><a href="#1-release-170-and-the-python-package-on-pypi">Release 1.7.0, and the Python package on PyPI</a></td>
+<td>~~<a href="#1-release-170-and-the-python-package-on-pypi">Release 1.7.0, and the Python package on PyPI</a>~~ <strong>Done</strong></td>
 <td>Stability you can see</td>
 <td>S</td>
 <td></td>
@@ -703,6 +703,7 @@
 <p>Sizes: S is about a day for an agent with a review, M two to three days, L a week.</p>
 <h2 id="why-each-one">Why each one<a class="headerlink" href="#why-each-one" title="Permanent link">¶</a></h2>
 <h3 id="1-release-170-and-the-python-package-on-pypi">1 · Release 1.7.0, and the Python package on PyPI<a class="headerlink" href="#1-release-170-and-the-python-package-on-pypi" title="Permanent link">¶</a></h3>
+<p><strong>Done on 8 December 2026.</strong> 1.7.0 is on <a href="https://www.npmjs.com/package/bi-components">npm</a> and <a href="https://pypi.org/project/bi-components/">PyPI</a>, with the GitHub release <code>v1.7.0</code>. <code>release.yml</code> publishes all three with one run (#54, #55, #56): npm with Trusted Publishing, PyPI built and published with uv and Trusted Publishing, and each step skips what is already published.</p>
 <ul>
 <li><strong>1.7.0</strong>: bump <code>package.json</code> and the version pins (README, install guide, MCP Apps guide, comments of <code>src/</code>), date the changelog, and dispatch <code>release.yml</code>. Check that <code>npm view bi-components version</code> gives 1.7.0.</li>
 <li><strong>PyPI</strong>: the guides say <code>pip install bi-components</code>, but the package is not published. Add a workflow that builds and publishes <code>python/</code> with a trusted publisher, and the same version number as npm. Until then, the Python guide must say how to install from the repository.</li>
