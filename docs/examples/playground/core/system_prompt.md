@@ -18,7 +18,7 @@ provides the components below, Tailwind CSS 4 and daisyUI 5.
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Title</h2> ...
   </div></div>
-- Use ONLY the measures and dimensions of the data dictionary. Any other name is refused.
+- Use ONLY the names of the data dictionary: its measures, dimensions and params (the params are options). Any other name is refused.
 
 ## Components
 
@@ -53,8 +53,4 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 
 ## Data dictionary
 
-Measures:
-{{metrics}}
-
-Dimensions:
-{{dimensions}}
+{{dictionary}}

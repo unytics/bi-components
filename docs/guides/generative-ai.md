@@ -42,7 +42,7 @@ The format itself helps too:
 
 ## The system prompt
 
-This is the prompt used by the playground. The two placeholders at the end are filled with your own measures and dimensions.
+This is the prompt used by the playground. The placeholder at the end is filled with your own measures, dimensions and params: with a [file of measures](measures.md#the-text-for-a-model), `model.prompt_text()` writes it, with what each measure means and its synonyms.
 
 ``` text
 --8<-- "docs/examples/playground/core/system_prompt.md"
@@ -105,12 +105,13 @@ async function answer(messages) {
 }
 ```
 
-With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
+With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows; with its `synonyms`, `measure="turnover"` gets `Did you mean "revenue"?`. A [file of measures](measures.md#the-validator) gives this dictionary. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
 
 On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:
 
 ``` bash
 npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json
+npx bi-components validate dashboard.html --setup sandbox --measures measures.json   # a file of measures, in JSON
 ```
 
 ``` text

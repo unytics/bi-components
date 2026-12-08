@@ -15,7 +15,7 @@ from bi_components import QueryError
 
 from .bundler import FRONTEND, REPO_ROOT, build_host_component_js, components_url
 from .conversations import CONVERSATIONS
-from .semantic_engine import METRICS, SemanticEngine
+from .semantic_engine import MODEL, semantic_engine
 
 DOCS_URL = "https://unytics.io/bi-components/"
 REPO_URL = "https://github.com/unytics/bi-components"
@@ -40,8 +40,8 @@ NO_ACCESS = {"country": []}  # an unknown profile sees nothing
 
 
 @lru_cache(maxsize=1)
-def engine() -> SemanticEngine:
-    return SemanticEngine(REPO_ROOT / "docs" / "examples" / "data" / "orders.csv")
+def engine():
+    return semantic_engine(REPO_ROOT / "docs" / "examples" / "data" / "orders.csv")
 
 
 @lru_cache(maxsize=1)
@@ -62,11 +62,10 @@ def interface_css() -> str:
 
 @lru_cache(maxsize=1)
 def system_prompt() -> str:
-    """The instructions a model would receive: the grammar of the components and the data dictionary."""
+    """The instructions a model would receive: the grammar of the components and the data dictionary,
+    written from measures.yaml."""
     template = (FRONTEND.parent / "core" / "system_prompt.md").read_text(encoding="utf-8")
-    metrics = "\n".join(f"- {name}: {label} ({kind})" for name, (_, label, kind) in METRICS.items())
-    dimensions = "\n".join(f"- {name}" for name in engine().dictionary["dimensions"])
-    return template.replace("{{metrics}}", metrics).replace("{{dimensions}}", dimensions)
+    return template.replace("{{dictionary}}", MODEL.prompt_text())
 
 
 def logo() -> str:

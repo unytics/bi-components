@@ -32,7 +32,8 @@ playground/
 │   └── playground_ui.css
 ├── core/                what any server needs; no web framework in it
 │   ├── playground.py        viewer profiles, what the interface shows, how a batch of queries is answered
-│   ├── semantic_engine.py   DuckDB engine; every query validated and row-level security applied with the Python package
+│   ├── measures.yaml        the measures, dimensions and params: what the engine answers and what a model reads
+│   ├── semantic_engine.py   loads the data and the measures into the engine of the Python package (DuckDB)
 │   ├── bundler.py           the code of the interface, with where it imports BI Components from
 │   ├── conversations.py     the recorded conversations and the HTML of each dashboard
 │   ├── system_prompt.md     what a model is given: the components, the CSS framework and the data dictionary
@@ -98,7 +99,7 @@ The [smaller Streamlit example](../streamlit-basic) gives its dashboards no othe
 
 - The frame can only download the files listed above. A dashboard that asks for another address, even on the same CDN, is refused by the browser.
 - The interface runs in the page with the privileges of the page. The dashboard HTML is never inserted there: it only lives in `<iframe sandbox="allow-scripts">`, behind `embedDashboard` (see the [security model](../../guides/security.md)). In the Code view it is shown as escaped text.
-- The page runs in the visitor's browser, so the server trusts nothing it receives: `semantic_engine.py` rebuilds every query from white lists, rejects unknown fields, and applies `restrict_filters`, where an empty list of allowed values means "access denied", never "no restriction".
+- The page runs in the visitor's browser, so the server trusts nothing it receives: the engine rebuilds every query from the names of `measures.yaml`, rejects unknown fields, and applies `restrict_filters`, where an empty list of allowed values means "access denied", never "no restriction".
 - SQL names come from white lists; every value is a query parameter.
 - The viewer travels with each batch. Here it is a choice in the account menu; a real application reads it from the signed-in session. An unknown viewer sees nothing.
 
