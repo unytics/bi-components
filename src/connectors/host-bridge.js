@@ -286,6 +286,18 @@ function checkDownloadsOption(options) {
   }
 }
 
+// The height of the frame, asked by the dashboard (SIZE). A dashboard that grows without end would push the
+// page of the Host around: the height is bounded, and the option is off unless the Host asks.
+const MAX_AUTO_HEIGHT = 5000;
+
+// `autoHeight`: true (at most 5,000 px), or the highest height in pixels.
+function checkAutoHeightOption(options) {
+  const value = options?.autoHeight;
+  if (value !== undefined && typeof value !== 'boolean' && !(Number.isFinite(value) && value > 0)) {
+    fail('autoHeight must be true, false or a height in pixels');
+  }
+}
+
 // A text of the frame quoted in a report of the Host: on one line, so that it cannot write a line of its own
 // in a log, nor hide what follows it (line breaks, escape sequences, right-to-left marks).
 const printable = (text) => text.replace(/[^\x20-\x7e]/g, '?');
@@ -323,10 +335,13 @@ export class HostBridge {
   // - maxPendingQueries: queries of the iframe running at the same time (200); the others are refused
   // - downloads: true to save the files the dashboard asks to download (false: its requests are ignored), or a
   //   function called with each checked file { name, type, content } before it is saved; returning false stops there
+  // - autoHeight: true to set the height of the iframe to the height of the dashboard (SIZE), at most 5,000 px,
+  //   or that bound in pixels (false: SIZE is ignored)
   // - every `sanitizeSpec` config key (valuesMetric, sanitizeParams, maxLimit, ...)
   constructor(options) {
     refuseRemoved(options, 'HostBridge');
     checkDownloadsOption(options);
+    checkAutoHeightOption(options);
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
     // would run as the Host itself (cookies, storage, DOM); the other flags open ways out of the frame.
@@ -392,6 +407,13 @@ export class HostBridge {
         }
         await this.handleDownload(message);
         break;
+      case 'SIZE':
+        // Without the `autoHeight` option the message does not exist, as for any unknown type
+        if (!this.autoHeight) {
+          return false;
+        }
+        this.handleSize(message);
+        break;
       case 'DASHBOARD_READY':
         this.onReady?.();
         break;
@@ -448,6 +470,14 @@ export class HostBridge {
     catch (error) {
       this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected DOWNLOAD_REQ: ${clip(error?.message || error, 300)}` });
     }
+  }
+
+  handleSize({ height }) {
+    if (!Number.isFinite(height) || height < 0 || !this.iframe?.style) {
+      return;
+    }
+    const bound = this.autoHeight === true ? MAX_AUTO_HEIGHT : Math.min(this.autoHeight, MAX_AUTO_HEIGHT);
+    this.iframe.style.height = `${Math.ceil(Math.min(height, bound))}px`;
   }
 
   handleFilterSet({ filters, dateRange, options }) {
@@ -623,7 +653,7 @@ const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
-  'downloads',
+  'downloads', 'autoHeight',
 ];
 
 // Shows an untrusted dashboard in `container`, inside a sandboxed iframe this function creates, and
@@ -686,6 +716,7 @@ export function embedDashboard(container, options = {}) {
         }
       }
       checkDownloadsOption(rules);
+      checkAutoHeightOption(rules);
       Object.assign(bridge, rules);
       if ('downloads' in rules) {
         bridge.setState();  // the frame learns whether its components may show their download button

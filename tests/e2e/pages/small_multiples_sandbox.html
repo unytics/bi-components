@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Small multiples, in a sandboxed frame</title>
+  <style>
+    body { margin: 0; }
+    #sandbox { height: 900px; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+
+  <!-- The data lives on the Host side only; its date column is order_date -->
+  <source-table name="orders" url="../data/orders_sample.parquet" columns="* exclude (date), date as order_date" date-column="order_date"></source-table>
+
+  <!-- The dashboard given to the frame -->
+  <template id="dashboard-template">
+    <line-chart id="weeks" table="orders" measure="sum(revenue)" time="week" repeat-by="country"></line-chart>
+    <bar-chart id="channels" table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" horizontal></bar-chart>
+  </template>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module">
+    import { embedDashboard, validateTableSpec } from '../../../dist/bi-components-host.js';
+
+    const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
+    const tables = { orders: columns.map((column) => column.column_name) };
+    window.specs = [];
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      title: 'Small multiples',
+      // The queries of the frame, checked then run by the DuckDB-WASM of this page
+      async resolveQuery(spec) {
+        validateTableSpec(spec, tables);
+        window.specs.push(spec);
+        const { rows } = await window.dashboard.query(spec);
+        return { rows, meta: {} };
+      },
+    });
+  </script>
+</body>
+</html>

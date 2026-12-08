@@ -464,6 +464,17 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       }
     }
 
+    // repeat-by: one second dimension per chart, and one measure (checkSeriesOptions in src/components/series.js)
+    if (present.has('repeat-by') && tag.attributes['repeat-by']) {
+      const measures = splitList(attrs.measure ?? attrs.value);
+      if (present.has('breakdown-by')) {
+        error('conflicting-attributes', offsets['repeat-by'], name, 'repeat-by', `breakdown-by and repeat-by cannot be used together on <${name}>: a chart takes one second dimension. Keep one of the two.`);
+      }
+      else if (measures.length > 1) {
+        error('conflicting-attributes', offsets['repeat-by'], name, 'repeat-by', `repeat-by takes one measure: write one <${name}> per measure, or measure="${measures[0]}".`);
+      }
+    }
+
     for (const group of tag.requires || []) {
       // `value` on a chart is an alias of `measure`: one name for the two
       const members = [...new Set(group.map((member) => known.get(member)?.name || member))];

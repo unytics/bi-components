@@ -187,6 +187,7 @@ const dashboard = embedDashboard(container, options);
 | `maxLimit` | The highest `limit` a query may ask (10000). |
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
 | `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
+| `autoHeight` | `false` by default: the iframe takes the height of `container`. `true`: the iframe takes the height of the dashboard, which its frame reports with a `SIZE` message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an [MCP App](mcp-apps.md). See the [security model](security.md#the-height-of-the-frame). |
 | `onReady()` | The first render of the dashboard is done. |
 | `onStateChange(state)` | The viewer changed a filter, the period or an option. |
 | `onRuntimeError({ message, line, stack })` | A script of the dashboard failed. Text written by the dashboard: see the [security model](security.md#what-your-application-must-do). |
@@ -242,6 +243,50 @@ embedDashboard(element, { html, resolveQuery, state: readUrlState(), onStateChan
 | `mode` | `'hash'` uses the fragment (`#f.region=North`) instead of the query string. |
 
 The format is `f.<dimension>=<value>` (repeated for several values), `from` and `to`, `o.<option>=<value>`; a number or a boolean is written `json:2026`, `json:true`. Reading is bounded: at most 100 filters, 1000 values per filter and 256 characters per value, dates as `YYYY-MM-DD`. What does not fit is ignored. See [Selection in the address](../components.md#selection-in-the-address).
+## `describeView(state, answers, options)`
+
+What the viewer sees, as a short text for a model: the filters, the period and the options, then for each answer its measures and dimensions and its first rows. Pure, in a browser or in Node; exported by `bi-components-host.js`.
+
+``` js
+import { embedDashboard, describeView } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+const answers = new Map();  // the latest answer of each query
+const dashboard = embedDashboard(container, {
+  html,
+  async resolveQuery(query) {
+    const answer = await yourEngine(query);
+    const { filters, date_range, ...same } = query;  // the same chart with another selection replaces its answer
+    answers.set(JSON.stringify(same), { spec: query, rows: answer.rows });
+    return answer;
+  },
+});
+// For your own agent: "what did I just click?"
+const text = describeView(dashboard.state, answers);
+```
+
+`answers` is a list or a `Map` of `{ spec, rows }`. `options`: `maxRows` per answer (10), `maxLength` of the text (4,000 characters). Each value is put on one line and clipped to 80 characters. Build it from what your Host holds, never from text the frame sends: then a script of the dashboard cannot write in the context of your model. The values come from your database: text in the data reaches the model.
+
+## `showMcpDashboard(element, options)` and `mcpAppResource(options)`
+
+The interface of an [MCP App](mcp-apps.md): a dashboard in the conversation of an assistant. Both are exported by `bi-components-host.js`.
+
+On the server, `mcpAppResource` writes the `ui://` resource, as an entry of the `contents` of `resources/read`:
+
+``` js
+mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.6.0/dist/bi-components-host.js' })
+// -> { uri: 'ui://bi-components/dashboard.html', mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains } } } }
+```
+
+| Option | |
+|---|---|
+| `script` | **Required.** The address of `bi-components-host.js`, with a pinned version. Its frames load the `bi-components.js` next to it. |
+| `uri` | `'ui://bi-components/dashboard.html'` by default. |
+| `resources`, `css`, `lang` | Given to `embedDashboard` for every dashboard. The origins of `script` and `resources` become `resourceDomains`. |
+| `prefersBorder` | `false` by default. |
+| `domain` | The origin of your app, as `_meta.ui.domain`. ChatGPT asks for it to publish an app. |
+
+The page of that resource calls `showMcpDashboard(element, { resources, css, lang })`. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. Its queries go to the tool `run_queries` as `{ queries: { id: query } }`, and it expects `structuredContent: { answers: { id: { rows, meta } | { error } } }`. Other options: `queryTool` (`'run_queries'`), `timeoutMs` (30,000), `describe` (`true`: tell the model what is on screen after each change, with `describeView`), `onError(error)`.
+
 ## `validateDashboard(html, options)`
 
 Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of `<script>` blocks is not checked.
@@ -281,6 +326,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
 | `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<value-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
 | `several-measures` | Several measures on a component that shows one. |
+| `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare`, `granularity`) with `table`. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
@@ -316,6 +362,7 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | `DASHBOARD_READY` | frame → Host | initial render done |
 | `RUNTIME_ERROR` | frame → Host | `{ message, line, stack }` from `window.onerror` / unhandled rejections |
 | `DOWNLOAD_REQ` | frame → Host | `{ file: { name, type, content } }`: a file to save. Ignored unless the Host passed `downloads`; nothing is answered. |
+| `SIZE` | frame → Host | `{ height }`: the height of the content, in pixels, when it changes. Ignored unless the Host passed `autoHeight`. |
 
 - **Batching**: queries for named measures without dimensions (score cards) that are identical apart from their metrics, issued within 4 ms, travel as one `QUERY_REQ` with all their metrics. Each caller gets back its own metric.
 - **Timeouts and replacement**: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.
