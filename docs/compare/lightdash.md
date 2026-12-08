@@ -141,7 +141,7 @@ In Lightdash, the dashboard is a layout of saved charts, each with its full quer
 
 **You need a pivot table, a funnel, a map, a PDF every Monday.** Use Lightdash. Its charts, tables and deliveries cover much more: see [what Lightdash has that BI Components does not](#what-lightdash-has-that-bi-components-does-not).
 
-**You already have an application in React, Vue, Streamlit or plain HTML.** Use BI Components: the tags work [where HTML works](../guides/frameworks.md). Lightdash's React SDK shows a Lightdash dashboard in a React application; its content is still made in Lightdash.
+**You already have an application in React, Vue, Streamlit or plain HTML.** Use BI Components: the tags work [where HTML works](../guides/frameworks.md): see the [React](../examples/react-app.md) and [Vue](../examples/vue-app.md) apps of the examples. Lightdash's React SDK shows a Lightdash dashboard in a React application; its content is still made in Lightdash.
 
 The two also work together: if your metrics are in Lightdash, a BI Components endpoint can answer each query through Lightdash's API, which runs a metric query with the rights of a user or a service account.
 
