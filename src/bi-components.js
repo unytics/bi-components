@@ -34,3 +34,9 @@ import './components/score_cards.js';
 import './components/datatable.js';
 import './components/filters.js';
 import './components/bar_chart_grid.js';
+
+// The texts of the interface (src/i18n.js): BIComponents.setMessages('fr', { 'table.search': 'Chercher' }) adds or
+// replaces texts of a language; BIComponents.messages holds the shipped ones (English and French)
+import { MESSAGES, setMessages } from './i18n.js';
+
+window.BIComponents = Object.assign(window.BIComponents || {}, { setMessages, messages: MESSAGES });

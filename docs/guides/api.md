@@ -41,7 +41,7 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `filters.clear()` | Removes every dimension filter. |
 | `filters.getDateRange()` / `filters.setDateRange([start, end] \| null)` | The period (`"YYYY-MM-DD"` strings), kept apart from dimension filters. |
 | `filters.getOptions()` / `filters.setOption(key, value)` | Options of the page (`period_comparison_method`, `date_granularity`, or any key of your own). |
-| `variables` | Read-only values given by the Host, such as `locale`. |
+| `variables` | Read-only values given by the Host, such as `locale`, or `messages`: texts of the [dictionary](customization.md#the-dictionary). |
 | `theme` | `{ mode: "light" \| "dark", palette: string[] }`. |
 | `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads or prints). Returns `unsubscribe()`. |
 | `sync({ theme, variables, filters, dateRange, options })` | Pushes a state from outside: how a page of your own switches to dark mode, and what a Host's `setState` does in a frame. |
@@ -178,8 +178,8 @@ const dashboard = embedDashboard(container, options);
 | `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
 | `theme` | `'light'` or `'dark'` at start. |
-| `lang` | The language of the document (`'en'`). |
-| `title` | The title of the iframe, read by screen readers (`'Dashboard'`). |
+| `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](customization.md#language). |
+| `title` | The title of the iframe, read by screen readers (`'Dashboard'`, `'Tableau de bord'` with `lang: 'fr'`). |
 | `sanitizeParams(params)` | Returns the `params` you accept, or throws. Without it, `params` are dropped. |
 | `valuesMetric` | The metric to add to a query that asks for the values of a dimension (from `<value-filter>`), for engines that need one. |
 | `timeColumn` | The name of the time column of your time series (`'date'`), which a query may sort on. |

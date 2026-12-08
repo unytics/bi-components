@@ -8,7 +8,8 @@
 
 import { buildQuerySpec, displayName, optionValue, splitList, waitingOption } from '../query_spec.js';
 import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
-import { escapeHtml, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
+import { escapeHtml, formatDelta, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
+import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
 import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
 
 
@@ -70,9 +71,8 @@ export function watchAttributes(element, onChange) {
   return () => observer.disconnect();
 }
 
-// Labels are in English unless the page says <html lang="fr">
-const FRENCH = (document.documentElement.lang || '').toLowerCase().startsWith('fr');
-export const t = (french, english) => (FRENCH ? french : english);
+// Hidden on screen, read by screen readers: "Loading" in the placeholder
+const SR_ONLY_CSS = '.bic-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }';
 
 const BASE_CSS = `
   :host { display: block; color: var(--bic-fg, inherit); font: inherit; }
@@ -114,6 +114,7 @@ const BASE_CSS = `
   .bic-download-button svg { width: 1.1em; height: 1.1em; }
   .bic-download-menu { position: absolute; top: calc(100% + .2em); right: 0; display: flex; flex-direction: column; gap: .2em; }
   .bic-download-menu button { padding: .35em .8em; text-align: left; white-space: nowrap; }
+  ${SR_ONLY_CSS}
   @keyframes bic-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .bic-skeleton { animation: none; } }
   /* Print: a component is kept whole on a sheet, without its button; a chart prints its vector drawing */
@@ -169,6 +170,27 @@ class ChartElement extends HTMLElement {
 
   get css() {
     return '';
+  }
+
+  // ---- Language ----
+
+  // The language of the texts of the component: its `lang`, or the one of a parent, or of the page (i18n.js)
+  get language() {
+    return languageOf(this);
+  }
+
+  // A text of the dictionary, in the language of the component: this.msg('table.total')
+  msg(key, params) {
+    return msg(key, params, this.language);
+  }
+
+  // A number in the locale of the component: `variables.locale`, else its language
+  format_value(value, format, options) {
+    return formatValue(value, format, { locale: localeOf(this), ...options });
+  }
+
+  format_delta(ratio) {
+    return formatDelta(ratio, { locale: localeOf(this) });
   }
 
   // measure-option, by-option, breakdown-by-option: the options of the page these attributes follow
@@ -237,9 +259,16 @@ class ChartElement extends HTMLElement {
     this.stop_watching?.();
     this.stop_watching = watchAttributes(this, (names) => this.on_attributes_change(names));
     watchPrint(this);
+    // setMessages (i18n.js): the texts are written again, from the last answer
+    this.on_messages ||= () => {
+      this.reset_texts();
+      this.render();
+    };
+    document.addEventListener(MESSAGES_EVENT, this.on_messages);
   }
 
   disconnectedCallback() {
+    document.removeEventListener(MESSAGES_EVENT, this.on_messages);
     unwatchPrint(this);
     this.stop_watching?.();
     this.stop_following?.();
@@ -300,6 +329,13 @@ class ChartElement extends HTMLElement {
     if (change.type === 'theme') {
       return this.on_theme_change();
     }
+    // variables.messages and variables.locale change the texts; other variables only the answers
+    const { messages, locale } = this.dashboard?.variables || {};
+    const texts = JSON.stringify([messages, locale]);
+    if (change.type === 'variables' && texts !== (this.texts_stamp ?? JSON.stringify([undefined, undefined]))) {
+      this.reset_texts();
+    }
+    this.texts_stamp = texts;
     if (change.type === 'sourcesReady') {
       // Queries wait for their table by themselves: only a data reload needs a new render.
       if (this.is_table_mode && (change.reload || this.state === 'error')) {
@@ -313,6 +349,13 @@ class ChartElement extends HTMLElement {
   }
 
   on_theme_change() {
+  }
+
+  // The texts of the dictionary changed: what is written once and kept (the download button) is written again
+  reset_texts() {
+    if (this.downloadElement) {
+      delete this.dataset.download;
+    }
   }
 
   // Attributes changed after the first render: the style may depend on them (height), the query too.
@@ -455,11 +498,12 @@ class ChartElement extends HTMLElement {
     if (this.dataset.download !== formats.join(' ')) {
       this.toggle_download_menu(false);
       this.dataset.download = formats.join(' ');
-      const label = t('Télécharger', 'Download');
       const menu = formats.length > 1;
+      const label = escapeHtml(menu ? this.msg('download.button') : this.msg('download.as', { format: formats[0].toUpperCase() }));
+      const item = (format) => escapeHtml(this.msg('download.as', { format: format.toUpperCase() }));
       this.downloadElement.innerHTML = `
         <button type="button" class="bic-download-button" aria-label="${label}" title="${label}" ${menu ? 'aria-haspopup="menu" aria-expanded="false"' : ''}>${DOWNLOAD_ICON}</button>
-        ${menu ? `<div class="bic-download-menu" role="menu" hidden>${formats.map((format) => `<button type="button" role="menuitem" data-format="${format}">${format.toUpperCase()}</button>`).join('')}</div>` : ''}
+        ${menu ? `<div class="bic-download-menu" role="menu" aria-label="${label}" hidden>${formats.map((format) => `<button type="button" role="menuitem" data-format="${format}" aria-label="${item(format)}">${format.toUpperCase()}</button>`).join('')}</div>` : ''}
       `;
     }
     // Nothing to download while the component is loading, empty or in error
@@ -492,6 +536,33 @@ class ChartElement extends HTMLElement {
     return `<div${layoutAttributes(this, `bic-print bic-print-${this.localName}`)}>${head}${body}</div>`;
   }
 
+  // ---- Text alternative ----
+
+  // What the component shows, as a sentence for screen readers, or null: a chart describes its answer
+  // (echarts.js). A table, a card, a filter are read as they are.
+  describe(result, spec) {
+    return null;
+  }
+
+  // The drawing is an image for a screen reader, named by its description; nothing when there is none
+  update_description(result, spec) {
+    let text = null;
+    try {
+      text = result && this.state === 'ready' ? this.describe(result, spec) : null;
+    }
+    catch (error) {
+      console.error(error);  // a description that fails never hides the chart
+    }
+    if (text) {
+      this.contentElement.setAttribute('role', 'img');
+      this.contentElement.setAttribute('aria-label', text);
+    }
+    else {
+      this.contentElement.removeAttribute('role');
+      this.contentElement.removeAttribute('aria-label');
+    }
+  }
+
   // What the component shows, as HTML
   print_body() {
     return this.contentElement.innerHTML;
@@ -507,12 +578,15 @@ class ChartElement extends HTMLElement {
     if (state !== 'loading') {
       this.shows_content = state === 'ready';
     }
+    if (state !== 'ready' && state !== 'loading') {
+      this.update_description(null);
+    }
     const first_load = state === 'loading' && !this.shows_content;
     this.dataset.blank = String(first_load);
     this.overlayElement.hidden = !(first_load || ['empty', 'error', 'waiting'].includes(state));
     this.overlayElement.innerHTML = (
-      first_load ? '<div class="bic-skeleton"></div>' :
-      state === 'empty' ? `<div class="bic-empty">${t('Aucune donnée', 'No data')}</div>` :
+      first_load ? `<div class="bic-skeleton" role="status"><span class="bic-sr-only">${escapeHtml(this.msg('state.loading'))}</span></div>` :
+      state === 'empty' ? `<div class="bic-empty">${escapeHtml(this.msg('state.empty'))}</div>` :
       state === 'waiting' ? `<div class="bic-waiting">${escapeHtml(message)}</div>` :
       state === 'error' ? `<div class="bic-error" role="alert">${escapeHtml(message)}</div>` :
       ''
@@ -538,9 +612,7 @@ class ChartElement extends HTMLElement {
       if (missing.length) {
         const { key, label } = missing[0];
         this.last_result = undefined;
-        this.set_state('waiting', key === 'period' && !label
-          ? t('Choisissez une période pour voir les données', 'Choose a period to see the data')
-          : t(`Choisissez ${label} pour voir les données`, `Choose ${label} to see the data`));
+        this.set_state('waiting', key === 'period' && !label ? this.msg('state.waiting_period') : this.msg('state.waiting', { label }));
         this.done_first_render();
         return;
       }
@@ -571,6 +643,7 @@ class ChartElement extends HTMLElement {
       else {
         this.set_state('ready');
         await this.generate_html(this.last_result, spec);
+        this.update_description(this.last_result, spec);
       }
     }
     catch (error) {

@@ -2,8 +2,8 @@
 
     python3 -m unittest discover python/tests
 
-The same files are read by tests/sql_compiler.test.mjs, tests/host_bridge.test.mjs, tests/query_spec.test.mjs and
-tests/measures.test.mjs.
+The same files are read by tests/sql_compiler.test.mjs, tests/host_bridge.test.mjs, tests/query_spec.test.mjs,
+tests/measures.test.mjs and tests/format.test.mjs.
 A case is a call and what it gives: a value, or `error`, the whole message it is refused with. A case added
 for one language fails in the other until it is ported.
 """
@@ -91,8 +91,22 @@ class FixturesTest(unittest.TestCase):
                 self.assertEqual(model.dictionary, fixture["dictionary"])
                 self.assertEqual(model.prompt_text(), fixture["text"])
 
+    def test_formats(self):
+        # The currencies of src/format.js, and the format of a measure in a file of measures
+        data = json.loads((FIXTURES / "formats.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(measures.CURRENCIES), sorted(data["currencies"]))
+        model = lambda fmt: {"version": 1, "table": "orders", "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": fmt}]}  # noqa: E731
+        for fmt in data["measure_formats"]["valid"]:
+            with self.subTest(fmt):
+                measures.load_measures(model(fmt))
+        for fmt in data["measure_formats"]["invalid"]:
+            with self.subTest(fmt), self.assertRaisesRegex(measures.MeasuresError, "is not eur, pct, int, dec, a currency"):
+                measures.load_measures(model(fmt))
+        self.assertEqual(measures.currency_of("Currency : usd"), "USD")
+        self.assertIsNone(measures.currency_of("currency:XYZ"))
+
     def test_every_file_is_read(self):
-        read = {"compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures"}
+        read = {"compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures", "formats"}
         self.assertEqual({path.stem for path in FIXTURES.glob("*.json")}, read)
 
 

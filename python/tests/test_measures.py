@@ -125,7 +125,7 @@ class LoaderTest(unittest.TestCase):
         self.assertEqual(self.refused({**base, "dimensions": [{"name": "d", "synonyms": ["count"]}]}), ["d: the synonym count is also one of n"])
         self.assertEqual(self.refused({**base, "dimensions": [{"name": "d", "synonyms": ["n"]}]}), ["d: the synonym n is a name of the file"])
         self.assertEqual(self.refused({**base, "dimensions": [{"name": "d", "synonyms": "x"}]}), ["dimension d: synonyms is a list of names (letters, digits and _)"])
-        self.assertEqual(self.refused({**base, "measures": [{"name": "n", "sql": "sum(x)", "format": 2}]}), ['measure n: format 2 is not eur, pct, int, dec or a spreadsheet pattern such as #,##0.00'])
+        self.assertEqual(self.refused({**base, "measures": [{"name": "n", "sql": "sum(x)", "format": 2}]}), ['measure n: format 2 is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00'])
         self.assertEqual(self.refused({**base, "measures": [{"name": "n", "sql": "{n} + 1"}]}), ["measure n: a cycle, n -> n"])
         self.assertEqual(str(MeasuresError(["a", "b"])), "The file of measures is refused:\n- a\n- b")
 

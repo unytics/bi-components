@@ -8,7 +8,7 @@
 // Pure module (no DOM, no network): it runs in the browser and in Node. It reads text and runs nothing: the
 // code of <script> blocks is not checked. Every rule about a tag or an attribute comes from src/manifest.js.
 import { MANIFEST } from './manifest.js';
-import { RULE_LEVELS, WIDTH_UNITS, parseFormat, splitRules } from './format.js';
+import { RULE_LEVELS, WIDTH_UNITS, currencyProblem, isNumberFormat, parseFormat, splitRules } from './format.js';
 import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.js';
 import { buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
 import { checkTableSpec, validateExpression, validateTableSpec } from './connectors/sql_compiler.js';
@@ -333,14 +333,22 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     const draws = definition.draws || [];
     const cells = draws.filter((word) => !['line', 'right', 'sparkline'].includes(word));
     const example = cells.length ? 'revenue:eur:bar' : draws.length ? 'revenue:eur, margin_rate:pct:line' : 'revenue:eur';
-    const words = `The formats are: ${numbers.join(', ')}${draws.length ? `, and to draw: ${draws.join(', ')}` : ''}.`;
+    const words = `The formats are: ${numbers.join(', ')}, a currency (usd, gbp, currency:USD)${draws.length ? `, and to draw: ${draws.join(', ')}` : ''}.`;
+    // currency:XYZ, or a currency without its code
+    const badCurrency = (format) => {
+      const problem = currencyProblem(format);
+      if (problem) {
+        error('invalid-value', at, tagName, attribute, `"${format}" in ${attribute}: ${problem}.`);
+      }
+      return Boolean(problem);
+    };
     for (const part of value.split(',')) {
       if (!part.trim()) {
         continue;
       }
       const { shared, entries: [entry] } = parseFormat(part);
       if (shared !== null) {
-        if (!numbers.includes(shared)) {
+        if (!badCurrency(shared) && !isNumberFormat(shared, numbers)) {
           const suggestion = closest(shared, numbers);
           error('invalid-value', at, tagName, attribute, `"${shared}" is not a format of ${attribute} on <${tagName}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}${words}`);
         }
@@ -365,7 +373,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       if (entry.format !== null && /^\d+(\.\d+)?[a-z]+$/i.test(entry.format) && cells.length) {
         error('invalid-value', at, tagName, attribute, `"${entry.format}" in ${attribute}: a width is a number with ${WIDTH_UNITS.join(', ')}: ${entry.column}:14em.`);
       }
-      else if (entry.format !== null && !numbers.includes(entry.format)) {
+      else if (entry.format !== null && badCurrency(entry.format)) {
+        // reported
+      }
+      else if (entry.format !== null && !isNumberFormat(entry.format, numbers)) {
         const twice = [...draws, 'line', 'right', 'bar', 'heatmap', 'delta', 'sparkline'].includes(entry.format.toLowerCase());
         const suggestion = twice ? null : closest(entry.format, [...numbers, ...draws]);
         error('invalid-value', at, tagName, attribute, twice
@@ -522,7 +533,12 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       }
       else if (definition.type === 'format') {
         // A key figure: its format, then rules (pct:bad<0.1)
-        checkRules(name, attribute, splitRules(value).rules, at);
+        const { format: own, rules } = splitRules(value);
+        const problem = currencyProblem(own);
+        if (problem) {
+          error('invalid-value', at, name, attribute, `"${own}" in ${attribute}: ${problem}.`);
+        }
+        checkRules(name, attribute, rules, at);
       }
       else if (tag.kind === 'chart' && Object.hasOwn(CHART_SETTINGS, current)) {
         try {

@@ -123,7 +123,7 @@ test('errors and timeouts reject the promise', async () => {
   await sleep(5);
   receive({ type: 'QUERY_RES', reqId: requests()[0].reqId, error: 'Table mode is disabled' });
   await assert.rejects(refused, /Table mode is disabled/);
-  await assert.rejects(dashboard.query({ mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] }, { timeoutMs: 20 }), /timeout after 20 ms/);
+  await assert.rejects(dashboard.query({ mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] }, { timeoutMs: 20 }), /No answer after 0.02 s/);
 });
 
 test('messages from another window are ignored', async () => {
@@ -133,7 +133,7 @@ test('messages from another window are ignored', async () => {
   receive({ type: 'QUERY_RES', reqId: requests()[0].reqId, rows: [{ forged: true }], meta: {} }, { postMessage() {} });
   receive({ type: 'STATE_SYNC', payload: { variables: { admin: true } } }, { postMessage() {} });
   assert.equal(dashboard.variables.admin, undefined);
-  await assert.rejects(pending, /timeout/);
+  await assert.rejects(pending, /No answer after/);
 });
 
 test('user interactions are sent to the Host as FILTER_SET, Host pushes are not echoed', () => {

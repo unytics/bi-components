@@ -18,6 +18,8 @@
 
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { saveFile } from '../export.js';
+import { formatValue } from '../format.js';
+import { msg } from '../i18n.js';
 
 // Charts (sent at once) and score cards of the same render leave in the same request.
 const BATCH_WINDOW_MS = 10;
@@ -35,7 +37,7 @@ async function failure(response) {
   catch {
     // not JSON
   }
-  return new Error(reason ? `${reason} (HTTP ${response.status})` : `The server refused the queries (HTTP ${response.status})`);
+  return new Error(reason ? `${reason} (HTTP ${response.status})` : msg('error.refused', { status: response.status }));
 }
 
 
@@ -121,7 +123,7 @@ export function createHttpConnector(settings, options = {}) {
         }
         latest.set(key, caller);
       }
-      caller.timer = win.setTimeout(() => settle(caller, { error: `Query timeout after ${timeoutMs} ms` }), timeoutMs);
+      caller.timer = win.setTimeout(() => settle(caller, { error: msg('error.timeout', { seconds: formatValue(timeoutMs / 1000) }) }), timeoutMs);
       waiting.push(caller);
       // Fixed window, opened by the first query and never restarted
       timer ||= win.setTimeout(flush, batchWindowMs);
