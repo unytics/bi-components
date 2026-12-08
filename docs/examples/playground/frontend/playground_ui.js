@@ -10,10 +10,14 @@
 // `startHttp` (plain HTTP, servers/fastapi) and the default export (a Streamlit component,
 // servers/streamlit) are the two ways of plugging them.
 //
-// One engine is not on the server: Cube. With it, the page puts a source-cube element with the token of the viewer in
-// front of the dashboard, and the frame asks Cube itself; the policy of the frame names Cube (`connect`) and
-// nothing else. Cube applies its own rules to each query: another viewer is another token.
+// One engine is not on the server: Cube. With it, this page answers the queries itself, as a Host with DuckDB-WASM
+// does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
+// (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token; Cube applies
+// its own rules to each query: another viewer is another token.
 import { embedDashboard } from "__BI_COMPONENTS_HOST__";
+
+// The Cube engine of BI Components (src/connectors/cube.js), loaded when Cube is first chosen
+const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
 
 // What every dashboard gets besides BI Components (`resources` of embedDashboard): a CSS framework, which
 // the frame downloads. Part of the component code: sent once, not on every rerun.
@@ -141,7 +145,6 @@ function skeleton(data) {
 }
 
 // The text a model wrote for a message of a recorded conversation: its sentences, then its dashboard
-const attr = (value) => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 const asWritten = (message) => (message.dashboard ? `${message.text}\n\n\`\`\`html\n${message.dashboard.html.trim()}\n\`\`\`` : message.text);
 
 function create(root, data, send, ask) {
@@ -177,14 +180,24 @@ function create(root, data, send, ask) {
   root.dataset.panel = narrow() ? "closed" : "open";
   root.dataset.wide = "false";  // "true": the dashboard alone, without the conversation
 
-  // Cube, asked by the frame: the frame may call its address, and no other
+  // Cube, asked by this page: one engine per token (it reads Cube's data model once), so a query asked for a viewer
+  // goes with that viewer's token even when another one is chosen meanwhile
   const cube = () => (inst.data.engines || []).find((item) => item.id === "cube");
-  const connect = cube() ? [`${cube().url}/`] : [];
+  const viaCube = () => inst.ui.engine === "cube" && cube();
+  const cubeEngines = new Map();  // token -> engine
+  async function askCube(spec) {
+    const token = profile().cube_token || "";
+    if (!cubeEngines.has(token)) {
+      const loading = import(CUBE_MODULE).then(({ createCubeEngine }) => createCubeEngine({ url: cube().url, token }));
+      cubeEngines.set(token, loading.catch((error) => { cubeEngines.delete(token); throw error; }));  // tried again at the next query
+    }
+    const engine = await cubeEngines.get(token);
+    // The options of the page that are params of Cube go with the query (option-filter values)
+    return engine.query(spec, { options: inst.dashboard.state.options });
+  }
   // The sandboxed frame, and the rules every query of a dashboard goes through
-  const embed = (options) => embedDashboard(root.querySelector(".bic-host-root"), options);
-  const options = {
+  inst.dashboard = embedDashboard(root.querySelector(".bic-host-root"), {
     resources: RESOURCES,
-    connect,
     css: data.dashboard_css,
     lang: "en",
     valuesMetric: "orders",
@@ -192,6 +205,8 @@ function create(root, data, send, ask) {
     state: { dateRange: data.date_range, theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, engine: inst.ui.engine, locale: "en-GB" } },
     // One round trip answers many queries: they are gathered, then sent together.
     resolveQuery(spec) {
+      // Checked by embedDashboard (sanitizeSpec) like any other, then asked to Cube from this page
+      if (viaCube()) { return askCube(spec); }
       const excludeDiscounts = spec.params?.exclude_discounts === true || inst.dashboard.state.options.exclude_discounts === true;
       const params = excludeDiscounts ? { exclude_discounts: true } : {};
       const payload = { ...spec, params };  // a named query comes with the filters and period of the viewer
@@ -211,23 +226,8 @@ function create(root, data, send, ask) {
       }
       return answer;
     },
-  };
-  try {
-    inst.dashboard = embed(options);
-  }
-  catch (error) {
-    // A bi-components-host.js older than `connect` (the published one, before its next build): no Cube
-    if (!connect.length || !/"connect"/.test(error.message)) { throw error; }
-    delete options.connect;
-    inst.data = { ...inst.data, engines: inst.data.engines.filter((item) => item.id !== "cube") };
-    if (inst.ui.engine === "cube") { inst.ui.engine = inst.data.engines[0]?.id; options.state.variables.engine = inst.ui.engine; }
-    root.querySelector(".bic-host-root").replaceChildren();
-    inst.dashboard = embed(options);
-  }
-  const viaCube = () => inst.ui.engine === "cube" && cube();
+  });
   const systemPrompt = () => (viaCube() ? cube().system_prompt : inst.data.system_prompt);
-  // What the frame gets: the dashboard, and with Cube the source that answers it, with the token of the viewer
-  const frameHtml = (html) => (viaCube() ? `<source-cube url="${attr(cube().url)}" token="${attr(profile().cube_token || "")}"></source-cube>\n${html}` : html);
 
   const dashboards = () => inst.ui.conversation.messages.filter((message) => message.dashboard).map((message) => message.dashboard);
   const version = () => Math.min(inst.ui.versions[inst.ui.conversation.id] ?? Infinity, dashboards().length - 1);
@@ -256,7 +256,7 @@ function create(root, data, send, ask) {
       </div>
       <hr>
       <div class="pg-menu-note">${viaCube()
-        ? "Each query goes from the dashboard to Cube, with the token of the viewer: none goes through this server."
+        ? "Each query of the dashboard is checked by this page, then sent to Cube with the token of the viewer: the dashboard never sees it."
         : batch
         ? `Last batch: ${batch.total} ${batch.total === 1 ? "query" : "queries"} answered in one round trip, ${batch.engine_ms} ms in ${escapeHtml(batch.engine === "MetricFlow" ? "MetricFlow and DuckDB" : "DuckDB")}.`
         : "No query yet."}</div>`;
@@ -311,20 +311,14 @@ function create(root, data, send, ask) {
 
     const key = `${inst.ui.conversation.id}:${current}`;
     if (inst.loaded !== key) {
-      // Another dashboard: the iframe document is replaced. The selection is reset; theme and viewer are kept
+      // Another dashboard: the iframe document is replaced. The selection is reset; theme and viewer are kept,
+      // and the engine, which a conversation written for Cube may have changed
       inst.loaded = key;
-      load(dashboard.html, {});
+      inst.inFlight.forEach((waiting) => waiting.reject(new Error("Dashboard replaced")));
+      inst.inFlight.clear();
+      inst.unsettledSpecs.clear();
+      inst.dashboard.load(dashboard.html, { variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile, engine: inst.ui.engine } });
     }
-  }
-
-  // Replaces the document of the frame. With Cube, also for another viewer (another token) or another engine:
-  // the source-cube element is part of the document.
-  function load(html, state) {
-    inst.loadedHtml = html;
-    inst.inFlight.forEach((waiting) => waiting.reject(new Error("Dashboard replaced")));
-    inst.inFlight.clear();
-    inst.unsettledSpecs.clear();
-    inst.dashboard.load(frameHtml(html), { ...state, variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile, engine: inst.ui.engine } });
   }
 
   function render() {
@@ -447,17 +441,9 @@ function create(root, data, send, ask) {
     },
     engine(target) {
       if (target.dataset.id !== inst.ui.engine) {
-        const before = viaCube();
+        // Another engine: the dashboard asks again (a variable changed), and the server, or Cube from this page, answers
         inst.ui.engine = target.dataset.id;
-        if (before || viaCube()) {
-          // To or from Cube: the frame gets its document again, with or without the source-cube element; the selection is kept
-          const { filters, dateRange, options: chosen } = inst.dashboard.state;
-          load(inst.loadedHtml ?? "", { filters, dateRange, options: chosen });
-        }
-        else {
-          // Another engine of the server: the dashboard asks again (a variable changed), and the server answers with it
-          inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, engine: inst.ui.engine } });
-        }
+        inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, engine: inst.ui.engine } });
       }
       setMenu(false);
       renderMenu();
@@ -465,16 +451,10 @@ function create(root, data, send, ask) {
     },
     profile(target) {
       if (target.dataset.id !== inst.ui.profile) {
+        // Another viewer: the dashboard asks again, and the server answers with the rights of that viewer (with Cube,
+        // this page asks Cube with their token, and Cube applies the rights it carries)
         inst.ui.profile = target.dataset.id;
-        if (viaCube()) {
-          // Another viewer, another token: Cube answers with the rights it carries
-          const { dateRange, options: chosen } = inst.dashboard.state;
-          load(inst.loadedHtml ?? "", { dateRange, options: chosen, filters: {} });
-        }
-        else {
-          // Another viewer: the dashboard asks again, and the server answers with the rights of that viewer
-          inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile }, filters: {} });
-        }
+        inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile }, filters: {} });
       }
       setMenu(false);
       renderNav();

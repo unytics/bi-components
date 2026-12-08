@@ -2,35 +2,42 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>A sandboxed dashboard that asks Cube itself, as the playground does with Cube</title>
+  <title>A sandboxed dashboard answered by Cube through its Host, as the playground does with Cube</title>
 </head>
 <body>
-  <!-- The Host names Cube in the policy of the frame (connect), and puts a <source-cube> with the token of the
-       viewer in front of the dashboard: the frame asks Cube, the Host is never asked. The dashboard is the one of the
-       recorded conversation "cube-weekdays" of the playground (tests/fixtures/cube_playground.json). Cube is answered
-       by the test, from the recording. -->
+  <!-- The Host asks Cube for the frame, as a Host with DuckDB-WASM does: each query of the frame, checked by
+       embedDashboard, goes to Cube with the token of the viewer (createCubeEngine). The frame keeps connect-src 'none'
+       and never sees a token. The dashboard is the one of the recorded conversation "cube-weekdays" of the
+       playground (tests/fixtures/cube_playground.json). Cube is answered by the test, from the recording. -->
   <div id="dashboard" style="height: 1600px"></div>
 
   <script type="module">
     import { embedDashboard } from '../../../dist/bi-components-host.js';
+    import { createCubeEngine } from '../../../src/connectors/cube.js';
 
     const fixture = await (await fetch('../../fixtures/cube_playground.json')).json();
     const cube = new URL('/fake-cube/cubejs-api/v1', location.href).href;
-    const attribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-    const frameHtml = (profile) => `<source-cube url="${attribute(cube)}" token="${attribute(fixture.tokens[profile])}"></source-cube>\n${fixture.html}`;
+    let profile = 'global_hq';
+    const engines = new Map();  // token -> engine, as in the playground
     window.hostQueries = [];
     window.embedded = embedDashboard(document.getElementById('dashboard'), {
-      html: frameHtml('global_hq'),
-      connect: [`${cube}/`],
+      html: fixture.html,
       lang: 'en',
-      state: { dateRange: fixture.date_range, variables: { locale: 'en-GB' } },
+      state: { dateRange: fixture.date_range, variables: { locale: 'en-GB', profile } },
       resolveQuery: async (spec) => {
         window.hostQueries.push(spec);
-        throw new Error('The Host answers nothing here: Cube does');
+        const token = fixture.tokens[profile];
+        if (!engines.has(token)) {
+          engines.set(token, createCubeEngine({ url: cube, token }));
+        }
+        return engines.get(token).query(spec, { options: window.embedded.state.options });
       },
     });
-    // Another viewer: another token, the frame gets its document again
-    window.viewAs = (profile) => window.embedded.load(frameHtml(profile));
+    // Another viewer: another token, on the Host. The frame asks again (a variable changed); its document stays
+    window.viewAs = (next) => {
+      profile = next;
+      window.embedded.setState({ variables: { ...window.embedded.state.variables, profile }, filters: {} });
+    };
   </script>
 </body>
 </html>

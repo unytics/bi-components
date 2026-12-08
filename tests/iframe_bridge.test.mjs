@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { canConnect, createIframeBridge } from '../src/connectors/iframe-bridge.js';
+import { createIframeBridge } from '../src/connectors/iframe-bridge.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // A fake iframe window: records what is posted to the Host and lets the test answer.
-function setup({ sync = true, document } = {}) {
+function setup({ sync = true } = {}) {
   const listeners = {};
   const posted = [];
   const host = { postMessage: (message, target) => posted.push({ ...message, target }) };
@@ -18,7 +17,6 @@ function setup({ sync = true, document } = {}) {
       return ms >= 1000 ? timer.unref() : timer;  // do not keep the test process alive for long safety timers
     },
     clearTimeout,
-    document,
   };
   const dashboard = createIframeBridge(win);
   const receive = (data, source = host) => listeners.message.forEach((callback) => callback({ source, data }));
@@ -300,43 +298,4 @@ test('open: offered only when the Host says it takes links, and sent as OPEN_REQ
   assert.equal(dashboard.open, undefined);
   assert.equal(typeof dashboard.download, 'function');
   assert.deepEqual(changes, ['capabilities', 'capabilities']);
-});
-
-const setupWith = (document) => setup({ document });
-
-// A Host whose engine is Cube lets the frame call it (embedDashboard({ connect })), and puts a <source-cube> in the
-// dashboard: the queries go to Cube, with the token of the element; the Host is never asked.
-test('with connect in its policy, the frame asks the Cube of its <source-cube> itself', async (t) => {
-  const recorded = JSON.parse(readFileSync(new URL('./fixtures/cube_answers.json', import.meta.url), 'utf8'));
-  const calls = [];
-  const fetched = t.mock.method(globalThis, 'fetch', async (url, init) => {
-    calls.push({ url, authorization: init.headers.Authorization, body: init.body ? JSON.parse(init.body).query : null });
-    const answer = url.endsWith('/meta') ? recorded.meta : { data: [{ 'orders.revenue': '1234.5' }] };
-    return { ok: true, status: 200, text: async () => JSON.stringify(answer) };
-  });
-  const element = { getAttribute: (name) => ({ url: 'https://cube.test/cubejs-api/v1', token: 'viewer-token' })[name] ?? null };
-  const policy = (content) => ({ getAttribute: () => content });
-  const page = (content) => ({
-    baseURI: 'about:srcdoc',
-    querySelector: (selector) => (selector === 'source-cube' ? element : selector.startsWith('meta[http-equiv') ? policy(content) : null),
-  });
-  // No connect: the policy refuses any request, the <source-cube> is ignored and the Host answers
-  assert.equal(canConnect(page("default-src 'none'; connect-src 'none'; form-action 'none';")), false);
-  assert.equal(canConnect(page("default-src 'none'; connect-src https://cube.test/cubejs-api/v1/;")), true);
-  assert.equal(canConnect(undefined), false);
-
-  const direct = setupWith(page("default-src 'none'; connect-src https://cube.test/cubejs-api/v1/; form-action 'none';"));
-  const answer = await direct.dashboard.query({ mode: 'semantic', metrics: ['revenue'] });
-  assert.deepEqual(answer.rows, [{ revenue: 1234.5 }]);
-  assert.equal(direct.requests().length, 0);  // nothing asked to the Host
-  assert.deepEqual(calls.map((call) => [call.url, call.authorization]), [['https://cube.test/cubejs-api/v1/meta', 'viewer-token'], ['https://cube.test/cubejs-api/v1/load', 'viewer-token']]);
-  assert.deepEqual(calls[1].body.measures, ['orders.revenue']);
-
-  const refused = setupWith(page("default-src 'none'; connect-src 'none';"));
-  const waiting = refused.dashboard.query({ mode: 'semantic', metrics: ['revenue'] });
-  await sleep(5);
-  assert.equal(refused.requests().length, 1);  // to the Host, as without any <source-cube>
-  refused.receive({ type: 'QUERY_RES', reqId: refused.requests()[0].reqId, rows: [{ revenue: 1 }], meta: {} });
-  assert.deepEqual((await waiting).rows, [{ revenue: 1 }]);
-  assert.equal(fetched.mock.callCount(), 2);
 });
