@@ -1034,6 +1034,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="generative-ui/markdoc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A conversation in Markdoc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3179,8 +3207,8 @@
 <li><code>presets.js</code>: the dashboards given to the frame.</li>
 <li><code>mock_semantic_backend.js</code>: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: <a href="../guides/metricflow/">MetricFlow</a>, the semantic layer of dbt, or a <a href="../guides/measures/">file of measures</a>; the playground runs on both.</li>
 </ul>
-<h2 id="generative-ui-a2ui-and-json-render">Generative UI: A2UI and json-render<a class="headerlink" href="#generative-ui-a2ui-and-json-render" title="Permanent link">¶</a></h2>
-<p>An agent places the components of BI Components next to the other components of its interface, with the <a href="../guides/generative-ui-catalogs/">catalogs</a> for A2UI and json-render. The agent names measures; the engine of the page answers. No model and no key: the conversations are recorded.</p>
+<h2 id="generative-ui-a2ui-json-render-and-markdoc">Generative UI: A2UI, json-render and Markdoc<a class="headerlink" href="#generative-ui-a2ui-json-render-and-markdoc" title="Permanent link">¶</a></h2>
+<p>An agent places the components of BI Components next to the other components of its interface, with the <a href="../guides/generative-ui-catalogs/">catalogs</a> for A2UI and json-render, or writes them as tags in a text, with the <a href="../guides/generative-ui-catalogs/#markdoc">Markdoc tags</a>. The agent names measures; the engine of the page answers. No model and no key: the conversations are recorded. The three pages have the same questions, to compare them.</p>
 <table>
 <thead>
 <tr>
@@ -3200,6 +3228,11 @@
 <td>The same conversation as json-render specs, drawn by its React renderer, next to components of the application (<code>Card</code>, <code>Stack</code>, <code>Text</code>, <code>Button</code>). The filter sends an action of the catalog.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui">GitHub</a></td>
 </tr>
+<tr>
+<td><a href="generative-ui/markdoc.html">A conversation in Markdoc</a></td>
+<td>The same questions, answered in Markdoc: sentences, with the tags of BI Components where a figure, a chart, a table or a filter is needed, and figures inside the sentences (<code>{% inline-value %}</code>). Each answer is checked with <code>validateMarkdoc</code> and rendered to HTML by Markdoc. Under each answer, the Markdoc text the agent sent. The refused reply comes back to the agent with its line in the text. A button is a tag of the application (<code>{% ask-agent %}</code>), next to the tags of BI Components.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui">GitHub</a></td>
+</tr>
 </tbody>
 </table>
 <h2 id="run-them-locally">Run them locally<a class="headerlink" href="#run-them-locally" title="Permanent link">¶</a></h2>
@@ -3208,7 +3241,7 @@
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8000</span>
 </code></pre></div>
-<p>The conversations in A2UI and json-render are bundled with their packages: run <code>npm run build:examples</code> too.</p>
+<p>The conversations in A2UI, json-render and Markdoc are bundled with their packages: run <code>npm run build:examples</code> too.</p>
 <p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a>, <a href="http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html">http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html</a> or <a href="http://localhost:8000/docs/examples/sandbox-direct-queries/host.html">http://localhost:8000/docs/examples/sandbox-direct-queries/host.html</a>.</p>
 <p>The Markdown examples are pages of the documentation site, served by <code>mkdocs serve</code> at the root of the repository (port 8000). The FastAPI one also needs the playground's server on another port, allowing that origin:</p>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt

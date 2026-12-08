@@ -1026,6 +1026,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/generative-ui/markdoc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A conversation in Markdoc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3303,7 +3331,7 @@
 <h2 id="how-they-work-together">How they work together<a class="headerlink" href="#how-they-work-together" title="Permanent link">¶</a></h2>
 <p><strong>With A2UI</strong>, <code>bi-components/a2ui</code> is a catalog of A2UI 1.0: one component per tag (<code>ScoreCard</code>, <code>BarChart</code>, <code>DataTable</code>, <code>PeriodFilter</code>...) and a <code>Dashboard</code> that holds the connection to your engine. Its instructions carry your data dictionary. Its elements are universal A2UI elements: the Lit, React and Angular renderers draw them. The agent places them next to the components of the basic catalog, in the same surface. See <a href="../../guides/generative-ui-catalogs/">A2UI and json-render catalogs</a>.</p>
 <p><strong>With json-render</strong>, <code>bi-components/json-render</code> gives the definitions of the same components (Zod schemas), rules for <code>catalog.prompt()</code>, and a React registry. Spread them into your catalog next to shadcn or your own components.</p>
-<p>See both live, with no key: a recorded conversation <a href="../../examples/generative-ui/a2ui.html">in A2UI</a> and <a href="../../examples/generative-ui/json-render.html">in json-render</a>, drawn by the real renderers next to their own components, with the messages the agent sent, a reply the validator refuses, and the action a filter sends back.</p>
+<p>See them live, with no key: a recorded conversation <a href="../../examples/generative-ui/a2ui.html">in A2UI</a>, <a href="../../examples/generative-ui/json-render.html">in json-render</a> and <a href="../../examples/generative-ui/markdoc.html">in Markdoc</a>, drawn by the real renderers next to their own components, with what the agent sent, a reply the validator refuses, and the action a filter sends back. The same questions in the three, to compare them.</p>
 <p><strong>With the Vercel AI SDK</strong>, a tool <code>showDashboard</code> takes the dashboard in its <a href="../../guides/generative-ai/#json-instead-of-html">JSON form</a>, checks it with the validator and returns the errors to the model, or the dashboard, which a React component draws with <a href="../../guides/sandbox/"><code>embedDashboard</code></a>. See the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk">example with the AI SDK</a>. An AI SDK app can also render json-render specs or A2UI surfaces, with the catalogs above.</p>
 <p><strong>With CopilotKit</strong>, the same: a tool whose render draws the dashboard, as any tool UI of CopilotKit, in the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit">example with CopilotKit</a>. Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.</p>
 <p>In every case your server stays the boundary: the checks in the browser and in the agent are a first line, your engine decides what is answered, with the rights of the viewer.</p>
@@ -3448,7 +3476,7 @@
 <span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ok</span><span class="p">,</span><span class="w"> </span><span class="nx">errors</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">validateMarkdoc</span><span class="p">(</span><span class="nx">source</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">measures</span><span class="w"> </span><span class="p">});</span><span class="w">    </span><span class="c1">// errors: [{ line, code, message }]</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">html</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Markdoc</span><span class="p">.</span><span class="nx">renderers</span><span class="p">.</span><span class="nx">html</span><span class="p">(</span><span class="nx">Markdoc</span><span class="p">.</span><span class="nx">transform</span><span class="p">(</span><span class="nx">Markdoc</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">source</span><span class="p">),</span><span class="w"> </span><span class="nx">markdocConfig</span><span class="p">()));</span>
 </code></pre></div>
-<p>The config is written from the manifest of the library, as the catalogs are. See <a href="../../guides/generative-ui-catalogs/#markdoc">Markdoc</a> and the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc">example</a>.</p>
+<p>The config is written from the manifest of the library, as the catalogs are. See <a href="../../guides/generative-ui-catalogs/#markdoc">Markdoc</a>, the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc">example</a>, and <a href="../../examples/generative-ui/markdoc.html">a conversation in Markdoc</a>: the answers of an agent as text, with the figures in the sentences and the charts between them.</p>
 <h2 id="catalog-or-sandbox">Catalog or sandbox<a class="headerlink" href="#catalog-or-sandbox" title="Permanent link">¶</a></h2>
 <p>The catalogs draw the components in your page, next to the other components of the agent: one design, one surface, filters that the agent sees. A dashboard in <a href="../../guides/sandbox/"><code>embedDashboard</code></a> runs in a sandboxed frame, with its own state and no access to the page. Pick the catalog when the agent composes your interface, the sandbox when it writes whole dashboards, several per conversation, or HTML you show as it is.</p>
 <h2 id="what-is-not-there">What is not there<a class="headerlink" href="#what-is-not-there" title="Permanent link">¶</a></h2>
