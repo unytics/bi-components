@@ -121,8 +121,17 @@ jobs:
           url=$(gcloud run services describe "$CUBE_SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
           token=$(grep -o 'token="[^"]*"' docs/examples/cube.md | head -1 | cut -d'"' -f2)
           test -n "$token"
-          curl -sf --retry 5 --retry-all-errors --max-time 60 -H "Authorization: $token" "$url$CUBE_BASE_PATH/v1/meta" > /dev/null \
-            || { echo "Cube refuses the token of docs/examples/cube.md: sign a new one with its secret (docs/examples/cube/README.md)"; exit 1; }
+          # A new revision takes a while to answer (it loads the orders and compiles the model): up to 3 minutes
+          for i in $(seq 1 18); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -H "Authorization: $token" "$url$CUBE_BASE_PATH/v1/meta" || true)
+            echo "Cube /meta with the token of the page: HTTP $status"
+            case "$status" in
+              200) exit 0 ;;
+              401|403) echo "Cube refuses the token of docs/examples/cube.md: sign a new one with its secret (docs/examples/cube/README.md)"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "Cube did not answer in 3 minutes"; exit 1
 
       # Cloudflare Worker on unytics.io: each application path -> its service,
       # plus the redirects from old addresses. See .github/workflows/cloudflare.
