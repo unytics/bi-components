@@ -197,7 +197,7 @@ test('unclosed-tag: each opening tag needs its closing tag', () => {
 
 test('any attribute is accepted; one that looks like an attribute of the component is a warning', () => {
   // Attributes of the page or of another library: nothing to say
-  const page = validateDashboard('<bar-chart measure="revenue" onclick="go()" x-data="{}" hx-get="/a" color="red"></bar-chart>');
+  const page = validateDashboard('<bar-chart measure="revenue" onclick="go()" x-data="{}" hx-get="/a" draggable="true"></bar-chart>');
   assert.deepEqual([page.ok, page.errors, page.warnings], [true, [], []]);
   const { ok, warnings } = validateDashboard('<p></p>\n<bar-chart measure="revenue"\n  group-by="region"></bar-chart>');
   assert.equal(ok, true);
@@ -209,6 +209,7 @@ test('any attribute is accepted; one that looks like an attribute of the compone
     message: '<bar-chart> has no "group-by" attribute: it is ignored. Did you mean "by"?',
   }]);
   assert.match(onlyWarning('<line-chart measure="revenue" tim="month"></line-chart>').message, /Did you mean "time"\?/);
+  assert.match(onlyWarning('<bar-chart measure="revenue" color="red"></bar-chart>').message, /Did you mean "colors"\?/);
 });
 
 test('missing-attribute: a needed attribute written under another name is still missing, and the message says so', () => {
@@ -239,6 +240,10 @@ test('invalid-value: the settings of a chart, with the message of the chart', ()
   const axis = only('<bar-chart measure="revenue" by="store"\n  axis="zero..10"></bar-chart>');
   assert.deepEqual([axis.code, axis.attribute, axis.line], ['invalid-value', 'axis', 2]);
   assert.match(axis.message, /axis="zero\.\.10": "zero" is not a number/);
+  const colors = only('<pie-chart measure="revenue" by="channel" colors="Web:url(x)"></pie-chart>');
+  assert.deepEqual([colors.code, colors.attribute], ['invalid-value', 'colors']);
+  assert.match(colors.message, /"url\(x\)" is not a color/);
+  assert.deepEqual(codes('<pie-chart measure="revenue" by="channel" colors="Web:#2563eb, Store:var(--bic-success)" labels></pie-chart>'), []);
   const labels = only('<bar-chart measure="revenue" by="store" labels="all"></bar-chart>');
   assert.deepEqual([labels.code, labels.attribute], ['invalid-value', 'labels']);
   assert.match(labels.message, /The values are: last, total\./);

@@ -1907,12 +1907,25 @@ await check('chart settings: labels, axis, colors, annotations, tooltip, a legen
   assert.deepEqual(bounds[0], [0, 1000000]);
   assert.equal(bounds[1][1], 1);
 
+  step('colors: by series name, the others keep the palette; var(--name) is read from the page');
+  const colors = await option('#colors');
+  const color = (series) => series.itemStyle.color;
+  const byName = Object.fromEntries(colors.series.map((series) => [series.name, color(series)]));
+  assert.equal(byName.Web, '#2563eb');
+  assert.equal(byName.Store, 'rgba(22, 163, 74, 1)');
+  assert.ok(byName.Marketplace && !['#2563eb', 'rgba(22, 163, 74, 1)'].includes(byName.Marketplace));
+  // A measure by its alias, and the palette of the chart for the others
+  assert.deepEqual((await option('#palette')).series.map((series) => [series.name, color(series)]), [['revenue', '#111111'], ['orders', 'red']]);
+  const slices = (await option('#doughnut')).series[0].data;
+  assert.equal(slices.find((slice) => slice.name === 'Web').itemStyle.color, '#2563eb');
+
   step('what a chart cannot read is said in it');
   assert.match(await text(page, '#refused-labels'), /labels="all": write labels alone/);
   assert.match(await text(page, '#refused-last'), /labels="last" .* not <bar-chart>/);
   assert.match(await text(page, '#refused-axis'), /axis="zero\.\.10": "zero" is not a number/);
   assert.match(await text(page, '#refused-log'), /axis="log": loss has a value of -\d/);
   assert.match(await text(page, '#refused-log-percent'), /axis="log" cannot draw shares/);
+  assert.match(await text(page, '#refused-colors'), /colors="url\(x\)": "url\(x\)" is not a color/);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

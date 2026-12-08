@@ -11,7 +11,7 @@ import { MANIFEST } from './manifest.js';
 import { parseFormat } from './format.js';
 import { buildQuerySpec, splitList, parseSort } from './query_spec.js';
 import { checkTableSpec, validateTableSpec } from './connectors/sql_compiler.js';
-import { parseAxis } from './components/series.js';
+import { parseAxis, parseColors } from './components/series.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
 
@@ -56,7 +56,7 @@ const RENAMED_ATTRIBUTES = {
 };
 
 // The settings of a chart the validator reads as the chart does: each parser throws the message of the chart
-const CHART_SETTINGS = { axis: parseAxis };
+const CHART_SETTINGS = { axis: parseAxis, colors: parseColors };
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
 

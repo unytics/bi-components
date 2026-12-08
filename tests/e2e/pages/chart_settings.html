@@ -20,11 +20,18 @@
   <line-chart id="bounds" table="orders" measure="sum(revenue) as revenue, avg((channel = 'Web')::int) as web_share" by="week"
     format="revenue:eur, web_share:pct:right" axis="0..1000000, right ..1" reference="2000000:Far" height="240px"></line-chart>
 
+  <!-- colors -->
+  <style>:root { --brand: #16a34a; }</style>
+  <bar-chart id="colors" table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" stacked colors="Web:#2563eb, Store:var(--brand)" height="240px"></bar-chart>
+  <line-chart id="palette" table="orders" measure="sum(revenue) as revenue, count(*) as orders" by="week" format="orders:right" colors="orders:red, #111111" height="240px"></line-chart>
+  <doughnut-chart id="doughnut" table="orders" measure="sum(revenue)" by="channel" colors="Web:#2563eb" height="240px"></doughnut-chart>
+
   <!-- refused, each with a message -->
   <bar-chart id="refused-labels" table="orders" measure="sum(revenue)" by="country" labels="all" height="80px"></bar-chart>
   <bar-chart id="refused-axis" table="orders" measure="sum(revenue)" by="country" axis="zero..10" height="80px"></bar-chart>
   <bar-chart id="refused-log" table="orders" measure="-sum(revenue) as loss" by="country" axis="log" height="80px"></bar-chart>
   <area-chart id="refused-log-percent" table="orders" measure="sum(revenue)" by="week" breakdown-by="channel" stacked="percent" axis="log" height="80px"></area-chart>
+  <bar-chart id="refused-colors" table="orders" measure="sum(revenue)" by="country" colors="url(x)" height="80px"></bar-chart>
   <bar-chart id="refused-last" table="orders" measure="sum(revenue)" by="country" labels="last" height="80px"></bar-chart>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>

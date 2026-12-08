@@ -1,7 +1,7 @@
 // src/components/series.js turns the rows of an answer into the series of a chart. No browser needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axisBounds, buildSeries, checkSeriesOptions, parseAxis, parseLabels, parseReferences, roundBeyond, stackTotals, toPercent } from '../src/components/series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAxis, parseColors, parseLabels, parseReferences, roundBeyond, stackTotals, toPercent } from '../src/components/series.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 
 const MONTHS = [
@@ -207,4 +207,19 @@ test('parseAxis: bounds, log, and a second group for the right axis', () => {
   assert.throws(() => parseAxis('right 0..1, right 0..2'), /then one that starts with "right"/);
   // A logarithmic axis cannot draw shares
   assert.throws(() => checkSeriesOptions({ measures: ['revenue'], percent: true, axis: parseAxis('log') }), /axis="log" cannot draw shares/);
+});
+
+test('parseColors: by series name, or the palette of the chart; a color is #rgb, #rrggbb, a name or var(--name)', () => {
+  assert.deepEqual(parseColors(null), { named: [], palette: [] });
+  assert.deepEqual(parseColors('#2563eb, #F90, red, var(--bic-success)'), { named: [], palette: ['#2563eb', '#F90', 'red', 'var(--bic-success)'] });
+  const colors = parseColors("Web:#2563eb, revenue:var(--brand), 'Paris, FR':teal, #333");
+  assert.deepEqual(colors, { named: [['Web', '#2563eb'], ['revenue', 'var(--brand)'], ['Paris, FR', 'teal']], palette: ['#333'] });
+  // A measure is named by its whole text or by its alias
+  assert.equal(namedColor(colors, 'Web'), '#2563eb');
+  assert.equal(namedColor(colors, 'Total', 'sum(x) as revenue'), 'var(--brand)');
+  assert.equal(namedColor(colors, 'Store', 'sum(x)'), undefined);
+  // Anything else is refused: it would be CSS of the author's choosing
+  for (const wrong of ['url(x)', 'Web:url(x)', '#12', 'rgb(1,2,3)', 'var(--a);x', 'Web:']) {
+    assert.throws(() => parseColors(wrong), /^Error: colors=".*": ".*" is not a color\./, wrong);
+  }
 });

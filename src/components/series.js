@@ -206,6 +206,42 @@ export function parseAxis(raw) {
 }
 
 
+// colors: a color per series, by name, or the palette of the chart in order.
+//   "revenue:#2563eb, Web:#f59e0b" -> { named: [["revenue", "#2563eb"], ["Web", "#f59e0b"]], palette: [] }
+//   "#2563eb, #f59e0b"             -> { named: [], palette: ["#2563eb", "#f59e0b"] }
+// A name is a measure (its name or its alias), a value of breakdown-by, or on a pie a value of by; one with a
+// comma goes between quotes. A color is #rgb, #rrggbb, a CSS color name or var(--name): nothing else, since
+// anything else would be a CSS value of the author's choosing.
+const COLOR = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6})|[a-z]+|var\(--[\w-]+\))$/i;
+
+const unquote = (text) => text.trim().replace(/^(['"])(.*)\1$/s, '$2');
+
+export function parseColors(raw) {
+  const colors = { named: [], palette: [] };
+  for (const part of splitList(raw)) {
+    const colon = part.lastIndexOf(':');
+    const color = part.slice(colon + 1).trim();
+    if (!COLOR.test(color)) {
+      throw new Error(`colors="${raw}": "${color}" is not a color. Write #rgb, #rrggbb, a CSS color name or var(--name), after a series name or alone: colors="Web:#2563eb, Store:#f59e0b", or colors="#2563eb, #f59e0b".`);
+    }
+    if (colon === -1) {
+      colors.palette.push(color);
+    }
+    else {
+      colors.named.push([unquote(part.slice(0, colon)), color]);
+    }
+  }
+  return colors;
+}
+
+// The color colors="..." gives a series: by its name (a value of breakdown-by, a label of the pie, the name
+// shown for a measure) or by its measure. undefined when it names none.
+export function namedColor(colors, name, metric) {
+  const found = colors.named.find(([key]) => key === name || (metric !== undefined && namesMeasure(key, metric)));
+  return found?.[1];
+}
+
+
 // `labels="total"`: the total of each stack, written above its last series. Gives one list per series, with the
 // total at the labels where that series is the last of its stack to have a value, and null elsewhere. The values
 // added are the raw ones (`raw`, kept by toPercent): a stack in percent shows its amount.

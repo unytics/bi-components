@@ -3,7 +3,7 @@ import { ChartElement, followDashboard, t } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { formatValue, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
-import { axisBounds, buildSeries, checkSeriesOptions, parseAxis, parseLabels, parseReferences, stackTotals, toPercent } from './series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAxis, parseColors, parseLabels, parseReferences, stackTotals, toPercent } from './series.js';
 
 
 // ---------------------------------------------------------------------------
@@ -203,6 +203,7 @@ class Chart extends ChartElement {
       // (each parser throws, with a message for the author, on a value it cannot read)
       labels: parseLabels(this.getAttribute('labels')),
       axis: parseAxis(this.getAttribute('axis')),
+      colors: parseColors(this.getAttribute('colors')),
     };
   }
 
@@ -246,7 +247,15 @@ class Chart extends ChartElement {
     // the one the server gives
     const format_of = (name) => options.formats[name] ?? options.formats[displayName(name)] ?? (options.shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
     const format = format_of(metric);
-    const palette = this.dashboard.theme.palette;
+    // colors="Web:#2563eb" or colors="#2563eb, #f59e0b": given to ECharts, which draws on a canvas. var(--name)
+    // is read from the page, so that it follows the theme.
+    const theme_palette = this.dashboard.theme.palette;
+    const resolve = (color, k) => (color.startsWith('var(') ? cssColor(color.slice(4, -1), theme_palette[k % theme_palette.length]) : color);
+    const palette = options.colors.palette.length ? options.colors.palette.map(resolve) : theme_palette;
+    const color_of = (k, name, metric) => {
+      const named = namedColor(options.colors, name, metric);
+      return named ? resolve(named, k) : palette[k % palette.length];
+    };
 
     // Long rows (label, breakdown, value) -> one series per measure, or per breakdown value
     const built = buildSeries(rows, {
@@ -285,7 +294,7 @@ class Chart extends ChartElement {
           data: labels.map((label, k) => ({
             name: label,
             value: values[k],
-            itemStyle: { opacity: selection.length && !selection.includes(label) ? 0.3 : 1, color: palette[k % palette.length] },
+            itemStyle: { opacity: selection.length && !selection.includes(label) ? 0.3 : 1, color: color_of(k, label) },
           })),
         }],
       }, true);
@@ -326,7 +335,7 @@ class Chart extends ChartElement {
     // labels="last": the name and the last value of each line at its end, instead of a legend
     const end_labels = options.labels === 'last';
     const series = drawn.map((item, k) => {
-      const color = palette[k % palette.length];
+      const color = color_of(k, item.name, item.kind === 'comparison' ? undefined : item.metric);
       const is_reference = item.kind === 'comparison';  // comparison period
       const type = item.kind === 'line' ? 'line' : this.chart_type;
       const item_format = format_of(item.metric);

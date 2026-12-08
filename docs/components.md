@@ -52,6 +52,7 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
     | `horizontal` | `<bar-chart>` only: horizontal bars, a ranking with the biggest values first. |
     | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. |
     | `axis` | Bounds and scale of the value axis: `axis="0..120000"`, `axis="log"`, and for the right axis `axis="0..150000, right 0..1"`. |
+    | `colors` | A color per series: `colors="Web:#2563eb, Store:#f59e0b"`, or the palette of the chart: `colors="#2563eb, #f59e0b"`. Also on pies. |
     | `labels` | The values on the marks: `labels`, `labels="last"` (lines), `labels="total"` (stacks). See [settings of a chart](#settings-of-a-chart). |
 
 ### Bar chart
@@ -188,11 +189,30 @@ Each setting is one attribute, on `<bar-chart>`, `<line-chart>` and `<area-chart
     <bar-chart table="orders" measure="sum(revenue)" by="category" format="eur" axis="log" height="280px" horizontal></bar-chart>
     ```
 
+`colors` gives a series its color, by the name of a measure, a value of `breakdown-by` or a slice of a pie. Without names, it is the palette of the chart, in order:
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked colors="Web:#2563eb, Store:#f59e0b, Marketplace:var(--bic-success)"></bar-chart>
+
+    <doughnut-chart table="orders" measure="sum(revenue)" by="category" format="eur" height="280px" colors="#0f766e, #14b8a6, #5eead4, #ccfbf1" labels></doughnut-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked colors="Web:#2563eb, Store:#f59e0b, Marketplace:var(--bic-success)"></bar-chart>
+
+    <doughnut-chart table="orders" measure="sum(revenue)" by="category" format="eur" height="280px" colors="#0f766e, #14b8a6, #5eead4, #ccfbf1" labels></doughnut-chart>
+    ```
+
 ??? note "Rules of the settings"
     - `labels` alone: above a bar, right of a horizontal bar, inside a stacked one. Above 60 labels on the axis, one value in two is written. On a pie, the value and the share of each slice.
     - `labels="last"` is for lines and areas; `labels="total"` needs `stacked`.
     - A bound written in `axis` wins over the room a chart makes for a `reference` line. The label axis has no bounds: its period is set by the filters.
     - `axis="log"` cannot draw a value at or below zero: the chart names the measure. It is refused with `stacked="percent"`.
+    - A color in `colors` is `#rgb`, `#rrggbb`, a CSS color name or `var(--name)`, which follows the theme. Anything else is an error. A name with a comma goes between quotes: `colors="'Paris, FR':#2563eb"`. Series not named keep the palette; the comparison period stays dashed and the values not selected stay faded.
 
 ### Line chart
 
