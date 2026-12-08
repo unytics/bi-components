@@ -151,7 +151,7 @@ class LoaderTest(unittest.TestCase):
             with self.assertRaisesRegex(MeasuresError, r"^wrong\.json is refused:\n- file: version is 1$"):
                 load_measures(wrong)
         playground = load_measures(PLAYGROUND)  # PyYAML is installed with the examples
-        self.assertEqual(playground.dictionary["dimensions"], ["country", "channel", "category"])
+        self.assertEqual(playground.dictionary["dimensions"], ["country", "channel", "category", "order_amount"])
 
     def test_yaml_without_pyyaml(self):
         real_import = builtins.__import__

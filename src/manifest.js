@@ -82,6 +82,8 @@ const MEASURE_REQUIRED = [['measure']];
 // stacking (a heatmap takes time back, with its own meaning)
 const { time: _shapeTime, compare: _shapeCompare, ...SHAPE_QUERY } = QUERY;
 const SHAPE_CHART = { ...SHAPE_QUERY, height, 'hide-axis-names': hideAxisNames };
+// The bins come in their order, a thousand at most
+const { 'sort-by': _histogramSort, 'sort-asc': _histogramSortAsc, limit: _histogramLimit, ...HISTOGRAM_ATTRIBUTES } = SHAPE_CHART;
 
 const maxHeight = { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' };
 
@@ -167,6 +169,19 @@ export const MANIFEST = {
         measure: measures,
         size: { type: 'measure', description: 'A third measure: the area of each point.' },
         color: { type: 'dimension', description: 'A column that describes by (the region of a store): one color per value, with a legend.' },
+      },
+    },
+    'histogram-chart': {
+      kind: 'chart',
+      summary: 'How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins.',
+      example: '<histogram-chart table="orders" by="revenue" bins="20"></histogram-chart>',
+      requires: [['by']],
+      attributes: {
+        ...HISTOGRAM_ATTRIBUTES,
+        by: { type: 'dimension', mistakes: BY_MISTAKES, description: 'The number to cut into bins: an amount, a duration.' },
+        measure: { ...measure, description: 'What each bar shows: count(*) by default with table; required without.' },
+        bins: { type: 'integer', only: 'table', description: 'About how many bins (20): the width is a round number read from the bounds of by.' },
+        'bin-width': { type: 'text', description: 'The width of each bin: bin-width="50". Required without table.' },
       },
     },
     'score-card': {

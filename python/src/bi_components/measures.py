@@ -44,7 +44,7 @@ KEYS = {
 COMPARISONS = {"yoy": "{day} + interval 1 year", "mom": "{day} + interval 1 month", "prev_period": "{day} + $period_days"}
 QUERY_KEYS = {
     "mode", "metrics", "dimensions", "attributes", "date_granularity", "date_range", "filters",
-    "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options",
+    "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options", "bins",
 }
 DAY = "_bic_day"  # the day of a row, as a date: a column of the engine's own
 
@@ -512,11 +512,20 @@ class DuckDBEngine:
             values["start"], values["end"] = start, end
 
         columns = [*([time_column] if granularity else []), *dimensions, *attributes]
+        # A histogram (`bins`, checked by validate_spec): the dimension named is cut into bins of this width
+        bins = spec.get("bins") or {}
+        for name, width in bins.items():
+            values[f"bin_{name}"] = width
+
+        def dimension_sql(name: str) -> str:
+            sql = model.dimensions[name]["sql"]
+            return f"floor(({sql}) / $bin_{name}) * $bin_{name}" if name in bins else sql
+
         source = f"(select *, cast({_quote(time_column)} as date) as {DAY} from {model.source}) as source" if time_column else f"{model.source}"
 
         def aggregate(day: str) -> str:
             selected = [f"strftime(date_trunc('{granularity}', {day}), '%Y-%m-%d') as {_quote(time_column)}"] if granularity else []
-            selected += [f"{model.dimensions[name]['sql']} as {_quote(name)}" for name in [*dimensions, *attributes]]
+            selected += [f"{dimension_sql(name)} as {_quote(name)}" for name in [*dimensions, *attributes]]
             selected += [f"{model.expand(name)} as {_quote(name)}" for name in metrics]
             where = [*conditions, *([f"cast({day} as date) between $start and $end"] if start is not None else [])]
             return (
@@ -563,6 +572,8 @@ class DuckDBEngine:
             meta["time_col"] = time_column
         if comparison and metrics:
             meta["comparisons"] = {name: f"{name}_prev" for name in metrics}
+        if bins:
+            meta["bins"] = dict(bins)  # the bins were computed: the histogram can draw them
         return {"rows": rows, "meta": meta}
 
 

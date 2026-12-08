@@ -13,8 +13,12 @@
     size="sum(quantity) as units" color="strftime(date, '%a') as weekday" format="revenue:eur" height="300px"></scatter-chart>
   <scatter-chart id="scatter-limit" table="orders" by="date" measure="count(*), sum(revenue)" limit="20" height="200px"></scatter-chart>
 
+  <histogram-chart id="histogram" table="orders" by="revenue" bins="10" height="220px"></histogram-chart>
+  <histogram-chart id="histogram-width" table="orders" by="revenue" measure="sum(quantity) as units" bin-width="250" height="220px"></histogram-chart>
+
   <!-- refused, each with a message -->
   <scatter-chart id="refused-scatter" table="orders" by="country" measure="count(*)" height="80px"></scatter-chart>
+  <histogram-chart id="refused-histogram" table="orders" by="revenue" bin-width="0" height="80px"></histogram-chart>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
   <script type="module" src="../../../src/components/source_tables.js"></script>

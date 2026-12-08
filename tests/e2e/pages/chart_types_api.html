@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Chart types, answered by a backend (source-api)</title>
+</head>
+<body>
+  <source-api url="fake-api/charts"></source-api>
+
+  <!-- A server that computes bins, and one that ignores the field (a server of 1.5) -->
+  <histogram-chart id="histogram" by="basket_amount" measure="orders" bin-width="50" height="200px"></histogram-chart>
+  <histogram-chart id="histogram-old" by="old_amount" measure="orders" bin-width="50" height="120px"></histogram-chart>
+
+  <script type="module" src="../../../src/connectors/http-api.js"></script>
+  <script type="module" src="../../../src/components/chart_types.js"></script>
+</body>
+</html>

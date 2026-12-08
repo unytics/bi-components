@@ -10,6 +10,7 @@ For another database than DuckDB, translate the result: `sqlglot.transpile(sql, 
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -133,6 +134,19 @@ def _time_column(spec: dict, date_columns: dict[str, str] | None = None) -> dict
     return {"expression": f"date_trunc('{granularity}', {column})", "name": column if _WORD.fullmatch(column) else "date"}
 
 
+# bins: { amount: 50 } (a histogram): the dimension named is grouped by bins of this width, `floor(amount / 50) * 50`,
+# its value in a row being the start of its bin. One dimension of the query, and a number above 0: anything else is
+# refused. (A tiny width makes millions of groups: the `limit` of the query, capped by the Host, bounds the answer.)
+def check_bins(bins: Any, dimensions: Any) -> dict | None:
+    if bins is None:
+        return None
+    entries = list(bins.items()) if isinstance(bins, dict) else []
+    dimension, width = entries[0] if entries else (None, None)
+    if len(entries) != 1 or dimension not in (dimensions or []) or not is_number(width) or not math.isfinite(width) or not width > 0:
+        fail("bins must be { dimension: width }: one dimension of the query, and a number above 0")
+    return {dimension: width}
+
+
 def _order_clause(spec: dict, fallback: str | None = None) -> str:
     expression = _sql(spec.get("sort_by") or fallback or "")
     return f"{expression} {'asc' if truthy(spec.get('sort_ascending')) else 'desc'} nulls last" if expression else ""
@@ -163,11 +177,20 @@ def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_
     metrics = _list(spec, "metrics")
     by = _list(spec, "dimensions")
     time = _time_column(spec, date_columns)
+    bins = check_bins(spec.get("bins"), by)
 
     if truthy(spec.get("breakdown")):
+        if bins:
+            fail("bins and breakdown cannot be used together")
         return _compile_breakdown(spec, where, limit, time)
 
     columns = [*by, *_list(spec, "attributes")]
+
+    # A dimension cut into bins: the start of the bin of each row
+    def binned(column):
+        if bins and column in bins:
+            return f"floor(({_sql(column)}) / {_literal(bins[column])}) * {_literal(bins[column])}"
+        return _sql(column)
     aggregated = any(is_aggregate(metric) for metric in metrics)
 
     def measure(metric):
@@ -175,7 +198,7 @@ def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_
 
     keys = [
         *([f"{time['expression']} as {_alias(time['name'])}"] if time else []),
-        *(f"{_sql(column)} as {_alias(column)}" for column in columns),
+        *(f"{binned(column)} as {_alias(column)}" for column in columns),
     ]
     selected = [*keys, *(f"{measure(metric)} as {_alias(metric)}" for metric in metrics)]
 
@@ -186,8 +209,11 @@ def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_
         # No aggregated measure: distinct rows (optionally sorted by an aggregate)
         group_by = f"group by {', '.join(str(i + 1) for i in range(len(selected)))}"
 
-    # A time series goes from the first period to the last, unless it is sorted otherwise
-    order = f"{time['expression']} asc nulls last" if time and not truthy(spec.get("sort_by")) else _order_clause(spec)
+    # A time series goes from the first period to the last, unless it is sorted otherwise. Bins come in their order.
+    if bins:
+        order = f"{binned(next(iter(bins)))} asc nulls last"
+    else:
+        order = f"{time['expression']} asc nulls last" if time and not truthy(spec.get("sort_by")) else _order_clause(spec)
     return "\n".join(filter(None, [
         f"select {', '.join(selected) if selected else '*'}",
         f"from {spec['table']}",

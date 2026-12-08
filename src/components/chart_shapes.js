@@ -4,7 +4,7 @@
 // Each tag also has its checks here (`checkChartAttributes`): what it cannot draw, said to the author of the
 // dashboard before any query. The component and the validator (src/validate.js) call the same function.
 
-import { displayName, splitList } from '../query_spec.js';
+import { displayName, splitAlias, splitList } from '../query_spec.js';
 
 
 // An error of the author, with the code the validator reports it under
@@ -29,6 +29,21 @@ const CHECKS = {
       throw refuse('several-measures', `<scatter-chart> takes two measures, X then Y: measure="revenue, margin_rate". A third one goes in size="...", the area of the points.`);
     }
   },
+  'histogram-chart'({ table, measure, bins, 'bin-width': width }) {
+    const hasTable = Boolean((table || '').trim());
+    if (present(width) && !(isNumber(width) && Number(width) > 0)) {
+      throw refuse('invalid-value', 'bin-width takes a number above 0: bin-width="50".');
+    }
+    if (present(bins) && !(Number.isInteger(Number(bins)) && Number(bins) >= 1 && Number(bins) <= HISTOGRAM_LIMIT)) {
+      throw refuse('invalid-value', `bins takes a whole number of bins, from 1 to ${HISTOGRAM_LIMIT}: bins="20".`);
+    }
+    if (!hasTable && !present(width)) {
+      throw refuse('missing-attribute', '<histogram-chart> without table needs bin-width="...": the width cannot be read from the bounds of a named dimension.');
+    }
+    if (!hasTable && !splitList(measure).length) {
+      throw refuse('missing-attribute', '<histogram-chart> without table needs a measure: measure="orders".');
+    }
+  },
 };
 
 // Throws an Error (with a `code`) for what the tag cannot draw. Tags without checks pass.
@@ -42,6 +57,9 @@ export function checkChartAttributes(tag, attrs = {}) {
 // ---------------------------------------------------------------------------
 
 export const SCATTER_LIMIT = 2000;
+// The bins a histogram asks for at most, and how many it asks for when bins="..." is not given
+export const HISTOGRAM_LIMIT = 1000;
+export const HISTOGRAM_BINS = 20;
 
 // - spec: what buildQuerySpec gives for the attributes; attrs: the attributes as written
 export function chartQuery(tag, spec, attrs = {}) {
@@ -55,6 +73,21 @@ export function chartQuery(tag, spec, attrs = {}) {
       metrics: [...spec.metrics, ...(size ? [size] : [])],
       attributes: spec.mode === 'semantic' && !attributes.length ? null : attributes,
       limit: spec.limit ?? SCATTER_LIMIT,
+    };
+  }
+  if (tag === 'histogram-chart') {
+    // One dimension, cut into bins by the engine (`bins` of the query), and one measure: count(*) with table.
+    // Without bin-width the width comes from the bounds of the dimension (`boundsQuery`): it is added later.
+    const by = spec.dimensions[0];
+    const width = present(attrs['bin-width']) ? Number(attrs['bin-width']) : null;
+    return {
+      ...spec,
+      metrics: spec.metrics.length ? spec.metrics.slice(0, 1) : spec.mode === 'table' ? ['count(*)'] : [],
+      dimensions: by ? [by] : spec.dimensions,
+      ...(by && width > 0 ? { bins: { [by]: width } } : {}),
+      sort_by: by || null,
+      sort_ascending: true,
+      limit: HISTOGRAM_LIMIT,
     };
   }
   return spec;
@@ -101,3 +134,53 @@ export function pointSize(value, max, { smallest = 6, largest = 32 } = {}) {
 
 // The name of a measure for people: its label from the server, else its alias
 export const measureName = (metric, labels = {}) => labels[metric] || displayName(metric);
+
+
+// ---------------------------------------------------------------------------
+// <histogram-chart>
+// ---------------------------------------------------------------------------
+
+// A round width for about `count` bins between `min` and `max`: 1, 2 or 5 times a power of ten.
+//   binWidth(0, 1000, 20) -> 50, binWidth(3.2, 9.7, 10) -> 1, binWidth(7, 7) -> 1
+export function binWidth(min, max, count = HISTOGRAM_BINS) {
+  const span = Number(max) - Number(min);
+  const wanted = span > 0 && count > 0 ? span / count : 0;
+  if (!(wanted > 0) || !Number.isFinite(wanted)) {
+    // One value (or none): one bin, of the order of magnitude of the value
+    const size = Math.abs(Number(max)) || Math.abs(Number(min));
+    return size > 0 && Number.isFinite(size) ? 10 ** Math.floor(Math.log10(size)) : 1;
+  }
+  const power = 10 ** Math.floor(Math.log10(wanted));
+  const step = [1, 2, 5, 10].find((multiple) => multiple * power >= wanted * (1 - 1e-9));
+  return Number((step * power).toPrecision(12));
+}
+
+// The query that reads the bounds of the dimension of a histogram, with the filters of the chart: min and max of
+// its expression. The one place a component wraps an expression of the author in an aggregate; it is checked as
+// any other expression.
+export function boundsQuery(spec) {
+  const expression = splitAlias(spec.dimensions[0]).expression;
+  const { bins: _bins, ...rest } = spec;
+  return { ...rest, metrics: [`min(${expression}) as min`, `max(${expression}) as max`], dimensions: [], attributes: [], sort_by: null, sort_ascending: false, limit: null };
+}
+
+// The answer of boundsQuery -> { min, max }, null when the dimension has no value
+export function readBounds(rows = []) {
+  const row = rows[0] || {};
+  const read = (key) => Object.entries(row).find(([name]) => name.endsWith(` as ${key}`))?.[1];
+  const min = read('min');
+  const max = read('max');
+  return isNumber(min) && isNumber(max) ? { min: Number(min), max: Number(max) } : null;
+}
+
+// rows -> one bar per bin: { start, end, value }, in the order of `start`. A row whose dimension is not a number
+// (no value) is in no bin.
+export function histogramBars(rows, { by, measure, width }) {
+  return rows
+    .filter((row) => isNumber(row[by]))
+    .map((row) => {
+      const start = Number(row[by]);
+      return { start, end: Number((start + width).toPrecision(12)), value: isNumber(row[measure]) ? Number(row[measure]) : null };
+    })
+    .sort((a, b) => a.start - b.start);
+}

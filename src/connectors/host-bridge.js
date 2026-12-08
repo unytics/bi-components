@@ -13,7 +13,7 @@
 // `embedDashboard` is the public API: dist/bi-components-host.js (src/bi-components-host.js), which gives `components` the
 // bi-components.js next to it. `HostBridge` and `buildSrcdoc` are its parts, exported for the tests.
 
-import { checkTableSpec } from './sql_compiler.js';
+import { checkBins, checkTableSpec } from './sql_compiler.js';
 import { CSV, PNG, XLSX, EXTENSIONS, fileName, pngBytes, sanitizeCsv, saveFile } from '../export.js';
 import { MAX_CELL_TEXT, MAX_COLUMNS, MAX_ROWS } from '../xlsx.js';
 import { sanitizeSnapshot } from '../snapshot.js';
@@ -209,6 +209,10 @@ export function sanitizeSpec(raw, config = {}) {
     if (raw.normalized === true) {
       spec.normalized = true;
     }
+    // A histogram: one dimension cut into bins of a width above 0 (checkBins)
+    if (raw.bins !== undefined && raw.bins !== null) {
+      spec.bins = checkBins(raw.bins, spec.dimensions);
+    }
     if (raw.where) {
       fail('Raw "where" clauses are not allowed from an iframe');
     }
@@ -248,6 +252,8 @@ export function sanitizeSpec(raw, config = {}) {
     sort_by: oneOf(raw.sort_by, sortable, 'sort_by'),
     sort_ascending: raw.sort_ascending === true,
     limit: sanitizeLimit(raw.limit, maxLimit),
+    // A histogram: one dimension cut into bins, by an engine that says so in `meta.bins`
+    ...(raw.bins !== undefined && raw.bins !== null ? { bins: checkBins(raw.bins, dimensions) } : {}),
     ...sanitizeParams(raw.params, config),
   };
 }

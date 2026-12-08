@@ -2211,11 +2211,18 @@ async function clickItem(page, frame, selector, seriesIndex, dataIndex) {
   await settle(frame);
 }
 
+// The state of each component of a page, by its id: what is refused on purpose is in error, the rest is drawn
+async function checkStates(frame) {
+  const byId = await frame.evaluate(() => Object.fromEntries(window.bic.components().map((element) => [element.id, element.dataset.state])));
+  for (const [id, state] of Object.entries(byId)) {
+    assert.equal(state, id.startsWith('refused-') ? 'error' : 'ready', id);
+  }
+}
+
 await check('chart types · scatter: points, sizes and colors, a click filters, the limit is said under the chart', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
   await settle(page);
-  const all = await states(page);
-  assert.deepEqual(all, ['score-card:ready', 'scatter-chart:ready', 'scatter-chart:ready', 'scatter-chart:error']);
+  await checkStates(page);
   assert.match(await text(page, '#refused-scatter'), /<scatter-chart> takes two measures, X then Y/);
 
   step('one series per weekday, one point per day');
@@ -2245,12 +2252,73 @@ await check('chart types · scatter: points, sizes and colors, a click filters, 
   await page.evaluate(() => window.dashboard.filters.set('date', null));
   await settle(page);
 
-  step('dark theme: drawn again');
+  step('dark theme: every tag drawn again');
   await page.evaluate(() => window.dashboard.sync({ theme: { mode: 'dark' } }));
   await settle(page);
-  assert.ok((await states(page)).slice(0, 3).every((state) => state.endsWith(':ready')));
+  await checkStates(page);
   assert.deepEqual(page.problems, []);
   await page.close();
+});
+
+// The bars of a histogram: [start, end, value]
+const histogramBars = (frame, selector) => frame.evaluate((s) => window.bic.find(s).chart.getOption().series[0].data, selector);
+const total = (bars) => bars.reduce((sum, [, , value]) => sum + value, 0);
+
+await check('chart types · histogram: the bins of the engine add up to the table, follow the filters, and a server that does not compute them is said', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
+  await settle(page);
+  await checkStates(page);
+  assert.match(await text(page, '#refused-histogram'), /bin-width takes a number above 0/);
+  const count = async (metric, filters = {}) => Number(Object.values((await page.evaluate(([m, f]) => window.dashboard.query({ mode: 'table', table: 'orders', metrics: [m], dimensions: [], filters: f }), [metric, filters])).rows[0])[0]);
+
+  step('bins="10": a round width read from the bounds, bars of the same width that add up to the rows of the table');
+  const bars = await histogramBars(page, '#histogram');
+  assert.equal(total(bars), await count('count(*)'));
+  const widths = new Set(bars.map(([start, end]) => Math.round((end - start) * 1e6) / 1e6));
+  assert.equal(widths.size, 1);
+  const [width] = widths;
+  assert.match(String(width / 10 ** Math.floor(Math.log10(width))), /^(1|2|5)$/);
+  assert.ok(bars.length <= 11, String(bars.length));
+  assert.ok(bars.every(([start], index) => index === 0 || start > bars[index - 1][0]), 'in order');
+
+  step('bin-width and a measure');
+  const units = await histogramBars(page, '#histogram-width');
+  assert.ok(units.every(([start, end]) => end - start === 250 && start % 250 === 0));
+  assert.equal(total(units), await count('sum(quantity)'));
+
+  step('the filters of the page apply; a click on a bar filters nothing yet');
+  await page.evaluate(() => window.dashboard.filters.set('country', 'France'));
+  await settle(page);
+  assert.equal(total(await histogramBars(page, '#histogram')), await count('count(*)', { country: 'France' }));
+  await clickItem(page, page.mainFrame(), '#histogram', 0, 0);
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), { country: 'France' });
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a server that computes bins, and one of 1.5 that ignores the field');
+  const api = await open(context, 'about:blank');
+  const asked = [];
+  await api.route('**/fake-api/charts', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => {
+      asked.push(spec);
+      const [dimension] = spec.dimensions;
+      if (dimension === 'basket_amount') {
+        return [id, { rows: [{ basket_amount: 0, orders: 3 }, { basket_amount: 50, orders: 5 }, { basket_amount: 150, orders: 1 }], meta: { bins: spec.bins } }];
+      }
+      // One row per value, as a server that does not know `bins`
+      return [id, { rows: [{ old_amount: 12.5, orders: 1 }, { old_amount: 13, orders: 2 }], meta: {} }];
+    }));
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+  });
+  await api.goto(`${url}/tests/e2e/pages/chart_types_api.html`);
+  await settle(api);
+  assert.deepEqual(asked.map((spec) => spec.bins), [{ basket_amount: 50 }, { old_amount: 50 }]);
+  assert.deepEqual(await histogramBars(api, '#histogram'), [[0, 50, 3], [50, 100, 5], [150, 200, 1]]);
+  assert.equal(await api.evaluate(() => window.bic.find('#histogram-old').dataset.state), 'error');
+  assert.match(await text(api, '#histogram-old'), /This server does not compute bins/);
+  assert.deepEqual(api.problems, []);
+  await api.close();
 });
 
 await check('chart types · in a sandboxed frame: every tag renders, a click filters', async () => {
@@ -2267,6 +2335,13 @@ await check('chart types · in a sandboxed frame: every tag renders, a click fil
   assert.ok(await frame.evaluate(() => window.dashboard.filters.get('country')), 'a country is selected');
   await frame.evaluate(() => window.dashboard.filters.set('country', null));
   await settle(frame);
+
+  step('histogram: the Host receives the bounds, then the bins, and the bars add up to the table');
+  const specs = await page.evaluate(() => window.specs);
+  assert.ok(specs.some((spec) => spec.metrics[0] === 'min(revenue) as min'));
+  assert.ok(specs.some((spec) => spec.bins?.revenue > 0 && spec.limit === 1000));
+  const orders = Number((await text(frame, '#card')).replace(/\D/g, ''));
+  assert.equal(total(await histogramBars(frame, '#histogram')), orders);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

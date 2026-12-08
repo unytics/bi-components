@@ -8,7 +8,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 
 | | Tags |
 |---|---|
-| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` |
+| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` |
 | [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
@@ -289,6 +289,34 @@ The chart asks for 2000 points at most, the biggest on X first: `limit` and `sor
 ``` html
 <scatter-chart by="store" measure="revenue, margin_rate" size="orders" color="region"></scatter-chart>
 ```
+
+### Histogram
+
+How the values of a number spread: `by` is cut into bins of the same width, and each bar counts the rows of its bin (`count(*)` by default with `table`), or shows `measure`. The engine computes the bins: the browser never has the rows.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <histogram-chart table="orders" by="revenue" bins="20" height="260px"></histogram-chart>
+
+    <histogram-chart table="orders" by="revenue" measure="sum(quantity) as units" bin-width="250" height="260px"></histogram-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <histogram-chart table="orders" by="revenue" bins="20" height="260px"></histogram-chart>
+
+    <histogram-chart table="orders" by="revenue" measure="sum(quantity) as units" bin-width="250" height="260px"></histogram-chart>
+    ```
+
+`bin-width` gives the width. `bins` (with `table` only, 20 by default) asks for about this many bins: the chart first reads the smallest and the biggest value of `by`, with the filters of the page, then picks a round width (1, 2 or 5 times a power of ten). With named measures, `bin-width` and `measure` are required:
+
+``` html
+<histogram-chart by="basket_amount" measure="orders" bin-width="50"></histogram-chart>
+```
+
+The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](guides/query-engine.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar does not filter the page yet.
 
 ## Key figures
 

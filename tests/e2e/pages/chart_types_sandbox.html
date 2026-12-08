@@ -18,6 +18,7 @@
   <template id="dashboard-template">
     <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
     <scatter-chart id="scatter" table="orders" by="country" measure="count(*) as orders, sum(revenue) as revenue" size="sum(quantity) as units" height="240px"></scatter-chart>
+    <histogram-chart id="histogram" table="orders" by="revenue" bins="10" height="200px"></histogram-chart>
   </template>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
@@ -31,12 +32,13 @@
     window.embedded = embedDashboard(document.getElementById('sandbox'), {
       html: document.getElementById('dashboard-template').innerHTML,
       title: 'Chart types',
-      // The queries of the frame, checked then run by the DuckDB-WASM of this page
+      // The queries of the frame, checked then run by the DuckDB-WASM of this page. The answer keeps `meta.bins`:
+      // the engine computed the bins of a histogram.
       async resolveQuery(spec) {
         validateTableSpec(spec, tables);
         window.specs.push(spec);
-        const { rows } = await window.dashboard.query(spec);
-        return { rows, meta: {} };
+        const { rows, meta } = await window.dashboard.query(spec);
+        return { rows, meta: meta.bins ? { bins: meta.bins } : {} };
       },
     });
   </script>

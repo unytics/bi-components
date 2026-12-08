@@ -8,7 +8,9 @@ import { Chart, cssColor, echarts } from './echarts.js';
 import { escapeHtml, formatValue, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
 import { checkSeriesOptions, namesMeasure } from './series.js';
-import { chartQuery, checkChartAttributes, measureName, pointSize, scatterPoints } from './chart_shapes.js';
+import {
+  HISTOGRAM_BINS, binWidth, boundsQuery, chartQuery, checkChartAttributes, histogramBars, measureName, pointSize, readBounds, scatterPoints,
+} from './chart_shapes.js';
 
 
 // What the five tags share
@@ -22,9 +24,17 @@ class ShapeChart extends Chart {
     return Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
   }
 
+  // A tag that draws the values of `by` cannot draw without it
+  get needs_by() {
+    return false;
+  }
+
   // The query of the tag, after its checks: an error is shown in the component, before any query
   build_spec() {
     const attrs = this.attributes_object;
+    if (this.needs_by && !this.by) {
+      throw new Error(`<${this.localName}> needs a "by" attribute.`);
+    }
     checkChartAttributes(this.localName, attrs);
     const spec = chartQuery(this.localName, ChartElement.prototype.build_spec.call(this), attrs);
     checkSeriesOptions({ measures: spec.metrics, named: parseFormat(this.getAttribute('format')).entries.map((entry) => entry.column) });
@@ -60,6 +70,10 @@ class ShapeChart extends Chart {
 
 // <scatter-chart by="store" measure="revenue, margin_rate" size="orders" color="region">
 class ScatterChart extends ShapeChart {
+
+  get needs_by() {
+    return true;
+  }
 
   get default_sort() {
     // The points kept under `limit` are the biggest on X
@@ -142,6 +156,100 @@ class ScatterChart extends ShapeChart {
 }
 
 
-customElements.define('scatter-chart', ScatterChart);
+// <histogram-chart table="orders" by="amount" bins="20">, <histogram-chart by="basket_amount" measure="orders" bin-width="50">
+// The engine computes the bins (`bins` of the query): the browser never has the rows.
+class HistogramChart extends ShapeChart {
 
-export { ShapeChart, ScatterChart };
+  get needs_by() {
+    return true;
+  }
+
+  // bins="20" with table: the width is read from the bounds of `by` first, with the filters of the chart
+  async get_data(spec) {
+    if (spec.bins || spec.mode !== 'table' || this.hasAttribute('bin-width')) {
+      return super.get_data(spec);
+    }
+    const bounds = readBounds((await this.dashboard.query(boundsQuery(spec), { key: this.uid })).rows);
+    if (!bounds) {
+      return { rows: [], meta: {} };
+    }
+    const count = parseInt(this.getAttribute('bins'), 10) || HISTOGRAM_BINS;
+    return super.get_data({ ...spec, bins: { [spec.dimensions[0]]: binWidth(bounds.min, bounds.max, count) } });
+  }
+
+  generate_html({ rows, meta = {} }, spec) {
+    const by = spec.dimensions[0];
+    const measure = spec.metrics[0];
+    // A server that does not compute bins (it ignores the field, or a Host drops it) answers one row per value:
+    // drawn as bins, they would be wrong. The chart says so instead.
+    const width = Number(meta.bins?.[by]);
+    if (!(width > 0)) {
+      throw new Error(t(
+        'Ce serveur ne calcule pas les intervalles : un histogramme a besoin d\'un moteur qui lit le champ bins de la requête et renvoie meta.bins.',
+        'This server does not compute bins: a histogram needs an engine that reads the bins field of the query and answers meta.bins.',
+      ));
+    }
+    if (!this.chart) {
+      this.mount_chart();
+    }
+    const bars = histogramBars(rows, { by, measure, width });
+    // A click filters nothing yet: a bin is a range, and filtering on one needs the `between` filter of
+    // roadmap item 2. Until then the click is inert (no label has a value to filter on).
+    this.label_values = new Map();
+    const labels = meta.labels || {};
+    const format = this.format_of(measure, meta);
+    const color = this.dashboard.theme.palette[0];
+    const background = cssColor('--bic-bg', this.dashboard.theme.mode === 'dark' ? '#1d232a' : '#ffffff');
+    const bound = (value) => formatValue(value, undefined);
+    this.chart.setOption({
+      animationDuration: 250,
+      tooltip: {
+        trigger: 'item',
+        formatter: (params) => {
+          const [start, end, value] = params.value;
+          return `${escapeHtml(labels[by] || displayName(by))}: ${escapeHtml(bound(start))} – ${escapeHtml(bound(end))}<br>${escapeHtml(measureName(measure, labels))}: <b>${escapeHtml(formatValue(value, format))}</b>`;
+        },
+      },
+      grid: { containLabel: true, left: 12, right: 24, top: 30, bottom: 34 },
+      xAxis: {
+        type: 'value',
+        min: bars[0]?.start,
+        max: bars.at(-1)?.end,
+        name: this.show_axis_names ? labels[by] || displayName(by) : undefined,
+        nameLocation: 'middle',
+        nameGap: 28,
+        axisLabel: { formatter: (value) => formatValue(value, undefined, { compact: true }) },
+        splitLine: { show: false },
+      },
+      yAxis: {
+        type: 'value',
+        name: this.show_axis_names ? measureName(measure, labels) : undefined,
+        nameTextStyle: { align: 'left' },
+        axisLabel: { formatter: (value) => formatValue(value, format, { compact: true }) },
+      },
+      series: [{
+        type: 'custom',
+        name: measureName(measure, labels),
+        // A bar from the start of its bin to its end, with no gap: a thin line of the background between two
+        renderItem: (params, api) => {
+          const [x0, y0] = api.coord([api.value(0), api.value(2)]);
+          const [x1, y1] = api.coord([api.value(1), 0]);
+          return {
+            type: 'rect',
+            shape: { x: x0, y: Math.min(y0, y1), width: x1 - x0, height: Math.abs(y1 - y0) },
+            style: { fill: color, stroke: background, lineWidth: 1 },
+          };
+        },
+        encode: { x: [0, 1], y: 2, tooltip: 2 },
+        data: bars.map((bar) => [bar.start, bar.end, bar.value]),
+      }],
+    }, true);
+  }
+
+}
+
+
+customElements.define('scatter-chart', ScatterChart);
+customElements.define('histogram-chart', HistogramChart);
+
+export { ShapeChart, ScatterChart, HistogramChart };

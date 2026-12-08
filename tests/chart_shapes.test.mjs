@@ -2,7 +2,9 @@
 // No browser needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chartQuery, checkChartAttributes, pointSize, scatterPoints } from '../src/components/chart_shapes.js';
+import {
+  binWidth, boundsQuery, chartQuery, checkChartAttributes, histogramBars, pointSize, readBounds, scatterPoints,
+} from '../src/components/chart_shapes.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 import { validateDashboard } from '../src/validate.js';
 
@@ -74,4 +76,73 @@ test('scatter: the area of a point follows its size', () => {
   assert.equal(pointSize(0, 100), 6);
   assert.equal(pointSize(null, 100), 6);
   assert.equal(pointSize(5, 0), 6);
+});
+
+
+test('histogram: one dimension, count(*) by default with table, bins from bin-width, 1000 bins at most in their order', () => {
+  const spec = query('histogram-chart', { table: 'orders', by: 'amount, other', 'bin-width': '50' }, false);
+  assert.deepEqual([spec.metrics, spec.dimensions, spec.bins, spec.sort_by, spec.sort_ascending, spec.limit], [['count(*)'], ['amount'], { amount: 50 }, 'amount', true, 1000]);
+  // bins="20": no width yet, the chart reads the bounds first
+  const auto = query('histogram-chart', { table: 'orders', by: 'revenue / quantity as price', bins: '20', measure: 'sum(quantity)' }, false);
+  assert.equal(auto.bins, undefined);
+  assert.deepEqual(auto.metrics, ['sum(quantity)']);
+  const semantic = query('histogram-chart', { by: 'basket_amount', measure: 'orders', 'bin-width': '0.5' }, false);
+  assert.deepEqual([semantic.mode, semantic.metrics, semantic.dimensions, semantic.bins], ['semantic', ['orders'], ['basket_amount'], { basket_amount: 0.5 }]);
+});
+
+test('histogram: the bounds are read with the filters of the chart, from the expression without its alias', () => {
+  const spec = { ...query('histogram-chart', { table: 'orders', by: 'revenue / quantity as price', where: 'channel = 1' }, false), filters: { country: 'France' }, date_range: ['2026-01-01', '2026-01-31'] };
+  const bounds = boundsQuery({ ...spec, bins: { 'revenue / quantity as price': 5 } });
+  assert.deepEqual(bounds.metrics, ['min(revenue / quantity) as min', 'max(revenue / quantity) as max']);
+  assert.deepEqual([bounds.dimensions, bounds.filters, bounds.date_range, bounds.where, bounds.bins, bounds.limit, bounds.sort_by], [[], { country: 'France' }, ['2026-01-01', '2026-01-31'], 'channel = 1', undefined, null, null]);
+  assert.deepEqual(readBounds([{ 'min(revenue / quantity) as min': 2.5, 'max(revenue / quantity) as max': 80 }]), { min: 2.5, max: 80 });
+  assert.equal(readBounds([{ 'min(x) as min': null, 'max(x) as max': null }]), null);
+  assert.equal(readBounds([]), null);
+});
+
+test('histogram: a round width for about this many bins', () => {
+  assert.equal(binWidth(0, 1000, 20), 50);
+  assert.equal(binWidth(0, 1000), 50);
+  assert.equal(binWidth(3.2, 9.7, 10), 1);
+  assert.equal(binWidth(0.001, 0.01, 20), 0.0005);
+  assert.equal(binWidth(5, 2000, 20), 100);
+  assert.equal(binWidth(-50, 50, 20), 5);
+  assert.equal(binWidth(0, 30, 10), 5);
+  // One value: one bin, of the size of the value
+  assert.equal(binWidth(7, 7), 1);
+  assert.equal(binWidth(350, 350), 100);
+  assert.equal(binWidth(0, 0), 1);
+  for (const [min, max, count] of [[0, 997, 20], [12.5, 18890, 30], [-3, 4, 7]]) {
+    const width = binWidth(min, max, count);
+    assert.ok((max - min) / width <= count, `${min} ${max} ${count}: ${width}`);
+    assert.match(String(width / 10 ** Math.floor(Math.log10(width))), /^(1|2|5)$/);
+  }
+});
+
+test('histogram: one bar per bin, from its start to its end, in order; a row with no value is in no bin', () => {
+  const rows = [{ amount: 100, n: 4 }, { amount: 0, n: 2 }, { amount: null, n: 9 }, { amount: 0.30000000000000004, n: 1 }];
+  assert.deepEqual(histogramBars(rows, { by: 'amount', measure: 'n', width: 50 }), [
+    { start: 0, end: 50, value: 2 },
+    { start: 0.30000000000000004, end: 50.3, value: 1 },
+    { start: 100, end: 150, value: 4 },
+  ]);
+  assert.deepEqual(histogramBars([{ x: 0.2, n: 1 }], { by: 'x', measure: 'n', width: 0.1 }), [{ start: 0.2, end: 0.3, value: 1 }]);
+});
+
+test('histogram: bin-width a number above 0, bins a whole number, and without table bin-width and a measure', () => {
+  assert.equal(refused('histogram-chart', { table: 'orders', by: 'amount' }), null);
+  assert.equal(refused('histogram-chart', { table: 'orders', by: 'amount', bins: '12' }), null);
+  assert.equal(refused('histogram-chart', { by: 'amount', measure: 'orders', 'bin-width': '50' }), null);
+  assert.deepEqual(refused('histogram-chart', { table: 'orders', by: 'amount', 'bin-width': '0' }), ['invalid-value', 'bin-width takes a number above 0: bin-width="50".']);
+  assert.equal(refused('histogram-chart', { table: 'orders', by: 'amount', 'bin-width': 'wide' })[0], 'invalid-value');
+  assert.deepEqual(refused('histogram-chart', { table: 'orders', by: 'amount', bins: '0' }), ['invalid-value', 'bins takes a whole number of bins, from 1 to 1000: bins="20".']);
+  assert.deepEqual(refused('histogram-chart', { by: 'amount', measure: 'orders' }), ['missing-attribute', '<histogram-chart> without table needs bin-width="...": the width cannot be read from the bounds of a named dimension.']);
+  assert.deepEqual(refused('histogram-chart', { by: 'amount', 'bin-width': '5' }), ['missing-attribute', '<histogram-chart> without table needs a measure: measure="orders".']);
+  assert.deepEqual(errors('<histogram-chart by="basket_amount" measure="orders"></histogram-chart>'), [
+    'missing-attribute: <histogram-chart> without table needs bin-width="...": the width cannot be read from the bounds of a named dimension.',
+  ]);
+  assert.deepEqual(errors('<histogram-chart by="basket_amount" measure="orders" bins="20" bin-width="5"></histogram-chart>').map((line) => line.split(':')[0]), ['wrong-mode']);
+  assert.deepEqual(errors('<histogram-chart table="orders" by="revenue" measure="count(*), sum(x)"></histogram-chart>').map((line) => line.split(':')[0]), ['several-measures']);
+  // The query is checked as a Host checks it, with its bins
+  assert.deepEqual(validateDashboard('<histogram-chart table="orders" by="revenue" bin-width="10"></histogram-chart>', { tables: { orders: ['revenue'] } }).errors, []);
 });

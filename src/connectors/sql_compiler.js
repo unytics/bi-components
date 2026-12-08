@@ -70,6 +70,22 @@ function timeColumn(spec, { dateColumns = {} } = {}) {
 }
 
 
+// bins: { amount: 50 } (a histogram): the dimension named is grouped by bins of this width, `floor(amount / 50) * 50`,
+// its value in a row being the start of its bin. One dimension of the query, and a number above 0: anything else is
+// refused. (A tiny width makes millions of groups: the `limit` of the query, capped by the Host, bounds the answer.)
+export function checkBins(bins, dimensions) {
+  if (bins === null || bins === undefined) {
+    return null;
+  }
+  const entries = typeof bins === 'object' && !Array.isArray(bins) ? Object.entries(bins) : [];
+  const [dimension, width] = entries[0] || [];
+  if (entries.length !== 1 || !(dimensions || []).includes(dimension) || typeof width !== 'number' || !Number.isFinite(width) || !(width > 0)) {
+    throw new Error('bins must be { dimension: width }: one dimension of the query, and a number above 0');
+  }
+  return { [dimension]: width };
+}
+
+
 function orderClause(spec, fallback) {
   const expression = sql(spec.sort_by || fallback || '');
   return expression ? `${expression} ${spec.sort_ascending ? 'asc' : 'desc'} nulls last` : '';
@@ -95,19 +111,25 @@ export function compileSQL(spec, options = {}) {
   const metrics = spec.metrics || [];
   const by = spec.dimensions || [];
   const time = timeColumn(spec, options);
+  const bins = checkBins(spec.bins, by);
 
   if (spec.breakdown) {
+    if (bins) {
+      throw new Error('bins and breakdown cannot be used together');
+    }
     return compileBreakdown(spec, where, limit, time);
   }
 
   const columns = [...by, ...(spec.attributes || [])];
+  // A dimension cut into bins: the start of the bin of each row
+  const binned = (column) => (bins && Object.hasOwn(bins, column) ? `floor((${sql(column)}) / ${literal(bins[column])}) * ${literal(bins[column])}` : sql(column));
   const aggregated = metrics.some(isAggregate);
   const measure = (metric) => (
     spec.normalized && isAggregate(metric) ? `(${sql(metric)}) / nullif(sum(${sql(metric)}) over (), 0)` : sql(metric)
   );
   const keys = [
     ...(time ? [`${time.expression} as ${alias(time.name)}`] : []),
-    ...columns.map((column) => `${sql(column)} as ${alias(column)}`),
+    ...columns.map((column) => `${binned(column)} as ${alias(column)}`),
   ];
   const selected = [...keys, ...metrics.map((metric) => `${measure(metric)} as ${alias(metric)}`)];
 
@@ -120,8 +142,8 @@ export function compileSQL(spec, options = {}) {
     groupBy = `group by ${selected.map((_, i) => i + 1).join(', ')}`;
   }
 
-  // A time series goes from the first period to the last, unless it is sorted otherwise
-  const order = time && !spec.sort_by ? `${time.expression} asc nulls last` : orderClause(spec);
+  // A time series goes from the first period to the last, unless it is sorted otherwise. Bins come in their order.
+  const order = bins ? `${binned(Object.keys(bins)[0])} asc nulls last` : time && !spec.sort_by ? `${time.expression} asc nulls last` : orderClause(spec);
   return [
     `select ${selected.length ? selected.join(', ') : '*'}`,
     `from ${spec.table}`,
