@@ -25,6 +25,7 @@ import { installDashboard } from '../dashboard.js';
 import { CONTRACT } from '../capabilities.js';
 import { COMPARISON_METHODS } from './comparisons.js';
 import { composeAnswer, planQueries } from './engine_layer.js';
+import { tokenClaims, tokenFetcher as sharedTokenFetcher } from './tokens.js';
 
 const QUERY_KEYS = new Set([
   'mode', 'metrics', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
@@ -37,8 +38,6 @@ const PARAM_TYPES = ['boolean', 'string', 'number'];
 const ADDITIVE = { sum: 'sum', count: 'sum', min: 'min', max: 'max' };
 // Cube answers "Continue wait" while a query runs: asked again after this many milliseconds
 const CONTINUE_WAIT_MS = 500;
-// A token from token-url is fetched again this long before it expires
-const TOKEN_MARGIN_S = 60;
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const own = (object, name) => Object.hasOwn(object, name);
@@ -98,56 +97,10 @@ export function httpTransport(url, { fetch: fetchFn = globalThis.fetch?.bind(glo
   };
 }
 
-// The claims of a JSON Web Token, unchecked: only to know when it expires.
-export function tokenClaims(token) {
-  try {
-    const body = String(token).replace(/^Bearer\s+/i, '').split('.')[1];
-    const text = atob(body.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(body.length / 4) * 4, '='));
-    const claims = JSON.parse(text);
-    return isObject(claims) ? claims : {};
-  }
-  catch {
-    return {};
-  }
-}
-
-// A token from your backend: GET `url` answers `{ "token": "..." }` (or the token as text). Kept until a minute
-// before it expires (its `exp`, or `expires_in` seconds of the answer), and fetched again when Cube refuses it.
-export function tokenFetcher(url, { fetch: fetchFn = globalThis.fetch?.bind(globalThis), credentials = 'same-origin', now = () => Date.now() / 1000, base } = {}) {
-  let kept = null;  // { token, expires }
-  let pending = null;
-  return async ({ refresh = false } = {}) => {
-    if (!refresh && kept && (kept.expires === null || kept.expires - TOKEN_MARGIN_S > now())) {
-      return kept.token;
-    }
-    pending ||= (async () => {
-      const response = await fetchFn(new URL(url, base || globalThis.document?.baseURI).href, { headers: { accept: 'application/json' }, credentials });
-      if (!response.ok) {
-        throw new Error(`No token for Cube: ${url} answered ${response.status}`);
-      }
-      const text = (await response.text()).trim();
-      let token = text;
-      let expiresIn = null;
-      try {
-        const body = JSON.parse(text);
-        token = typeof body === 'string' ? body : body?.token;
-        expiresIn = typeof body?.expires_in === 'number' ? body.expires_in : null;
-      }
-      catch {
-        // the token as text
-      }
-      if (typeof token !== 'string' || !token) {
-        throw new Error(`No token for Cube: ${url} gave no "token"`);
-      }
-      const { exp } = tokenClaims(token);
-      kept = { token, expires: typeof exp === 'number' ? exp : expiresIn !== null ? now() + expiresIn : null };
-      return token;
-    })().finally(() => {
-      pending = null;
-    });
-    return pending;
-  };
-}
+// A token from your backend (token-url), kept until a minute before it expires: tokens.js, shared with
+// <source-supabase>.
+export { tokenClaims };
+export const tokenFetcher = (url, options = {}) => sharedTokenFetcher(url, { name: 'Cube', ...options });
 
 // ---------------------------------------------------------------------------------------------- the model
 
