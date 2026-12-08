@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LIBRARIES, LIBRARY_FILES, createLoader, librariesFolder, libraryUrl, loadError } from '../src/libraries.js';
+import { LIBRARIES, LIBRARY_FILES, createLoader, fallbackNotice, librariesFolder, libraryOn, libraryUrl, loadError } from '../src/libraries.js';
 import { installed, sizeProblem } from '../scripts/build.mjs';
 
 const FOLDER = 'https://cdn.test/npm/bi-components@1.8.0/dist/';
@@ -18,20 +18,52 @@ function fakePage({ fail = [] } = {}) {
       throw new Error('404');
     }
     const library = Object.values(LIBRARIES).find((entry) => url.endsWith(entry.file) || url === entry.cdn);
-    win[library.global] = { name: library.global };
+    win[library.global] = { name: library.global, [library.uses]: () => {} };
   };
   return { win, loaded, loadScript };
 }
 
+const PAGE = 'https://app.test/sales/report.html';
+const at = (folder, from) => ({ folder, from });
+
 test('the folder: the one of bi-components.js, of any script in a sandboxed frame, else none (jsDelivr)', () => {
-  assert.equal(librariesFolder({ src: `${FOLDER}bi-components.js` }), FOLDER);
-  assert.equal(librariesFolder({ src: 'https://app.test/static/bi-components.min.js?v=2' }), 'https://app.test/static/');
+  assert.deepEqual(librariesFolder({ script: { src: `${FOLDER}bi-components.js` } }), at(FOLDER, 'script'));
+  assert.deepEqual(librariesFolder({ script: { src: 'https://app.test/static/bi-components.min.js?v=2' } }), at('https://app.test/static/', 'script'));
   // A frame: the Host allowed the files next to the script it gave, whatever its name
-  assert.equal(librariesFolder({ src: 'https://app.test/static/bic.js' }, { embedded: true }), 'https://app.test/static/');
+  assert.deepEqual(librariesFolder({ script: { src: 'https://app.test/static/bic.js' }, embedded: true }), at('https://app.test/static/', 'frame'));
   // A module of src/ (no currentScript), an inline script, or bi-components.js inside the bundle of an application
-  assert.equal(librariesFolder(null), null);
-  assert.equal(librariesFolder({ src: '' }), null);
-  assert.equal(librariesFolder({ src: 'https://app.test/assets/main.3f2a.js' }), null);
+  assert.deepEqual(librariesFolder(), at(null, 'none'));
+  assert.deepEqual(librariesFolder({ script: { src: '' } }), at(null, 'none'));
+  assert.deepEqual(librariesFolder({ script: { src: 'https://app.test/assets/main.3f2a.js' } }), at(null, 'none'));
+});
+
+test('the folder given by the page wins over the guess, except in a sandboxed frame', () => {
+  const bundle = { src: 'https://app.test/assets/main.3f2a.js' };
+  // Relative to the page, with or without the last slash
+  assert.deepEqual(librariesFolder({ script: bundle, setting: '/assets/bic/', base: PAGE }), at('https://app.test/assets/bic/', 'setting'));
+  assert.deepEqual(librariesFolder({ script: bundle, setting: 'vendor', base: PAGE }), at('https://app.test/sales/vendor/', 'setting'));
+  assert.deepEqual(librariesFolder({ setting: ' https://static.test/bic ', base: PAGE }), at('https://static.test/bic/', 'setting'));
+  // Over the folder of bi-components.js too: the page knows where it put the files
+  assert.deepEqual(librariesFolder({ script: { src: `${FOLDER}bi-components.js` }, setting: '/assets/bic/', base: PAGE }), at('https://app.test/assets/bic/', 'setting'));
+  // "jsdelivr": the CDN, on purpose (no message)
+  assert.deepEqual(librariesFolder({ script: bundle, setting: 'jsdelivr', base: PAGE }), at(null, 'jsdelivr'));
+  assert.deepEqual(librariesFolder({ script: { src: `${FOLDER}bi-components.js` }, setting: 'JSDelivr', base: PAGE }), at(null, 'jsdelivr'));
+  // Empty: no setting
+  assert.deepEqual(librariesFolder({ script: bundle, setting: '  ', base: PAGE }), at(null, 'none'));
+  // In a frame, a setting (which the dashboard could write) is not read: the Host allowed one folder
+  assert.deepEqual(librariesFolder({ script: { src: 'https://app.test/static/bic.js' }, embedded: true, setting: 'https://evil.test/', base: PAGE }), at('https://app.test/static/', 'frame'));
+  // Not a folder
+  assert.throws(() => librariesFolder({ setting: 'data:text/javascript,1', base: PAGE }), /is an http\(s\) folder or "jsdelivr", got "data:/);
+  assert.throws(() => librariesFolder({ setting: '/assets/?v=2', base: PAGE }), /http\(s\) folder/);
+  assert.throws(() => librariesFolder({ setting: 'relative/' }), /is an address or "jsdelivr", got "relative\/"/);
+});
+
+test('the message when jsDelivr is used because nothing said where the libraries are', () => {
+  const text = fallbackNotice('echarts');
+  assert.match(text, /^bi-components\.js loads echarts\.js from jsDelivr \(cdn\.jsdelivr\.net\)/);
+  assert.match(text, /<meta name="bi-components-libraries" content="\/assets\/bi-components\/">/);
+  assert.match(text, /BIComponents\.librariesFolder\('\/assets\/bi-components\/'\)/);
+  assert.match(text, /content="jsdelivr"/);
 });
 
 test('the address of a library: next to bi-components.js, or the same file on jsDelivr', () => {
@@ -53,7 +85,7 @@ test('the jsDelivr addresses name the versions installed, which the build copies
 
 test('a library is loaded once, whoever asks first, and only when asked', async () => {
   const { win, loaded, loadScript } = fakePage();
-  const load = createLoader({ win, folder: FOLDER, loadScript });
+  const load = createLoader({ win, folder: () => at(FOLDER, 'script'), loadScript });
   assert.deepEqual(loaded, []);  // nothing at start-up
   const [first, second] = await Promise.all([load('echarts'), load('echarts')]);
   assert.equal(first, second);
@@ -65,29 +97,46 @@ test('a library is loaded once, whoever asks first, and only when asked', async 
 
 test('a library already on the page is used as it is', async () => {
   const { win, loaded, loadScript } = fakePage();
-  const own = { name: 'the page own ECharts' };
+  const own = { name: 'the page own ECharts', init: () => {} };
   win.echarts = own;
-  const load = createLoader({ win, folder: FOLDER, loadScript });
+  const asked = [];
+  const load = createLoader({ win, folder: (name) => asked.push(name) && at(FOLDER, 'script'), loadScript });
   assert.equal(await load('echarts'), own);
   assert.deepEqual(loaded, []);
+  assert.deepEqual(asked, []);  // the folder is not even looked for (no message about jsDelivr)
+});
+
+test('an element named like a library is not the library: <div id="echarts"> is window.echarts too', async () => {
+  const { win, loaded, loadScript } = fakePage();
+  win.echarts = { tagName: 'DIV' };
+  win.SSF = { tagName: 'DIV' };
+  assert.equal(libraryOn(win, 'echarts'), null);
+  assert.equal(libraryOn(win, 'ssf'), null);
+  const load = createLoader({ win, folder: () => at(FOLDER, 'script'), loadScript });
+  assert.equal(typeof (await load('echarts')).init, 'function');
+  assert.equal(typeof (await load('ssf')).format, 'function');
+  assert.deepEqual(loaded, [`${FOLDER}echarts.js`, `${FOLDER}ssf.js`]);
 });
 
 test('without a folder, the file of jsDelivr', async () => {
   const { win, loaded, loadScript } = fakePage();
-  await createLoader({ win, folder: null, loadScript })('ssf');
+  await createLoader({ win, folder: () => at(null, 'none'), loadScript })('ssf');
   assert.deepEqual(loaded, ['https://cdn.jsdelivr.net/npm/ssf@0.11.2/ssf.js']);
 });
 
 test('a file that cannot be loaded says to copy it next to bi-components.js, and the next call tries again', async () => {
   const page = fakePage({ fail: ['echarts'] });
-  const load = createLoader({ ...page, folder: FOLDER });
+  const load = createLoader({ ...page, folder: () => at(FOLDER, 'script') });
   await assert.rejects(load('echarts'), { message: `bi-components.js loads echarts.js from the same folder: copy it next to it (${FOLDER}echarts.js could not be loaded)` });
   await assert.rejects(load('echarts'));
   assert.equal(page.loaded.length, 2);
   // A script that runs but sets nothing is refused the same way
-  const empty = createLoader({ win: {}, folder: FOLDER, loadScript: async () => {} });
+  const empty = createLoader({ win: {}, folder: () => at(FOLDER, 'script'), loadScript: async () => {} });
   await assert.rejects(empty('ssf'), /loads ssf\.js from the same folder/);
-  assert.match(loadError('echarts', 'https://cdn.jsdelivr.net/x.js', null).message, /^echarts\.js could not be loaded from https:\/\/cdn\.jsdelivr\.net\/x\.js$/);
+  assert.match(loadError('echarts', 'https://cdn.jsdelivr.net/x.js', at(null, 'none')).message, /^echarts\.js could not be loaded from https:\/\/cdn\.jsdelivr\.net\/x\.js$/);
+  // A folder given by the page, without the file in it
+  assert.equal(loadError('ssf', 'https://app.test/assets/bic/ssf.js', at('https://app.test/assets/bic/', 'setting')).message,
+    'bi-components.js loads ssf.js from the folder given by "bi-components-libraries": copy it there (https://app.test/assets/bic/ssf.js could not be loaded)');
 });
 
 test('the build fails when bi-components.js grows by more than 5% over the size recorded', () => {

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>bi-components.js inside the bundle of an application: where its libraries come from</title>
+  <!-- ?meta=<folder>: the <meta> of the page; ?call=<folder>: BIComponents.librariesFolder(), after the bundle -->
+  <script>
+    const meta = new URLSearchParams(location.search).get('meta');
+    if (meta !== null) {
+      document.head.append(Object.assign(document.createElement('meta'), { name: 'bi-components-libraries', content: meta }));
+    }
+  </script>
+  <!-- The test serves dist/bi-components.js at this address, as a bundler would name it -->
+  <script src="../../../assets/main.3f2a.js" defer></script>
+  <script type="module">
+    const call = new URLSearchParams(location.search).get('call');
+    if (call !== null) {
+      console.log('CALL', JSON.stringify((() => { try { return window.BIComponents.librariesFolder('/x/'); } catch (e) { return e.message; } })()), call, window.BIComponents.librariesFolder(call), window.BIComponents.librariesFolder());
+    }
+  </script>
+</head>
+<body>
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
+  <score-card title="Revenue" table="orders" measure="sum(revenue)" format='#,##0.0,"k"'></score-card>
+  <bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
+  <!-- An element named like a library: window.echarts and window.SSF are elements until the libraries load -->
+  <div id="echarts"></div>
+  <div id="SSF"></div>
+</body>
+</html>

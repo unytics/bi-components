@@ -467,10 +467,11 @@ await check('built file in a page: one script tag gives the components, DuckDB-W
   await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
   assert.match(await text(page, 'score-card', 1), /Orders 911/);
   assert.deepEqual(page.problems, []);
-  // The custom script, written when ECharts was inside bi-components.js, works unchanged: echarts.js was loaded
-  // before it ran, once, for it and the bar chart
+  // The custom script asked for ECharts: echarts.js was loaded once, for it and the bar chart, from the folder of
+  // bi-components.js, and nothing said that it came from elsewhere
   const dist = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name.match(/\/dist\/([\w-]+\.js)$/)?.[1]).filter(Boolean));
-  assert.deepEqual(dist, ['bi-components.js', 'echarts.js']);
+  assert.deepEqual([...dist].sort(), ['bi-components.js', 'echarts.js']);
+  assert.equal(await page.evaluate(() => window.BIComponents.librariesFolder()), `${url}/dist/`);
   await page.close();
 
   // A page that has nothing to query (no <source-table>, no component) downloads none of DuckDB-WASM
@@ -545,6 +546,67 @@ await check('libraries on demand: a page without charts never downloads echarts.
   assert.equal(await page.evaluate(() => window.bic.find('bar-chart').dataset.state), 'error');
   assert.match(await page.evaluate(() => window.bic.find('bar-chart').shadowRoot.textContent), /bi-components\.js loads echarts\.js from the same folder: copy it next to it/);
   assert.equal(await page.evaluate(() => window.bic.find('score-card').dataset.state), 'ready');
+  await page.close();
+});
+
+await check('libraries on demand inside a bundle: the folder the page gives, else jsDelivr, said once in the console', async () => {
+  const DIST = `${url}/dist`;
+  const JSDELIVR = ['https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js', 'https://cdn.jsdelivr.net/npm/ssf@0.11.2/ssf.js'];
+  // dist/bi-components.js under the name a bundler gives: the components cannot guess a folder from it
+  const bundled = readFileSync(path.join(ROOT, 'dist', 'bi-components.js'), 'utf8');
+  // ?call=<folder>: the bundle calls BIComponents.librariesFolder(folder) right after the components, as an
+  // application does after `import 'bi-components/components'`
+  async function load(query, call) {
+    const page = await context.newPage();
+    page.problems = [];
+    page.warnings = [];
+    page.on('pageerror', (error) => page.problems.push(error.message));
+    // (only the messages of the components: a browser may warn about other things)
+    page.on('console', (message) => (message.type() === 'error' ? page.problems : message.type() === 'warning' && /bi-components\.js loads|librariesFolder/.test(message.text()) ? page.warnings : []).push(message.text()));
+    page.libraries = [];
+    page.on('request', (request) => /\/(echarts(\.min)?|ssf)\.js$/.test(request.url()) && page.libraries.push(request.url()));
+    await page.route(`${url}/assets/main.3f2a.js`, (route) => route.fulfill({
+      contentType: 'text/javascript',
+      body: call ? `${bundled}\n;window.BIComponents.librariesFolder(${JSON.stringify(call)});` : bundled,
+    }));
+    await page.goto(`${url}/tests/e2e/pages/libraries_bundle.html${query}`);
+    await settle(page);
+    assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+    assert.match(await text(page, 'score-card'), /Revenue 1,121\.1k/);
+    assert.deepEqual(page.problems, []);
+    return page;
+  }
+
+  step('a <meta name="bi-components-libraries">, relative to the page');
+  let page = await load(`?meta=${encodeURIComponent('../../../dist')}`);
+  assert.deepEqual([...page.libraries].sort(), [`${DIST}/echarts.js`, `${DIST}/ssf.js`]);
+  assert.equal(await page.evaluate(() => window.BIComponents.librariesFolder()), `${DIST}/`);
+  assert.deepEqual(page.warnings, []);
+  await page.close();
+
+  step('BIComponents.librariesFolder(), called by the bundle right after the components');
+  page = await load('', '/dist');
+  assert.deepEqual([...page.libraries].sort(), [`${DIST}/echarts.js`, `${DIST}/ssf.js`]);
+  // Too late now: said, and nothing changes
+  assert.equal(await page.evaluate(() => window.BIComponents.librariesFolder('/elsewhere/')), `${DIST}/`);
+  assert.equal(page.warnings.length, 1);
+  assert.match(page.warnings[0], /comes too late: a library was already looked for in/);
+  // A value that is not a folder throws at once
+  assert.match(await page.evaluate(() => { try { window.BIComponents.librariesFolder('javascript:alert(1)'); } catch (error) { return error.message; } }), /http\(s\) folder or "jsdelivr"/);
+  await page.close();
+
+  step('nothing said: jsDelivr, and one message in the console');
+  page = await load('');
+  assert.deepEqual([...page.libraries].sort(), JSDELIVR);
+  assert.equal(page.warnings.length, 1, page.warnings.join('\n'));
+  assert.match(page.warnings[0], /^bi-components\.js loads (echarts|ssf)\.js from jsDelivr \(cdn\.jsdelivr\.net\).*<meta name="bi-components-libraries"/);
+  assert.equal(await page.evaluate(() => window.BIComponents.librariesFolder()), null);
+  await page.close();
+
+  step('"jsdelivr" on purpose: no message');
+  page = await load('?meta=jsdelivr');
+  assert.deepEqual([...page.libraries].sort(), JSDELIVR);
+  assert.deepEqual(page.warnings, []);
   await page.close();
 });
 
