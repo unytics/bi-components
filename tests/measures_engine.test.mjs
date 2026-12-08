@@ -9,8 +9,16 @@ import { readFileSync } from 'node:fs';
 import { loadMeasures, queryMeasures, modelFor, MeasuresError, expandMeasure } from '../src/connectors/measures_engine.js';
 
 const require = createRequire(import.meta.url);
-const duckdb = require('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs');
-const DIST = path.dirname(require.resolve('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs'));
+// DuckDB-WASM is a dev dependency (npm ci): without it, the tests that run SQL are skipped, the others run.
+let duckdb = null;
+let DIST = null;
+try {
+  duckdb = require('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs');
+  DIST = path.dirname(require.resolve('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs'));
+} catch {
+  // not installed
+}
+const needsDuckDB = { skip: duckdb ? false : 'DuckDB-WASM is not installed: run npm ci' };
 
 const MODEL = {
   version: 1,
@@ -66,7 +74,7 @@ async function connect() {
   return { connection, run };
 }
 
-const engine = await connect();
+const engine = duckdb ? await connect() : null;
 const model = loadMeasures(MODEL);
 const query = (spec, options = {}) => queryMeasures(model, spec, engine.run, options);
 const rows = async (spec, options) => (await query(spec, options)).rows;
@@ -114,7 +122,7 @@ test('derived measures are expanded in place', () => {
   assert.equal(expandMeasure(model, 'web_share'), "(sum(revenue) filter (where channel = 'Web')) / (sum(revenue))");
 });
 
-test('a key figure and its meta', async () => {
+test('a key figure and its meta', needsDuckDB, async () => {
   const result = await query(semantic({ metrics: ['revenue', 'orders', 'avg_order_value', 'web_revenue', 'web_share'] }));
   assert.equal(result.rows.length, 1);
   const [row] = result.rows;
@@ -126,7 +134,7 @@ test('a key figure and its meta', async () => {
   });
 });
 
-test('rows by dimensions, a breakdown and attributes', async () => {
+test('rows by dimensions, a breakdown and attributes', needsDuckDB, async () => {
   assert.deepEqual(await rows(semantic({ metrics: ['revenue', 'avg_order_value'], dimensions: ['country'], sort_by: 'revenue' })), [
     { country: 'Spain', revenue: 600, avg_order_value: 300 },
     { country: 'France', revenue: 450, avg_order_value: 150 },  // computed on the group, not a sum of ratios
@@ -144,7 +152,7 @@ test('rows by dimensions, a breakdown and attributes', async () => {
   await refused(semantic({ dimensions: ['country'], attributes: ['city'] }), 'city describes store: group by store to show it');
 });
 
-test('time series and comparisons', async () => {
+test('time series and comparisons', needsDuckDB, async () => {
   const result = await query(semantic({ metrics: ['revenue'], date_granularity: 'month', date_range: ['2026-01-01', '2026-02-28'], period_comparison_method: 'yoy' }));
   assert.deepEqual(result.rows.map((row) => [row.date, row.revenue, row.revenue_prev]), [['2026-01-01', 250, 100], ['2026-02-01', 410, 300]]);
   assert.ok(close(result.rows[0].revenue_variation, 1.5));
@@ -158,13 +166,13 @@ test('time series and comparisons', async () => {
   assert.deepEqual([whole.revenue, whole.revenue_prev], [1060, 400]);
 });
 
-test('the values of a dimension, and the total row', async () => {
+test('the values of a dimension, and the total row', needsDuckDB, async () => {
   assert.deepEqual(await rows({ mode: 'semantic', metrics: [], dimensions: ['channel'] }), [{ channel: 'Store' }, { channel: 'Web' }]);
   assert.deepEqual(await rows({ mode: 'semantic', metrics: [], dimensions: ['country'] }, { rowLevelFilters: { country: ['Spain'] } }), [{ country: 'Spain' }]);
   assert.deepEqual(await rows(semantic({ metrics: ['revenue', 'web_share'], filters: { channel: 'Web' } })), [{ revenue: 560, web_share: 1 }]);
 });
 
-test('params, and the options of the page', async () => {
+test('params, and the options of the page', needsDuckDB, async () => {
   assert.equal((await rows(semantic({ params: { exclude_discounts: true } })))[0].revenue, 360);
   assert.equal((await rows(semantic({ params: { exclude_discounts: false } })))[0].revenue, 1060);
   assert.equal((await rows(semantic({ params: { min_amount: 200 } })))[0].revenue, 900);
@@ -178,7 +186,7 @@ test('params, and the options of the page', async () => {
   await refused(semantic({ params: { min_amount: true } }), 'Invalid value for param min_amount');
 });
 
-test('rights, and hostile values written as literals', async () => {
+test('rights, and hostile values written as literals', needsDuckDB, async () => {
   const within = await rows(semantic({ dimensions: ['country'] }), { rowLevelFilters: { country: ['France', 'Italy'] } });
   assert.deepEqual(new Set(within.map((row) => row.country)), new Set(['France', 'Italy']));
   await assert.rejects(query(semantic(), { rowLevelFilters: { country: [] } }), /^Error: Access denied/);
@@ -189,7 +197,7 @@ test('rights, and hostile values written as literals', async () => {
   assert.deepEqual(engine.run('select count(*) as n from orders'), [{ n: 6 }]);
 });
 
-test('conditions: between and contains', async () => {
+test('conditions: between and contains', needsDuckDB, async () => {
   assert.deepEqual(await rows(semantic({ dimensions: ['year'], filters: { year: { between: [2026, null] } } })), [{ year: 2026, revenue: 660 }]);
   assert.deepEqual(await rows(semantic({ dimensions: ['year'], filters: { year: { between: [null, 2025] } } })), [{ year: 2025, revenue: 400 }]);
   assert.equal((await rows(semantic({ filters: { year: { between: [2025, 2026] } } })))[0].revenue, 1060);
@@ -202,7 +210,7 @@ test('conditions: between and contains', async () => {
   }
 });
 
-test('refusals', async () => {
+test('refusals', needsDuckDB, async () => {
   for (const [spec, message] of [
     [semantic({ metrics: ['salary'] }), 'Unknown metrics: salary'],
     [semantic({ dimensions: ['city'] }), 'Unknown dimensions: city'],
@@ -217,13 +225,13 @@ test('refusals', async () => {
   }
 });
 
-test('named queries', async () => {
+test('named queries', needsDuckDB, async () => {
   const namedQueries = { by_store: { metrics: ['revenue'], dimensions: ['store'] } };
   assert.deepEqual(await rows({ mode: 'named', name: 'by_store', filters: { country: 'Spain' }, metrics: ['orders'] }, { namedQueries }), [{ store: 'M01', revenue: 600 }]);
   assert.equal((await rows('by_store', { namedQueries })).length, 4);
 });
 
-test('a file without time column, on a select', async () => {
+test('a file without time column, on a select', needsDuckDB, async () => {
   const onSelect = loadMeasures({ version: 1, sql: 'select country, revenue from orders where revenue > 20;', dimensions: [{ name: 'country' }], measures: [{ name: 'revenue', sql: 'sum(revenue)' }] });
   const result = await queryMeasures(onSelect, semantic({ dimensions: ['country'] }), engine.run);
   assert.deepEqual(result.rows, [{ country: 'France', revenue: 450 }, { country: 'Spain', revenue: 600 }]);
