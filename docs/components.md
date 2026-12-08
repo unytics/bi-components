@@ -51,7 +51,12 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
     | `stacked` | The series are added up. `stacked="percent"`: each bar or point adds up to 100 %. |
     | `format` | One format for every measure, `format="eur"`, or one per measure, with how it is drawn: `format="revenue:eur, margin_rate:pct:line:right"`. `line`: drawn as a line over the bars (`<bar-chart>`). `right`: on a second value axis, on the right. |
     | `horizontal` | `<bar-chart>` only: horizontal bars, a ranking with the biggest values first. |
-    | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. |
+    | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. A range draws a band: `reference="80000..100000:Target zone"`. |
+    | `annotations` | Texts on the label axis: `annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"`. See [settings of a chart](#settings-of-a-chart). |
+    | `axis` | Bounds and scale of the value axis: `axis="0..120000"`, `axis="log"`, and for the right axis `axis="0..150000, right 0..1"`. |
+    | `colors` | A color per series: `colors="Web:#2563eb, Store:#f59e0b"`, or the palette of the chart: `colors="#2563eb, #f59e0b"`. Also on pies. |
+    | `tooltip` | Measures shown in the tooltip, not drawn: `tooltip="orders, avg_basket"`. Also on pies. |
+    | `labels` | The values on the marks: `labels`, `labels="last"` (lines), `labels="total"` (stacks). See [settings of a chart](#settings-of-a-chart). |
 
 ### Bar chart
 
@@ -146,6 +151,123 @@ Compares a measure across the values of a dimension. `horizontal` makes a rankin
     - With several measures, `compare` draws no comparison period: the legend would be unreadable.
     - Horizontal bars are sorted on the first measure. Clicking a bar or a point filters on the value of `by`, whichever series it belongs to.
     - A pie shows one measure: `measure` with several names is refused on `<pie-chart>` and `<doughnut-chart>`.
+
+### Settings of a chart
+
+Each setting is one attribute, on `<bar-chart>`, `<line-chart>` and `<area-chart>`. A value the chart cannot read is an error shown in the chart, before any query.
+
+`labels` writes the values on the marks, in the format of their measure. `labels="total"` writes the total of each stack above it; `labels="last"` writes the name and the last value at the end of each line, instead of a legend:
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked labels="total"></bar-chart>
+
+    <line-chart table="orders" measure="sum(revenue)" time="quarter" breakdown-by="channel" format="eur" height="280px" labels="last"></line-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked labels="total"></bar-chart>
+
+    <line-chart table="orders" measure="sum(revenue)" time="quarter" breakdown-by="channel" format="eur" height="280px" labels="last"></line-chart>
+    ```
+
+`axis` sets the bounds of the value axis, `axis="0..120000"` or `axis="..1"` (a maximum only), and `axis="log"` a logarithmic scale. A second group starting with `right` is for the right axis:
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <line-chart table="orders" measure="sum(revenue) as Revenue, avg(quantity) as Quantity" time="month" format="Revenue:eur, Quantity:dec:right" axis="0.., right 0..5" height="280px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="category" format="eur" axis="log" height="280px" horizontal></bar-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <line-chart table="orders" measure="sum(revenue) as Revenue, avg(quantity) as Quantity" time="month" format="Revenue:eur, Quantity:dec:right" axis="0.., right 0..5" height="280px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="category" format="eur" axis="log" height="280px" horizontal></bar-chart>
+    ```
+
+`colors` gives a series its color, by the name of a measure, a value of `breakdown-by` or a slice of a pie. Without names, it is the palette of the chart, in order:
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked colors="Web:#2563eb, Store:#f59e0b, Marketplace:var(--bic-success)"></bar-chart>
+
+    <doughnut-chart table="orders" measure="sum(revenue)" by="category" format="eur" height="280px" colors="#0f766e, #14b8a6, #5eead4, #ccfbf1" labels></doughnut-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked colors="Web:#2563eb, Store:#f59e0b, Marketplace:var(--bic-success)"></bar-chart>
+
+    <doughnut-chart table="orders" measure="sum(revenue)" by="category" format="eur" height="280px" colors="#0f766e, #14b8a6, #5eead4, #ccfbf1" labels></doughnut-chart>
+    ```
+
+`reference` with a range draws a band on the value axis. `annotations` writes texts on the label axis: a dashed line at a date or a label, a band over a period:
+
+=== "Result"
+    <line-chart
+      table="orders"
+      measure="sum(revenue)"
+      time="week"
+      format="eur"
+      reference="12000..16000:Target zone"
+      annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"
+      height="300px">
+    </line-chart>
+
+=== "HTML"
+    ``` html
+    <line-chart
+      table="orders"
+      measure="sum(revenue)"
+      time="week"
+      format="eur"
+      reference="12000..16000:Target zone"
+      annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"
+      height="300px">
+    </line-chart>
+    ```
+
+`tooltip` adds measures to the tooltip without drawing them. They come in the same query, and in the CSV of `download`:
+
+=== "Result"
+    <bar-chart
+      table="orders"
+      measure="sum(revenue) as Revenue"
+      by="country"
+      tooltip="count(*) as Orders, avg(revenue) as Basket"
+      format="Revenue:eur, Orders:int, Basket:eur"
+      height="280px">
+    </bar-chart>
+
+=== "HTML"
+    ``` html
+    <bar-chart
+      table="orders"
+      measure="sum(revenue) as Revenue"
+      by="country"
+      tooltip="count(*) as Orders, avg(revenue) as Basket"
+      format="Revenue:eur, Orders:int, Basket:eur"
+      height="280px">
+    </bar-chart>
+    ```
+
+??? note "Rules of the settings"
+    - `labels` alone: above a bar, right of a horizontal bar, inside a stacked one. Above 60 labels on the axis, one value in two is written. On a pie, the value and the share of each slice.
+    - `labels="last"` is for lines and areas; `labels="total"` needs `stacked`.
+    - A bound written in `axis` wins over the room a chart makes for a `reference` line. The label axis has no bounds: its period is set by the filters.
+    - `axis="log"` cannot draw a value at or below zero: the chart names the measure. It is refused with `stacked="percent"`.
+    - In `annotations`, a place is a date on a time axis (any day between the first and the last point), a label on a category axis (`annotations="Paris:Flagship"`). A place the axis does not show, because the filters removed it, is skipped. A text with a comma goes between quotes: `annotations="2026-06-12:'Launch, v2'"`.
+    - `tooltip` is refused with `breakdown-by`: the query of a breakdown carries one measure. `format` may name a measure of `tooltip`. On a pie, the tooltip of a slice lists them too.
+    - A color in `colors` is `#rgb`, `#rrggbb`, a CSS color name or `var(--name)`, which follows the theme. Anything else is an error. A name with a comma goes between quotes: `colors="'Paris, FR':#2563eb"`. Series not named keep the palette; the comparison period stays dashed and the values not selected stay faded.
 
 ### Line chart
 
@@ -771,6 +893,7 @@ A layout of its own for paper (landscape, margins) goes in your CSS, with `@page
 - **It says when there is nothing**: "No data" for an empty answer.
 - **It shows its error**: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.
 - **It filters the page**: a click on a value of its `by` dimension selects it, `Ctrl` / `Cmd` + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.
+- **Its legend filters too**, when it lists values of a dimension (a chart with `breakdown-by`, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with `breakdown-by` keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.
 - **It follows the theme** of the page: see [Theme, formats, language](guides/customization.md).
 
 When no component fits, write the chart yourself: [Custom charts and scripts](guides/custom-charts.md).

@@ -42,6 +42,9 @@ Business switch       <option-filter option="exclude_discounts" type="toggle" la
 - One small chart per value, with the same axes: <line-chart measure="M" time="month" repeat-by="D"></line-chart> (one measure, no breakdown-by).
 - time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
+- Values on the marks: labels (each value), labels="total" (stacked bars), labels="last" (name at the end of each line).
+- Bounds of the value axis: axis="0..100000", axis="log"; for the right axis: axis="0..150000, right 0..1".
+- A band: reference="80000..100000:Target zone". Events on the time axis: annotations="2026-03-01..2026-03-15:Sale, 2026-06-12:Launch".
 - Clicking a bar, a point or a table row filters the other components. You have nothing to code for that.
 
 ## Custom charts

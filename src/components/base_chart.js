@@ -262,7 +262,7 @@ class ChartElement extends HTMLElement {
     const attrs = Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
     const filters = this.dashboard?.filters;
     const state = filters ? { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() } : {};
-    return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort, defaultBreakdownLimit: this.default_breakdown_limit });
+    return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort, defaultBreakdownLimit: this.default_breakdown_limit, excludeBreakdownFilter: Boolean(this.exclude_breakdown_filter) });
   }
 
   async get_data(spec) {
