@@ -52,7 +52,7 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
     | `format` | One format for every measure, `format="eur"`, or one per measure, with how it is drawn: `format="revenue:eur, margin_rate:pct:line:right"`. `line`: drawn as a line over the bars (`<bar-chart>`). `right`: on a second value axis, on the right. |
     | `horizontal` | `<bar-chart>` only: horizontal bars, a ranking with the biggest values first. |
     | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. A range draws a band: `reference="80000..100000:Target zone"`. |
-    | `annotations` | Texts on the label axis: `annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"`. See [settings of a chart](#settings-of-a-chart). |
+    | `annotations` | Texts on the label axis: `annotations="2026-10-05..2026-10-18:Autumn sale, 2026-11-09:Launch"`. See [settings of a chart](#settings-of-a-chart). |
     | `axis` | Bounds and scale of the value axis: `axis="0..120000"`, `axis="log"`, and for the right axis `axis="0..150000, right 0..1"`. |
     | `colors` | A color per series: `colors="Web:#2563eb, Store:#f59e0b"`, or the palette of the chart: `colors="#2563eb, #f59e0b"`. Also on pies. |
     | `tooltip` | Measures shown in the tooltip, not drawn: `tooltip="orders, avg_basket"`. Also on pies. |
@@ -219,7 +219,7 @@ Each setting is one attribute, on `<bar-chart>`, `<line-chart>` and `<area-chart
       time="week"
       format="eur"
       reference="12000..16000:Target zone"
-      annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"
+      annotations="2026-10-05..2026-10-18:Autumn sale, 2026-11-09:Launch"
       height="300px">
     </line-chart>
 
@@ -231,7 +231,7 @@ Each setting is one attribute, on `<bar-chart>`, `<line-chart>` and `<area-chart
       time="week"
       format="eur"
       reference="12000..16000:Target zone"
-      annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"
+      annotations="2026-10-05..2026-10-18:Autumn sale, 2026-11-09:Launch"
       height="300px">
     </line-chart>
     ```
