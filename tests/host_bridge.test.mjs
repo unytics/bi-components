@@ -385,7 +385,7 @@ function fakePage() {
 }
 
 test('bi-components-host.js exports embedDashboard, restrictFilters and validateTableSpec; its frames load the bi-components.js next to it', () => {
-  assert.deepEqual(Object.keys(published).sort(), ['embedDashboard', 'readUrlState', 'restrictFilters', 'validateDashboard', 'validateTableSpec', 'writeUrlState']);
+  assert.deepEqual(Object.keys(published).sort(), ['describeView', 'embedDashboard', 'mcpAppResource', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'validateDashboard', 'validateTableSpec', 'writeUrlState']);
   // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file
   assert.throws(() => published.embedDashboard(fakePage().container, { resolveQuery: async () => ({}) }), /address of one file/);
   const { container } = fakePage();
@@ -1382,4 +1382,62 @@ test('print document: whatever the copy, the output holds only the allowlist', (
     assert.doesNotMatch(outside.replace(/<\/?[a-zA-Z][^<>]*>/g, ''), /</, JSON.stringify(html));
   }
   assert.equal(cleanCss('a { b: url(x) }'), 'a { b: blocked-url(x) }');
+});
+
+test('SIZE: ignored without autoHeight, as any unknown message', async () => {
+  const { sent, receive, bridge } = setup();
+  bridge.iframe.style = {};
+  assert.equal(await receive({ type: 'SIZE', height: 800 }), false);
+  assert.deepEqual(bridge.iframe.style, {});
+  assert.equal(sent.length, 0);
+});
+
+test('SIZE: with autoHeight the iframe takes the height of the dashboard, within a bound', async () => {
+  const { receive, bridge, frame } = setup({ autoHeight: true });
+  bridge.iframe.style = {};
+  assert.equal(await receive({ type: 'SIZE', height: 812.4 }), true);
+  assert.equal(bridge.iframe.style.height, '813px');
+  // A dashboard that grows without end stops at 5,000 px
+  await receive({ type: 'SIZE', height: 1e9 });
+  assert.equal(bridge.iframe.style.height, '5000px');
+  // Anything else than a number is ignored
+  for (const height of [-1, 'Infinity', '300px', null, NaN, Infinity, { valueOf: () => 10 }]) {
+    await receive({ type: 'SIZE', height });
+    assert.equal(bridge.iframe.style.height, '5000px', String(height));
+  }
+  // Only from the frame of the dashboard
+  await receive({ type: 'SIZE', height: 100 }, { postMessage() {} });
+  assert.equal(bridge.iframe.style.height, '5000px');
+  await receive({ type: 'SIZE', height: 100 }, frame);
+  assert.equal(bridge.iframe.style.height, '100px');
+
+  const bounded = setup({ autoHeight: 600 });
+  bounded.bridge.iframe.style = {};
+  await bounded.receive({ type: 'SIZE', height: 900 });
+  assert.equal(bounded.bridge.iframe.style.height, '600px');
+  const above = setup({ autoHeight: 90000 });
+  above.bridge.iframe.style = {};
+  await above.receive({ type: 'SIZE', height: 90000 });
+  assert.equal(above.bridge.iframe.style.height, '5000px');
+});
+
+test('embedDashboard: the autoHeight option, at start or with configure', async () => {
+  const { container, receive } = fakePage();
+  const dashboard = embed(container, { html: 'x', resolveQuery: async () => ({ rows: [] }) });
+  const [iframe] = container.children;
+  const height = iframe.style.cssText;
+  await receive({ type: 'SIZE', height: 700 });
+  assert.equal(iframe.style.height, undefined);
+  dashboard.configure({ autoHeight: true });
+  await receive({ type: 'SIZE', height: 700 });
+  assert.equal(iframe.style.height, '700px');
+  assert.equal(iframe.style.cssText, height);
+  for (const autoHeight of ['yes', 0, -5, NaN, {}]) {
+    assert.throws(() => dashboard.configure({ autoHeight }), /autoHeight must be true, false or a height in pixels/);
+    assert.throws(() => embed(fakePage().container, { html: 'x', autoHeight, resolveQuery: async () => ({ rows: [] }) }), /autoHeight must be/);
+  }
+  const other = fakePage();
+  embed(other.container, { html: 'x', autoHeight: 300, resolveQuery: async () => ({ rows: [] }) });
+  await other.receive({ type: 'SIZE', height: 700 });
+  assert.equal(other.container.children[0].style.height, '300px');
 });

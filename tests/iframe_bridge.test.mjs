@@ -228,3 +228,44 @@ test('print: the frame answers PRINT_REQ with a copy of its page, only for a Hos
     html: '<style>:root { --bic-bg: #fff; }</style>\n<h1 class="big &quot;one&quot;">Sales &amp; &lt;margin&gt;</h1><div class="bic-print"><svg></svg></div>',
   }]);
 });
+
+test('SIZE: the height of the content, measured with height: max-content, sent when it changes', () => {
+  const posted = [];
+  const observers = [];
+  let content = 640.2;
+  const root = {
+    style: { height: '100%' },
+    getBoundingClientRect: () => ({ height: root.style.height === 'max-content' ? content : 300 }),
+  };
+  const frames = [];
+  const win = {
+    parent: { postMessage: (message) => posted.push(message) },
+    document: { documentElement: root, body: {} },
+    addEventListener() {},
+    setTimeout: (callback, ms) => setTimeout(callback, ms).unref(),
+    clearTimeout,
+    requestAnimationFrame: (callback) => frames.push(callback),
+    ResizeObserver: class {
+      constructor(callback) { this.callback = callback; this.targets = []; observers.push(this); }
+      observe(target) { this.targets.push(target); }
+    },
+  };
+  createIframeBridge(win);
+  assert.deepEqual(observers[0].targets, [root, win.document.body]);
+  const sizes = () => posted.filter((message) => message.type === 'SIZE');
+  // Several changes before the next frame drawn: one measure
+  observers[0].callback();
+  observers[0].callback();
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.deepEqual(sizes(), [{ type: 'SIZE', height: 641 }]);
+  assert.equal(root.style.height, '100%');  // put back
+  // The same height again: nothing sent
+  observers[0].callback();
+  frames.shift()();
+  assert.equal(sizes().length, 1);
+  content = 200;
+  observers[0].callback();
+  frames.shift()();
+  assert.deepEqual(sizes().at(-1), { type: 'SIZE', height: 200 });
+});

@@ -9,6 +9,7 @@
 //   iframe -> Host : DOWNLOAD_REQ, only for a Host that said it takes them (`capabilities` of STATE_SYNC)
 //   Host -> iframe : PRINT_REQ, answered with PRINT_RES { html }: a static copy of the page, which the Host
 //                    checks and prints. Only for a Host that said it prints (`capabilities.print`).
+//   iframe -> Host : SIZE { height }, the height of the dashboard, used by a Host with the `autoHeight` option
 
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { snapshotHtml, whenSettled } from '../print.js';
@@ -42,6 +43,39 @@ function slice({ rows, meta }, metrics) {
   return { rows: rows.map(pick), meta: picked };
 }
 
+
+// The height of the content, sent to the Host when it changes, at most once per frame drawn. Measured with
+// `height: max-content` on <html>, so that a page written with `html, body { height: 100% }` reports its
+// content and not the height of the frame, which would never shrink.
+function reportHeight(win, post) {
+  const root = win.document?.documentElement;
+  if (!root || typeof win.ResizeObserver !== 'function') {
+    return;
+  }
+  let scheduled = false;
+  let last = null;
+  const measure = () => {
+    scheduled = false;
+    const height = root.style.height;
+    root.style.height = 'max-content';
+    const value = Math.ceil(root.getBoundingClientRect().height);
+    root.style.height = height;
+    if (value !== last) {
+      last = value;
+      post({ type: 'SIZE', height: value });
+    }
+  };
+  const observer = new win.ResizeObserver(() => {
+    if (!scheduled) {
+      scheduled = true;
+      win.requestAnimationFrame(measure);
+    }
+  });
+  observer.observe(root);
+  if (win.document.body) {
+    observer.observe(win.document.body);
+  }
+}
 
 export function createIframeBridge(win = window) {
   const host = win.parent;
@@ -189,6 +223,7 @@ export function createIframeBridge(win = window) {
     post({ type: 'RUNTIME_ERROR', message: String(event.reason?.message || event.reason), stack: String(event.reason?.stack || '') });
   });
 
+  reportHeight(win, post);
   post({ type: 'BRIDGE_READY' });  // the Host answers with the initial STATE_SYNC
   win.setTimeout(markSynced, 3000);  // do not hang forever on a silent Host
   return dashboard;

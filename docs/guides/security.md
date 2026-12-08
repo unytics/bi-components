@@ -29,6 +29,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Run SQL or ask for anything outside the dictionary | The validation of every query (no statement, sub-query or unsafe function), then your engine in `resolveQuery`, which refuses the mode, tables, columns or names it does not allow. |
 | See more than the viewer | `restrictFilters` in `resolveQuery`, on the Host, and the rights checked again by your server. |
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
+| Push the page of the Host around by growing without end | The height of the frame is the Host's. With `autoHeight` (off by default), it follows the dashboard [within a bound](#the-height-of-the-frame). |
 
 Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, network requests). Other browsers have not been tested.
 
@@ -115,6 +116,29 @@ What remains yours:
 - **Call `print()` from a click of the viewer.** The Host prints only when your code asks, so a dashboard cannot open dialogs on its own; keep it that way.
 
 The tests send hostile copies (scripts, event attributes, `<meta>`, links, `javascript:` addresses, CSS `url()`, SVG `<foreignObject>` and `<use href>`, and random tag soups) through the allowlist, and check in Chromium that the printed frame makes no request.
+
+## The height of the frame
+
+By default the iframe takes the height of its container, and the dashboard scrolls inside it. With the `autoHeight` option of `embedDashboard`, the iframe takes the height of the dashboard instead: the frame reports it with a `SIZE` message, and the Host sets the height of the iframe.
+
+``` js
+embedDashboard(container, { html, resolveQuery, autoHeight: true });
+```
+
+This is **off by default**: without the option, `SIZE` is ignored like any unknown message. The threat is a dashboard that grows without end, or changes its height in a loop, to push the page of the Host around: hide your own interface below it, or move a button under the viewer's pointer. So with `autoHeight`, the Host:
+
+- sets a height of at most 5,000 px, or the number of pixels you give (`autoHeight: 800`);
+- takes a finite number only, from its own frame only, as for every message;
+- changes the height of the iframe and nothing else: the width, the position and the rest of the page stay yours.
+
+A dashboard can still change its height as often as it likes, within the bound. Keep what matters on your page above the frame, or give a bound.
+
+## MCP Apps
+
+In an [MCP App](mcp-apps.md) the Host is the interface the client shows, `showMcpDashboard`. It can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` and the tools the client lets it call. So the dashboard, written by a model, never runs in it: it runs one level below, in the frame of `embedDashboard`, with the guarantees of this page. Two more points:
+
+- **What the model is told after a click.** The interface tells the model what is on screen with `ui/update-model-context`. The text is written by [`describeView`](api.md#describeviewstate-answers-options) from the state the interface holds and the answers it received, never from text the frame sends: a script of the dashboard cannot write in the context of the model. The values come from your database, so text stored in your data reaches the model, as in any tool result.
+- **The client must check the sender.** A script of the dashboard can post a message to every window above it, the client included. The specification of MCP Apps asks the client to accept messages from the frame of the interface only; the browser tests check that a client that does so ignores them. The tool that answers the queries (`run_queries`) is hidden from the model, not from the viewer: your server checks every query and applies the rights of the user of the session.
 
 ## How the frame is written
 
