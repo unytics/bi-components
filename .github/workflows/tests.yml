@@ -96,6 +96,34 @@ jobs:
           BROWSER: ${{ matrix.browser }}
           SHARD: ${{ matrix.shard }}/2
 
+  # The public set of evaluations (evals/public), on the recorded answers: each dashboard is validated, rendered in
+  # Chromium and its queries scored. Fails when an answer that was valid in evals/results/reference-run.json is not
+  # anymore: a change of the grammar, of the validator or of the reference broke what a model wrote.
+  evals:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install DuckDB-WASM (a dev dependency) and Playwright
+        run: |
+          npm ci
+          npm install --no-save playwright@1.63.0
+      - run: npm run build
+      - name: The public set on the recorded answers
+        run: node bin/bi-components.mjs eval evals/public --answers evals/answers/reference-run --model reference-run --baseline evals/results/reference-run.json --out eval-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: eval-results
+
   docs:
     runs-on: ubuntu-latest
     steps:

@@ -30,7 +30,11 @@ npm ci && npm run build && pip install -r docs/examples/playground/servers/fasta
 pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 ```
 
-The same checks run on every pull request, with the browser tests in Chromium, Firefox and WebKit (`BROWSER=firefox npm run test:e2e`), each in two halves (`SHARD=1/2`). While you work on a component, `ONLY="data table" npm run test:e2e` runs only the browser tests whose name contains this text.
+```bash
+npm run build && npx bi-components eval evals/public --answers evals/answers/reference-run --baseline evals/results/reference-run.json
+```
+
+The same checks run on every pull request, with the browser tests in Chromium, Firefox and WebKit (`BROWSER=firefox npm run test:e2e`), each in two halves (`SHARD=1/2`), and the [evaluations](https://unytics.io/bi-components/guides/evals/) on the recorded answers: a change of the grammar or of the validator must not make one of them invalid. While you work on a component, `ONLY="data table" npm run test:e2e` runs only the browser tests whose name contains this text.
 
 ## Where things are
 
@@ -40,6 +44,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 | `python/` | The Python package (`pip install bi-components`): the checks and the SQL compiler of `src/connectors/`, ported, and the Streamlit component |
 | `docs/` | The documentation site (mkdocs): `index.md`, `components.md`, `guides/` (one page per setup, then topics and reference) and `examples/` |
 | `docs/examples/playground/` | The playground: one interface, two interchangeable servers (FastAPI, Streamlit), DuckDB |
+| `evals/` | The public set of [evaluations](https://unytics.io/bi-components/guides/evals/): 50 questions on the sample data, the recorded answers and their results |
 | `tests/` | Unit tests (`*.test.mjs`), the cases shared with the Python package (`fixtures/`) and browser tests (`e2e/`) |
 
 ## Guidelines

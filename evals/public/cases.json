@@ -1,0 +1,1102 @@
+[
+  {
+    "id": "en-01",
+    "lang": "en",
+    "level": "simple",
+    "question": "What was our total revenue?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "time": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-02",
+    "lang": "en",
+    "level": "simple",
+    "question": "How many orders did we get last month?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [],
+          "time": null,
+          "period": "2026-11-01..2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-03",
+    "lang": "en",
+    "level": "simple",
+    "question": "What is our average order value?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [],
+          "time": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-04",
+    "lang": "en",
+    "level": "simple",
+    "question": "How many units have we sold this year?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "units"
+          ],
+          "dimensions": [],
+          "time": null,
+          "period": "2026-01-01..2026-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-05",
+    "lang": "en",
+    "level": "simple",
+    "question": "What share of our revenue comes from the web?",
+    "expect": {
+      "queries": [
+        {
+          "anyOf": [
+            {
+              "measures": [
+                "web_share"
+              ],
+              "dimensions": [],
+              "time": null
+            },
+            {
+              "measures": [
+                "revenue"
+              ],
+              "dimensions": [
+                "channel"
+              ]
+            }
+          ],
+          "label": "web_share, or revenue by channel"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-06",
+    "lang": "en",
+    "level": "simple",
+    "question": "Revenue by country",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-07",
+    "lang": "en",
+    "level": "simple",
+    "question": "Show me sales by channel.",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-08",
+    "lang": "en",
+    "level": "simple",
+    "question": "How is revenue split between product categories?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-09",
+    "lang": "en",
+    "level": "simple",
+    "question": "How many orders do we get per month?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [],
+          "time": "month"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-10",
+    "lang": "en",
+    "level": "simple",
+    "question": "Monthly revenue trend",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "time": "month"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-11",
+    "lang": "en",
+    "level": "medium",
+    "question": "How does revenue this year compare with last year?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "comparison": "year",
+          "period": "2026-01-01..2026-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-12",
+    "lang": "en",
+    "level": "medium",
+    "question": "Top 5 countries by revenue",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "revenue desc",
+          "limit": 5
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-13",
+    "lang": "en",
+    "level": "medium",
+    "question": "Which category sells the most units?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "units"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "sort": "units desc"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-14",
+    "lang": "en",
+    "level": "medium",
+    "question": "Revenue by country, split by channel",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country",
+            "channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-15",
+    "lang": "en",
+    "level": "medium",
+    "question": "Weekly orders over the last 3 months",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [],
+          "time": "week",
+          "period": [
+            "2026-09-01..2026-11-30",
+            "2026-09-02..2026-12-01"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-16",
+    "lang": "en",
+    "level": "medium",
+    "question": "Do new customers spend more per order than returning ones?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [
+            "customer_type"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-17",
+    "lang": "en",
+    "level": "medium",
+    "question": "What is our revenue in France?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "time": null,
+          "filters": {
+            "country": "France"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-18",
+    "lang": "en",
+    "level": "medium",
+    "question": "How has the web share of revenue evolved month by month?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "web_share"
+          ],
+          "dimensions": [],
+          "time": "month"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-19",
+    "lang": "en",
+    "level": "medium",
+    "question": "What is the revenue of returning customers only?",
+    "expect": {
+      "queries": [
+        {
+          "anyOf": [
+            {
+              "measures": [
+                "revenue"
+              ],
+              "dimensions": [],
+              "time": null,
+              "params": {
+                "returning_only": true
+              }
+            },
+            {
+              "measures": [
+                "revenue"
+              ],
+              "dimensions": [],
+              "time": null,
+              "filters": {
+                "customer_type": "Returning"
+              }
+            }
+          ],
+          "label": "revenue of returning customers"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-20",
+    "lang": "en",
+    "level": "medium",
+    "question": "Orders by country last quarter",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "period": "2026-07-01..2026-09-30"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-21",
+    "lang": "en",
+    "level": "medium",
+    "question": "A table with orders, units and revenue for each category",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "orders",
+            "units",
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-22",
+    "lang": "en",
+    "level": "medium",
+    "question": "Revenue last month compared with the same month last year",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "comparison": "year",
+          "period": "2026-11-01..2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-23",
+    "lang": "en",
+    "level": "medium",
+    "question": "Revenue per quarter",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "time": "quarter"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-24",
+    "lang": "en",
+    "level": "medium",
+    "question": "How are order amounts distributed? Bins of 50 euros.",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [
+            "order_amount"
+          ],
+          "bins": {
+            "order_amount": 50
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-25",
+    "lang": "en",
+    "level": "hard",
+    "question": "Monthly revenue for each channel",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "time": "month"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-26",
+    "lang": "en",
+    "level": "hard",
+    "question": "Top 3 categories by revenue in Germany",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "filters": {
+            "country": "Germany"
+          },
+          "sort": "revenue desc",
+          "limit": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-27",
+    "lang": "en",
+    "level": "hard",
+    "question": "How is web revenue in Spain doing this year compared with last year?",
+    "expect": {
+      "queries": [
+        {
+          "anyOf": [
+            {
+              "measures": [
+                "revenue"
+              ],
+              "comparison": "year",
+              "period": "2026-01-01..2026-12-31",
+              "filters": {
+                "country": "Spain",
+                "channel": "Web"
+              }
+            },
+            {
+              "measures": [
+                "web_revenue"
+              ],
+              "comparison": "year",
+              "period": "2026-01-01..2026-12-31",
+              "filters": {
+                "country": "Spain"
+              }
+            }
+          ],
+          "label": "revenue, compare year, period 2026, where country=Spain and channel=Web"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-28",
+    "lang": "en",
+    "level": "hard",
+    "question": "Monthly orders from new customers in 2026, compared with the year before",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "time": "month",
+          "comparison": "year",
+          "period": "2026-01-01..2026-12-31",
+          "filters": {
+            "customer_type": "New"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-29",
+    "lang": "en",
+    "level": "hard",
+    "question": "Which countries had the highest average order over the last 12 months?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "sort": "avg_order_value desc",
+          "period": [
+            "2025-12-01..2026-11-30",
+            "2025-12-02..2026-12-01"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-30",
+    "lang": "en",
+    "level": "hard",
+    "question": "Revenue and orders per month on one chart",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue",
+            "orders"
+          ],
+          "dimensions": [],
+          "time": "month"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-31",
+    "lang": "en",
+    "level": "hard",
+    "question": "How has the share of each channel in revenue changed over time?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "time": [
+            "month",
+            "week",
+            "quarter"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-32",
+    "lang": "en",
+    "level": "hard",
+    "question": "A dashboard for the Store channel: revenue, orders and average order compared with last year, and revenue by country",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "time": null,
+          "comparison": "year",
+          "filters": {
+            "channel": "Store"
+          }
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [],
+          "time": null,
+          "comparison": "year",
+          "filters": {
+            "channel": "Store"
+          }
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [],
+          "time": null,
+          "comparison": "year",
+          "filters": {
+            "channel": "Store"
+          }
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "filters": {
+            "channel": "Store"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-33",
+    "lang": "en",
+    "level": "hard",
+    "question": "The 10 best country and category pairs by revenue",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country",
+            "category"
+          ],
+          "sort": "revenue desc",
+          "limit": 10
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-34",
+    "lang": "en",
+    "level": "hard",
+    "question": "Revenue by country for Glasses and Sunglasses only",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "filters": {
+            "category": [
+              "Glasses",
+              "Sunglasses"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-35",
+    "lang": "en",
+    "level": "hard",
+    "question": "Units per week over the last 90 days, by channel",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "units"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "time": "week",
+          "period": [
+            "2026-09-02..2026-11-30",
+            "2026-09-03..2026-12-01"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-01",
+    "lang": "fr",
+    "level": "simple",
+    "question": "Quel est le chiffre d'affaires total ?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "time": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-02",
+    "lang": "fr",
+    "level": "simple",
+    "question": "Combien de commandes le mois dernier ?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [],
+          "time": null,
+          "period": "2026-11-01..2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-03",
+    "lang": "fr",
+    "level": "simple",
+    "question": "Chiffre d'affaires par pays",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-04",
+    "lang": "fr",
+    "level": "simple",
+    "question": "Évolution mensuelle du chiffre d'affaires",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "time": "month"
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-05",
+    "lang": "fr",
+    "level": "simple",
+    "question": "Panier moyen par canal",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [
+            "channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-06",
+    "lang": "fr",
+    "level": "medium",
+    "question": "Chiffre d'affaires depuis le début de l'année, comparé à l'an dernier",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "comparison": "year",
+          "period": "2026-01-01..2026-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-07",
+    "lang": "fr",
+    "level": "medium",
+    "question": "Les 3 catégories qui vendent le plus d'unités",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "units"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "sort": "units desc",
+          "limit": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-08",
+    "lang": "fr",
+    "level": "medium",
+    "question": "Part du web dans le chiffre d'affaires, par pays",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "web_share"
+          ],
+          "dimensions": [
+            "country"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-09",
+    "lang": "fr",
+    "level": "medium",
+    "question": "Commandes par semaine sur les 3 derniers mois",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [],
+          "time": "week",
+          "period": [
+            "2026-09-01..2026-11-30",
+            "2026-09-02..2026-12-01"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-10",
+    "lang": "fr",
+    "level": "medium",
+    "question": "Chiffre d'affaires en Italie par catégorie",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "filters": {
+            "country": "Italy"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-11",
+    "lang": "fr",
+    "level": "hard",
+    "question": "Chiffre d'affaires mensuel des clients fidèles (Returning)",
+    "expect": {
+      "queries": [
+        {
+          "anyOf": [
+            {
+              "measures": [
+                "revenue"
+              ],
+              "dimensions": [],
+              "time": "month",
+              "params": {
+                "returning_only": true
+              }
+            },
+            {
+              "measures": [
+                "revenue"
+              ],
+              "dimensions": [],
+              "time": "month",
+              "filters": {
+                "customer_type": "Returning"
+              }
+            }
+          ],
+          "label": "revenue per month of returning customers"
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-12",
+    "lang": "fr",
+    "level": "hard",
+    "question": "Chiffre d'affaires mensuel comparé à l'année précédente, et le détail par canal",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "time": "month",
+          "comparison": "year"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-13",
+    "lang": "fr",
+    "level": "hard",
+    "question": "Un tableau des commandes et des unités par pays et par canal",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "orders",
+            "units"
+          ],
+          "dimensions": [
+            "country",
+            "channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-14",
+    "lang": "fr",
+    "level": "hard",
+    "question": "Le trimestre dernier, quel pays a le meilleur panier moyen sur le web ?",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "filters": {
+            "channel": "Web"
+          },
+          "period": "2026-07-01..2026-09-30",
+          "sort": "avg_order_value desc"
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-15",
+    "lang": "fr",
+    "level": "hard",
+    "question": "Les ventes en magasin en France : chiffre d'affaires, commandes et panier moyen comparés à l'an dernier, et le chiffre d'affaires par catégorie",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "time": null,
+          "comparison": "year",
+          "filters": {
+            "country": "France",
+            "channel": "Store"
+          }
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [],
+          "time": null,
+          "comparison": "year",
+          "filters": {
+            "country": "France",
+            "channel": "Store"
+          }
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [],
+          "time": null,
+          "comparison": "year",
+          "filters": {
+            "country": "France",
+            "channel": "Store"
+          }
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ],
+          "filters": {
+            "country": "France",
+            "channel": "Store"
+          }
+        }
+      ]
+    }
+  }
+]

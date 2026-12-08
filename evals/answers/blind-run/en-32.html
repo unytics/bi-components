@@ -1,0 +1,6 @@
+<period-filter presets="30d, 90d, ytd, 12m, all" default="ytd"></period-filter>
+<value-filter dimension="channel" type="segmented" label="Channel" default="Store"></value-filter>
+<score-card measure="revenue" format="eur" title="Revenue" compare="year" compare-label="vs last year" sparkline="month"></score-card>
+<score-card measure="orders" format="int" title="Orders" compare="year" compare-label="vs last year" sparkline="month"></score-card>
+<score-card measure="avg_order_value" format="eur" title="Average order" compare="year" compare-label="vs last year" sparkline="month"></score-card>
+<bar-chart measure="revenue" by="country" format="eur" sort-by="revenue desc" horizontal title="Store revenue by country"></bar-chart>

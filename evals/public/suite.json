@@ -1,0 +1,11 @@
+{
+  "name": "public",
+  "description": "Fifty questions a business user would ask about the sample orders of the site (docs/examples/data), in English and French, from one key figure to a comparison, a top N, a period, two filters and a breakdown over time.",
+  "prompt": "prompt.md",
+  "measures": "../../docs/examples/data/measures.json",
+  "data": { "orders": "../../docs/examples/data/orders.csv" },
+  "today": "2026-12-01",
+  "data_range": ["2025-06-01", "2026-11-30"],
+  "setup": "sandbox",
+  "state": { "dateRange": null }
+}

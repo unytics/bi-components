@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The command of BI Components. Two commands:
+// The command of BI Components. Three commands:
 //
 //   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
 //
@@ -11,15 +11,22 @@
 // runs the conformance suite (src/conformance.js) against the <source-api> endpoint of an engine and prints one
 // line per case: pass, fail or skip, with the reason. Exit code: 0 when no case fails, 1 when one does, 2 for a
 // wrong usage.
+//
+//   bi-components eval <cases dir> --model <name> (--answers <dir> | --command "..." | --hook file.mjs) [--out dir] [--baseline file.json]
+//
+// scores the dashboards a model writes for a set of questions (bin/eval.mjs): validity, correctness of the queries
+// they send, cost. Exit code: 0, or 1 when --baseline finds an answer that is not valid anymore, 2 for a wrong usage.
 import { readFileSync } from 'node:fs';
 import { validateDashboard, SETUPS } from '../src/validate.js';
 import { measuresDictionary } from '../src/measures.js';
 import { testEngine, httpEngine } from '../src/conformance.js';
+import { evalCommand, USAGE as EVAL_USAGE, UsageError as EvalUsageError } from './eval.mjs';
 
 const USAGE = `Usage: bi-components validate <file.html | -> [options]
        bi-components test-engine <url> [options]
+       bi-components eval <cases dir> --model <name> (--answers <dir> | --command "..." | --hook file.mjs) [options]
 
-bi-components validate --help, bi-components test-engine --help: the options of each.
+bi-components validate --help, bi-components test-engine --help, bi-components eval --help: the options of each.
 `;
 
 const VALIDATE_USAGE = `Usage: bi-components validate <file.html | -> [options]
@@ -289,7 +296,17 @@ async function testEngineCommand(args) {
   return report.ok ? 0 : 1;
 }
 
-const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE] };
+// eval: its own module, whose usage errors are those of this command
+async function evaluate(args) {
+  try {
+    return await evalCommand(args);
+  }
+  catch (error) {
+    throw error instanceof EvalUsageError ? new UsageError(error.message) : error;
+  }
+}
+
+const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE] };
 
 const [command, ...args] = process.argv.slice(2);
 const [run, usage] = COMMANDS[command] || [null, USAGE];
