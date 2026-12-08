@@ -8,7 +8,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 
 | | Tags |
 |---|---|
-| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` |
+| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` |
 | [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
@@ -317,6 +317,32 @@ How the values of a number spread: `by` is cut into bins of the same width, and 
 ```
 
 The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](guides/query-engine.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar does not filter the page yet.
+
+### Heatmap
+
+A measure for each pair of values of two dimensions, as shades from the background to the primary color: `by="weekday, hour"` puts the first on X and the second on Y. With one dimension and `time`, time is on X and the values of `by` on Y. The cells show their value when there are fewer than 200. A click filters on the first dimension.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <heatmap-chart table="orders" by="country, category" measure="sum(revenue)" format="eur" height="260px"></heatmap-chart>
+
+    <heatmap-chart table="orders" by="category" time="month" measure="count(*)" height="260px"></heatmap-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <heatmap-chart table="orders" by="country, category" measure="sum(revenue)" format="eur" height="260px"></heatmap-chart>
+
+    <heatmap-chart table="orders" by="category" time="month" measure="count(*)" height="260px"></heatmap-chart>
+    ```
+
+The labels of each axis go A to Z, or in the order of `sort-by`. Day names sort as text (Friday, Monday...): use a number that sorts, such as `dayofweek(date)`:
+
+``` html
+<heatmap-chart table="orders" by="dayofweek(date) as weekday, channel" measure="count(*)"></heatmap-chart>
+```
 
 ## Key figures
 

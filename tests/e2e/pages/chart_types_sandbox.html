@@ -19,6 +19,7 @@
     <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
     <scatter-chart id="scatter" table="orders" by="country" measure="count(*) as orders, sum(revenue) as revenue" size="sum(quantity) as units" height="240px"></scatter-chart>
     <histogram-chart id="histogram" table="orders" by="revenue" bins="10" height="200px"></histogram-chart>
+    <heatmap-chart id="heatmap" table="orders" by="country, category" measure="count(*)" height="220px"></heatmap-chart>
   </template>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>

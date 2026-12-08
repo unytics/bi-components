@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  binWidth, boundsQuery, chartQuery, checkChartAttributes, histogramBars, pointSize, readBounds, scatterPoints,
+  binWidth, boundsQuery, chartQuery, checkChartAttributes, heatmapCells, histogramBars, pointSize, readBounds, scatterPoints,
 } from '../src/components/chart_shapes.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 import { validateDashboard } from '../src/validate.js';
@@ -145,4 +145,34 @@ test('histogram: bin-width a number above 0, bins a whole number, and without ta
   assert.deepEqual(errors('<histogram-chart table="orders" by="revenue" measure="count(*), sum(x)"></histogram-chart>').map((line) => line.split(':')[0]), ['several-measures']);
   // The query is checked as a Host checks it, with its bins
   assert.deepEqual(validateDashboard('<histogram-chart table="orders" by="revenue" bin-width="10"></histogram-chart>', { tables: { orders: ['revenue'] } }).errors, []);
+});
+
+
+test('heatmap: two dimensions, or one and time; one measure', () => {
+  assert.equal(refused('heatmap-chart', { by: 'weekday, hour', measure: 'orders' }), null);
+  assert.equal(refused('heatmap-chart', { by: 'store', time: 'month', measure: 'orders' }), null);
+  assert.equal(refused('heatmap-chart', { by: 'store', time: '', measure: 'orders' }), null);  // time alone follows the page
+  for (const attrs of [{ by: 'store' }, { by: 'a, b', time: 'month' }, { by: 'a, b, c' }]) {
+    assert.deepEqual(refused('heatmap-chart', { ...attrs, measure: 'orders' }), ['invalid-value', '<heatmap-chart> takes two dimensions, by="weekday, hour", or one dimension and time: by="store" time="month".'], attrs.by);
+  }
+  assert.deepEqual(errors('<heatmap-chart by="store" measure="orders"></heatmap-chart>').map((line) => line.split(':')[0]), ['invalid-value']);
+  assert.deepEqual(errors('<heatmap-chart by="weekday, hour" measure="orders, revenue"></heatmap-chart>').map((line) => line.split(':')[0]), ['several-measures']);
+  const spec = query('heatmap-chart', { table: 'orders', by: 'category', time: 'month', measure: 'count(*)' }, false);
+  assert.deepEqual([spec.metrics, spec.dimensions, spec.date_granularity], [['count(*)'], ['category'], 'month']);
+});
+
+test('heatmap: one cell per row with a value, the labels of each axis A to Z or in the order of the rows', () => {
+  const rows = [
+    { day: 'Tue', hour: 10, n: 4 },
+    { day: 'Mon', hour: 9, n: 2 },
+    { day: 'Mon', hour: 10, n: null },
+    { day: 'Tue', hour: 9, n: 7 },
+  ];
+  const sorted = heatmapCells(rows, { x: 'day', y: 'hour', measure: 'n' });
+  assert.deepEqual([sorted.xLabels, sorted.yLabels], [['Mon', 'Tue'], ['9', '10']]);
+  assert.deepEqual(sorted.cells, [['Tue', '10', 4], ['Mon', '9', 2], ['Tue', '9', 7]]);
+  assert.deepEqual([sorted.min, sorted.max, sorted.values.y.get('10')], [2, 7, 10]);
+  const asReturned = heatmapCells(rows, { x: 'day', y: 'hour', measure: 'n', sorted: false });
+  assert.deepEqual([asReturned.xLabels, asReturned.yLabels], [['Tue', 'Mon'], ['10', '9']]);
+  assert.deepEqual(heatmapCells([], { x: 'a', y: 'b', measure: 'n' }).max, 0);
 });

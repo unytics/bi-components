@@ -9,7 +9,8 @@ import { escapeHtml, formatValue, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
 import { checkSeriesOptions, namesMeasure } from './series.js';
 import {
-  HISTOGRAM_BINS, binWidth, boundsQuery, chartQuery, checkChartAttributes, histogramBars, measureName, pointSize, readBounds, scatterPoints,
+  HISTOGRAM_BINS, binWidth, boundsQuery, chartQuery, checkChartAttributes, heatmapCells, histogramBars, measureName, pointSize, readBounds,
+  scatterPoints,
 } from './chart_shapes.js';
 
 
@@ -34,6 +35,9 @@ class ShapeChart extends Chart {
     const attrs = this.attributes_object;
     if (this.needs_by && !this.by) {
       throw new Error(`<${this.localName}> needs a "by" attribute.`);
+    }
+    if (!this.multi_measures) {
+      checkSeriesOptions({ measures: splitList(this.attr('measure', 'value')), single: true, tag: this.localName });
     }
     checkChartAttributes(this.localName, attrs);
     const spec = chartQuery(this.localName, ChartElement.prototype.build_spec.call(this), attrs);
@@ -164,6 +168,10 @@ class HistogramChart extends ShapeChart {
     return true;
   }
 
+  get multi_measures() {
+    return false;
+  }
+
   // bins="20" with table: the width is read from the bounds of `by` first, with the filters of the chart
   async get_data(spec) {
     if (spec.bins || spec.mode !== 'table' || this.hasAttribute('bin-width')) {
@@ -249,7 +257,91 @@ class HistogramChart extends ShapeChart {
 }
 
 
+// <heatmap-chart by="weekday, hour" measure="orders">: the first dimension on X, the second on Y.
+// <heatmap-chart by="store" time="month" measure="revenue">: time on X, the values of by on Y.
+// A click filters on the first dimension, as on every chart.
+class HeatmapChart extends ShapeChart {
+
+  get needs_by() {
+    return true;
+  }
+
+  get multi_measures() {
+    return false;
+  }
+
+  get default_sort() {
+    return { sort_by: this.by || null, sort_ascending: true };
+  }
+
+  generate_html({ rows, meta = {} }, spec) {
+    if (!this.chart) {
+      this.mount_chart();
+    }
+    const measure = spec.metrics[0];
+    const [first, second] = splitList(this.attr('by'));
+    const timeKey = second ? null : meta.time_col || Object.keys(rows[0]).find((key) => key !== first && key !== measure);
+    const [x, y] = second ? [first, second] : [timeKey, first];
+    const { xLabels, yLabels, cells, values, min, max } = heatmapCells(rows, { x, y, measure, sorted: !this.attr('sort-by', 'sort_by', 'order-by', 'order_by') });
+    // The first dimension: on X with two dimensions, on Y with time
+    this.label_index = second ? 0 : 1;
+    this.label_values = second ? values.x : values.y;
+    const selection = this.selection;
+    const labels = meta.labels || {};
+    const format = this.format_of(measure, meta);
+    const dark = this.dashboard.theme.mode === 'dark';
+    const primary = cssColor('--bic-primary', '#00bdd6');
+    const background = cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff');
+    const name = (column) => (this.show_axis_names ? labels[column] || displayName(column) : undefined);
+    const axis = (data, column) => ({ type: 'category', data, name: name(column), nameLocation: 'middle', nameGap: 28, splitArea: { show: false } });
+    this.chart.setOption({
+      animationDuration: 250,
+      tooltip: {
+        trigger: 'item',
+        formatter: (params) => {
+          const [xLabel, yLabel, value] = params.value;
+          return `${escapeHtml(xLabel)} · ${escapeHtml(yLabel)}<br>${escapeHtml(measureName(measure, labels))}: <b>${escapeHtml(formatValue(value, format))}</b>`;
+        },
+      },
+      grid: { containLabel: true, left: 12, right: 84, top: 30, bottom: 34 },
+      xAxis: axis(xLabels, x),
+      // The first label at the top, as in a table
+      yAxis: { ...axis(yLabels, y), inverse: true, nameLocation: 'start', nameGap: 12, nameTextStyle: { align: 'left' } },
+      // From the background to the primary color, the ends in the format of the measure
+      visualMap: {
+        type: 'continuous',
+        min,
+        max: max > min ? max : min + 1,
+        text: [formatValue(max, format, { compact: true }), formatValue(min, format, { compact: true })],
+        calculable: false,
+        orient: 'vertical',
+        right: 0,
+        top: 'middle',
+        itemHeight: 140,
+        inRange: { color: [echarts.color.lerp(0.06, [background, primary]), primary] },
+        formatter: (value) => formatValue(value, format, { compact: true }),
+        textStyle: { color: this.text_color },
+      },
+      series: [{
+        type: 'heatmap',
+        name: measureName(measure, labels),
+        // A value in each cell when they are few enough to be read
+        label: { show: cells.length < 200, formatter: (params) => formatValue(params.value[2], format, { compact: true }), fontSize: 11 },
+        itemStyle: { borderColor: background, borderWidth: 1 },
+        emphasis: { itemStyle: { borderColor: this.text_color } },
+        data: cells.map((cell) => ({
+          value: cell,
+          itemStyle: selection.length && !selection.includes(cell[this.label_index]) ? { opacity: 0.25 } : undefined,
+        })),
+      }],
+    }, true);
+  }
+
+}
+
+
 customElements.define('scatter-chart', ScatterChart);
 customElements.define('histogram-chart', HistogramChart);
+customElements.define('heatmap-chart', HeatmapChart);
 
-export { ShapeChart, ScatterChart, HistogramChart };
+export { ShapeChart, ScatterChart, HistogramChart, HeatmapChart };

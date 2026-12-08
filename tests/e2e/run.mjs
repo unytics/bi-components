@@ -2321,6 +2321,42 @@ await check('chart types · histogram: the bins of the engine add up to the tabl
   await api.close();
 });
 
+// The cells of a heatmap: [x label, y label, value]
+const heatmapCells = (frame, selector) => frame.evaluate((s) => window.bic.find(s).chart.getOption().series[0].data.map((cell) => cell.value), selector);
+
+await check('chart types · heatmap: one cell per pair, a shade per value, time on X, a click filters on the first dimension', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
+  await settle(page);
+  await checkStates(page);
+  assert.match(await text(page, '#refused-heatmap'), /<heatmap-chart> takes two dimensions/);
+
+  step('two dimensions: countries on X, categories on Y, A to Z; the cells add up to the table');
+  const option = await page.evaluate(() => {
+    const { xAxis, yAxis, visualMap, series } = window.bic.find('#heatmap').chart.getOption();
+    return { x: xAxis[0].data, y: yAxis[0].data, visual: [visualMap[0].min, visualMap[0].max], label: series[0].label.show };
+  });
+  assert.deepEqual(option.x, ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+  assert.deepEqual(option.y, [...option.y].sort());
+  const cells = await heatmapCells(page, '#heatmap');
+  assert.equal(cells.reduce((sum, [, , value]) => sum + value, 0), 300);
+  assert.deepEqual(option.visual, [Math.min(...cells.map((cell) => cell[2])), Math.max(...cells.map((cell) => cell[2]))]);
+  assert.ok(option.label, 'fewer than 200 cells: the values are written');
+
+  step('one dimension and time: the months on X');
+  const months = await page.evaluate(() => window.bic.find('#heatmap-time').chart.getOption().xAxis[0].data);
+  assert.ok(months.length > 1 && months.every((month) => /^\d{4}-\d{2}-01/.test(month)), months.join(' '));
+
+  step('a click on a cell filters on its country');
+  const index = cells.findIndex(([country]) => country === 'Italy');
+  await clickItem(page, page.mainFrame(), '#heatmap', 0, index);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Italy');
+  // The clicked chart keeps every cell, the others faded
+  assert.equal((await heatmapCells(page, '#heatmap')).length, cells.length);
+  assert.match(await text(page, '#card'), /Orders 54$/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('chart types · in a sandboxed frame: every tag renders, a click filters', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/chart_types_sandbox.html`);
   await page.waitForFunction(() => window.specs?.length > 0);

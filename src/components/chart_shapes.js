@@ -44,6 +44,12 @@ const CHECKS = {
       throw refuse('missing-attribute', '<histogram-chart> without table needs a measure: measure="orders".');
     }
   },
+  'heatmap-chart'({ by, time }) {
+    const dimensions = splitList(by).length;
+    if (dimensions && (dimensions > 2 || (dimensions === 2) === present(time))) {
+      throw refuse('invalid-value', '<heatmap-chart> takes two dimensions, by="weekday, hour", or one dimension and time: by="store" time="month".');
+    }
+  },
 };
 
 // Throws an Error (with a `code`) for what the tag cannot draw. Tags without checks pass.
@@ -74,6 +80,9 @@ export function chartQuery(tag, spec, attrs = {}) {
       attributes: spec.mode === 'semantic' && !attributes.length ? null : attributes,
       limit: spec.limit ?? SCATTER_LIMIT,
     };
+  }
+  if (tag === 'heatmap-chart') {
+    return { ...spec, metrics: spec.metrics.slice(0, 1) };
   }
   if (tag === 'histogram-chart') {
     // One dimension, cut into bins by the engine (`bins` of the query), and one measure: count(*) with table.
@@ -183,4 +192,38 @@ export function histogramBars(rows, { by, measure, width }) {
       return { start, end: Number((start + width).toPrecision(12)), value: isNumber(row[measure]) ? Number(row[measure]) : null };
     })
     .sort((a, b) => a.start - b.start);
+}
+
+
+// ---------------------------------------------------------------------------
+// <heatmap-chart>
+// ---------------------------------------------------------------------------
+
+// Labels A to Z, numbers in their order: "9" before "10"
+const byLabel = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+
+// rows -> { xLabels, yLabels, cells, values, min, max }
+// - x, y: the columns on each axis; measure: the column of the shade
+// - sorted: the labels of each axis A to Z; otherwise in the order of the rows (sort-by)
+// - a cell: [x label, y label, value], one per row with a value
+// - values: { x: Map, y: Map }, the raw value of each label (a click filters on it)
+export function heatmapCells(rows, { x, y, measure, sorted = true }) {
+  const values = { x: new Map(), y: new Map() };
+  const cells = [];
+  let min = Infinity;
+  let max = -Infinity;
+  for (const row of rows) {
+    const xLabel = String(row[x]);
+    const yLabel = String(row[y]);
+    values.x.set(xLabel, row[x]);
+    values.y.set(yLabel, row[y]);
+    if (isNumber(row[measure])) {
+      const value = Number(row[measure]);
+      cells.push([xLabel, yLabel, value]);
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+  }
+  const labels = (map) => (sorted ? [...map.keys()].sort(byLabel) : [...map.keys()]);
+  return { xLabels: labels(values.x), yLabels: labels(values.y), cells, values, min: cells.length ? min : 0, max: cells.length ? max : 0 };
 }

@@ -184,6 +184,17 @@ export const MANIFEST = {
         'bin-width': { type: 'text', description: 'The width of each bin: bin-width="50". Required without table.' },
       },
     },
+    'heatmap-chart': {
+      kind: 'chart',
+      summary: 'A measure for each pair of values of two dimensions, as shades of a color.',
+      example: '<heatmap-chart by="weekday, hour" measure="orders"></heatmap-chart>',
+      requires: [['by'], ['measure']],
+      attributes: {
+        ...SHAPE_CHART,
+        by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'Two dimensions, X then Y: by="weekday, hour". Or one, with time: by="store" time="month". A click filters on the first.' },
+        time: { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'With one dimension in by: time on X, the values of by on Y.' },
+      },
+    },
     'score-card': {
       kind: 'value',
       summary: 'A key figure with its title and, on demand, its variation, its trend and its progress to a target.',
