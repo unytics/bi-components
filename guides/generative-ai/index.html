@@ -16,7 +16,7 @@
         <link rel="prev" href="../sandbox/">
       
       
-        <link rel="next" href="../query-engine/">
+        <link rel="next" href="../conversation/">
       
       
         
@@ -875,6 +875,34 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../conversation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The conversation loop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
     
@@ -894,10 +922,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
         
           
-          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
             
   
   
@@ -915,8 +943,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_4">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1323,10 +1351,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
         
           
-          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
             
   
   
@@ -1344,8 +1372,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1644,14 +1672,14 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 <li><strong>Keep charts to one or two measures.</strong> A bar, line or area chart takes several (<code>measure="revenue, margin_rate"</code>), and a second axis for a rate; more than two makes generated charts hard to read.</li>
 </ul>
 <h2 id="connect-a-model">Connect a model<a class="headerlink" href="#connect-a-model" title="Permanent link">¶</a></h2>
-<p>The loop to write is small:</p>
+<p>The library does the loop: <a href="../conversation/">The conversation loop</a> (<code>createConversation</code> in JavaScript, <code>Conversation</code> in Python, <code>conversation</code> in Streamlit). You give it a function that calls your model. What it does:</p>
 <ol>
 <li><strong>Ask.</strong> Send the conversation and the system prompt, with your dictionary filled in, to the model.</li>
 <li><strong>Extract.</strong> Take the HTML block of its answer.</li>
 <li><strong>Show.</strong> Give it to the dashboard you embedded: <code>dashboard.load(html)</code>.</li>
 <li><strong>Correct.</strong> When a component reports an error (<code>onRuntimeError</code> for a script, the text of a refused query from your <code>resolveQuery</code>), send it back as the next message.</li>
 </ol>
-<p>Between 2 and 3, <a href="#check-before-you-show">check the HTML</a>: most mistakes are caught before the dashboard is displayed.</p>
+<p>Between 2 and 3, <a href="#check-before-you-show">check the HTML</a>: most mistakes are caught before the dashboard is displayed. The example below is that loop written by hand.</p>
 <p>Nothing else changes when the author is a model: the sandbox, the validation and your engine are those of the <a href="../sandbox/">sandbox setup</a>.</p>
 <p>In an assistant such as Claude or ChatGPT, the loop is the conversation itself: an MCP server gives the model a tool that checks and shows the dashboard. See <a href="../mcp-apps/">MCP Apps</a>. Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person; it will run with <em>their</em> rights.</p>
 <h2 id="check-before-you-show">Check before you show<a class="headerlink" href="#check-before-you-show" title="Permanent link">¶</a></h2>

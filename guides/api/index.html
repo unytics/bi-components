@@ -740,6 +740,34 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../conversation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The conversation loop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
     
@@ -759,10 +787,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
         
           
-          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
             
   
   
@@ -780,8 +808,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_4">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1190,10 +1218,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" checked>
         
           
-          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
             
   
   
@@ -1211,8 +1239,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1387,6 +1415,17 @@
     <span class="md-ellipsis">
       
         showMcpDashboard(element, options) and mcpAppResource(options)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#createconversationoptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        createConversation(options)
       
     </span>
   </a>
@@ -2046,6 +2085,8 @@
 </tbody>
 </table>
 <p>The page of that resource calls <code>showMcpDashboard(element, { resources, css, lang })</code>. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in <code>embedDashboard</code> the <code>structuredContent.html</code> of each result of the tool, never its arguments. Its queries go to the tool <code>run_queries</code> as <code>{ queries: { id: query } }</code>, and it expects <code>structuredContent: { answers: { id: { rows, meta } | { error } } }</code>. Other options: <code>queryTool</code> (<code>'run_queries'</code>), <code>timeoutMs</code> (30,000), <code>describe</code> (<code>true</code>: tell the model what is on screen after each change, with <code>describeView</code>), <code>onError(error)</code>.</p>
+<h2 id="createconversationoptions"><code>createConversation(options)</code><a class="headerlink" href="#createconversationoptions" title="Permanent link">¶</a></h2>
+<p>The conversation loop: <code>createConversation({ model, measures }).ask(question)</code> sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns <code>{ ok, html, reply, problems, warnings, corrections, attempts, history, id }</code>. Also <code>import { createConversation } from 'bi-components/conversation'</code>. The options, the events and the Python and Streamlit versions are in <a href="../conversation/">The conversation loop</a>.</p>
 <h2 id="validatedashboardhtml-options"><code>validateDashboard(html, options)</code><a class="headerlink" href="#validatedashboardhtml-options" title="Permanent link">¶</a></h2>
 <p>Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of <code>&lt;script&gt;</code> blocks is not checked.</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">validateDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/validate'</span><span class="p">;</span><span class="w">  </span><span class="c1">// also exported by bi-components-host.js</span>

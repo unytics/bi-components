@@ -24,6 +24,7 @@
 
 - [Get started](https://unytics.io/bi-components/guides/)
 - [Generative AI](https://unytics.io/bi-components/guides/generative-ai/)
+- [The conversation loop](https://unytics.io/bi-components/guides/conversation/)
 
 ## Guides · The three setups
 
