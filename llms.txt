@@ -41,6 +41,7 @@
 - [Theme, formats, language](https://unytics.io/bi-components/guides/customization/)
 - [React, Vue, Svelte](https://unytics.io/bi-components/guides/frameworks/)
 - [Python, FastAPI, Streamlit](https://unytics.io/bi-components/guides/python/)
+- [Observability](https://unytics.io/bi-components/guides/observability/)
 - [MCP Apps, in Claude or ChatGPT](https://unytics.io/bi-components/guides/mcp-apps/)
 - [Install and versions](https://unytics.io/bi-components/guides/install/)
 

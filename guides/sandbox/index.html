@@ -1170,6 +1170,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../mcp-apps/" class="md-nav__link">
         
   
@@ -1561,6 +1589,7 @@
 <span class="p">});</span>
 </code></pre></div>
 <p>Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the <a href="../security/#what-your-application-must-do">security model</a>.</p>
+<p>To log what happens (each query answered or refused, the time to the first figure, errors), give <code>onEvent</code>: see <a href="../observability/">Observability</a>.</p>
 <h3 id="the-selection-in-the-address">The selection in the address<a class="headerlink" href="#the-selection-in-the-address" title="Permanent link">¶</a></h3>
 <p>A frame cannot read or write the address of your page, and <code>&lt;url-state&gt;</code> does nothing in it. Two functions do it on your side, so a viewer can share a view as a link:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">readUrlState</span><span class="p">,</span><span class="w"> </span><span class="nx">writeUrlState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>

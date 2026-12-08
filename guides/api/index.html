@@ -1022,6 +1022,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../mcp-apps/" class="md-nav__link">
         
   
@@ -1561,7 +1589,7 @@
 </tr>
 </tbody>
 </table>
-<p>The page dispatches <code>dashboard-ready</code> on <code>document</code> each time a connector installs <code>window.dashboard</code>.</p>
+<p>The page dispatches <code>dashboard-ready</code> on <code>document</code> each time a connector installs <code>window.dashboard</code>. With <code>&lt;source-api&gt;</code>, it also dispatches <code>bic:event</code> for each query answered or refused, the first figure and the first render: see <a href="../observability/#on-a-page-with-source-api">Observability</a>.</p>
 <h2 id="the-query">The query<a class="headerlink" href="#the-query" title="Permanent link">¶</a></h2>
 <p>What a component sends, and what <code>query()</code> takes. The presence of the <code>table</code> attribute decides its mode.</p>
 <h3 id="named-measures-no-table">Named measures: no <code>table</code><a class="headerlink" href="#named-measures-no-table" title="Permanent link">¶</a></h3>
@@ -1808,6 +1836,14 @@
 <td><code>onLog({ direction, message })</code></td>
 <td>Every message between the frame and the Host, for debugging.</td>
 </tr>
+<tr>
+<td><code>onEvent(event)</code></td>
+<td>What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with <code>type</code>, <code>time</code> and <code>dashboard</code>, never a data row. An error it throws never reaches the dashboard. See <a href="../observability/">Observability</a>.</td>
+</tr>
+<tr>
+<td><code>dashboardId</code></td>
+<td>Copied into each event as <code>dashboard</code>. Change it with <code>configure</code> before <code>load</code>.</td>
+</tr>
 </tbody>
 </table>
 <p>An unknown option is refused, with the list of those that exist.</p>
@@ -1835,6 +1871,10 @@
 <tr>
 <td><code>print()</code></td>
 <td>With the <code>print</code> option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for.</td>
+</tr>
+<tr>
+<td><code>emit(type, fields)</code></td>
+<td>An event of your application (the result of <code>validateDashboard</code>, a correction) given to <code>onEvent</code>, with <code>time</code> and <code>dashboard</code> added.</td>
 </tr>
 <tr>
 <td><code>state</code></td>

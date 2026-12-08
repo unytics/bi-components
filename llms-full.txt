@@ -2869,6 +2869,8 @@ embedDashboard(element, {
 
 Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the [security model](security.md#what-your-application-must-do).
 
+To log what happens (each query answered or refused, the time to the first figure, errors), give `onEvent`: see [Observability](observability.md).
+
 ### The selection in the address
 
 A frame cannot read or write the address of your page, and `<url-state>` does nothing in it. Two functions do it on your side, so a viewer can share a view as a link:
@@ -4163,6 +4165,7 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 | `theme` | `"light"` or `"dark"`. |
 | `state` | What the dashboard starts with: `{"filters": {...}, "date_range": [start, end], "options": {...}, "variables": {...}}`. When you change one of them later, it is pushed to the running dashboard, without a reload, and its components ask again. |
 | `key` | As for any Streamlit element. Give one when a page shows several dashboards. |
+| `on_event` | A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See [Observability](observability.md). |
 
 !!! warning "Say what the answers depend on"
     Whatever changes the answers besides the query (who is looking, a widget of the page) goes in `state["variables"]`. The dashboard then asks again when it changes, and an answer computed before is never shown.
@@ -4180,7 +4183,7 @@ A page runs in the browser of a visitor: anyone can send your endpoint any query
 | `validate_spec(raw, max_limit=10000)` | The shape of the query: a known `mode`, lists of at most 50 names, filter values that are plain and short, dates as `YYYY-MM-DD`, a `limit` between 1 and `max_limit`, a sort on a column of the query, `bins` on one dimension of the query with a width above 0. Unknown fields are dropped. In table mode: a plain table name, and expressions with no statement, sub-query, comment or unsafe function. | Which measures, dimensions, tables and named queries exist. |
 | `restrict_filters(filters, {"region": [...]})` | Row-level security. The values asked are intersected with the allowed ones, so a click on an allowed value still narrows the result. A condition (`{"between": [a, b]}`, `{"contains": "text"}`) on a limited dimension becomes the allowed values that pass it. Refused: only values outside the allowed ones, or a user allowed nothing (an empty list never means "no restriction"). | Who the user is, and what they may see. |
 | `compile_sql(spec, tables=..., date_columns=..., check="words", dialect="duckdb")` | With `tables`: the table is one of them, and every word of every expression is one of its columns or a safe function. With `check="ast"` as well: each expression, read as a syntax tree, holds only columns of the table, literals, operators and safe functions, and the whole statement reads that table only ([details](measures-and-sql.md#the-check-on-the-syntax-tree)). Values are written as escaped literals. `bins` (a [histogram](query-engine.md#a-histogram)) groups its dimension by `floor(x / width) * width`. `dialect` writes the SQL for another database. | Running the SQL. Without `tables` nothing is checked: only for queries your own code wrote. |
-| `answer_batch(body, resolve, max_queries=100)` | The body is a batch, of at most `max_queries` queries. A `QueryError` or a `ValueError` raised by `resolve` becomes the error of that query alone. Any other exception is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. Dates and `Decimal` values are made plain for JSON. | The HTTP layer: `answer_batch` takes a `dict` and returns one. Answer a `QueryError` it raises itself with a 400. |
+| `answer_batch(body, resolve, max_queries=100, on_event=None)` | The body is a batch, of at most `max_queries` queries. A `QueryError` or a `ValueError` raised by `resolve` becomes the error of that query alone. Any other exception is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. Dates and `Decimal` values are made plain for JSON. `on_event` is called after each query, answered or refused, with its names and duration, never its rows: see [Observability](observability.md). | The HTTP layer: `answer_batch` takes a `dict` and returns one. Answer a `QueryError` it raises itself with a 400. |
 
 Other arguments of `validate_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_metric` (a metric to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](query-engine.md#your-own-parameters) and returns those to keep. Without it they are dropped.
 
@@ -4220,6 +4223,203 @@ All four run on the same [file of measures](measures.md), [`measures.yaml`](http
 The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame. The two playground servers are interchangeable: one interface, one core, and a test checking that they give the same answers.
 
 Each example has a README with its commands: the [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) (FastAPI or Streamlit, Docker, deployment on Cloud Run) and [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic).
+
+---
+
+Page: Observability
+Address: https://unytics.io/bi-components/guides/observability/
+
+# Observability
+
+Log what happens around your dashboards: which questions people ask, which queries your engine refuses, how long the first figure takes. Two uses: real questions become [evaluation cases](#from-a-logged-question-to-an-evaluation-case), and a few figures show whether the dashboards are used.
+
+One callback receives every event: `onEvent` in JavaScript, `on_event` in Python. An event is a plain object, ready for `JSON.stringify` or `json.dumps`:
+
+``` json
+{"type": "query", "time": "2026-12-08T09:15:02.120Z", "dashboard": "sales-42", "mode": "semantic",
+ "measures": ["revenue"], "dimensions": ["region"], "filters": ["store_code"], "compare": "yoy",
+ "date_range": ["2026-06-01", "2026-11-29"], "row_count": 12, "duration_ms": 84}
+```
+
+**An event never holds data.** No row, no value of a filter: a query is described by its names (measures, dimensions, which dimensions are filtered) and by counts.
+
+## In a Host
+
+``` js
+const dashboard = embedDashboard(element, {
+  html, resolveQuery,
+  dashboardId: 'sales-42',                                    // copied into each event
+  onEvent: (event) => navigator.sendBeacon('/api/events', JSON.stringify(event)),
+});
+```
+
+| `type` | When | Fields besides `type`, `time`, `dashboard` |
+|---|---|---|
+| `load` | `load(html)` was called, or `html` given at start | `html_length` |
+| `first_figure` | The first answer the dashboard draws | `duration_ms` since `load` |
+| `ready` | Every component has rendered once (the moment of `onReady`) | `duration_ms` since `load` |
+| `query` | A query was answered | `mode`, `measures`, `dimensions`, `filters`, `granularity`, `compare`, `date_range`, `name` (named), `table` (table mode), `row_count`, `duration_ms` |
+| `query_refused` | A query was refused | The same names, `refused_by` (`'browser'`: the checks of `embedDashboard`; `'resolveQuery'`: your function or your engine), `error`, `duration_ms` |
+| `runtime_error` | A script of the dashboard failed | `message`, `line` |
+| `download` | The dashboard asked to save a file | `file_type`, `saved`, `error` when refused |
+| `print` | `print()` of the handle | `printed`, `error` when it failed |
+
+`first_figure` is measured on the Host, when the first answer is sent to the frame: drawing it takes a few milliseconds more. `dashboardId` changes with `dashboard.configure({ dashboardId })`, before `load`.
+
+Your own events go in the same stream with `dashboard.emit(type, fields)`, which adds `time` and `dashboard`. The result of the validator, for instance:
+
+``` js
+import { embedDashboard, validateDashboard } from 'bi-components';
+
+const { ok, errors } = validateDashboard(html, { setup: 'sandbox', dictionary });
+dashboard.configure({ dashboardId: answerId });
+dashboard.emit('validation', { ok, errors: errors.map((error) => error.message) });
+dashboard.load(html);
+```
+
+Log the question too, and the correction you asked the model for, in the same way: `emit('question', { text })`, `emit('correction', { reason })`.
+
+An error thrown by `onEvent`, or a promise it returns that rejects, is written to the console. The dashboard goes on.
+
+## On a page with `<source-api>`
+
+A page of your own has no Host: its events are `bic:event` events on `document`, with the same objects as `detail`. Your server sees the queries too, with [`on_event`](#in-python).
+
+``` js
+document.addEventListener('bic:event', (event) => {
+  navigator.sendBeacon('/api/events', JSON.stringify({ ...event.detail, page: location.pathname }));
+});
+```
+
+They are `query`, `query_refused` (`refused_by: 'server'`, or a query that timed out), `first_figure` and `ready`. `dashboard` is `null`: add what identifies the page yourself.
+
+## In Python
+
+`answer_batch` calls `on_event` after each query:
+
+``` python
+@app.post("/api/queries")
+def queries(body: dict, user = Depends(current_user)):
+    def log(event):
+        # `dashboard`: given by the page, <source-api url="/api/queries" body='{"dashboard": "sales"}'>
+        logger.info(json.dumps({**event, "dashboard": body.get("dashboard"), "user": pseudonym(user.id)}))
+    return answer_batch(body, resolve, on_event=log)
+```
+
+`pseudonym` is yours: a keyed hash of the user, which you can count but not read back.
+
+The events are `query` and `query_refused` (`refused_by: "engine"`). For an exception that is not a `ValueError`, `error` is "Query failed", as the browser sees it, and `exception` its class name; the detail goes to the logger `bi_components`. Whatever `on_event` raises is logged there too, and the batch goes on.
+
+In Streamlit, `dashboard(..., on_event=log)` gets the queries from `answer_batch` and the other events from the browser (`load`, `first_figure`, `ready`, `runtime_error`, `download`, and queries refused by the browser). `dashboard` is the `key` of the element:
+
+``` python
+import json
+from bi_components.streamlit import dashboard
+
+def log(event):
+    print(json.dumps(event), flush=True)   # or a file, a table, your log collector
+
+dashboard(html, resolve_query=resolve, key="sales", on_event=log)
+```
+
+The events of the browser reach Python with the next rerun of the script, a quarter of a second after they happen. Without `on_event`, the browser sends none, and causes no rerun. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) logs every event as one line of JSON.
+
+## What to log
+
+- **The question and the dashboard written for it**, with the version of your dictionary and of the model. Your application has them; the library does not.
+- **The validator result** (`validateDashboard`): `ok`, and the messages of the errors.
+- **Each correction**: why the dashboard was sent back to the model (a validator error, a refused query, a runtime error), and how many rounds it took.
+- **Queries answered and refused**, with `refused_by` and `error`: a refused name is a measure your users want, or a word the model gets wrong.
+- **`first_figure`** and **`ready`**: what the viewer waits for.
+- **Who**, as an identifier you can count but not read back: a hash of the user, their team or store type.
+
+Keep the events of one view together with an identifier (`dashboardId`, a session): the queries of a view say what the dashboard really asked.
+
+!!! warning "Some text in the events is written by the dashboard"
+    The names of a refused query and the message of a `runtime_error` come from the dashboard, which may have been written by a model or by someone else. A dashboard could hide what its viewer sees in them. Keep the log private to your team, and never show it to the author of a dashboard. See the [security model](security.md#what-your-application-must-do).
+
+## From a logged question to an evaluation case
+
+A case is a question, the dictionary given to the model, and what a right dashboard asks:
+
+``` json
+{
+  "question": "Revenue of <name> by month compared with last year",
+  "dictionary": {"metrics": ["revenue", "orders"], "dimensions": ["store", "region"]},
+  "expected": {"measures": ["revenue"], "dimensions": [], "compare": "yoy", "period": {"granularity": "month"}}
+}
+```
+
+`expected` comes from the `query` events of a view that worked (no refused query, no runtime error): the measures and dimensions it asked, its comparison and its period. The evaluations compare it with the queries of the dashboard a model writes, not with its HTML. This format may still change with the evaluation runner.
+
+Before a question becomes a case, remove what names someone or something:
+
+| In the question | Becomes | Why |
+|---|---|---|
+| A person, a customer, a store name | `<name>` | Nobody should be found in the cases. Give the script a list: the values of your store and customer dimensions, your staff. |
+| A store code, an order number (`M001`, `FR-0042`) | `<code>` | Codes identify a store as well as a name. |
+| An amount (`12 480,50 €`, `$1,200`) | `<amount>` | A figure can be confidential, and the case does not need it. |
+| An e-mail address, a date | `<email>`, `<date>` | |
+
+Keep the words that matter to the answer: the measures, the dimensions, "compared with last year", "by month". A question that is only a name once replaced ("and for <name>?") needs the conversation before it: make the case by hand, or drop it.
+
+The Streamlit example has a script that does both, the cases and the anonymisation:
+
+``` bash
+BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit-basic/app.py
+python docs/examples/streamlit-basic/events_to_cases.py events.jsonl cases/ --names names.txt
+```
+
+It writes one file per question. Read each case before you keep it: a rule never catches every name.
+
+## Figures that show the value
+
+From the same events, per week:
+
+| Figure | From | What it says |
+|---|---|---|
+| **Active users** | Distinct users with a `ready` | Who uses the dashboards, by team or store type. |
+| **Questions per week** | Your `question` events | Whether the habit holds. |
+| **Dashboards with no validator error** | `validation` with `ok: true` / all `validation` | How often the model gets it right the first time. Follow it when you change the model or the prompt. |
+| **Queries refused** | `query_refused` / (`query` + `query_refused`), by `refused_by` and `error` | Missing measures, words the model gets wrong, rights that block. The most common errors are the next measures to add. |
+| **Time to the first figure** | `first_figure.duration_ms`, median and 90th percentile | What the viewer waits for, after the model. |
+
+## Two short examples
+
+**FastAPI**, the queries of a `<source-api>` page and the events of its browser, in one log:
+
+``` python
+import json, logging
+from fastapi import FastAPI, Request
+from bi_components import answer_batch
+
+app = FastAPI()
+events = logging.getLogger("dashboard.events")
+
+@app.post("/api/queries")
+def queries(body: dict):
+    return answer_batch(body, resolve, on_event=lambda event: events.info(json.dumps(event)))
+
+@app.post("/api/events")       # the bic:event of the page, sent with navigator.sendBeacon
+async def browser_event(request: Request):
+    event = json.loads((await request.body())[:10_000])
+    if isinstance(event, dict) and event.get("type") in {"first_figure", "ready"}:  # the queries are logged above
+        events.info(json.dumps(event))
+    return {}
+```
+
+**Streamlit**, every event in a JSONL file:
+
+``` python
+import json
+from bi_components.streamlit import dashboard
+
+def log(event):
+    with open("events.jsonl", "a", encoding="utf-8") as file:
+        file.write(json.dumps(event) + "\n")
+
+dashboard(html, resolve_query=resolve, key="sales", on_event=log)
+```
 
 ---
 
@@ -4495,6 +4695,7 @@ The browser no longer lets data out directly, so the remaining ways out go **thr
 1. **Anything the Host stores or shows to other people is a way out.** The dashboard chooses the filter values, the options and the text of its error reports. If the Host saves that state in a shared place (a saved view, a shareable URL) or shows a dashboard's errors to its author, the author can encode the viewer's data in it and read it later.
     - Keep what comes from the iframe private to the viewer. Do not persist it in anything the author can read.
     - Never give `onRuntimeError` messages to the author or to a shared log without review. `embedDashboard` clips them (500 characters, 2000 for the stack) and bounds filter values (256 characters), which limits the volume but does not close the channel.
+    - The same holds for the events of `onEvent` (see [Observability](observability.md)): they hold no data row, but the names of a refused query and the message of a runtime error are written by the dashboard. Keep the log private to your team.
 2. **`variables` are readable by the dashboard.** Never put tokens, e-mail addresses or anything secret in them.
 3. **Other message listeners of your page.** The dashboard can call `postMessage` on any window above it. `embedDashboard` only accepts messages from its own iframe; your other `message` listeners must check `event.source` or `event.origin` (which is `"null"` for the dashboard) too.
 4. **The viewer can be fooled.** The dashboard can ask the viewer to copy a text, scan a QR code or type a password. Show clearly, outside the frame, who wrote the dashboard, and never let a dashboard's content look like your own interface.
@@ -4736,7 +4937,7 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'`, `'image/png'` or the Excel type (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `content` is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, `{ columns: [{ key, label, format }], rows }`, from which the file is written. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
 | `ready()` | Called automatically when every component has rendered once: a Host gets `onReady`, a page of your own the `dashboard-rendered` event on `document`. |
 
-The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`.
+The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`. With `<source-api>`, it also dispatches `bic:event` for each query answered or refused, the first figure and the first render: see [Observability](observability.md#on-a-page-with-source-api).
 
 ## The query
 
@@ -4879,6 +5080,8 @@ const dashboard = embedDashboard(container, options);
 | `onStateChange(state)` | The viewer changed a filter, the period or an option. |
 | `onRuntimeError({ message, line, stack })` | A script of the dashboard failed. Text written by the dashboard: see the [security model](security.md#what-your-application-must-do). |
 | `onLog({ direction, message })` | Every message between the frame and the Host, for debugging. |
+| `onEvent(event)` | What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with `type`, `time` and `dashboard`, never a data row. An error it throws never reaches the dashboard. See [Observability](observability.md). |
+| `dashboardId` | Copied into each event as `dashboard`. Change it with `configure` before `load`. |
 
 An unknown option is refused, with the list of those that exist.
 
@@ -4890,6 +5093,7 @@ An unknown option is refused, with the list of those that exist.
 | `load(html, state)` | Shows another dashboard. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by `state`. Answers to the previous dashboard never reach the new one. |
 | `configure(rules)` | Changes a rule for the next queries, for instance `{ maxLimit: 500 }` or another `resolveQuery`. |
 | `print()` | With the `print` option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for. |
+| `emit(type, fields)` | An event of your application (the result of `validateDashboard`, a correction) given to `onEvent`, with `time` and `dashboard` added. |
 | `state` | The current state, including what the viewer selected. |
 | `iframe` | The element it created. |
 | `destroy()` | Removes the iframe and stops listening. |

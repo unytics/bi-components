@@ -16,7 +16,7 @@
         <link rel="prev" href="../frameworks/">
       
       
-        <link rel="next" href="../mcp-apps/">
+        <link rel="next" href="../observability/">
       
       
         
@@ -1137,6 +1137,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../mcp-apps/" class="md-nav__link">
         
   
@@ -1477,6 +1505,10 @@
 <td><code>key</code></td>
 <td>As for any Streamlit element. Give one when a page shows several dashboards.</td>
 </tr>
+<tr>
+<td><code>on_event</code></td>
+<td>A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See <a href="../observability/">Observability</a>.</td>
+</tr>
 </tbody>
 </table>
 <div class="admonition warning">
@@ -1512,8 +1544,8 @@
 <td>Running the SQL. Without <code>tables</code> nothing is checked: only for queries your own code wrote.</td>
 </tr>
 <tr>
-<td><code>answer_batch(body, resolve, max_queries=100)</code></td>
-<td>The body is a batch, of at most <code>max_queries</code> queries. A <code>QueryError</code> or a <code>ValueError</code> raised by <code>resolve</code> becomes the error of that query alone. Any other exception is logged (logger <code>bi_components</code>) and answered with "Query failed": its detail never reaches the browser. Dates and <code>Decimal</code> values are made plain for JSON.</td>
+<td><code>answer_batch(body, resolve, max_queries=100, on_event=None)</code></td>
+<td>The body is a batch, of at most <code>max_queries</code> queries. A <code>QueryError</code> or a <code>ValueError</code> raised by <code>resolve</code> becomes the error of that query alone. Any other exception is logged (logger <code>bi_components</code>) and answered with "Query failed": its detail never reaches the browser. Dates and <code>Decimal</code> values are made plain for JSON. <code>on_event</code> is called after each query, answered or refused, with its names and duration, never its rows: see <a href="../observability/">Observability</a>.</td>
 <td>The HTTP layer: <code>answer_batch</code> takes a <code>dict</code> and returns one. Answer a <code>QueryError</code> it raises itself with a 400.</td>
 </tr>
 </tbody>
