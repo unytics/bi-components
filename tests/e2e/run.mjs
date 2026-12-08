@@ -2357,6 +2357,38 @@ await check('chart types · heatmap: one cell per pair, a shade per value, time 
   await page.close();
 });
 
+// The steps of a funnel: [name, value]
+const funnelSteps = (frame, selector) => frame.evaluate((s) => window.bic.find(s).chart.getOption().series[0].data.map((step) => [step.name, step.value]), selector);
+
+await check('chart types · funnel: measures as steps in their order, or one step per value; a click on a step filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_types.html`);
+  await settle(page);
+  await checkStates(page);
+  assert.match(await text(page, '#refused-funnel'), /<funnel-chart> without by takes a measure per step/);
+
+  step('each measure a step, in the order written, with its share of the first');
+  const steps = await funnelSteps(page, '#funnel');
+  assert.deepEqual(steps.map(([name]) => name), ['orders', 'several_items', 'three_or_more']);
+  assert.equal(steps[0][1], 300);
+  assert.ok(steps[0][1] >= steps[1][1] && steps[1][1] >= steps[2][1]);
+  const label = await page.evaluate(() => {
+    const chart = window.bic.find('#funnel').chart;
+    return chart.getOption().series[0].label.formatter({ dataIndex: 1 });
+  });
+  assert.ok(label.startsWith('several_items') && label.endsWith(`${Math.round(100 * steps[1][1] / 300)}%`), label);
+
+  step('one step per country, the biggest first; a click filters on it');
+  const countries = await funnelSteps(page, '#funnel-by');
+  assert.deepEqual(countries.map(([, value]) => value), countries.map(([, value]) => value).sort((a, b) => b - a));
+  const index = countries.findIndex(([name]) => name === 'Germany');
+  await clickItem(page, page.mainFrame(), '#funnel-by', 0, index);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  assert.match(await text(page, '#card'), new RegExp(`Orders ${countries[index][1]}$`));
+  assert.equal((await funnelSteps(page, '#funnel-by')).length, countries.length);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('chart types · in a sandboxed frame: every tag renders, a click filters', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/chart_types_sandbox.html`);
   await page.waitForFunction(() => window.specs?.length > 0);
@@ -2378,6 +2410,14 @@ await check('chart types · in a sandboxed frame: every tag renders, a click fil
   assert.ok(specs.some((spec) => spec.bins?.revenue > 0 && spec.limit === 1000));
   const orders = Number((await text(frame, '#card')).replace(/\D/g, ''));
   assert.equal(total(await histogramBars(frame, '#histogram')), orders);
+
+  step('funnel: a click on a step filters on its category');
+  const categories = await funnelSteps(frame, '#funnel');
+  await clickItem(page, frame, '#funnel', 0, 1);
+  assert.equal(await frame.evaluate(() => window.dashboard.filters.get('category')), categories[1][0]);
+  assert.match(await text(frame, '#card'), new RegExp(`Orders ${categories[1][1]}$`));
+  await frame.evaluate(() => window.dashboard.filters.set('category', null));
+  await settle(frame);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

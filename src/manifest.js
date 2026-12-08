@@ -82,6 +82,8 @@ const MEASURE_REQUIRED = [['measure']];
 // stacking (a heatmap takes time back, with its own meaning)
 const { time: _shapeTime, compare: _shapeCompare, ...SHAPE_QUERY } = QUERY;
 const SHAPE_CHART = { ...SHAPE_QUERY, height, 'hide-axis-names': hideAxisNames };
+// A funnel has no axis
+const { 'hide-axis-names': _funnelAxes, ...FUNNEL_ATTRIBUTES } = SHAPE_CHART;
 // The bins come in their order, a thousand at most
 const { 'sort-by': _histogramSort, 'sort-asc': _histogramSortAsc, limit: _histogramLimit, ...HISTOGRAM_ATTRIBUTES } = SHAPE_CHART;
 
@@ -194,6 +196,13 @@ export const MANIFEST = {
         by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'Two dimensions, X then Y: by="weekday, hour". Or one, with time: by="store" time="month". A click filters on the first.' },
         time: { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'With one dimension in by: time on X, the values of by on Y.' },
       },
+    },
+    'funnel-chart': {
+      kind: 'chart',
+      summary: 'The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).',
+      example: '<funnel-chart measure="visits, carts, orders"></funnel-chart>',
+      requires: MEASURE_REQUIRED,
+      attributes: { ...FUNNEL_ATTRIBUTES, measure: measures },
     },
     'score-card': {
       kind: 'value',

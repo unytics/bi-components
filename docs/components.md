@@ -8,7 +8,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 
 | | Tags |
 |---|---|
-| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` |
+| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` `<funnel-chart>` |
 | [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
@@ -343,6 +343,36 @@ The labels of each axis go A to Z, or in the order of `sort-by`. Day names sort 
 ``` html
 <heatmap-chart table="orders" by="dayofweek(date) as weekday, channel" measure="count(*)"></heatmap-chart>
 ```
+
+### Funnel
+
+The steps of a process, each with its value and its share of the first step; the tooltip adds the share of the step before. Two forms: several measures and no `by`, each measure a step in the order written; or one measure by a dimension, one step per value, the biggest first or in the order of `sort-by`. With `by`, a click on a step filters on it.
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <funnel-chart
+      table="orders"
+      measure="count(*) as orders, sum(case when quantity > 1 then 1 else 0 end) as several_items, sum(case when quantity > 2 then 1 else 0 end) as three_or_more"
+      height="260px">
+    </funnel-chart>
+
+    <funnel-chart table="orders" by="channel" measure="count(*)" height="260px"></funnel-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <funnel-chart
+      table="orders"
+      measure="count(*) as orders, sum(case when quantity > 1 then 1 else 0 end) as several_items, sum(case when quantity > 2 then 1 else 0 end) as three_or_more"
+      height="260px">
+    </funnel-chart>
+
+    <funnel-chart table="orders" by="channel" measure="count(*)" height="260px"></funnel-chart>
+    ```
+
+With named measures: `<funnel-chart measure="visits, carts, orders">`, or `<funnel-chart by="step" measure="users" sort-by="step_order">` where `step_order` is a column that gives the order of the steps.
 
 ## Key figures
 

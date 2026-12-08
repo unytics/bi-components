@@ -19,10 +19,15 @@
   <heatmap-chart id="heatmap" table="orders" by="country, category" measure="count(*)" height="240px"></heatmap-chart>
   <heatmap-chart id="heatmap-time" table="orders" by="category" time="month" measure="sum(revenue)" format="eur" height="220px"></heatmap-chart>
 
+  <funnel-chart id="funnel" table="orders" height="220px"
+    measure="count(*) as orders, sum(case when quantity > 1 then 1 else 0 end) as several_items, sum(case when quantity > 2 then 1 else 0 end) as three_or_more"></funnel-chart>
+  <funnel-chart id="funnel-by" table="orders" by="country" measure="count(*)" height="220px"></funnel-chart>
+
   <!-- refused, each with a message -->
   <scatter-chart id="refused-scatter" table="orders" by="country" measure="count(*)" height="80px"></scatter-chart>
   <histogram-chart id="refused-histogram" table="orders" by="revenue" bin-width="0" height="80px"></histogram-chart>
   <heatmap-chart id="refused-heatmap" table="orders" by="country" measure="count(*)" height="80px"></heatmap-chart>
+  <funnel-chart id="refused-funnel" table="orders" measure="count(*)" height="80px"></funnel-chart>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
   <script type="module" src="../../../src/components/source_tables.js"></script>

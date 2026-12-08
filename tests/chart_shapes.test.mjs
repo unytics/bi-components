@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  binWidth, boundsQuery, chartQuery, checkChartAttributes, heatmapCells, histogramBars, pointSize, readBounds, scatterPoints,
+  binWidth, boundsQuery, chartQuery, checkChartAttributes, funnelSteps, heatmapCells, histogramBars, pointSize, readBounds, scatterPoints,
 } from '../src/components/chart_shapes.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 import { validateDashboard } from '../src/validate.js';
@@ -175,4 +175,27 @@ test('heatmap: one cell per row with a value, the labels of each axis A to Z or 
   const asReturned = heatmapCells(rows, { x: 'day', y: 'hour', measure: 'n', sorted: false });
   assert.deepEqual([asReturned.xLabels, asReturned.yLabels], [['Tue', 'Mon'], ['10', '9']]);
   assert.deepEqual(heatmapCells([], { x: 'a', y: 'b', measure: 'n' }).max, 0);
+});
+
+
+test('funnel: several measures without by, one measure with by', () => {
+  assert.equal(refused('funnel-chart', { measure: 'visits, carts, orders' }), null);
+  assert.equal(refused('funnel-chart', { by: 'step', measure: 'users' }), null);
+  assert.equal(refused('funnel-chart', {}), null);  // no measure: the manifest says it is required
+  assert.deepEqual(refused('funnel-chart', { by: 'step', measure: 'users, orders' }), ['several-measures', '<funnel-chart> with by takes one measure: by="step" measure="users". Without by, each measure is a step: measure="visits, carts, orders".']);
+  assert.deepEqual(refused('funnel-chart', { measure: 'users' }), ['several-measures', '<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".']);
+  assert.deepEqual(errors('<funnel-chart measure="users"></funnel-chart>').map((line) => line.split(':')[0]), ['several-measures']);
+  assert.deepEqual(query('funnel-chart', { measure: 'visits, carts, orders' }).metrics, ['visits', 'carts', 'orders']);
+});
+
+test('funnel: each step with its share of the first and of the step before', () => {
+  const steps = funnelSteps([{ visits: 1000, carts: 380, orders: 95 }], { measures: ['visits', 'carts', 'orders'], labels: { carts: 'Carts' } });
+  assert.deepEqual(steps, [
+    { name: 'visits', raw: undefined, value: 1000, share: 1, previous: null },
+    { name: 'Carts', raw: undefined, value: 380, share: 0.38, previous: 0.38 },
+    { name: 'orders', raw: undefined, value: 95, share: 0.095, previous: 0.25 },
+  ]);
+  const byStep = funnelSteps([{ step: 1, users: 40 }, { step: 2, users: 0 }, { step: 3, users: 10 }], { measures: ['users'], by: 'step' });
+  assert.deepEqual(byStep.map((step) => [step.name, step.raw, step.share, step.previous]), [['1', 1, 1, null], ['2', 2, 0, 0], ['3', 3, 0.25, null]]);
+  assert.equal(funnelSteps([{ a: 0, b: 5 }], { measures: ['a', 'b'] })[1].share, null);
 });

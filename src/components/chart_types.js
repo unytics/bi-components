@@ -9,8 +9,8 @@ import { escapeHtml, formatValue, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
 import { checkSeriesOptions, namesMeasure } from './series.js';
 import {
-  HISTOGRAM_BINS, binWidth, boundsQuery, chartQuery, checkChartAttributes, heatmapCells, histogramBars, measureName, pointSize, readBounds,
-  scatterPoints,
+  HISTOGRAM_BINS, binWidth, boundsQuery, chartQuery, checkChartAttributes, funnelSteps, heatmapCells, histogramBars, measureName, pointSize,
+  readBounds, scatterPoints,
 } from './chart_shapes.js';
 
 
@@ -340,8 +340,83 @@ class HeatmapChart extends ShapeChart {
 }
 
 
+// <funnel-chart measure="visits, carts, orders">: each measure a step, in the order written.
+// <funnel-chart by="step" measure="users">: one step per value, biggest first or in the order of sort-by; a click
+// filters on it.
+class FunnelChart extends ShapeChart {
+
+  get default_sort() {
+    return { sort_by: splitList(this.attr('measure', 'value'))[0] || null, sort_ascending: false };
+  }
+
+  generate_html({ rows, meta = {} }, spec) {
+    if (!this.chart) {
+      this.mount_chart();
+    }
+    const by = this.by;
+    const labels = meta.labels || {};
+    const steps = funnelSteps(rows, { measures: spec.metrics, by, labels });
+    const format = (index) => this.format_of(by ? spec.metrics[0] : spec.metrics[index], meta);
+    this.label_values = new Map(by ? steps.map((step) => [step.name, step.raw]) : []);
+    const selection = this.selection;
+    const palette = this.dashboard.theme.palette;
+    const percent = (ratio) => (ratio === null ? '' : formatValue(ratio, 'pct'));
+    this.chart.setOption({
+      animationDuration: 250,
+      tooltip: {
+        trigger: 'item',
+        formatter: (params) => {
+          const step = steps[params.dataIndex];
+          return [
+            `<b>${escapeHtml(step.name)}</b>: ${escapeHtml(formatValue(step.value, format(params.dataIndex)))}`,
+            ...(params.dataIndex ? [
+              `${escapeHtml(percent(step.share))} ${escapeHtml(t('de la première étape', 'of the first step'))}`,
+              `${escapeHtml(percent(step.previous))} ${escapeHtml(t('de l\'étape précédente', 'of the step before'))}`,
+            ] : []),
+          ].join('<br>');
+        },
+      },
+      series: [{
+        type: 'funnel',
+        name: by ? measureName(spec.metrics[0], labels) : '',
+        // The steps in the order of the query, never sorted again
+        sort: 'none',
+        left: '4%',
+        top: 12,
+        bottom: 12,
+        width: '62%',
+        min: 0,
+        max: Math.max(0, ...steps.map((step) => step.value ?? 0)) || 1,
+        minSize: '2%',
+        gap: 2,
+        label: {
+          position: 'right',
+          color: this.text_color,
+          formatter: (params) => {
+            const step = steps[params.dataIndex];
+            const value = formatValue(step.value, format(params.dataIndex), { compact: true });
+            return params.dataIndex ? `${step.name}  ${value} · ${percent(step.share)}` : `${step.name}  ${value}`;
+          },
+        },
+        labelLine: { show: true },
+        data: steps.map((step, index) => ({
+          name: step.name,
+          value: step.value,
+          itemStyle: {
+            color: palette[index % palette.length],
+            opacity: selection.length && !selection.includes(step.name) ? 0.3 : 1,
+          },
+        })),
+      }],
+    }, true);
+  }
+
+}
+
+
 customElements.define('scatter-chart', ScatterChart);
 customElements.define('histogram-chart', HistogramChart);
 customElements.define('heatmap-chart', HeatmapChart);
+customElements.define('funnel-chart', FunnelChart);
 
-export { ShapeChart, ScatterChart, HistogramChart, HeatmapChart };
+export { ShapeChart, ScatterChart, HistogramChart, HeatmapChart, FunnelChart };

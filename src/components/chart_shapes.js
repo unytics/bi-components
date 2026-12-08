@@ -50,6 +50,15 @@ const CHECKS = {
       throw refuse('invalid-value', '<heatmap-chart> takes two dimensions, by="weekday, hour", or one dimension and time: by="store" time="month".');
     }
   },
+  'funnel-chart'({ measure, by }) {
+    const measures = splitList(measure).length;
+    if (measures && splitList(by).length && measures > 1) {
+      throw refuse('several-measures', '<funnel-chart> with by takes one measure: by="step" measure="users". Without by, each measure is a step: measure="visits, carts, orders".');
+    }
+    if (measures === 1 && !splitList(by).length) {
+      throw refuse('several-measures', '<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".');
+    }
+  },
 };
 
 // Throws an Error (with a `code`) for what the tag cannot draw. Tags without checks pass.
@@ -80,6 +89,10 @@ export function chartQuery(tag, spec, attrs = {}) {
       attributes: spec.mode === 'semantic' && !attributes.length ? null : attributes,
       limit: spec.limit ?? SCATTER_LIMIT,
     };
+  }
+  if (tag === 'funnel-chart') {
+    // With by, one measure; without, one row holding every step
+    return splitList(attrs.by).length ? { ...spec, metrics: spec.metrics.slice(0, 1) } : spec;
   }
   if (tag === 'heatmap-chart') {
     return { ...spec, metrics: spec.metrics.slice(0, 1) };
@@ -226,4 +239,27 @@ export function heatmapCells(rows, { x, y, measure, sorted = true }) {
   }
   const labels = (map) => (sorted ? [...map.keys()].sort(byLabel) : [...map.keys()]);
   return { xLabels: labels(values.x), yLabels: labels(values.y), cells, values, min: cells.length ? min : 0, max: cells.length ? max : 0 };
+}
+
+
+// ---------------------------------------------------------------------------
+// <funnel-chart>
+// ---------------------------------------------------------------------------
+
+// rows -> the steps of a funnel: { name, raw, value, share, previous }, in order
+// - with `by`: one step per row, named by its value of `by` (`raw`: what a click filters on), its measure the first
+// - without: each measure of the first row is a step, in the order written, named by its label or its alias
+// - share: the value divided by the one of the first step; previous: by the one of the step before. null when
+//   that one is zero or has no value.
+export function funnelSteps(rows, { measures, by, labels = {} }) {
+  const read = (value) => (isNumber(value) ? Number(value) : null);
+  const steps = by
+    ? rows.map((row) => ({ name: String(row[by]), raw: row[by], value: read(row[measures[0]]) }))
+    : measures.map((metric) => ({ name: measureName(metric, labels), raw: undefined, value: read(rows[0]?.[metric]) }));
+  const ratio = (value, base) => (value !== null && base ? value / base : null);
+  return steps.map((step, index) => ({
+    ...step,
+    share: ratio(step.value, steps[0].value),
+    previous: index ? ratio(step.value, steps[index - 1].value) : null,
+  }));
 }
