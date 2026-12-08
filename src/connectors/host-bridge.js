@@ -44,7 +44,8 @@ export const DEFAULT_CSP = buildCsp();
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const IDENTIFIER = /^\w{1,100}$/;
 const GRANULARITIES = ['day', 'week', 'month', 'quarter', 'year'];
-const COMPARISONS = ['yoy', 'mom', 'prev_period'];
+// The comparison methods the components know (comparisons.js). A Host with its own gives `comparisons`.
+const COMPARISONS = ['yoy', 'mom', 'prev_period', 'yoy_364'];
 
 // Everything coming from the iframe is bounded: a value the Host stores, logs or forwards
 // must not be usable to carry large amounts of data out of the dashboard.

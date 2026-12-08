@@ -26,7 +26,7 @@ export interface BarChartAttributes {
   dateColumn?: string;
   /** A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
@@ -78,7 +78,7 @@ export interface LineChartAttributes {
   dateColumn?: string;
   /** A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
@@ -128,7 +128,7 @@ export interface AreaChartAttributes {
   dateColumn?: string;
   /** A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
@@ -178,7 +178,7 @@ export interface PieChartAttributes {
   dateColumn?: string;
   /** A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
@@ -214,7 +214,7 @@ export interface DoughnutChartAttributes {
   dateColumn?: string;
   /** A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
@@ -442,7 +442,7 @@ export interface DataTableAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
   download?: string | true;
@@ -574,6 +574,18 @@ export interface SourceApiAttributes {
   credentials?: 'same-origin' | 'include' | 'omit' | (string & {});
 }
 
+/** <source-cube>: Cube, called from the browser: the queries of the page go to its REST API, with a token for the viewer. */
+export interface SourceCubeAttributes {
+  /** The REST API of Cube (.../cubejs-api/v1). */
+  url?: string;
+  /** An address of your backend that gives a token for the viewer, asked again before it expires. */
+  tokenUrl?: string;
+  /** A token written in the page: public data only. */
+  token?: string;
+  /** The Cube time dimension of time series, when Cube has several. */
+  timeDimension?: string;
+}
+
 /** <bar-chart-grid>: One bar chart per dimension, to explore a table. */
 export interface BarChartGridAttributes {
   /** The table to query: measure and by are then SQL, computed by the database. */
@@ -598,7 +610,7 @@ export interface BarChartGridAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
+  /** A comparison with the period a year before, a month before, or just before, or a comparison the engine declares (yoy_364): a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
 }
 
@@ -647,6 +659,7 @@ export interface TagAttributes {
   'source-table': SourceTableAttributes;
   'source-view': SourceViewAttributes;
   'source-api': SourceApiAttributes;
+  'source-cube': SourceCubeAttributes;
   'bar-chart-grid': BarChartGridAttributes;
   'tables-list': TablesListAttributes;
   'table-columns': TableColumnsAttributes;

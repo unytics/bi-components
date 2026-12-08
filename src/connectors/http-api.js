@@ -52,8 +52,35 @@ async function failure(response) {
 export function createHttpConnector(settings, options = {}) {
   const win = options.win || globalThis.window;
   const fetchFn = options.fetch || globalThis.fetch.bind(globalThis);
+  const dashboard = createBatchConnector(async (queries) => {
+    if (!settings.url) {
+      throw new Error('No address to send the queries to: <source-api url="/api/queries">');
+    }
+    const response = await fetchFn(new URL(settings.url, win.document?.baseURI).href, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...evaluate(settings.headers, dashboard) },
+      credentials: settings.credentials || 'same-origin',  // cookies of the site go with a request to the same site
+      body: JSON.stringify({ ...evaluate(settings.body, dashboard), queries }),
+    });
+    if (!response.ok) {
+      throw await failure(response);
+    }
+    return response.json();
+  }, { ...options, win });
+  return dashboard;
+}
+
+
+// The dashboard of a connector that answers batches of queries: `send({ id: QuerySpec })` resolves to
+// `{ answers: { id: { rows, meta } | { error } } }`, or throws (every query of the batch fails with its message).
+// Batching, the latest query of each component, timeouts and the `bic:event` events are here: <source-api>
+// and <source-cube> (cube.js) share them.
+// options: { batchWindowMs, maxQueriesPerRequest, win, refusedBy }
+export function createBatchConnector(send, options = {}) {
+  const win = options.win || globalThis.window;
   const batchWindowMs = options.batchWindowMs ?? BATCH_WINDOW_MS;
   const maxQueries = options.maxQueriesPerRequest || MAX_QUERIES_PER_REQUEST;
+  const refusedBy = options.refusedBy || 'server';
 
   const latest = new Map();  // options.key (one per component) -> caller
   let waiting = [];          // callers of the next request
@@ -64,17 +91,17 @@ export function createHttpConnector(settings, options = {}) {
   // A listener that throws does not stop the dispatch, nor the dashboard
   const report = (type, fields) => emitEvent((detail) => win.document?.dispatchEvent(new CustomEvent('bic:event', { detail })), null, type, fields);
 
-  function settle(caller, { rows = [], meta = {}, error } = {}) {
+  function settle(caller, { rows = [], meta = {}, error, capabilities } = {}) {
     if (caller.done) {
       return;  // replaced by a newer query of the same component, or timed out
     }
     caller.done = true;
     if (error) {
-      report('query_refused', { ...describeQuery(caller.spec), refused_by: 'server', error: String(error).slice(0, 500), duration_ms: since(caller.started) });
+      report('query_refused', { ...describeQuery(caller.spec), refused_by: refusedBy, error: String(error).slice(0, 500), duration_ms: since(caller.started) });
     }
     else {
       report('query', { ...describeQuery(caller.spec), row_count: Array.isArray(rows) ? rows.length : 0, duration_ms: since(caller.started) });
-      if (!figureShown) {
+      if (!figureShown && !capabilities) {
         figureShown = true;
         report('first_figure', { duration_ms: since(loadedAt) });
       }
@@ -86,6 +113,9 @@ export function createHttpConnector(settings, options = {}) {
     if (error) {
       caller.reject(new Error(String(error)));
     }
+    else if (capabilities) {
+      caller.resolve({ capabilities });
+    }
     else {
       caller.resolve({ rows: Array.isArray(rows) ? rows : [], meta: meta || {} });
     }
@@ -94,19 +124,7 @@ export function createHttpConnector(settings, options = {}) {
   async function post(callers) {
     const queries = Object.fromEntries(callers.map((caller) => [caller.id, caller.spec]));
     try {
-      if (!settings.url) {
-        throw new Error('No address to send the queries to: <source-api url="/api/queries">');
-      }
-      const response = await fetchFn(new URL(settings.url, win.document?.baseURI).href, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', ...evaluate(settings.headers, dashboard) },
-        credentials: settings.credentials || 'same-origin',  // cookies of the site go with a request to the same site
-        body: JSON.stringify({ ...evaluate(settings.body, dashboard), queries }),
-      });
-      if (!response.ok) {
-        throw await failure(response);
-      }
-      const { answers } = await response.json();
+      const { answers } = await send(queries);
       for (const caller of callers) {
         settle(caller, answers?.[caller.id] || { error: 'No answer from the server for this query' });
       }

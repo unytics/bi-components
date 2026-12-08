@@ -22,7 +22,7 @@ __all__ = ["QueryError", "validate_spec", "restrict_filters", "sanitize_filters"
 DATE = pattern(r"\d{4}-\d{2}-\d{2}")
 IDENTIFIER = pattern(r"\w{1,100}")
 GRANULARITIES = ["day", "week", "month", "quarter", "year"]
-COMPARISONS = ["yoy", "mom", "prev_period"]
+COMPARISONS = ["yoy", "mom", "prev_period", "yoy_364"]  # the methods of bi_components.comparisons
 
 # Everything coming from the page is bounded: a value the server stores, logs or forwards
 # must not be usable to carry large amounts of data out of the dashboard.
@@ -196,7 +196,7 @@ def validate_spec(
     - `"named"`: a query you define, by its name. You decide which names exist.
 
     - `max_limit`: the biggest `limit` accepted.
-    - `comparisons`: the values of `period_comparison_method` you know (`yoy`, `mom`, `prev_period` by default).
+    - `comparisons`: the values of `period_comparison_method` you know (`yoy`, `mom`, `prev_period`, `yoy_364` by default).
     - `time_column`: the name of the time column of a time series, which it may be sorted on.
     - `values_metric`: the metric to add to a query asking for the values of a dimension (`<value-filter>`),
       for an engine that cannot run a query without one.

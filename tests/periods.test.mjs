@@ -7,14 +7,15 @@ test('yoy: both dates one year earlier', () => {
   assert.deepEqual(previousRange(['2026-01-01', '2026-12-31'], 'yoy'), ['2025-01-01', '2025-12-31']);
 });
 
-test('yoy: 29 February becomes 28, and 28 February stays 28', () => {
+test('yoy: 29 February becomes 28, and a February compares with the whole February before', () => {
   assert.deepEqual(previousRange(['2024-02-01', '2024-02-29'], 'yoy'), ['2023-02-01', '2023-02-28']);
   assert.deepEqual(previousRange(['2024-02-29', '2024-03-31'], 'yoy'), ['2023-02-28', '2023-03-31']);
-  assert.deepEqual(previousRange(['2025-02-01', '2025-02-28'], 'yoy'), ['2024-02-01', '2024-02-28']);
+  assert.deepEqual(previousRange(['2025-02-01', '2025-02-28'], 'yoy'), ['2024-02-01', '2024-02-29']);
 });
 
-test('mom: both dates one month earlier, clamped to the end of the month', () => {
-  assert.deepEqual(previousRange(['2026-11-01', '2026-11-30'], 'mom'), ['2026-10-01', '2026-10-30']);
+test('mom: both dates one month earlier, clamped to the end of the month, and every day that moves into the period', () => {
+  // The whole month before: 31 October moves onto 30 November (comparisonRange of connectors/comparisons.js)
+  assert.deepEqual(previousRange(['2026-11-01', '2026-11-30'], 'mom'), ['2026-10-01', '2026-10-31']);
   assert.deepEqual(previousRange(['2026-03-01', '2026-03-31'], 'mom'), ['2026-02-01', '2026-02-28']);
   assert.deepEqual(previousRange(['2024-03-30', '2024-03-31'], 'mom'), ['2024-02-29', '2024-02-29']);
   assert.deepEqual(previousRange(['2026-05-31', '2026-07-31'], 'mom'), ['2026-04-30', '2026-06-30']);

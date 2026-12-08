@@ -11,6 +11,8 @@
 //   (http-api.js). Each <source-api> added to the page installs it, with a fresh state, and each
 //   <source-table> puts DuckDB-WASM back: a site that changes pages without reloading them (instant
 //   navigation) gets the right connector on every page. <url-state> keeps the selection in the address;
+// - in a page of your own with <source-cube url="https://.../cubejs-api/v1">: Cube, called from the browser with
+//   a token for the viewer (cube.js);
 // - in a frame of embedDashboard, which says so with <meta name="bi-components" content="embedded"> before
 //   the dashboard: the Host, through postMessage (iframe-bridge.js). The frame has no other network access,
 //   and the connectors of a page are never run there.
@@ -23,7 +25,8 @@ if (embedded) {
 }
 else {
   import('./connectors/http-api.js');
-  import('./connectors/duckdb-wasm.js');  // installed at once unless the page has a <source-api>
+  import('./connectors/cube.js');
+  import('./connectors/duckdb-wasm.js');  // installed at once unless the page has a <source-api> or a <source-cube>
   import('./components/source_tables.js');
   import('./components/url_state.js');  // <url-state>: a frame cannot read or write the address of the page
 }

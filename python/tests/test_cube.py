@@ -3,11 +3,13 @@ on the orders of the examples.
 
     python3 -m unittest python/tests/test_cube.py
 
-Without a Cube server, the answers of Cube are read from `fixtures/cube_answers.json`: what Cube 1.8 answered to
-each query these tests send, on the data model of docs/examples/cube. With one (docs/examples/cube/README.md):
+Without a Cube server, the answers of Cube are read from `tests/fixtures/cube_answers.json`: what Cube 1.8 answered to
+each query these tests send, on the data model of docs/examples/cube. `tests/fixtures/cube_cases.json` holds queries
+and the answers of the engine: the JavaScript port (src/connectors/cube.js, tests/cube.test.mjs) gives the same.
+With a Cube server (docs/examples/cube/README.md):
 
     CUBE_URL=http://localhost:4000 python3 -m unittest python/tests/test_cube.py                 # against Cube
-    CUBE_URL=http://localhost:4000 CUBE_RECORD=1 python3 -m unittest python/tests/test_cube.py   # and write the file
+    CUBE_URL=http://localhost:4000 CUBE_RECORD=1 python3 -m unittest python/tests/test_cube.py   # and write the files
 
 The same queries go to the measures engine (docs/examples/playground/core/measures.yaml and
 docs/examples/data/measures.json) and to Cube: the rows must be the same, within rounding. The conformance
@@ -35,7 +37,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import QueryError, answer_batch, load_measures  # noqa: E402
-from bi_components.cube import cube_engine, http_transport  # noqa: E402
+from bi_components.cube import cube_engine, cube_token, http_transport  # noqa: E402
 
 try:
     import duckdb
@@ -48,7 +50,9 @@ except ImportError:
     jsonschema = None
 
 EXAMPLES = ROOT / "docs" / "examples"
-RECORDED = HERE / "fixtures" / "cube_answers.json"
+RECORDED = ROOT / "tests" / "fixtures" / "cube_answers.json"
+# Queries and their answers, which src/connectors/cube.js gives too (tests/cube.test.mjs)
+CASES = ROOT / "tests" / "fixtures" / "cube_cases.json"
 CUBE_URL = os.environ.get("CUBE_URL")
 RECORD = bool(CUBE_URL and os.environ.get("CUBE_RECORD"))
 # The secret of docs/examples/cube/docker-compose.yml: an example's, never a real one
@@ -355,6 +359,15 @@ class CubeEngineTest(unittest.TestCase):
         with self.assertRaisesRegex(TypeError, "api_secret"):
             cube_engine("http://cube.invalid", transport=transport, token="t").query({"mode": "semantic", "metrics": ["revenue"]}, security_context={"x": 1})
 
+    def test_a_token_for_a_page(self):
+        answer = cube_token(SECRET, {"countries": ["France"]}, expires_in=60)
+        self.assertEqual(answer["expires_in"], 60)
+        head, body, signature = answer["token"].split(".")
+        expected = hmac.new(SECRET.encode(), f"{head}.{body}".encode(), hashlib.sha256).digest()
+        self.assertEqual(base64.urlsafe_b64decode(signature + "=" * (-len(signature) % 4)), expected)
+        claims = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+        self.assertEqual((claims["countries"], claims["exp"] - claims["iat"]), (["France"], 60))
+
     def test_continue_wait_is_asked_again(self):
         meta = cube_meta()
         answers = [{"error": "Continue wait"}, {"data": [{"orders.orders": "3836"}]}]
@@ -384,7 +397,7 @@ class CubeEngineTest(unittest.TestCase):
         capabilities = self.engine.capabilities
         self.assertEqual(capabilities["contract"], "1")
         self.assertEqual(capabilities["modes"], ["semantic"])
-        self.assertEqual([item["name"] for item in capabilities["comparisons"]], ["yoy", "mom", "prev_period"])
+        self.assertEqual([item["name"] for item in capabilities["comparisons"]], ["yoy", "mom", "prev_period", "yoy_364"])
         revenue = next(item for item in capabilities["dictionary"]["measures"] if item["name"] == "revenue")
         self.assertEqual(revenue, {"name": "revenue", "label": "Revenue", "format": "eur", "description": "Revenue of the orders, before discounts.", "synonyms": ["sales", "turnover"]})
         names = [item["name"] for item in capabilities["dictionary"]["dimensions"]]
@@ -422,6 +435,53 @@ class CubeEngineTest(unittest.TestCase):
         for message, spec in refused.items():
             with self.subTest(message), self.assertRaisesRegex(QueryError, message):
                 self.sent(spec)
+
+
+# ---------------------------------------------------------------------------------------------- shared with JavaScript
+
+class SharedCasesTest(unittest.TestCase):
+    """The cases of tests/fixtures/cube_cases.json, which tests/cube.test.mjs runs on src/connectors/cube.js. With
+    CUBE_RECORD, the answers of the engine are written to the file."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = json.loads(CASES.read_text(encoding="utf-8"))
+        cls.engine = engine(params=cls.cases["params"], named_queries=cls.cases["named_queries"])
+
+    def test_answers(self):
+        for case in self.cases["answers"]:
+            answer = self.engine.query(case["spec"], case.get("row_level_filters"))
+            if RECORD:
+                case["answer"] = answer
+                continue
+            with self.subTest(case["name"]):
+                same, where = close(case["answer"], answer)
+                self.assertTrue(same, where)
+                self.assertEqual(list(answer["rows"][0]) if answer["rows"] else [], list(case["answer"]["rows"][0]) if case["answer"]["rows"] else [])
+        if RECORD:
+            CASES.write_text(json.dumps(self.cases, indent=1) + "\n", encoding="utf-8")
+
+    def test_refusals(self):
+        meta = cube_meta()
+        cube = cube_engine("http://cube.invalid", params=self.cases["params"], named_queries=self.cases["named_queries"],
+                           transport=lambda path, query, headers: meta if path == "meta" else {"data": []})
+        for case in self.cases["refusals"]:
+            with self.subTest(case["error"]), self.assertRaisesRegex(QueryError, case["error"]):
+                cube.query(case["spec"], case.get("row_level_filters"))
+
+    def test_cube_queries(self):
+        meta = cube_meta()
+        for case in self.cases["sent"]:
+            sent = []
+
+            def transport(path, query, headers):
+                if path == "meta":
+                    return meta
+                sent.append(query)
+                return {"data": []}
+
+            cube_engine("http://cube.invalid", transport=transport, params=self.cases["params"]).query(case["spec"], case.get("row_level_filters"))
+            self.assertEqual(sent, case["queries"], case["name"])
 
 
 # ---------------------------------------------------------------------------------------------- conformance

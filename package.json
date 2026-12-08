@@ -40,6 +40,8 @@
     "./theme.css": "./src/theme.css",
     "./layout.css": "./dist/layout.css",
     "./conversation": "./src/conversation.js",
+    "./cube": "./src/connectors/cube.js",
+    "./comparisons": "./src/connectors/comparisons.js",
     "./schema/*": "./schema/*",
     "./dist/*": "./dist/*",
     "./src/*": "./src/*"

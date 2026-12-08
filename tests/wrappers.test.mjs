@@ -83,12 +83,14 @@ test('React: server rendering writes the tags with their attributes, and nothing
   }
   const html = renderToStaticMarkup(createElement(R.Dashboard, { onChange: () => {} },
     createElement(R.SourceApi, { url: '/api/queries', body: { workspace: 'emea' }, headers: () => ({ authorization: 'Bearer x' }) }),
+    createElement(R.SourceCube, { url: 'https://cube.example.com/cubejs-api/v1', tokenUrl: '/cube-token', headers: () => ({}) }),
     createElement(R.BarChart, { measure: 'revenue', breakdownBy: 'channel', horizontal: true, stacked: false, limit: 5, className: 'wide', 'data-id': 'chart' }),
     createElement(R.SourceView, { name: 'top' }, 'select 1'),
     createElement(R.SandboxedDashboard, { html: '<score-card measure="revenue"></score-card>', resolveQuery: () => ({ rows: [] }) }),
   ));
   assert.equal(html, [
     '<source-api url="/api/queries" body="{&quot;workspace&quot;:&quot;emea&quot;}"></source-api>',
+    '<source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>',
     '<bar-chart class="wide" measure="revenue" breakdown-by="channel" horizontal="" limit="5" data-id="chart"></bar-chart>',
     '<source-view name="top">select 1</source-view>',
     '<div style="height:600px"></div>',

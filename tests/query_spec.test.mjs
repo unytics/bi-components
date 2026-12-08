@@ -143,10 +143,13 @@ test('compare: words in the page, the names of the engines on the wire', () => {
   // An option of the page may hold a word or a name of the engine
   assert.equal(method('', 'previous'), 'prev_period');
   // "auto", removed in 1.8.0: compare alone follows the page
-  assert.throws(() => method('auto', 'yoy'), /compare="auto": write compare="year", "month" or "previous" \(or compare alone/);
+  assert.throws(() => method('auto', 'yoy'), /compare="auto": write compare="year", "month" or "previous", or a comparison of the engine \(or compare alone/);
   assert.equal(method('', undefined), null);
-  // The names of 1.5 are refused in the attribute: the component says what to write
-  assert.throws(() => method('yoy'), /compare="yoy": write compare="year", "month" or "previous"/);
+  // A name of the engine goes to it as it is: the methods of comparisons.js, or its own
+  assert.equal(method('yoy'), 'yoy');
+  assert.equal(method('yoy_364'), 'yoy_364');
+  assert.equal(method('comparable_stores'), 'comparable_stores');
+  assert.throws(() => method('last year'), /compare="last year": write compare="year", "month" or "previous", or a comparison of the engine/);
   assert.equal(comparisonMethod(undefined, 'yoy'), null);
 });
 

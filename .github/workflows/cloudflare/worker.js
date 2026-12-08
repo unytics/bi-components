@@ -1,5 +1,6 @@
 // Cloudflare Worker in front of unytics.io (routes in wrangler.toml):
-// - the Python examples are forwarded to their Cloud Run service (see APPS), WebSockets included.
+// - the Python examples and the Cube of the Cube example are forwarded to their Cloud Run service (see APPS),
+//   WebSockets included.
 //   The path is kept as is: each application is served under its path (BASE_URL_PATH).
 // - addresses from before the project was renamed and its site reorganized are redirected for good:
 //     /static_bi/...                        -> /bi-components/...
@@ -13,6 +14,8 @@ const APPS = [
   [`${SITE}/examples/playground`, 'PLAYGROUND_ORIGIN'],                      // served by FastAPI
   [`${SITE}/examples/playground-streamlit`, 'PLAYGROUND_STREAMLIT_ORIGIN'],  // the same, served by Streamlit
   [`${SITE}/examples/streamlit-basic`, 'STREAMLIT_BASIC_ORIGIN'],
+  // the REST API of Cube (docs/examples/cube), which the page examples/cube/ calls from the browser
+  [`${SITE}/examples/cube-api`, 'CUBE_ORIGIN'],
 ];
 const MOVED = [
   ['/static_bi', SITE],

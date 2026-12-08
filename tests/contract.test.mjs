@@ -303,6 +303,17 @@ test('validateDashboard: the dictionary, the comparisons and the params of the e
   assert.match(errors[2].message, /compare="previous" asks the engine for "prev_period", which it does not know\. The engine knows: yoy, comparable_445\./);
   assert.match(errors[3].message, /"month" in choices is a comparison the engine does not know/);
 
+  // A comparison the engine declares is written as its name, in compare too; another one is refused
+  const named = '<score-card measure="revenue" compare="comparable_445"></score-card><line-chart measure="revenue" time="week" compare="yoy_364"></line-chart>';
+  assert.deepEqual(validateDashboard(named, { capabilities: { ...RETAIL, comparisons: [{ name: 'comparable_445' }, { name: 'yoy_364' }] } }).errors, []);
+  const refused = validateDashboard(named, { capabilities: RETAIL }).errors;
+  assert.deepEqual(refused.map((error) => [error.code, error.line]), [['comparison-not-accepted', 1]]);
+  assert.match(refused[0].message, /compare="yoy_364" is a comparison the engine does not know\. The engine knows: yoy, comparable_445\./);
+  // Without capabilities: a method of the components is accepted; another name, a warning (it works if the engine declares it)
+  const alone = validateDashboard(named);
+  assert.deepEqual([alone.errors, alone.warnings.map((warning) => [warning.code, warning.attribute])], [[], [['invalid-value', 'compare']]]);
+  assert.match(alone.warnings[0].message, /compare="comparable_445" is not year, month, previous nor a comparison the components know \(yoy, mom, prev_period, yoy_364\)/);
+
   // `dictionary` given beside it wins
   const own = validateDashboard('<score-card measure="turnover"></score-card>', { capabilities: RETAIL, dictionary: { metrics: ['turnover'] } });
   assert.deepEqual(own.errors, []);

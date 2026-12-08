@@ -113,8 +113,9 @@ class FixturesTest(unittest.TestCase):
                 self.assertEqual(batch.describe_query(fixture["spec"]), fixture["event"])
 
     def test_every_file_is_read(self):
-        # conversation.json: python/tests/test_conversation.py; validate_dashboard.json: python/tests/test_validate.py
-        read = {"conversation", "validate_dashboard", "compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures", "formats", "events"}
+        # conversation.json: python/tests/test_conversation.py; validate_dashboard.json: python/tests/test_validate.py;
+        # cube_answers.json and cube_cases.json: python/tests/test_cube.py; comparison_ranges.json: test_comparisons.py
+        read = {"conversation", "validate_dashboard", "cube_answers", "cube_cases", "comparison_ranges", "compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures", "formats", "events"}
         self.assertEqual({path.stem for path in FIXTURES.glob("*.json")}, read)
 
 
