@@ -35,7 +35,9 @@ function element(component) {
     const { node } = propsToNode(component, props);
     const { tag, class: _class, children, ...attributes } = node;
     const span = props?.[SPAN_PROP];
-    return createElement(Wrapper, { ...attributes, style: Number.isInteger(span) && span > 1 ? { gridColumn: `span ${Math.min(span, 4)}` } : undefined });
+    // min-width 0: a cell of the grid of the Dashboard, never wider than its column (a key figure keeps 8em
+    // otherwise in WebKit, and three of them on a phone run into each other)
+    return createElement(Wrapper, { ...attributes, style: { minWidth: 0, ...(Number.isInteger(span) && span > 1 ? { gridColumn: `span ${Math.min(span, 4)}` } : {}) } });
   }
   Element.displayName = `Bi${component.name}`;
   return Element;

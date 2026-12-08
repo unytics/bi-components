@@ -1,12 +1,12 @@
-// The transcript of a recorded conversation, the same for A2UI (a2ui.js) and json-render (json-render.js): the
-// question of the viewer, what the agent sent (its JSON, folded), what the validator sent back, and the answer
+// The transcript of a recorded conversation, the same for A2UI (a2ui.js), json-render (json-render.js) and Markdoc
+// (markdoc.js): the question of the viewer, what the agent sent (its JSON or its text, folded), what the validator sent back, and the answer
 // drawn by the renderer of the framework. What the viewer does in an answer (a filter, a button) goes back to
 // the agent: its payload is added to the transcript, and the recorded answer to that action is drawn.
 //
 // A framework gives three functions:
 // - check(reply): { ok, errors, problems } where problems is the text sent back to the agent;
 // - render(reply, holder, { turn }): draws a reply the validator accepted, in `holder`;
-// - kind(reply): what the agent sent, in the words of the framework ("createSurface", "spec").
+// - kind(reply): what the agent sent, in the words of the framework ("createSurface", "spec", "Markdoc").
 // and calls `action(name, payload)` (returned by startConversation) when the viewer acts.
 //
 // window.example holds what happened, for the browser tests: the turns, the problems, the actions.
@@ -24,7 +24,8 @@ const make = (tag, className, text) => {
 
 function folded(summary, value) {
   const details = make('details', 'sent');
-  details.append(make('summary', '', summary), make('pre', '', JSON.stringify(value, null, 2)));
+  // A Markdoc answer is text: shown as the agent wrote it
+  details.append(make('summary', '', summary), make('pre', '', typeof value === 'string' ? value : JSON.stringify(value, null, 2)));
   return details;
 }
 

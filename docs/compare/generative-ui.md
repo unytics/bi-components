@@ -59,7 +59,7 @@ What the catalog of BI Components brings to these frameworks:
 
 **With json-render**, `bi-components/json-render` gives the definitions of the same components (Zod schemas), rules for `catalog.prompt()`, and a React registry. Spread them into your catalog next to shadcn or your own components.
 
-See both live, with no key: a recorded conversation [in A2UI](../examples/generative-ui/a2ui.html) and [in json-render](../examples/generative-ui/json-render.html), drawn by the real renderers next to their own components, with the messages the agent sent, a reply the validator refuses, and the action a filter sends back.
+See them live, with no key: a recorded conversation [in A2UI](../examples/generative-ui/a2ui.html), [in json-render](../examples/generative-ui/json-render.html) and [in Markdoc](../examples/generative-ui/markdoc.html), drawn by the real renderers next to their own components, with what the agent sent, a reply the validator refuses, and the action a filter sends back. The same questions in the three, to compare them.
 
 **With the Vercel AI SDK**, a tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it with the validator and returns the errors to the model, or the dashboard, which a React component draws with [`embedDashboard`](../guides/sandbox.md). See the [example with the AI SDK](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk). An AI SDK app can also render json-render specs or A2UI surfaces, with the catalogs above.
 
@@ -186,7 +186,7 @@ const { ok, errors } = validateMarkdoc(source, { measures });    // errors: [{ l
 const html = Markdoc.renderers.html(Markdoc.transform(Markdoc.parse(source), markdocConfig()));
 ```
 
-The config is written from the manifest of the library, as the catalogs are. See [Markdoc](../guides/generative-ui-catalogs.md#markdoc) and the [example](https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc).
+The config is written from the manifest of the library, as the catalogs are. See [Markdoc](../guides/generative-ui-catalogs.md#markdoc), the [example](https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc), and [a conversation in Markdoc](../examples/generative-ui/markdoc.html): the answers of an agent as text, with the figures in the sentences and the charts between them.
 
 ## Catalog or sandbox
 

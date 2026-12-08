@@ -78,15 +78,17 @@ class ScoreCard extends InlineValue {
   // Left-aligned, as a column of figures: the label, the figure (tabular, never cut), its change and its trend
   get css() {
     return `
-      /* (a container: the figure gets smaller in a narrow card, rather than cut) */
-      :host { display: block; container-type: inline-size; min-width: 8em; }
+      /* (a container: the figure gets smaller in a narrow card, rather than cut. Never wider than its cell:
+         three cards side by side on a phone stay in their columns rather than run into each other) */
+      :host { display: block; container-type: inline-size; min-width: min(8em, 100%); }
       .container { text-align: left; }
       p { margin: 0; }
       .title { font-size: .8125em; font-weight: 500; line-height: 1.35; color: var(--bic-muted, inherit); }
       .value { font-size: 2em; font-weight: 600; line-height: 1.15; letter-spacing: -.01em; margin-top: .15rem; white-space: pre-line; }
       .value code { font: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
       @container (width < 14em) { .value { font-size: 1.5em; } }
-      @container (width < 10em) { .value { font-size: 1.25em; } }
+      /* Narrower: the figure follows the width of the card (about 6em for "€1,121,103"), and wraps as a last resort */
+      @container (width < 10em) { .value { font-size: clamp(.9em, 15cqi, 1.25em); } .value code { white-space: normal; overflow-wrap: anywhere; } }
       .delta-row { margin-top: .3rem; font-size: .8125em; line-height: 1.35; }
       .delta { display: inline-block; padding: 0 .35em; border-radius: calc(var(--bic-radius, .25rem) * .75); font-weight: 600; white-space: nowrap; }
       .delta.good { color: var(--bic-success, #0b7a3e); background: color-mix(in srgb, var(--bic-success, #0b7a3e) 12%, transparent); }
