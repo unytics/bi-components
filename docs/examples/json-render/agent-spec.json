@@ -1,0 +1,19 @@
+{
+  "root": "dashboard",
+  "elements": {
+    "dashboard": {
+      "type": "Dashboard",
+      "props": { "title": "Sales this year", "columns": 2 },
+      "children": ["period", "channel", "revenue", "basket", "by_country", "trend", "by_category"],
+      "on": { "filterChange": { "action": "tellAgent", "params": { "filters": { "$state": "/dashboard/filters" } } } }
+    },
+    "period": { "type": "PeriodFilter", "props": { "presets": "ytd, last_year, 12m", "default": "12m" }, "children": [] },
+    "channel": { "type": "ValueFilter", "props": { "dimension": "channel", "type": "segmented" }, "children": [] },
+    "revenue": { "type": "ScoreCard", "props": { "title": "Revenue", "measure": "revenue", "compare": "year" }, "children": [] },
+    "basket": { "type": "ScoreCard", "props": { "title": "Average order", "measure": "avg_order_value", "compare": "year" }, "children": [] },
+    "by_country": { "type": "BarChart", "props": { "title": "Revenue by country", "measure": "revenue", "by": "country", "horizontal": true }, "children": [] },
+    "trend": { "type": "LineChart", "props": { "title": "Revenue by month", "measure": "revenue", "time": "month" }, "children": [] },
+    "by_category": { "type": "DataTable", "props": { "measure": ["revenue", "orders", "web_share"], "by": "category", "totals": true, "span": 2 }, "children": [] }
+  },
+  "state": {}
+}

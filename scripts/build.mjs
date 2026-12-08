@@ -21,6 +21,7 @@ import { gzipSync } from 'node:zlib';
 import { build, transform } from 'esbuild';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
 import { wrapperTypes } from './wrapper_types.mjs';
+import { a2uiCatalog } from '../packages/a2ui/index.js';
 import { LIBRARIES } from '../src/libraries.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -101,6 +102,11 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   writeFileSync(path.join(outdir, 'components-reference.txt'), componentsReference(MANIFEST, { version }));
   // The attributes of the tags for the types of the React and Vue wrappers (packages/), kept in the repository
   writeFileSync(path.join(ROOT, 'packages', 'attributes.d.ts'), wrapperTypes(MANIFEST));
+  // The A2UI catalog without a dictionary: in the package (bi-components/a2ui/catalog.json), and published
+  // at its catalogId (https://unytics.io/bi-components/dist/bi-components.catalog.json)
+  const catalog = `${JSON.stringify(a2uiCatalog(), null, 2)}\n`;
+  writeFileSync(path.join(ROOT, 'packages', 'a2ui', 'bi-components.catalog.json'), catalog);
+  writeFileSync(path.join(outdir, 'bi-components.catalog.json'), catalog);
   await writeLibraries(outdir);
   return outdir;
 }
@@ -140,7 +146,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [name, { bytes, gzip }] of Object.entries(sizes)) {
     console.log(`${path.relative(ROOT, outdir)}/${name}: ${(bytes / 1000).toFixed(1)} kB, ${(gzip / 1000).toFixed(1)} kB compressed`);
   }
-  console.log('Also built bi-components.manifest.json, components-reference.txt and packages/attributes.d.ts');
+  console.log('Also built bi-components.manifest.json, components-reference.txt, bi-components.catalog.json (A2UI) and packages/attributes.d.ts');
   if (process.argv.includes('--sizes')) {
     writeFileSync(SIZES_FILE, `${JSON.stringify(sizes, null, 2)}\n`);
     console.log(`Recorded in ${path.relative(ROOT, SIZES_FILE)}`);

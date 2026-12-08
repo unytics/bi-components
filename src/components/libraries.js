@@ -1,13 +1,40 @@
 // Loads the libraries of src/libraries.js in the page: a classic <script> for each, once.
 //
-// The folder is read here, at start-up: `document.currentScript` is the <script> of bi-components.js only while it
-// first runs (the built file runs every module of its bundle then, this one included). In a module of src/ it is
-// null, and the libraries come from jsDelivr, as the modules themselves.
-import { LIBRARIES, createLoader, libraryUrl, librariesFolder, loadError } from '../libraries.js';
+// The <script> of bi-components.js is read here, at start-up: `document.currentScript` is that element only while
+// it first runs (the built file runs every module of its bundle then, this one included). In a module of src/ it
+// is null. The folder itself is decided later, when the first library is needed: a <meta> or a call of
+// BIComponents.librariesFolder() written after the components (a bundle that imports them first) still counts.
+import { JSDELIVR, LIBRARIES_META, createLoader, fallbackNotice, librariesFolder } from '../libraries.js';
 
 const script = document.currentScript;
 export const embedded = document.querySelector('meta[name="bi-components"]')?.content === 'embedded';
-export const folder = librariesFolder(script, { embedded });
+
+let setting = null;   // BIComponents.librariesFolder(url)
+let decided = null;   // { folder, from }, fixed when the first library is looked for
+
+function lookUp() {
+  const meta = document.querySelector(`meta[name="${LIBRARIES_META}"]`)?.content;
+  try {
+    return librariesFolder({ script, embedded, setting: setting ?? meta, base: document.baseURI });
+  }
+  catch (error) {
+    // A <meta> with a wrong value: said, and read as if there were none (a call of librariesFolder throws instead)
+    console.error(error.message);
+    return librariesFolder({ script, embedded, base: document.baseURI });
+  }
+}
+
+// Asked by the loader when a library is not on the window: the folder is fixed then, for every library
+function where(name) {
+  if (!decided) {
+    decided = lookUp();
+    if (decided.from === 'none') {
+      // jsDelivr because nothing said where the libraries are: an application must know (a strict policy, no Internet)
+      console.warn(fallbackNotice(name));
+    }
+  }
+  return decided;
+}
 
 function loadScript(url) {
   return new Promise((resolve, reject) => {
@@ -20,42 +47,30 @@ function loadScript(url) {
 }
 
 // loadLibrary('echarts') -> Promise of window.echarts
-export const loadLibrary = createLoader({ win: window, folder, loadScript });
+export const loadLibrary = createLoader({ win: window, folder: where, loadScript });
 
-// A page of your own whose scripts use window.echarts as soon as they run, written when ECharts was part of
-// bi-components.js: those scripts run right after it (it is deferred), before any chart could load ECharts.
-// To keep them working unchanged, ECharts is then loaded at once, before bi-components.js returns: downloaded
-// synchronously and run as an inline script. A page that loads echarts.js itself, before bi-components.js,
-// skips this (see docs/guides/custom-charts.md). Never in a sandboxed frame: there the Host puts echarts.js
-// before bi-components.js when the dashboard mentions it, and the frame could not download it this way.
-export function pageScriptsUse(name) {
-  if (embedded || !script || document.readyState === 'loading') {
-    return false;  // in a frame, or the scripts that follow are not parsed yet (bi-components.js without defer)
+// BIComponents.librariesFolder('/assets/bi-components/'): where echarts.js and ssf.js are, for a page whose
+// bi-components.js is inside a bundle (or anywhere else). Called right after the import, in the same script: the
+// folder is looked for once that script ended (src/libraries.js, createLoader). "jsdelivr" keeps jsDelivr without a
+// message. With no argument: the folder used (null for jsDelivr).
+export function setLibrariesFolder(...args) {
+  if (!args.length) {
+    return (decided ?? lookUp()).folder;
   }
-  const word = new RegExp(`\\b${LIBRARIES[name].global}\\b`);
-  return [...document.scripts].some((element) => element !== script && !element.src && word.test(element.textContent));
+  const [value] = args;
+  if (embedded) {
+    console.warn('BIComponents.librariesFolder() is ignored in a sandboxed frame: the libraries are those next to bi-components.js, which the Host allowed');
+    return (decided ?? lookUp()).folder;
+  }
+  const next = librariesFolder({ setting: value, base: document.baseURI });  // throws on a value that is not a folder
+  if (next.from !== 'setting' && next.from !== JSDELIVR) {
+    throw new Error(`BIComponents.librariesFolder() takes a folder or "${JSDELIVR}", got ${JSON.stringify(value)}`);
+  }
+  if (decided && decided.folder !== next.folder) {
+    console.warn(`BIComponents.librariesFolder(${JSON.stringify(value)}) comes too late: a library was already looked for in ${decided.folder || 'jsDelivr'}. Call it right after the components start (in the script that imports them), or write <meta name="${LIBRARIES_META}" content="..."> in the page.`);
+    return decided.folder;
+  }
+  setting = String(value);
+  return next.folder;
 }
-
-export function loadLibraryNow(name) {
-  const { global } = LIBRARIES[name];
-  const url = libraryUrl(name, folder);
-  try {
-    const request = new XMLHttpRequest();
-    request.open('GET', url, false);
-    request.send();
-    if (request.status !== 200) {
-      throw new Error(`HTTP ${request.status}`);
-    }
-    const element = document.createElement('script');
-    element.text = `${request.responseText}\n//# sourceURL=${url}`;
-    document.head.append(element);  // an inline script runs as soon as it is added
-    element.remove();
-  }
-  catch {
-    // (a policy of the page that refuses inline scripts, a server without CORS): the charts still load it later
-  }
-  if (!window[global]) {
-    console.warn(`${loadError(name, url, folder).message}. A script of this page uses ${global} before any chart loaded it: add <script src="${url}" defer></script> before bi-components.js, or write \`const ${global} = await BIComponents.${name}()\`.`);
-  }
-  return window[global];
-}
+window.BIComponents = Object.assign(window.BIComponents || {}, { librariesFolder: setLibrariesFolder });
