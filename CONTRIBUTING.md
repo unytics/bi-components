@@ -37,6 +37,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 | Folder | Content |
 |---|---|
 | `src/` | The library: `dashboard.js` (the `window.dashboard` contract), `connectors/`, `components/` |
+| `packages/` | The React and Vue components (`bi-components/react`, `bi-components/vue`): thin wrappers of the tags, plain ES modules. `attributes.d.ts` is written by `npm run build` from the manifest |
 | `python/` | The Python package (`pip install bi-components`): the checks and the SQL compiler of `src/connectors/`, ported, and the Streamlit component |
 | `docs/` | The documentation site (mkdocs): `index.md`, `components.md`, `guides/` (one page per setup, then topics and reference) and `examples/` |
 | `docs/examples/playground/` | The playground: one interface, two interchangeable servers (FastAPI, Streamlit), DuckDB |

@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
+import { wrapperTypes } from './wrapper_types.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(ROOT, 'package.json'));
@@ -69,10 +70,12 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   // (.txt, not .md: the site publishes dist/, and mkdocs would take a Markdown file for one of its pages)
   writeFileSync(path.join(outdir, 'bi-components.manifest.json'), `${JSON.stringify({ name: 'bi-components', version, ...MANIFEST }, null, 2)}\n`);
   writeFileSync(path.join(outdir, 'components-reference.txt'), componentsReference(MANIFEST, { version }));
+  // The attributes of the tags for the types of the React and Vue wrappers (packages/), kept in the repository
+  writeFileSync(path.join(ROOT, 'packages', 'attributes.d.ts'), wrapperTypes(MANIFEST));
   return outdir;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const outdir = await buildAll();
-  console.log(`Built ${path.relative(ROOT, outdir)}/bi-components.js, bi-components-host.js, bi-components.manifest.json and components-reference.txt`);
+  console.log(`Built ${path.relative(ROOT, outdir)}/bi-components.js, bi-components-host.js, bi-components.manifest.json, components-reference.txt and packages/attributes.d.ts`);
 }

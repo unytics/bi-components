@@ -41,6 +41,7 @@ nav:
       - Custom charts and scripts: guides/custom-charts.md
       - Theme, formats, language: guides/customization.md
       - React, Vue, Svelte: guides/frameworks.md
+      - Many apps, one engine: guides/platform.md
       - Python, FastAPI, Streamlit: guides/python.md
       - Observability: guides/observability.md
       - MCP Apps, in Claude or ChatGPT: guides/mcp-apps.md

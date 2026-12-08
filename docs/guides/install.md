@@ -41,6 +41,15 @@ In a page of your own, import the components once; the tags then work in any fra
 import 'bi-components/components';
 ```
 
+The package also holds:
+
+| Import | |
+|---|---|
+| `bi-components/react`, `bi-components/vue` | Components for React and Vue, with types: see [React, Vue, Svelte](frameworks.md#react-and-vue-components). React and Vue are not installed with the package: your app has its own. |
+| `bi-components/theme.css` | The [theme file](customization.md#the-theme-file), to copy and change. |
+| `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
+| `bi-components/schema/*.json` | The [contract](contract.md). |
+
 ### A Host with npm
 
 ``` js

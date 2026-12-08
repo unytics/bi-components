@@ -1,17 +1,48 @@
 # Theme, formats, language
 
-Components take their look from the page around them. A few CSS variables and one JavaScript call cover most needs, in every setup.
+Components take their look from the page around them. A few CSS variables, kept in one theme file, cover most needs, in every setup.
+
+## The theme file
+
+One file sets the look of every component and every chart: colors, the palette of the series, the font, the corners and the spacing. Copy [`theme.css`](https://github.com/unytics/bi-components/blob/main/src/theme.css) (in the npm package: `bi-components/theme.css`), change its values, and load it in each page:
+
+``` html
+<link rel="stylesheet" href="/brand/bi-components-theme.css">
+```
+
+And in each sandboxed frame, with the `resources` of the Host:
+
+``` js
+embedDashboard(container, { html, resolveQuery, resources: ['/brand/bi-components-theme.css'] });
+```
+
+The same file gives the same look to a page of your own and to a dashboard written by a model. A team that ships several apps keeps it in one place, next to its design system: see [Many apps, one engine](platform.md#one-theme).
+
+``` css title="bi-components-theme.css"
+:root {
+  --bic-primary: #4f46e5;
+  --bic-palette: #4f46e5, #f59e0b, #10b981, #ef4444, #8b5cf6, #06b6d4;
+  --bic-font: Inter, system-ui, sans-serif;
+  --bic-radius: .25em;
+}
+:root[data-theme="dark"] {
+  --bic-bg: #111827;
+  --bic-fg: #f3f4f6;
+}
+```
+
+A variable you leave out keeps its default. The file can come before or after `bi-components.js`.
 
 ## Colors
 
-Components read six CSS variables. Define them on `:root` (or on any parent element) to match your product:
+Components read seven CSS variables. Define them on `:root` (or on any parent element) to match your product:
 
 ``` css
 :root {
   --bic-bg: #ffffff;       /* background of cards, tables and tooltips */
   --bic-fg: #1f2937;       /* text and axes */
   --bic-border: #e5e7eb;   /* borders and grid lines */
-  --bic-primary: #0891b2;  /* selection, links, active filter */
+  --bic-primary: #00bdd6;  /* selection, links, active filter */
   --bic-success: #15803d;  /* positive change of a score card */
   --bic-error: #b91c1c;    /* negative change, error messages */
   --bic-warning: #b45309;  /* the warn rules of a table or a score card */
@@ -20,17 +51,35 @@ Components read six CSS variables. Define them on `:root` (or on any parent elem
 
 If your page uses [DaisyUI](https://daisyui.com/), there is nothing to do: the variables default to the DaisyUI ones (`--color-base-100`, `--color-base-content`, `--color-base-300`, `--color-primary`, `--color-success`, `--color-error`, `--color-warning`).
 
-Fonts are inherited from the page.
-
 ## Chart palette
 
-The colors of the series are a list, changed in one line:
+The colors of the series are a list, in CSS:
+
+``` css
+:root {
+  --bic-palette: #0891b2, #f59e0b, #10b981, #ef4444, #8b5cf6;
+}
+```
+
+Any CSS color works, `var(--brand-blue)` too. A word that is not a color is left out. Charts read it when they are drawn, so a palette under `:root[data-theme="dark"]` follows the mode.
+
+Or in JavaScript, in one line:
 
 ``` js
 window.dashboard.sync({ theme: { palette: ['#0891b2', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6'] } });
 ```
 
-Charts already on screen are redrawn. Run this in a `<script type="module">`, which runs after `bi-components.js`.
+Charts already on screen are redrawn. Run this in a `<script type="module">`, which runs after `bi-components.js`. A palette given in JavaScript (or in the `state` of a Host) wins over `--bic-palette`.
+
+## Font and spacing
+
+| Variable | Default | |
+|---|---|---|
+| `--bic-font` | The font of the page | The font of the components and of the text of the charts. ECharts draws on a canvas, which does not inherit fonts: without `--bic-font`, charts keep the font of ECharts. |
+| `--bic-radius` | `.4em` | The corners of buttons, inputs, lists, loading placeholders and error boxes. |
+| `--bic-gap` | `.6rem` | The space between the small charts of `repeat-by` (and `.4rem` in `<bar-chart-grid>`). |
+
+The size of the text is the one of the page: components are sized in `em`. Set `font-size` on a parent element to make them larger.
 
 ## Light and dark
 
@@ -144,8 +193,9 @@ The Host sets all of this from outside, for dashboards it did not write:
 
 | | In a page of your own | In a sandbox, from the Host |
 |---|---|---|
+| The theme file | `<link rel="stylesheet">` | The `resources` option: `resources: ['/brand/bi-components-theme.css']` |
 | Colors | CSS variables on `:root` | The `css` option: `css: ':root { --bic-primary: #4f46e5; }'` |
-| Palette | `window.dashboard.sync({ theme: { palette } })` | `state: { theme: { mode, palette } }` |
+| Palette | `--bic-palette`, or `window.dashboard.sync({ theme: { palette } })` | `--bic-palette` in a stylesheet, or `state: { theme: { mode, palette } }` |
 | Light and dark | `window.dashboard.sync({ theme: { mode } })` | The `theme` option, then `dashboard.setState({ theme: { mode } })` |
 | Language | `<html lang="fr">`, or `lang` on a parent element | The `lang` option |
 | Texts of the components | `BIComponents.setMessages(lang, texts)` | `state: { variables: { messages: { [lang]: texts } } }` |

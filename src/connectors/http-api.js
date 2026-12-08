@@ -185,6 +185,23 @@ if (typeof HTMLElement !== 'undefined' && !customElements.get('source-api')) {
     }
 
     connectedCallback() {
+      // `headers` or `body` given before the element was defined (the components imported after the page, as the
+      // React and Vue wrappers do) hide the accessors of the class: given again, they go through them
+      for (const name of ['headers', 'body']) {
+        if (Object.prototype.hasOwnProperty.call(this, name)) {
+          const value = this[name];
+          delete this[name];
+          if (name === 'headers') {
+            this._headers = value;
+          }
+          else if (typeof value === 'string') {
+            this.setAttribute('body', value);  // no dashboard yet: nothing is asked again
+          }
+          else {
+            this._body = value;
+          }
+        }
+      }
       // A new element (a new page) gets a new dashboard; the same element moved in the page keeps its own
       if (!this.dashboard || window.dashboard !== this.dashboard) {
         this.dashboard = createHttpConnector(this);

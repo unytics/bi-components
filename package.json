@@ -12,6 +12,7 @@
   "files": [
     "bin",
     "dist",
+    "packages",
     "schema",
     "src"
   ],
@@ -23,6 +24,15 @@
     "./components": "./dist/bi-components.js",
     "./manifest": "./src/manifest.js",
     "./validate": "./src/validate.js",
+    "./react": {
+      "types": "./packages/react/index.d.ts",
+      "default": "./packages/react/index.js"
+    },
+    "./vue": {
+      "types": "./packages/vue/index.d.ts",
+      "default": "./packages/vue/index.js"
+    },
+    "./theme.css": "./src/theme.css",
     "./schema/*": "./schema/*",
     "./dist/*": "./dist/*",
     "./src/*": "./src/*"
@@ -34,13 +44,30 @@
     "test:e2e": "npm run build && node tests/e2e/run.mjs",
     "serve": "python3 -m http.server 8000"
   },
+  "peerDependencies": {
+    "react": ">=18",
+    "vue": ">=3.3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@duckdb/duckdb-wasm": "1.32.0",
     "@tailwindcss/browser": "4.3.5",
+    "@types/react": "19.3.3",
     "ajv": "8.20.0",
     "daisyui": "5.8.3",
     "echarts": "6.1.0",
     "esbuild": "^0.25.0",
-    "ssf": "0.11.2"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ssf": "0.11.2",
+    "typescript": "5.9.3",
+    "vue": "3.5.47"
   }
 }
