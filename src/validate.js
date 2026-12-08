@@ -80,6 +80,13 @@ const V1_ATTRIBUTES = {
   date_column: 'date-column="..."',
   style_value: null,
 };
+// What 1.8.0 removed to shorten the grammar (docs/todo/grammar-reduction.md). No component reads them either.
+// A value of an attribute: attribute -> value -> what to write instead.
+const REMOVED_VALUES = {
+  time: { auto: 'time alone, which follows the date_granularity option of the page' },
+  compare: { auto: 'compare alone, which follows the period_comparison_method option of the page' },
+  sparkline: { auto: 'sparkline alone, which follows the date_granularity option of the page' },
+};
 // The attribute an old name stands for: written, it counts as present (one error, not a second one for a missing measure)
 const STANDS_FOR = { measures: 'measure', value: 'measure' };
 
@@ -530,7 +537,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       const trimmed = value.trim();
       // An enum without a value is the default of the component: <line-chart time>
       const wrong = definition.type === 'enum' && trimmed && (definition.list ? splitList(trimmed) : [trimmed]).find((word) => !definition.values.includes(word));
-      if (wrong) {
+      if (wrong && Object.hasOwn(REMOVED_VALUES, current) && Object.hasOwn(REMOVED_VALUES[current], wrong)) {
+        error('renamed', at, name, attribute, `${attribute}="${wrong}" was removed in 1.8.0: write ${REMOVED_VALUES[current][wrong]}.`);
+      }
+      else if (wrong) {
         const suggestion = closest(wrong, definition.values);
         error('invalid-value', at, name, attribute, `${attribute}="${value}" is not a value of "${attribute}" on <${name}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}The values are: ${definition.values.join(', ')}.`);
       }

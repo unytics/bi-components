@@ -61,8 +61,8 @@ const dateColumn = { type: 'sql', only: 'table', description: 'The column the pe
 const repeatBy = { type: 'dimension', description: 'Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by.' };
 const breakdownLimit = { type: 'integer', only: 'table', description: 'With breakdown-by: how many series to keep, the biggest first (6).' };
 const normalized = { type: 'boolean', only: 'table', internal: true, description: 'Each value as a share of the total.' };
-const time = { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or "auto"), follows the date_granularity option of the page.' };
-const compare = { type: 'enum', values: [...COMPARISONS, 'auto'], only: 'semantic', description: 'A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page.' };
+const time = { type: 'enum', values: GRANULARITIES, description: 'A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page.' };
+const compare = { type: 'enum', values: COMPARISONS, only: 'semantic', description: 'A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page.' };
 const height = { type: 'css-length', description: 'The height of the chart (400px).' };
 const hideAxisNames = { type: 'boolean', description: 'No name on the axes.' };
 const stacked = { type: 'enum', values: ['percent'], description: 'With breakdown-by or several measures: the series are added up. Without a value, their values; with "percent", their shares: each bar or point adds up to 100 %.' };
@@ -123,7 +123,7 @@ const DATA_TABLE = {
   subtotals: { type: 'boolean', description: 'With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes.' },
   search: { type: 'boolean', description: 'A search box above the table. It filters the rows loaded, on the text of their cells.' },
   'page-size': { type: 'integer', description: 'The rows loaded are shown by pages of this size, with previous and next buttons.' },
-  sparkline: { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'The grain of the sparkline columns of format. Without it (or "auto"), the date_granularity option of the page (month). With table, on the date column.' },
+  sparkline: { type: 'enum', values: GRANULARITIES, description: 'The grain of the sparkline columns of format. Without it, the date_granularity option of the page (month). With table, on the date column.' },
   link: { type: 'text', description: 'A link per row: link="https://shop.example.com/stores/{store}". Each {column} is the value of the row; the first column named shows it. http, https or relative only. In a sandboxed dashboard, only if the Host allows the address.' },
 };
 
@@ -216,7 +216,7 @@ export const MANIFEST = {
       attributes: {
         ...SHAPE_CHART,
         by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'Two dimensions, X then Y: by="weekday, hour". Or one, with time: by="store" time="month". A click filters on the first.' },
-        time: { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'With one dimension in by: time on X, the values of by on Y.' },
+        time: { type: 'enum', values: GRANULARITIES, description: 'With one dimension in by: time on X, the values of by on Y.' },
       },
     },
     'funnel-chart': {
@@ -246,10 +246,10 @@ export const MANIFEST = {
         ...VALUE_QUERY,
         title,
         format: valueFormat,
-        compare: { type: 'enum', values: [...COMPARISONS, 'auto'], description: 'A badge with the variation against the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. With table, it needs a selected period and a date column.' },
+        compare: { type: 'enum', values: COMPARISONS, description: 'A badge with the variation against the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. With table, it needs a selected period and a date column.' },
         'compare-label': { type: 'text', description: 'A short text after the badge: compare-label="vs last year".' },
         good: { type: 'enum', values: ['up', 'down', 'none'], description: 'Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.' },
-        sparkline: { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'A small line under the value: the measure per day, week, month, quarter or year. Without a value (or "auto"), follows the date_granularity option of the page (month). With table, on the date column.' },
+        sparkline: { type: 'enum', values: GRANULARITIES, description: 'A small line under the value: the measure per day, week, month, quarter or year. Without a value, follows the date_granularity option of the page (month). With table, on the date column.' },
         target: { type: 'text', description: 'A number to reach, and its name after a colon: target="1200000:Budget". A progress bar and "82% of Budget" under the value.' },
       },
     },

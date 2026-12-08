@@ -128,7 +128,6 @@ test('time / compare: explicit value, or global option when the attribute is emp
   const options = { date_granularity: 'week', period_comparison_method: 'mom' };
   assert.equal(buildQuerySpec({ measure: 'm', time: 'month' }, { options }).date_granularity, 'month');
   assert.equal(buildQuerySpec({ measure: 'm', time: '' }, { options }).date_granularity, 'week');
-  assert.equal(buildQuerySpec({ measure: 'm', time: 'auto' }, {}).date_granularity, 'month');
   assert.equal(buildQuerySpec({ measure: 'm' }, { options }).date_granularity, null);
   assert.equal(buildQuerySpec({ measure: 'm', compare: '' }, { options }).period_comparison_method, 'mom');
   assert.equal(buildQuerySpec({ measure: 'm' }, { options }).period_comparison_method, null);
@@ -143,7 +142,8 @@ test('compare: words in the page, the names of the engines on the wire', () => {
   assert.equal(method('previous'), 'prev_period');
   // An option of the page may hold a word or a name of the engine
   assert.equal(method('', 'previous'), 'prev_period');
-  assert.equal(method('auto', 'yoy'), 'yoy');
+  // "auto", removed in 1.8.0: compare alone follows the page
+  assert.throws(() => method('auto', 'yoy'), /compare="auto": write compare="year", "month" or "previous" \(or compare alone/);
   assert.equal(method('', undefined), null);
   // The names of 1.5 are refused in the attribute: the component says what to write
   assert.throws(() => method('yoy'), /compare="yoy": write compare="year", "month" or "previous"/);

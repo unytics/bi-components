@@ -78,14 +78,14 @@ export const isAggregate = (expression) => AGGREGATE.test(expression || '');
 export const COMPARISONS = { year: 'yoy', month: 'mom', previous: 'prev_period' };
 
 // The comparison of a component: `value` is its `compare` attribute (undefined when absent), `option` the
-// `period_comparison_method` option of the page, which `compare` alone (or "auto") follows. An option may hold
+// `period_comparison_method` option of the page, which `compare` alone follows. An option may hold
 // a word of `compare` or a name of the engine.
 export function comparisonMethod(value, option) {
   if (value === undefined || value === null) {
     return null;
   }
   const word = value.trim();
-  if (word === '' || word === 'auto') {
+  if (word === '') {
     return option === null || option === undefined ? null : COMPARISONS[option] ?? option;
   }
   if (!Object.hasOwn(COMPARISONS, word)) {
@@ -222,13 +222,13 @@ export function buildQuerySpec(written, state = {}, { multi = false, defaultSort
     const value = get(...names);
     return value !== undefined && value !== 'false';
   };
-  // `time` alone (or `time="auto"`) follows the global option; `time="month"` forces a value.
+  // `time` alone follows the global option; `time="month"` forces a value.
   const choice = (attribute, option, fallback = null) => {
     const value = get(attribute);
     if (value === undefined) {
       return null;
     }
-    return value === '' || value === 'auto' ? (state.options?.[option] ?? fallback) : value;
+    return value === '' ? (state.options?.[option] ?? fallback) : value;
   };
 
   // Extension point: `param-*` attributes travel as-is in `spec.params`, for whatever the connector

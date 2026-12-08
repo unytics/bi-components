@@ -228,9 +228,9 @@ test('missing-attribute: a needed attribute written under another name is still 
 test('invalid-value: enum, integer, json', () => {
   const error = only('<line-chart measure="revenue" time="monthly"></line-chart>');
   assert.deepEqual([error.code, error.attribute], ['invalid-value', 'time']);
-  assert.match(error.message, /The values are: day, week, month, quarter, year, auto\./);
+  assert.match(error.message, /The values are: day, week, month, quarter, year\./);
   assert.match(only('<line-chart measure="revenue" time="mont"></line-chart>').message, /Did you mean "month"\?/);
-  assert.match(only('<line-chart measure="revenue" compare="yoy"></line-chart>').message, /The values are: year, month, previous, auto\./);
+  assert.match(only('<line-chart measure="revenue" compare="yoy"></line-chart>').message, /The values are: year, month, previous\./);
   // A list of values: each is checked
   assert.deepEqual(codes('<bar-chart-grid measure="orders" by="region" time="week, month"></bar-chart-grid>'), []);
   assert.match(only('<bar-chart-grid measure="orders" by="region" time="week, date"></bar-chart-grid>').message, /time="week, date" is not a value of "time"/);
@@ -329,6 +329,19 @@ test('invalid-value: link, an http or https address with columns of the table', 
   }
   assert.match(only('<data-table by="region" measure="revenue" link="https://shop.example.com/{store}"></data-table>').message, /\{store\} in link is not a column of the table\. The columns are: region, revenue\./);
   assert.match(only('<data-table by="region" measure="revenue" link="https://shop.example.com/"></data-table>').message, /names no column/);
+});
+
+test('removed in 1.8.0: "auto" for time, compare and sparkline, which is the attribute alone', () => {
+  const removed = (html) => validateDashboard(html).errors.map((error) => [error.code, error.message]);
+  assert.deepEqual(removed('<line-chart measure="revenue" time="auto" compare="auto"></line-chart>'), [
+    ['renamed', 'time="auto" was removed in 1.8.0: write time alone, which follows the date_granularity option of the page.'],
+    ['renamed', 'compare="auto" was removed in 1.8.0: write compare alone, which follows the period_comparison_method option of the page.'],
+  ]);
+  assert.deepEqual(removed('<score-card measure="revenue" sparkline="auto"></score-card>'), [
+    ['renamed', 'sparkline="auto" was removed in 1.8.0: write sparkline alone, which follows the date_granularity option of the page.'],
+  ]);
+  assert.deepEqual(removed('<line-chart measure="revenue" time compare></line-chart>'), []);
+  assert.deepEqual(removed('<line-chart measure="revenue" time="constructor"></line-chart>').map(([code]) => code), ['invalid-value']);
 });
 
 test('renamed: the names 1.6.0 changed are errors, with the name to write', () => {

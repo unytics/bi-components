@@ -24,10 +24,10 @@ export interface BarChartAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or "auto"), follows the date_granularity option of the page. */
-  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | 'auto' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. */
-  compare?: 'year' | 'month' | 'previous' | 'auto' | true | (string & {});
+  /** A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
+  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
+  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
   /** Like measure-option, for by. */
@@ -84,10 +84,10 @@ export interface LineChartAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or "auto"), follows the date_granularity option of the page. */
-  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | 'auto' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. */
-  compare?: 'year' | 'month' | 'previous' | 'auto' | true | (string & {});
+  /** A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
+  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
+  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
   /** Like measure-option, for by. */
@@ -142,10 +142,10 @@ export interface AreaChartAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or "auto"), follows the date_granularity option of the page. */
-  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | 'auto' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. */
-  compare?: 'year' | 'month' | 'previous' | 'auto' | true | (string & {});
+  /** A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
+  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
+  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
   /** Like measure-option, for by. */
@@ -200,10 +200,10 @@ export interface PieChartAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or "auto"), follows the date_granularity option of the page. */
-  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | 'auto' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. */
-  compare?: 'year' | 'month' | 'previous' | 'auto' | true | (string & {});
+  /** A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
+  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
+  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
   /** Like measure-option, for by. */
@@ -242,10 +242,10 @@ export interface DoughnutChartAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or "auto"), follows the date_granularity option of the page. */
-  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | 'auto' | true | (string & {});
-  /** A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. */
-  compare?: 'year' | 'month' | 'previous' | 'auto' | true | (string & {});
+  /** A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page. */
+  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
+  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
   /** Like measure-option, for by. */
@@ -363,7 +363,7 @@ export interface HeatmapChartAttributes {
   /** No name on the axes. */
   hideAxisNames?: boolean;
   /** With one dimension in by: time on X, the values of by on Y. */
-  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | 'auto' | (string & {});
+  time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | (string & {});
 }
 
 /** <funnel-chart>: The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by). */
@@ -456,14 +456,14 @@ export interface ScoreCardAttributes {
   download?: string | true;
   /** A title above the component. */
   title?: string;
-  /** A badge with the variation against the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. With table, it needs a selected period and a date column. */
-  compare?: 'year' | 'month' | 'previous' | 'auto' | true | (string & {});
+  /** A badge with the variation against the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. With table, it needs a selected period and a date column. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** A short text after the badge: compare-label="vs last year". */
   compareLabel?: string;
   /** Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge. */
   good?: 'up' | 'down' | 'none' | (string & {});
-  /** A small line under the value: the measure per day, week, month, quarter or year. Without a value (or "auto"), follows the date_granularity option of the page (month). With table, on the date column. */
-  sparkline?: 'day' | 'week' | 'month' | 'quarter' | 'year' | 'auto' | true | (string & {});
+  /** A small line under the value: the measure per day, week, month, quarter or year. Without a value, follows the date_granularity option of the page (month). With table, on the date column. */
+  sparkline?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
   /** A number to reach, and its name after a colon: target="1200000:Budget". A progress bar and "82% of Budget" under the value. */
   target?: string;
 }
@@ -514,8 +514,8 @@ export interface DataTableAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. */
-  compare?: 'year' | 'month' | 'previous' | 'auto' | true | (string & {});
+  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it. */
   measureOption?: string;
   /** Like measure-option, for by. */
@@ -538,8 +538,8 @@ export interface DataTableAttributes {
   search?: boolean;
   /** The rows loaded are shown by pages of this size, with previous and next buttons. */
   pageSize?: number | string;
-  /** The grain of the sparkline columns of format. Without it (or "auto"), the date_granularity option of the page (month). With table, on the date column. */
-  sparkline?: 'day' | 'week' | 'month' | 'quarter' | 'year' | 'auto' | (string & {});
+  /** The grain of the sparkline columns of format. Without it, the date_granularity option of the page (month). With table, on the date column. */
+  sparkline?: 'day' | 'week' | 'month' | 'quarter' | 'year' | (string & {});
   /** A link per row: link="https://shop.example.com/stores/{store}". Each {column} is the value of the row; the first column named shows it. http, https or relative only. In a sandboxed dashboard, only if the Host allows the address. */
   link?: string;
 }
@@ -670,8 +670,8 @@ export interface BarChartGridAttributes {
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A comparison with the period a year before, a month before, or just before. Without a value (or "auto"), follows the period_comparison_method option of the page. */
-  compare?: 'year' | 'month' | 'previous' | 'auto' | true | (string & {});
+  /** A comparison with the period a year before, a month before, or just before. Without a value, follows the period_comparison_method option of the page. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
 }
 
 /** <tables-list>: Static page: the tables of the page. */

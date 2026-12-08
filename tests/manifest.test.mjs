@@ -145,7 +145,7 @@ test('the reference for a model is short and leaves out what is internal', () =>
   for (const hidden of ['select_tool', 'normalized']) {
     assert.ok(!reference.includes(hidden), hidden);
   }
-  assert.match(reference, /^- compare \(year \| month \| previous \| auto\)/m);
+  assert.match(reference, /^- compare \(year \| month \| previous\)/m);
 });
 
 test('the reference says each thing once: one format line, no attribute that repeats a measure name', () => {
