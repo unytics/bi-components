@@ -387,7 +387,7 @@ class ServersTest(unittest.TestCase):
         self.assertEqual(data["engines"][0]["id"], "measures")  # the default, always there
         if "metricflow" not in playground.engines():
             self.skipTest('MetricFlow is not installed: pip install "./python[metricflow]"')
-        self.assertEqual([engine["id"] for engine in data["engines"]], ["measures", "metricflow"])
+        self.assertEqual([engine["id"] for engine in data["engines"]], ["measures", "metricflow", "cube"])
         batch = {
             **self.BATCH,
             "series": {"mode": "semantic", "metrics": ["revenue", "discount_rate"], "date_granularity": "month", "period_comparison_method": "yoy", "date_range": ["2026-06-01", "2026-11-29"]},
