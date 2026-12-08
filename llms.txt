@@ -23,8 +23,6 @@
 ## Guides
 
 - [Get started](https://unytics.io/bi-components/guides/)
-- [Generative AI](https://unytics.io/bi-components/guides/generative-ai/)
-- [The conversation loop](https://unytics.io/bi-components/guides/conversation/)
 
 ## Guides · The three setups
 
@@ -32,7 +30,7 @@
 - [2 · Your backend](https://unytics.io/bi-components/guides/backend/)
 - [3 · Sandbox](https://unytics.io/bi-components/guides/sandbox/)
 
-## Guides · Go further
+## Guides · Your metrics engine
 
 - [Your metrics engine](https://unytics.io/bi-components/guides/query-engine/)
 - [The contract](https://unytics.io/bi-components/guides/contract/)
@@ -40,36 +38,56 @@
 - [Measures and SQL](https://unytics.io/bi-components/guides/measures-and-sql/)
 - [A file of measures](https://unytics.io/bi-components/guides/measures/)
 - [MetricFlow (dbt)](https://unytics.io/bi-components/guides/metricflow/)
-- [Charts in your docs](https://unytics.io/bi-components/guides/docs-pages/)
-- [Custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/)
-- [Theme, formats, language](https://unytics.io/bi-components/guides/customization/)
-- [React, Vue, Svelte](https://unytics.io/bi-components/guides/frameworks/)
-- [A2UI and json-render catalogs](https://unytics.io/bi-components/guides/generative-ui-catalogs/)
-- [Many apps, one engine](https://unytics.io/bi-components/guides/platform/)
-- [Python, FastAPI, Streamlit](https://unytics.io/bi-components/guides/python/)
-- [Observability](https://unytics.io/bi-components/guides/observability/)
+
+## Guides · Generative AI
+
+- [Generative AI](https://unytics.io/bi-components/guides/generative-ai/)
+- [The conversation loop](https://unytics.io/bi-components/guides/conversation/)
 - [Evaluations](https://unytics.io/bi-components/guides/evals/)
+- [A2UI and json-render catalogs](https://unytics.io/bi-components/guides/generative-ui-catalogs/)
 - [MCP Apps, in Claude or ChatGPT](https://unytics.io/bi-components/guides/mcp-apps/)
+
+## Guides · In your apps
+
+- [React, Vue, Svelte](https://unytics.io/bi-components/guides/frameworks/)
+- [Python, FastAPI, Streamlit](https://unytics.io/bi-components/guides/python/)
+- [Theme, formats, language](https://unytics.io/bi-components/guides/customization/)
+- [Custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/)
+- [Charts in your docs](https://unytics.io/bi-components/guides/docs-pages/)
+- [Many apps, one engine](https://unytics.io/bi-components/guides/platform/)
+
+## Guides · Run it
+
 - [Install and versions](https://unytics.io/bi-components/guides/install/)
-
-## Guides · Reference
-
 - [Security model](https://unytics.io/bi-components/guides/security/)
+- [Observability](https://unytics.io/bi-components/guides/observability/)
 - [JavaScript API](https://unytics.io/bi-components/guides/api/)
 
 ## Compare
 
 - [When to use something else](https://unytics.io/bi-components/compare/)
+
+## Compare · Another way to build it
+
 - [Building it yourself](https://unytics.io/bi-components/compare/build-it-yourself/)
 - [A chart written by the model](https://unytics.io/bi-components/compare/llm-charts/)
+
+## Compare · AI assistants and generative UI
+
 - [Claude and ChatGPT](https://unytics.io/bi-components/compare/assistants/)
 - [A2UI, json-render, CopilotKit, AI SDK](https://unytics.io/bi-components/compare/generative-ui/)
-- [Streamlit](https://unytics.io/bi-components/compare/streamlit/)
 - [nao](https://unytics.io/bi-components/compare/nao/)
+
+## Compare · BI tools and data apps
+
 - [Lightdash](https://unytics.io/bi-components/compare/lightdash/)
 - [Evidence](https://unytics.io/bi-components/compare/evidence/)
 - [Rill](https://unytics.io/bi-components/compare/rill/)
 - [dbt Charts](https://unytics.io/bi-components/compare/dbt-charts/)
+- [Streamlit](https://unytics.io/bi-components/compare/streamlit/)
+
+## Compare · Visualization libraries
+
 - [Mosaic](https://unytics.io/bi-components/compare/mosaic/)
 
 ## Optional
