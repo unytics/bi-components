@@ -60,7 +60,7 @@ Business switch       <option-filter option="exclude_discounts" type="toggle" la
 
 ## Custom charts
 
-Only when no component fits. Write a <script type="module"> using the two globals of the frame:
+Only when no component fits. Write a <script type="module"> using the two globals of the frame, both there when it runs:
 
     const chart = window.echarts.init(element, 'app');           // 'app' is the theme of the page
     const { rows, meta } = await window.dashboard.query({ metrics: ['M1', 'M2'], dimensions: ['D'] });
