@@ -1631,17 +1631,17 @@
 
 
 <h1 id="custom-charts-and-scripts">Custom charts and scripts<a class="headerlink" href="#custom-charts-and-scripts" title="Permanent link">¶</a></h1>
-<p>When no component fits, write the chart yourself. A script in a dashboard gets the same two things as the built-in components, in every setup:</p>
+<p>When no component fits, write the chart yourself. A script gets the same two things as the built-in components, in every setup:</p>
 <ul>
 <li><strong><code>window.dashboard</code></strong>: runs queries, holds the filters, the period and the theme;</li>
-<li><strong><code>window.echarts</code></strong>: <a href="https://echarts.apache.org/">Apache ECharts</a>, with a theme named <code>app</code> that follows the colors of the page.</li>
+<li><strong>ECharts</strong>: <a href="https://echarts.apache.org/">Apache ECharts</a>, with a theme named <code>app</code> that follows the colors of the page. <code>await BIComponents.echarts()</code> gives it.</li>
 </ul>
-<p>A script written this way works unchanged in a static page, with your backend, and in a sandboxed frame, where it is how a model draws what the components cannot.</p>
 <h2 id="a-chart-of-your-own">A chart of your own<a class="headerlink" href="#a-chart-of-your-own" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">"my-chart"</span> <span class="na">style</span><span class="o">=</span><span class="s">"height: 300px"</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">chart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">window</span><span class="p">.</span><span class="nx">echarts</span><span class="p">.</span><span class="nx">init</span><span class="p">(</span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'my-chart'</span><span class="p">),</span><span class="w"> </span><span class="s1">'app'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">echarts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">BIComponents</span><span class="p">.</span><span class="nx">echarts</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">chart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">echarts</span><span class="p">.</span><span class="nx">init</span><span class="p">(</span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'my-chart'</span><span class="p">),</span><span class="w"> </span><span class="s1">'app'</span><span class="p">);</span>
 
 <span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">render</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rows</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">query</span><span class="p">({</span><span class="w"> </span><span class="nx">table</span><span class="o">:</span><span class="w"> </span><span class="s1">'orders'</span><span class="p">,</span><span class="w"> </span><span class="nx">metrics</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'sum(revenue)'</span><span class="p">],</span><span class="w"> </span><span class="nx">dimensions</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'country'</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
@@ -1657,20 +1657,23 @@
 <span class="w">  </span><span class="nx">render</span><span class="p">();</span>
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>Write it as a <code>&lt;script type="module"&gt;</code>: it runs after <code>bi-components.js</code>, loaded with <code>defer</code>, so both globals are there.</p>
+<p>Write it as a <code>&lt;script type="module"&gt;</code>: it runs after <code>bi-components.js</code>, loaded with <code>defer</code>, so <code>window.dashboard</code> and <code>BIComponents</code> are there. The same script works in a static page, with your backend, and in a sandboxed frame.</p>
 <h2 id="where-echarts-comes-from">Where ECharts comes from<a class="headerlink" href="#where-echarts-comes-from" title="Permanent link">¶</a></h2>
-<p><code>bi-components.js</code> loads ECharts (<code>echarts.js</code>, next to it) when the first chart renders, so that a page without charts never downloads it. A script that uses <code>window.echarts</code> still finds it when it runs:</p>
+<p><code>bi-components.js</code> loads ECharts (<code>echarts.js</code>, next to it) when the first chart renders, so that a page without charts never downloads it. Until then, <code>window.echarts</code> is not there. A script gets it in one of these ways:</p>
 <ul>
-<li><strong>in a sandboxed frame</strong>, the Host sees <code>echarts</code> in the dashboard and puts <code>echarts.js</code> before <code>bi-components.js</code>;</li>
-<li><strong>in a page of your own</strong>, <code>bi-components.js</code> sees <code>echarts</code> in a script of the page and loads ECharts before it returns. It downloads it synchronously to do so, and the browser warns about it in the console. Load it yourself to avoid that, before <code>bi-components.js</code>:</li>
-</ul>
+<li><strong><code>await BIComponents.echarts()</code></strong>, anywhere. It loads ECharts if no chart did yet, once, and gives it with the theme <code>app</code>. A script added later (a framework, a page reached without reload) does the same.</li>
+<li>
+<p><strong>In a page of your own, load it yourself</strong>, before <code>bi-components.js</code>. <code>window.echarts</code> is then there when your scripts run, and the components use it:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/echarts.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>A script added later (a framework, a page reached without reload) asks for it, and gets it once loaded, with the theme <code>app</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">echarts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">BIComponents</span><span class="p">.</span><span class="nx">echarts</span><span class="p">();</span>
-</code></pre></div>
-<p>With the modules of <code>src/</code> (no build), ECharts comes with the modules, as before.</p>
+</li>
+<li>
+<p><strong>In a sandboxed frame, nothing to do.</strong> The Host sees <code>echarts</code> in the dashboard and puts <code>echarts.js</code> before <code>bi-components.js</code>: <code>window.echarts</code> is there when the scripts of the dashboard run. This is what a model writes.</p>
+</li>
+</ul>
+<p>A script of a page of your own that uses <code>window.echarts</code> as soon as it runs, with neither of these, fails: <code>window.echarts</code> is undefined then. Until 1.7.0, ECharts was inside <code>bi-components.js</code>, and such a script worked: give it one of the two ways above.</p>
+<p>With the modules of <code>src/</code> (no build), ECharts comes with the modules: <code>window.echarts</code> is there when your scripts run.</p>
 <h2 id="ask-for-data">Ask for data<a class="headerlink" href="#ask-for-data" title="Permanent link">¶</a></h2>
 <p><code>dashboard.query</code> takes the same description a component sends, and returns <code>{ rows, meta }</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1">// SQL expressions on a table: a static page, or a server that accepts them</span>
@@ -1707,14 +1710,14 @@
 <h2 id="on-paper">On paper<a class="headerlink" href="#on-paper" title="Permanent link">¶</a></h2>
 <p>A page prints your chart as its canvas, at the size it has on screen: the components redraw theirs for the sheet, yours is printed as it is. Two ways to make it sharper:</p>
 <ul>
-<li>draw it as SVG: <code>window.echarts.init(element, 'app', { renderer: 'svg' })</code>;</li>
+<li>draw it as SVG: <code>echarts.init(element, 'app', { renderer: 'svg' })</code>;</li>
 <li>or redraw it at the width of the sheet on <code>beforeprint</code>, and back on <code>afterprint</code>, with <code>chart.resize()</code>.</li>
 </ul>
 <p>In the copy a sandboxed dashboard <a href="../sandbox/#print-a-dashboard">prints</a>, a canvas becomes an image of what it shows, and an SVG chart is kept as a drawing.</p>
 <h2 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h2>
 <p>The same script, with two differences:</p>
 <ul>
-<li><strong>Nothing can be imported.</strong> The frame cannot download a module by its address. ECharts is there for any dashboard that mentions <code>echarts</code>; a library you want every dashboard to have goes in the <a href="../sandbox/#6-give-dashboards-a-look"><code>resources</code></a> of the Host, as a classic script.</li>
+<li><strong>Nothing can be imported.</strong> The frame cannot download a module by its address. ECharts is there for any dashboard that mentions <code>echarts</code>, before its scripts run; a library you want every dashboard to have goes in the <a href="../sandbox/#6-give-dashboards-a-look"><code>resources</code></a> of the Host, as a classic script.</li>
 <li><strong>A failure is reported to the Host</strong>, through <code>onRuntimeError</code>, which is how a generated script gets corrected.</li>
 </ul>
 <p>The system prompt of the playground teaches a model these few lines: see <a href="../generative-ai/#the-system-prompt">Generative AI</a>. Every member of <code>window.dashboard</code> is listed in the <a href="../api/#windowdashboard">JavaScript API</a>.</p>

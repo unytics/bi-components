@@ -1651,7 +1651,7 @@
 <li><strong>Props are the attributes.</strong> In camelCase (<code>breakdownBy</code>) or as in HTML (<code>breakdown-by</code>). <code>true</code> writes an attribute with no value (<code>horizontal</code>, <code>compare</code>), <code>false</code> or <code>undefined</code> none, a number its text, an object its JSON (<code>body={{ workspace }}</code>).</li>
 <li><strong>Types.</strong> Each prop has the type and the description of its attribute, from the <a href="../generative-ai/#the-system-prompt">manifest</a>: an editor completes <code>measure</code>, <code>breakdownBy</code>, <code>compare="year"</code>, and TypeScript refuses an attribute that does not exist. No <code>.d.ts</code> to write.</li>
 <li><strong>The components are imported for you</strong>, once, by the first wrapper on screen, in the browser only: server rendering (Next.js, Nuxt) writes the tags, and the browser draws them. A page that already loads <code>bi-components.js</code> with a <code>&lt;script&gt;</code> tag keeps it.</li>
-<li><strong>ECharts</strong> is loaded when the first chart renders, as with <code>import 'bi-components/components'</code>: from jsDelivr, or the <code>window.echarts</code> of the page. See <a href="../install/#a-host-with-npm">Install and versions</a>.</li>
+<li><strong>ECharts</strong> is loaded when the first chart renders, as with <code>import 'bi-components/components'</code>: from jsDelivr, and the console says so once. To serve it yourself, copy <code>echarts.js</code> and <code>ssf.js</code> from <code>node_modules/bi-components/dist/</code> to your public folder and name that folder in the page (<code>index.html</code>, or the <code>&lt;head&gt;</code> of your layout): <code>&lt;meta name="bi-components-libraries" content="/assets/bi-components/"&gt;</code>. See <a href="../install/#where-echartsjs-and-ssfjs-come-from">Where echarts.js and ssf.js come from</a>.</li>
 <li><strong>Vue needs no setting</strong>: no <code>isCustomElement</code> in <code>vite.config.js</code>.</li>
 </ul>
 <table>
@@ -1693,7 +1693,12 @@
 <p>Import the components once, in the entry point of the application:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components'</span><span class="p">;</span>
 </code></pre></div>
-<p>The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders (from jsDelivr, or the <code>window.echarts</code> of the page: see <a href="../install/#a-host-with-npm">Install and versions</a>). To keep the components out of the first download too, import them when they are needed, as a separate file:</p>
+<p>The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders, from jsDelivr: the console says so once. To serve it yourself, copy <code>echarts.js</code> and <code>ssf.js</code> from <code>node_modules/bi-components/dist/</code> to your public folder, and give that folder right after the import:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components'</span><span class="p">;</span>
+<span class="nb">window</span><span class="p">.</span><span class="nx">BIComponents</span><span class="p">.</span><span class="nx">librariesFolder</span><span class="p">(</span><span class="s1">'/assets/bi-components/'</span><span class="p">);</span>
+</code></pre></div>
+<p>or in the page, which also works for the import below: <code>&lt;meta name="bi-components-libraries" content="/assets/bi-components/"&gt;</code>. See <a href="../install/#where-echartsjs-and-ssfjs-come-from">Where echarts.js and ssf.js come from</a>.</p>
+<p>To keep the components out of the first download too, import them when they are needed, as a separate file:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="p">(</span><span class="s1">'bi-components/components'</span><span class="p">);</span>
 </code></pre></div>
 <p>The components only run in a browser. With server rendering (Next.js, Nuxt, SvelteKit), import them from code that runs in the browser only: an effect, <code>onMounted</code>, <code>onMount</code>.</p>

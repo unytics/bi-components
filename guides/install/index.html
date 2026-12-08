@@ -1686,6 +1686,25 @@
 </table>
 <p>A page of score cards and tables downloads 68 kB compressed (76 kB with a spreadsheet format), and a page with charts 437 kB. Until 1.7.0, <code>bi-components.js</code> held ECharts and SSF, and every page downloaded 454 kB. The build fails when <code>bi-components.js</code> grows by more than 5% (<code>scripts/sizes.json</code> in the repository).</p>
 <p><strong>Keep the files together.</strong> <code>bi-components.js</code> loads <code>echarts.js</code> and <code>ssf.js</code> from the folder it comes from. Copy the whole <code>dist/</code> folder, not one file: a chart next to a <code>bi-components.js</code> copied alone shows <em>bi-components.js loads echarts.js from the same folder: copy it next to it</em>.</p>
+<h3 id="where-echartsjs-and-ssfjs-come-from">Where <code>echarts.js</code> and <code>ssf.js</code> come from<a class="headerlink" href="#where-echartsjs-and-ssfjs-come-from" title="Permanent link">¶</a></h3>
+<p>The first of these that applies:</p>
+<ol>
+<li><strong>In a sandboxed frame</strong>: the folder of <code>bi-components.js</code>, always. The Host allowed those files, and nothing else.</li>
+<li>
+<p><strong>The folder the page gives</strong>, relative to the page:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"bi-components-libraries"</span> <span class="na">content</span><span class="o">=</span><span class="s">"/assets/bi-components/"</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>or, from a script, right after the components are imported:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components'</span><span class="p">;</span>
+<span class="nx">BIComponents</span><span class="p">.</span><span class="nx">librariesFolder</span><span class="p">(</span><span class="s1">'/assets/bi-components/'</span><span class="p">);</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>The folder of <code>bi-components.js</code></strong>, when a <code>&lt;script src=".../bi-components.js"&gt;</code> runs it (any file name that starts with <code>bi-components</code>).</p>
+</li>
+<li><strong>Else jsDelivr</strong>: the same files, from the packages <code>echarts</code> and <code>ssf</code>. This happens when the components are inside the bundle of an application, imported by a framework, or used as the modules of <code>src/</code>. The console says it once: <em>bi-components.js loads echarts.js from jsDelivr (cdn.jsdelivr.net): it does not know the folder of its libraries...</em></li>
+</ol>
+<p>A page with a strict policy or no Internet access gives the folder (2) and serves the files itself. To keep jsDelivr on purpose, without the message: <code>content="jsdelivr"</code>. <code>BIComponents.librariesFolder()</code> with no argument returns the folder in use (<code>null</code> for jsDelivr).</p>
 <h2 id="from-a-cdn">From a CDN<a class="headerlink" href="#from-a-cdn" title="Permanent link">¶</a></h2>
 <p><strong>The latest version</strong>, served by this site:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
@@ -1739,7 +1758,7 @@
 <span class="p">});</span>
 </code></pre></div>
 <p>A sandboxed frame loads <code>bi-components.js</code> by its address, as a classic script: it cannot use the modules of your bundle. Tell <code>embedDashboard</code> where your application serves that file with <code>components</code>. The frame may also load <code>echarts.js</code> and <code>ssf.js</code> from the same folder, and nothing else: copy the folder <code>node_modules/bi-components/dist/</code> to your public folder, and give the address of the <code>bi-components.js</code> in it. A bundler that copies one asset (<code>new URL('bi-components/components', import.meta.url)</code> in Vite or webpack 5) copies <code>bi-components.js</code> alone: its charts then cannot load ECharts.</p>
-<p>In a page of your own, <code>import 'bi-components/components'</code> puts the components in your bundle. They do not know a folder of their own there: they load ECharts and SSF from jsDelivr (the same files as <code>echarts.js</code> and <code>ssf.js</code>, from the packages <code>echarts</code> and <code>ssf</code>). To serve ECharts yourself, load your copy before your bundle: <code>&lt;script src="/vendor/echarts.js"&gt;&lt;/script&gt;</code>. The components use the <code>window.echarts</code> they find.</p>
+<p>In a page of your own, <code>import 'bi-components/components'</code> puts the components in your bundle. They do not know a folder of their own there: they load ECharts and SSF from jsDelivr, and say so in the console. To serve them yourself, copy <code>echarts.js</code> and <code>ssf.js</code> from <code>node_modules/bi-components/dist/</code> to your public folder, and give that folder: <code>&lt;meta name="bi-components-libraries" content="/assets/bi-components/"&gt;</code> in the page, or <code>BIComponents.librariesFolder('/assets/bi-components/')</code> right after the import (see <a href="#where-echartsjs-and-ssfjs-come-from">above</a>).</p>
 <h2 id="versions">Versions<a class="headerlink" href="#versions" title="Permanent link">¶</a></h2>
 <p>Versions and their changes are listed in the <a href="https://github.com/unytics/bi-components/blob/main/CHANGELOG.md">changelog</a>. Until 2.0.0 the API is still settling, and a minor version may change it: its changelog says what to change. From 2.0.0, only a new major version will break a page.</p>
 <p>Pin a version for anything that must not change.</p>
@@ -1760,12 +1779,12 @@
 </tr>
 <tr>
 <td><code>echarts.js</code></td>
-<td>The folder of <code>bi-components.js</code></td>
-<td>When the first chart renders, or before the scripts of the page when they use <code>window.echarts</code> (<a href="../custom-charts/">custom charts</a>). Once.</td>
+<td>The folder of <code>bi-components.js</code>, or <a href="#where-echartsjs-and-ssfjs-come-from">the one the page gives</a></td>
+<td>When the first chart renders, or when a script asks for it (<a href="../custom-charts/">custom charts</a>). Once.</td>
 </tr>
 <tr>
 <td><code>ssf.js</code></td>
-<td>The folder of <code>bi-components.js</code></td>
+<td>The same folder</td>
 <td>When a score card has a spreadsheet format. Once.</td>
 </tr>
 <tr>
