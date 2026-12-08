@@ -112,6 +112,10 @@ test('the validator: the names of a file of measures and their synonyms, or the 
   assert.equal(refused.ok, false);
   assert.ok(refused.problems.length > 0);
   assert.match(createConversation({ model: () => '', capabilities }).system, /- sales\./);
+  // The reference of an engine of named measures: no table, no SQL, no source
+  const { system } = createConversation({ model: () => '', capabilities });
+  assert.ok(system.includes(componentsReference(MANIFEST, { capabilities }).trim()));
+  assert.doesNotMatch(system, /table="|<source-table|^- where:/m);
 });
 
 test('warnings: an unknown tag or attribute is a problem for a model, the others are kept apart', async () => {

@@ -28,6 +28,9 @@
 // - kind: chart | value | table | filter | source | explore
 // - requires: groups of attributes; one attribute of each group must be present
 // - content: what goes between the opening and the closing tag, when it means something
+// - semanticExample: the example for an engine that takes named measures only, when `example` has table
+// - only: 'table', as for an attribute: the tag asks the engine for its tables, which only an engine that takes SQL
+//   expressions answers
 
 import { CELL_FORMATS, NAMED_FORMATS, SERIES_STYLES } from './format.js';
 import { COMPARISONS as COMPARISON_WORDS } from './query_spec.js';
@@ -200,6 +203,7 @@ export const MANIFEST = {
       kind: 'chart',
       summary: 'How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins.',
       example: '<histogram-chart table="orders" by="revenue" bins="20"></histogram-chart>',
+      semanticExample: '<histogram-chart measure="orders" by="order_amount" bin-width="50"></histogram-chart>',
       requires: [['by']],
       attributes: {
         ...HISTOGRAM_ATTRIBUTES,
@@ -360,6 +364,7 @@ export const MANIFEST = {
       kind: 'explore',
       summary: 'One bar chart per dimension, to explore a table.',
       example: '<bar-chart-grid table="orders" measure="count(*)" by="channel, country" horizontal limit="8"></bar-chart-grid>',
+      semanticExample: '<bar-chart-grid measure="orders" by="channel, country" horizontal limit="8"></bar-chart-grid>',
       requires: [['measure']],
       attributes: {
         table,
@@ -379,12 +384,14 @@ export const MANIFEST = {
     'tables-list': {
       kind: 'explore',
       summary: 'Static page: the tables of the page.',
+      only: 'table',
       example: '<tables-list></tables-list>',
       attributes: { title, format: tableFormat, 'max-height': maxHeight },
     },
     'table-columns': {
       kind: 'explore',
       summary: 'Static page: the columns of a table and their types.',
+      only: 'table',
       example: '<table-columns table="orders"></table-columns>',
       requires: [['table']],
       attributes: { table, title, format: tableFormat, 'max-height': maxHeight },
@@ -404,20 +411,59 @@ const KINDS = [
 
 const shown = (item) => !item.internal;
 
-function describe(name, attribute) {
+// What an engine takes, from its capabilities (src/capabilities.js): SQL expressions (table="..."), named measures,
+// and sources of the page (an engine that answered its capabilities is connected already). Everything without
+// capabilities: an engine that does not say.
+function accepted(capabilities) {
+  const modes = Array.isArray(capabilities?.modes) ? capabilities.modes : null;
+  return { table: !modes || modes.includes('table'), semantic: !modes || modes.includes('semantic'), sources: !modes };
+}
+
+// An attribute the engine takes: nothing that is SQL without the table mode, nothing only for named measures
+// without the semantic mode
+function takes(attribute, engine) {
+  if (!engine.table && (attribute.only === 'table' || attribute.type === 'table' || attribute.type === 'sql')) {
+    return false;
+  }
+  return engine.semantic || attribute.only !== 'semantic';
+}
+
+function describe(name, attribute, engine = accepted(null)) {
   const values = attribute.type === 'enum' ? ` (${attribute.values.join(' | ')})` : '';
-  const only = attribute.only === 'table' ? ' Only with table.' : attribute.only === 'semantic' ? ' Only without table.' : '';
+  // With one mode only, the other is never written: no need to say which one the attribute works with
+  const both = engine.table && engine.semantic;
+  const only = !both ? '' : attribute.only === 'table' ? ' Only with table.' : attribute.only === 'semantic' ? ' Only without table.' : '';
   return `- ${name}${values}: ${attribute.description}${only}`;
+}
+
+// What measure and by are, in the words of the modes the engine takes
+function modesText(engine) {
+  if (engine.semantic && !engine.table) {
+    return 'measure and by are names the server knows.';
+  }
+  if (engine.table && !engine.semantic) {
+    return 'measure and by are SQL expressions on the table named by table="...".';
+  }
+  return 'Without table, measure and by are names the server knows. With table="...", they are SQL expressions.';
 }
 
 // The manifest as a short text for the system prompt of a model: the attributes shared by several tags
 // once, then one example per tag with the attributes of its own.
-export function componentsReference(manifest = MANIFEST, { version } = {}) {
-  const tags = Object.entries(manifest.tags).filter(([, tag]) => shown(tag));
+// - capabilities: what the engine answered to { mode: 'capabilities' }. A model is never told about what its engine
+//   refuses: with named measures only, no table, where, date-column, bins, <tables-list> or <table-columns>. The
+//   engine is connected, so no source either. Without (null), the whole grammar.
+// - version: written in the title
+export function componentsReference(manifest = MANIFEST, { version, capabilities = null } = {}) {
+  const engine = accepted(capabilities);
+  const tags = Object.entries(manifest.tags)
+    .filter(([, tag]) => shown(tag) && takes(tag, engine) && (engine.sources || tag.kind !== 'source'))
+    .map(([name, tag]) => [name, { ...tag, attributes: Object.fromEntries(Object.entries(tag.attributes).filter(([, attribute]) => shown(attribute) && takes(attribute, engine))) }])
+    // A tag whose required attributes are all refused (<table-columns> needs table) is refused too
+    .filter(([, tag]) => (tag.requires || []).every((group) => group.some((attribute) => attribute in tag.attributes)));
   // An attribute is "shared" when three tags or more describe it the same way. Compared by the line it
   // prints, not by object: the manifest read from dist/bi-components.manifest.json gives the same text, and
   // what the reference does not show (mistakes) does not make two definitions differ.
-  const keyOf = (name, attribute) => describe(name, attribute);
+  const keyOf = (name, attribute) => describe(name, attribute, engine);
   const uses = new Map();
   for (const [, tag] of tags) {
     for (const [name, attribute] of Object.entries(tag.attributes)) {
@@ -434,11 +480,11 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
     `# BI Components${version ? ` ${version}` : ''}: tags and attributes`,
     '',
     'A dashboard is HTML with these tags. Close every tag: <bar-chart ...></bar-chart>, never <bar-chart ... />.',
-    'Without table, measure and by are names the server knows. With table="...", they are SQL expressions. Clicking a bar, a point, a slice or a table row filters the other components: nothing to code.',
+    `${modesText(engine)} Clicking a bar, a point, a slice or a table row filters the other components: nothing to code.`,
     '',
     '## Shared attributes',
     '',
-    ...shared.map(([attribute, { name }]) => describe(name, attribute)),
+    ...shared.map(([attribute, { name }]) => describe(name, attribute, engine)),
     ...Object.entries(manifest.patterns || {}).map(([name, description]) => `- ${name}: ${description}`),
   ];
   // A list of shared attributes already printed for another tag is named after that tag: "as <bar-chart>"
@@ -453,7 +499,7 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
       const isShared = ([attribute, definition]) => sharedKeys.has(keyOf(attribute, definition));
       const own = Object.entries(tag.attributes).filter((entry) => shown(entry[1]) && !isShared(entry));
       const common = Object.entries(tag.attributes).filter((entry) => shown(entry[1]) && isShared(entry)).map(([attribute]) => attribute);
-      lines.push('', tag.example, `<${name}>: ${tag.summary}`);
+      lines.push('', !engine.table && tag.semanticExample ? tag.semanticExample : tag.example, `<${name}>: ${tag.summary}`);
       if (common.length) {
         // The list, or what it lacks of the shared attributes when that is shorter: "all except max-height"
         const missing = shared.map(([, { name: attribute }]) => attribute).filter((attribute) => !common.includes(attribute));
@@ -463,7 +509,7 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
           printed.set(list, name);
         }
       }
-      lines.push(...own.map(([attribute, definition]) => describe(attribute, definition)));
+      lines.push(...own.map(([attribute, definition]) => describe(attribute, definition, engine)));
     }
   }
   return `${lines.join('\n')}\n`;

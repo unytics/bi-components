@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
+import { validateDashboard } from '../src/validate.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const sources = [
@@ -171,6 +172,35 @@ test('the reference prints a list of shared attributes once, then names the tag 
   // what a tag lacks, when that is shorter than what it has
   assert.match(reference, /<bar-chart>: .*\nShared attributes: all except max-height\.\n/);
   assert.match(reference, /<data-table>: .*\nShared attributes: table, measure, sort-by, /);
+});
+
+test('the reference given with the capabilities of an engine leaves out what it refuses', () => {
+  const full = componentsReference(MANIFEST);
+  const named = componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['semantic'] } });
+  assert.ok(named.length < full.length - 2000, `${named.length} characters, ${full.length} with everything`);
+  // Named measures only: no SQL, no source (the engine is connected), no tag that lists the tables of the engine
+  for (const absent of [/^- table:/m, /^- where:/m, /^- date-column:/m, /^- bins:/m, /table="/, /<source-/, /<tables-list/, /<table-columns/, /Only (with|without) table/]) {
+    assert.doesNotMatch(named, absent);
+  }
+  assert.match(named, /^measure and by are names the server knows\./m);
+  assert.match(named, /^<histogram-chart measure="orders" by="order_amount" bin-width="50"><\/histogram-chart>$/m);
+  assert.match(named, /^<bar-chart-grid measure="orders" /m);
+  assert.match(named, /^- compare \(year \| month \| previous\): /m);
+  // SQL expressions only: no attribute only for named measures
+  const sql = componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['table'] } });
+  assert.match(sql, /^- where: /m);
+  assert.match(sql, /<table-columns table="orders">/);
+  assert.doesNotMatch(sql, /^- compare \(year \| month \| previous\): A comparison/m);
+  assert.match(sql, /^- compare \(year \| month \| previous\): A badge/m);  // a key figure compares with table too
+  assert.doesNotMatch(sql, /<source-/);
+  // The examples for named measures are valid for such an engine
+  for (const [name, tag] of tags.filter(([, definition]) => definition.semanticExample)) {
+    const { errors } = validateDashboard(tag.semanticExample, { setup: 'sandbox', capabilities: { contract: '1', modes: ['semantic'] } });
+    assert.deepEqual(errors, [], name);
+  }
+  // An engine that does not say (null): everything
+  assert.equal(componentsReference(MANIFEST, { capabilities: null }), full);
+  assert.equal(componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['semantic', 'table'] } }).includes('<source-table'), false);
 });
 
 test('the reference is the same from the published JSON manifest', () => {

@@ -135,6 +135,8 @@ function problems(corpus) {
 
 // ------------------------------------------------------------------ the reference
 const text = componentsReference(MANIFEST);
+// The reference the public evaluations give a model: without what their engine of named measures refuses
+const evalText = componentsReference(MANIFEST, { capabilities: evalOptions.capabilities });
 const lines = text.split('\n');
 // The characters of each attribute: its lines (- name: ...), and its name in the lists of shared attributes
 function referenceSize(name) {
@@ -158,7 +160,7 @@ const errors = Object.fromEntries(Object.entries(CORPORA).map(([key, corpus]) =>
 const attributeNames = [...new Set(Object.values(MANIFEST.tags).flatMap((tag) => Object.entries(tag.attributes).filter(([, a]) => !a.internal).map(([name]) => name)))];
 
 const report = {
-  reference: { chars: text.length, tokens: Math.ceil(text.length / 4) },
+  reference: { chars: text.length, tokens: Math.ceil(text.length / 4), evals: evalText.length },
   dashboards: Object.fromEntries(Object.entries(CORPORA).map(([key, corpus]) => [key, corpus.length])),
   tags: TAGS.map((tag) => ({ tag, chars: tagSize(tag), ...Object.fromEntries(Object.keys(CORPORA).map((key) => [key, counts[key].tags[tag] || 0])) })),
   attributes: attributeNames.map((name) => ({
@@ -181,7 +183,7 @@ if (process.argv.includes('--json')) {
 }
 else {
   const keys = Object.keys(CORPORA);
-  const out = [`Reference: ${report.reference.chars} characters (~${report.reference.tokens} tokens).`, '',
+  const out = [`Reference: ${report.reference.chars} characters (~${report.reference.tokens} tokens); ${report.reference.evals} in the evaluations (an engine of named measures).`, '',
     `Texts read: ${keys.map((key) => `${key} ${report.dashboards[key]}`).join(', ')}.`, '',
     `| Tag | Chars | ${keys.join(' | ')} |`, `|---|---:|${keys.map(() => '---:').join('|')}|`,
     ...report.tags.map((row) => `| \`<${row.tag}>\` | ${row.chars} | ${keys.map((key) => row[key]).join(' | ')} |`), '',

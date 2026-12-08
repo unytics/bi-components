@@ -28,7 +28,7 @@ Keep the key of your provider on your server: in a browser, `model` calls your o
 
 ## What `ask` does
 
-1. Sends the **system prompt** and the conversation to `model`. The prompt has three parts: short instructions, the [reference of the tags](https://unytics.io/bi-components/dist/components-reference.txt), and your data dictionary.
+1. Sends the **system prompt** and the conversation to `model`. The prompt has three parts: short instructions, the [reference of the tags](https://unytics.io/bi-components/dist/components-reference.txt), and your data dictionary. With `capabilities`, the reference leaves out what your engine refuses: for an engine of named measures, `table`, `where`, `date-column` and the sources.
 2. Takes the **HTML block** of the answer: the last ` ```html ` block, or the answer itself when it is only HTML. The text around it is the `reply`.
 3. **Validates** it with [`validateDashboard`](generative-ai.md#check-before-you-show), with your names and `setup: 'sandbox'`. An unknown tag or attribute is a problem too: a model has none of its own.
 4. When there are problems, sends them back as the next message, and goes back to 1. **Two corrections** at most (`maxCorrections`).
@@ -65,7 +65,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 |---|---|
 | `model` | Your function `({ system, messages }) => text`. Required. |
 | `measures` | The JSON of a [file of measures](measures.md): names, labels, descriptions and synonyms for the prompt and the validator. |
-| `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](contract.md)). |
+| `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](contract.md)). The reference in the prompt then leaves out what the engine refuses. |
 | `dictionary` | Or the names alone: `{ metrics, dimensions, attributes, synonyms }`. |
 | `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
 | `system` | Replace the whole system prompt. The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) gives its own. |
