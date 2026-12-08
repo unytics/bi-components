@@ -606,23 +606,35 @@ Filters apply to the whole page: every component asks again with the new selecti
 Quick presets and two dates. It applies to the tables that declare a `date-column`, or is sent to your server.
 
 === "Result"
-    <period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></period-filter>
+    <period-filter presets="all, last_month, this_quarter, last_quarter, ytd, last_year, 90d" max="2026-11-30"></period-filter>
 
 === "HTML"
     ``` html
-    <period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></period-filter>
+    <period-filter presets="all, last_month, this_quarter, last_quarter, ytd, last_year, 90d" max="2026-11-30"></period-filter>
     ```
 
 ??? info "Attributes of the period"
     | Attribute | |
     |---|---|
-    | `presets` | Among `all`, `7d`, `30d`, `90d`, `365d` (any number of days), `mtd` and `ytd`. |
+    | `presets` | The presets of the list, separated by commas (default: `all,7d,30d,90d,365d,mtd,ytd`). A label after a colon replaces the one of the component: `presets="last_month:Previous month, ytd"`. |
     | `max` | The last day of the presets, when it is not today: the last day of your data. |
-    | `default` | The period at start: a preset (`default="90d"`) or two dates (`default="2026-06-01, 2026-11-29"`). |
+    | `default` | The period at start: a preset (`default="last_month"`) or two dates (`default="2026-06-01, 2026-11-29"`). |
+    | `required` | The components wait for a period other than `all`. See [A filter to choose first](#a-filter-to-choose-first). |
+
+    | Preset | Period |
+    |---|---|
+    | `all` | No period. |
+    | `today`, `yesterday` | One day. |
+    | `7d`, `30d`... | The last N days, today included. |
+    | `3m`, `12m`... | The last N months, ending today. |
+    | `wtd`, `mtd`, `qtd`, `ytd` | From the start of the week (a Monday), month, quarter or year to today. Also written `this_month`, `this_quarter`, `this_year`. |
+    | `last_week`, `last_month`, `last_quarter`, `last_year` | The previous one, whole: on 31 March, `last_month` is 1 to 28 February. |
+
+    Dates are days in UTC, from `max` or from today. A word that is not a preset is left out of the list, with a warning in the console.
 
 ### Dimension filter
 
-`<value-filter>` filters one dimension: buttons (`type="segmented"`), a list (`type="select"`, with `multiple` for several values) or a checkbox (`type="toggle"`).
+`<value-filter>` filters one dimension: buttons (`type="segmented"`), a list (`type="select"`, with `multiple` for several values) or a checkbox (`type="toggle"`); a number between two bounds (`type="range"`) or a text the values contain (`type="text"`). A long list takes `searchable`, and a list can follow another filter with `depends-on`.
 
 === "Result"
     <value-filter dimension="channel" type="segmented" choices="Web:Online, Store:In store, Marketplace" label="Channel"></value-filter>
@@ -641,17 +653,58 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
     <value-filter dimension="customer_type" value="Returning" type="toggle" label="Returning customers only"></value-filter>
     ```
 
+`searchable` replaces the list by a search field: type a few letters (case and accents do not matter), move with the arrows, choose with Enter, close with Escape. With `multiple`, the chosen values are chips, removed by a click or by Backspace. The list draws the first 200 matches. `depends-on="country"` reads the values with the filters on `country` (a list of cities in the selected countries), and again when they change; a selected value that is no longer offered is removed. `depends-on="*"` follows every other filter and the period.
+
+=== "Result"
+    <value-filter dimension="country" type="select" table="orders" label="Country" searchable></value-filter>
+
+    <value-filter dimension="category" type="select" table="orders" label="Categories sold there" depends-on="country" searchable multiple></value-filter>
+
+=== "HTML"
+    ``` html
+    <value-filter dimension="country" type="select" table="orders" label="Country" searchable></value-filter>
+    <value-filter dimension="category" type="select" table="orders" label="Categories sold there" depends-on="country" searchable multiple></value-filter>
+    ```
+
 ??? info "Attributes of a dimension filter"
     | Attribute | |
     |---|---|
     | `dimension` | The dimension to filter on. |
-    | `type` | `select` (default), `segmented` (buttons) or `toggle` (a checkbox). |
+    | `type` | `select` (default), `segmented` (buttons), `toggle` (a checkbox), `range` (from and to over a slider) or `text` (a search field). |
     | `choices` | The values to offer: `choices="Web, Store"`, or with labels `choices="web:Online, store:In store"`. Without it, the values are read from the data: from `table`, or asked to your server. |
-    | `table` | Where to read the values, with SQL expressions. |
+    | `table` | Where to read the values, or the bounds of a range, with SQL expressions. |
     | `label` | The text before the control. `label=""` for none. |
     | `multiple` | A select that takes several values. |
+    | `searchable` | A search field with the matching values under it, for a long list. |
+    | `depends-on` | The values offered follow the filters on these dimensions: `depends-on="country"`, or `depends-on="*"` for every other filter and the period. |
     | `value` | For a toggle: the value it filters on. |
-    | `default` | The selection at start: `default="Web"`, `default="Web, Store"`. |
+    | `min`, `max`, `step` | A range: its bounds and step. Without them, the bounds are read from `table`. |
+    | `format` | A range: the format of the values shown, such as `eur`. |
+    | `required` | The components wait for a value. See [A filter to choose first](#a-filter-to-choose-first). |
+    | `default` | The selection at start: `default="Web"`, `default="Web, Store"`; a range `default="10, 100"`, a text `default="dup"`. |
+
+`type="range"` filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. `type="text"` keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: `{"between": [10, 100]}` (`null` for an open end) and `{"contains": "dup"}`. A server receives them in its filters: see [What your server must check](guides/query-engine.md#what-your-server-must-check).
+
+=== "Result"
+    <value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter>
+
+    <value-filter dimension="country" type="text" label="Country contains"></value-filter>
+
+=== "HTML"
+    ``` html
+    <value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter>
+    <value-filter dimension="country" type="text" label="Country contains"></value-filter>
+    ```
+
+### A filter to choose first
+
+With `required`, on a `<value-filter>` or a `<period-filter>`, the components of the page wait for a value: they show "Choose Country to see the data" and send no query. Use it when the data without that filter is too large or means nothing. A chart broken down by that dimension does not wait. A link that carries the selection (see [Selection in the address](#selection-in-the-address)) shows the data at once.
+
+``` html
+<value-filter dimension="country" type="select" table="orders" label="Country" searchable required></value-filter>
+```
+
+`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](guides/backend.md#who-is-looking).
 
 ### Option of the page
 
@@ -675,6 +728,25 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
 
 How your server reads an option of your own: [Your own parameters](guides/query-engine.md#your-own-parameters).
 
+An option can also choose what a component shows. `measure-option="metric"` takes the measure from the option `metric`; `by-option` and `breakdown-by-option` do the same for `by` and `breakdown-by`. While the option has no value, the component uses its own `measure` (or `by`), or waits.
+
+=== "Result"
+    <option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter>
+
+    <line-chart table="orders" measure-option="metric" time="month" height="300px"></line-chart>
+
+=== "HTML"
+    ``` html
+    <option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter>
+    <line-chart table="orders" measure-option="metric" time="month"></line-chart>
+
+    <!-- With named measures -->
+    <option-filter option="metric" type="segmented" choices="revenue:Revenue, orders:Orders, margin_rate:Margin" default="revenue"></option-filter>
+    <line-chart measure-option="metric" time="month"></line-chart>
+    ```
+
+The option holds one measure: `choices="revenue, orders"` is two choices. With `table`, it holds an SQL expression, checked as any other.
+
 ### Selection in the address
 
 With `<url-state>`, the filters, the period and the options live in the address of the page. A viewer filters, copies the address and sends it: the link opens the same view. A reload keeps the view too. It changes the address, so it is not live on this page.
@@ -694,7 +766,7 @@ With `<url-state>`, the filters, the period and the options live in the address 
     | `mode` | `mode="hash"` uses the fragment (`#f.region=North`) instead of the query string, for a site whose server refuses parameters it does not know. |
 
     - A filter is `f.<dimension>=<value>`, repeated for several values. The period is `from` and `to`. An option is `o.<name>=<value>`.
-    - A value is a text. A number or a boolean is written `json:2026`, `json:true`.
+    - A value is a text. A number or a boolean is written `json:2026`, `json:true`. A range or a text search is one parameter: `f.revenue=json:{"between":[100,500]}`, `f.country=json:{"contains":"an"}`.
     - The element shows nothing, and its place in the page does not matter: the dashboard reads the address when it starts, before the filters and the first queries. The address wins over the `default` of a filter. A filter that has a `default` and is not in the address starts from its default: a link cannot say "no filter" for it.
     - Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.
     - The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".
@@ -813,6 +885,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     | `measure` | What to compute. Several, separated by commas, for the columns of a `<data-table>` and the [series](#several-measures) of a bar, line or area chart. | ✓ | ✓ |
     | `by` | The dimension to split by. Clicking one of its values filters the other components. | ✓ | ✓ |
     | `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
+    | `measure-option`, `by-option`, `breakdown-by-option` | The name of an option of the page whose value replaces `measure`, `by` or `breakdown-by`: see [Option of the page](#option-of-the-page). | ✓ | ✓ |
     | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. | ✓ | ✓ |
     | `limit` | The number of rows. | ✓ | ✓ |
     | `format` | `eur`, `pct`, `int` or `dec`: see [number formats](guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:eur, margin_rate:pct"`). With named measures, your server can give it. | ✓ | ✓ |

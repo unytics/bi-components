@@ -271,6 +271,21 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.rows(semantic(dimensions=["country"], filters={"country": hostile})), [])
         self.assertEqual(self.connection.execute("select count(*) from orders").fetchone()[0], 6)
 
+    def test_conditions(self):
+        # {"between": [a, b]} with an open end, {"contains": "text"} without the case
+        self.assertEqual(self.rows(semantic(dimensions=["year"], filters={"year": {"between": [2026, None]}})), [{"year": 2026, "revenue": 660.0}])
+        self.assertEqual(self.rows(semantic(dimensions=["year"], filters={"year": {"between": [None, 2025]}})), [{"year": 2025, "revenue": 400.0}])
+        self.assertEqual(self.rows(semantic(filters={"year": {"between": [2025, 2026]}}))[0]["revenue"], 1060.0)
+        self.assertEqual(self.rows(semantic(dimensions=["country"], filters={"country": {"contains": "AN"}})), [{"country": "France", "revenue": 450.0}])
+        # On a dimension the viewer is limited on, a condition never reaches a row outside the rights: Spain has an "a"
+        within = self.rows(semantic(dimensions=["country"], filters={"country": {"contains": "a"}}), {"country": ["France", "Italy"]})
+        self.assertEqual({row["country"] for row in within}, {"France", "Italy"})
+        with self.assertRaisesRegex(QueryError, "^Access denied: no access to the requested country$"):
+            self.engine.query(semantic(filters={"country": {"contains": "spa"}}), {"country": ["France", "Italy"]})
+        for value in ({"between": [None, None]}, {"gt": 1}, {"contains": ""}):
+            with self.subTest(value=value), self.assertRaisesRegex(QueryError, "^Filter values must be primitives"):
+                self.engine.query(semantic(filters={"year": value}))
+
     def test_refusals(self):
         for spec, message in (
             (semantic(metrics=["salary"]), "Unknown metrics: salary"),

@@ -1,6 +1,6 @@
 import { ChartElement, escapeHtml, formatValue, t } from './base_chart.js';
 import { formatDelta, parseFormat, readDelta } from '../format.js';
-import { displayName, splitList } from '../query_spec.js';
+import { displayName, selectedValues, splitList } from '../query_spec.js';
 import { toCsv } from '../export.js';
 import { barOf, columnScale, pageOf, pickColumns, searchRows, shareOf, totalsSpec } from './table_helpers.js';
 import { measureCells, pageGrid, pivotCsv, pivotGrid, pivotSpecs, rowDimensions, searchGrid } from './pivot.js';
@@ -246,7 +246,8 @@ class DataTable extends ChartElement {
     ...(typeof meta.comparisons?.[name] === 'string' && spec.metrics?.includes(name) ? [{ variation_of: name, label: 'Δ', number: true, delta: true }] : []),
     ]);
     const by = this.by;
-    const selection = [].concat(by ? (this.dashboard.filters.get(by) ?? []) : []).map(String);
+    // Only values are highlighted: a condition on the dimension (a range) selects no row
+    const selection = (by ? selectedValues(this.dashboard.filters.get(by)) : []).map(String);
     // (the total row is another answer, with its own `meta`)
     const value = (row, column, answer = meta) => (column.variation_of ? readDelta(row, answer, column.variation_of) : row[column.name]);
     // A delta is written with its sign: +4.2%
@@ -468,7 +469,7 @@ class DataTable extends ChartElement {
     this.page = page.page;
     const by = this.by;
     this.row_values = shown.map((row) => (by ? row.data[by] : undefined));
-    const selection = [].concat(by ? (this.dashboard.filters.get(by) ?? []) : []).map(String);
+    const selection = (by ? selectedValues(this.dashboard.filters.get(by)) : []).map(String);
 
     // The header. The engine cannot sort on one value of the breakdown: only the "Total" column sorts.
     const arrow = (name) => (spec.sort_by !== name ? '' : spec.sort_ascending ? ' ▲' : ' ▼');

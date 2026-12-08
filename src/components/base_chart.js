@@ -6,7 +6,7 @@
 // 3. renders the result (`generate_html`)
 // 4. re-renders when `window.dashboard.subscribe` reports a change
 
-import { buildQuerySpec, displayName, splitList } from '../query_spec.js';
+import { buildQuerySpec, displayName, optionValue, splitList, waitingOption } from '../query_spec.js';
 import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
 import { escapeHtml, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
 import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
@@ -80,7 +80,7 @@ const BASE_CSS = `
   .bic-body { position: relative; min-height: 2.4em; }
   .bic-content { transition: opacity .15s; }
   :host([data-state="loading"]) .bic-content { opacity: .45; }
-  :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content, :host([data-blank="true"]) .bic-content { visibility: hidden; }
+  :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content, :host([data-state="waiting"]) .bic-content, :host([data-blank="true"]) .bic-content { visibility: hidden; }
   .bic-overlay {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     text-align: center; font-size: .85em; pointer-events: none; overflow: hidden;
@@ -92,7 +92,7 @@ const BASE_CSS = `
       color-mix(in srgb, currentColor 6%, transparent);
     background-size: 200% 100%; animation: bic-shimmer 1.2s linear infinite;
   }
-  .bic-empty { opacity: .6; }
+  .bic-empty, .bic-waiting { opacity: .6; }
   .bic-error {
     color: var(--bic-error, #b91c1c); padding: .5em .75em; border-radius: .4em; pointer-events: auto;
     border: 1px solid color-mix(in srgb, currentColor 40%, transparent); max-height: 100%; overflow: auto;
@@ -171,8 +171,22 @@ class ChartElement extends HTMLElement {
     return '';
   }
 
-  // The value of the first attribute present among names: this.attr('sort-by')
+  // measure-option, by-option, breakdown-by-option: the options of the page these attributes follow
+  get option_attributes() {
+    return {
+      'measure-option': this.getAttribute('measure-option'),
+      'by-option': this.getAttribute('by-option'),
+      'breakdown-by-option': this.getAttribute('breakdown-by-option'),
+    };
+  }
+
+  // The value of the first attribute present among names: this.attr('sort-by'). For measure, by and
+  // breakdown-by, the value of their option first (measure-option="metric"), when it has one.
   attr(...names) {
+    const chosen = optionValue(this.option_attributes, names[0], this.dashboard?.filters.getOptions());
+    if (chosen !== undefined) {
+      return chosen;
+    }
     for (const name of names) {
       if (this.hasAttribute(name)) {
         return this.getAttribute(name);
@@ -258,8 +272,13 @@ class ChartElement extends HTMLElement {
     this.overlayElement = this.shadowRoot.querySelector('.bic-overlay');
   }
 
+  // The attributes, as { name: value }
+  get attributes_map() {
+    return Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
+  }
+
   build_spec() {
-    const attrs = Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
+    const attrs = this.attributes_map;
     const filters = this.dashboard?.filters;
     const state = filters ? { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() } : {};
     return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort, defaultBreakdownLimit: this.default_breakdown_limit, excludeBreakdownFilter: Boolean(this.exclude_breakdown_filter) });
@@ -478,7 +497,8 @@ class ChartElement extends HTMLElement {
     return this.contentElement.innerHTML;
   }
 
-  // states: loading (skeleton on first load, dimmed content afterwards) | ready | empty | error
+  // states: loading (skeleton on first load, dimmed content afterwards) | ready | empty | error | waiting (a
+  // required filter has no value: the message says which)
   set_state(state, message = '') {
     this.state = state;
     this.dataset.state = state;
@@ -489,10 +509,11 @@ class ChartElement extends HTMLElement {
     }
     const first_load = state === 'loading' && !this.shows_content;
     this.dataset.blank = String(first_load);
-    this.overlayElement.hidden = !(first_load || state === 'empty' || state === 'error');
+    this.overlayElement.hidden = !(first_load || ['empty', 'error', 'waiting'].includes(state));
     this.overlayElement.innerHTML = (
       first_load ? '<div class="bic-skeleton"></div>' :
       state === 'empty' ? `<div class="bic-empty">${t('Aucune donnée', 'No data')}</div>` :
+      state === 'waiting' ? `<div class="bic-waiting">${escapeHtml(message)}</div>` :
       state === 'error' ? `<div class="bic-error" role="alert">${escapeHtml(message)}</div>` :
       ''
     );
@@ -511,6 +532,24 @@ class ChartElement extends HTMLElement {
     }
     const token = ++this.render_token;
     try {
+      // A required filter without a value: no query, a message instead. A component that shows the dimension
+      // of that filter is one way to choose a value: it is not held back.
+      const missing = (this.dashboard.filters.missing?.() || []).filter(({ key }) => key !== this.by);
+      if (missing.length) {
+        const { key, label } = missing[0];
+        this.last_result = undefined;
+        this.set_state('waiting', key === 'period' && !label
+          ? t('Choisissez une période pour voir les données', 'Choose a period to see the data')
+          : t(`Choisissez ${label} pour voir les données`, `Choose ${label} to see the data`));
+        this.done_first_render();
+        return;
+      }
+      // measure-option="metric" and no value for that option yet: nothing to ask
+      if (waitingOption(this.attributes_map, this.dashboard.filters.getOptions())) {
+        this.set_state('loading');
+        this.done_first_render();
+        return;
+      }
       const spec = this.build_spec();
       // The answer also depends on the global options the Host may read (a business switch such as
       // <option-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
@@ -541,6 +580,11 @@ class ChartElement extends HTMLElement {
       this.last_result = undefined;
       this.set_state('error', error?.message || String(error));
     }
+    this.done_first_render();
+  }
+
+  // The first render counts once, whatever it showed: `dashboard.ready()` is never held back
+  done_first_render() {
     if (this.first_render_pending) {
       this.first_render_pending = false;
       firstRenderDone();

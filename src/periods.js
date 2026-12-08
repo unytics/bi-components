@@ -54,3 +54,63 @@ export function previousRange(range, method) {
   }
   return null;
 }
+
+// The period of a preset of <period-filter>, ending on `today` ("YYYY-MM-DD"). Weeks start on Monday.
+// - all: null (no period)
+// - today, yesterday
+// - <N>d: the last N days; <N>m: the last N months (both end today)
+// - wtd, mtd (this_month), qtd (this_quarter), ytd (this_year): from the start of the week, month, quarter or
+//   year to today
+// - last_week, last_month, last_quarter, last_year: the previous one, whole
+// Returns undefined for a preset it does not know, or for a day that is not one.
+export function presetRange(preset, today) {
+  const end = parse(today);
+  if (end === null) {
+    return undefined;
+  }
+  const word = String(preset ?? '').trim();
+  const date = new Date(end);
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth();
+  const range = (start, last = end) => [format(start), format(last)];
+  const days = /^(\d+)d$/.exec(word);
+  const months = /^(\d+)m$/.exec(word);
+  if (days && Number(days[1]) > 0) {
+    return range(end - (Number(days[1]) - 1) * DAY_MS);
+  }
+  if (months && Number(months[1]) > 0) {
+    return range(shiftMonths(end, -Number(months[1])) + DAY_MS);
+  }
+  const monday = end - ((date.getUTCDay() + 6) % 7) * DAY_MS;
+  const firstOfMonth = Date.UTC(year, month, 1);
+  const quarter = Date.UTC(year, month - (month % 3), 1);
+  switch (word) {
+    case 'all':
+      return null;
+    case 'today':
+      return range(end);
+    case 'yesterday':
+      return range(end - DAY_MS, end - DAY_MS);
+    case 'wtd':
+      return range(monday);
+    case 'last_week':
+      return range(monday - 7 * DAY_MS, monday - DAY_MS);
+    case 'mtd':
+    case 'this_month':
+      return range(firstOfMonth);
+    case 'last_month':
+      return range(shiftMonths(firstOfMonth, -1), firstOfMonth - DAY_MS);
+    case 'qtd':
+    case 'this_quarter':
+      return range(quarter);
+    case 'last_quarter':
+      return range(shiftMonths(quarter, -3), quarter - DAY_MS);
+    case 'ytd':
+    case 'this_year':
+      return range(Date.UTC(year, 0, 1));
+    case 'last_year':
+      return range(Date.UTC(year - 1, 0, 1), Date.UTC(year - 1, 11, 31));
+    default:
+      return undefined;
+  }
+}

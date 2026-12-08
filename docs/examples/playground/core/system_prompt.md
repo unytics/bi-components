@@ -30,8 +30,10 @@ Comparison            <bar-chart measure="M" by="D" breakdown-by="D2" stacked ho
 Share                 <pie-chart measure="M" by="D"></pie-chart>
 Table                 <data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="20"></data-table>
 Pivot table           <data-table by="D" breakdown-by="D2" measure="M1,M2" totals></data-table>   (by="D,D3" subtotals: a subtotal per D)
-Period                <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
+Period                <period-filter presets="all,last_month,this_quarter,last_quarter,ytd,last_year"></period-filter>
 Filter on a dimension <value-filter dimension="D" type="select" label="..."></value-filter>   (type: select | segmented)
+                      searchable for a long list; depends-on="D0" for values that follow the filter on D0
+                      type="range" for a number from-to (bounds read from the data); type="text" for "contains"
 Business switch       <option-filter option="exclude_discounts" type="toggle" label="..."></option-filter>
 
 - Several measures in a bar, line or area chart: <bar-chart measure="M1,M2" by="D" format="M2:line:right"></bar-chart>
@@ -40,6 +42,9 @@ Business switch       <option-filter option="exclude_discounts" type="toggle" la
 - Shares over time: <area-chart measure="M" time="month" breakdown-by="D" stacked="percent"></area-chart>.
   A target: reference="100000:Target" on a bar, line or area chart.
 - One small chart per value, with the same axes: <line-chart measure="M" time="month" repeat-by="D"></line-chart> (one measure, no breakdown-by).
+- Presets: all, today, yesterday, 7d, 30d (any number of days), 3m, 12m (months), wtd, mtd, qtd, ytd, last_week, last_month, last_quarter, last_year.
+- A measure the viewer chooses: <option-filter option="metric" type="segmented" choices="M1:Label 1, M2:Label 2" default="M1"></option-filter>
+  then measure-option="metric" on the chart instead of measure (by-option the same for by).
 - time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
 - Values on the marks: labels (each value), labels="total" (stacked bars), labels="last" (name at the end of each line).

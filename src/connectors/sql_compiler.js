@@ -3,7 +3,7 @@
 // This is the only place where SQL strings are built: BI components never see SQL.
 // Pure functions, no DOM: this file runs in the browser and in Node (tests).
 
-import { isAggregate, splitAlias } from '../query_spec.js';
+import { isAggregate, isCondition, splitAlias } from '../query_spec.js';
 
 // The SQL of a measure / dimension written with an alias: "sum(ca) as ca" -> "sum(ca)".
 // Result columns are always named after the full string of the spec, so the alias never reaches the SQL.
@@ -20,6 +20,23 @@ const literal = (value) => (
 const alias = (name) => `"${String(name).replace(/"/g, '""')}"`;
 
 
+// A filter that is a condition (see isCondition in query_spec.js), its values written by literal():
+//   { between: [10, 100] } -> amount between 10 and 100; [10, null] -> amount >= 10; [null, 100] -> amount <= 100
+//   { contains: "dup" }    -> contains(lower(cast(name as varchar)), lower('dup'))
+function conditionSql(column, dimension, value) {
+  if (!isCondition(value)) {
+    throw new Error(`Invalid filter on ${String(dimension).slice(0, 50)}: write a value, a list, { "between": [from, to] } or { "contains": "text" }`);
+  }
+  if ('contains' in value) {
+    return `contains(lower(cast(${column} as varchar)), lower(${literal(value.contains)}))`;
+  }
+  const [from, to] = value.between;
+  if (from !== null && to !== null) {
+    return `${column} between ${literal(from)} and ${literal(to)}`;
+  }
+  return from !== null ? `${column} >= ${literal(from)}` : `${column} <= ${literal(to)}`;
+}
+
 function whereClause(spec, { dateColumns = {} } = {}) {
   const conditions = [];
   if (spec.where) {
@@ -33,6 +50,9 @@ function whereClause(spec, { dateColumns = {} } = {}) {
       if (value.length) {
         conditions.push(`${column} in (${value.map(literal).join(', ')})`);
       }
+    }
+    else if (value !== null && typeof value === 'object') {
+      conditions.push(conditionSql(column, dimension, value));
     }
     else if (value !== null && value !== undefined) {
       conditions.push(`${column} = ${literal(value)}`);

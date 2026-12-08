@@ -309,6 +309,8 @@ test('missing-attribute: the groups come from the manifest', () => {
   const manifest = { tags: { 'my-chart': { kind: 'chart', attributes: { metric: { type: 'measure' }, 'metric-option': { type: 'text' } }, requires: [['metric', 'metric-option']] } } };
   assert.deepEqual(codes('<my-chart></my-chart>', { manifest }), ['missing-attribute']);
   assert.deepEqual(codes('<my-chart metric-option="kpi"></my-chart>', { manifest }), []);
+  // measure-option stands for measure, by-option for by on a table
+  assert.deepEqual(codes('<line-chart measure-option="metric" time="month"></line-chart><data-table by-option="axis"></data-table><score-card measure-option="metric"></score-card>'), []);
 });
 
 test('several-measures: one measure on a component that shows one', () => {
@@ -558,4 +560,16 @@ test('bi-components validate -: an empty standard input is a document without co
   const { status, stdout } = run(['validate', '-', '--json'], '');
   assert.equal(status, 0);
   assert.deepEqual(JSON.parse(stdout).warnings.map((warning) => warning.code), ['no-component']);
+});
+
+test('ignored-attribute: an attribute of another type of filter is a warning; a range needs its bounds', () => {
+  assert.deepEqual(warningCodes('<value-filter dimension="country" min="0" searchable></value-filter>'), ['ignored-attribute']);
+  assert.deepEqual(warningCodes('<value-filter dimension="amount" type="range" choices="a, b" min="0" max="9"></value-filter>'), ['ignored-attribute']);
+  assert.deepEqual(warningCodes('<option-filter option="metric" type="toggle"></option-filter>'), []);
+  assert.deepEqual(validateDashboard('<value-filter dimension="amount" type="range" min="0" max="9" step="1" format="eur" required></value-filter>').warnings, []);
+  assert.deepEqual(codes('<value-filter dimension="amount" type="range" table="orders"></value-filter>'), []);
+  assert.deepEqual(codes('<value-filter dimension="name" type="text" default="dup"></value-filter>'), []);
+  const error = only('<value-filter dimension="amount" type="range" min="0"></value-filter>');
+  assert.deepEqual([error.code, error.attribute], ['missing-attribute', 'min']);
+  assert.match(error.message, /needs min and max, or table/);
 });

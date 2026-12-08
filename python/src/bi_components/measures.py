@@ -493,8 +493,19 @@ class DuckDBEngine:
         for index, (name, value) in enumerate(filters.items()):
             if name not in model.dimensions:  # a dimension of the rights of the viewer
                 fail(f"Unknown dimension in filters: {str(name)[:100]}")
+            column = f"({model.dimensions[name]['sql']})"
+            if isinstance(value, dict):  # a condition, checked by validate_spec: {"between": [a, b]} or {"contains": "text"}
+                if "contains" in value:
+                    values[f"filter_{index}"] = value["contains"]
+                    conditions.append(f"contains(lower(cast({column} as varchar)), lower($filter_{index}))")
+                else:
+                    for side, end, operator in zip(("from", "to"), value["between"], (">=", "<=")):
+                        if end is not None:
+                            values[f"filter_{index}_{side}"] = end
+                            conditions.append(f"{column} {operator} $filter_{index}_{side}")
+                continue
             values[f"filter_{index}"] = _filter_values(value)
-            conditions.append(f"list_contains($filter_{index}, cast(({model.dimensions[name]['sql']}) as varchar))")
+            conditions.append(f"list_contains($filter_{index}, cast({column} as varchar))")
         for name, value in spec["params"].items():
             where = model.params[name].get("where")
             if where:

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Filters: conditions and required</title>
+  <script>
+    // Every query that leaves, with its filters and its period, and every warning
+    window.queries = [];
+    window.warnings = [];
+    const warn = console.warn;
+    console.warn = (...args) => { window.warnings.push(args.map(String).join(' ')); warn(...args); };
+    document.addEventListener('dashboard-ready', () => {
+      const { dashboard } = window;
+      const query = dashboard.query;
+      dashboard.query = (spec, options) => {
+        if (typeof spec === 'object') {
+          window.queries.push({ metrics: spec.metrics, dimensions: spec.dimensions, filters: spec.filters ?? dashboard.filters.getAll(), date_range: spec.date_range === undefined ? dashboard.filters.getDateRange() : spec.date_range });
+        }
+        return query(spec, options);
+      };
+    });
+  </script>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <url-state></url-state>
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
+
+  <!-- A range read from the data, a range with its bounds, a text -->
+  <value-filter id="revenue" dimension="revenue" type="range" table="orders" step="1" format="eur" label="Revenue"></value-filter>
+  <value-filter id="quantity" dimension="quantity" type="range" min="1" max="10" default="2, " label="Quantity"></value-filter>
+  <value-filter id="name" dimension="country" type="text" label="Country contains"></value-filter>
+
+  <!-- The page waits for a channel; the chart by channel does not -->
+  <value-filter id="channel" dimension="channel" table="orders" label="Channel" required></value-filter>
+  <score-card id="total" table="orders" measure="count(*) as Orders"></score-card>
+  <bar-chart id="by-channel" table="orders" measure="count(*) as Orders" by="channel" height="200px"></bar-chart>
+</body>
+</html>

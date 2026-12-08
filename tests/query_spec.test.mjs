@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseMeasures, parseSort, buildQuerySpec, comparisonMethod, isAggregate, splitAlias, displayName } from '../src/query_spec.js';
+import { parseMeasures, parseSort, buildQuerySpec, comparisonMethod, isAggregate, splitAlias, displayName, optionValue, waitingOption } from '../src/query_spec.js';
 
 test('parseMeasures ignores commas inside SQL parentheses', () => {
   assert.deepEqual(parseMeasures('sum(ca), round(avg(marge), 2)'), ['sum(ca)', 'round(avg(marge), 2)']);
@@ -206,4 +206,31 @@ test('repeat-by: the query of breakdown-by, 12 values at most', () => {
   assert.equal(buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'channel', 'repeat-by': 'country', 'breakdown-limit': '4' }).breakdown_limit, 4);
   const semantic = buildQuerySpec({ measure: 'revenue', time: 'month', 'repeat-by': 'region' }, {}, { multi: true });
   assert.deepEqual([semantic.dimensions, semantic.date_granularity], [['region'], 'month']);
+});
+
+test('measure-option, by-option, breakdown-by-option: the value of the option replaces the attribute', () => {
+  const options = { metric: 'orders', axis: 'country', split: 'channel' };
+  const chosen = buildQuerySpec({ 'measure-option': 'metric', 'by-option': 'axis', 'breakdown-by-option': 'split' }, { options });
+  assert.deepEqual([chosen.metrics, chosen.dimensions], [['orders'], ['country', 'channel']]);
+  // The option wins over the attribute, which is used while the option has no value
+  assert.deepEqual(buildQuerySpec({ measure: 'revenue', 'measure-option': 'metric' }, { options }).metrics, ['orders']);
+  assert.deepEqual(buildQuerySpec({ measure: 'revenue', 'measure-option': 'metric' }, { options: {} }).metrics, ['revenue']);
+  assert.deepEqual(buildQuerySpec({ measure: 'revenue', 'measure-option': 'metric' }, {}).metrics, ['revenue']);
+  // With table, the option holds an SQL expression; the filter of the chosen dimension is not applied to it
+  const table = buildQuerySpec({ table: 'orders', 'measure-option': 'metric', 'by-option': 'axis' }, { options: { metric: 'sum(revenue) as Revenue', axis: 'country' }, filters: { country: 'France', channel: 'Web' } });
+  assert.deepEqual([table.metrics, table.dimensions, table.filters], [['sum(revenue) as Revenue'], ['country'], { channel: 'Web' }]);
+  // One measure per choice on a component that shows one
+  assert.deepEqual(buildQuerySpec({ 'measure-option': 'metric' }, { options: { metric: 'revenue' } }, { multi: false }).metrics, ['revenue']);
+});
+
+test('waitingOption: the option a component waits for, when nothing else gives it a measure or a dimension', () => {
+  assert.equal(waitingOption({ 'measure-option': 'metric' }, {}), 'metric');
+  assert.equal(waitingOption({ 'measure-option': 'metric' }, { metric: 'revenue' }), null);
+  assert.equal(waitingOption({ 'measure-option': 'metric', measure: 'revenue' }, {}), null);
+  assert.equal(waitingOption({ 'measure-option': 'metric', value: 'revenue' }, {}), null);
+  assert.equal(waitingOption({ measure: 'revenue', 'by-option': 'axis' }, { axis: '' }), 'axis');
+  assert.equal(waitingOption({ measure: 'revenue', 'by-option': 'axis', by: 'country' }, {}), null);
+  assert.equal(waitingOption({ measure: 'revenue' }, {}), null);
+  assert.equal(optionValue({ 'measure-option': ' metric ' }, 'measure', { metric: 'orders' }), 'orders');
+  assert.equal(optionValue({}, 'measure', { metric: 'orders' }), undefined);
 });

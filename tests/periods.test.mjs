@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { previousRange } from '../src/periods.js';
+import { presetRange, previousRange } from '../src/periods.js';
 
 test('yoy: both dates one year earlier', () => {
   assert.deepEqual(previousRange(['2026-06-01', '2026-11-29'], 'yoy'), ['2025-06-01', '2025-11-29']);
@@ -50,4 +50,93 @@ test('nothing to compare with: no range, an unknown method, dates that are not d
   assert.equal(previousRange(['2026-02-30', '2026-03-31'], 'yoy'), null);
   assert.equal(previousRange(['2026-1-1', '2026-01-31'], 'yoy'), null);
   assert.equal(previousRange(['2026-02-01', '2026-01-01'], 'yoy'), null);
+});
+
+// presetRange: the presets of <period-filter>, on days that move them: a Monday, the end of a long month, the first
+// day of a year, a 29 February
+const PRESETS = ['today', 'yesterday', '7d', 'wtd', 'last_week', 'mtd', 'last_month', 'qtd', 'last_quarter', 'ytd', 'last_year', '3m', '12m'];
+const presets = (today) => Object.fromEntries(PRESETS.map((preset) => [preset, presetRange(preset, today)]));
+
+test('presets on a Monday: the week starts that day', () => {
+  assert.deepEqual(presets('2026-11-30'), {
+    today: ['2026-11-30', '2026-11-30'],
+    yesterday: ['2026-11-29', '2026-11-29'],
+    '7d': ['2026-11-24', '2026-11-30'],
+    wtd: ['2026-11-30', '2026-11-30'],
+    last_week: ['2026-11-23', '2026-11-29'],
+    mtd: ['2026-11-01', '2026-11-30'],
+    last_month: ['2026-10-01', '2026-10-31'],
+    qtd: ['2026-10-01', '2026-11-30'],
+    last_quarter: ['2026-07-01', '2026-09-30'],
+    ytd: ['2026-01-01', '2026-11-30'],
+    last_year: ['2025-01-01', '2025-12-31'],
+    '3m': ['2026-08-31', '2026-11-30'],
+    '12m': ['2025-12-01', '2026-11-30'],
+  });
+});
+
+test('presets on 31 March: last month is February, whole', () => {
+  assert.deepEqual(presets('2026-03-31'), {
+    today: ['2026-03-31', '2026-03-31'],
+    yesterday: ['2026-03-30', '2026-03-30'],
+    '7d': ['2026-03-25', '2026-03-31'],
+    wtd: ['2026-03-30', '2026-03-31'],
+    last_week: ['2026-03-23', '2026-03-29'],
+    mtd: ['2026-03-01', '2026-03-31'],
+    last_month: ['2026-02-01', '2026-02-28'],
+    qtd: ['2026-01-01', '2026-03-31'],
+    last_quarter: ['2025-10-01', '2025-12-31'],
+    ytd: ['2026-01-01', '2026-03-31'],
+    last_year: ['2025-01-01', '2025-12-31'],
+    '3m': ['2026-01-01', '2026-03-31'],
+    '12m': ['2025-04-01', '2026-03-31'],
+  });
+  assert.deepEqual(presetRange('last_month', '2024-03-31'), ['2024-02-01', '2024-02-29']);
+});
+
+test('presets on 1 January: the previous week, month and quarter are in the previous year', () => {
+  assert.deepEqual(presets('2026-01-01'), {
+    today: ['2026-01-01', '2026-01-01'],
+    yesterday: ['2025-12-31', '2025-12-31'],
+    '7d': ['2025-12-26', '2026-01-01'],
+    wtd: ['2025-12-29', '2026-01-01'],
+    last_week: ['2025-12-22', '2025-12-28'],
+    mtd: ['2026-01-01', '2026-01-01'],
+    last_month: ['2025-12-01', '2025-12-31'],
+    qtd: ['2026-01-01', '2026-01-01'],
+    last_quarter: ['2025-10-01', '2025-12-31'],
+    ytd: ['2026-01-01', '2026-01-01'],
+    last_year: ['2025-01-01', '2025-12-31'],
+    '3m': ['2025-10-02', '2026-01-01'],
+    '12m': ['2025-01-02', '2026-01-01'],
+  });
+});
+
+test('presets on 29 February', () => {
+  assert.deepEqual(presets('2024-02-29'), {
+    today: ['2024-02-29', '2024-02-29'],
+    yesterday: ['2024-02-28', '2024-02-28'],
+    '7d': ['2024-02-23', '2024-02-29'],
+    wtd: ['2024-02-26', '2024-02-29'],
+    last_week: ['2024-02-19', '2024-02-25'],
+    mtd: ['2024-02-01', '2024-02-29'],
+    last_month: ['2024-01-01', '2024-01-31'],
+    qtd: ['2024-01-01', '2024-02-29'],
+    last_quarter: ['2023-10-01', '2023-12-31'],
+    ytd: ['2024-01-01', '2024-02-29'],
+    last_year: ['2023-01-01', '2023-12-31'],
+    '3m': ['2023-11-30', '2024-02-29'],
+    '12m': ['2023-03-01', '2024-02-29'],
+  });
+});
+
+test('presets: the aliases, all, and what is not a preset', () => {
+  for (const [alias, preset] of [['this_month', 'mtd'], ['this_quarter', 'qtd'], ['this_year', 'ytd']]) {
+    assert.deepEqual(presetRange(alias, '2026-05-17'), presetRange(preset, '2026-05-17'));
+  }
+  assert.equal(presetRange('all', '2026-05-17'), null);
+  for (const unknown of ['nope', '0d', '0m', 'd', '', null, 'last_decade']) {
+    assert.equal(presetRange(unknown, '2026-05-17'), undefined, String(unknown));
+  }
+  assert.equal(presetRange('7d', '2026-02-30'), undefined);
 });
