@@ -10,6 +10,8 @@ Not released yet.
 
 ### Added
 
+- A file of measures: the measures, dimensions, attributes and params of a table, written once in YAML or JSON, each with its SQL, label, format, description and synonyms; a measure can be a formula on others (`{revenue} / nullif({orders}, 0)`, computed on the whole group) or have its own `filter`. In Python, `load_measures("measures.yaml")` checks the file and lists every problem at once (unknown keys, names used twice, references to no measure, cycles); `.duckdb(connection)` is an engine that answers every semantic query of the components on DuckDB, with `validate_spec`, `restrict_filters` and every value as a query parameter; `.dictionary` is for the validator and `.prompt_text()` for a model. `combine_engines` serves several files. `python -m bi_components measures measures.yaml --json` checks a file and writes it as JSON. YAML needs the new extra `pip install "bi-components[yaml]"`. In JavaScript, `src/measures.js` (`measuresDictionary`, `measuresText`) writes the same dictionary and text from the JSON; `npx bi-components validate --measures measures.json` takes the dictionary from it; and `validateDashboard` accepts `dictionary.synonyms` (`{ turnover: "revenue" }`), so `measure="turnover"` gets `Did you mean "revenue"?`. The playground and the Python examples run on a file of measures (`docs/examples/playground/core/measures.yaml`), with the same answers; its system prompt has one placeholder, `{{dictionary}}`. See [A file of measures](https://unytics.io/bi-components/guides/measures/).
+
 ### Fixed
 
 ## 1.5.0

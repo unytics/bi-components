@@ -34,6 +34,7 @@ nav:
     - Generative AI: guides/generative-ai.md
     - Go further:
       - Answer the queries: guides/query-engine.md
+      - A file of measures: guides/measures.md
       - Custom charts and scripts: guides/custom-charts.md
       - Theme, formats, language: guides/customization.md
       - React, Vue, Svelte: guides/frameworks.md

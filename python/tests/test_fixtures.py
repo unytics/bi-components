@@ -2,7 +2,8 @@
 
     python3 -m unittest discover python/tests
 
-The same files are read by tests/sql_compiler.test.mjs, tests/host_bridge.test.mjs and tests/query_spec.test.mjs.
+The same files are read by tests/sql_compiler.test.mjs, tests/host_bridge.test.mjs, tests/query_spec.test.mjs and
+tests/measures.test.mjs.
 A case is a call and what it gives: a value, or `error`, the whole message it is refused with. A case added
 for one language fails in the other until it is ported.
 """
@@ -17,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, spec as spec_module, sql  # noqa: E402
+from bi_components import QueryError, measures, spec as spec_module, sql  # noqa: E402
 
 FIXTURES = HERE.parents[1] / "tests" / "fixtures"
 
@@ -82,8 +83,16 @@ class FixturesTest(unittest.TestCase):
             run = sql.split_alias if fixture["function"] == "split_alias" else sql.is_aggregate
             self.check(fixture, lambda: run(fixture["text"]), fixture["result"])
 
+    def test_measures(self):
+        # The dictionary and the text of a file of measures, as src/measures.js writes them
+        for fixture in fixtures("measures"):
+            with self.subTest(fixture["name"]):
+                model = measures.load_measures(fixture["model"])
+                self.assertEqual(model.dictionary, fixture["dictionary"])
+                self.assertEqual(model.prompt_text(), fixture["text"])
+
     def test_every_file_is_read(self):
-        read = {"compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec"}
+        read = {"compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures"}
         self.assertEqual({path.stem for path in FIXTURES.glob("*.json")}, read)
 
 

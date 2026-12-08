@@ -259,7 +259,7 @@ const { ok, errors, warnings } = validateDashboard(html, {
 | Option | |
 |---|---|
 | `setup` | `'page'`, `'backend'` or `'sandbox'`. With `'sandbox'`, what a sandboxed frame refuses is reported. |
-| `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. |
+| `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. `synonyms`, `{ turnover: "revenue" }`, is optional: a word of it gets its name suggested (`Did you mean "revenue"?`) before the closest spelling. `measuresDictionary(model)` of `src/measures.js` builds the whole dictionary from a [file of measures](measures.md). |
 | `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. |
 
 Every option is optional: the checks that need one are skipped without it. A `dictionary` or `tables` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
@@ -300,7 +300,7 @@ The rules come from the [manifest](generative-ai.md#the-system-prompt) of the li
 npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json --tables tables.json --json
 ```
 
-`-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
+`--measures measures.json` takes the dictionary from a [file of measures](measures.md) in JSON, instead of `--dictionary`. `-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
 
 ## Messages between a frame and its Host
 

@@ -18,11 +18,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from bi_components import QueryError  # noqa: E402
+from bi_components import QueryError, restrict_filters  # noqa: E402
 
 from core import bundler, playground  # noqa: E402
 from core.conversations import CONVERSATIONS  # noqa: E402
-from core.semantic_engine import DIMENSIONS, METRICS, NAMED_QUERIES, PARAMS, SemanticEngine, restrict_filters, validate_spec  # noqa: E402
+from core.semantic_engine import MODEL, NAMED_QUERIES, semantic_engine  # noqa: E402
 
 ORDERS = bundler.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
@@ -33,6 +33,11 @@ HOST = "https://unytics.io/bi-components/dist/bi-components-host.js"
 
 def semantic(**fields) -> dict:
     return {"mode": "semantic", "metrics": ["revenue"], **fields}
+
+
+def validate_spec(raw) -> dict:
+    """The query as the engine checks it, before it runs."""
+    return playground.engine().check(raw)
 
 
 class BundlerTest(unittest.TestCase):
@@ -178,7 +183,7 @@ class EngineTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.engine = SemanticEngine(ORDERS)
+        cls.engine = semantic_engine(ORDERS)
 
     def test_dataset_and_dictionary(self):
         self.assertEqual(self.engine.connection.execute("select count(*) from orders").fetchone()[0], 3836)
@@ -186,6 +191,10 @@ class EngineTest(unittest.TestCase):
             "metrics": ["revenue", "net_revenue", "orders", "units", "avg_order_value", "discount_rate"],
             "dimensions": ["country", "channel", "category"],
             "attributes": [],
+            "synonyms": {
+                "market": "country", "sales_channel": "channel", "product_category": "category", "sales": "revenue", "turnover": "revenue",
+                "order_count": "orders", "quantity": "units", "aov": "avg_order_value", "basket": "avg_order_value",
+            },
         })
 
     def test_metrics_and_formats(self):
@@ -299,7 +308,7 @@ class ConversationsTest(unittest.TestCase):
                 self.assertIn("dashboard", conversation["messages"][-1])
 
     def test_dashboards_only_use_the_dictionary(self):
-        known = set(METRICS) | set(DIMENSIONS) | set(PARAMS)
+        known = set(MODEL.measures) | set(MODEL.dimensions) | set(MODEL.params)
         invented = set()
         for conversation_id, dashboard in self.dashboards():
             used = {name.strip() for _, value in self.NAMES.findall(dashboard["html"]) for name in value.split(",")}
@@ -325,7 +334,7 @@ class ConversationsTest(unittest.TestCase):
 
     def test_system_prompt_has_the_dictionary_placeholders(self):
         prompt = (HERE / "core" / "system_prompt.md").read_text(encoding="utf-8")
-        for expected in ("{{metrics}}", "{{dimensions}}", "<score-card", "<bar-chart", "<data-table", "window.dashboard.query", "Tailwind CSS 4", "daisyUI 5", "Never write CSS"):
+        for expected in ("{{dictionary}}", "<score-card", "<bar-chart", "<data-table", "window.dashboard.query", "Tailwind CSS 4", "daisyUI 5", "Never write CSS"):
             self.assertIn(expected, prompt)
 
 
