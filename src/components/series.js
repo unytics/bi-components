@@ -13,13 +13,18 @@ const listed = (names, metric) => names.some((name) => namesMeasure(name, metric
 
 
 // reference="80000:Minimum, 100000:Target" -> [{ value: 80000, label: "Minimum" }, { value: 100000, label: "Target" }].
+// A range draws a band: "80000..100000:Target zone" -> { value: 80000, to: 100000, label: "Target zone" }.
 // The label is optional; a value that is not a number is NaN, which checkSeriesOptions refuses.
 export function parseReferences(raw) {
+  const number = (text) => (text.trim() ? Number(text) : NaN);
   return splitList(raw).map((part) => {
     const colon = part.indexOf(':');
     const value = (colon === -1 ? part : part.slice(0, colon)).trim();
     const label = colon === -1 ? '' : part.slice(colon + 1).trim();
-    return { value: value ? Number(value) : NaN, label: label || null };
+    const ends = value.split('..');
+    return ends.length === 2
+      ? { value: number(ends[0]), to: number(ends[1]), label: label || null }
+      : { value: number(value), label: label || null };
   });
 }
 
@@ -44,8 +49,8 @@ export function checkSeriesOptions({ measures = [], breakdown, named = [], refer
     const hint = /[(:\s]/.test(unknown) ? ' Name the measure with as: measure="sum(revenue) as revenue" format="revenue:eur".' : '';
     throw new Error(`format: "${unknown}" is not one of the measures of this chart (${measures.map(displayName).join(', ')}).${hint}`);
   }
-  if (references.some((reference) => !Number.isFinite(reference.value))) {
-    throw new Error('reference takes numbers, each with an optional label: reference="100000", or reference="80000:Minimum, 100000:Target".');
+  if (references.some((reference) => !Number.isFinite(reference.value) || (reference.to !== undefined && !(reference.to > reference.value)))) {
+    throw new Error('reference takes numbers, or ranges from low to high, each with an optional label: reference="100000", reference="80000:Minimum, 100000:Target", or reference="80000..100000:Target zone".');
   }
   if (percent && axis.some((bounds) => bounds?.log)) {
     throw new Error('axis="log" cannot draw shares: remove log, or stacked="percent".');
@@ -239,6 +244,56 @@ export function parseColors(raw) {
 export function namedColor(colors, name, metric) {
   const found = colors.named.find(([key]) => key === name || (metric !== undefined && namesMeasure(key, metric)));
   return found?.[1];
+}
+
+
+// annotations: places of the label axis, each with a text. A point draws a line, a range a band.
+//   "2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch" ->
+//     [{ from: "2026-03-01", to: "2026-03-15", text: "Spring sale" }, { from: "2026-06-12", to: null, text: "Launch" }]
+// A place is a date on a time axis, a label on a category axis. A text or a place with a comma goes between
+// quotes: 2026-06-12:'Launch, v2'.
+export function parseAnnotations(raw) {
+  return splitList(raw).map((part) => {
+    const quoted = /^(['"])(.*?)\1\s*(?::|$)/s.exec(part);
+    const colon = quoted ? quoted[0].length - 1 : part.indexOf(':');
+    const place = quoted ? quoted[2] : (colon === -1 ? part : part.slice(0, colon)).trim();
+    const text = colon === -1 || colon >= part.length - 1 ? '' : unquote(part.slice(colon + 1));
+    const ends = quoted ? [place] : place.split('..').map((end) => end.trim());
+    if (!ends[0] || ends.length > 2 || ends[1] === '') {
+      throw new Error(`annotations="${raw}": "${part}" is not place:text. Write for instance annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch", or on a category axis annotations="Paris:Flagship".`);
+    }
+    return { from: ends[0], to: ends[1] ?? null, text };
+  });
+}
+
+// The annotations that fall on the label axis, ready to draw. On a time axis a place is any date between the
+// first and the last label, and a range is cut to them; on a category axis a place is a label. The others
+// are left out (the filters of the page may have removed them).
+export function placeAnnotations(annotations, labels, isTime) {
+  if (!labels.length) {
+    return [];
+  }
+  if (!isTime) {
+    return annotations.filter(({ from, to }) => labels.includes(from) && (to === null || labels.includes(to)));
+  }
+  // Dates without a time zone are read as UTC, as the labels are
+  const time = (text) => Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(text) || /(Z|[+-]\d{2}:?\d{2})$/.test(text) ? text : `${text}Z`);
+  const first = time(labels[0]);
+  const last = time(labels[labels.length - 1]);
+  const placed = [];
+  for (const annotation of annotations) {
+    const from = time(annotation.from);
+    const to = annotation.to === null ? from : time(annotation.to);
+    if (Number.isNaN(from) || Number.isNaN(to) || to < first || from > last) {
+      continue;
+    }
+    placed.push(annotation.to === null ? annotation : {
+      ...annotation,
+      from: from < first ? labels[0] : annotation.from,
+      to: to > last ? labels[labels.length - 1] : annotation.to,
+    });
+  }
+  return placed;
 }
 
 

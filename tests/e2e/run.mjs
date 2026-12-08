@@ -1919,6 +1919,14 @@ await check('chart settings: labels, axis, colors, annotations, tooltip, a legen
   const slices = (await option('#doughnut')).series[0].data;
   assert.equal(slices.find((slice) => slice.name === 'Web').itemStyle.color, '#2563eb');
 
+  step('bands and events: a range of reference is a band, annotations lines and bands on the label axis');
+  const annotated = (await option('#annotated')).series[0];
+  assert.deepEqual(annotated.markLine.data.map((line) => line.yAxis ?? line.xAxis), [20000, '2025-07-01']);
+  assert.deepEqual(annotated.markArea.data.map(([from, to]) => [from.yAxis ?? from.xAxis, to.yAxis ?? to.xAxis]), [[10000, 14000], ['2025-06-10', '2025-06-20']]);
+  const categories = (await option('#annotated-categories')).series[0];
+  assert.deepEqual(categories.markLine.data.map((line) => line.xAxis), ['France']);  // Narnia is not on the axis
+  assert.deepEqual(categories.markArea.data.map(([from, to]) => [from.xAxis, to.xAxis]), [['Germany', 'Spain']]);
+
   step('what a chart cannot read is said in it');
   assert.match(await text(page, '#refused-labels'), /labels="all": write labels alone/);
   assert.match(await text(page, '#refused-last'), /labels="last" .* not <bar-chart>/);
@@ -1926,6 +1934,8 @@ await check('chart settings: labels, axis, colors, annotations, tooltip, a legen
   assert.match(await text(page, '#refused-log'), /axis="log": loss has a value of -\d/);
   assert.match(await text(page, '#refused-log-percent'), /axis="log" cannot draw shares/);
   assert.match(await text(page, '#refused-colors'), /colors="url\(x\)": "url\(x\)" is not a color/);
+  assert.match(await text(page, '#refused-annotations'), /annotations=":Launch": ":Launch" is not place:text/);
+  assert.match(await text(page, '#refused-range'), /ranges from low to high/);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

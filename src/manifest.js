@@ -66,7 +66,8 @@ const compare = { type: 'enum', values: [...COMPARISONS, 'auto'], only: 'semanti
 const height = { type: 'css-length', description: 'The height of the chart (400px).' };
 const hideAxisNames = { type: 'boolean', description: 'No name on the axes.' };
 const stacked = { type: 'enum', values: ['percent'], description: 'With breakdown-by or several measures: the series are added up. Without a value, their values; with "percent", their shares: each bar or point adds up to 100 %.' };
-const reference = { type: 'text', description: 'Dashed lines across the chart, each at a value with an optional label: reference="100000:Target", or reference="80000:Minimum, 100000:Target".' };
+const reference = { type: 'text', description: 'Dashed lines across the chart, each at a value with an optional label, or a band for a range: reference="100000:Target", reference="80000:Minimum, 100000:Target", reference="80000..100000:Target zone".' };
+const annotations = { type: 'text', description: 'Texts on the label axis: a line at a date or a label, a band over a range: annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch".' };
 const labels = { type: 'enum', values: ['last', 'total'], description: 'Values on the marks: labels alone writes each value (on a pie, with its share), "last" the name and last value at the end of each line instead of a legend, "total" the total above each stack.' };
 const axis = { type: 'text', description: 'Bounds and scale of the value axis: axis="0..120000", axis="..1" (a maximum only), axis="log"; a second group for the right axis: axis="0..150000, right 0..1".' };
 const colors = { type: 'text', description: 'A color per series, by measure, value of breakdown-by or slice: colors="Web:#2563eb, Store:#f59e0b"; or the palette of the chart: colors="#2563eb, #f59e0b". #rgb, #rrggbb, a CSS color name or var(--name).' };
@@ -78,7 +79,7 @@ QUERY.download = download;
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
 const SERIES_CHART = {
   ...CHART, measure: measures, format: seriesFormat, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, reference,
-  labels, axis, colors,
+  labels, axis, colors, annotations,
 };
 // What a pie takes of the settings of a chart
 const PIE_CHART = { ...CHART, labels, colors };

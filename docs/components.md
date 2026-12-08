@@ -50,7 +50,8 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
     | `stacked` | The series are added up. `stacked="percent"`: each bar or point adds up to 100 %. |
     | `format` | One format for every measure, `format="eur"`, or one per measure, with how it is drawn: `format="revenue:eur, margin_rate:pct:line:right"`. `line`: drawn as a line over the bars (`<bar-chart>`). `right`: on a second value axis, on the right. |
     | `horizontal` | `<bar-chart>` only: horizontal bars, a ranking with the biggest values first. |
-    | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. |
+    | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. A range draws a band: `reference="80000..100000:Target zone"`. |
+    | `annotations` | Texts on the label axis: `annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"`. See [settings of a chart](#settings-of-a-chart). |
     | `axis` | Bounds and scale of the value axis: `axis="0..120000"`, `axis="log"`, and for the right axis `axis="0..150000, right 0..1"`. |
     | `colors` | A color per series: `colors="Web:#2563eb, Store:#f59e0b"`, or the palette of the chart: `colors="#2563eb, #f59e0b"`. Also on pies. |
     | `labels` | The values on the marks: `labels`, `labels="last"` (lines), `labels="total"` (stacks). See [settings of a chart](#settings-of-a-chart). |
@@ -207,11 +208,38 @@ Each setting is one attribute, on `<bar-chart>`, `<line-chart>` and `<area-chart
     <doughnut-chart table="orders" measure="sum(revenue)" by="category" format="eur" height="280px" colors="#0f766e, #14b8a6, #5eead4, #ccfbf1" labels></doughnut-chart>
     ```
 
+`reference` with a range draws a band on the value axis. `annotations` writes texts on the label axis: a dashed line at a date or a label, a band over a period:
+
+=== "Result"
+    <line-chart
+      table="orders"
+      measure="sum(revenue)"
+      time="week"
+      format="eur"
+      reference="12000..16000:Target zone"
+      annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"
+      height="300px">
+    </line-chart>
+
+=== "HTML"
+    ``` html
+    <line-chart
+      table="orders"
+      measure="sum(revenue)"
+      time="week"
+      format="eur"
+      reference="12000..16000:Target zone"
+      annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"
+      height="300px">
+    </line-chart>
+    ```
+
 ??? note "Rules of the settings"
     - `labels` alone: above a bar, right of a horizontal bar, inside a stacked one. Above 60 labels on the axis, one value in two is written. On a pie, the value and the share of each slice.
     - `labels="last"` is for lines and areas; `labels="total"` needs `stacked`.
     - A bound written in `axis` wins over the room a chart makes for a `reference` line. The label axis has no bounds: its period is set by the filters.
     - `axis="log"` cannot draw a value at or below zero: the chart names the measure. It is refused with `stacked="percent"`.
+    - In `annotations`, a place is a date on a time axis (any day between the first and the last point), a label on a category axis (`annotations="Paris:Flagship"`). A place the axis does not show, because the filters removed it, is skipped. A text with a comma goes between quotes: `annotations="2026-06-12:'Launch, v2'"`.
     - A color in `colors` is `#rgb`, `#rrggbb`, a CSS color name or `var(--name)`, which follows the theme. Anything else is an error. A name with a comma goes between quotes: `colors="'Paris, FR':#2563eb"`. Series not named keep the palette; the comparison period stays dashed and the values not selected stay faded.
 
 ### Line chart

@@ -1,7 +1,7 @@
 // src/components/series.js turns the rows of an answer into the series of a chart. No browser needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAxis, parseColors, parseLabels, parseReferences, roundBeyond, stackTotals, toPercent } from '../src/components/series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, roundBeyond, stackTotals, toPercent } from '../src/components/series.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 
 const MONTHS = [
@@ -106,6 +106,10 @@ test('checkSeriesOptions refuses what a chart cannot draw, and says why', () => 
   // An SQL expression in format: name the measure with as
   assert.throws(() => checkSeriesOptions({ measures, named: ['sum(x)::int'] }), /Name the measure with as/);
   assert.throws(() => checkSeriesOptions({ measures, references: [{ value: 100 }, { value: NaN }] }), /reference takes numbers/);
+  // A range goes from low to high, with two numbers
+  checkSeriesOptions({ measures, references: parseReferences('80000..100000:Target zone') });
+  assert.throws(() => checkSeriesOptions({ measures, references: parseReferences('100..80') }), /ranges from low to high/);
+  assert.throws(() => checkSeriesOptions({ measures, references: parseReferences('100..') }), /ranges from low to high/);
 });
 
 test('parseReferences: a value and an optional label', () => {
@@ -118,6 +122,8 @@ test('parseReferences: a value and an optional label', () => {
   // A label may hold a colon; a value that is not a number is NaN, refused by checkSeriesOptions
   assert.deepEqual(parseReferences('100:Target: 2026'), [{ value: 100, label: 'Target: 2026' }]);
   assert.ok(Number.isNaN(parseReferences('Target')[0].value));
+  // A range: a band
+  assert.deepEqual(parseReferences('80000..100000:Target zone, 5'), [{ value: 80000, to: 100000, label: 'Target zone' }, { value: 5, label: null }]);
 });
 
 test('roundBeyond: a round end for an axis that must show a value', () => {
@@ -222,4 +228,35 @@ test('parseColors: by series name, or the palette of the chart; a color is #rgb,
   for (const wrong of ['url(x)', 'Web:url(x)', '#12', 'rgb(1,2,3)', 'var(--a);x', 'Web:']) {
     assert.throws(() => parseColors(wrong), /^Error: colors=".*": ".*" is not a color\./, wrong);
   }
+});
+
+test('parseAnnotations: place:text, a range for a band, quotes around a comma', () => {
+  assert.deepEqual(parseAnnotations(null), []);
+  assert.deepEqual(parseAnnotations("2026-03-01..2026-03-15:Spring sale, 2026-06-12:'Launch, v2', 'Paris, FR':Flagship, Lyon"), [
+    { from: '2026-03-01', to: '2026-03-15', text: 'Spring sale' },
+    { from: '2026-06-12', to: null, text: 'Launch, v2' },
+    { from: 'Paris, FR', to: null, text: 'Flagship' },
+    { from: 'Lyon', to: null, text: '' },
+  ]);
+  // A text may hold a colon
+  assert.deepEqual(parseAnnotations('2026-06-12:Launch: v2'), [{ from: '2026-06-12', to: null, text: 'Launch: v2' }]);
+  for (const wrong of [':Launch', '2026-03-01..:Sale', '..2026-03-01:Sale', 'a..b..c:x']) {
+    assert.throws(() => parseAnnotations(wrong), /^Error: annotations=".*": ".*" is not place:text\./, wrong);
+  }
+});
+
+test('placeAnnotations: what falls on the label axis, ranges cut to it', () => {
+  const months = ['2026-01-01', '2026-02-01', '2026-03-01'];
+  const annotations = parseAnnotations('2025-12-15..2026-01-15:Sale, 2026-02-10:Launch, 2026-05-01:Later, 2025-01-01..2025-02-01:Before, nonsense:x');
+  assert.deepEqual(placeAnnotations(annotations, months, true), [
+    { from: '2026-01-01', to: '2026-01-15', text: 'Sale' },  // cut to the first label
+    { from: '2026-02-10', to: null, text: 'Launch' },        // between two labels
+  ]);
+  // A category axis: labels only
+  const stores = ['Paris', 'Lyon', 'Nice'];
+  assert.deepEqual(placeAnnotations(parseAnnotations('Paris:Flagship, Lille:Closed, Lyon..Nice:South'), stores, false), [
+    { from: 'Paris', to: null, text: 'Flagship' },
+    { from: 'Lyon', to: 'Nice', text: 'South' },
+  ]);
+  assert.deepEqual(placeAnnotations(annotations, [], true), []);
 });

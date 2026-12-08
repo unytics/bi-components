@@ -244,6 +244,11 @@ test('invalid-value: the settings of a chart, with the message of the chart', ()
   assert.deepEqual([colors.code, colors.attribute], ['invalid-value', 'colors']);
   assert.match(colors.message, /"url\(x\)" is not a color/);
   assert.deepEqual(codes('<pie-chart measure="revenue" by="channel" colors="Web:#2563eb, Store:var(--bic-success)" labels></pie-chart>'), []);
+  assert.deepEqual(codes('<line-chart measure="revenue" time="month" reference="80000..100000:Target zone" annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"></line-chart>'), []);
+  assert.match(only('<line-chart measure="revenue" time="month" reference="100000..80000"></line-chart>').message, /ranges from low to high/);
+  assert.match(only('<line-chart measure="revenue" time="month" reference="Target"></line-chart>').message, /reference takes numbers/);
+  const annotations = only('<line-chart measure="revenue" time="month" annotations=":Launch"></line-chart>');
+  assert.deepEqual([annotations.code, annotations.attribute], ['invalid-value', 'annotations']);
   const labels = only('<bar-chart measure="revenue" by="store" labels="all"></bar-chart>');
   assert.deepEqual([labels.code, labels.attribute], ['invalid-value', 'labels']);
   assert.match(labels.message, /The values are: last, total\./);

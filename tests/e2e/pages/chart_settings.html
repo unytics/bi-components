@@ -26,12 +26,19 @@
   <line-chart id="palette" table="orders" measure="sum(revenue) as revenue, count(*) as orders" by="week" format="orders:right" colors="orders:red, #111111" height="240px"></line-chart>
   <doughnut-chart id="doughnut" table="orders" measure="sum(revenue)" by="channel" colors="Web:#2563eb" height="240px"></doughnut-chart>
 
+  <!-- bands and events -->
+  <line-chart id="annotated" table="orders" measure="sum(revenue)" by="week" reference="10000..14000:Target zone, 20000:Target"
+    annotations="2025-06-10..2025-06-20:Spring sale, 2025-07-01:Launch, 2027-01-01:Later" height="240px"></line-chart>
+  <bar-chart id="annotated-categories" table="orders" measure="sum(revenue)" by="country" annotations="France:Flagship, Narnia:Nowhere, Germany..Spain:South" height="240px"></bar-chart>
+
   <!-- refused, each with a message -->
   <bar-chart id="refused-labels" table="orders" measure="sum(revenue)" by="country" labels="all" height="80px"></bar-chart>
   <bar-chart id="refused-axis" table="orders" measure="sum(revenue)" by="country" axis="zero..10" height="80px"></bar-chart>
   <bar-chart id="refused-log" table="orders" measure="-sum(revenue) as loss" by="country" axis="log" height="80px"></bar-chart>
   <area-chart id="refused-log-percent" table="orders" measure="sum(revenue)" by="week" breakdown-by="channel" stacked="percent" axis="log" height="80px"></area-chart>
   <bar-chart id="refused-colors" table="orders" measure="sum(revenue)" by="country" colors="url(x)" height="80px"></bar-chart>
+  <line-chart id="refused-annotations" table="orders" measure="sum(revenue)" by="week" annotations=":Launch" height="80px"></line-chart>
+  <line-chart id="refused-range" table="orders" measure="sum(revenue)" by="week" reference="14000..10000" height="80px"></line-chart>
   <bar-chart id="refused-last" table="orders" measure="sum(revenue)" by="country" labels="last" height="80px"></bar-chart>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>

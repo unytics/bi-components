@@ -3,7 +3,7 @@ import { ChartElement, followDashboard, t } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { formatValue, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
-import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAxis, parseColors, parseLabels, parseReferences, stackTotals, toPercent } from './series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent } from './series.js';
 
 
 // ---------------------------------------------------------------------------
@@ -204,6 +204,7 @@ class Chart extends ChartElement {
       labels: parseLabels(this.getAttribute('labels')),
       axis: parseAxis(this.getAttribute('axis')),
       colors: parseColors(this.getAttribute('colors')),
+      annotations: parseAnnotations(this.getAttribute('annotations')),
     };
   }
 
@@ -373,7 +374,8 @@ class Chart extends ChartElement {
     });
 
     // One value axis, or two with a measure on the right (format="m:right"). Each takes the format of its first measure.
-    const references = options.references.map((reference) => reference.value);
+    // (a range of reference draws a band: both of its ends must be on the axis)
+    const references = options.references.flatMap((reference) => (reference.to === undefined ? [reference.value] : [reference.value, reference.to]));
     const first_on = (index) => drawn.find((item) => axis_of(item) === index);
     const is_percent = (index) => drawn.some((item) => item.raw && axis_of(item) === index);
     const format_of_axis = (index) => (is_percent(index) ? 'pct' : format_of(first_on(index)?.metric));
@@ -401,22 +403,50 @@ class Chart extends ChartElement {
       };
     };
     const value_axes = (change) => (has_right_axis ? [change(value_axis(0)), change(value_axis(1))] : change(value_axis(0)));
+    // Lines and bands: reference (on the value axis) and annotations (on the label axis)
+    const value_key = horizontal ? 'xAxis' : 'yAxis';
+    const label_key_of_mark = horizontal ? 'yAxis' : 'xAxis';
+    const written = (value) => formatValue(value, format_of_axis(0), { compact: true });
+    const lines = [];
+    const bands = [];
+    for (const reference of options.references) {
+      if (reference.to === undefined) {
+        lines.push({ [value_key]: reference.value, label: { formatter: () => reference.label || written(reference.value) } });
+      }
+      else {
+        const label = reference.label || `${written(reference.value)} – ${written(reference.to)}`;
+        bands.push([{ [value_key]: reference.value, label: { formatter: () => label, position: horizontal ? 'insideTop' : 'insideTopLeft' } }, { [value_key]: reference.to }]);
+      }
+    }
+    for (const { from, to, text: label } of placeAnnotations(options.annotations, labels, is_time)) {
+      if (to === null) {
+        lines.push({ [label_key_of_mark]: from, label: { formatter: () => label, position: horizontal ? 'insideEndTop' : 'end' } });
+      }
+      else {
+        bands.push([{ [label_key_of_mark]: from, label: { formatter: () => label, position: horizontal ? 'insideLeft' : 'insideTop' } }, { [label_key_of_mark]: to }]);
+      }
+    }
     // (no series, when the chart has no measure: nothing to carry the lines)
-    if (references.length && first_on(0)) {
+    if ((lines.length || bands.length) && first_on(0)) {
       // Drawn with the first series of the first axis, in the color of the text: it belongs to no series
       const text = text_color();
-      series[drawn.indexOf(first_on(0))].markLine = {
+      const carrier = series[drawn.indexOf(first_on(0))];
+      carrier.markLine = lines.length ? {
         silent: true,
         symbol: 'none',
         animation: false,
         lineStyle: { color: text, type: 'dashed', width: 1.5, opacity: 0.75 },
         // Above a vertical line, where a horizontal chart is empty; along it when the second axis is there
         label: { color: text, position: !horizontal || has_right_axis ? 'insideEndTop' : 'start' },
-        data: references.map((value, k) => {
-          const label = options.references[k].label || formatValue(value, format_of_axis(0), { compact: true });
-          return { [horizontal ? 'xAxis' : 'yAxis']: value, label: { formatter: () => label } };
-        }),
-      };
+        data: lines,
+      } : undefined;
+      carrier.markArea = bands.length ? {
+        silent: true,
+        animation: false,
+        itemStyle: { color: text, opacity: 0.1 },
+        label: { color: text },
+        data: bands,
+      } : undefined;
     }
     const label_axis = {
       type: is_time ? 'time' : 'category',
