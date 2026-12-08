@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LIBRARIES, LIBRARY_FILES, createLoader, fallbackNotice, librariesFolder, libraryOn, libraryUrl, loadError } from '../src/libraries.js';
-import { installed, sizeProblem } from '../scripts/build.mjs';
+import { installed, leaveImportsToTheBrowser, sizeProblem } from '../scripts/build.mjs';
 
 const FOLDER = 'https://cdn.test/npm/bi-components@1.9.0/dist/';
 
@@ -153,4 +153,24 @@ test('scripts/sizes.json records every published script', () => {
   assert.deepEqual(Object.keys(sizes).sort(), ['bi-components-host.js', 'bi-components.js', 'echarts.js', 'ssf.js']);
   // What the roadmap asks: the components and what they need, ECharts aside, under 250 kB compressed
   assert.ok(sizes['bi-components.js'].gzip + sizes['ssf.js'].gzip < 250000);
+});
+
+// DuckDB-WASM is imported from jsDelivr by an address in a variable: a bundler of the application (webpack in
+// Docusaurus or Next.js) must leave that import() to the browser, and esbuild drops the comments that say so
+test('an import() of an address in a variable is left to the browser by the bundlers of applications', () => {
+  assert.equal(
+    leaveImportsToTheBrowser('async start(){let t=await import(fu),n=await import("./a.js");return import( url )}'),
+    'async start(){let t=await import(/* webpackIgnore: true */ /* @vite-ignore */ fu),n=await import("./a.js");return import(/* webpackIgnore: true */ /* @vite-ignore */  url )}',
+  );
+  const built = new URL('../dist/bi-components.js', import.meta.url);
+  let code;
+  try {
+    code = readFileSync(built, 'utf8');
+  }
+  catch {
+    return;  // dist/ is not built (npm run build): the function above is what the build runs
+  }
+  const bare = code.match(/\bimport\(\s*[A-Za-z_$][\w$]*\s*\)/g);
+  assert.equal(bare, null, `dist/bi-components.js: ${bare}`);
+  assert.match(code, /import\(\/\* webpackIgnore: true \*\/ \/\* @vite-ignore \*\/ \w+\)/);
 });

@@ -1,0 +1,25 @@
+{
+  "about": "A recorded conversation: what a model answered, turn by turn, to the question below. fake_model.py replays it as an OpenAI-compatible endpoint, and test_open_webui.py sends its tool calls to server.py. The first dashboard has a measure that does not exist, as models sometimes write: the tool refuses it, and the model corrects it.",
+  "question": "Show me revenue by country and by channel, with the trend by month.",
+  "turns": [
+    {
+      "tool": "bi_components_reference",
+      "arguments": {}
+    },
+    {
+      "tool": "show_dashboard",
+      "arguments": {
+        "html": "<h2>Revenue by country and channel</h2>\n<div class=\"bic-row\">\n  <score-card measure=\"revenue\"></score-card>\n  <score-card measure=\"orders\"></score-card>\n  <score-card measure=\"avg_order_value\"></score-card>\n</div>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n  <bar-chart measure=\"profit\" by=\"channel\"></bar-chart>\n</div>\n<line-chart measure=\"revenue\" time=\"month\" breakdown-by=\"channel\"></line-chart>"
+      }
+    },
+    {
+      "tool": "show_dashboard",
+      "arguments": {
+        "html": "<h2>Revenue by country and channel</h2>\n<div class=\"bic-row\">\n  <score-card measure=\"revenue\"></score-card>\n  <score-card measure=\"orders\"></score-card>\n  <score-card measure=\"avg_order_value\"></score-card>\n</div>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n  <bar-chart measure=\"revenue\" by=\"channel\"></bar-chart>\n</div>\n<line-chart measure=\"revenue\" time=\"month\" breakdown-by=\"channel\"></line-chart>"
+      }
+    },
+    {
+      "text": "Here is the revenue of your four countries, by country and by channel, with the trend by month. France brings the most revenue; click a bar to filter the other charts."
+    }
+  ]
+}
