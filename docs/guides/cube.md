@@ -43,7 +43,7 @@ Nothing to install: the module calls Cube with the standard library of Python (`
 
 ## The example
 
-[`docs/examples/cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the [FastAPI example](../examples/fastapi-direct.md) on top of it. The data model defines the measures of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json), of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml) and of the [dbt project](metricflow.md#the-example), under the same names:
+[`docs/examples/cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the [FastAPI example](../examples/fastapi-direct.md) on top of it: see [its page](../examples/cube-backend.md), with its code and a screenshot. The data model defines the measures of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json), of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml) and of the [dbt project](metricflow.md#the-example), under the same names:
 
 ``` yaml
 # model/cubes/orders.yml (extract)

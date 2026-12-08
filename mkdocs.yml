@@ -19,12 +19,16 @@ nav:
       - Cube from the browser: examples/cube.md
     - 2 · Your backend:
       - Dashboard on a FastAPI backend: examples/fastapi-direct.md
+      - Dashboard on Cube, through your backend: examples/cube-backend.md
     - 3 · Sandbox:
       - Playground: https://unytics.io/bi-components/examples/playground/
       - Playground, on Streamlit: https://unytics.io/bi-components/examples/playground-streamlit/
       - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit-basic/
       - Host with a semantic layer: examples/sandbox-semantic-layer/host.html
       - Host with direct queries: examples/sandbox-direct-queries/host.html
+      - A chat on the Vercel AI SDK: examples/ai-sdk.md
+      - A chat on CopilotKit: examples/copilotkit.md
+      - An MCP App, in Claude or ChatGPT: examples/mcp-app.md
     - Generative UI:
       - About these conversations: examples/generative-ui/README.md
       - A conversation in A2UI: examples/generative-ui/a2ui.html
@@ -150,6 +154,8 @@ extra:
 # Writes llms.txt and llms-full.txt: the documentation as plain text, for agents
 hooks:
   - scripts/mkdocs_hooks.py
+# The sources of the applications among the examples: not pages. Their pages (examples/ai-sdk.md...) include
+# their files with pymdownx.snippets, from the repository.
 exclude_docs: |
   /examples/playground/
   /examples/streamlit-basic/

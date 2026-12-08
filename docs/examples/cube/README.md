@@ -2,6 +2,8 @@
 
 The dashboard of the [FastAPI example](../fastapi-direct.md), answered by a self-hosted [Cube](https://cube.dev) on the orders of the examples. The tags do not change: `<score-card measure="revenue" compare>` asks for `revenue`, and [`bi_components.cube`](../../../python/src/bi_components/cube.py) turns the query into a query of Cube's REST API.
 
+**On the site:** <https://unytics.io/bi-components/examples/cube-backend/>, with a screenshot and its code.
+
 ```
 dashboard.html ── POST /api/queries ──> app.py (FastAPI) ── /cubejs-api/v1/load ──> Cube ──> DuckDB, ../data/orders.csv
                                          checks each query,
