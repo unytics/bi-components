@@ -15,7 +15,7 @@ Many products on these pages are better choices when what you need is a whole pr
 | A data app in Python | [Streamlit](streamlit.md) | Used inside Streamlit, for dashboards written by a model or a user. |
 | A report as code, versioned in Git | [Evidence](evidence.md), [dbt Charts](dbt-charts.md) | Close. BI Components adds the sandbox, your engine, and dashboards written at run time. |
 | Interactive charts on millions of rows, in the browser | [Mosaic](mosaic.md) | The same architecture; Mosaic for research-grade visualisation, BI Components for business dashboards. |
-| Generative UI in your React app or your agent protocol | [A2UI, json-render, CopilotKit, AI SDK](generative-ui.md) | Partners: BI Components is a catalog of data components for them. |
+| Generative UI in your React app or your agent protocol, or pages in Markdoc | [A2UI, json-render, Markdoc, CopilotKit, AI SDK](generative-ui.md) | Partners: BI Components is a catalog of data components for them, and a set of Markdoc tags. |
 | One chart, in the answer of a model | [A chart written by the model](llm-charts.md) | Fine for one figure. Tags for a dashboard that filters itself, on live data. |
 | Exactly the dashboards your team designs, no more | [Building it yourself](build-it-yourself.md) | Weeks for the first version; the months go into what the library already does. |
 

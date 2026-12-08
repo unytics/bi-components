@@ -4436,6 +4436,41 @@ for (const [name, framework] of [['a2ui', 'A2UI, Lit renderer'], ['json-render',
   });
 }
 
+// Markdoc (docs/examples/markdoc): a Markdoc page with the tags of BI Components, checked and rendered by Markdoc,
+// drawn by the components, answered by DuckDB-WASM
+await check('markdoc · a Markdoc page rendered to the elements of BI Components, its queries answered', async () => {
+  const page = await openExample('markdoc');
+  await page.waitForFunction(() => {
+    const tags = [...document.querySelectorAll('#page score-card, #page bar-chart, #page inline-value')];
+    return tags.length === 3 && tags.every((element) => element.dataset.state === 'ready');
+  }, null, { timeout: 30000 });
+  await page.evaluate(HELPERS);
+
+  step('the tags are the elements, with the attributes as HTML has them');
+  assert.equal(await page.locator('#page bar-chart').getAttribute('horizontal'), '');
+  assert.equal(await page.locator('#page score-card').getAttribute('compare'), '');
+  assert.equal(await page.locator('#page line-chart').getAttribute('measure'), 'revenue, orders');
+  assert.equal(await page.locator('#page tab-group section').count(), 2);
+
+  step('the figures come from the engine of the page (DuckDB-WASM on the orders)');
+  assert.match(await text(page, 'score-card'), /^Revenue €[\d,]+/);
+  assert.match(await text(page, 'inline-value'), /€[\d,]+/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('markdoc · a page the check refuses: Markdoc and the validator, each problem with its line', async () => {
+  const page = await openExample('markdoc', '?doc=wrong-attribute');
+  await page.waitForFunction(() => window.example?.problems);
+  assert.deepEqual(await page.evaluate(() => window.example.problems.map((problem) => [problem.line, problem.code])), [
+    [5, 'unknown-measure'], [7, 'attribute-undefined'], [7, 'attribute-type-invalid'],
+  ]);
+  assert.match(await page.locator('#problems').innerText(), /line 7: Invalid attribute: 'group-by'. Did you mean 'by'\?/);
+  assert.equal(await page.locator('#page score-card, #page bar-chart').count(), 0, 'nothing is drawn');
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 // The live conversations of the site (docs/examples/generative-ui), on the bundles of `npm run build:examples`:
 // five recorded turns drawn by the real renderers, a reply refused by the validator, a filter sent to the agent
 const CONVERSATION_TAGS = 'score-card, line-chart, area-chart, bar-chart, doughnut-chart, scatter-chart, histogram-chart, data-table';

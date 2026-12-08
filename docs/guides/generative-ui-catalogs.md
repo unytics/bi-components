@@ -1,4 +1,4 @@
-# A2UI and json-render catalogs
+# A2UI, json-render and Markdoc catalogs
 
 An agent built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev) places components from a catalog. BI Components ships a catalog for each: charts, key figures, tables and filters that the agent places by naming measures and dimensions. Your engine computes the figures, through the connection your application gives (a [`<source-api>`](backend.md), or a file). The agent never writes a figure.
 
@@ -28,7 +28,7 @@ An agent built on [A2UI](https://a2ui.org) or [json-render](https://json-render.
 
 Each component is a tag of BI Components. Its props are the attributes of the tag, in camelCase (`breakdownBy` for `breakdown-by`). A list is accepted where the tag takes names separated by commas: `"measure": ["revenue", "orders"]`.
 
-This page was written in December 2026 with `@a2ui/web_core` and `@a2ui/lit` 0.17.0 (A2UI protocol 1.0), and `@json-render/core` and `@json-render/react` 0.23.2. Both projects change quickly.
+This page was written in December 2026 with `@a2ui/web_core` and `@a2ui/lit` 0.17.0 (A2UI protocol 1.0), and `@json-render/core` and `@json-render/react` 0.23.2. Both projects change quickly. The [Markdoc](#markdoc) tags, at the end of this page, were written with `@markdoc/markdoc` 0.7.0.
 
 ## What the catalogs hold
 
@@ -189,6 +189,58 @@ When the viewer filters, the `Dashboard` writes `{ filters, dateRange, options }
 "on": { "filterChange": { "action": "tellAgent", "params": { "filters": { "$state": "/dashboard/filters" } } } }
 ```
 
+## Markdoc
+
+[Markdoc](https://markdoc.dev) is the Markdown of Stripe's documentation, with tags: `{% callout %}`. Evidence writes its pages in it. `bi-components/markdoc` gives the tags of BI Components as Markdoc tags, with the same names and attributes as in HTML:
+
+``` markdown
+# Sales
+
+{% period-filter default="365d" /%}
+
+Revenue over the period: {% inline-value measure="revenue" format="eur" /%}.
+
+{% score-card measure="revenue" compare=true /%}
+{% bar-chart measure=["revenue", "orders"] by="country" horizontal=true /%}
+```
+
+``` bash
+npm install bi-components @markdoc/markdoc
+```
+
+``` js
+import Markdoc from '@markdoc/markdoc';
+import { markdocConfig, validateMarkdoc } from 'bi-components/markdoc';
+
+const config = markdocConfig();      // { tags }: spread them into your config, next to your own tags
+const html = Markdoc.renderers.html(Markdoc.transform(Markdoc.parse(source), config));
+```
+
+Each tag renders as its element: `{% bar-chart ... /%}` becomes `<bar-chart measure="revenue, orders" by="country" horizontal></bar-chart>`, which `bi-components.js` draws. The React renderer of Markdoc works too: the elements are custom elements.
+
+- **What Markdoc adds to HTML**: `true` and `false` for the attributes written alone (`horizontal=true`, `compare=true`), lists (`measure=["revenue", "orders"]`), and `params={scope: "like_for_like"}` for `param-scope`. A `{% tab-group %}` makes a tab of each heading in it. The SQL of a `{% source-view %}` goes in a code block between its two tags.
+- **What it takes away**: HTML. Markdoc shows `<script>` as text, so a Markdoc page has no [custom chart](custom-charts.md) and runs no code of its author.
+- **Every tag**, unlike the catalogs above: the sources and the attributes that take SQL too. A Markdoc page is often written by its author, as an HTML page is. When a model writes it for a viewer, check it with `setup: 'sandbox'` and show the HTML in [`embedDashboard`](sandbox.md).
+
+### Check a page
+
+``` js
+const result = validateMarkdoc(source, { measures, setup: 'page' });
+// result.errors: [{ code, line, tag, message }], the line in the Markdoc text
+```
+
+Markdoc checks the attributes first, with the types and choices of the manifest: an attribute no tag has, a wrong type, a value that is not a choice, a missing `measure`. Then the [validator](generative-ai.md#check-before-you-show) of the library reads the HTML: a measure not in your dictionary, what a sandbox refuses. Each problem has its line in the Markdoc text:
+
+``` text
+line 5: "gross_margin" is not a measure the server knows. The measures are: revenue, orders, units, avg_order_value, web_revenue, web_share.
+line 7: Invalid attribute: 'group-by'. Did you mean 'by'?
+line 7: Attribute 'horizontal' must be type of 'Boolean'
+```
+
+`setup`, `capabilities` and `dictionary` are those of [`validateDashboard`](api.md#validatedashboardhtml-options); `measures` is the JSON of a [file of measures](measures.md), as for the catalogs. Give `config` when yours has tags of its own.
+
+The config is written from the [manifest](generative-ai.md#the-system-prompt), as the catalogs are. `bi-components/markdoc/schema.json` is the same schema as JSON, without functions, for an editor or a tool in another language.
+
 ## The examples
 
 ### Live conversations
@@ -219,6 +271,10 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000/docs/examples/a2ui/> and <http://localhost:8000/docs/examples/json-render/>. The browser tests run both.
 
+### A Markdoc page
+
+[`docs/examples/markdoc`](https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc): a page in Markdoc, with its source, filters, key figures, a chart and a tab group, checked with `validateMarkdoc`, rendered by Markdoc and answered by DuckDB-WASM. A second page has a measure that does not exist, a misspelled attribute and a value of the wrong type: the check refuses it, each problem with its line. Same commands, then open <http://localhost:8000/docs/examples/markdoc/>.
+
 ## Limits
 
 - **One connection per page.** The components of every surface ask the engine of the last `Dashboard` shown. Several dashboards with their own filters in one conversation: use [`embedDashboard`](sandbox.md), one frame each.
@@ -226,4 +282,4 @@ Then open <http://localhost:8000/docs/examples/a2ui/> and <http://localhost:8000
 - **No figures in the message.** A component that draws data the agent sends is not in these catalogs on purpose. If your agent has rows from a tool, a chart of the framework is the right tool.
 - **Props are literals.** A2UI data bindings (`{ "@path": ... }`) and json-render `$state` expressions are resolved by the frameworks before the components get them, but the validator checks what the agent wrote: give measures and dimensions as names.
 
-See also [A2UI, json-render, CopilotKit, AI SDK](../compare/generative-ui.md) for when to use what.
+See also [A2UI, json-render, Markdoc, CopilotKit, AI SDK](../compare/generative-ui.md) for when to use what.

@@ -153,7 +153,7 @@ Two examples draw a dashboard as the result of a tool, in a React app:
 - [**Vercel AI SDK**](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
 - [**CopilotKit**](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
 
-An agent built on A2UI or json-render places components from a catalog instead: BI Components ships one for each, `bi-components/a2ui` and `bi-components/json-render`, with your measures in their instructions and the validator on what the agent wrote. See [A2UI and json-render catalogs](generative-ui-catalogs.md).
+An agent built on A2UI or json-render places components from a catalog instead: BI Components ships one for each, `bi-components/a2ui` and `bi-components/json-render`, with your measures in their instructions and the validator on what the agent wrote. See [A2UI, json-render and Markdoc catalogs](generative-ui-catalogs.md). The same page shows `bi-components/markdoc`, the tags as Markdoc tags, for an agent or a site that writes Markdoc.
 
 ## A semantic layer, or SQL expressions
 
