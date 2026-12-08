@@ -4,7 +4,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## 1.6.0
 
-Not released yet.
+One name for one idea, and what a business dashboard asks for: renamed attributes and tags (see the table below to update a dashboard), calendar periods and richer filters, scatter, histogram, heatmap, funnel and waterfall charts, chart settings and annotations, pivot tables and subtotals, rules and sparklines in table cells, small multiples, print and Excel, a file of measures, and dashboards in Claude and ChatGPT with MCP Apps. Dashboards written for 1.5 must be updated: the validator names each old attribute and its new name.
 
 ### Changed
 
