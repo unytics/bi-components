@@ -84,7 +84,7 @@ The promise "a model writes these tags correctly" is not measured. The first use
 
 ### 5 · Freeze the grammar, then reduce it
 
-Done in 1.9.0 (#72). The grammar is frozen. The full reference goes from 17,145 to 15,803 characters; the reference a model reads with a semantic engine in a sandbox goes to 12,966, under the 14,000 target, with the same scores on the recorded runs. What was removed, kept and why: `docs/todo/grammar-reduction.md`.
+Done in 1.9.0 (#72). The grammar was frozen, then the freeze was lifted by the maintainer on 8 December 2026. The full reference goes from 17,145 to 15,803 characters; the reference a model reads with a semantic engine in a sandbox goes to 12,966, under the 14,000 target, with the same scores on the recorded runs. What was removed, kept and why: `docs/todo/grammar-reduction.md`.
 
 The reference for a model grew from 12,000 to about 20,000 characters, and small languages hide in attributes (`format="m:pct:bad<0.1:good>=0.3"`, `axis="0..1, right 0..1"`).
 

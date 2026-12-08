@@ -1,0 +1,310 @@
+"""What every engine that is not the measures engine needs, written once: the port of
+src/connectors/engine_layer.js, the same rules (tests/fixtures/engine_layer.json checks both). The Cube and
+MetricFlow engines use it. Guide: https://unytics.io/bi-components/guides/engines/
+
+    from bi_components.engine_layer import answer_query, compose_answer, plan_queries
+
+    plan = plan_queries(spec, engine)               # the simple queries
+    answer = compose_answer(plan, rows_of_each)     # {"rows", "meta"}, or {"period"}: plan again with it
+    answer_query(spec, engine, run)                 # both, with run(simple_query) -> rows
+
+The components ask more than a semantic layer answers in one query. The layer asks the engine *simple* queries
+and makes the answer of their rows:
+
+- a comparison (`period_comparison_method`): a second query on the period compared with
+  (`bi_components.comparisons`), its rows moved onto the current period and joined on the columns;
+- a comparison whose periods are not periods of the current one (weeks a year before): the period compared with
+  asked by day, its days grouped again here, for the measures that can be added up again (`parts`);
+- a comparison without a period: the first and last days are asked first;
+- a histogram (`bins`): the values of the dimension asked, cut into bins and added up again here;
+- the order of the measures engine, the limit, and `meta`;
+- the values of a dimension, for an engine that cannot ask without a measure (`values_measure`).
+
+Not Cube's own `compareDateRange`: it answers by day where the periods do not match, and applies the order and
+the limit of the first period to both. Two plain queries give the answer of the measures engine.
+
+A simple query, what an engine translates (a subset of the QuerySpec, with the sort written out):
+`{"role", "metrics", "dimensions", "date_granularity", "date_range", "filters", "params", "order", "limit"}`.
+`role` is `rows`, `compared`, `first_day` or `last_day`; `order` is `[[column, "asc" | "desc"]]` by the names
+of the components; `limit` a number or None. The engine answers with rows by the names of the components: the
+time column (a date, or text that starts with "YYYY-MM-DD"), the dimensions and the measures.
+
+The engine, as the layer reads it: `{"name", "time_column", "measures": {name: {"parts", "label", "format"}},
+"dimensions": {name: {"label"}}, "row_limit", "ratio_hint", "native": {"comparisons", "bins"},
+"values_measure"}`. `parts`: `{"add": "sum" | "min" | "max"}`, `{"ratio": [numerator, denominator]}`, or None.
+"""
+
+from __future__ import annotations
+
+import datetime
+import functools
+import json
+import math
+from typing import Any, Callable
+
+from ._js import fail
+from .batch import plain
+from .comparisons import aligned_periods, period_before, shift_of, truncate
+
+__all__ = ["answer_query", "compose_answer", "plan_queries", "regroup", "join_comparison", "sort_rows"]
+
+_UNSET = object()
+
+
+def as_day(value: Any) -> datetime.date | None:
+    """A day as a date: a date, a datetime, or text that starts with "YYYY-MM-DD"."""
+    if isinstance(value, datetime.datetime):
+        return value.date()
+    if isinstance(value, datetime.date):
+        return value
+    if isinstance(value, str) and len(value) >= 10:
+        return datetime.date.fromisoformat(value[:10])
+    return None
+
+
+def _key(row: dict, columns: list[str]) -> tuple:
+    return tuple(json.dumps(plain(row.get(column))) for column in columns)
+
+
+def regroup(rows: list[dict], columns: list[str], asked: list[str], metrics: list[str], parts: dict) -> list[dict]:
+    """Rows added up again on `columns`. `parts[name]` says how a measure is added up: `{"add": "sum"}` (or
+    min, max), or `{"ratio": [a, b]}`, a ratio of two measures added up first. `asked`: the measures the rows
+    hold; `metrics`: the measures the answer gives."""
+    groups: dict[tuple, dict] = {}
+    for row in rows:
+        key = _key(row, columns)
+        group = groups.get(key)
+        if group is None:
+            groups[key] = dict(row)
+            continue
+        for name in asked:
+            how = parts[name]["add"]
+            values = [value for value in (group[name], row[name]) if value is not None]
+            group[name] = None if not values else sum(values) if how == "sum" else min(values) if how == "min" else max(values)
+    result = []
+    for group in groups.values():
+        out = {column: group[column] for column in columns}
+        for name in metrics:
+            ratio = parts[name].get("ratio")
+            if ratio:
+                numerator, denominator = group[ratio[0]], group[ratio[1]]
+                out[name] = None if numerator is None or denominator in (None, 0) else float(numerator) / float(denominator)
+            else:
+                out[name] = group[name]
+        result.append(out)
+    return result
+
+
+def _variation(current: Any, last: Any) -> float | None:
+    return None if current is None or last is None or last == 0 else (float(current) - float(last)) / abs(float(last))
+
+
+def join_comparison(rows: list[dict], before: list[dict], columns: list[str], metrics: list[str]) -> dict:
+    """The rows with `<measure>_prev` and `<measure>_variation`, from the rows of the period before (already
+    moved onto the current one), matched on `columns`. Changes the rows; returns `meta.comparisons`."""
+    previous = {_key(row, columns): row for row in before}
+    for row in rows:
+        match = previous.get(_key(row, columns), {})
+        for name in metrics:
+            last = match.get(name)
+            row[f"{name}_prev"] = last
+            row[f"{name}_variation"] = _variation(row[name], last)
+    return {name: f"{name}_prev" for name in metrics}
+
+
+def sort_rows(rows: list[dict], order: list[str], ascending: bool) -> list[dict]:
+    """The rows by the first column (ascending or not), then by the others ascending, missing values last:
+    the `order by` of the measures engine."""
+    if not order:
+        return rows
+
+    def compare(left: dict, right: dict) -> int:
+        for index, column in enumerate(order):
+            a, b = left.get(column), right.get(column)
+            if a == b:
+                continue
+            if a is None or b is None:
+                return 1 if a is None else -1
+            result = -1 if a < b else 1
+            return result if ascending or index else -result
+        return 0
+
+    return sorted(rows, key=functools.cmp_to_key(compare))
+
+
+# ---------------------------------------------------------------------------------------------- planning
+
+def _read(spec: dict, engine: dict) -> dict:
+    """The query of the components as the layer reads it: a checked QuerySpec, the rights of the viewer applied."""
+    native = engine.get("native") or {}
+    comparison = spec.get("period_comparison_method") or None
+    date_range = spec.get("date_range")
+    return {
+        "metrics": list(spec.get("metrics") or []),
+        "dimensions": list(spec.get("dimensions") or []),
+        "granularity": spec.get("date_granularity") or None,
+        "range": (as_day(date_range[0]), as_day(date_range[1])) if date_range else None,
+        "filters": spec.get("filters") or {},
+        "params": spec.get("params") or {},
+        "comparison": comparison,
+        "native_comparison": bool(comparison and comparison in (native.get("comparisons") or [])),
+        "bins": (spec.get("bins") or {}) if not native.get("bins") else {},
+    }
+
+
+def _rows_part(spec: dict, engine: dict, asked: dict, period: tuple | None, *, role: str, shift: Callable | None = None,
+               aligned: bool = True, order: list | None = None, limit: int | None = None) -> dict:
+    """One simple query for the rows of a period. `shift`: the rows of the period compared with, moved onto the
+    current one. Asked at the grain of the query when the periods match (`aligned`), else by day and grouped
+    again here; so are the bins of a histogram."""
+    metrics, granularity, bins = asked["metrics"], asked["granularity"], asked["bins"]
+    regrouped = bool(bins) or not aligned
+    measures = list(metrics)
+    if regrouped:  # what each measure is added up from
+        for name in metrics:
+            if not (engine["measures"].get(name) or {}).get("parts"):
+                reason = "a histogram (bins)" if bins else f"this comparison by {granularity}"
+                fail(f"{engine.get('name') or 'The engine'} cannot answer {reason} with {name}: only sums, counts, minimums, maximums and their ratios{engine.get('ratio_hint') or ''} can be added up again")
+        measures = list(dict.fromkeys(part for name in metrics for part in (engine["measures"][name]["parts"].get("ratio") or [name])))
+    if not measures and engine.get("values_measure"):  # the values of a dimension, for an engine that needs a measure
+        measures = [engine["values_measure"]]
+    row_limit = engine.get("row_limit") or None
+    query = {
+        "role": role,
+        "metrics": measures,
+        "dimensions": list(asked["dimensions"]),
+        "date_granularity": granularity if aligned else "day",
+        "date_range": [day.isoformat() for day in period] if period is not None else None,
+        "filters": asked["filters"],
+        "params": asked["params"],
+        "order": [] if regrouped else list(order or []),
+        "limit": (None if regrouped else limit) or row_limit,
+    }
+    if role == "rows" and asked["native_comparison"]:
+        query["period_comparison_method"] = asked["comparison"]
+    if spec.get("bins") and (engine.get("native") or {}).get("bins"):
+        query["bins"] = dict(spec["bins"])
+    return {"query": query, "regrouped": regrouped, "shift": shift}
+
+
+def plan_queries(spec: dict, engine: dict, period: Any = _UNSET) -> dict:
+    """The simple queries that answer a query of the components: `{"queries", ...}`, for `compose_answer` with
+    their rows. Raises `QueryError` for a query the engine cannot answer, before any query.
+
+    `period`: the first and last days of the data, given back after a plan of `first_day` and `last_day` queries
+    (a comparison without `date_range`); None when there is no data."""
+    asked = _read(spec, engine)
+    metrics, dimensions, granularity, comparison = asked["metrics"], asked["dimensions"], asked["granularity"], asked["comparison"]
+    time = engine["time_column"]
+    columns = [*([time] if granularity else []), *dimensions]
+    comparing = bool(comparison and metrics and not asked["native_comparison"])
+    if comparing and asked["range"] is None and period is _UNSET:
+        # A comparison without a period: the whole data, whose first and last days are asked first
+        def bound(role: str, direction: str) -> dict:
+            return {"role": role, "metrics": list(metrics), "dimensions": [], "date_granularity": "day", "date_range": None,
+                    "filters": asked["filters"], "params": asked["params"], "order": [[time, direction]], "limit": 1}
+
+        return {"spec": spec, "engine": engine, "asked": asked, "queries": [bound("first_day", "asc"), bound("last_day", "desc")]}
+
+    # The order of the measures engine: by the time, else by the first dimension, then by the other columns
+    sort_by = spec.get("sort_by") or (time if granularity else (dimensions[0] if dimensions else None))
+    ascending = bool(spec.get("sort_ascending") or spec.get("sort_by") is None)
+    sort_order = [sort_by, *(column for column in columns if column != sort_by)] if sort_by else []
+    order = [[column, "asc" if ascending or index else "desc"] for index, column in enumerate(sort_order)]
+
+    current = asked["range"]
+    if current is None and comparing and period not in (_UNSET, None):
+        current = tuple(as_day(day) for day in period)
+    parts = [_rows_part(spec, engine, asked, current, role="rows", order=order, limit=spec.get("limit") or None)]
+    if comparing and current is not None:
+        days = (current[1] - current[0]).days + 1
+        shift = shift_of(comparison, days)
+        parts.append(_rows_part(spec, engine, asked, period_before(current[0], current[1], shift), role="compared", shift=shift,
+                                aligned=aligned_periods(comparison, granularity, days)))
+    return {"spec": spec, "engine": engine, "asked": asked, "parts": parts, "queries": [part["query"] for part in parts],
+            "columns": columns, "sort_order": sort_order, "ascending": ascending, "comparing": comparing}
+
+
+# ---------------------------------------------------------------------------------------------- composing
+
+def _read_rows(plan: dict, part: dict, found: Any) -> list[dict]:
+    """The rows of one simple query, by the columns of the answer: days moved and truncated, bins cut, groups
+    added up again."""
+    engine, asked, columns = plan["engine"], plan["asked"], plan["columns"]
+    metrics, dimensions, granularity, bins = asked["metrics"], asked["dimensions"], asked["granularity"], asked["bins"]
+    query = part["query"]
+    if not isinstance(found, list):
+        fail(f"{engine.get('name') or 'The engine'} cannot answer this query: no data in its answer")
+    row_limit = engine.get("row_limit")
+    if row_limit and len(found) >= row_limit and query["limit"] == row_limit:
+        fail(f"More than {row_limit} rows: ask for fewer (a coarser time, fewer dimensions, a filter)")
+    time = engine["time_column"]
+    extra = [f"{name}_{suffix}" for name in metrics for suffix in ("prev", "variation")] if query.get("period_comparison_method") else []
+
+    def renamed(row: dict) -> dict:
+        out = {}
+        if query["date_granularity"]:
+            day = as_day(row.get(time))
+            if day is not None and part["shift"] is not None:
+                day = truncate(part["shift"](day, 1), granularity)
+            out[time] = day.isoformat() if day is not None else None
+        for name in dimensions:
+            value = row.get(name)
+            if name in bins and value is not None:
+                if not isinstance(value, (int, float)) or isinstance(value, bool):
+                    fail(f"bins: {name} is not a number")
+                value = float(math.floor(value / bins[name]) * bins[name])
+            out[name] = value
+        for name in [*query["metrics"], *extra]:
+            out[name] = row.get(name)
+        return out
+
+    rows = [renamed(row) for row in found]
+    if not part["regrouped"]:
+        return [{key: row[key] for key in [*columns, *metrics, *extra]} for row in rows]
+    parts = {name: item.get("parts") for name, item in engine["measures"].items()}
+    return regroup(rows, columns, query["metrics"], metrics, parts)
+
+
+def compose_answer(plan: dict, answers: list) -> dict:
+    """The rows of each simple query of the plan, in order -> the answer of the components: `{"rows", "meta"}`.
+    Or `{"period"}` after the queries of the first and last days: plan again with it."""
+    spec, engine, asked = plan["spec"], plan["engine"], plan["asked"]
+    if "parts" not in plan:
+        days = sorted(day for rows in answers for row in (rows if isinstance(rows, list) else []) if (day := as_day(row.get(engine["time_column"]))) is not None)
+        return {"period": (days[0].isoformat(), days[-1].isoformat()) if days else None}
+    metrics, dimensions = asked["metrics"], asked["dimensions"]
+    rows = sort_rows(_read_rows(plan, plan["parts"][0], answers[0]), plan["sort_order"], plan["ascending"])[: spec.get("limit") or None]
+
+    def described(name: str) -> dict:
+        return engine["measures"].get(name) or (engine.get("dimensions") or {}).get(name) or {}
+
+    meta: dict[str, Any] = {
+        "formats": {name: described(name)["format"] for name in metrics if described(name).get("format")},
+        "labels": {name: described(name)["label"] for name in [*metrics, *dimensions] if described(name).get("label")},
+    }
+    if plan["comparing"]:
+        before = _read_rows(plan, plan["parts"][1], answers[1]) if len(plan["parts"]) > 1 else []
+        meta["comparisons"] = join_comparison(rows, before, plan["columns"], metrics)
+    elif asked["native_comparison"] and metrics:
+        for row in rows:  # the engine gave <measure>_prev: the variation, when it did not
+            for name in metrics:
+                if row.get(f"{name}_variation") is None:
+                    row[f"{name}_variation"] = _variation(row[name], row.get(f"{name}_prev"))
+        meta["comparisons"] = {name: f"{name}_prev" for name in metrics}
+    if asked["granularity"]:
+        meta["time_col"] = engine["time_column"]
+    if spec.get("bins"):
+        meta["bins"] = dict(spec["bins"])
+    return {"rows": [{key: plain(value) for key, value in row.items()} for row in rows], "meta": meta}
+
+
+def answer_query(spec: dict, engine: dict, run: Callable[[dict], list]) -> dict:
+    """`plan_queries` and `compose_answer` around `run(simple_query)`, which returns its rows. The queries of a
+    plan run one after the other, in order."""
+    plan = plan_queries(spec, engine)
+    while True:
+        answer = compose_answer(plan, [run(query) for query in plan["queries"]])
+        if "period" not in answer:
+            return answer
+        plan = plan_queries(spec, engine, answer["period"])

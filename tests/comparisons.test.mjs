@@ -1,9 +1,9 @@
-// src/connectors/comparisons.js: the period a period is compared with, by each method, and the helpers that
-// group rows again. tests/fixtures/comparison_ranges.json is read by python/tests/test_comparisons.py too.
+// src/connectors/comparisons.js: the period a period is compared with, by each method (the rows grouped again:
+// tests/engine_layer.test.mjs). tests/fixtures/comparison_ranges.json is read by python/tests/test_comparisons.py too.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { COMPARISON_METHODS, alignedPeriods, comparisonRange, joinComparison, regroup, shiftOf, sortRows, truncate } from '../src/connectors/comparisons.js';
+import { COMPARISON_METHODS, alignedPeriods, comparisonRange, shiftOf, truncate } from '../src/connectors/comparisons.js';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/comparison_ranges.json', import.meta.url), 'utf8'));
 
@@ -39,15 +39,4 @@ test('comparisons: a week moved by 364 days is a week; by a year it is not', () 
   assert.equal(alignedPeriods('yoy', 'week', 28), false);
   assert.equal(alignedPeriods('yoy_364', 'month', 28), false);
   assert.equal(truncate(shiftOf('yoy_364')('2025-03-03', 1), 'week'), '2026-03-02');
-});
-
-test('comparisons: rows grouped again, joined with the period before, sorted', () => {
-  const parts = { revenue: { add: 'sum' }, orders: { add: 'sum' }, aov: { ratio: ['revenue', 'orders'] } };
-  const days = [{ week: 'a', revenue: 10, orders: 1 }, { week: 'a', revenue: 30, orders: 3 }, { week: 'b', revenue: 5, orders: null }];
-  const rows = regroup(days, ['week'], ['revenue', 'orders'], ['revenue', 'aov'], parts);
-  assert.deepEqual(rows, [{ week: 'a', revenue: 40, aov: 10 }, { week: 'b', revenue: 5, aov: null }]);
-  const meta = joinComparison(rows, [{ week: 'a', revenue: 20, aov: 5 }], ['week'], ['revenue']);
-  assert.deepEqual(meta, { revenue: 'revenue_prev' });
-  assert.deepEqual(rows.map((row) => [row.revenue_prev, row.revenue_variation]), [[20, 1], [null, null]]);
-  assert.deepEqual(sortRows(rows, ['revenue', 'week'], false).map((row) => row.week), ['a', 'b']);
 });

@@ -1,0 +1,332 @@
+// What every engine that is not the measures engine needs, written once: the components ask more than a
+// semantic layer answers in one query, so a query of the components becomes simple queries, and their rows one
+// answer. Pure functions, no network: the Cube connector (cube.js) and the Python engines of Cube and MetricFlow
+// (python/src/bi_components/engine_layer.py, the same rules) use them. Guide: docs/guides/engines.md.
+//
+//   const plan = planQueries(spec, engine);                 // the simple queries
+//   const answer = composeAnswer(plan, rowsOfEachQuery);    // { rows, meta }, or { period }: plan again
+//   await answerQuery(spec, engine, run);                   // both, with `run(simpleQuery)` resolving to rows
+//
+// What the layer does, so that the engine does not have to:
+// - a comparison (period_comparison_method): a second query on the period compared with (comparisons.js), its
+//   rows moved onto the current period and joined on the columns: `<measure>_prev`, `<measure>_variation`;
+// - a comparison whose periods are not periods of the current one (weeks a year before): the period compared
+//   with asked by day, and its days grouped again here. Only for measures that can be added up again (`parts`);
+// - a comparison without a period: the first and last days are asked first;
+// - a histogram (bins): the values of the dimension asked, cut into bins and added up again here;
+// - the order of the measures engine, the limit, meta (formats, labels, time_col, comparisons, bins);
+// - the values of a dimension, for an engine that cannot ask without a measure (`valuesMeasure`).
+//
+// Why not Cube's own `compareDateRange`: it gives the rows of two periods in one request, but by day where the
+// periods do not match, and with the order and the limit of the first period applied to both. Two plain queries
+// give the answer of the measures engine.
+//
+// A simple query, what an engine translates (a subset of the QuerySpec, with the sort written out):
+//   { role, metrics, dimensions, date_granularity, date_range, filters, params, order, limit }
+// - role: 'rows', 'compared' (the period compared with), 'first_day' or 'last_day' (a comparison without a
+//   period). The engine may write the last two its own way: each gives one row, its day in the time column.
+// - date_granularity: null, or one grain; date_range: null or two days, both included.
+// - filters, params: as the engine checked them (the rights of the viewer applied).
+// - order: [[column, 'asc' | 'desc']], columns by the names of the components (the time column by its name);
+//   [] for any order. limit: a number, or null for none.
+// The engine answers each with rows by the names of the components: the time column (the first day of its
+// period, "YYYY-MM-DD" or text that starts with it), the dimensions, the measures, numbers as numbers.
+//
+// The engine, as the layer reads it:
+//   { name: 'Cube', timeColumn: 'date', measures: { name: { parts, label, format } }, dimensions: { name: { label } },
+//     rowLimit: 50000, ratioHint: ' (meta.ratio)', native: { comparisons: [], bins: false }, valuesMeasure: null }
+// - parts: how a measure is added up again: { add: 'sum' | 'min' | 'max' }, or { ratio: [numerator, denominator] },
+//   two measures added up first; null when it cannot be (a distinct count).
+// - rowLimit: the most rows of one query the layer groups again; reached, the query is refused, never cut.
+// - native: what the engine does itself. A comparison method it computes (a retail calendar) is sent in the
+//   simple query (`period_comparison_method`) and its rows give `<measure>_prev`; `bins: true` sends `bins`.
+import { alignedPeriods, daysIn, periodBefore, shiftOf, truncate } from './comparisons.js';
+
+const fail = (message) => {
+  throw new Error(message);
+};
+
+// A day as "YYYY-MM-DD": text that starts with one (`2026-03-01T00:00:00.000`), or a Date.
+export function asDay(value) {
+  if (typeof value === 'string' && value.length >= 10) {
+    return value.slice(0, 10);
+  }
+  return value instanceof Date && !Number.isNaN(value.getTime()) ? value.toISOString().slice(0, 10) : null;
+}
+
+// A value of a histogram: the start of its bin
+export const binOf = (value, width) => Math.floor(value / width) * width;
+
+const keyOf = (row, columns) => JSON.stringify(columns.map((column) => row[column] ?? null));
+
+// Rows added up again on `columns`: several rows of a group become one. `parts[name]` says how a measure is
+// added up: { add: 'sum' | 'min' | 'max' }, or { ratio: [a, b] }, a ratio of two measures added up first.
+// `asked`: the measures the rows hold (the parts of the ratios); `metrics`: the measures the answer gives.
+export function regroup(rows, columns, asked, metrics, parts) {
+  const groups = new Map();
+  for (const row of rows) {
+    const id = keyOf(row, columns);
+    const group = groups.get(id);
+    if (!group) {
+      groups.set(id, { ...row });
+      continue;
+    }
+    for (const name of asked) {
+      const how = parts[name].add;
+      const values = [group[name], row[name]].filter((value) => value !== null && value !== undefined);
+      group[name] = !values.length ? null : how === 'sum' ? values[0] + (values[1] ?? 0) : how === 'min' ? Math.min(...values) : Math.max(...values);
+    }
+  }
+  return [...groups.values()].map((group) => {
+    const out = Object.fromEntries(columns.map((column) => [column, group[column]]));
+    for (const name of metrics) {
+      const ratio = parts[name].ratio;
+      if (ratio) {
+        const [numerator, denominator] = [group[ratio[0]], group[ratio[1]]];
+        out[name] = numerator === null || numerator === undefined || !denominator ? null : numerator / denominator;
+      }
+      else {
+        out[name] = group[name];
+      }
+    }
+    return out;
+  });
+}
+
+const variation = (current, last) => (current === null || current === undefined || last === null || last === undefined || last === 0 ? null : (current - last) / Math.abs(last));
+
+// The rows of the current period with `<measure>_prev` and `<measure>_variation`, from the rows of the period
+// before (already moved onto the current one), matched on `columns`. Changes the rows; returns meta.comparisons.
+export function joinComparison(rows, before, columns, metrics) {
+  const previous = new Map(before.map((row) => [keyOf(row, columns), row]));
+  for (const row of rows) {
+    const match = previous.get(keyOf(row, columns)) || {};
+    for (const name of metrics) {
+      const last = match[name] ?? null;
+      row[`${name}_prev`] = last;
+      row[`${name}_variation`] = variation(row[name], last);
+    }
+  }
+  return Object.fromEntries(metrics.map((name) => [name, `${name}_prev`]));
+}
+
+// The rows by the first column (ascending or not), then by the others ascending, missing values last: the
+// `order by` of the measures engine.
+export function sortRows(rows, order, ascending) {
+  if (!order.length) {
+    return rows;
+  }
+  return [...rows].sort((left, right) => {
+    for (const [index, column] of order.entries()) {
+      const a = left[column] ?? null;
+      const b = right[column] ?? null;
+      if (a === b) {
+        continue;
+      }
+      if (a === null || b === null) {
+        return a === null ? 1 : -1;
+      }
+      const result = a < b ? -1 : 1;
+      return ascending || index ? result : -result;
+    }
+    return 0;
+  });
+}
+
+// ---------------------------------------------------------------------------------------------- planning
+
+const asList = (value) => (Array.isArray(value) ? [...value] : []);
+
+// The query of the components, as the layer reads it: a checked QuerySpec (sanitizeSpec, or the check of the
+// engine), the rights of the viewer applied to its filters.
+function read(spec, engine) {
+  const comparison = spec.period_comparison_method || null;
+  const native = engine.native || {};
+  return {
+    metrics: asList(spec.metrics),
+    dimensions: asList(spec.dimensions),
+    granularity: spec.date_granularity || null,
+    range: spec.date_range ? [asDay(spec.date_range[0]), asDay(spec.date_range[1])] : null,
+    filters: spec.filters || {},
+    params: spec.params || {},
+    comparison,
+    nativeComparison: Boolean(comparison && asList(native.comparisons).includes(comparison)),
+    bins: spec.bins && !native.bins ? spec.bins : {},
+  };
+}
+
+// One simple query for the rows of a period, and how to read its rows. `shift`: the rows of the period compared
+// with, moved onto the current one. Asked at the grain of the query when the periods match (`aligned`), else by
+// day and grouped again here; so are the bins of a histogram.
+function rowsPart(spec, engine, asked, period, { role, shift = null, aligned = true, order = [], limit = null }) {
+  const { metrics, dimensions, granularity, bins } = asked;
+  const regrouped = Object.keys(bins).length > 0 || !aligned;
+  let measures = [...metrics];
+  if (regrouped) {  // what each measure is added up from
+    for (const name of metrics) {
+      if (!engine.measures[name]?.parts) {
+        const reason = Object.keys(bins).length ? 'a histogram (bins)' : `this comparison by ${granularity}`;
+        fail(`${engine.name || 'The engine'} cannot answer ${reason} with ${name}: only sums, counts, minimums, maximums and their ratios${engine.ratioHint || ''} can be added up again`);
+      }
+    }
+    measures = [...new Set(metrics.flatMap((name) => engine.measures[name].parts.ratio || [name]))];
+  }
+  if (!measures.length && engine.valuesMeasure) {  // the values of a dimension, for an engine that needs a measure
+    measures = [engine.valuesMeasure];
+  }
+  const rowLimit = engine.rowLimit || null;
+  const query = {
+    role,
+    metrics: measures,
+    dimensions: [...dimensions],
+    date_granularity: aligned ? granularity : 'day',
+    date_range: period ? [...period] : null,
+    filters: asked.filters,
+    params: asked.params,
+    order: regrouped ? [] : order,
+    limit: (regrouped ? null : limit) || rowLimit,
+  };
+  if (role === 'rows' && asked.nativeComparison) {
+    query.period_comparison_method = asked.comparison;
+  }
+  if (spec.bins && engine.native?.bins) {
+    query.bins = { ...spec.bins };
+  }
+  return { query, regrouped, shift };
+}
+
+// The simple queries that answer a query of the components: { queries, ... } to give to composeAnswer with
+// their rows. Throws an Error for a query the engine cannot answer, before any query.
+// - spec: the checked query. engine: see the top of this file.
+// - context.period: the first and last days of the data, given back after a plan of `first_day` and `last_day`
+//   queries (a comparison without date_range); null when there is no data.
+export function planQueries(spec, engine, { period } = {}) {
+  const asked = read(spec, engine);
+  const { metrics, dimensions, granularity, comparison } = asked;
+  const time = engine.timeColumn;
+  const columns = [...(granularity ? [time] : []), ...dimensions];
+  const comparing = Boolean(comparison && metrics.length && !asked.nativeComparison);
+  if (comparing && !asked.range && period === undefined) {
+    // A comparison without a period: the whole data, whose first and last days are asked first
+    const bound = (role, direction) => ({
+      role, metrics: [...metrics], dimensions: [], date_granularity: 'day', date_range: null,
+      filters: asked.filters, params: asked.params, order: [[time, direction]], limit: 1,
+    });
+    return { spec, engine, asked, queries: [bound('first_day', 'asc'), bound('last_day', 'desc')] };
+  }
+
+  // The order of the measures engine: by the time, else by the first dimension, then by the other columns
+  const sortBy = spec.sort_by || (granularity ? time : dimensions[0] || null);
+  const ascending = Boolean(spec.sort_ascending || spec.sort_by === null || spec.sort_by === undefined);
+  const sortOrder = sortBy ? [sortBy, ...columns.filter((column) => column !== sortBy)] : [];
+  const order = sortOrder.map((column, index) => [column, ascending || index ? 'asc' : 'desc']);
+
+  const current = asked.range || (comparing ? period : null);
+  const parts = [rowsPart(spec, engine, asked, current, { role: 'rows', order, limit: spec.limit || null })];
+  if (comparing && current) {
+    const days = daysIn(current);
+    const shift = shiftOf(comparison, days);
+    parts.push(rowsPart(spec, engine, asked, periodBefore(current, shift), { role: 'compared', shift, aligned: alignedPeriods(comparison, granularity, days) }));
+  }
+  return { spec, engine, asked, parts, queries: parts.map((part) => part.query), columns, sortOrder, ascending, comparing };
+}
+
+// ---------------------------------------------------------------------------------------------- composing
+
+// The rows of one simple query, by the columns of the answer: days moved and truncated, bins cut, groups added
+// up again.
+function readRows(plan, part, found) {
+  const { engine, asked, columns } = plan;
+  const { metrics, dimensions, granularity, bins } = asked;
+  const { query } = part;
+  if (!Array.isArray(found)) {
+    fail(`${engine.name || 'The engine'} cannot answer this query: no data in its answer`);
+  }
+  if (engine.rowLimit && found.length >= engine.rowLimit && query.limit === engine.rowLimit) {
+    fail(`More than ${engine.rowLimit} rows: ask for fewer (a coarser time, fewer dimensions, a filter)`);
+  }
+  const time = engine.timeColumn;
+  const extra = query.period_comparison_method ? metrics.flatMap((name) => [`${name}_prev`, `${name}_variation`]) : [];
+  const rows = found.map((row) => {
+    const out = {};
+    if (query.date_granularity) {
+      let day = asDay(row[time]);
+      if (day !== null && part.shift) {
+        day = truncate(part.shift(day, 1), granularity);
+      }
+      out[time] = day;
+    }
+    for (const name of dimensions) {
+      let value = row[name] ?? null;
+      if (Object.hasOwn(bins, name) && value !== null) {
+        if (typeof value !== 'number') {
+          fail(`bins: ${name} is not a number`);
+        }
+        value = binOf(value, bins[name]);
+      }
+      out[name] = value;
+    }
+    for (const name of [...query.metrics, ...extra]) {
+      out[name] = row[name] ?? null;
+    }
+    return out;
+  });
+  if (!part.regrouped) {
+    return rows.map((row) => Object.fromEntries([...columns, ...metrics, ...extra].map((name) => [name, row[name]])));
+  }
+  const parts = Object.fromEntries(Object.entries(engine.measures).map(([name, item]) => [name, item.parts]));
+  return regroup(rows, columns, query.metrics, metrics, parts);
+}
+
+// The rows of each simple query of the plan, in order -> the answer of the components: { rows, meta }. Or
+// { period } after the queries of the first and last days: plan again with it.
+export function composeAnswer(plan, answers) {
+  const { spec, engine, asked } = plan;
+  if (!plan.parts) {
+    const days = answers.flatMap((rows) => (Array.isArray(rows) ? rows : []).map((row) => asDay(row[engine.timeColumn]))).filter(Boolean).sort();
+    return { period: days.length ? [days[0], days[days.length - 1]] : null };
+  }
+  const { metrics, dimensions } = asked;
+  let rows = sortRows(readRows(plan, plan.parts[0], answers[0]), plan.sortOrder, plan.ascending);
+  if (spec.limit) {
+    rows = rows.slice(0, spec.limit);
+  }
+  const described = (name) => engine.measures[name] || engine.dimensions?.[name] || {};
+  const meta = {
+    formats: Object.fromEntries(metrics.filter((name) => described(name).format).map((name) => [name, described(name).format])),
+    labels: Object.fromEntries([...metrics, ...dimensions].filter((name) => described(name).label).map((name) => [name, described(name).label])),
+  };
+  if (plan.comparing) {
+    const before = plan.parts[1] ? readRows(plan, plan.parts[1], answers[1]) : [];
+    meta.comparisons = joinComparison(rows, before, plan.columns, metrics);
+  }
+  else if (asked.nativeComparison && metrics.length) {
+    for (const row of rows) {  // the engine gave <measure>_prev: the variation, when it did not
+      for (const name of metrics) {
+        row[`${name}_variation`] ??= variation(row[name], row[`${name}_prev`]);
+      }
+    }
+    meta.comparisons = Object.fromEntries(metrics.map((name) => [name, `${name}_prev`]));
+  }
+  if (asked.granularity) {
+    meta.time_col = engine.timeColumn;
+  }
+  if (spec.bins) {
+    meta.bins = { ...spec.bins };
+  }
+  return { rows, meta };
+}
+
+// planQueries and composeAnswer around `run(simpleQuery)`, which resolves to its rows: the queries of one plan
+// run at the same time.
+export async function answerQuery(spec, engine, run) {
+  let plan = planQueries(spec, engine);
+  for (;;) {
+    const answers = await Promise.all(plan.queries.map((query) => run(query)));
+    const answer = composeAnswer(plan, answers);
+    if (!('period' in answer)) {
+      return answer;
+    }
+    plan = planQueries(spec, engine, { period: answer.period });
+  }
+}

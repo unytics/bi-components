@@ -13,8 +13,8 @@
 // - A query is checked as the measures engine checks it (`sanitizeSpec`, the names read from `/meta`), then
 //   written as a Cube query: members, `filters`, `timeDimensions`, `order`, `limit`. Filter values are values
 //   of Cube filters, which Cube binds as parameters.
-// - A comparison (`period_comparison_method`) is a second query on the period before, joined here. Cube's own
-//   `compareDateRange` gives the rows of two periods but does not move one onto the other.
+// - What Cube does not answer in one query (comparisons, weeks a year before, bins) is the layer of the
+//   engines (engine_layer.js): simple queries, written here as Cube queries, and their rows joined there.
 //
 // Security: the page runs in the visitor's browser, so nothing here is a security boundary. The token is: your
 // backend signs it with the viewer's security context, and Cube applies its own rules (`queryRewrite`,
@@ -23,7 +23,8 @@ import { sanitizeSpec, restrictFilters } from './host-bridge.js';
 import { createBatchConnector } from './http-api.js';
 import { installDashboard } from '../dashboard.js';
 import { CONTRACT } from '../capabilities.js';
-import { COMPARISON_METHODS, alignedPeriods, binOf, daysIn, joinComparison, periodBefore, regroup, shiftOf, sortRows, truncate } from './comparisons.js';
+import { COMPARISON_METHODS } from './comparisons.js';
+import { composeAnswer, planQueries } from './engine_layer.js';
 
 const QUERY_KEYS = new Set([
   'mode', 'metrics', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
@@ -149,9 +150,6 @@ export function tokenFetcher(url, { fetch: fetchFn = globalThis.fetch?.bind(glob
 }
 
 // ---------------------------------------------------------------------------------------------- the model
-
-// A day of Cube (`2026-03-01T00:00:00.000`) as `2026-03-01`.
-const asDay = (value) => (typeof value === 'string' && value.length >= 10 ? value.slice(0, 10) : null);
 
 // A filter value as the text Cube takes.
 const filterText = (item) => (typeof item === 'boolean' ? (item ? 'true' : 'false') : String(item));
@@ -465,126 +463,69 @@ function cubeFilters(model, filters, asked) {
 
 // ---------------------------------------------------------------------------------------------- the two steps
 
-// One Cube query for the rows of a period, and how to read its answer. `shift`: the rows of the period before,
-// moved onto the current one. Cube groups them at the granularity of the query when the periods match
-// (`isAligned`), else by day, and they are added up again here; so are the bins of a histogram.
-function rowsPart(model, spec, filters, period, { shift = null, isAligned = true, order = null, limit = null } = {}) {
-  const { metrics, dimensions, date_granularity: granularity } = spec;
-  const bins = spec.bins || {};
-  const regrouped = Object.keys(bins).length > 0 || !isAligned;
-  const grain = isAligned ? granularity : 'day';
-  let asked = [...metrics];
-  if (regrouped) {  // what each measure is added up from
-    for (const name of metrics) {
-      if (!model.metrics[name].parts) {
-        const reason = Object.keys(bins).length ? 'a histogram (bins)' : `this comparison by ${granularity}`;
-        fail(`Cube cannot answer ${reason} with ${name} here: only sums, counts, minimums, maximums and their ratios (meta.ratio) can be added up again`);
-      }
-    }
-    asked = [...new Set(metrics.flatMap((name) => model.metrics[name].parts.ratio || [name]))];
+// Cube as the layer of the engines reads it (engine_layer.js): the layer turns a query into simple queries,
+// written below as Cube queries, and their rows into the answer (comparisons, weeks a year before, bins, order).
+const layerOf = (model) => ({
+  name: 'Cube', timeColumn: model.timeColumn, measures: model.metrics, dimensions: model.dimensions,
+  rowLimit: model.rowLimit, ratioHint: ' (meta.ratio)',
+});
+
+// A simple query of the layer as a Cube query: members, `timeDimensions`, `filters`, `order`, `limit`. The
+// queries of the first and last days have no `dimensions`.
+function cubeQuery(model, simple) {
+  const member = (column) => (column === model.timeColumn ? model.timeDimension : (model.dimensions[column] || model.metrics[column]).member);
+  const query = { measures: simple.metrics.map((name) => model.metrics[name].member) };
+  if (simple.role !== 'first_day' && simple.role !== 'last_day') {
+    query.dimensions = simple.dimensions.map((name) => model.dimensions[name].member);
   }
-  const query = { measures: asked.map((name) => model.metrics[name].member), dimensions: dimensions.map((name) => model.dimensions[name].member) };
-  if (grain || period) {
+  if (simple.date_granularity || simple.date_range) {
     const time = { dimension: model.timeDimension };
-    if (grain) {
-      time.granularity = grain;
+    if (simple.date_granularity) {
+      time.granularity = simple.date_granularity;
     }
-    if (period) {
-      time.dateRange = [...period];
+    if (simple.date_range) {
+      time.dateRange = [...simple.date_range];
     }
     query.timeDimensions = [time];
   }
+  const filters = cubeFilters(model, simple.filters, simple.params);
   if (filters.length) {
     query.filters = filters;
   }
-  if (order?.length && !regrouped) {
-    query.order = order;
+  if (simple.order.length) {
+    query.order = simple.order.map(([column, direction]) => [member(column), direction]);
   }
-  query.limit = limit && !regrouped ? limit : model.rowLimit;
-  return { query, asked, grain, regrouped, shift };
+  query.limit = simple.limit;
+  return query;
 }
 
-// Cube's rows of one query, by the names of the components.
-function readRows(model, spec, part, found) {
-  const { metrics, dimensions, date_granularity: granularity } = spec;
-  const bins = spec.bins || {};
+// Cube's rows of one simple query, by the names of the components: numbers as numbers.
+function cubeRows(model, simple, found) {
   if (!Array.isArray(found)) {
-    fail('Cube cannot answer this query: no data in its answer');
+    return found;  // refused by the layer
   }
-  if (found.length >= model.rowLimit && part.query.limit === model.rowLimit) {
-    fail(`More than ${model.rowLimit} rows: ask for fewer (a coarser time, fewer dimensions, a filter)`);
-  }
-  const timeKey = part.grain ? `${model.timeDimension}.${part.grain}` : null;
-  const rows = found.map((row) => {
+  const timeKey = simple.date_granularity ? `${model.timeDimension}.${simple.date_granularity}` : null;
+  return found.map((row) => {
     const out = {};
     if (timeKey) {
-      let day = asDay(row[timeKey]);
-      if (day !== null && part.shift) {
-        day = truncate(part.shift(day, 1), granularity);
-      }
-      out[model.timeColumn] = day;
+      out[model.timeColumn] = row[timeKey] ?? null;
     }
-    for (const name of dimensions) {
+    for (const name of simple.dimensions) {
       const item = model.dimensions[name];
-      let value = row[item.member] ?? null;
-      if (item.type === 'number') {
-        value = number(value);
-      }
-      if (own(bins, name) && value !== null) {
-        if (typeof value !== 'number') {
-          fail(`bins: ${name} is not a number`);
-        }
-        value = binOf(value, bins[name]);
-      }
-      out[name] = value;
+      const value = row[item.member] ?? null;
+      out[name] = item.type === 'number' ? number(value) : value;
     }
-    for (const name of part.asked) {
+    for (const name of simple.metrics) {
       out[name] = number(row[model.metrics[name].member]);
     }
     return out;
   });
-  const columns = [...(granularity ? [model.timeColumn] : []), ...dimensions];
-  if (!part.regrouped) {
-    return rows.map((row) => Object.fromEntries([...columns, ...metrics].map((name) => [name, row[name]])));
-  }
-  const how = Object.fromEntries(Object.entries(model.metrics).map(([name, item]) => [name, item.parts]));
-  return regroup(rows, columns, part.asked, metrics, how);
 }
 
-// What a query needs from Cube, and how its answers become the answer of the components.
+// The plan of the layer for a query: checked, the rights of the viewer applied.
 function plan(model, payload, { rowLevelFilters = null, options = {}, period } = {}) {
   const spec = checkCubeQuery(model, payload, { options });
-  const filters = cubeFilters(model, restrictFilters(spec.filters, rowLevelFilters), spec.params);
-  const { metrics, dimensions, date_granularity: granularity, period_comparison_method: comparison } = spec;
-  const columns = [...(granularity ? [model.timeColumn] : []), ...dimensions];
-  const comparing = Boolean(comparison && metrics.length);
-  if (comparing && !spec.date_range && period === undefined) {
-    // A comparison without a period: the whole data, whose first and last days are asked first
-    const member = model.timeDimension;
-    const bound = (direction) => ({
-      measures: metrics.map((name) => model.metrics[name].member),
-      timeDimensions: [{ dimension: member, granularity: 'day' }],
-      order: [[member, direction]], limit: 1,
-      ...(filters.length ? { filters } : {}),
-    });
-    return { spec, bounds: [bound('asc'), bound('desc')] };
-  }
-
-  // The order of the measures engine: by the time, else by the first dimension, then by the other columns
-  const sortBy = spec.sort_by || (granularity ? model.timeColumn : dimensions[0] || null);
-  const ascending = spec.sort_ascending || spec.sort_by === null || spec.sort_by === undefined;
-  const sortOrder = sortBy ? [sortBy, ...columns.filter((column) => column !== sortBy)] : [];
-  const member = (column) => (column === model.timeColumn ? model.timeDimension : (model.dimensions[column] || model.metrics[column]).member);
-  const order = sortOrder.map((column, index) => [member(column), ascending || index ? 'asc' : 'desc']);
-
-  const current = spec.date_range ? [...spec.date_range] : comparing ? period : null;
-  const parts_ = [rowsPart(model, spec, filters, current, { order, limit: spec.limit })];
-  if (comparing && current) {
-    const days = daysIn(current);
-    const shift = shiftOf(comparison, days);
-    parts_.push(rowsPart(model, spec, filters, periodBefore(current, shift), { shift, isAligned: alignedPeriods(comparison, granularity, days) }));
-  }
-  return { spec, parts: parts_, columns, sortOrder, ascending, comparing };
+  return planQueries({ ...spec, filters: restrictFilters(spec.filters, rowLevelFilters) }, layerOf(model), { period });
 }
 
 // A QuerySpec of the components -> the Cube queries that answer it (the `query` of POST /cubejs-api/v1/load), in
@@ -595,12 +536,10 @@ function plan(model, payload, { rowLevelFilters = null, options = {}, period } =
 //   data: without `period`, the queries are those of its first and last days, and fromCubeResults gives
 //   `{ period }`, to give back here. `period: null`: no data.
 //
-// A comparison is a second query on the period before. Cube's own `compareDateRange` gives the rows of both
-// periods in one request, but by day only where the periods do not match, and with the limit and the order of
-// the first: two plain queries give the same answers as bi_components.cube, query for query (the shared fixture).
+// A comparison is a second query on the period before (see engine_layer.js for why not Cube's own
+// `compareDateRange`): the same answers as bi_components.cube, query for query (the shared fixture).
 export function toCubeQueries(spec, model, context = {}) {
-  const planned = plan(model, spec, context);
-  return planned.bounds || planned.parts.map((part) => part.query);
+  return plan(model, spec, context).queries.map((simple) => cubeQuery(model, simple));
 }
 
 // The answers of Cube to toCubeQueries (their `data`, or the whole answers of /load, in the same order) -> the
@@ -609,33 +548,7 @@ export function toCubeQueries(spec, model, context = {}) {
 export function fromCubeResults(spec, results, model, context = {}) {
   const planned = plan(model, spec, context);
   const data = results.map((result) => (Array.isArray(result) ? result : result?.data));
-  if (planned.bounds) {
-    const member = `${model.timeDimension}.day`;
-    const days = data.flatMap((rows) => (Array.isArray(rows) ? rows : []).map((row) => asDay(row[member]))).filter(Boolean).sort();
-    return { period: days.length ? [days[0], days[days.length - 1]] : null };
-  }
-  const { spec: checked, parts: queried, columns, sortOrder, ascending, comparing } = planned;
-  const { metrics, dimensions } = checked;
-  let rows = sortRows(readRows(model, checked, queried[0], data[0]), sortOrder, ascending);
-  if (checked.limit) {
-    rows = rows.slice(0, checked.limit);
-  }
-  const labelOf = (name) => (model.metrics[name] || model.dimensions[name]).label;
-  const meta = {
-    formats: Object.fromEntries(metrics.filter((name) => model.metrics[name].format).map((name) => [name, model.metrics[name].format])),
-    labels: Object.fromEntries([...metrics, ...dimensions].filter(labelOf).map((name) => [name, labelOf(name)])),
-  };
-  if (comparing) {
-    const before = queried[1] ? readRows(model, checked, queried[1], data[1]) : [];
-    meta.comparisons = joinComparison(rows, before, columns, metrics);
-  }
-  if (checked.date_granularity) {
-    meta.time_col = model.timeColumn;
-  }
-  if (checked.bins) {
-    meta.bins = { ...checked.bins };
-  }
-  return { rows, meta };
+  return composeAnswer(planned, planned.queries.map((simple, index) => cubeRows(model, simple, data[index])));
 }
 
 // ---------------------------------------------------------------------------------------------- the engine

@@ -1,0 +1,121 @@
+# Write a connector for your engine
+
+Your metrics are in a semantic layer that BI Components does not know yet. A connector translates *simple* queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, `meta`. The Cube connector and the MetricFlow engine are written this way.
+
+In Python:
+
+``` python
+from bi_components.engine_layer import answer_query
+from bi_components.spec import restrict_filters, validate_spec
+
+ENGINE = {
+    "name": "My engine",
+    "time_column": "date",
+    "measures": {
+        "revenue": {"parts": {"add": "sum"}, "label": "Revenue", "format": "eur"},
+        "orders": {"parts": {"add": "sum"}, "label": "Orders"},
+        "avg_order_value": {"parts": {"ratio": ["revenue", "orders"]}, "label": "Average order value"},
+        "customers": {"parts": None},  # a distinct count: never added up again
+    },
+    "dimensions": {"country": {"label": "Country"}, "channel": {}},
+}
+
+def run(simple: dict) -> list[dict]:
+    """One simple query -> its rows, by the names of the components."""
+    answer = my_client.query(
+        metrics=simple["metrics"], group_by=simple["dimensions"], grain=simple["date_granularity"],
+        start_end=simple["date_range"], where=my_filters(simple["filters"], simple["params"]),
+        order_by=simple["order"], limit=simple["limit"],
+    )
+    return answer.rows  # [{"date": "2026-03-01", "channel": "Web", "revenue": 1203.5, "orders": 12}, ...]
+
+def query(spec: dict, row_level_filters: dict | None = None) -> dict:
+    spec = validate_spec(spec, comparisons=["yoy", "mom", "prev_period", "yoy_364"])
+    spec["filters"] = restrict_filters(spec["filters"], row_level_filters)
+    return answer_query(spec, ENGINE, run)
+```
+
+In JavaScript, the same with `answerQuery` of `bi-components/engine-layer`, and `run` returning a promise:
+
+``` js
+import { answerQuery } from 'bi-components/engine-layer';
+
+const answer = await answerQuery(spec, { name: 'My engine', timeColumn: 'date', measures, dimensions }, async (simple) => rowsOf(simple));
+```
+
+`answer_query` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), and returns `{"rows", "meta"}`, the answer of [the contract](contract.md). Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
+
+## A simple query
+
+What `run` gets. A subset of the [QuerySpec](contract.md), with the sort written out:
+
+``` json
+{
+  "role": "rows",
+  "metrics": ["revenue", "orders"],
+  "dimensions": ["channel"],
+  "date_granularity": "day",
+  "date_range": ["2025-06-08", "2025-08-30"],
+  "filters": {"country": ["France", "Spain"]},
+  "params": {"exclude_discounts": true},
+  "order": [["date", "asc"], ["channel", "asc"]],
+  "limit": 50000
+}
+```
+
+| Field | |
+|---|---|
+| `role` | Why the layer asks it: `rows` (the period of the page), `compared` (the period compared with), `first_day` or `last_day`. |
+| `metrics` | Measures, by their names. When the layer adds up again, the parts of a ratio (`revenue`, `orders` for `avg_order_value`). Empty for the values of a dimension. |
+| `dimensions` | Dimensions to group by. |
+| `date_granularity` | `null`, or one grain: `day`, `week`, `month`, `quarter`, `year`. |
+| `date_range` | `null`, or two days, both included. |
+| `filters`, `params` | As your check left them, the rights of the viewer applied. |
+| `order` | `[[column, "asc" \| "desc"]]`, by the names of the components; the time column by its name. `[]`: any order. |
+| `limit` | A number, or `null`. |
+
+No comparison, no bins: those are the layer's. `first_day` and `last_day` have no dimension, `order` on the time column and `limit` 1: write them another way if your engine has a cheaper one, as long as the answer is one row with the day in the time column.
+
+The rows of `run` are named as the components name them: the time column (the first day of the period, as a date or text that starts with `YYYY-MM-DD`), the dimensions, the measures. Numbers are numbers: an engine that writes them as text converts them first.
+
+## The engine
+
+What the layer needs to know, in a dict (Python) or an object (JavaScript, in camelCase):
+
+| Key | |
+|---|---|
+| `name` | In the messages: `My engine cannot answer a histogram (bins) with customers: ...`. |
+| `time_column` | The name of the time column, `"date"`. |
+| `measures` | `{name: {parts, label, format}}`. `parts` says how a measure is added up again from smaller groups: `{"add": "sum"}` (sums and counts), `{"add": "min"}`, `{"add": "max"}`, or `{"ratio": [numerator, denominator]}`, two measures added up first. `null` when it cannot be: distinct counts, averages, percentiles, cumulative measures. |
+| `dimensions` | `{name: {label}}`. |
+| `row_limit` | The most rows of one query the layer adds up again (`null`: no limit). A query that reaches it is refused, never cut. |
+| `ratio_hint` | Text added to the refusal, where your engine says how to declare a ratio: `" (meta.ratio)"` for Cube. |
+| `native` | What your engine does itself. `{"comparisons": ["retail_445"]}`: those comparisons are sent in the simple query (`period_comparison_method`), and its rows give `<measure>_prev`; the layer adds `<measure>_variation` when it is missing. `{"bins": true}`: `bins` is sent, and the rows hold the start of each bin. |
+| `values_measure` | For an engine that cannot group without a measure: the measure asked for the values of a dimension, then dropped. |
+
+`label` and `format` go to `meta.labels` and `meta.formats`.
+
+## What the layer does
+
+- **A comparison** (`compare="year"`): a second query on the period compared with, as the [comparison methods](contract.md#comparison-methods) define it (`yoy`, `mom`, `prev_period`, `yoy_364`). Its rows are moved onto the current period and joined on the columns: `revenue_prev`, `revenue_variation`.
+- **A comparison whose periods do not match**: a week a year before does not start on a Monday, a month before a quarter is not a quarter. The period compared with is asked by day, and its days are added up again into the periods of the query, from `parts`. A measure without `parts` is refused, before any query.
+- **A comparison without a period**: the first and last days of the data first (with the filters), then the whole data and the period before it.
+- **A histogram** (`bins`): the values of the dimension, cut into bins and added up again.
+- **The order** of the [measures engine](measures.md): by `sort_by`, else the time, else the first dimension, then by the other columns, missing values last. Then the limit.
+- **`meta`**: formats, labels, `time_col`, `comparisons`, `bins`.
+
+Why not the comparison of the engine itself, such as Cube's `compareDateRange`? It gives the rows of two periods in one request, but by day where the periods do not match, and with the order and the limit of the first period applied to both. Two plain queries give the answer of the measures engine.
+
+## Without `run`
+
+The layer is two pure functions, for a connector that sends its queries itself (in a batch, from a worker): `plan_queries(spec, engine)` gives `{"queries": [...]}`, and `compose_answer(plan, rows_of_each_query)` the answer. After `first_day` and `last_day`, `compose_answer` gives `{"period": [first, last]}`: plan again with `plan_queries(spec, engine, period)`. In JavaScript, `planQueries(spec, engine, { period })` and `composeAnswer(plan, rows)`; the Cube connector's `toCubeQueries` and `fromCubeResults` are built on them.
+
+The two languages give the same queries and the same answers: [`tests/fixtures/engine_layer.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/engine_layer.json) holds cases both run.
+
+## Test it
+
+Serve your engine behind a [`<source-api>`](query-engine.md) endpoint (`answer_batch` in Python), then run [the conformance suite](conformance.md):
+
+``` bash
+npx bi-components test-engine http://localhost:8000/api/queries
+```

@@ -29,7 +29,7 @@ const validQuery = new Ajv2020().compile(querySchema);
 validQuery({ mode: 'semantic', metrics: ['revenue'], limit: 0 });  // false: a limit is 1 or more
 ```
 
-To run the queries of the components against your engine and check every answer, use the conformance suite: `npx bi-components test-engine <url>`, see [Test your engine](conformance.md).
+To run the queries of the components against your engine and check every answer, use the conformance suite: `npx bi-components test-engine <url>`, see [Test your engine](conformance.md). For a semantic layer that answers simple queries only, [the layer of the engines](engines.md) answers the rest of the contract: comparisons, histograms, the order.
 
 The schemas say what is accepted **as written**. The checks of the library (`sanitizeSpec`, `validate_spec`) are more lenient: they repair what they can, such as a limit written as text, and drop unknown fields. A query that follows the schema is one they keep as it is. What a schema cannot say stays in [the guide](query-engine.md): which names exist, what a comparison means, the rights of the viewer.
 
@@ -142,7 +142,7 @@ The tags carry names and values; what they mean is the engine's. Without any cha
 
 ## Comparison methods
 
-Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>` and the Cube engine of the package use them; your engine may too.
+Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>`, the Cube engine and the MetricFlow engine of the package use them, through [the layer of the engines](engines.md); your engine may too.
 
 | Method | `compare` | The period compared with | 1-30 November 2026 compares with |
 |---|---|---|---|

@@ -133,7 +133,7 @@ Time dimensions other than `metric_time`, entities and saved queries are not off
 
 ### Comparisons and histograms
 
-A comparison is a second MetricFlow query on the period before, joined in Python on the columns of the query, as the measures engine joins it in SQL. `revenue_prev` and `revenue_variation` are added to each row.
+A comparison is a second MetricFlow query on the period before, joined in Python on the columns of the query (by [the layer of the engines](engines.md)), as the measures engine joins it in SQL. `revenue_prev` and `revenue_variation` are added to each row.
 
 When the periods of the period before are periods of the current one (a month a year before is a month), MetricFlow groups both queries the same way, and any metric works. When they are not (a week a year before does not start on a Monday; a month before a quarter is not a quarter), MetricFlow answers the period before by day, and the engine adds the days up again into the periods of the query. A histogram is added up the same way, from the values of its dimension.
 
