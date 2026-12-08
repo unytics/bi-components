@@ -3,7 +3,7 @@ import { ChartElement, followDashboard, t } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { formatValue, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
-import { axisBounds, buildSeries, checkSeriesOptions, parseLabels, parseReferences, stackTotals, toPercent } from './series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, parseAxis, parseLabels, parseReferences, stackTotals, toPercent } from './series.js';
 
 
 // ---------------------------------------------------------------------------
@@ -202,13 +202,14 @@ class Chart extends ChartElement {
       references: parseReferences(this.getAttribute('reference')),
       // (each parser throws, with a message for the author, on a value it cannot read)
       labels: parseLabels(this.getAttribute('labels')),
+      axis: parseAxis(this.getAttribute('axis')),
     };
   }
 
   // What the chart cannot draw is an error shown in the component, before any query.
   build_spec() {
     const spec = super.build_spec();
-    const { named, references, labels, stacked } = this.series_options;
+    const { named, references, labels, stacked, axis, percent } = this.series_options;
     const type = this.multi_measures ? (this.chart_type === 'bar' ? 'bar' : 'line') : 'pie';
     if (!this.multi_measures) {
       checkSeriesOptions({ measures: splitList(this.attr('measure', 'value')), single: true, tag: this.localName, type, labels });
@@ -223,6 +224,8 @@ class Chart extends ChartElement {
       type,
       labels,
       stacked,
+      axis,
+      percent,
     });
     return spec;
   }
@@ -365,15 +368,25 @@ class Chart extends ChartElement {
     const first_on = (index) => drawn.find((item) => axis_of(item) === index);
     const is_percent = (index) => drawn.some((item) => item.raw && axis_of(item) === index);
     const format_of_axis = (index) => (is_percent(index) ? 'pct' : format_of(first_on(index)?.metric));
+    // axis="log": a value at or below zero cannot be drawn
+    for (const item of drawn) {
+      const wrong = options.axis[axis_of(item)].log && item.values.find((value) => value !== null && value !== undefined && Number(value) <= 0);
+      if (wrong !== undefined && wrong !== false) {
+        throw new Error(`axis="log": ${displayName(item.metric)} has a value of ${wrong}, which a logarithmic axis cannot draw. Remove log, or filter out the values at or below zero.`);
+      }
+    }
     const value_axis = (index) => {
+      // axis="0..120000": a bound written wins
+      const bounds = options.axis[index];
       // A reference line beyond the values would be out of the chart: the axis goes as far as it
-      const beyond = index === 0 && references.length > 0 && !is_percent(index);
+      const beyond = index === 0 && references.length > 0 && !is_percent(index) && !bounds.log;
+      const end = (side, fallback) => bounds[side] ?? fallback;
       return {
-        type: 'value',
+        type: bounds.log ? 'log' : 'value',
         name: index === 1 || multiple_series || this.hasAttribute('hide-axis-names') ? undefined : (meta.labels?.[metric] || displayName(metric)),
         axisLabel: { formatter: (value) => formatValue(value, format_of_axis(index), { compact: true }) },
-        min: is_percent(index) ? 0 : beyond ? (extent) => axisBounds(references, extent).min : undefined,
-        max: is_percent(index) ? 1 : beyond ? (extent) => axisBounds(references, extent).max : undefined,
+        min: end('min', is_percent(index) ? 0 : beyond ? (extent) => axisBounds(references, extent).min : undefined),
+        max: end('max', is_percent(index) ? 1 : beyond ? (extent) => axisBounds(references, extent).max : undefined),
         // The grid lines of the first axis are enough: two sets would not fall on the same values
         ...(index === 1 ? { position: horizontal ? 'top' : 'right', alignTicks: true, splitLine: { show: false } } : {}),
       };

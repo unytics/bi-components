@@ -233,6 +233,17 @@ test('invalid-value: enum, integer, json', () => {
   assert.deepEqual(codes(`<source-api url="/api" body='{"profile": 1}' credentials="include"></source-api>`), []);
 });
 
+test('invalid-value: the settings of a chart, with the message of the chart', () => {
+  assert.deepEqual(codes('<line-chart measure="revenue, rate" time="month" format="rate:right" axis="0..150000, right 0..1" labels="last"></line-chart>'), []);
+  assert.deepEqual(codes('<bar-chart measure="revenue" by="store" axis="log" horizontal labels></bar-chart>'), []);
+  const axis = only('<bar-chart measure="revenue" by="store"\n  axis="zero..10"></bar-chart>');
+  assert.deepEqual([axis.code, axis.attribute, axis.line], ['invalid-value', 'axis', 2]);
+  assert.match(axis.message, /axis="zero\.\.10": "zero" is not a number/);
+  const labels = only('<bar-chart measure="revenue" by="store" labels="all"></bar-chart>');
+  assert.deepEqual([labels.code, labels.attribute], ['invalid-value', 'labels']);
+  assert.match(labels.message, /The values are: last, total\./);
+});
+
 test('invalid-value: format, the number format and how the tag draws it', () => {
   const ok = '<data-table by="region" measure="revenue, orders" format="revenue:eur:bar, orders:heatmap"></data-table>';
   assert.deepEqual(codes(ok), []);

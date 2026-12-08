@@ -15,8 +15,16 @@
   <line-chart id="last" table="orders" measure="sum(revenue) as revenue" by="week" breakdown-by="channel" labels="last" format="eur" height="240px"></line-chart>
   <pie-chart id="pie" table="orders" measure="sum(revenue)" by="channel" labels format="eur" height="240px"></pie-chart>
 
+  <!-- axis -->
+  <bar-chart id="log" table="orders" measure="sum(revenue)" by="country" axis="log" horizontal height="240px"></bar-chart>
+  <line-chart id="bounds" table="orders" measure="sum(revenue) as revenue, avg((channel = 'Web')::int) as web_share" by="week"
+    format="revenue:eur, web_share:pct:right" axis="0..1000000, right ..1" reference="2000000:Far" height="240px"></line-chart>
+
   <!-- refused, each with a message -->
   <bar-chart id="refused-labels" table="orders" measure="sum(revenue)" by="country" labels="all" height="80px"></bar-chart>
+  <bar-chart id="refused-axis" table="orders" measure="sum(revenue)" by="country" axis="zero..10" height="80px"></bar-chart>
+  <bar-chart id="refused-log" table="orders" measure="-sum(revenue) as loss" by="country" axis="log" height="80px"></bar-chart>
+  <area-chart id="refused-log-percent" table="orders" measure="sum(revenue)" by="week" breakdown-by="channel" stacked="percent" axis="log" height="80px"></area-chart>
   <bar-chart id="refused-last" table="orders" measure="sum(revenue)" by="country" labels="last" height="80px"></bar-chart>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>

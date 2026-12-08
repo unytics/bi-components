@@ -51,6 +51,7 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
     | `format` | One format for every measure, `format="eur"`, or one per measure, with how it is drawn: `format="revenue:eur, margin_rate:pct:line:right"`. `line`: drawn as a line over the bars (`<bar-chart>`). `right`: on a second value axis, on the right. |
     | `horizontal` | `<bar-chart>` only: horizontal bars, a ranking with the biggest values first. |
     | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. |
+    | `axis` | Bounds and scale of the value axis: `axis="0..120000"`, `axis="log"`, and for the right axis `axis="0..150000, right 0..1"`. |
     | `labels` | The values on the marks: `labels`, `labels="last"` (lines), `labels="total"` (stacks). See [settings of a chart](#settings-of-a-chart). |
 
 ### Bar chart
@@ -169,9 +170,29 @@ Each setting is one attribute, on `<bar-chart>`, `<line-chart>` and `<area-chart
     <line-chart table="orders" measure="sum(revenue)" time="quarter" breakdown-by="channel" format="eur" height="280px" labels="last"></line-chart>
     ```
 
+`axis` sets the bounds of the value axis, `axis="0..120000"` or `axis="..1"` (a maximum only), and `axis="log"` a logarithmic scale. A second group starting with `right` is for the right axis:
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <line-chart table="orders" measure="sum(revenue) as Revenue, avg(quantity) as Quantity" time="month" format="Revenue:eur, Quantity:dec:right" axis="0.., right 0..5" height="280px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="category" format="eur" axis="log" height="280px" horizontal></bar-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <line-chart table="orders" measure="sum(revenue) as Revenue, avg(quantity) as Quantity" time="month" format="Revenue:eur, Quantity:dec:right" axis="0.., right 0..5" height="280px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="category" format="eur" axis="log" height="280px" horizontal></bar-chart>
+    ```
+
 ??? note "Rules of the settings"
     - `labels` alone: above a bar, right of a horizontal bar, inside a stacked one. Above 60 labels on the axis, one value in two is written. On a pie, the value and the share of each slice.
     - `labels="last"` is for lines and areas; `labels="total"` needs `stacked`.
+    - A bound written in `axis` wins over the room a chart makes for a `reference` line. The label axis has no bounds: its period is set by the filters.
+    - `axis="log"` cannot draw a value at or below zero: the chart names the measure. It is refused with `stacked="percent"`.
 
 ### Line chart
 

@@ -11,6 +11,7 @@ import { MANIFEST } from './manifest.js';
 import { parseFormat } from './format.js';
 import { buildQuerySpec, splitList, parseSort } from './query_spec.js';
 import { checkTableSpec, validateTableSpec } from './connectors/sql_compiler.js';
+import { parseAxis } from './components/series.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
 
@@ -53,6 +54,9 @@ const RENAMED_ATTRIBUTES = {
   time_by: 'time="month"',
   options: 'choices="..."',
 };
+
+// The settings of a chart the validator reads as the chart does: each parser throws the message of the chart
+const CHART_SETTINGS = { axis: parseAxis };
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
 
@@ -454,6 +458,14 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       }
       else if (definition.type === 'formats') {
         checkFormats(name, attribute, definition, value, at);
+      }
+      else if (tag.kind === 'chart' && Object.hasOwn(CHART_SETTINGS, current)) {
+        try {
+          CHART_SETTINGS[current](value);
+        }
+        catch (exception) {
+          error('invalid-value', at, name, attribute, exception.message);
+        }
       }
       if (definition.type === 'measure' && oneMeasure && splitList(value).length > 1) {
         error('several-measures', at, name, attribute, `${attribute}="${value}" has ${splitList(value).length} measures. ${several}`);

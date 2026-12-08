@@ -30,7 +30,8 @@ export function parseReferences(raw) {
 // - named: the measures named in `format`; references: the values of `reference`
 // - single: the tag takes one measure only (pies), `tag` names it in the message
 // - type: bar, line or pie (a doughnut is a pie); labels: parseLabels(labels); stacked: the attribute is there
-export function checkSeriesOptions({ measures = [], breakdown, named = [], references = [], single = false, tag = 'chart', type = 'bar', labels = null, stacked = false }) {
+// - axis: parseAxis(axis); percent: stacked="percent"
+export function checkSeriesOptions({ measures = [], breakdown, named = [], references = [], single = false, tag = 'chart', type = 'bar', labels = null, stacked = false, axis = [], percent = false }) {
   if (single && measures.length > 1) {
     throw new Error(`<${tag}> shows one measure: write measure="${measures[0]}" instead of measure="${measures.join(', ')}".`);
   }
@@ -45,6 +46,9 @@ export function checkSeriesOptions({ measures = [], breakdown, named = [], refer
   }
   if (references.some((reference) => !Number.isFinite(reference.value))) {
     throw new Error('reference takes numbers, each with an optional label: reference="100000", or reference="80000:Minimum, 100000:Target".');
+  }
+  if (percent && axis.some((bounds) => bounds?.log)) {
+    throw new Error('axis="log" cannot draw shares: remove log, or stacked="percent".');
   }
   if (labels === 'last' && type !== 'line') {
     throw new Error(`labels="last" writes the name of each line at its end: it is for <line-chart> and <area-chart>, not <${tag}>. Write labels alone for the values.`);
@@ -142,6 +146,63 @@ export function toPercent(series) {
     raw: item.values,
     values: item.values.map((value, index) => (value === null || value === undefined ? null : sums.get(item.stack)[index] ? Number(value) / sums.get(item.stack)[index] : 0)),
   }));
+}
+
+
+// axis: the bounds and the scale of the value axes. One group for the first axis, and one that starts with
+// "right" for the second: "0..150000, right 0..1". A group has a range, "log", or both: "log 1..1000000".
+// A bound may be left out: "..1" sets a maximum only.
+//   -> [{ min, max, log }, { min, max, log }], null for a bound not written. No attribute: no bound, no log.
+export function parseAxis(raw) {
+  const axes = [{ min: null, max: null, log: false }, { min: null, max: null, log: false }];
+  if (raw === null || raw === undefined) {
+    return axes;
+  }
+  const refuse = (why) => {
+    throw new Error(`axis="${raw}": ${why} Write for instance axis="0..120000", axis="..1", axis="log", or for a second axis axis="0..150000, right 0..1".`);
+  };
+  const seen = new Set();
+  splitList(raw).forEach((group, position) => {
+    const words = group.split(/\s+/).filter(Boolean);
+    const index = words[0] === 'right' ? 1 : 0;
+    if (index === 1) {
+      words.shift();
+    }
+    if (seen.has(index) || (position > 0 && index === 0)) {
+      refuse('one group for the first axis, then one that starts with "right" for the second.');
+    }
+    seen.add(index);
+    const axis = axes[index];
+    for (const word of words) {
+      if (word === 'log') {
+        axis.log = true;
+        continue;
+      }
+      const ends = word.split('..');
+      if (ends.length !== 2) {
+        refuse(`"${word}" is neither a range (min..max) nor log.`);
+      }
+      const [min, max] = ends.map((end) => {
+        if (end === '') {
+          return null;
+        }
+        const number = Number(end);
+        if (!Number.isFinite(number)) {
+          refuse(`"${end}" is not a number.`);
+        }
+        return number;
+      });
+      axis.min = min;
+      axis.max = max;
+    }
+    if (axis.min !== null && axis.max !== null && axis.min >= axis.max) {
+      refuse(`${axis.min} is not below ${axis.max}.`);
+    }
+    if (axis.log && ((axis.min !== null && axis.min <= 0) || (axis.max !== null && axis.max <= 0))) {
+      refuse('a logarithmic axis starts above zero.');
+    }
+  });
+  return axes;
 }
 
 

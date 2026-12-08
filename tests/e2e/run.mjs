@@ -1894,9 +1894,25 @@ await check('chart settings: labels, axis, colors, annotations, tooltip, a legen
   step('labels on a pie: the value and the share');
   assert.match(await call('#pie', ['series', 0, 'label', 'formatter'], { name: 'Web', value: 1000, percent: 25 }), /^Web\n€1K · 25%$/);
 
+  step('axis="log": a logarithmic value axis');
+  const log = await option('#log');
+  assert.equal(log.xAxis[0].type, 'log');
+  assert.equal(log.yAxis[0].type, 'category');
+
+  step('axis with bounds: a bound written wins over the room made for a reference line');
+  const bounds = await page.evaluate(() => {
+    const chart = window.bic.find('#bounds').chart;
+    return [0, 1].map((index) => chart.getModel().getComponent('yAxis', index).axis.scale.getExtent());
+  });
+  assert.deepEqual(bounds[0], [0, 1000000]);
+  assert.equal(bounds[1][1], 1);
+
   step('what a chart cannot read is said in it');
   assert.match(await text(page, '#refused-labels'), /labels="all": write labels alone/);
   assert.match(await text(page, '#refused-last'), /labels="last" .* not <bar-chart>/);
+  assert.match(await text(page, '#refused-axis'), /axis="zero\.\.10": "zero" is not a number/);
+  assert.match(await text(page, '#refused-log'), /axis="log": loss has a value of -\d/);
+  assert.match(await text(page, '#refused-log-percent'), /axis="log" cannot draw shares/);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

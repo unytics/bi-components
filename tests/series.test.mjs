@@ -1,7 +1,7 @@
 // src/components/series.js turns the rows of an answer into the series of a chart. No browser needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axisBounds, buildSeries, checkSeriesOptions, parseLabels, parseReferences, roundBeyond, stackTotals, toPercent } from '../src/components/series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, parseAxis, parseLabels, parseReferences, roundBeyond, stackTotals, toPercent } from '../src/components/series.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 
 const MONTHS = [
@@ -186,4 +186,25 @@ test('stackTotals: the total of each label on the last series of its stack that 
   ]);
   // In percent, the total is the one of the raw values
   assert.deepEqual(stackTotals(toPercent([{ stack: 'total', values: [1] }, { stack: 'total', values: [3] }])), [[null], [4]]);
+});
+
+test('parseAxis: bounds, log, and a second group for the right axis', () => {
+  const none = { min: null, max: null, log: false };
+  assert.deepEqual(parseAxis(null), [none, none]);
+  assert.deepEqual(parseAxis('0..120000'), [{ min: 0, max: 120000, log: false }, none]);
+  assert.deepEqual(parseAxis('..1'), [{ min: null, max: 1, log: false }, none]);
+  assert.deepEqual(parseAxis('-5..'), [{ min: -5, max: null, log: false }, none]);
+  assert.deepEqual(parseAxis('log'), [{ min: null, max: null, log: true }, none]);
+  assert.deepEqual(parseAxis('log 1..1000000'), [{ min: 1, max: 1000000, log: true }, none]);
+  assert.deepEqual(parseAxis('0..150000, right 0..1'), [{ min: 0, max: 150000, log: false }, { min: 0, max: 1, log: false }]);
+  assert.deepEqual(parseAxis('right log'), [none, { min: null, max: null, log: true }]);
+  // Refused, with the attribute and its value named
+  assert.throws(() => parseAxis('zero..10'), /^Error: axis="zero\.\.10": "zero" is not a number\./);
+  assert.throws(() => parseAxis('10..0'), /10 is not below 0/);
+  assert.throws(() => parseAxis('linear'), /"linear" is neither a range/);
+  assert.throws(() => parseAxis('log 0..10'), /starts above zero/);
+  assert.throws(() => parseAxis('0..1, 0..2'), /then one that starts with "right"/);
+  assert.throws(() => parseAxis('right 0..1, right 0..2'), /then one that starts with "right"/);
+  // A logarithmic axis cannot draw shares
+  assert.throws(() => checkSeriesOptions({ measures: ['revenue'], percent: true, axis: parseAxis('log') }), /axis="log" cannot draw shares/);
 });
