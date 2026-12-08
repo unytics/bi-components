@@ -2020,6 +2020,81 @@ await check('url-state: the example keeps its selection in the address; a sandbo
   await built.close();
 });
 
+// The playground with Cube: a sandboxed dashboard asks Cube itself, with the token the Host gave its <source-cube>.
+// Cube is answered here from tests/fixtures/cube_playground.json, by the token's viewer and the query. To record it
+// again from a Cube of docs/examples/cube: CUBE_RECORD=http://localhost:4000/cubejs-api/v1 ONLY="asks Cube itself"
+await check('playground with Cube: a sandboxed dashboard asks Cube itself, with the token of the viewer', async () => {
+  const fixturePath = path.join(ROOT, 'tests/fixtures/cube_playground.json');
+  const fixture = JSON.parse((await import('node:fs')).readFileSync(fixturePath, 'utf8'));
+  const record = process.env.CUBE_RECORD;
+  if (record) {
+    fixture.answers = {};
+  }
+  // json.dumps(query, sort_keys=True) of Python, as the keys of tests/fixtures/cube_answers.json
+  const pythonJson = (value) => (Array.isArray(value) ? `[${value.map(pythonJson).join(', ')}]`
+    : value && typeof value === 'object' ? `{${Object.keys(value).sort().map((name) => `${JSON.stringify(name)}: ${pythonJson(value[name])}`).join(', ')}}`
+      : JSON.stringify(value));
+  const profileOf = (token) => JSON.parse(Buffer.from(String(token).split('.')[1] || '', 'base64url').toString() || '{}').profile;
+  const asked = [];
+  const missing = [];
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  await page.route('**/fake-cube/cubejs-api/v1/**', async (route) => {
+    const request = route.request();
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type', 'content-type': 'application/json' };
+    if (request.method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers });
+    }
+    const token = request.headers().authorization;
+    const pathName = new URL(request.url()).pathname.split('/').pop();
+    const query = request.method() === 'POST' ? JSON.parse(request.postData()).query : null;
+    const key = `${profileOf(token)} ${pathName}${query ? ` ${pythonJson(query)}` : ''}`;
+    asked.push({ key, origin: request.headers().origin });
+    if (record) {
+      const answer = await (await fetch(`${record}/${pathName}`, { method: request.method(), headers: { authorization: token, 'content-type': 'application/json' }, body: request.postData() || undefined })).json();
+      fixture.answers[key] = pathName === 'meta' ? answer : { data: answer.data };
+    }
+    if (!Object.hasOwn(fixture.answers, key)) {
+      missing.push(key);
+      return route.fulfill({ status: 400, headers, body: JSON.stringify({ error: `Not in cube_playground.json: ${key.slice(0, 200)}` }) });
+    }
+    return route.fulfill({ status: 200, headers, body: JSON.stringify(fixture.answers[key]) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/cube_sandbox_host.html`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(missing, []);
+  // From the frame: an opaque origin, which Cube must allow (CORS "null" in docs/examples/cube/cube.js)
+  assert.ok(asked.length > 3 && asked.every((request) => request.origin === 'null'), JSON.stringify(asked.slice(0, 3)));
+  assert.deepEqual(await page.evaluate(() => window.hostQueries), []);  // the Host was never asked
+  const revenue = await text(frame, 'score-card');
+  assert.match(revenue, /^Revenue €[\d,]+ [+−-]?[\d.]+%/);  // compared with the same weekdays 364 days before (yoy_364)
+  assert.ok(asked.some((request) => request.key.startsWith('global_hq load') && request.key.includes('"dateRange": ["2025-06-02", "2025-11-30"]')), 'yoy_364: the period 364 days before');
+  const countries = () => frame.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data);
+  assert.deepEqual((await countries()).length, 5);
+
+  step('another viewer: another token, and Cube keeps the rows of its countries');
+  await page.evaluate(() => window.viewAs('western_europe'));
+  let western = await dashboardFrame(page);
+  while (await western.evaluate(() => document.querySelector('source-cube')?.getAttribute('token')).catch(() => null) !== fixture.tokens.western_europe) {
+    await page.waitForTimeout(100);
+    western = await dashboardFrame(page);
+  }
+  await settle(western);
+  assert.deepEqual(missing, []);
+  assert.deepEqual((await western.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data)).sort(), ['France', 'Germany', 'Spain']);
+  assert.notEqual(await text(western, 'score-card'), revenue);
+  assert.deepEqual(await page.evaluate(() => window.hostQueries), []);
+  assert.deepEqual(page.problems, []);
+  if (record) {
+    const sorted = Object.fromEntries(Object.keys(fixture.answers).sort().map((key) => [key, fixture.answers[key]]));
+    (await import('node:fs')).writeFileSync(fixturePath, `${JSON.stringify({ ...fixture, answers: sorted }, null, 1)}\n`);
+  }
+  await page.close();
+});
+
 // What a chart draws, read from its ECharts option
 const drawing = (frame, selector) => frame.evaluate((s) => {
   const chart = window.bic.find(s).chart;

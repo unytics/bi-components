@@ -21,7 +21,7 @@ sys.path.insert(0, str(HERE))
 from bi_components import QueryError, restrict_filters  # noqa: E402
 
 from core import bundler, playground  # noqa: E402
-from core.conversations import CONVERSATIONS  # noqa: E402
+from core.conversations import CONVERSATIONS, CUBE_V2  # noqa: E402
 from core.semantic_engine import MODEL, NAMED_QUERIES, semantic_engine  # noqa: E402
 
 ORDERS = bundler.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
@@ -85,7 +85,7 @@ class BundlerTest(unittest.TestCase):
         self.assertIn(f'import {{ embedDashboard }} from "{HOST}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration, as written in the component
-        self.assertIn('embedDashboard(root.querySelector(".bic-host-root"), {', js)  # the library creates the sandboxed frame
+        self.assertIn('embedDashboard(root.querySelector(".bic-host-root"), options)', js)  # the library creates the sandboxed frame
         self.assertNotIn("createElement(\"iframe\")", js)
         self.assertNotIn("allowTableMode", js)  # table mode is refused by the server (semantic queries only)
         self.assertIn("COALESCING_WINDOW_MS = 10", js)
@@ -93,7 +93,10 @@ class BundlerTest(unittest.TestCase):
         for legacy in ("window.Streamlit", "setComponentValue", "setFrameHeight", "declare_component"):
             self.assertNotIn(legacy, js)
         # The interface: dashboard HTML only goes to the sandboxed frame, or is shown as escaped text
-        self.assertIn("inst.dashboard.load(dashboard.html);", js)
+        self.assertIn("inst.dashboard.load(frameHtml(html), ", js)
+        # With Cube, the page puts the <source-cube> in front of the dashboard, and the frame may call Cube alone
+        self.assertIn('`<source-cube url="${attr(cube().url)}" token="${attr(profile().cube_token || "")}"></source-cube>\\n${html}`', js)
+        self.assertIn("const connect = cube() ? [`${cube().url}/`] : [];", js)
         self.assertNotIn("srcdoc", js)
         self.assertIn('slot("code").innerHTML = highlight(dashboard.html.trim())', js)
         self.assertIn("return escapeHtml(source)", js)
@@ -327,7 +330,7 @@ class ConversationsTest(unittest.TestCase):
                 self.assertIn("dashboard", conversation["messages"][-1])
 
     def test_dashboards_only_use_the_dictionary(self):
-        known = set(MODEL.measures) | set(MODEL.dimensions) | set(MODEL.params)
+        known = set(MODEL.measures) | set(MODEL.dimensions) | set(MODEL.params) | {"period_comparison_method"}
         invented = set()
         for conversation_id, dashboard in self.dashboards():
             used = {name.strip() for _, value in self.NAMES.findall(dashboard["html"]) for name in value.split(",")}
@@ -463,11 +466,11 @@ class ServersTest(unittest.TestCase):
         source = (HERE / "servers" / "streamlit" / "app.py").read_text(encoding="utf-8")
         self.assertIn("playground.answer_batch(missing, profile_id, engine_id)", source)
         self.assertIn('playground.static_data(server="Streamlit")', source)
-        self.assertIn('playground.ask(question.get("question"), question.get("history") or [])', source)
+        self.assertIn('playground.ask(question.get("question"), question.get("history") or [], engine_id=question.get("engine"))', source)
         self.assertNotIn("duckdb", source)   # no engine, no rule of its own
         fastapi_source = (HERE / "servers" / "fastapi" / "main.py").read_text(encoding="utf-8")
         self.assertIn("playground.answer_batch(batch.queries, batch.profile, batch.engine)", fastapi_source)
-        self.assertIn("playground.ask(body.question, body.history)", fastapi_source)
+        self.assertIn("playground.ask(body.question, body.history, engine_id=body.engine)", fastapi_source)
         self.assertNotIn("streamlit", fastapi_source.split('"""', 2)[2])
 
 
@@ -549,7 +552,9 @@ class ModelTest(unittest.TestCase):
             for message in conversation["messages"]:
                 if "dashboard" in message:
                     with self.subTest(conversation=conversation["id"], dashboard=message["dashboard"]["title"]):
-                        result = validate_dashboard(message["dashboard"]["html"], setup="sandbox", dictionary=MODEL.dictionary)
+                        # Written for Cube: checked against what Cube declares, as the loop does with Cube
+                        checks = {"capabilities": playground.cube_capabilities()} if conversation.get("engine") == "cube" else {"dictionary": MODEL.dictionary}
+                        result = validate_dashboard(message["dashboard"]["html"], setup="sandbox", **checks)
                         codes = {problem["code"] for problem in result["errors"] + result["warnings"] if problem["code"] in ("unknown-tag", "unknown-attribute")}
                         invented = "profit_margin" in message["dashboard"]["html"]
                         self.assertEqual(result["ok"] and not codes, not invented, result)
@@ -559,12 +564,14 @@ class ModelTest(unittest.TestCase):
         """tests/fixtures/validate_dashboard.json holds them, with what the JavaScript validator says of them: the
         Python one must say the same (python/tests/test_validate.py)."""
         fixture = json.loads((bundler.REPO_ROOT / "tests" / "fixtures" / "validate_dashboard.json").read_text(encoding="utf-8"))
-        cases = {case["html"] for case in fixture["cases"] if case.get("options") == "playground"}
         self.assertEqual(fixture["options"]["playground"], {"setup": "sandbox", "dictionary": MODEL.dictionary})
+        self.assertEqual(fixture["options"]["playground-cube"], {"setup": "sandbox", "capabilities": playground.cube_capabilities()})
         for conversation in CONVERSATIONS:
+            options = "playground-cube" if conversation.get("engine") == "cube" else "playground"
+            cases = {case["html"] for case in fixture["cases"] if case.get("options") == options}
             for message in conversation["messages"]:
                 if "dashboard" in message:
-                    self.assertIn(message["dashboard"]["html"], cases, f"{conversation['id']}: add it to tests/fixtures/validate_dashboard.json, then node scripts/validate-fixture.mjs")
+                    self.assertIn(message["dashboard"]["html"], cases, f"{conversation['id']}: add it to tests/fixtures/validate_dashboard.json ({options}), then node scripts/validate-fixture.mjs")
 
     def test_fastapi_asks_the_model(self):
         try:
@@ -581,9 +588,70 @@ class ModelTest(unittest.TestCase):
         with mock.patch.object(playground, "ask", return_value=answer) as ask:
             response = client.post(f"{main.BASE}/api/ask", json={"question": "Revenue", "history": [{"role": "user", "content": "Hi"}]})
         self.assertEqual((response.status_code, response.json()), (200, answer))
-        ask.assert_called_once_with("Revenue", [{"role": "user", "content": "Hi"}])
+        ask.assert_called_once_with("Revenue", [{"role": "user", "content": "Hi"}], engine_id=None)
+        with mock.patch.object(playground, "ask", return_value=answer) as ask:
+            client.post(f"{main.BASE}/api/ask", json={"question": "Revenue", "engine": "cube"})
+        ask.assert_called_once_with("Revenue", [], engine_id="cube")
         with self.connect([]):
             self.assertEqual(client.post(f"{main.BASE}/api/ask", json={"question": "Revenue", "history": [{"role": "system", "content": "x"}]}).status_code, 422)
+
+
+class CubeTest(unittest.TestCase):
+    """Cube, asked by the frame itself: the server gives its address, the token of each viewer and the prompt."""
+
+    def claims(self, token: str) -> dict:
+        body = token.split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+
+    def test_the_page_gets_cube_its_tokens_and_its_prompt(self):
+        data = playground.static_data(server="X")
+        cube = data["engines"][-1]
+        self.assertEqual({key: cube[key] for key in ("id", "name", "url")}, {"id": "cube", "name": "Cube", "url": "https://unytics.io/bi-components/examples/cube-api/v1"})
+        self.assertEqual(cube["system_prompt"], playground.system_prompt("cube"))
+        # Each viewer has a token whose claims Cube reads (queryRewrite of docs/examples/cube/cube.js)
+        countries = {profile["id"]: self.claims(profile["cube_token"]).get("countries") for profile in data["profiles"]}
+        self.assertEqual(countries, {"global_hq": None, "western_europe": ["France", "Germany", "Spain"], "unprovisioned": []})
+        # Cube is never asked through this server: a batch for it is answered by the default engine
+        self.assertEqual(playground.answer_batch({"q": semantic()}, "global_hq", "cube")[1]["engine"], "File of measures")
+
+    def test_the_prompt_says_what_cube_declares(self):
+        prompt = playground.system_prompt("cube")
+        for expected in ("- yoy_364: Same weekdays, 364 days before", "- prev_period: The period just before", "- web_share: Web share, pct.", "- order_amount: Order amount.", 'option="period_comparison_method"'):
+            self.assertIn(expected, prompt)
+        self.assertNotIn("exclude_discounts", prompt)  # a param of the file of measures, not of this Cube
+        self.assertNotIn("yoy_364", playground.system_prompt())
+        self.assertEqual([item["name"] for item in playground.cube_capabilities()["comparisons"]], ["yoy", "mom", "prev_period", "yoy_364"])
+
+    @unittest.skipUnless((bundler.REPO_ROOT / "tests" / "fixtures" / "cube_answers.json").is_file(), "needs the repository (not in the image)")
+    def test_the_data_model_and_the_tokens_are_those_of_the_cube_example(self):
+        recorded = json.loads((bundler.REPO_ROOT / "tests" / "fixtures" / "cube_answers.json").read_text(encoding="utf-8"))
+        self.assertEqual(json.loads(playground.CUBE_META.read_text(encoding="utf-8")), recorded["meta"], "record core/cube_meta.json again from Cube's /meta")
+        page = (bundler.REPO_ROOT / "docs" / "examples" / "cube.md").read_text(encoding="utf-8")
+        for profile in ("global_hq", "western_europe"):
+            self.assertIn(playground.PROFILES[profile]["cube_token"], page)  # the tokens the deploy checks against Cube
+        # The browser test of the playground with Cube (tests/e2e/run.mjs) shows this conversation, with these tokens
+        browser = json.loads((bundler.REPO_ROOT / "tests" / "fixtures" / "cube_playground.json").read_text(encoding="utf-8"))
+        self.assertEqual(browser["html"], CUBE_V2)
+        self.assertEqual(browser["tokens"], {profile: playground.PROFILES[profile]["cube_token"] for profile in ("global_hq", "western_europe")})
+        self.assertEqual(browser["date_range"], playground.static_data(server="X")["date_range"])
+
+    @unittest.skipUnless(built(), "needs the built files (npm run build)")
+    def test_a_question_with_cube_is_checked_against_cube(self):
+        replies = [block(CUBE_V2.replace("yoy_364", "comparable")), block(CUBE_V2)]
+        calls = []
+
+        def fake(*, system, messages):
+            calls.append(system)
+            return replies.pop(0)
+
+        with mock.patch.object(playground, "language_model", return_value=(fake, "Fake model")):
+            answer = playground.ask("The same weekdays last year", engine_id="cube")
+            self.assertEqual((answer["ok"], answer["corrections"], answer["html"]), (True, 1, CUBE_V2.strip()))
+            self.assertEqual(calls[0], playground.system_prompt("cube"))
+            replies[:] = [block(CUBE_V2)] * 3
+            refused = playground.ask("The same weekdays last year")  # the file of measures has no yoy_364
+            self.assertFalse(refused["ok"])
+            self.assertIn('"yoy_364" in choices is a comparison the engine does not know', refused["problems"][0])
 
 
 if __name__ == "__main__":

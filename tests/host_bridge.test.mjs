@@ -525,6 +525,26 @@ test('destroy removes the iframe and stops listening', () => {
   assert.equal(listeners.size, 0);
 });
 
+test('connect: the frame may call the engine named by the Host (a <source-cube> of the dashboard), and nothing else', () => {
+  assert.match(buildCsp({ connect: ['https://cube.test/cubejs-api/v1/'] }), /connect-src https:\/\/cube\.test\/cubejs-api\/v1\/;/);
+  assert.match(buildCsp({ connect: [] }), /connect-src 'none'/);
+  const srcdoc = buildSrcdoc({ body: '<source-cube url="https://cube.test/cubejs-api/v1"></source-cube>', components: BIC, connect: ['https://cube.test/cubejs-api/v1/', 'https://cube2.test/', 'http://localhost:4000/cubejs-api/v1/'] });
+  assert.match(srcdoc, /connect-src https:\/\/cube\.test\/cubejs-api\/v1\/ https:\/\/cube2\.test http:\/\/localhost:4000\/cubejs-api\/v1\/;/);
+  assert.doesNotMatch(srcdoc, /connect-src 'none'/);
+  assert.doesNotMatch(buildSrcdoc({ body: 'x', components: BIC }), /connect-src https/);
+  for (const wrong of ['http://cube.test/v1/', 'https://*.cube.test/', 'https://cube.test/v1/;script-src *', "https://cube.test/v1/'self'", 'https://cube.test/v1/?a=1', 'wss://cube.test/']) {
+    assert.throws(() => buildSrcdoc({ body: 'x', components: BIC, connect: [wrong] }), /connect: .* is not an address the iframe can be allowed to call/, wrong);
+  }
+  assert.throws(() => buildSrcdoc({ body: 'x', components: BIC, connect: 'https://cube.test/' }), /connect must be a list of addresses/);
+  // embedDashboard checks it at once, and gives it to every dashboard it loads
+  const resolveQuery = async () => ({ rows: [] });
+  assert.throws(() => embed(fakePage().container, { resolveQuery, connect: ['http://cube.test/'] }), /not an address the iframe can be allowed to call/);
+  const { container } = fakePage();
+  const dashboard = embed(container, { html: 'a', connect: ['https://cube.test/cubejs-api/v1/'], resolveQuery });
+  dashboard.load('b');
+  assert.equal(container.children[0].srcdoc, buildSrcdoc({ body: 'b', components: BIC, resources: [LAYOUT], connect: ['https://cube.test/cubejs-api/v1/'], css: '', lang: 'en' }));
+});
+
 test('embedDashboard refuses what it does not know, before showing anything', () => {
   const resolveQuery = async () => ({ rows: [] });
   const refused = [

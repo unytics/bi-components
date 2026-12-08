@@ -6,12 +6,13 @@ The page is static; it calls these endpoints:
 
     GET  api/config    what the interface shows (conversations, viewer profiles)
     POST api/queries   { "profile": ..., "engine": ..., "queries": { id: query } }  ->  { "answers": { id: { rows, meta } | { error } } }
-    POST api/ask       { "question": ..., "history": [...] }  ->  a dashboard written by the model, checked
+    POST api/ask       { "question": ..., "history": [...], "engine": ... }  ->  a dashboard written by the model, checked
                        (only when a model is connected: BIC_MODEL, see core/playground.py)
 
 Each query was already checked in the page by embedDashboard. It is checked again here (the page runs in
 the visitor's browser), then answered with the rights of the viewer, by the engine the visitor chose: the
-file of measures on DuckDB, or MetricFlow when it is installed.
+file of measures on DuckDB, or MetricFlow when it is installed. With Cube, the queries never come here: the
+dashboard asks Cube itself, from the visitor's browser.
 
 `POST api/queries` also answers pages that call it directly, without a frame: the example
 docs/examples/fastapi-direct.md, a page of the documentation site, uses it through <source-api>. On
@@ -96,11 +97,12 @@ def page_html() -> str:
 class Question(BaseModel):
     question: str
     history: list[Any] = []
+    engine: str | None = None    # "cube": the model is told the data model and the comparisons of Cube
 
 
 class Batch(BaseModel):
     profile: str | None = None   # who is looking; a real application reads it from the signed-in session
-    engine: str | None = None    # "measures" (the default) or "metricflow": see playground.ENGINES
+    engine: str | None = None    # "measures" (the default) or "metricflow": see playground.ENGINES (never "cube")
     queries: dict[str, Any]
 
 
@@ -163,7 +165,7 @@ def queries(batch: Batch) -> dict:
 def ask(body: Question) -> dict:
     """The conversation loop of the package: the model writes, the validator checks, the model corrects."""
     try:
-        return playground.ask(body.question, body.history)
+        return playground.ask(body.question, body.history, engine_id=body.engine)
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     except ValueError as error:

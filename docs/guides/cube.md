@@ -209,6 +209,25 @@ The mapping is two pure functions, with no network, for a Node server, an MCP se
 
 `docs/examples/cube/static.html` is the dashboard of the example with `<source-cube>`, served by `app.py` at `/static`; `GET /cube-token?profile=western_europe` signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, [Cube from the browser](../examples/cube.md) is the same dashboard, answered live by a Cube on Cloud Run.
 
+### In a sandboxed frame
+
+A dashboard written by a model runs in a sandboxed frame with no network ([Sandbox](sandbox.md)). With Cube, the frame can still ask Cube itself, so your backend only signs tokens:
+
+```
+your page                        sandboxed frame                       Cube
+embedDashboard({ connect })  ->  <source-cube url token> + dashboard
+                                 each query, Authorization: <token>  ->  checks the signature, queryRewrite
+                                 rows of the viewer                  <-
+another viewer: load() again with their token
+```
+
+- **Your page** writes `<source-cube url="..." token="...">` in front of the dashboard, with the token of the viewer, and gives `connect: ['https://cube.example.com/cubejs-api/v1/']` to `embedDashboard`. The policy of the frame then lets it call that address, and no other. The model never writes the tag nor sees the token.
+- **The frame** keeps everything else: the state, the theme, downloads and print go through your page, as before. Without `connect`, a `<source-cube>` is ignored and your page answers.
+- **CORS**: a sandboxed frame has no origin of its own; its requests say `Origin: null`. Cube must allow `'null'` in `http.cors`, as the example does. Any sandboxed frame or local file sends it: CORS does not protect Cube there, the token does.
+- **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the conversation loop (`Conversation(model, capabilities=...)`): the prompt lists them, and the validator refuses a comparison Cube does not declare.
+
+The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu, then change the viewer. Its code: [`docs/examples/playground`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground).
+
 ## Cube or another engine
 
 Cube is one of the engines BI Components can sit on. Use it when your measures are already in Cube, or when you want its caching, pre-aggregations and access policies behind your dashboards. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/cube.md).

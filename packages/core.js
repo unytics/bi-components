@@ -110,7 +110,7 @@ export function watchDashboard(callbacks) {
 
 // The options of embedDashboard a wrapper takes as props (src/connectors/host-bridge.js)
 export const SANDBOX_OPTIONS = [
-  'html', 'components', 'resources', 'css', 'theme', 'lang', 'title', 'base',
+  'html', 'components', 'resources', 'connect', 'css', 'theme', 'lang', 'title', 'base',
   'resolveQuery', 'state', 'valuesMetric', 'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog', 'onEvent',
   'downloads', 'print', 'autoHeight', 'links', 'dashboardId',

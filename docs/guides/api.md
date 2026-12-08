@@ -177,6 +177,7 @@ const dashboard = embedDashboard(container, options);
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
+| `connect` | Addresses the scripts of the frame may call (none by default): an https origin, a folder ending with `/`, or one address. For a dashboard that asks [Cube itself](cube.md#in-a-sandboxed-frame), through a `<source-cube>` you put in front of it. |
 | `css` | Your own rules, placed after the stylesheets. |
 | `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](layout.md). |
 | `theme` | `'light'` or `'dark'` at start. |

@@ -144,7 +144,7 @@ export const Dashboard = defineComponent({
 // - The other options are read once: give the component another `key` to start again with new ones.
 // The ref exposes `dashboard`, the one of embedDashboard (setState, load, print, emit...), null until shown.
 const OPTION_PROPS = [
-  'html', 'components', 'resources', 'css', 'theme', 'lang', 'title', 'base',
+  'html', 'components', 'resources', 'connect', 'css', 'theme', 'lang', 'title', 'base',
   'resolveQuery', 'state', 'valuesMetric', 'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'downloads', 'print', 'autoHeight', 'links', 'dashboardId',
 ];

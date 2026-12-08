@@ -254,6 +254,21 @@ embedDashboard(element, {
 - Map the daisyUI colours to the `--bic-*` variables once, as above: see [Colors](customization.md#colors).
 - The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see [the system prompt](generative-ai.md#the-system-prompt). It costs more characters than the one line on `layout.css`, and the Tailwind runtime is a script that compiles classes in each frame.
 
+## An engine the frame asks itself
+
+With Cube, the frame can send its queries to Cube, with the token of the viewer, instead of asking your page. Name Cube with `connect`, and put a `<source-cube>` in front of each dashboard:
+
+``` js
+const cube = 'https://cube.example.com/cubejs-api/v1';
+embedDashboard(container, {
+  html: `<source-cube url="${cube}" token="${tokenOfTheViewer}"></source-cube>\n${html}`,
+  connect: [`${cube}/`],             // the frame may call this address, and no other
+  resolveQuery: async () => { throw new Error('Cube answers'); },
+});
+```
+
+The state, the theme, downloads and print still go through your page. Without `connect`, a `<source-cube>` in a dashboard is ignored. See [Cube: in a sandboxed frame](cube.md#in-a-sandboxed-frame).
+
 ## What a dashboard can and cannot do
 
 | It can | It cannot |
