@@ -717,7 +717,7 @@
 </tr>
 <tr>
 <td>5</td>
-<td><a href="#5-freeze-the-grammar-then-reduce-it">Freeze the grammar, then reduce it</a> <strong>In review: #72</strong></td>
+<td>~~<a href="#5-freeze-the-grammar-then-reduce-it">Freeze the grammar, then reduce it</a>~~ <strong>Done</strong></td>
 <td>Every attribute costs tokens and mistakes</td>
 <td>M</td>
 <td>4</td>
@@ -809,7 +809,7 @@
 <li><strong>Done when</strong> the public set runs in CI on each change of the reference or the grammar, and gives one table per model.</li>
 </ul>
 <h3 id="5-freeze-the-grammar-then-reduce-it">5 · Freeze the grammar, then reduce it<a class="headerlink" href="#5-freeze-the-grammar-then-reduce-it" title="Permanent link">¶</a></h3>
-<p><strong>In review: #72</strong>, not merged. The obvious reductions bring the reference from 17,145 to 16,468 characters with no loss of score; the 14,000 target needs the debatable ones, which the maintainer decides (see <code>docs/todo/grammar-reduction.md</code> in that PR).</p>
+<p>Done in 1.9.0 (#72). The grammar is frozen. The full reference goes from 17,145 to 15,803 characters; the reference a model reads with a semantic engine in a sandbox goes to 12,966, under the 14,000 target, with the same scores on the recorded runs. What was removed, kept and why: <code>docs/todo/grammar-reduction.md</code>.</p>
 <p>The reference for a model grew from 12,000 to about 20,000 characters, and small languages hide in attributes (<code>format="m:pct:bad&lt;0.1:good&gt;=0.3"</code>, <code>axis="0..1, right 0..1"</code>).</p>
 <ul>
 <li>Freeze: no new attribute without a case of the evaluation that needs it.</li>
