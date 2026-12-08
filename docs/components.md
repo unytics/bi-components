@@ -40,7 +40,7 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
 ## Charts
 
 ??? info "Attributes of bar, line and area charts"
-    Charts take `height` (`400px` by default), and charts with axes `hide-axis-names`. Without `sort-by`, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.
+    Charts take `height` (`400px` by default). Without `sort-by`, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.
 
     | Attribute | |
     |---|---|
@@ -289,12 +289,12 @@ A trend. `time="month"` gives the measure per month: with `table`, on the date c
     <line-chart table="orders" measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) as Web" by="month" format="eur" height="280px"></line-chart>
     ```
 
-A `title`, a `where` for this chart only, a `reference`, no axis names (`hide-axis-names`), and `breakdown-limit` to keep the biggest series:
+A `title`, a `where` for this chart only, a `reference`, and `breakdown-limit` to keep the biggest series:
 
 === "Result"
     <div class="grid" markdown>
 
-    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px" hide-axis-names></line-chart>
+    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px"></line-chart>
 
     <line-chart title="The 2 biggest countries" table="orders" measure="sum(revenue)" by="month" breakdown-by="country" breakdown-limit="2" format="eur" height="260px"></line-chart>
 
@@ -302,7 +302,7 @@ A `title`, a `where` for this chart only, a `reference`, no axis names (`hide-ax
 
 === "HTML"
     ``` html
-    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px" hide-axis-names></line-chart>
+    <line-chart title="Web revenue" table="orders" measure="sum(revenue)" by="month" where="channel = 'Web'" reference="20000:Target" format="eur" height="260px"></line-chart>
 
     <line-chart title="The 2 biggest countries" table="orders" measure="sum(revenue)" by="month" breakdown-by="country" breakdown-limit="2" format="eur" height="260px"></line-chart>
     ```

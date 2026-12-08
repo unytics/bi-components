@@ -69,7 +69,6 @@ const normalized = { type: 'boolean', only: 'table', internal: true, description
 const time = { type: 'enum', values: GRANULARITIES, description: 'A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page.' };
 const compare = { type: 'enum', values: COMPARISONS, only: 'semantic', description: 'A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page.' };
 const height = { type: 'css-length', description: 'The height of the chart (400px).' };
-const hideAxisNames = { type: 'boolean', description: 'No name on the axes.' };
 const stacked = { type: 'enum', values: ['percent'], description: 'With breakdown-by or several measures: the series add up. Without a value, their values; "percent": their shares of 100 %.' };
 const reference = { type: 'text', description: 'Dashed lines across the chart at values, with labels, or a band: reference="80000:Minimum, 100000:Target", reference="80000..100000:Target zone".' };
 const annotations = { type: 'text', description: 'Texts on the label axis: a line at a date or a label, a band over a range: annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch".' };
@@ -83,24 +82,20 @@ const selectTool = { type: 'text', internal: true, description: 'Set by <bar-cha
 
 const QUERY = { table, measure, by, 'sort-by': sortBy, limit, format, title, where, 'date-column': dateColumn, time, compare };
 QUERY.download = download;
-const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
+const CHART = { ...QUERY, height, select_tool: selectTool, normalized };
 const SERIES_CHART = {
   ...CHART, measure: measures, format: seriesFormat, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked, reference,
   'repeat-by': repeatBy,
   labels, axis, colors, annotations, tooltip,
 };
-// What a pie takes of the settings of a chart: no axis
-const { 'hide-axis-names': _pieAxes, ...PIE_BASE } = CHART;
-const PIE_CHART = { ...PIE_BASE, labels, colors, tooltip };
+const PIE_CHART = { ...CHART, labels, colors, tooltip };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure']];
 
 // The chart types of src/components/chart_types.js: the attributes of a query, without time series, comparison or
 // stacking (a heatmap takes time back, with its own meaning)
 const { time: _shapeTime, compare: _shapeCompare, ...SHAPE_QUERY } = QUERY;
-const SHAPE_CHART = { ...SHAPE_QUERY, height, 'hide-axis-names': hideAxisNames };
-// A funnel has no axis
-const { 'hide-axis-names': _funnelAxes, ...FUNNEL_ATTRIBUTES } = SHAPE_CHART;
+const SHAPE_CHART = { ...SHAPE_QUERY, height };
 // The bins come in their order, a thousand at most
 const { 'sort-by': _histogramSort, 'sort-asc': _histogramSortAsc, limit: _histogramLimit, ...HISTOGRAM_ATTRIBUTES } = SHAPE_CHART;
 
@@ -226,7 +221,7 @@ export const MANIFEST = {
       summary: 'The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).',
       example: '<funnel-chart measure="visits, carts, orders"></funnel-chart>',
       requires: MEASURE_REQUIRED,
-      attributes: { ...FUNNEL_ATTRIBUTES, measure: measures },
+      attributes: { ...SHAPE_CHART, measure: measures },
     },
     'waterfall-chart': {
       kind: 'chart',

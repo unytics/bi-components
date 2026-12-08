@@ -89,7 +89,7 @@ const REMOVED_VALUES = {
 };
 // An attribute some tags had: tag -> attribute -> what to do instead. An attribute that did nothing on its tag is a
 // warning (the dashboard showed the same without it); one that did something is an error.
-// '*': every tag that asks for a measure (they all had it).
+// '*': every tag that asks for a measure (they all had it); 'chart': every chart.
 const NO_AXIS = { level: 'warning', instead: 'a pie has no axis, so it did nothing. Remove it' };
 // A component queries again when an attribute changes: a script of the page sets the attribute itself
 const setFromScript = (attribute, instead) => ({ level: 'error', instead: `write ${instead}, or set ${attribute} from a script of the page (element.setAttribute('${attribute}', value)): the component queries again` });
@@ -99,10 +99,11 @@ const REMOVED_ATTRIBUTES = {
     'by-option': setFromScript('by', 'one chart per dimension'),
     'breakdown-by-option': setFromScript('breakdown-by', 'one chart per dimension'),
   },
+  chart: { 'hide-axis-names': { level: 'warning', instead: 'the chart shows the names of its axes. Remove it' } },
   'pie-chart': { 'hide-axis-names': NO_AXIS },
   'doughnut-chart': { 'hide-axis-names': NO_AXIS },
 };
-const removedAttribute = (tag, attribute, definition) => [tag, ...(definition.attributes.measure ? ['*'] : [])]
+const removedAttribute = (tag, attribute, definition) => [tag, ...(definition.kind === 'chart' ? ['chart'] : []), ...(definition.attributes.measure ? ['*'] : [])]
   .map((key) => (Object.hasOwn(REMOVED_ATTRIBUTES, key) && Object.hasOwn(REMOVED_ATTRIBUTES[key], attribute) ? REMOVED_ATTRIBUTES[key][attribute] : null))
   .find(Boolean) ?? null;
 // The attribute an old name stands for: written, it counts as present (one error, not a second one for a missing measure)

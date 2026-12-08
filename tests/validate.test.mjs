@@ -351,7 +351,13 @@ test('removed in 1.8.0: hide-axis-names on a pie, which has no axis, is a warnin
     ['ignored-attribute', '"hide-axis-names" was removed from <pie-chart> in 1.8.0: a pie has no axis, so it did nothing. Remove it.'],
     ['ignored-attribute', '"hide-axis-names" was removed from <doughnut-chart> in 1.8.0: a pie has no axis, so it did nothing. Remove it.'],
   ]);
-  assert.deepEqual(validateDashboard('<bar-chart measure="revenue" by="channel" hide-axis-names></bar-chart>').warnings, []);
+  // On every chart since b6: a warning too, the chart just shows its axis names
+  const chart = validateDashboard('<bar-chart measure="revenue" by="channel" hide-axis-names></bar-chart><heatmap-chart by="weekday, hour" measure="orders" hide-axis-names></heatmap-chart>');
+  assert.deepEqual(chart.errors, []);
+  assert.deepEqual(chart.warnings.map((warning) => warning.message), [
+    '"hide-axis-names" was removed from <bar-chart> in 1.8.0: the chart shows the names of its axes. Remove it.',
+    '"hide-axis-names" was removed from <heatmap-chart> in 1.8.0: the chart shows the names of its axes. Remove it.',
+  ]);
 });
 
 test('renamed: the names 1.6.0 changed are errors, with the name to write', () => {

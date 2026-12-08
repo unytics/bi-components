@@ -4131,9 +4131,9 @@ for (const framework of ['react', 'vue']) {
     assert.match(await text(page, '#card'), /Revenue 100/);
     const chart = await page.evaluate(() => {
       const element = document.querySelector('#chart');
-      return { class: element.getAttribute('class'), hide: element.getAttribute('hide-axis-names'), horizontal: element.hasAttribute('horizontal'), state: element.dataset.state };
+      return { class: element.getAttribute('class'), labels: element.getAttribute('labels'), horizontal: element.hasAttribute('horizontal'), state: element.dataset.state };
     });
-    assert.deepEqual(chart, { class: 'wide', hide: '', horizontal: false, state: 'ready' });
+    assert.deepEqual(chart, { class: 'wide', labels: '', horizontal: false, state: 'ready' });
 
     step('one request, with the headers and the body, before anything else');
     assert.equal(requests.length, 1, JSON.stringify(requests.map((request) => Object.keys(request.body.queries))));

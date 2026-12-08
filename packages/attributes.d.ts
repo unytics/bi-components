@@ -32,8 +32,6 @@ export interface BarChartAttributes {
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** No name on the axes. */
-  hideAxisNames?: boolean;
   /** A second dimension: one series per value. With one measure only. */
   breakdownBy?: string;
   /** With breakdown-by: how many series to keep, the biggest first (6). */
@@ -86,8 +84,6 @@ export interface LineChartAttributes {
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** No name on the axes. */
-  hideAxisNames?: boolean;
   /** A second dimension: one series per value. With one measure only. */
   breakdownBy?: string;
   /** With breakdown-by: how many series to keep, the biggest first (6). */
@@ -138,8 +134,6 @@ export interface AreaChartAttributes {
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** No name on the axes. */
-  hideAxisNames?: boolean;
   /** A second dimension: one series per value. With one measure only. */
   breakdownBy?: string;
   /** With breakdown-by: how many series to keep, the biggest first (6). */
@@ -258,8 +252,6 @@ export interface ScatterChartAttributes {
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** No name on the axes. */
-  hideAxisNames?: boolean;
   /** A third measure: the area of each point. */
   size?: string;
   /** A column that describes by (the region of a store): one color per value, with a legend. */
@@ -286,8 +278,6 @@ export interface HistogramChartAttributes {
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** No name on the axes. */
-  hideAxisNames?: boolean;
   /** About how many bins (20): the width is a round number read from the bounds of by. */
   bins?: number | string;
   /** The width of each bin: bin-width="50". Required without table. */
@@ -318,8 +308,6 @@ export interface HeatmapChartAttributes {
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** No name on the axes. */
-  hideAxisNames?: boolean;
   /** With one dimension in by: time on X, the values of by on Y. */
   time?: 'day' | 'week' | 'month' | 'quarter' | 'year' | (string & {});
 }
@@ -374,8 +362,6 @@ export interface WaterfallChartAttributes {
   download?: string | true;
   /** The height of the chart (400px). */
   height?: string;
-  /** No name on the axes. */
-  hideAxisNames?: boolean;
   /** A last bar with the sum: total alone, or total="Revenue 2026" to name it. */
   total?: string | true;
 }

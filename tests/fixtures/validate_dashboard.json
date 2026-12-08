@@ -3618,6 +3618,28 @@
    "warnings": []
   },
   {
+   "name": "removed in 1.8.0: hide-axis-names on every chart",
+   "html": "<bar-chart measure=\"revenue\" by=\"region\" hide-axis-names></bar-chart>\n<scatter-chart measure=\"revenue, orders\" by=\"region\" hide-axis-names></scatter-chart>",
+   "options": "dictionary",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "ignored-attribute",
+     "line": 1,
+     "tag": "bar-chart",
+     "attribute": "hide-axis-names",
+     "message": "\"hide-axis-names\" was removed from <bar-chart> in 1.8.0: the chart shows the names of its axes. Remove it."
+    },
+    {
+     "code": "ignored-attribute",
+     "line": 2,
+     "tag": "scatter-chart",
+     "attribute": "hide-axis-names",
+     "message": "\"hide-axis-names\" was removed from <scatter-chart> in 1.8.0: the chart shows the names of its axes. Remove it."
+    }
+   ]
+  },
+  {
    "name": "where on a page",
    "html": "<bar-chart table=\"sales\" measure=\"sum(revenue)\" by=\"region\" where=\"revenue > 0\"></bar-chart>",
    "options": "page",

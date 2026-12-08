@@ -193,7 +193,7 @@ Not counting what makes Evidence a platform (hosting, sign-in, a warehouse, conn
 
 - Scatter, bubble, heatmap, funnel, histogram, waterfall, sankey, treemap, radar, calendar heatmap, sparkline chart, maps.
 - Annotations beyond a reference line: an area (a promotion), a point with a label.
-- Tags for the usual settings: subtitle, information icon, data labels, axis bounds and titles, missing values, zoom. BI Components has only `title`, `height` and `hide-axis-names`.
+- Tags for the usual settings: subtitle, information icon, data labels, axis bounds and titles, missing values, zoom. BI Components has only `title` and `height`.
 - More rows in a tooltip: measures that are not drawn.
 
 **Tables**

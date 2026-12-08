@@ -136,7 +136,8 @@ REMOVED_VALUES = {
     "sparkline": {"auto": "sparkline alone, which follows the date_granularity option of the page"},
 }
 # An attribute some tags had: tag -> attribute -> (level, what to do instead). An attribute that did nothing on its
-# tag is a warning; one that did something is an error. "*": every tag that asks for a measure (they all had it).
+# tag is a warning; one that did something is an error. "*": every tag that asks for a measure (they all had it);
+# "chart": every chart.
 _NO_AXIS = ("warning", "a pie has no axis, so it did nothing. Remove it")
 
 
@@ -151,13 +152,18 @@ REMOVED_ATTRIBUTES = {
         "by-option": _set_from_script("by", "one chart per dimension"),
         "breakdown-by-option": _set_from_script("breakdown-by", "one chart per dimension"),
     },
+    "chart": {"hide-axis-names": ("warning", "the chart shows the names of its axes. Remove it")},
     "pie-chart": {"hide-axis-names": _NO_AXIS},
     "doughnut-chart": {"hide-axis-names": _NO_AXIS},
 }
 
 
 def _removed_attribute(tag: str, attribute: str, definition: dict) -> tuple[str, str] | None:
-    return REMOVED_ATTRIBUTES.get(tag, {}).get(attribute) or (REMOVED_ATTRIBUTES["*"].get(attribute) if "measure" in definition["attributes"] else None)
+    return (
+        REMOVED_ATTRIBUTES.get(tag, {}).get(attribute)
+        or (REMOVED_ATTRIBUTES["chart"].get(attribute) if definition.get("kind") == "chart" else None)
+        or (REMOVED_ATTRIBUTES["*"].get(attribute) if "measure" in definition["attributes"] else None)
+    )
 
 
 # The attribute an old name stands for: written, it counts as present
