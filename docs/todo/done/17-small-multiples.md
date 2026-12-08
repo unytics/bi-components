@@ -1,5 +1,5 @@
 ---
-title: 7 · Small multiples
+title: 17 · Small multiples
 search:
   exclude: true
 robots: noindex, nofollow
@@ -7,15 +7,15 @@ robots: noindex, nofollow
 
 # 7 · Small multiples
 
-Priority 7 of the [roadmap](index.md). Size: M. Better after [item 1](01-signatures.md), which also fixes half of the bug below. If [item 5](05-pivot-table.md) is merged first, `compileBreakdown` already takes several measures: see part 1.
+Priority 7 of the [roadmap](second-ten.md). Size: M. Better after [item 1](11-signatures.md), which also fixes half of the bug below. If [item 5](15-pivot-table.md) is merged first, `compileBreakdown` already takes several measures: see part 1.
 
 ## Why
 
 Three comparison pages ask for it:
 
-- [dbt Charts](../compare/dbt-charts.md): "Small multiples: one small chart per value of a column."
-- [Evidence](../compare/evidence.md): "A block repeated for each value of a dimension: small multiples, one section per region."
-- [Mosaic](../compare/mosaic.md): "Small multiples: the same chart repeated for each value of a dimension."
+- [dbt Charts](../../compare/dbt-charts.md): "Small multiples: one small chart per value of a column."
+- [Evidence](../../compare/evidence.md): "A block repeated for each value of a dimension: small multiples, one section per region."
+- [Mosaic](../../compare/mosaic.md): "Small multiples: the same chart repeated for each value of a dimension."
 
 "Revenue by month, one chart per region, on the same scale" is a common question. Today the author writes one `<line-chart>` per region, each with a `where` (refused in a sandboxed dashboard) or a page filter, and the value axes differ from chart to chart, so the eye compares the wrong things.
 
@@ -49,7 +49,7 @@ A container that repeats any block (a card, a chart and a table per region, as E
 ### 1. `repeat-by`: the query
 
 - On `<bar-chart>`, `<line-chart>` and `<area-chart>`. `buildQuerySpec` reads `repeat-by` into the same place as `breakdown-by`: `spec.breakdown` with `table`, the end of `dimensions` without. `breakdown_limit` is 12 for `repeat-by` (6 stays the default of `breakdown-by`).
-- `repeat-by` with `breakdown-by` is an error shown in the component, from `checkSeriesOptions` (`src/components/series.js`): one second dimension per chart. Several measures with `repeat-by` are refused the same way, unless [item 5](05-pivot-table.md) is merged (it makes `compileBreakdown` take several measures); then they are allowed, one series per measure in each panel.
+- `repeat-by` with `breakdown-by` is an error shown in the component, from `checkSeriesOptions` (`src/components/series.js`): one second dimension per chart. Several measures with `repeat-by` are refused the same way, unless [item 5](15-pivot-table.md) is merged (it makes `compileBreakdown` take several measures); then they are allowed, one series per measure in each panel.
 - The filter on `by` is excluded from the query, as today. A filter on the `repeat-by` dimension applies: filtering on one region leaves one panel.
 
 ### 2. The panels
@@ -73,14 +73,14 @@ In `bar_chart_grid.js`, line 84, with `table`, `time-by="month"` becomes `by="da
 
 Fix:
 
-- If [item 1](01-signatures.md) is merged: the grid gives its line charts `time="month"`, and the engine truncates the date column of the table. Nothing else to do here, apart from the test.
+- If [item 1](11-signatures.md) is merged: the grid gives its line charts `time="month"`, and the engine truncates the date column of the table. Nothing else to do here, apart from the test.
 - Otherwise: for a grain (`day`, `week`, `month`, `quarter`, `year`), write `by="date_trunc('<grain>', <date column>) as <Label>"`, where `<Label>` is the grain in the language of the page (`t('Mois', 'Month')`). The alias names the axis; a filter set by a click still works, since `whereClause` takes the alias off (`sql()` in `sql_compiler.js`). The date column is the `date-column` of the grid; without it, the one of `<source-table date-column>`, which only the DuckDB-WASM connector knows (`this.dateColumns`): make its `describe` answer carry `meta.date_column`, and let the grid ask `describe` when it needs it. In the sandbox and with `<source-api>`, `describe` is refused (`sanitizeSpec` knows no such mode): without `date-column` the grid shows an error in the component, "time-by needs date-column with table". Any other value of `time-by` stays an expression, as today.
 - The validator (`src/validate.js`) reports `<bar-chart-grid table time-by>` without `date-column` when the setup is the sandbox or an API.
 - Test: an e2e page with a table whose date column is `order_date`, and `time-by="month"` and `time-by="quarter"`.
 
 ### Names after item 1
 
-With [item 1](01-signatures.md), `granularity` is `time`, and `measures` is `measure` with a list. `repeat-by` keeps its name.
+With [item 1](11-signatures.md), `granularity` is `time`, and `measures` is `measure` with a list. `repeat-by` keeps its name.
 
 ## Files
 
@@ -121,7 +121,7 @@ Read `CONTRIBUTING.md` first. What matters most for this task:
 - A component never builds SQL and never imports a connector. It turns its attributes into a query (`buildQuerySpec` in `src/query_spec.js`), asks `window.dashboard.query(spec)`, and draws `{ rows, meta }`. Keep it that way.
 - The same dashboard must work in the three setups: a static page (DuckDB-WASM, `src/connectors/duckdb-wasm.js`), your backend (`<source-api>`, `src/connectors/http-api.js`) and the sandbox (`embedDashboard`, `src/connectors/host-bridge.js` and `iframe-bridge.js`).
 - A field added to the query must be accepted by `sanitizeSpec` in `src/connectors/host-bridge.js`, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.
-- Use the attribute names of [item 1](01-signatures.md) if it is merged; otherwise the current ones.
+- Use the attribute names of [item 1](11-signatures.md) if it is merged; otherwise the current ones.
 - Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as `src/query_spec.js` and `src/format.js` do. `src/components/echarts.js` imports ECharts from a CDN and cannot be imported in Node.
 - A change in behaviour comes with a test and a line in `CHANGELOG.md`, under the section of the next version, at the top of `CHANGELOG.md`.
 - Documentation is in English, in short plain sentences. Every tag and attribute is listed in `docs/components.md`.
@@ -140,4 +140,4 @@ npm install && npm install --no-save playwright && npx playwright install chromi
 pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 ```
 
-[Back to the list](index.md)
+[Back to the list](second-ten.md)

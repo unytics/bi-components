@@ -14,7 +14,7 @@
   <!-- The data lives on the Host side only -->
   <source-table name="orders" url="../data/orders_sample.parquet" columns="*, date_trunc('week', date) as week" date-column="date"></source-table>
 
-  <!-- The examples of docs/todo/04-chart-settings.md, with SQL expressions -->
+  <!-- The examples of docs/todo/done/14-chart-settings.md, with SQL expressions -->
   <template id="dashboard-template">
     <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
     <bar-chart id="stacks" table="orders" by="week" breakdown-by="channel" measure="sum(revenue)" stacked

@@ -1,5 +1,5 @@
 ---
-title: 8 · A whole dashboard on paper
+title: 18 · A whole dashboard on paper
 search:
   exclude: true
 robots: noindex, nofollow
@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # 8 · A whole dashboard on paper
 
-Priority 8 of the [roadmap](index.md). Size: L, in three parts, one pull request each: print (M), print in the sandbox (M), Excel (S). Better after [item 1](01-signatures.md), whose names it uses if merged. It builds on the download button of 1.5.0.
+Priority 8 of the [roadmap](second-ten.md). Size: L, in three parts, one pull request each: print (M), print in the sandbox (M), Excel (S). Better after [item 1](11-signatures.md), whose names it uses if merged. It builds on the download button of 1.5.0.
 
 ## Why
 
@@ -122,7 +122,7 @@ Read `CONTRIBUTING.md` first. What matters most for this task:
 - A component never builds SQL and never imports a connector. It turns its attributes into a query (`buildQuerySpec` in `src/query_spec.js`), asks `window.dashboard.query(spec)`, and draws `{ rows, meta }`. Keep it that way.
 - The same dashboard must work in the three setups: a static page (DuckDB-WASM, `src/connectors/duckdb-wasm.js`), your backend (`<source-api>`, `src/connectors/http-api.js`) and the sandbox (`embedDashboard`, `src/connectors/host-bridge.js` and `iframe-bridge.js`).
 - A field added to the query must be accepted by `sanitizeSpec` in `src/connectors/host-bridge.js`, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.
-- Use the attribute names of [item 1](01-signatures.md) if it is merged; otherwise the current ones.
+- Use the attribute names of [item 1](11-signatures.md) if it is merged; otherwise the current ones.
 - Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as `src/query_spec.js` and `src/format.js` do. `src/components/echarts.js` imports ECharts from a CDN and cannot be imported in Node.
 - A change in behaviour comes with a test and a line in `CHANGELOG.md`, under the section of the next version, at the top of `CHANGELOG.md`.
 - Documentation is in English, in short plain sentences. Every tag and attribute is listed in `docs/components.md`.
@@ -141,4 +141,4 @@ npm install && npm install --no-save playwright && npx playwright install chromi
 pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 ```
 
-[Back to the list](index.md)
+[Back to the list](second-ten.md)

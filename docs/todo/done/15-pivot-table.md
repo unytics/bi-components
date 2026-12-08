@@ -1,5 +1,5 @@
 ---
-title: 5 · Pivot table and subtotals
+title: 15 · Pivot table and subtotals
 search:
   exclude: true
 robots: noindex, nofollow
@@ -7,16 +7,16 @@ robots: noindex, nofollow
 
 # 5 · Pivot table and subtotals
 
-Priority 5 of the [roadmap](index.md). Size: L. Better after [item 1](01-signatures.md). [Item 6](06-table-cells.md) changes the same files (`datatable.js`, `table_helpers.js`): merge one before starting the other. The two parts below are independent: one pull request each is fine.
+Priority 5 of the [roadmap](second-ten.md). Size: L. Better after [item 1](11-signatures.md). [Item 6](16-table-cells.md) changes the same files (`datatable.js`, `table_helpers.js`): merge one before starting the other. The two parts below are independent: one pull request each is fine.
 
 ## Why
 
 Four comparison pages ask for it:
 
-- [dbt Charts](../compare/dbt-charts.md): "Pivots: values of a column as columns."
-- [Evidence](../compare/evidence.md): "Pivots: dimensions in columns. Subtotal rows, groups that open and close. BI Components has one total row."
-- [Lightdash](../compare/lightdash.md): "Pivots: dimensions in columns, and totals per row and per column. Subtotals, with groups that open and close."
-- [Rill](../compare/rill.md): "Pivots: dimensions in columns, measures on rows, rows that open and close."
+- [dbt Charts](../../compare/dbt-charts.md): "Pivots: values of a column as columns."
+- [Evidence](../../compare/evidence.md): "Pivots: dimensions in columns. Subtotal rows, groups that open and close. BI Components has one total row."
+- [Lightdash](../../compare/lightdash.md): "Pivots: dimensions in columns, and totals per row and per column. Subtotals, with groups that open and close."
+- [Rill](../../compare/rill.md): "Pivots: dimensions in columns, measures on rows, rows that open and close."
 
 What BI Components does today:
 
@@ -85,7 +85,7 @@ No new field in the query, so nothing changes in `sanitizeSpec` (`src/connectors
 
 ### Names after item 1
 
-If [item 1](01-signatures.md) is merged, use its names: `measure` with a list instead of `measures`, `format` instead of `formats`. `breakdown-by` and `subtotals` do not change.
+If [item 1](11-signatures.md) is merged, use its names: `measure` with a list instead of `measures`, `format` instead of `formats`. `breakdown-by` and `subtotals` do not change.
 
 ## Files
 
@@ -129,7 +129,7 @@ Read `CONTRIBUTING.md` first. What matters most for this task:
 - A component never builds SQL and never imports a connector. It turns its attributes into a query (`buildQuerySpec` in `src/query_spec.js`), asks `window.dashboard.query(spec)`, and draws `{ rows, meta }`. Keep it that way.
 - The same dashboard must work in the three setups: a static page (DuckDB-WASM, `src/connectors/duckdb-wasm.js`), your backend (`<source-api>`, `src/connectors/http-api.js`) and the sandbox (`embedDashboard`, `src/connectors/host-bridge.js` and `iframe-bridge.js`).
 - A field added to the query must be accepted by `sanitizeSpec` in `src/connectors/host-bridge.js`, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.
-- Use the attribute names of [item 1](01-signatures.md) if it is merged; otherwise the current ones.
+- Use the attribute names of [item 1](11-signatures.md) if it is merged; otherwise the current ones.
 - Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as `src/query_spec.js` and `src/format.js` do. `src/components/echarts.js` imports ECharts from a CDN and cannot be imported in Node.
 - A change in behaviour comes with a test and a line in `CHANGELOG.md`, under the section of the next version, at the top of `CHANGELOG.md`.
 - Documentation is in English, in short plain sentences. Every tag and attribute is listed in `docs/components.md`.
@@ -148,4 +148,4 @@ npm install && npm install --no-save playwright && npx playwright install chromi
 pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 ```
 
-[Back to the list](index.md)
+[Back to the list](second-ten.md)

@@ -1,5 +1,5 @@
 ---
-title: 9 · A file of measures
+title: 19 · A file of measures
 search:
   exclude: true
 robots: noindex, nofollow
@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # 9 · A file of measures
 
-Priority 9 of the [roadmap](index.md). Size: L, in four parts, one pull request each. Needs nothing. The query format does not change, so [item 1](01-signatures.md) does not matter here, except for the text given to a model.
+Priority 9 of the [roadmap](second-ten.md). Size: L, in four parts, one pull request each. Needs nothing. The query format does not change, so [item 1](11-signatures.md) does not matter here, except for the text given to a model.
 
 ## Why
 
@@ -109,7 +109,7 @@ Move the example to it: `semantic_engine.py` becomes `measures.yaml` plus the de
 - `npx bi-components validate dashboard.html --measures measures.json`: the dictionary from the file. `--dictionary` stays.
 - `validateDashboard` accepts `dictionary.synonyms` (`{ turnover: "revenue" }`): `measure="turnover"` then says `Did you mean "revenue"?` before trying the closest spelling (`checkNames` in `src/validate.js`). Document the new key in `docs/guides/api.md`.
 - `measuresText` and `Model.prompt_text()` write the same text: one line per measure (`- revenue: Revenue, eur. Revenue of the orders, tax included, before discounts. Also: sales, turnover.`), one per dimension, the attributes with their dimension, the time column, the params. The same cases in `tests/fixtures/measures.json`, read by both test suites, as `tests/fixtures/compile_sql.json` already is.
-- `system_prompt.md` gets one placeholder `{{dictionary}}` instead of `{{metrics}}` and `{{dimensions}}`; `playground.py` fills it with `prompt_text()`. With [item 1](01-signatures.md), the text names the attributes of the new signatures (`measure` as a list).
+- `system_prompt.md` gets one placeholder `{{dictionary}}` instead of `{{metrics}}` and `{{dimensions}}`; `playground.py` fills it with `prompt_text()`. With [item 1](11-signatures.md), the text names the attributes of the new signatures (`measure` as a list).
 
 ### 4. Other databases: a spike first
 
@@ -153,7 +153,7 @@ Read `CONTRIBUTING.md` first. What matters most for this task:
 - A component never builds SQL and never imports a connector. It turns its attributes into a query (`buildQuerySpec` in `src/query_spec.js`), asks `window.dashboard.query(spec)`, and draws `{ rows, meta }`. Keep it that way.
 - The same dashboard must work in the three setups: a static page (DuckDB-WASM, `src/connectors/duckdb-wasm.js`), your backend (`<source-api>`, `src/connectors/http-api.js`) and the sandbox (`embedDashboard`, `src/connectors/host-bridge.js` and `iframe-bridge.js`).
 - A field added to the query must be accepted by `sanitizeSpec` in `src/connectors/host-bridge.js`, which builds a clean copy and drops what it does not know. Anything that touches the sandboxed frame or the validation of its queries must say which threat it addresses.
-- Use the attribute names of [item 1](01-signatures.md) if it is merged; otherwise the current ones.
+- Use the attribute names of [item 1](11-signatures.md) if it is merged; otherwise the current ones.
 - Code that can be tested without a browser goes in a pure module (no DOM, no CDN import), as `src/query_spec.js` and `src/format.js` do. `src/components/echarts.js` imports ECharts from a CDN and cannot be imported in Node.
 - A change in behaviour comes with a test and a line in `CHANGELOG.md`, under the section of the next version, at the top of `CHANGELOG.md`.
 - Documentation is in English, in short plain sentences. Every tag and attribute is listed in `docs/components.md`.
@@ -176,4 +176,4 @@ pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 npm ci && npm run build && pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt httpx pyyaml && python3 -m unittest discover python/tests && python3 -m unittest docs/examples/playground/test_playground.py
 ```
 
-[Back to the list](index.md)
+[Back to the list](second-ten.md)
