@@ -16,7 +16,7 @@
         <link rel="prev" href="../python/">
       
       
-        <link rel="next" href="../mcp-apps/">
+        <link rel="next" href="../evals/">
       
       
         
@@ -1288,6 +1288,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../mcp-apps/" class="md-nav__link">
         
   
@@ -1666,14 +1694,17 @@
 <p>The names of a refused query and the message of a <code>runtime_error</code> come from the dashboard, which may have been written by a model or by someone else. A dashboard could hide what its viewer sees in them. Keep the log private to your team, and never show it to the author of a dashboard. See the <a href="../security/#what-your-application-must-do">security model</a>.</p>
 </div>
 <h2 id="from-a-logged-question-to-an-evaluation-case">From a logged question to an evaluation case<a class="headerlink" href="#from-a-logged-question-to-an-evaluation-case" title="Permanent link">¶</a></h2>
-<p>A case is a question, the dictionary given to the model, and what a right dashboard asks:</p>
+<p>A case is a question, and the queries a right dashboard sends. The format is the one of <a href="../evals/">the evaluations</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"case-001"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"question"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Revenue of &lt;name&gt; by month compared with last year"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"dictionary"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"revenue"</span><span class="p">,</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">],</span><span class="w"> </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"store"</span><span class="p">,</span><span class="w"> </span><span class="s2">"region"</span><span class="p">]},</span>
-<span class="w">  </span><span class="nt">"expected"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"measures"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"revenue"</span><span class="p">],</span><span class="w"> </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="nt">"compare"</span><span class="p">:</span><span class="w"> </span><span class="s2">"yoy"</span><span class="p">,</span><span class="w"> </span><span class="nt">"period"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"granularity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"month"</span><span class="p">}}</span>
+<span class="w">  </span><span class="nt">"expect"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"queries"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"measures"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"revenue"</span><span class="p">],</span><span class="w"> </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="nt">"time"</span><span class="p">:</span><span class="w"> </span><span class="s2">"month"</span><span class="p">,</span><span class="w"> </span><span class="nt">"comparison"</span><span class="p">:</span><span class="w"> </span><span class="s2">"yoy"</span><span class="p">,</span><span class="w"> </span><span class="nt">"filtered"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"store"</span><span class="p">]}</span>
+<span class="w">  </span><span class="p">]}</span>
 <span class="p">}</span>
 </code></pre></div>
-<p><code>expected</code> comes from the <code>query</code> events of a view that worked (no refused query, no runtime error): the measures and dimensions it asked, its comparison and its period. The evaluations compare it with the queries of the dashboard a model writes, not with its HTML. This format may still change with the evaluation runner.</p>
+<p><code>expect</code> comes from the <code>query</code> events of a view that worked (no refused query, no runtime error): one expected query per query the dashboard sent, with its measures, dimensions, time, comparison and period. An event has the names of the filtered dimensions, not their values: <code>filtered</code> checks that the dimension is filtered, whatever the value. <code>dictionary</code> is what the model was given, for the record. The evaluations compare the expected queries with those of the dashboard a model writes, not with its HTML.</p>
 <p>Before a question becomes a case, remove what names someone or something:</p>
 <table>
 <thead>
@@ -1711,7 +1742,7 @@
 <div class="highlight"><pre><span></span><code><span class="nv">BIC_EVENTS_FILE</span><span class="o">=</span>events.jsonl<span class="w"> </span>streamlit<span class="w"> </span>run<span class="w"> </span>docs/examples/streamlit-basic/app.py
 python<span class="w"> </span>docs/examples/streamlit-basic/events_to_cases.py<span class="w"> </span>events.jsonl<span class="w"> </span>cases/<span class="w"> </span>--names<span class="w"> </span>names.txt
 </code></pre></div>
-<p>It writes one file per question. Read each case before you keep it: a rule never catches every name.</p>
+<p>It writes one file per question (<code>case-001.json</code>, <code>case-002.json</code>...), ready for the <code>cases/</code> folder of a <a href="../evals/#a-set-of-cases">set of cases</a>. Read each case before you keep it: a rule never catches every name.</p>
 <h2 id="figures-that-show-the-value">Figures that show the value<a class="headerlink" href="#figures-that-show-the-value" title="Permanent link">¶</a></h2>
 <p>From the same events, per week:</p>
 <table>
