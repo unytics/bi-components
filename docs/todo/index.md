@@ -25,7 +25,7 @@ No page of the site links here. Each item says why it matters, what to build and
 
 | # | Development | Why now | Size | Needs |
 |---|---|---|---|---|
-| 1 | [Release 1.7.0, and the Python package on PyPI](#1-release-170-and-the-python-package-on-pypi) | Stability you can see | S | |
+| 1 | ~~[Release 1.7.0, and the Python package on PyPI](#1-release-170-and-the-python-package-on-pypi)~~ **Done** | Stability you can see | S | |
 | 2 | [The contract as a file: JSON Schema, capabilities](#2-the-contract-as-a-file-json-schema-capabilities) | The contract is the product | M | |
 | 3 | [A conformance suite for engines](#3-a-conformance-suite-for-engines) | "Is my engine right?" in one command | M | 2 |
 | 4 | [Evaluations on real questions](#4-evaluations-on-real-questions) | Measure the promise made to LLMs | L | |
@@ -43,6 +43,8 @@ Sizes: S is about a day for an agent with a review, M two to three days, L a wee
 ## Why each one
 
 ### 1 · Release 1.7.0, and the Python package on PyPI
+
+**Done on 8 December 2026.** 1.7.0 is on [npm](https://www.npmjs.com/package/bi-components) and [PyPI](https://pypi.org/project/bi-components/), with the GitHub release `v1.7.0`. `release.yml` publishes all three with one run (#54, #55, #56): npm with Trusted Publishing, PyPI built and published with uv and Trusted Publishing, and each step skips what is already published.
 
 - **1.7.0**: bump `package.json` and the version pins (README, install guide, MCP Apps guide, comments of `src/`), date the changelog, and dispatch `release.yml`. Check that `npm view bi-components version` gives 1.7.0.
 - **PyPI**: the guides say `pip install bi-components`, but the package is not published. Add a workflow that builds and publishes `python/` with a trusted publisher, and the same version number as npm. Until then, the Python guide must say how to install from the repository.
