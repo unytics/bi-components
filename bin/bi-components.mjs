@@ -1,15 +1,28 @@
 #!/usr/bin/env node
-// The command of BI Components. One command for now:
+// The command of BI Components. Two commands:
 //
 //   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
 //
-// It checks the HTML of a dashboard (src/validate.js) and prints one line per problem, or JSON with --json.
+// checks the HTML of a dashboard (src/validate.js) and prints one line per problem, or JSON with --json.
 // Exit code: 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
+//
+//   bi-components test-engine <url> [--header "Authorization: Bearer ..."] [--body '{...}'] [--capabilities file.json] [--measure name] [--dimension name] [--comparison name] [--json]
+//
+// runs the conformance suite (src/conformance.js) against the <source-api> endpoint of an engine and prints one
+// line per case: pass, fail or skip, with the reason. Exit code: 0 when no case fails, 1 when one does, 2 for a
+// wrong usage.
 import { readFileSync } from 'node:fs';
 import { validateDashboard, SETUPS } from '../src/validate.js';
 import { measuresDictionary } from '../src/measures.js';
+import { testEngine, httpEngine } from '../src/conformance.js';
 
 const USAGE = `Usage: bi-components validate <file.html | -> [options]
+       bi-components test-engine <url> [options]
+
+bi-components validate --help, bi-components test-engine --help: the options of each.
+`;
+
+const VALIDATE_USAGE = `Usage: bi-components validate <file.html | -> [options]
 
 Checks the HTML of a dashboard: missing attributes, tags not closed, wrong values, and (warnings) attributes and custom elements the components do not know.
 "-" reads the standard input.
@@ -27,6 +40,27 @@ Options:
                                  comparisons and params it accepts are checked, and its dictionary and tables are
                                  used when --dictionary, --measures and --tables are not given
   --json                         Print { ok, errors, warnings } as JSON
+`;
+
+const TEST_ENGINE_USAGE = `Usage: bi-components test-engine <url> [options]
+
+Runs the conformance suite against an engine: the queries the components send, POSTed to <url> as <source-api>
+sends them ({ "queries": { id: query } }), and checks of the answers. It asks the capabilities first, and takes the
+names from them (the first measure, the first dimension). A case the engine does not claim is skipped.
+No value is expected: it runs on any data. See https://unytics.io/bi-components/guides/conformance/
+
+Options:
+  --header "Name: value"         A header of every request, such as "Authorization: Bearer ...". Repeat it for several.
+  --body '{"profile": "..."}'    Fields sent next to "queries" in every request (the body attribute of <source-api>),
+                                 as JSON, or @file.json
+  --capabilities file.json       The capabilities to use, for an engine that does not answer { "mode": "capabilities" }
+  --measure name                 The measure of the cases, instead of the first one of the capabilities
+  --dimension name               The dimension of the cases, instead of the first one
+  --comparison name              The comparison of the case "comparison", instead of prev_period, yoy or mom
+  --timeout seconds              How long to wait for each request (30)
+  --json                         Print { ok, url, names, results } as JSON
+
+Exit code: 0 when no case fails, 1 when one does, 2 for a wrong usage.
 `;
 
 class UsageError extends Error {}
@@ -147,13 +181,124 @@ function validate(args) {
   return result.ok ? 0 : 1;
 }
 
-const [command, ...args] = process.argv.slice(2);
-try {
-  if (command === 'validate' && !args.includes('--help') && !args.includes('-h')) {
-    process.exitCode = validate(args);
+// test-engine: the arguments, read by hand as those of validate
+function parseTestEngine(args) {
+  const options = { json: false, headers: {}, body: {}, timeoutMs: 30000 };
+  const urls = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    const [name, inline] = arg.startsWith('--') ? arg.split(/=(.*)/s) : [arg];
+    const value = () => {
+      const given = inline ?? args[index += 1];
+      if (given === undefined) {
+        throw new UsageError(`${name} needs a value`);
+      }
+      return given;
+    };
+    if (name === '--json') {
+      options.json = true;
+    }
+    else if (name === '--header') {
+      const header = value();
+      const colon = header.indexOf(':');
+      if (colon < 1) {
+        throw new UsageError(`--header is "Name: value", such as --header "Authorization: Bearer ..." (not "${header}")`);
+      }
+      options.headers[header.slice(0, colon).trim()] = header.slice(colon + 1).trim();
+    }
+    else if (name === '--body') {
+      const given = value();
+      let body;
+      if (given.startsWith('@')) {
+        body = readJson(given.slice(1), '--body');
+      }
+      else {
+        try {
+          body = JSON.parse(given);
+        }
+        catch (error) {
+          throw new UsageError(`--body is JSON, or @file.json (${error.message})`);
+        }
+      }
+      if (!body || typeof body !== 'object' || Array.isArray(body) || 'queries' in body) {
+        throw new UsageError('--body is an object of the fields sent next to "queries", such as {"profile": "manager"}');
+      }
+      options.body = body;
+    }
+    else if (name === '--capabilities') {
+      options.capabilities = readJson(value(), name);
+    }
+    else if (name === '--measure' || name === '--dimension' || name === '--comparison') {
+      options[name.slice(2)] = value();
+    }
+    else if (name === '--timeout') {
+      const seconds = Number(value());
+      if (!(seconds > 0)) {
+        throw new UsageError('--timeout is a number of seconds, above 0');
+      }
+      options.timeoutMs = seconds * 1000;
+    }
+    else if (arg.startsWith('-')) {
+      throw new UsageError(`Unknown option: ${arg}`);
+    }
+    else {
+      urls.push(arg);
+    }
   }
-  else if (command === 'validate' || command === '--help' || command === '-h' || command === 'help') {
-    console.log(USAGE);
+  if (urls.length !== 1) {
+    throw new UsageError(urls.length ? 'One address at a time' : 'Which engine? Give the address of its <source-api> endpoint: http://localhost:8000/api/queries');
+  }
+  try {
+    const url = new URL(urls[0]);
+    if (!/^https?:$/.test(url.protocol)) {
+      throw new Error();
+    }
+  }
+  catch {
+    throw new UsageError(`The address of the engine is http:// or https://, not "${urls[0]}"`);
+  }
+  return { url: urls[0], options };
+}
+
+const MARKS = { pass: 'pass', fail: 'FAIL', skip: 'skip' };
+
+async function testEngineCommand(args) {
+  const { url, options: { json, headers, body, timeoutMs, ...options } } = parseTestEngine(args);
+  const schema = JSON.parse(readFileSync(new URL('../schema/answer.schema.json', import.meta.url), 'utf8'));
+  let report;
+  try {
+    report = await testEngine(httpEngine(url, { headers, body, timeoutMs }), { ...options, schema });
+  }
+  catch (error) {
+    if (error instanceof TypeError && /^capabilities: /.test(error.message)) {
+      throw new UsageError(`--${error.message}`);  // the file given with --capabilities
+    }
+    throw error;
+  }
+  if (json) {
+    console.log(JSON.stringify({ url, ...report }, null, 2));
+  }
+  else {
+    const width = Math.max(...report.results.map((result) => result.id.length));
+    for (const result of report.results) {
+      console.log(`${MARKS[result.status]}  ${result.id.padEnd(width)}  ${result.reason}`);
+    }
+    const count = (status) => report.results.filter((result) => result.status === status).length;
+    console.log(`${url}: ${count('pass')} passed, ${count('fail')} failed, ${count('skip')} skipped`);
+  }
+  return report.ok ? 0 : 1;
+}
+
+const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE] };
+
+const [command, ...args] = process.argv.slice(2);
+const [run, usage] = COMMANDS[command] || [null, USAGE];
+try {
+  if (run && !args.includes('--help') && !args.includes('-h')) {
+    process.exitCode = await run(args);
+  }
+  else if (run || command === '--help' || command === '-h' || command === 'help') {
+    console.log(usage);
   }
   else {
     throw new UsageError(command ? `Unknown command: ${command}` : 'Which command?');
@@ -163,6 +308,6 @@ catch (error) {
   if (!(error instanceof UsageError)) {
     throw error;
   }
-  console.error(`${error.message}\n\n${USAGE}`);
+  console.error(`${error.message}\n\n${usage}`);
   process.exitCode = 2;
 }

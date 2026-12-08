@@ -825,6 +825,21 @@ await check('named measures on a file: <source-table measures-file>, the same ta
   await page.close();
 });
 
+await check('conformance suite: the engine of the browser passes the cases of `bi-components test-engine`, as the Python engine does', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/conformance.html`);
+  await settle(page);
+  // The same module as the command (src/conformance.js), run in the page; python/tests/test_conformance.py runs it on the Python engine
+  const report = await page.evaluate(() => window.testEngine());
+  const failed = report.results.filter((result) => result.status !== 'pass').map((result) => `${result.status} ${result.id}: ${result.reason}`);
+  assert.deepEqual(failed, []);
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.names, { measure: 'revenue', dimension: 'country', comparison: 'prev_period' });
+  assert.match(report.results.find((result) => result.id === 'capabilities').reason, /^modes semantic, table, named; 6 measures, 5 dimensions$/);
+  assert.match(report.results.find((result) => result.id === 'comparison').reason, /^prev_period on \d{4}-\d{2}-01 to \d{4}-\d{2}-\d{2}: 5 variations checked$/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('sandbox: the iframe cannot navigate itself away, and frames added to it are removed', async () => {
   const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/host.html`);
   const outside = [];
