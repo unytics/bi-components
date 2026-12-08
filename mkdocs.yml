@@ -124,30 +124,6 @@ extra_css:
   - stylesheets/extra.css
 extra:
   generator: false
-  # Comparison pages, linked from the footer of every page (and in the Compare menu): their address in the site
-  compare:
-    - name: Building it yourself
-      path: compare/build-it-yourself/
-    - name: A chart written by the model
-      path: compare/llm-charts/
-    - name: Claude and ChatGPT
-      path: compare/assistants/
-    - name: A2UI, json-render, CopilotKit, AI SDK
-      path: compare/generative-ui/
-    - name: dbt Charts
-      path: compare/dbt-charts/
-    - name: Evidence
-      path: compare/evidence/
-    - name: Lightdash
-      path: compare/lightdash/
-    - name: Mosaic
-      path: compare/mosaic/
-    - name: nao
-      path: compare/nao/
-    - name: Rill
-      path: compare/rill/
-    - name: Streamlit
-      path: compare/streamlit/
   social:
     - icon: fontawesome/solid/globe
       link: https://unytics.io
