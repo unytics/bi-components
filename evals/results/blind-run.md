@@ -2,12 +2,12 @@
 
 |  | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All | 50 | 50 (100 %) | 49 (98 %) | 0.99 | 50 | 4758 | 59 |
-| EN | 35 | 35 (100 %) | 34 (97 %) | 0.98 | 35 | 4757 | 55 |
-| FR | 15 | 15 (100 %) | 15 (100 %) | 1.00 | 15 | 4760 | 69 |
-| hard | 16 | 16 (100 %) | 15 (94 %) | 0.96 | 16 | 4762 | 85 |
-| medium | 19 | 19 (100 %) | 19 (100 %) | 1.00 | 19 | 4757 | 55 |
-| simple | 15 | 15 (100 %) | 15 (100 %) | 1.00 | 15 | 4754 | 37 |
+| All | 50 | 50 (100 %) | 49 (98 %) | 0.99 | 50 | 3765 | 59 |
+| EN | 35 | 35 (100 %) | 34 (97 %) | 0.98 | 35 | 3764 | 55 |
+| FR | 15 | 15 (100 %) | 15 (100 %) | 1.00 | 15 | 3767 | 69 |
+| hard | 16 | 16 (100 %) | 15 (94 %) | 0.96 | 16 | 3769 | 85 |
+| medium | 19 | 19 (100 %) | 19 (100 %) | 1.00 | 19 | 3764 | 55 |
+| simple | 15 | 15 (100 %) | 15 (100 %) | 1.00 | 15 | 3761 | 37 |
 
 Valid: no validator error. Correct: every expected query sent. Correctness: the mean share of the expected queries found, partial matches counted. Tokens: the characters divided by 4, an estimate.
 
