@@ -554,6 +554,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
         // The Host refuses it (sanitizeSpec in src/connectors/host-bridge.js): free SQL from an untrusted page
         error('not-allowed-in-sandbox', at, name, attribute, `"where" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end).`);
       }
+      if (sandbox && current === 'date-column' && value.trim() && !/^\w{1,100}$/.test(value.trim())) {
+        // The Host takes a column name only (sanitizeSpec): an expression would fail every query of the component
+        error('not-allowed-in-sandbox', at, name, attribute, `date-column="${value.trim()}" is refused in a sandboxed dashboard: write the name of a column (letters, digits and _), not an expression.`);
+      }
       // min on a list, choices on a range: read by another type only
       const type = (attrs.type || 'select').trim();
       if (definition.types && !definition.types.includes(type)) {
