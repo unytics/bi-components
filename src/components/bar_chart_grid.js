@@ -2,8 +2,8 @@ import { ChartElement, escapeHtml } from './base_chart.js';
 import { splitList } from '../query_spec.js';
 import './echarts.js';
 
-// <bar-chart-grid table="release_notes" measure="count(*)" by="release_note_type, product_name" time_by="month" limit="15" horizontal>
-// One small bar chart per dimension (and one line chart per `time_by` column), all cross-filtering each other.
+// <bar-chart-grid table="release_notes" measure="count(*)" by="release_note_type, product_name" time="month" limit="15" horizontal>
+// One small bar chart per dimension (and one line chart per grain of `time`), all cross-filtering each other.
 // Without `by` (table mode only), every text column of the table gets its chart.
 class BarChartGrid extends ChartElement {
 
@@ -83,12 +83,8 @@ class BarChartGrid extends ChartElement {
       .filter((name) => ['table', 'measure', 'where', 'date-column', 'compare', 'format'].includes(name) || name.startsWith('param-'))
       .map((name) => `${name}="${escapeHtml(this.getAttribute(name))}"`)
       .join(' ');
-    // Table mode: one line chart per time column. Semantic mode: time is not a dimension of the
-    // dictionary but a granularity of the query (time_by="date" means a daily series).
-    const line_charts = splitList(this.attr('time_by', 'time-by')).map((by) => (this.is_table_mode
-      ? `<line-chart ${forwarded} by="${escapeHtml(by === 'month' ? "date_trunc('month', date)" : by)}"></line-chart>`
-      : `<line-chart ${forwarded} granularity="${escapeHtml(by === 'date' ? 'day' : by)}"></line-chart>`
-    )).join('');
+    // One line chart per grain: time="month" (with table, on the date column of the table)
+    const line_charts = splitList(this.attr('time')).map((grain) => `<line-chart ${forwarded} time="${escapeHtml(grain)}"></line-chart>`).join('');
     const order_by = this.attr('sort-by', 'order_by');
     const bar_charts = rows.map(({ dimension }) => `
       <bar-chart

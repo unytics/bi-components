@@ -12,8 +12,8 @@
   <source-table name="stores"></source-table>
 
   <div class="toolbar">
-    <ui-filter id="filter" dimension="region" options="Bretagne, Île-de-France" label="Region" multiple default="Bretagne, Île-de-France"></ui-filter>
-    <date-range-filter id="period" presets="all,30d" default="2026-01-01, 2026-03-31"></date-range-filter>
+    <value-filter id="filter" dimension="region" choices="Bretagne, Île-de-France" label="Region" multiple default="Bretagne, Île-de-France"></value-filter>
+    <period-filter id="period" presets="all,30d" default="2026-01-01, 2026-03-31"></period-filter>
     <button id="button" class="no-print">Refresh</button>
   </div>
   <p id="print-only" class="print-only">Figures as of the date printed below.</p>
@@ -24,7 +24,7 @@
     <div id="custom" style="height: 200px"></div>
   </div>
   <section id="break" class="page-break">
-    <data-table id="table" title="Stores" table="stores" by="store" measures="sum(revenue) as Revenue" sort-by="store" page-size="2" search max-height="120px" download></data-table>
+    <data-table id="table" title="Stores" table="stores" by="store" measure="sum(revenue) as Revenue" sort-by="store" page-size="2" search max-height="120px" download></data-table>
   </section>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>

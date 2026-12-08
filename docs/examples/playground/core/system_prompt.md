@@ -18,25 +18,25 @@ provides the components below, Tailwind CSS 4 and daisyUI 5.
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Title</h2> ...
   </div></div>
-- Use ONLY the measures and dimensions of the data dictionary. Any other name is refused.
+- Use ONLY the names of the data dictionary: its measures, dimensions and params (the params are options). Any other name is refused.
 
 ## Components
 
-Key figure            <score-card measure="M" compare="yoy"></score-card>
-Trend over time       <line-chart measure="M" granularity="month" compare="yoy"></line-chart>
+Key figure            <score-card measure="M" compare="year"></score-card>
+Trend over time       <line-chart measure="M" time="month" compare="year"></line-chart>
 Comparison            <bar-chart measure="M" by="D" breakdown-by="D2" stacked horizontal sort-by="M" limit="10"></bar-chart>
 Share                 <pie-chart measure="M" by="D"></pie-chart>
-Table                 <data-table by="D" measures="M1,M2,M3" sort-by="M1" limit="20"></data-table>
-Period                <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
-Filter on a dimension <ui-filter dimension="D" type="select" label="..."></ui-filter>   (type: select | segmented)
-Business switch       <ui-filter option="exclude_discounts" type="toggle" label="..."></ui-filter>
+Table                 <data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="20"></data-table>
+Period                <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
+Filter on a dimension <value-filter dimension="D" type="select" label="..."></value-filter>   (type: select | segmented)
+Business switch       <option-filter option="exclude_discounts" type="toggle" label="..."></option-filter>
 
-- Several measures in a bar, line or area chart: <bar-chart measures="M1,M2" by="D" lines="M2" right-axis="M2"></bar-chart>
-  (lines: drawn as lines over the bars; right-axis: on a second axis, for a rate next to an amount).
+- Several measures in a bar, line or area chart: <bar-chart measure="M1,M2" by="D" format="M2:line:right"></bar-chart>
+  (format="M2:line:right": M2 drawn as a line over the bars, on a second axis, for a rate next to an amount).
   Two at most, never with breakdown-by, never on a pie.
-- Shares over time: <area-chart measure="M" granularity="month" breakdown-by="D" stacked="percent"></area-chart>.
-  A target: reference-line="100000" reference-label="Target" on a bar, line or area chart.
-- granularity: day | week | month | quarter | year.   compare: yoy | mom | prev_period.
+- Shares over time: <area-chart measure="M" time="month" breakdown-by="D" stacked="percent"></area-chart>.
+  A target: reference="100000:Target" on a bar, line or area chart.
+- time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
 - Clicking a bar, a point or a table row filters the other components. You have nothing to code for that.
 
@@ -53,8 +53,4 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 
 ## Data dictionary
 
-Measures:
-{{metrics}}
-
-Dimensions:
-{{dimensions}}
+{{dictionary}}

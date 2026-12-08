@@ -114,13 +114,32 @@ def _where_clause(spec: dict, date_columns: dict[str, str] | None = None) -> str
     return f"where {' and '.join(conditions)}" if conditions else ""
 
 
+# time="month" with table (`date_granularity` of a table-mode query): the date column of the table, truncated.
+# The column is named after the date column, or "date" when that is an expression. The grain is one of a fixed
+# list: it is written in the SQL.
+_GRANULARITIES = ["day", "week", "month", "quarter", "year"]
+
+
+def _time_column(spec: dict, date_columns: dict[str, str] | None = None) -> dict[str, str] | None:
+    granularity = spec.get("date_granularity")
+    if granularity is None:
+        return None
+    if granularity not in _GRANULARITIES:
+        fail(f"date_granularity must be one of {', '.join(_GRANULARITIES)}")
+    column = spec.get("date_column") or (date_columns or {}).get(spec.get("table"))
+    if not truthy(column):
+        fail(f"A time series needs the date column of {text(spec.get('table'))}: date-column on the component or on its <source-table>")
+    column = text(column)
+    return {"expression": f"date_trunc('{granularity}', {column})", "name": column if _WORD.fullmatch(column) else "date"}
+
+
 def _order_clause(spec: dict, fallback: str | None = None) -> str:
     expression = _sql(spec.get("sort_by") or fallback or "")
     return f"{expression} {'asc' if truthy(spec.get('sort_ascending')) else 'desc'} nulls last" if expression else ""
 
 
 # Options:
-# - date_columns: { table: column } used to apply `spec["date_range"]`
+# - date_columns: { table: column } used to apply `spec["date_range"]` and `spec["date_granularity"]`
 # - tables: { table: [columns] } when given, the spec is validated in strict mode
 #   (see `validate_table_spec`) before any SQL is produced.
 def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_columns: dict[str, str] | None = None) -> str:
@@ -128,7 +147,8 @@ def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_
 
     Give `tables` (`{"sales": ["date", "region", "revenue"]}`) for a query that comes from a page: the table
     and every word of every expression must then be known. Without it nothing is checked: the query must
-    come from your own code. `date_columns` (`{"sales": "date"}`) names the column `date_range` applies to.
+    come from your own code. `date_columns` (`{"sales": "date"}`) names the column `date_range` and
+    `date_granularity` apply to.
     """
     if not isinstance(spec, dict) or spec.get("mode") != "table" or not truthy(spec.get("table")):
         fail('compileSQL only accepts a QuerySpec with mode "table"')
@@ -142,9 +162,10 @@ def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_
     where = _where_clause(spec, date_columns)
     metrics = _list(spec, "metrics")
     by = _list(spec, "dimensions")
+    time = _time_column(spec, date_columns)
 
     if truthy(spec.get("breakdown")):
-        return _compile_breakdown(spec, where, limit)
+        return _compile_breakdown(spec, where, limit, time)
 
     columns = [*by, *_list(spec, "attributes")]
     aggregated = any(is_aggregate(metric) for metric in metrics)
@@ -152,19 +173,21 @@ def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_
     def measure(metric):
         return f"({_sql(metric)}) / nullif(sum({_sql(metric)}) over (), 0)" if truthy(spec.get("normalized")) and is_aggregate(metric) else _sql(metric)
 
-    selected = [
+    keys = [
+        *([f"{time['expression']} as {_alias(time['name'])}"] if time else []),
         *(f"{_sql(column)} as {_alias(column)}" for column in columns),
-        *(f"{measure(metric)} as {_alias(metric)}" for metric in metrics),
     ]
+    selected = [*keys, *(f"{measure(metric)} as {_alias(metric)}" for metric in metrics)]
 
     group_by = ""
     if aggregated:
-        group_by = f"group by {', '.join(str(i + 1) for i in range(len(columns)))}" if columns else ""
+        group_by = f"group by {', '.join(str(i + 1) for i in range(len(keys)))}" if keys else ""
     elif selected and (is_aggregate(spec.get("sort_by")) or not metrics):
         # No aggregated measure: distinct rows (optionally sorted by an aggregate)
         group_by = f"group by {', '.join(str(i + 1) for i in range(len(selected)))}"
 
-    order = _order_clause(spec)
+    # A time series goes from the first period to the last, unless it is sorted otherwise
+    order = f"{time['expression']} asc nulls last" if time and not truthy(spec.get("sort_by")) else _order_clause(spec)
     return "\n".join(filter(None, [
         f"select {', '.join(selected) if selected else '*'}",
         f"from {spec['table']}",
@@ -176,23 +199,26 @@ def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_
 
 
 # One row per (dimension, breakdown) pair, restricted to the top breakdown values
-# and to the first `limit` dimension values. The components pivot the result.
-def _compile_breakdown(spec: dict, where: str, limit: int | None) -> str:
+# and to the first `limit` dimension values. The components pivot the result. With a time series, the
+# periods take the place of the dimension.
+def _compile_breakdown(spec: dict, where: str, limit: int | None, time: dict[str, str] | None = None) -> str:
     dimensions = _list(spec, "dimensions")
     metrics = _list(spec, "metrics")
-    if not dimensions or not truthy(dimensions[0]) or not metrics or not truthy(metrics[0]):
+    if not (time or (dimensions and truthy(dimensions[0]))) or not metrics or not truthy(metrics[0]):
         fail("A breakdown needs one dimension (by) and one measure")
-    by = _sql(dimensions[0])
+    by = time["expression"] if time else _sql(dimensions[0])
+    by_name = time["name"] if time else dimensions[0]
+    ordered = {**spec, "sort_ascending": True} if time and not truthy(spec.get("sort_by")) else spec
     metric = _sql(metrics[0])
     breakdown = _sql(spec["breakdown"])
     breakdown_limit = parse_int(spec.get("breakdown_limit")) or 6
     measure = f"({metric}) / nullif(sum({metric}) over (partition by {by}), 0)" if truthy(spec.get("normalized")) else metric
     return "\n".join([
         "with",
-        f"__by__ as (select {by} as k, row_number() over (order by {_order_clause(spec, by)}) as rn from {spec['table']} {where} group by 1),",
+        f"__by__ as (select {by} as k, row_number() over (order by {_order_clause(ordered, by)}) as rn from {spec['table']} {where} group by 1),",
         f"__breakdown__ as (select {breakdown} as k from {spec['table']} {where} group by 1 order by {metric} desc nulls last limit {breakdown_limit}),",
         f"__groups__ as (select {by} as d, {breakdown} as b, {measure} as m from {spec['table']} {where} group by 1, 2)",
-        f"select g.d as {_alias(dimensions[0])}, g.b as {_alias(spec['breakdown'])}, g.m as {_alias(metrics[0])}",
+        f"select g.d as {_alias(by_name)}, g.b as {_alias(spec['breakdown'])}, g.m as {_alias(metrics[0])}",
         "from __groups__ g join __by__ on g.d is not distinct from __by__.k",
         f"where g.b in (select k from __breakdown__){f' and __by__.rn <= {limit}' if limit else ''}",
         "order by __by__.rn, g.b",

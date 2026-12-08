@@ -8,7 +8,7 @@
 // Pure module (no DOM, no network): it runs in the browser and in Node. It reads text and runs nothing: the
 // code of <script> blocks is not checked. Every rule about a tag or an attribute comes from src/manifest.js.
 import { MANIFEST } from './manifest.js';
-import { parseColumnFormats } from './format.js';
+import { parseFormat } from './format.js';
 import { buildQuerySpec, splitList, parseSort } from './query_spec.js';
 import { checkTableSpec, validateTableSpec } from './connectors/sql_compiler.js';
 
@@ -28,6 +28,31 @@ const RAW_TEXT = ['script', 'style'];
 
 // Names with a hyphen that HTML, SVG and MathML already own: they are not custom elements
 const NOT_CUSTOM = ['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph'];
+
+// The names 1.6.0 changed (CHANGELOG.md has the whole table). No component reads the old ones: the validator
+// says what to write instead.
+const RENAMED_TAGS = {
+  'ui-filter': '<value-filter dimension="..."> for a dimension, <option-filter option="..."> for an option of the page',
+  'date-range-filter': '<period-filter>',
+  'simple-value': '<inline-value>',
+  'tables-list-chart': '<tables-list>',
+  'table-description-chart': '<table-columns>',
+};
+const RENAMED_ATTRIBUTES = {
+  measures: 'measure="a, b"',
+  formats: 'format="revenue:eur"',
+  lines: 'format="measure:line"',
+  'right-axis': 'format="measure:right"',
+  'reference-line': 'reference="100000:Target"',
+  'reference-label': 'reference="100000:Target"',
+  'target-label': 'target="1200000:Budget"',
+  granularity: 'time="month"',
+  'sparkline-granularity': 'sparkline="month"',
+  'sparkline-by': 'sparkline="month"',
+  'time-by': 'time="month"',
+  time_by: 'time="month"',
+  options: 'choices="..."',
+};
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
 
@@ -171,7 +196,7 @@ function spellings(tag) {
   }
   for (const [name, definition] of Object.entries(tag.attributes)) {
     for (const alias of definition.aliases || []) {
-      if (!known.has(alias)) {  // `value` is an alias of `measure` on a chart, and an attribute of <ui-filter>
+      if (!known.has(alias)) {  // `value` is an alias of `measure` on a chart, and an attribute of <value-filter>
         known.set(alias, { name, definition, alias: true });
       }
     }
@@ -191,7 +216,8 @@ function suggestAttribute(name, tag) {
 // - html: the dashboard, as text
 // - setup: 'page' | 'backend' | 'sandbox'. With 'sandbox', what a sandboxed frame refuses is reported.
 // - dictionary: { metrics, dimensions, attributes }, each a list of names: the names of the tags without
-//   `table` are checked against it
+//   `table` are checked against it. `synonyms` ({ turnover: "revenue" }) gives the name to suggest for a word.
+//   measuresDictionary of src/measures.js builds it from a file of measures.
 // - tables: { [table]: [columns] }: the expressions of the tags with `table` are checked against it
 // - manifest: another manifest than the one of the library (a test, a fork)
 // Returns { ok, errors, warnings }: lists of { code, line, tag, attribute, message }, `ok` when no error.
@@ -205,6 +231,10 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     const lists = ['metrics', 'dimensions', 'attributes'].filter((key) => dictionary[key] !== undefined && dictionary[key] !== null);
     if (!isObject(dictionary) || !lists.length || !lists.every((key) => Array.isArray(dictionary[key]))) {
       throw new TypeError('dictionary is { metrics, dimensions, attributes }, each a list of names');
+    }
+    const { synonyms } = dictionary;
+    if (synonyms !== undefined && synonyms !== null && !(isObject(synonyms) && Object.values(synonyms).every((name) => typeof name === 'string'))) {
+      throw new TypeError('dictionary is { metrics, dimensions, attributes }, each a list of names, and synonyms: { word: name }');
     }
   }
   if (tables !== undefined && tables !== null && !(isObject(tables) && Object.values(tables).every(Array.isArray))) {
@@ -239,31 +269,47 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
   const error = (...args) => report(errors, ...args);
   const warning = (...args) => report(warnings, ...args);
 
-  // formats="revenue:eur:bar": each column has at most one number format and, where the tag draws cells, one
-  // cell format. Any other word is reported, with the closest of the words it could be.
+  // format="eur, revenue:eur:bar": one format for every measure, and for a column its number format and how the
+  // tag draws it (`draws`: line and right on a chart, at most one of bar, heatmap and delta in a table). Any other
+  // word is reported, with the closest of the words it could be.
   const checkFormats = (tagName, attribute, definition, value, at) => {
     const numbers = definition.values || [];
-    const cells = definition.cells || [];
-    const example = cells.length ? 'revenue:eur:bar' : 'revenue:eur';
+    const draws = definition.draws || [];
+    const cells = draws.filter((word) => !['line', 'right'].includes(word));
+    const example = cells.length ? 'revenue:eur:bar' : draws.length ? 'revenue:eur, margin_rate:pct:line' : 'revenue:eur';
+    const words = `The formats are: ${numbers.join(', ')}${draws.length ? `, and to draw: ${draws.join(', ')}` : ''}.`;
     for (const part of value.split(',')) {
       if (!part.trim()) {
         continue;
       }
-      const [entry] = parseColumnFormats(part);
+      const { shared, entries: [entry] } = parseFormat(part);
+      if (shared !== null) {
+        if (!numbers.includes(shared)) {
+          const suggestion = closest(shared, numbers);
+          error('invalid-value', at, tagName, attribute, `"${shared}" is not a format of ${attribute} on <${tagName}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}${words}`);
+        }
+        continue;
+      }
       if (!entry) {
         error('invalid-value', at, tagName, attribute, `"${part.trim()}" in ${attribute} is not column:format. Write for instance ${attribute}="${example}".`);
         continue;
       }
-      if (entry.cell && !cells.length) {
-        error('invalid-value', at, tagName, attribute, `"${entry.cell}" in ${attribute}: <${tagName}> draws no cell format. Its formats are: ${numbers.join(', ')}.`);
+      if (/[()]|::/.test(entry.column)) {
+        error('invalid-value', at, tagName, attribute, `"${entry.column}" in ${attribute}: name the measure with as, then use the name: measure="sum(revenue) as revenue" ${attribute}="revenue:eur".`);
+      }
+      const refused = entry.draw.filter((word) => !draws.includes(word));
+      if (refused.length) {
+        error('invalid-value', at, tagName, attribute, `"${refused[0]}" in ${attribute}: <${tagName}> does not draw it. ${words}`);
       }
       if (entry.format !== null && !numbers.includes(entry.format)) {
-        const words = [...numbers, ...cells];
-        const twice = cells.includes(entry.format.toLowerCase());
-        const suggestion = twice ? null : closest(entry.format, words);
+        const twice = [...draws, 'line', 'right', 'bar', 'heatmap', 'delta'].includes(entry.format.toLowerCase());
+        const suggestion = twice ? null : closest(entry.format, [...numbers, ...draws]);
         error('invalid-value', at, tagName, attribute, twice
-          ? `"${entry.column}" has two cell formats in ${attribute}: one per column, among ${cells.join(', ')}.`
-          : `"${entry.format}" is not a format of ${attribute} on <${tagName}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}The formats are: ${numbers.join(', ')}${cells.length ? `, and for the cells: ${cells.join(', ')}` : ''}.`);
+          ? `"${entry.column}" has "${entry.format}" twice in ${attribute}: write each word once.`
+          : `"${entry.format}" is not a format of ${attribute} on <${tagName}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}${words}`);
+      }
+      else if (entry.draw.filter((word) => cells.includes(word)).length > 1) {
+        error('invalid-value', at, tagName, attribute, `"${entry.column}" has two cell formats in ${attribute}: one per column, among ${cells.join(', ')}.`);
       }
     }
   };
@@ -276,6 +322,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     dimensions: names(dictionary?.dimensions),
     attributes: names(dictionary?.attributes),
   };
+  const synonyms = dictionary?.synonyms || {};
 
   const open = Object.create(null);  // name -> the offsets of its opening tags that wait for their closing tag
   let components = 0;
@@ -306,6 +353,11 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     }
     // A custom element that is not a component is accepted: a page may define its own. A warning, in case it
     // was meant as a component; its attributes are its own and are not checked.
+    if (!tag && Object.hasOwn(RENAMED_TAGS, name)) {
+      error('renamed', offset, name, null, `<${name}> was renamed in 1.6.0: write ${RENAMED_TAGS[name]}.`);
+      unknownTags += 1;
+      continue;
+    }
     if (!tag) {
       const suggestion = closest(name, currentTags);
       warning('unknown-tag', offset, name, null, `<${name}> is not a component: it is left as your own custom element. ${suggestion ? `If you meant a component: <${suggestion}>.` : `The components are: ${currentTags.map((current) => `<${current}>`).join(', ')}.`}`);
@@ -337,9 +389,9 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       }
     }
     const hasTable = Boolean(tag.attributes.table && (attrs.table || '').trim());
-    // One measure per component, unless the tag has `measures`
-    const oneMeasure = tag.attributes.measure?.type === 'measure' && !tag.attributes.measures;
-    const several = `<${name}> shows one measure. Write one <${name}> per measure${manifest.tags['data-table'] && name !== 'data-table' ? ', or a <data-table measures="..."> for several' : ''}.`;
+    // One measure per component, unless its `measure` takes a list
+    const oneMeasure = tag.attributes.measure?.type === 'measure';
+    const several = `<${name}> shows one measure. Write one <${name}> per measure${manifest.tags['data-table'] && name !== 'data-table' ? ', or a <data-table measure="..."> for several' : ''}.`;
 
     for (const [attribute, value] of Object.entries(attrs)) {
       const at = offsets[attribute];
@@ -347,9 +399,11 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
         continue;
       }
       if (!known.has(attribute)) {
-        if (attribute === 'measures' && oneMeasure) {
-          error('several-measures', at, name, attribute, `<${name}> has no "measures" attribute. ${several}`);
-          present.add('measure');
+        if (Object.hasOwn(RENAMED_ATTRIBUTES, attribute)) {
+          error('renamed', at, name, attribute, `"${attribute}" was renamed in 1.6.0: write ${RENAMED_ATTRIBUTES[attribute]}.`);
+          if (attribute === 'measures') {
+            present.add('measure');  // one error, not a second one for a missing measure
+          }
           continue;
         }
         // Any attribute is accepted: the page may use it (onclick, x-data, hx-get, its own CSS). Only one that
@@ -371,7 +425,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       }
       if (sandbox && current === 'where') {
         // The Host refuses it (sanitizeSpec in src/connectors/host-bridge.js): free SQL from an untrusted page
-        error('not-allowed-in-sandbox', at, name, attribute, `"where" is refused in a sandboxed dashboard: it is free SQL. Use a <ui-filter>, or put the condition in the measure: sum(case when ... then revenue end).`);
+        error('not-allowed-in-sandbox', at, name, attribute, `"where" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end).`);
       }
       if (definition.only === 'table' && !hasTable) {
         error('wrong-mode', at, name, attribute, `"${attribute}" only works with table="...", where measure and by are SQL expressions. Remove it, or add table.`);
@@ -381,9 +435,10 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       }
 
       const trimmed = value.trim();
-      // An enum without a value is the default of the component: <line-chart granularity>
-      if (definition.type === 'enum' && trimmed && !definition.values.includes(trimmed)) {
-        const suggestion = closest(trimmed, definition.values);
+      // An enum without a value is the default of the component: <line-chart time>
+      const wrong = definition.type === 'enum' && trimmed && (definition.list ? splitList(trimmed) : [trimmed]).find((word) => !definition.values.includes(word));
+      if (wrong) {
+        const suggestion = closest(wrong, definition.values);
         error('invalid-value', at, name, attribute, `${attribute}="${value}" is not a value of "${attribute}" on <${name}>. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}The values are: ${definition.values.join(', ')}.`);
       }
       else if (definition.type === 'integer' && !/^\d+$/.test(trimmed)) {
@@ -405,7 +460,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       }
 
       if (!hasTable) {
-        checkNames(name, attribute, current, definition, value, at, Boolean('granularity' in attrs));
+        checkNames(name, attribute, current, definition, value, at, Boolean('time' in attrs));
       }
     }
 
@@ -431,7 +486,9 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       if (!allowed || allowed.includes(written)) {
         return;
       }
-      const suggestion = closest(written, allowed);
+      // A synonym of the file of measures ("turnover" for "revenue"), then the closest spelling
+      const synonym = Object.hasOwn(synonyms, written) && allowed.includes(synonyms[written]) ? synonyms[written] : null;
+      const suggestion = synonym || closest(written, allowed);
       const list = allowed.length < 30 ? ` The ${what}s are: ${allowed.join(', ')}.` : '';
       error(code, at, tagName, attribute, `"${written}" is not a ${what} the server knows.${suggestion ? ` Did you mean "${suggestion}"?` : ''}${list}`);
     };
@@ -442,9 +499,6 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       if (sortBy && metrics && dimensions && !timeSeries) {
         check(sortBy, [...metrics, ...dimensions, ...(attributes || [])], 'unknown-measure', 'measure or dimension');
       }
-    }
-    else if (current === 'time-by') {
-      // Without table, its values are granularities, not names
     }
     else if (definition.type === 'measure' || definition.type === 'measures') {
       splitList(value).forEach((written) => check(written, dictionaryNames.metrics, 'unknown-measure', 'measure'));
@@ -462,7 +516,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     // A filter asks for the values of its dimension
     const queryAttrs = tag.kind === 'filter' ? { table: rest.table, by: rest.dimension } : rest;
     try {
-      const spec = buildQuerySpec(queryAttrs, {}, { multi: Boolean(tag.attributes.measures) });
+      const spec = buildQuerySpec(queryAttrs, {}, { multi: tag.attributes.measure?.type === 'measures' });
       if (tables && !Object.hasOwn(tables, spec.table)) {
         throw new Error(`Unknown table: ${spec.table}`);  // table="constructor" is not a table
       }

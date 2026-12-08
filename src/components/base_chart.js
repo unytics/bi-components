@@ -8,7 +8,7 @@
 
 import { buildQuerySpec, displayName, splitList } from '../query_spec.js';
 import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
-import { escapeHtml, formatValue, parseFormats, slugify, titleify } from '../format.js';
+import { escapeHtml, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
 import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
 
 
@@ -149,7 +149,7 @@ function firstRenderDone() {
 
 class ChartElement extends HTMLElement {
 
-  // Several measures (`measures="a, b"`): accepted by tables, and by bar, line and area charts.
+  // Several measures (`measure="a, b"`): accepted by tables, and by bar, line and area charts.
   get multi_measures() {
     return false;
   }
@@ -328,15 +328,15 @@ class ChartElement extends HTMLElement {
   }
 
   // The same rows for Excel: the table as JSON, which whoever saves turns into a file (export.js, toTable).
-  // Each column keeps its number format: `formats`, else `format` for a measure, else the one of the answer.
+  // Each column keeps its number format: its own in `format`, else the shared one for a measure, else the one of the answer.
   export_xlsx() {
     const result = this.last_result || { rows: [] };
     const spec = this.build_spec();
     const columns = this.export_columns(result, spec);
-    const own = parseFormats(this.getAttribute('formats'));
-    const shared = this.getAttribute('format');
+    const own = parseFormats(this.getAttribute('format'));
+    const { shared } = parseFormat(this.getAttribute('format'));
     const formats = Object.fromEntries(columns.map((column) => [column,
-      own[column] ?? own[displayName(column)] ?? ((spec.metrics || []).includes(column) ? shared : null) ?? result.meta?.formats?.[column]]));
+      own[column] ?? own[displayName(column)] ?? ((shared && (spec.metrics || []).includes(column)) ? shared : null) ?? result.meta?.formats?.[column] ?? result.meta?.formats?.[displayName(column)]]));
     return toTable(result.rows, columns, { labels: result.meta?.labels, formats });
   }
 
@@ -508,7 +508,7 @@ class ChartElement extends HTMLElement {
     try {
       const spec = this.build_spec();
       // The answer also depends on the global options the Host may read (a business switch such as
-      // <ui-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
+      // <option-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
       const { date_granularity, period_comparison_method, ...host_options } = this.dashboard.filters.getOptions();
       const spec_json = JSON.stringify([spec, host_options]);
       if (force || spec_json !== this.last_spec_json || !this.last_result) {

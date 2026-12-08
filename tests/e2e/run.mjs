@@ -111,12 +111,12 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   assert.match(await text(page, 'score-card', 1), /Orders 3,836/);
 
   // Filter components
-  await page.locator('ui-filter[dimension="channel"] button', { hasText: 'Web' }).click();
+  await page.locator('value-filter[dimension="channel"] button', { hasText: 'Web' }).click();
   await settle(page);
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
   const webOrders = await text(page, 'score-card', 1);
   assert.notEqual(webOrders, 'Orders 3,836');
-  await page.locator('date-range-filter select').selectOption('30d');
+  await page.locator('period-filter select').selectOption('30d');
   await settle(page);
   assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getDateRange()), ['2026-11-01', '2026-11-30']);
   assert.notEqual(await text(page, 'score-card', 1), webOrders);
@@ -124,9 +124,9 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   await settle(page);
 
   // Sort by clicking a column header
-  await page.locator('data-table th', { hasText: 'count(*)' }).click();
+  await page.locator('data-table th', { hasText: 'orders' }).click();
   await settle(page);
-  await page.locator('data-table th', { hasText: 'count(*)' }).click();
+  await page.locator('data-table th', { hasText: 'orders' }).click();
   await settle(page);
   const firstCell = page.locator('data-table tbody tr td').first();
   for (let attempt = 0; attempt < 25 && await firstCell.textContent() !== 'Belgium'; attempt++) {
@@ -150,7 +150,7 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   await page.evaluate(() => {
     document.body.insertAdjacentHTML('beforeend', `
       <bar-chart id="horizontal-time" table="orders" measure="sum(revenue)" by="month" order_by="month" horizontal height="300px"></bar-chart>
-      <data-table id="aliased" table="orders" by="country" measures="sum(revenue) as revenue_total, count(*)" order_by="revenue_total desc" formats="revenue_total:eur"></data-table>
+      <data-table id="aliased" table="orders" by="country" measure="sum(revenue) as revenue_total, count(*)" order_by="revenue_total desc" format="revenue_total:eur"></data-table>
     `);
   });
   await settle(page);
@@ -182,7 +182,7 @@ await check('v1 markup (docs pages): historical tags, attributes and script urls
   const all = await states(page);
   assert.equal(all.length, 23);
   assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
-  assert.equal(await text(page, 'simple-value'), '5');
+  assert.equal(await text(page, 'inline-value'), '5');
   assert.match(await text(page, '#formatted'), /Revenue 1,121,103/);  // spreadsheet format '#,##0'
   assert.match(await text(page, '#top-query'), /Top Company France/);
   assert.match(await text(page, '#top-value'), /Top Category Glasses/);
@@ -190,7 +190,7 @@ await check('v1 markup (docs pages): historical tags, attributes and script urls
   assert.equal(await page.evaluate(() => window.bic.find('#stacked').chart.getOption().series.length), 5);
   assert.equal(await page.evaluate(() => window.bic.find('#horizontal').chart.getOption().yAxis[0].data.length), 3);
   assert.equal(await page.locator('#table tbody tr').count(), 10);
-  assert.equal(await page.locator('tables-list-chart tbody tr').count(), 4);
+  assert.equal(await page.locator('tables-list tbody tr').count(), 4);
 
   // docs/examples/github-stars.md: new data pushed in a source table refreshes the components
   await page.evaluate(() => window.load_stars([{ date: '2025-01-01', nb_stars: 7 }, { date: '2025-02-01', nb_stars: 99 }]));
@@ -243,11 +243,11 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
 
   step('brand filter');
   // A filter with nothing but its dimension gets its values from the Host
-  assert.deepEqual(await frame.locator('ui-filter[dimension="brand"] option').allTextContents(), ['All', 'Central Optics', 'Glasses & Co', 'Vision Plus']);
-  await frame.locator('ui-filter[dimension="brand"] select').selectOption({ label: 'Vision Plus' });
+  assert.deepEqual(await frame.locator('value-filter[dimension="brand"] option').allTextContents(), ['All', 'Central Optics', 'Glasses & Co', 'Vision Plus']);
+  await frame.locator('value-filter[dimension="brand"] select').selectOption({ label: 'Vision Plus' });
   await settle(frame);
   assert.deepEqual((await hostState()).filters, { brand: 'Vision Plus' });
-  await frame.locator('ui-filter[dimension="brand"] select').selectOption({ label: 'All' });
+  await frame.locator('value-filter[dimension="brand"] select').selectOption({ label: 'All' });
   await settle(frame);
 
   step('time series');
@@ -282,13 +282,13 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   // Filters fed by the data ask their values again with the new rights
   const valueQueries = () => page.evaluate(() => [...document.querySelectorAll('#console .in summary')].filter((line) => line.textContent.includes('[] by brand')).length);
   assert.equal(await valueQueries(), 2);
-  assert.equal(await frame.evaluate(() => window.bic.find('ui-filter[dimension="brand"]').dataset.state), 'ready');
+  assert.equal(await frame.evaluate(() => window.bic.find('value-filter[dimension="brand"]').dataset.state), 'ready');
 
   step('bar-chart-grid');
-  // <bar-chart-grid> in semantic mode: time_by is a granularity of the query, not a dimension
-  await frame.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<bar-chart-grid id="grid" measure="revenue" by="channel" time_by="month"></bar-chart-grid>'));
+  // <bar-chart-grid> in semantic mode: time is a granularity of the query, not a dimension
+  await frame.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<bar-chart-grid id="grid" measure="revenue" by="channel" time="month"></bar-chart-grid>'));
   await settle(frame);
-  assert.equal(await frame.evaluate(() => window.bic.find('#grid').shadowRoot.querySelector('line-chart').getAttribute('granularity')), 'month');
+  assert.equal(await frame.evaluate(() => window.bic.find('#grid').shadowRoot.querySelector('line-chart').getAttribute('time')), 'month');
   assert.ok((await states(frame)).every((state) => state.endsWith(':ready')), (await states(frame)).join(' '));
   await frame.evaluate(() => window.bic.find('#grid').remove());
   await page.selectOption('#profile', 'head_office');
@@ -510,7 +510,7 @@ await check('source-api: one POST per batch, and the right connector after each 
 
   step('to another API page');
   const sent = requests.length;
-  await navigate(`<score-card title="Revenue" measure="revenue"></score-card><date-range-filter default="90d" max="2026-11-30"></date-range-filter>
+  await navigate(`<score-card title="Revenue" measure="revenue"></score-card><period-filter default="90d" max="2026-11-30"></period-filter>
     <source-api url="/fake-api/queries" body='{"profile": "hq"}'></source-api>`);
   await settle(page);
   assert.equal(await page.evaluate(() => typeof window.dashboard.sql), 'undefined');
@@ -698,7 +698,7 @@ await check('score card on a static page: comparison with table, compare-label, 
 
   step('no period selected: a value, no badge, one point per month');
   const all = await sums("select sum(revenue) as revenue, count(*) as orders, count(distinct date_trunc('month', date)) as months from orders");
-  for (const id of ['compared', 'down', 'neutral', 'auto', 'no-date', 'broken', 'numbered']) {
+  for (const id of ['compared', 'down', 'neutral', 'auto', 'no-date', 'broken', 'following']) {
     const card = await scoreCard(page, id);
     assert.equal(card.delta, null, id);
     assert.equal(card.previous, null, id);  // nothing to compare with: the query is not even sent
@@ -721,8 +721,8 @@ await check('score card on a static page: comparison with table, compare-label, 
   // "1,200,000" is not a number: no bar, rather than the progress to 1
   target = await scoreCard(page, 'bad-target');
   assert.deepEqual([target.state, target.value, target.target, target.fill], ['ready', all.orders, null, null]);
-  // A time axis made of numbers is written as it is in the title of the line: 202506, not 202,506
-  assert.match((await scoreCard(page, 'numbered')).title, /^202506: [\d,.]+ → 202507: [\d,.]+$/);
+  // sparkline alone: no date_granularity option on this page, so one point per month
+  assert.deepEqual((await scoreCard(page, 'following')).points, [all.months]);
 
   step('a period: the variation is the one two SQL queries give');
   await page.evaluate(() => window.dashboard.filters.setDateRange(['2025-07-01', '2025-07-13']));
@@ -768,7 +768,7 @@ await check('score card on a static page: comparison with table, compare-label, 
   assert.equal((await scoreCard(page, 'auto')).delta, variation(now.revenue, month.revenue));
 
   step('an attribute changed after the first render');
-  await page.evaluate(() => document.getElementById('down').setAttribute('compare', 'mom'));
+  await page.evaluate(() => document.getElementById('down').setAttribute('compare', 'month'));
   await page.waitForFunction((wanted) => document.getElementById('down').shadowRoot.querySelector('.delta')?.textContent === wanted, variation(now.revenue, month.revenue));
   await page.evaluate(() => document.getElementById('down').setAttribute('compare-label', 'vs last month'));
   await page.waitForFunction(() => document.getElementById('down').shadowRoot.querySelector('.delta-label')?.textContent === 'vs last month');
@@ -791,8 +791,8 @@ await check('score card with source-api: the queries of every card leave in one 
   const answer = (spec) => {
     const [metric] = spec.metrics;
     if (spec.mode === 'table') {
-      if (spec.dimensions.length) {
-        return { rows: months.map((month, index) => ({ [spec.dimensions[0]]: month, [metric]: 60 + 10 * index })), meta: {} };
+      if (spec.date_granularity) {
+        return { rows: months.map((month, index) => ({ date: month, [metric]: 60 + 10 * index })), meta: {} };
       }
       if (spec.table === 'flaky' && spec.date_range[0] !== '2026-06-01') {
         return { error: 'No data before June' };  // the query of the period of comparison fails
@@ -827,13 +827,13 @@ await check('score card with source-api: the queries of every card leave in one 
   assert.equal(specs.length, 12);
   const table = specs.filter((spec) => spec.table === 'sales');
   assert.equal(specs.filter((spec) => spec.mode === 'table').length, 5);
-  assert.deepEqual(table.map((spec) => [spec.date_range.join(' '), spec.dimensions.join()]).sort(), [
-    ['2025-12-01 2026-05-31', ''],
-    ['2026-06-01 2026-11-29', ''],
-    ['2026-06-01 2026-11-29', "date_trunc('month', date)"],
+  assert.deepEqual(table.map((spec) => [spec.date_range.join(' '), spec.dimensions.join(), spec.date_granularity ?? '']).sort(), [
+    ['2025-12-01 2026-05-31', '', ''],
+    ['2026-06-01 2026-11-29', '', ''],
+    ['2026-06-01 2026-11-29', '', 'month'],
   ]);
   assert.ok(table.every((spec) => spec.date_column === 'date' && spec.table === 'sales'));
-  const series = specs.filter((spec) => spec.date_granularity);
+  const series = specs.filter((spec) => spec.mode === 'semantic' && spec.date_granularity);
   assert.deepEqual(series.map((spec) => [spec.metrics[0], spec.date_granularity, spec.period_comparison_method, spec.date_range.join(' ')]).sort(), [
     ['margin', 'month', null, '2026-06-01 2026-11-29'],
     ['revenue', 'month', null, '2026-06-01 2026-11-29'],
@@ -862,7 +862,7 @@ await check('score card with source-api: the queries of every card leave in one 
   const flaky = await scoreCard(page, 'flaky');
   assert.deepEqual([flaky.state, flaky.value, flaky.previous, flaky.delta], ['ready', 500, null, null]);
 
-  step('sparkline-granularity alone follows the date_granularity option of the page');
+  step('sparkline alone follows the date_granularity option of the page');
   await page.evaluate(() => window.dashboard.filters.setOption('date_granularity', 'week'));
   await settle(page);
   assert.equal(requests.length, 2);
@@ -891,10 +891,10 @@ await check('score card in the sandbox: value, comparison and sparkline arrive, 
   await page.waitForFunction(() => document.getElementById('log').childElementCount > 0);
   const frame = await dashboardFrame(page);
   await settle(frame);
-  step('a card with compare and sparkline-by, added to the frame');
+  step('a card with compare and sparkline, added to the frame');
   await frame.evaluate(() => {
     window.dashboard.filters.setDateRange(['2026-01-01', '2026-03-31']);
-    document.body.insertAdjacentHTML('beforeend', '<score-card id="rich" title="Revenue" table="orders" measure="sum(revenue)" format="eur" compare="prev_period" compare-label="vs previous period" sparkline-by="month"></score-card>');
+    document.body.insertAdjacentHTML('beforeend', '<score-card id="rich" title="Revenue" table="orders" measure="sum(revenue)" format="eur" compare="previous" compare-label="vs previous period" sparkline="month"></score-card>');
   });
   await frame.waitForFunction(() => document.getElementById('rich')?.dataset.state === 'ready');
   await settle(frame);
@@ -934,9 +934,9 @@ await check('score card in the sandbox, named measures: the comparison of the en
   await settle(frame);
   step('cards with compare and sparkline, added to the frame');
   await frame.evaluate(() => document.body.insertAdjacentHTML('beforeend', `
-    <score-card id="rich" measure="revenue" compare="yoy" compare-label="vs last year" sparkline-granularity="month"></score-card>
-    <score-card id="auto" measure="margin_rate" sparkline-granularity></score-card>
-    <score-card id="refused" measure="revenue" sparkline-granularity="fortnight"></score-card>
+    <score-card id="rich" measure="revenue" compare="year" compare-label="vs last year" sparkline="month"></score-card>
+    <score-card id="auto" measure="margin_rate" sparkline></score-card>
+    <score-card id="refused" measure="revenue" sparkline="fortnight"></score-card>
   `));
   const ready = () => frame.waitForFunction(() => ['rich', 'auto', 'refused'].every((id) => document.getElementById(id).dataset.state === 'ready'));
   await ready();
@@ -947,7 +947,7 @@ await check('score card in the sandbox, named measures: the comparison of the en
   assert.match(card.delta, /^[+-][\d.,]+%$/);
   assert.equal(card.previous, null);  // named measures: the engine compares, no query for the other period
   assert.match(card.title, /^2026-01-01: €[\d,]+ → 2026-11-01: €[\d,]+$/);
-  // `sparkline-granularity` alone follows the date_granularity option of the Host (month)
+  // `sparkline` alone follows the date_granularity option of the Host (month)
   assert.deepEqual((await scoreCard(frame, 'auto')).points, [11]);
   // A granularity the Host refuses: the value stays, without a line
   card = await scoreCard(frame, 'refused');
@@ -1132,11 +1132,11 @@ await check('data table · search: narrows the rows loaded, without a query and 
   await box.fill('glasses');
   const glasses = (await tableRows(page, '#full')).length;
   assert.ok(glasses > 0 && glasses < first);
-  await page.evaluate(() => document.getElementById('full').setAttribute('formats', 'Revenue:eur:bar, Price:dec:heatmap, Growth:pct:delta'));
+  await page.evaluate(() => document.getElementById('full').setAttribute('format', 'Revenue:eur:bar, Price:dec:heatmap, Growth:pct:delta'));
   await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('tbody td.bar').textContent.startsWith('€'));
   await box.fill('glasses €');
   assert.equal((await tableRows(page, '#full')).length, glasses);
-  await page.evaluate(() => document.getElementById('full').setAttribute('formats', 'Revenue:int:bar, Price:dec:heatmap, Growth:pct:delta'));
+  await page.evaluate(() => document.getElementById('full').setAttribute('format', 'Revenue:int:bar, Price:dec:heatmap, Growth:pct:delta'));
   await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('.bic-none'));  // no "€" any more
 
   step('the box emptied: every row again; the search asked nothing');
@@ -1312,7 +1312,7 @@ await check('data table · cell formats bar, heatmap, delta: drawn from the rows
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
 
   step('a column with negative values: bars from a center line, negative ones to the left');
-  await page.evaluate(() => document.getElementById('full').setAttribute('formats', 'Revenue:int, Price:dec:heatmap, Growth:pct:bar'));
+  await page.evaluate(() => document.getElementById('full').setAttribute('format', 'Revenue:int, Price:dec:heatmap, Growth:pct:bar'));
   await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('tbody td.centered'));
   const centered = await cells(page, '#full', 4);
   const widest = Math.max(...loaded.map((row) => Math.abs(row[4])));
@@ -1392,7 +1392,7 @@ await check('data table · compare: the variation of each measure in a column na
   assert.deepEqual(await headers(), ['store', 'city', 'Revenue ▼', 'margin_rate', 'growth']);
 
   step('with compare: Δ next to the measure that has a comparison value, in the rows and in the total row');
-  await page.evaluate(() => document.querySelector('data-table').setAttribute('compare', 'yoy'));
+  await page.evaluate(() => document.querySelector('data-table').setAttribute('compare', 'year'));
   await page.waitForFunction(() => window.bic.find('data-table').shadowRoot.querySelectorAll('th').length === 6);
   await settle(page);
   assert.deepEqual(await headers(), ['store', 'city', 'Revenue ▼', 'Δ', 'margin_rate', 'growth']);
@@ -1437,7 +1437,7 @@ await check('url-state: the address restores the selection and wins over the def
   // The controls show it
   assert.equal(await page.evaluate(() => [...window.bic.find('#channel').shadowRoot.querySelectorAll('button')].find((button) => button.getAttribute('aria-pressed') === 'true').textContent), 'Web');
   assert.equal(await page.evaluate(() => window.bic.find('#discounts').shadowRoot.querySelector('input').checked), true);
-  assert.equal(await page.evaluate(() => window.bic.find('date-range-filter').shadowRoot.querySelector('select').value), 'custom');
+  assert.equal(await page.evaluate(() => window.bic.find('period-filter').shadowRoot.querySelector('select').value), 'custom');
 
   step('the dashboard was installed with the address, with <url-state> at the end of the page: no default, no query without it');
   assert.equal(await page.evaluate(() => window.installed), JSON.stringify([{ channel: 'Web', country: ['Germany', 'France'] }, ['2026-06-01', '2026-11-29'], { exclude_discounts: true }]));
@@ -1596,10 +1596,10 @@ await check('url-state: the example keeps its selection in the address; a sandbo
   assert.deepEqual(await page.evaluate(() => window.embedded.state.filters), { channel: 'Web' });
   // In the frame the tag is not defined, and the page has its components
   assert.equal(await frame.evaluate(() => typeof customElements.get('url-state')), 'undefined');
-  assert.equal(await frame.evaluate(() => typeof customElements.get('ui-filter')), 'function');
+  assert.equal(await frame.evaluate(() => typeof customElements.get('value-filter')), 'function');
 
   step('a click in the frame: the Host writes its address');
-  await frame.evaluate(() => window.bic.find('ui-filter').shadowRoot.querySelectorAll('button')[1].click());
+  await frame.evaluate(() => window.bic.find('value-filter').shadowRoot.querySelectorAll('button')[1].click());
   await page.waitForFunction(() => location.search === '?utm_source=mail&f.channel=Store');
   await settle(frame);
   assert.equal(await text(frame, 'score-card'), 'Orders 2,243');
@@ -1711,10 +1711,10 @@ await check('several measures in a chart: lines, bars with a line on a second ax
   assert.deepEqual((await drawing(page, '#unmeasured')).series, []);
 
   step('what a chart cannot draw is said in it');
-  assert.match(await text(page, '#refused-breakdown'), /measures="sum\(revenue\), count\(\*\)" and breakdown-by="channel" cannot be used together/);
+  assert.match(await text(page, '#refused-breakdown'), /measure="sum\(revenue\), count\(\*\)" and breakdown-by="channel" cannot be used together/);
   assert.match(await text(page, '#refused-pie'), /<pie-chart> shows one measure/);
-  assert.match(await text(page, '#refused-lines'), /lines: "margin" is not one of the measures/);
-  assert.match(await text(page, '#refused-formats'), /formats: "margin" is not one of the measures/);
+  assert.match(await text(page, '#refused-lines'), /format: "margin" is not one of the measures/);
+  assert.match(await text(page, '#refused-formats'), /format: "margin" is not one of the measures/);
 
   step('a click filters on the value of by, whichever series is clicked');
   await clickChart(page, page.mainFrame(), '#combo', 'Italy');  // a bar

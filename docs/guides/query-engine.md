@@ -12,7 +12,7 @@ A **query** is a JSON description of what a component shows. An **answer** is `{
 ## From a tag to a query
 
 ``` html
-<bar-chart measure="revenue" by="country" compare="yoy" sort-by="revenue" limit="10"></bar-chart>
+<bar-chart measure="revenue" by="country" compare="year" sort-by="revenue" limit="10"></bar-chart>
 ```
 
 ``` json
@@ -34,13 +34,13 @@ A **query** is a JSON description of what a component shows. An **answer** is `{
 | Field | Comes from | |
 |---|---|---|
 | `mode` | The absence of `table` | `"semantic"`: names of measures. See [three kinds of queries](#three-kinds-of-queries). |
-| `metrics` | `measure`, or `measures` on a `<data-table>` | Names of measures. Empty when a filter asks for the [values of a dimension](#the-values-of-a-dimension). |
+| `metrics` | `measure` | Names of measures. Empty when a filter asks for the [values of a dimension](#the-values-of-a-dimension). |
 | `dimensions` | `by`, then `breakdown-by` | Names to group by, or `null`. |
 | `attributes` | `attributes` | Columns that describe a dimension (the city of a store), or `null`. |
-| `date_granularity` | `granularity` | `day`, `week`, `month`, `quarter` or `year`: a [time series](#a-time-series) is asked. |
+| `date_granularity` | `time` | `day`, `week`, `month`, `quarter` or `year`: a [time series](#a-time-series) is asked. |
 | `date_range` | The period selected in the page | `["YYYY-MM-DD", "YYYY-MM-DD"]`, or `null`. |
 | `filters` | The values selected in the page | `{ dimension: value }` or `{ dimension: [values] }`, or `null`. |
-| `period_comparison_method` | `compare` | `yoy`, `mom` or `prev_period`: a [comparison](#a-comparison) is asked. |
+| `period_comparison_method` | `compare` | `yoy`, `mom` or `prev_period` (for `year`, `month` and `previous`): a [comparison](#a-comparison) is asked. |
 | `sort_by`, `sort_ascending`, `limit` | `sort-by`, `sort-asc`, `limit` | A column of the answer, a direction, a number of rows. |
 | `params` | `param-*` attributes | Present only when the tag has some: see [Your own parameters](#your-own-parameters). |
 
@@ -70,7 +70,7 @@ The filter on a component's own dimension is left out of its query: a bar chart 
 |---|---|---|
 | `formats` | `{ column: "eur" \| "pct" \| "int" \| "dec" }` | Axes, tooltips, score cards, tables. A `format` attribute on the tag wins. |
 | `labels` | `{ column: "Displayed name" }` | Titles of score cards, legends, column headers. |
-| `time_col` | The name of the time column of a time series | Charts with `granularity` and no `by`. |
+| `time_col` | The name of the time column of a time series | Charts with `time` and no `by`. |
 | `comparisons` | `{ metric: column holding its comparison value }` | The badge of a score card, the dashed series of a chart, the "Δ" column of a table. |
 
 Giving formats and labels from the server keeps them out of every dashboard, which matters most when a model writes them.
@@ -91,27 +91,27 @@ One row per value of the dimensions, in the order to display: `[{ "country": "Fr
 
 With `breakdown-by`, `dimensions` holds two names and the rows are long: one row per pair, `{ "country": "France", "channel": "Web", "revenue": 120443.1 }`. The chart makes one series per value of the second dimension.
 
-A `<data-table measures="revenue, orders" attributes="city">` asks for several metrics and attributes at once, and shows its columns in the order it declared them.
+A `<data-table measure="revenue, orders" attributes="city">` asks for several metrics and attributes at once, and shows its columns in the order it declared them.
 
 ### The total row of a table
 
-`<data-table by="store" measures="revenue, margin_rate" totals>` sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: `[{ "revenue": 592881.64, "margin_rate": 0.31 }]`. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.
+`<data-table by="store" measure="revenue, margin_rate" totals>` sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: `[{ "revenue": 592881.64, "margin_rate": 0.31 }]`. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.
 
 When this query fails, the table shows its rows without the total row.
 
 ### A time series
 
-`<line-chart measure="revenue" granularity="month">` sends `date_granularity: "month"` and no dimension. Answer one row per period, with the first day of the period in a column of your choice, named in `meta.time_col`:
+`<line-chart measure="revenue" time="month">` sends `date_granularity: "month"` and no dimension. Answer one row per period, with the first day of the period in a column of your choice, named in `meta.time_col`:
 
 ``` json
 { "rows": [{ "date": "2026-09-01", "revenue": 31840.2 }, { "date": "2026-10-01", "revenue": 35310.9 }], "meta": { "time_col": "date" } }
 ```
 
-`granularity` written without a value follows the option `date_granularity` of the page, which a `<ui-filter option="date_granularity">` drives; the query always holds the resolved value.
+`time` written without a value follows the option `date_granularity` of the page, which an `<option-filter option="date_granularity">` drives; the query always holds the resolved value.
 
 ### A comparison
 
-`compare="yoy"` sends `period_comparison_method: "yoy"`: the same figure one year earlier (`mom`: one month earlier, `prev_period`: the period of the same length just before). Add the comparison value to each row and name its column in `meta.comparisons`:
+`compare="year"` sends `period_comparison_method: "yoy"`: the same figure one year earlier. `compare="month"` sends `mom`: one month earlier. `compare="previous"` sends `prev_period`: the period of the same length just before. Add the comparison value to each row and name its column in `meta.comparisons`:
 
 ``` json
 { "rows": [{ "revenue": 592881.64, "revenue_prev": 548112.3 }], "meta": { "comparisons": { "revenue": "revenue_prev" } } }
@@ -119,7 +119,7 @@ When this query fails, the table shows its rows without the total row.
 
 A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series; a table adds a column named "Δ" next to each measure named in `meta.comparisons`. A column named `<metric>_variation`, holding a ratio (`0.082`), is used as the variation when present.
 
-With `table="..."`, a query has no `period_comparison_method`, and your server has nothing to add. A `<score-card table="orders" measure="sum(revenue)" compare="yoy">` sends a second query: the same one, with the period of comparison as `date_range`. The card computes the variation from the two answers.
+With `table="..."`, a query has no `period_comparison_method`, and your server has nothing to add. A `<score-card table="orders" measure="sum(revenue)" compare="year">` sends a second query: the same one, with the period of comparison as `date_range`. The card computes the variation from the two answers.
 
 ``` json
 { "mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "date_range": ["2026-06-01", "2026-11-29"], "limit": 1 }
@@ -130,16 +130,16 @@ It only does so when a period is selected: without one there is nothing to compa
 
 ### A sparkline
 
-A score card with `sparkline-granularity` or `sparkline-by` sends one more query for the line under its value, with the filters and the period of the card:
+A score card with `sparkline` sends one more query for the line under its value, with the filters and the period of the card:
 
-- with named measures, `sparkline-granularity="month"` sends a [time series](#a-time-series): `date_granularity: "month"`, no dimension and no comparison. The card reads `meta.time_col`, and draws the rows in the order of the answer;
-- with `table`, `sparkline-by="date_trunc('month', date)"` sends the expression as the only dimension, sorted ascending.
+- with named measures, `sparkline="month"` sends a [time series](#a-time-series): `date_granularity: "month"`, no dimension and no comparison. The card reads `meta.time_col`, and draws the rows in the order of the answer;
+- with `table`, it sends `date_granularity: "month"` too, with no dimension, sorted ascending. `compileSQL` groups by `date_trunc('month', <date column>)`.
 
 So a card sends up to three queries: its value, the comparison and the sparkline. They leave together: one request with `<source-api>`. An error on the comparison or on the sparkline leaves the value in place, without that part.
 
 ### The values of a dimension
 
-`<ui-filter dimension="channel">` without `options` asks which values exist: `metrics: []`, `dimensions: ["channel"]`, no filter and no period. Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
+`<value-filter dimension="channel">` without `choices` asks which values exist: `metrics: []`, `dimensions: ["channel"]`, no filter and no period. Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
 
 ## Three kinds of queries
 
@@ -155,7 +155,7 @@ So a card sends up to three queries: its value, the comparison and the sparkline
 }
 ```
 
-Rows are keyed by the exact strings of the query: `row["sum(revenue)"]`. Accept this mode once your server checks it: the table is one you expose, every word of every expression is one of its columns or a safe function, and the viewer's rights are added as filters. The library's `compileSQL(spec, { tables, dateColumns })`, in Python `compile_sql(spec, tables=..., date_columns=...)`, does all of it and writes the SQL: see [SQL expressions and named queries](backend.md#3-sql-expressions-and-named-queries). In the sandbox, `embedDashboard` has already refused statements, sub-queries and unsafe functions; a page with `<source-api>` sends the expressions as written, so your server is their only check.
+Rows are keyed by the exact strings of the query: `row["sum(revenue)"]`. A tag with `time` adds `date_granularity`: the rows are then grouped by the first day of each period of the date column, in a column named after it, and sorted by it. Accept this mode once your server checks it: the table is one you expose, every word of every expression is one of its columns or a safe function, and the viewer's rights are added as filters. The library's `compileSQL(spec, { tables, dateColumns })`, in Python `compile_sql(spec, tables=..., date_columns=...)`, does all of it and writes the SQL: see [SQL expressions and named queries](backend.md#3-sql-expressions-and-named-queries). In the sandbox, `embedDashboard` has already refused statements, sub-queries and unsafe functions; a page with `<source-api>` sends the expressions as written, so your server is their only check.
 
 **`"named"`: a query by its name.** A script calls `dashboard.query('category_mix')`, and your code receives `{ "mode": "named", "name": "category_mix", "filters": ..., "date_range": ... }` with the selection of the page. The definition stays on your side; answer `{ rows, meta }` of any shape, and refuse a name you do not know.
 
@@ -173,7 +173,7 @@ Anything the standard fields do not cover travels in `params`, from `param-*` at
 
 The library carries them without reading them. In the sandbox they are **dropped unless you accept them**: give `embedDashboard` a `sanitizeParams: (params) => cleanParams` function, which returns what it allows or throws.
 
-A switch for the whole page is an *option*: `<ui-filter option="exclude_discounts" type="toggle">`. Options are not part of a query; read them where you send it, and every component asks again when one changes:
+A switch for the whole page is an *option*: `<option-filter option="exclude_discounts" type="toggle">`. Options are not part of a query; read them where you send it, and every component asks again when one changes:
 
 === "JavaScript"
 
@@ -213,4 +213,4 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 
 In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks).
 
-The engine of the playground adds its dictionary of measures to them, in 200 lines of Python on DuckDB: [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py). The [backend guide](backend.md#2-the-endpoint) has a shorter one to start from.
+For named measures, the package also has an engine: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.

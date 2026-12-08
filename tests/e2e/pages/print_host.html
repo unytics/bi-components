@@ -15,11 +15,11 @@
   <template id="dashboard-template">
     <div style="padding: 1.5rem">
       <h1>Stores</h1>
-      <ui-filter dimension="store" options="Café Zoë, Lyon" label="Store"></ui-filter>
+      <value-filter dimension="store" choices="Café Zoë, Lyon" label="Store"></value-filter>
       <score-card title="Revenue" measure="revenue" format="eur"></score-card>
       <bar-chart title="Revenue by store" measure="revenue" by="store" height="400px"></bar-chart>
       <line-chart title="Revenue by store, again" measure="revenue" by="store" height="400px"></line-chart>
-      <data-table title="Stores" by="store" measures="revenue, margin_rate" page-size="10" max-height="300px"></data-table>
+      <data-table title="Stores" by="store" measure="revenue, margin_rate" page-size="10" max-height="300px"></data-table>
       <p class="print-only">Printed by the Host.</p>
     </div>
   </template>

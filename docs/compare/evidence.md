@@ -58,10 +58,10 @@ This page was written in December 2026, from the source of Evidence Core (CLI 0.
     ``` html
     <source-api url="/api/queries"></source-api>
 
-    <date-range-filter default="365d"></date-range-filter>
-    <ui-filter dimension="channel"></ui-filter>
+    <period-filter default="365d"></period-filter>
+    <value-filter dimension="channel"></value-filter>
 
-    <score-card measure="revenue" compare="yoy"></score-card>
+    <score-card measure="revenue" compare="year"></score-card>
     <bar-chart measure="revenue" by="country"></bar-chart>
 
     <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>

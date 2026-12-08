@@ -42,7 +42,7 @@ The format itself helps too:
 
 ## The system prompt
 
-This is the prompt used by the playground. The two placeholders at the end are filled with your own measures and dimensions.
+This is the prompt used by the playground. The placeholder at the end is filled with your own measures, dimensions and params: with a [file of measures](measures.md#the-text-for-a-model), `model.prompt_text()` writes it, with what each measure means and its synonyms.
 
 ``` text
 --8<-- "docs/examples/playground/core/system_prompt.md"
@@ -63,7 +63,7 @@ Things that work well in practice:
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.
 - **Give the frame a CSS framework, and forbid CSS.** The playground gives every dashboard [daisyUI and Tailwind](sandbox.md#a-css-framework-for-generated-dashboards), which models already know: the prompt names them and a few patterns (a card, a grid), and the model writes class names only. To make generated pages look like your product instead, give the frame your own stylesheet and describe its classes.
 - **Feed errors back.** When a component shows "Unknown metrics: profit_margin", send that text to the model: it corrects the page in one turn. The playground has a recorded example of this.
-- **Keep charts to one or two measures.** A bar, line or area chart takes several (`measures="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
+- **Keep charts to one or two measures.** A bar, line or area chart takes several (`measure="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
 
 ## Connect a model
 
@@ -105,12 +105,13 @@ async function answer(messages) {
 }
 ```
 
-With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
+With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows; with its `synonyms`, `measure="turnover"` gets `Did you mean "revenue"?`. A [file of measures](measures.md#the-validator) gives this dictionary. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
 
 On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:
 
 ``` bash
 npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json
+npx bi-components validate dashboard.html --setup sandbox --measures measures.json   # a file of measures, in JSON
 ```
 
 ``` text

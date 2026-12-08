@@ -7,7 +7,7 @@ The reference of what scripts can call: `window.dashboard` in a dashboard, `<sou
 BI Components are **decoupled from the way queries are executed**. A component only knows one thing: `window.dashboard`. A *connector* installs it, and each [setup](index.md) has its own.
 
 ``` text
- <score-card>  <bar-chart>  <line-chart>  <data-table>  <ui-filter>   custom scripts
+ <score-card>  <bar-chart>  <line-chart>  <data-table>  <value-filter>   custom scripts
         \            |            |             |            |            /
          +-------------------- window.dashboard ---------------------+
                 |                         |                          |
@@ -60,23 +60,23 @@ What a component sends, and what `query()` takes. The presence of the `table` at
 ### Named measures: no `table`
 
 ``` html
-<bar-chart measure="revenue" by="region" compare="yoy">
+<bar-chart measure="revenue" by="region" compare="year">
 ```
 
 | HTML attribute | Query field |
 |---|---|
 | | `mode: "semantic"` |
-| `measure` (charts, score cards) / `measures` (`<data-table>` only) | `metrics: string[]` |
+| `measure` | `metrics: string[]` |
 | `by` + `breakdown-by` | `dimensions: string[] \| null` |
 | `attributes="store_name,city"` | `attributes: string[] \| null` |
-| `granularity="day\|week\|month\|quarter\|year"` | `date_granularity` |
-| `compare="yoy\|mom\|prev_period"` | `period_comparison_method` |
+| `time="day\|week\|month\|quarter\|year"` | `date_granularity` |
+| `compare="year\|month\|previous"` | `period_comparison_method` (`yoy`, `mom`, `prev_period`) |
 | `sort-by` (or `order_by`), `sort-asc`, `limit` | `sort_by`, `sort_ascending`, `limit` |
 | `param-*` | `params` |
 | the filters of the page, minus the component's own dimension | `filters` |
 | the period of the page | `date_range` |
 
-`granularity` and `compare` written without a value follow the option of the same meaning (`date_granularity`, `period_comparison_method`), so a `<ui-filter option="date_granularity">` can drive them.
+`time` and `compare` written without a value follow the option of the same meaning (`date_granularity`, `period_comparison_method`), so an `<option-filter option="date_granularity">` can drive them.
 
 What your code answers, field by field: [Answer the queries](query-engine.md).
 
@@ -103,9 +103,9 @@ What your code answers, field by field: [Answer the queries](query-engine.md).
 }
 ```
 
-Measures and dimensions are SQL expressions; a trailing alias (`measures="sum(ca) as ca"`) is used as the displayed name. The SQL itself is only written by the connector ([`sql_compiler.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/sql_compiler.js)): `WHERE` (with `IN (...)` for multi-selections and the period when the table has a `date-column`), `GROUP BY`, `ORDER BY`, `LIMIT`. Result rows are keyed by the exact strings of the query (`row["avg(stock_value)"]`).
+Measures and dimensions are SQL expressions; a trailing alias (`measure="sum(ca) as ca"`) is used as the displayed name. The SQL itself is only written by the connector ([`sql_compiler.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/sql_compiler.js)): `WHERE` (with `IN (...)` for multi-selections and the period when the table has a `date-column`), `GROUP BY`, `ORDER BY`, `LIMIT`. Result rows are keyed by the exact strings of the query (`row["avg(stock_value)"]`).
 
-Optional fields: `where` (a condition, refused from a sandboxed frame), `date_column`, `normalized` (shares of the total instead of values).
+Optional fields: `where` (a condition, refused from a sandboxed frame), `date_column`, `date_granularity` (from `time`: the rows are grouped by period of the date column), `normalized` (shares of the total instead of values).
 
 ### `params`
 
@@ -125,8 +125,8 @@ The library carries `params` without interpreting them (they also keep two score
 
 Optional help for the display, in the answer `{ rows, meta }`:
 
-- `time_col`: name of the time column of a time series (`<line-chart measure="revenue" granularity="month">` has no `by`).
-- `formats`: `{ column: "eur" | "pct" | "int" | "dec" }`, used by axes, tooltips, score cards and tables. An explicit `format` / `formats="revenue:eur"` attribute wins.
+- `time_col`: name of the time column of a time series (`<line-chart measure="revenue" time="month">` has no `by`).
+- `formats`: `{ column: "eur" | "pct" | "int" | "dec" }`, used by axes, tooltips, score cards and tables. An explicit `format="eur"` / `format="revenue:eur"` attribute wins.
 - `comparisons`: `{ metric: column holding the comparison value }`. Score cards show a colored variation badge, line and bar charts draw the comparison period.
 - `labels`: `{ column: display name }`.
 
@@ -181,7 +181,7 @@ const dashboard = embedDashboard(container, options);
 | `lang` | The language of the document (`'en'`). |
 | `title` | The title of the iframe, read by screen readers (`'Dashboard'`). |
 | `sanitizeParams(params)` | Returns the `params` you accept, or throws. Without it, `params` are dropped. |
-| `valuesMetric` | The metric to add to a query that asks for the values of a dimension (from `<ui-filter>`), for engines that need one. |
+| `valuesMetric` | The metric to add to a query that asks for the values of a dimension (from `<value-filter>`), for engines that need one. |
 | `timeColumn` | The name of the time column of your time series (`'date'`), which a query may sort on. |
 | `comparisons` | The comparison methods you accept (`['yoy', 'mom', 'prev_period']`). |
 | `maxLimit` | The highest `limit` a query may ask (10000). |
@@ -259,7 +259,7 @@ const { ok, errors, warnings } = validateDashboard(html, {
 | Option | |
 |---|---|
 | `setup` | `'page'`, `'backend'` or `'sandbox'`. With `'sandbox'`, what a sandboxed frame refuses is reported. |
-| `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. |
+| `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. `synonyms`, `{ turnover: "revenue" }`, is optional: a word of it gets its name suggested (`Did you mean "revenue"?`) before the closest spelling. `measuresDictionary(model)` of `src/measures.js` builds the whole dictionary from a [file of measures](measures.md). |
 | `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. |
 
 Every option is optional: the checks that need one are skipped without it. A `dictionary` or `tables` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
@@ -279,7 +279,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `self-closed-tag` | `<bar-chart ... />`: HTML does not close a custom element this way. |
 | `unclosed-tag` | A component, or another custom element, without its closing tag. |
 | `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
-| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<ui-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
+| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<value-filter>`. When an unknown attribute looks like it (`metric`), the message says so. |
 | `several-measures` | Several measures on a component that shows one. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare`, `granularity`) with `table`. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
@@ -300,7 +300,7 @@ The rules come from the [manifest](generative-ai.md#the-system-prompt) of the li
 npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json --tables tables.json --json
 ```
 
-`-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
+`--measures measures.json` takes the dictionary from a [file of measures](measures.md) in JSON, instead of `--dictionary`. `-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
 
 ## Messages between a frame and its Host
 

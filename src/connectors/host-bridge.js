@@ -198,6 +198,11 @@ export function sanitizeSpec(raw, config = {}) {
       sort_ascending: raw.sort_ascending === true,
       limit: sanitizeLimit(raw.limit, maxLimit),
     };
+    // time="month" with table: the engine truncates the date column of the table
+    const date_granularity = oneOf(raw.date_granularity, GRANULARITIES, 'date_granularity');
+    if (date_granularity) {
+      spec.date_granularity = date_granularity;
+    }
     if (raw.breakdown_limit !== undefined) {
       spec.breakdown_limit = sanitizeLimit(raw.breakdown_limit, 100);
     }
@@ -220,7 +225,7 @@ export function sanitizeSpec(raw, config = {}) {
   const dimensions = names(raw.dimensions, null, 'dimensions');
   let metrics = names(raw.metrics, null, 'metrics') || [];
   if (!metrics.length) {
-    // No metric but a dimension: "which values does this dimension have?" (asked by <ui-filter>).
+    // No metric but a dimension: "which values does this dimension have?" (asked by <value-filter>).
     // `valuesMetric` names the metric to use for engines that cannot run a query without one.
     if (!dimensions) {
       fail('metrics is required');

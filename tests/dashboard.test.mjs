@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDashboard } from '../src/dashboard.js';
-import { formatValue, formatDelta, parseColumnFormats, parseFormats, readDelta } from '../src/format.js';
+import { formatValue, formatDelta, parseFormat, parseFormats, readDelta } from '../src/format.js';
 
 function setup() {
   const sent = [];
@@ -124,14 +124,21 @@ test('formats', () => {
   assert.equal(readDelta({ ca: 110 }, {}, 'ca'), null);
 });
 
-test('parseColumnFormats: a number format and a cell format per column, in any order', () => {
-  assert.deepEqual(parseColumnFormats('Revenue:eur:bar, Price:heatmap, Growth:delta:pct, Orders:int'), [
-    { column: 'Revenue', format: 'eur', cell: 'bar' },
-    { column: 'Price', format: null, cell: 'heatmap' },
-    { column: 'Growth', format: 'pct', cell: 'delta' },
-    { column: 'Orders', format: 'int', cell: null },
+test('parseFormat: a number format and how to draw it, per column, in any order', () => {
+  assert.deepEqual(parseFormat('Revenue:eur:bar, Price:heatmap, Growth:delta:pct, Orders:int').entries, [
+    { column: 'Revenue', format: 'eur', draw: ['bar'], cell: 'bar' },
+    { column: 'Price', format: null, draw: ['heatmap'], cell: 'heatmap' },
+    { column: 'Growth', format: 'pct', draw: ['delta'], cell: 'delta' },
+    { column: 'Orders', format: 'int', draw: [], cell: null },
   ]);
-  // A column without a format is left out; a cell format alone gives no number format
-  assert.deepEqual(parseColumnFormats('Revenue, :eur'), []);
+  // On a chart: line and right, in any order, after the number format
+  assert.deepEqual(parseFormat('margin_rate:pct:line:right, orders:right:int').entries, [
+    { column: 'margin_rate', format: 'pct', draw: ['right', 'line'], cell: null },
+    { column: 'orders', format: 'int', draw: ['right'], cell: null },
+  ]);
+  // A part without ":" is the format of every measure; a column without a format is left out
+  assert.deepEqual(parseFormat('eur, margin_rate:pct'), { shared: 'eur', entries: [{ column: 'margin_rate', format: 'pct', draw: [], cell: null }] });
+  assert.deepEqual(parseFormat(':eur'), { shared: null, entries: [] });
+  assert.deepEqual(parseFormat(null), { shared: null, entries: [] });
   assert.deepEqual(parseFormats('Revenue:eur:bar, Price:heatmap'), { Revenue: 'eur' });
 });

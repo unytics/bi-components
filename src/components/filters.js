@@ -108,11 +108,11 @@ class FilterElement extends HTMLElement {
 const longDate = (day) => new Intl.DateTimeFormat(document.documentElement.lang || 'en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 
 
-// <date-range-filter presets="all,30d,90d,ytd" max="2026-11-30"></date-range-filter>
+// <period-filter presets="all,30d,90d,ytd" max="2026-11-30"></period-filter>
 // Quick presets + start / end dates, plugged on `filters.setDateRange`.
 // `max` is the reference day of the presets ("today" when omitted).
 // `default="90d"` (a preset) or `default="2026-06-01, 2026-11-29"`: the period at start.
-class DateRangeFilter extends FilterElement {
+class PeriodFilter extends FilterElement {
 
   get watched_changes() {
     return ['dateRange'];
@@ -171,7 +171,7 @@ class DateRangeFilter extends FilterElement {
     this.shadowRoot.innerHTML = `
       <style>${CSS}</style>
       <select aria-label="${t('Période', 'Period')}">
-        ${presets.map((preset) => `<option value="${escapeHtml(preset)}">${escapeHtml(DateRangeFilter.presets[preset] || preset)}</option>`).join('')}
+        ${presets.map((preset) => `<option value="${escapeHtml(preset)}">${escapeHtml(PeriodFilter.presets[preset] || preset)}</option>`).join('')}
         <option value="custom">${t('Personnalisée', 'Custom')}</option>
       </select>
       <input type="date" name="start" aria-label="${t('Début', 'Start')}">
@@ -207,21 +207,26 @@ class DateRangeFilter extends FilterElement {
 
   get print_value() {
     const range = this.dashboard.filters.getDateRange();
-    return range ? `${longDate(range[0])} – ${longDate(range[1])}` : DateRangeFilter.presets.all;
+    return range ? `${longDate(range[0])} – ${longDate(range[1])}` : PeriodFilter.presets.all;
   }
 
 }
 
 
-// <ui-filter dimension="region" type="select" options="Nord, Sud" label="Région" multiple>
-// <ui-filter dimension="channel" type="segmented" table="sales">      (options read from the data)
-// <ui-filter dimension="region">                                    (semantic mode: values asked to the Host)
-// <ui-filter option="show_forecast" type="toggle" label="Forecast">
-// <ui-filter option="date_granularity" type="segmented" options="day:Jour, month:Mois">
+// <value-filter dimension="region" type="select" choices="Nord, Sud" label="Région" multiple>
+// <value-filter dimension="channel" type="segmented" table="sales">      (choices read from the data)
+// <value-filter dimension="region">                                    (semantic mode: values asked to the Host)
+// <option-filter option="show_forecast" type="toggle" label="Forecast">
+// <option-filter option="date_granularity" type="segmented" choices="day:Day, month:Month">
 //
-// With `dimension`, the component drives `filters.set(dimension, ...)`.
-// With `option`, it drives a global business option: `filters.setOption(option, ...)`.
-class UiFilter extends FilterElement {
+// <value-filter> drives `filters.set(dimension, ...)`, <option-filter> a global option of the page:
+// `filters.setOption(option, ...)`. The two share this class: `dimension` or `option` is set by each.
+class ChoiceFilter extends FilterElement {
+
+  // What the control drives: the dimension (<value-filter>) or the option (<option-filter>)
+  get drives() {
+    return {};
+  }
 
   get watched_changes() {
     return this.option ? ['options'] : ['filters'];
@@ -230,7 +235,7 @@ class UiFilter extends FilterElement {
   // Values read from the data are read again when the data is reloaded or when the Host changes
   // the variables (another user profile means other allowed values).
   reloads_on(change) {
-    const from_data = this.getAttribute('type') !== 'toggle' && !this.hasAttribute('options');
+    const from_data = this.getAttribute('type') !== 'toggle' && !this.hasAttribute('choices');
     return from_data && (change.type === 'variables' || (change.type === 'sourcesReady' && change.reload));
   }
 
@@ -238,24 +243,24 @@ class UiFilter extends FilterElement {
     return this.option ? this.dashboard.filters.getOptions()[this.option] : this.dashboard.filters.get(this.dimension);
   }
 
-  // `default="yoy"` (an option; "true" / "false" for a toggle) or `default="Web"`, `default="Web, Store"` (a dimension)
+  // `default="year"` (an option; "true" / "false" for a toggle) or `default="Web"`, `default="Web, Store"` (a dimension)
   get current_value() {
-    const option = this.getAttribute('option');
-    return option ? this.dashboard.filters.getOptions()[option] : this.dashboard.filters.get(this.getAttribute('dimension'));
+    const { option, dimension } = this.drives;
+    return option ? this.dashboard.filters.getOptions()[option] : this.dashboard.filters.get(dimension);
   }
 
   set current_value(value) {
-    const option = this.getAttribute('option');
+    const { option, dimension } = this.drives;
     if (option) {
       this.dashboard.filters.setOption(option, value);
     }
     else {
-      this.dashboard.filters.set(this.getAttribute('dimension'), value);
+      this.dashboard.filters.set(dimension, value);
     }
   }
 
   parse_default(text) {
-    if (this.getAttribute('option')) {
+    if (this.drives.option) {
       return text === 'true' ? true : text === 'false' ? false : text;
     }
     const values = splitList(text);
@@ -271,12 +276,12 @@ class UiFilter extends FilterElement {
     }
   }
 
-  // options="value:Label, other" or, without the attribute, the distinct values of the dimension,
+  // choices="value:Label, other" or, without the attribute, the distinct values of the dimension,
   // asked to the connector: a query with one dimension and no measure. It works with `table="..."`
   // and in semantic mode (no other attribute needed; `measure` is optional).
   async load_choices() {
-    if (this.hasAttribute('options')) {
-      return splitList(this.getAttribute('options')).map((choice) => {
+    if (this.hasAttribute('choices')) {
+      return splitList(this.getAttribute('choices')).map((choice) => {
         const [value, label] = choice.split(':');
         return { value: value.trim(), label: (label || value).trim() };
       });
@@ -300,8 +305,7 @@ class UiFilter extends FilterElement {
   }
 
   async init() {
-    this.dimension = this.getAttribute('dimension');
-    this.option = this.getAttribute('option');
+    ({ dimension: this.dimension, option: this.option } = this.drives);
     this.type = this.getAttribute('type') || 'select';
     const label = this.getAttribute('label') ?? this.dimension ?? this.option;
     const id = 'control';
@@ -316,7 +320,7 @@ class UiFilter extends FilterElement {
       }
       catch (error) {
         // Never a silently empty control: the reason is shown next to it
-        console.warn(`<ui-filter>: could not load the values of ${this.dimension}`, error);
+        console.warn(`<${this.localName}>: could not load the values of ${this.dimension}`, error);
         this.choices = [];
         this.error = error?.message || String(error);
       }
@@ -341,7 +345,7 @@ class UiFilter extends FilterElement {
     this.control = this.shadowRoot.getElementById(id);
 
     if (this.type === 'toggle') {
-      // A toggle is a boolean option, or a filter on a fixed value: <ui-filter dimension="channel" value="Web" type="toggle">
+      // A toggle is a boolean option, or a filter on a fixed value: <value-filter dimension="channel" value="Web" type="toggle">
       this.control.addEventListener('change', () => {
         const on = this.dimension ? this.getAttribute('value') : true;
         this.value = this.control.checked ? on : (this.dimension ? null : false);
@@ -403,7 +407,28 @@ class UiFilter extends FilterElement {
 }
 
 
-customElements.define('date-range-filter', DateRangeFilter);
-customElements.define('ui-filter', UiFilter);
+// <value-filter dimension="region">: a filter on the values of a dimension
+class ValueFilter extends ChoiceFilter {
 
-export { DateRangeFilter, UiFilter };
+  get drives() {
+    return { dimension: this.getAttribute('dimension'), option: null };
+  }
+
+}
+
+
+// <option-filter option="date_granularity">: a switch for an option of the page
+class OptionFilter extends ChoiceFilter {
+
+  get drives() {
+    return { dimension: null, option: this.getAttribute('option') };
+  }
+
+}
+
+
+customElements.define('period-filter', PeriodFilter);
+customElements.define('value-filter', ValueFilter);
+customElements.define('option-filter', OptionFilter);
+
+export { PeriodFilter, ValueFilter, OptionFilter };

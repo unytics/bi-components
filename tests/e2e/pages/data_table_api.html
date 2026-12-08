@@ -7,8 +7,8 @@
 </head>
 <body>
   <!-- The example of the roadmap: its rows and its total row are two queries of the same request -->
-  <data-table by="store" attributes="city" measures="revenue, margin_rate, growth"
-    formats="revenue:bar, margin_rate:heatmap, growth:delta"
+  <data-table by="store" attributes="city" measure="revenue, margin_rate, growth"
+    format="revenue:bar, margin_rate:heatmap, growth:delta"
     totals search page-size="20"
     sort-by="revenue" limit="500"></data-table>
   <source-api url="/fake-api/queries"></source-api>
