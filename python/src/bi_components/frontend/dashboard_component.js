@@ -3,8 +3,9 @@
 // It runs in the Streamlit page, with the privileges of the page, so it never puts dashboard HTML in
 // the page itself: the dashboard only ever lives in <iframe sandbox="allow-scripts">, created by embedDashboard.
 //
-// bi-components-host.js and bi-components.js are next to this file, copied from dist/ when the Python package
-// is built: Streamlit serves the three of them, and the frame downloads bi-components.js from there. No CDN.
+// bi-components-host.js, bi-components.js, echarts.js and ssf.js are next to this file, copied from dist/ when the
+// Python package is built: Streamlit serves them, and the frame downloads bi-components.js from there, then the
+// libraries it needs from the same folder. No CDN.
 import { embedDashboard } from "./bi-components-host.js";
 
 const COALESCING_WINDOW_MS = 10;

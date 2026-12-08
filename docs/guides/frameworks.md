@@ -20,7 +20,7 @@ Import the components once, in the entry point of the application:
 import 'bi-components/components';
 ```
 
-The file holds the components and ECharts: about 400 KB compressed. To keep it out of the first download, import it when it is needed, as a separate file:
+The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders (from jsDelivr, or the `window.echarts` of the page: see [Install and versions](install.md#a-host-with-npm)). To keep the components out of the first download too, import them when they are needed, as a separate file:
 
 ``` js
 import('bi-components/components');

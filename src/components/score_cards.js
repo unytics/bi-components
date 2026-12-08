@@ -4,6 +4,7 @@ import { isNumberFormat, readDelta, ruleOf, splitRules } from '../format.js';
 import { localeOf } from '../i18n.js';
 import { previousRange } from '../periods.js';
 import { comparisonMethod, displayName } from '../query_spec.js';
+import { loadLibrary } from './libraries.js';
 
 // Formats: eur | pct | int | dec, a currency (usd, currency:USD), or a spreadsheet pattern such as '#,##0' /
 // '$#,##0.0,"k"' (https://customformats.com/). `locale`: the one of the component.
@@ -11,7 +12,8 @@ async function format(value, pattern, locale) {
   if (!pattern || isNumberFormat(pattern) || typeof value !== 'number') {
     return formatValue(value, pattern, { locale });
   }
-  const { default: ssf } = await import('https://cdn.jsdelivr.net/npm/ssf@0.11.2/+esm');
+  // SSF, loaded the first time a pattern needs it: ssf.js next to bi-components.js (src/libraries.js)
+  const ssf = await loadLibrary('ssf');
   return ssf.format(pattern, value);
 }
 

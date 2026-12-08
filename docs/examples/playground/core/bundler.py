@@ -3,7 +3,7 @@
 `build_host_component_js()` fills in what the template leaves open:
 
 - where the page imports `embedDashboard` from: `bi-components-host.js`, by its address. Each frame then loads
-  the `bi-components.js` next to it (the components, ECharts included);
+  the `bi-components.js` next to it (the components), which loads `echarts.js` from the same folder for the charts;
 - the stylesheets and scripts every dashboard gets (`resources` of `embedDashboard`), which the frame downloads;
 - two fonts.
 

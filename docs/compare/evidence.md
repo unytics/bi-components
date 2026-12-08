@@ -183,7 +183,7 @@ In BI Components, the selection belongs to the page: every component follows eve
 
 Evidence Core is one binary of about 50 MB (SvelteKit and Svelte 5, compiled with Bun). `evidence dev` previews a project, `evidence serve` is the production server, behind a shared password or your own proxy. Pages are rendered on each request, and queries run live on the warehouse: no build step, and no static export any more.
 
-BI Components is one JavaScript file, about 400 KB compressed with ECharts. It is served by a CDN or bundled by your application. What answers the queries is DuckDB-WASM in the browser, or the backend you already run, with [one more endpoint](../guides/backend.md).
+BI Components is one JavaScript file, about 70 kB compressed, which loads ECharts (about 370 kB) for the first chart. It is served by a CDN or bundled by your application. What answers the queries is DuckDB-WASM in the browser, or the backend you already run, with [one more endpoint](../guides/backend.md).
 
 ## What Evidence has that BI Components does not
 
