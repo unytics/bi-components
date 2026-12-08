@@ -26,7 +26,7 @@ const listHtml = (folder) => readdirSync(path.join(ROOT, folder), { withFileType
   .filter((entry) => entry.isFile() && entry.name.endsWith('.html'))
   .map((entry) => path.relative(ROOT, path.join(entry.parentPath || entry.path, entry.name)).split(path.sep).join('/'))
   .filter((file) => !/(^|\/)node_modules\//.test(file))
-  .filter((file) => !/^docs\/examples\/(react|vue)\/(dist|public)\//.test(file))  // what the React and Vue apps build
+  .filter((file) => !/^docs\/examples\/(react|vue|svelte)\/(dist|public|static|\.svelte-kit)\//.test(file))  // what the apps build
   .sort();
 
 // The options of a case: a named set, or its own

@@ -22,7 +22,7 @@ To build the Python package by hand, from the root of the repository: `npm ci &&
 
 Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../docs)) and pushes it to the `gh-pages` branch, on every push to `main` that touches `mkdocs.yml`, `docs/`, `src/` or the build (`scripts/build.mjs`, `scripts/mkdocs_hooks.py`, `package.json`, `package-lock.json`). No setup is needed: GitHub Pages serves that branch at `https://unytics.io/bi-components/`.
 
-It also builds the React and Vue apps of the examples with Vite (`npm run build:apps`), which the site serves at `/bi-components/examples/react/` and `/bi-components/examples/vue/`. Their sandbox mode calls the API of the playground at `../playground/api/queries`: the same address on `unytics.io`, through the Worker below.
+It also builds the React, Vue and SvelteKit apps of the examples with Vite (`npm run build:apps`), which the site serves at `/bi-components/examples/react/`, `/bi-components/examples/vue/` and `/bi-components/examples/svelte/`. Their sandbox mode calls the API of the playground at `../playground/api/queries`: the same address on `unytics.io`, through the Worker below.
 
 `docs/src` is a link to [`src/`](../../src) and `docs/dist` to `dist/`, built by the workflow: the modules are published with the site at `/bi-components/src/`, and the built files at `/bi-components/dist/` (`bi-components.js`, `bi-components-host.js`, `echarts.js`, `ssf.js`).
 
