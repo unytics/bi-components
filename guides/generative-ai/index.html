@@ -714,6 +714,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cube-backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard on Cube, through your backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -899,6 +927,90 @@
     
   
     Host with direct queries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/ai-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chat on the Vercel AI SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/copilotkit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chat on CopilotKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/mcp-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    An MCP App, in Claude or ChatGPT
   
 
     
@@ -3574,8 +3686,8 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <p>Give the model <code>dashboardJsonSchema({ descriptions: false })</code> as the input of a tool, and the <a href="#the-system-prompt">reference</a> in its prompt. Check what it wrote with <code>validateDashboardJson</code>: each error has the path of its node (<code>dashboard[0].children[1]</code>), which the model finds more easily than a line. Show it with <code>embedDashboard(container, { json, resolveQuery })</code>. See the <a href="../api/#the-json-form">JavaScript API</a>.</p>
 <p>Two examples draw a dashboard as the result of a tool, in a React app:</p>
 <ul>
-<li><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk"><strong>Vercel AI SDK</strong></a>: the tool <code>showDashboard</code> takes the JSON form; the page draws the input of each call that passed the validator.</li>
-<li><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit"><strong>CopilotKit</strong></a>: <code>show_dashboard</code> is a frontend tool that takes the HTML; its handler checks it, its render draws it.</li>
+<li><a href="../../examples/ai-sdk/"><strong>Vercel AI SDK</strong></a>: the tool <code>showDashboard</code> takes the JSON form; the page draws the input of each call that passed the validator.</li>
+<li><a href="../../examples/copilotkit/"><strong>CopilotKit</strong></a>: <code>show_dashboard</code> is a frontend tool that takes the HTML; its handler checks it, its render draws it.</li>
 </ul>
 <p>An agent built on A2UI or json-render places components from a catalog instead: BI Components ships one for each, <code>bi-components/a2ui</code> and <code>bi-components/json-render</code>, with your measures in their instructions and the validator on what the agent wrote. See <a href="../generative-ui-catalogs/">A2UI, json-render and Markdoc catalogs</a>. The same page shows <code>bi-components/markdoc</code>, the tags as Markdoc tags, for an agent or a site that writes Markdoc.</p>
 <h2 id="a-semantic-layer-or-sql-expressions">A semantic layer, or SQL expressions<a class="headerlink" href="#a-semantic-layer-or-sql-expressions" title="Permanent link">¶</a></h2>

@@ -714,6 +714,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cube-backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard on Cube, through your backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -899,6 +927,90 @@
     
   
     Host with direct queries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/ai-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chat on the Vercel AI SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/copilotkit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chat on CopilotKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/mcp-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    An MCP App, in Claude or ChatGPT
   
 
     
@@ -3434,7 +3546,7 @@
 </table>
 <p><code>engine.query(spec, row_level_filters=None, options=None, security_context=None)</code> returns <code>{"rows", "meta"}</code>. <code>engine.capabilities</code> is the answer to <code>{"mode": "capabilities"}</code> (see <a href="../contract/#capabilities">The contract</a>), <code>engine.dictionary</code> is what the validator of dashboards takes, and <code>engine.prompt_text()</code> is the text a model reads. <code>engine.refresh()</code> reads <code>/meta</code> again after a change of the model.</p>
 <h2 id="the-example">The example<a class="headerlink" href="#the-example" title="Permanent link">¶</a></h2>
-<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube"><code>docs/examples/cube</code></a> is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the <a href="../../examples/fastapi-direct/">FastAPI example</a> on top of it. The data model defines the measures of <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json"><code>measures.json</code></a>, of the playground's <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml"><code>measures.yaml</code></a> and of the <a href="../metricflow/#the-example">dbt project</a>, under the same names:</p>
+<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube"><code>docs/examples/cube</code></a> is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the <a href="../../examples/fastapi-direct/">FastAPI example</a> on top of it: see <a href="../../examples/cube-backend/">its page</a>, with its code and a screenshot. The data model defines the measures of <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json"><code>measures.json</code></a>, of the playground's <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml"><code>measures.yaml</code></a> and of the <a href="../metricflow/#the-example">dbt project</a>, under the same names:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># model/cubes/orders.yml (extract)</span>
 <span class="nt">cubes</span><span class="p">:</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orders</span>

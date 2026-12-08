@@ -722,6 +722,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="cube-backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard on Cube, through your backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -907,6 +935,90 @@
     
   
     Host with direct queries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ai-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chat on the Vercel AI SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="copilotkit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A chat on CopilotKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="mcp-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    An MCP App, in Claude or ChatGPT
   
 
     
@@ -3159,8 +3271,16 @@
 <td><a href="https://unytics.io/bi-components/examples/streamlit-basic/">in a Streamlit app</a></td>
 </tr>
 <tr>
-<td>Add dashboards to a chat built on the Vercel AI SDK, CopilotKit, or an MCP App</td>
-<td><a href="#3-sandbox">the chat SDKs</a> (in the repository, they need a key)</td>
+<td>Add dashboards to a chat built on the Vercel AI SDK or CopilotKit</td>
+<td>the chat on the <a href="ai-sdk/">AI SDK</a> or on <a href="copilotkit/">CopilotKit</a> (applications: run them with the key of a model provider)</td>
+</tr>
+<tr>
+<td>Show dashboards in Claude or ChatGPT</td>
+<td><a href="mcp-app/">an MCP App</a> (a server: run it, then connect a client)</td>
+</tr>
+<tr>
+<td>Answer the queries with Cube</td>
+<td><a href="cube/">Cube from the browser</a>, or <a href="cube-backend/">Cube through your backend</a></td>
 </tr>
 </tbody>
 </table>
@@ -3226,6 +3346,11 @@
 <td>A Markdown page of this site. Named measures (no <code>table</code> attribute), answered by the FastAPI server of the playground, used as it is. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request. The server answers named measures only; an endpoint can also accept SQL expressions and named queries (<a href="../guides/backend/#3-sql-expressions-and-named-queries">guide</a>).</td>
 <td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">GitHub</a></td>
 </tr>
+<tr>
+<td><a href="cube-backend/">A dashboard on Cube, through your backend</a></td>
+<td>The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: Cube and FastAPI run on your machine; the page shows the code and a screenshot.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube">GitHub</a></td>
+</tr>
 </tbody>
 </table>
 <h2 id="3-sandbox">3 · Sandbox<a class="headerlink" href="#3-sandbox" title="Permanent link">¶</a></h2>
@@ -3265,17 +3390,17 @@
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic">GitHub</a></td>
 </tr>
 <tr>
-<td>An MCP App, in Claude or ChatGPT</td>
+<td><a href="mcp-app/">An MCP App, in Claude or ChatGPT</a></td>
 <td>An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. <a href="../guides/mcp-apps/">Guide</a></td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app">GitHub</a></td>
 </tr>
 <tr>
-<td>A chat on the Vercel AI SDK</td>
+<td><a href="ai-sdk/">A chat on the Vercel AI SDK</a></td>
 <td>A Next.js app: the tool <code>showDashboard</code> takes the dashboard in its <a href="../guides/generative-ai/#json-instead-of-html">JSON form</a>, checks it, and the page draws each dashboard the model wrote with <code>embedDashboard</code>. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk">GitHub</a></td>
 </tr>
 <tr>
-<td>A chat on CopilotKit</td>
+<td><a href="copilotkit/">A chat on CopilotKit</a></td>
 <td>The same with CopilotKit: <code>show_dashboard</code> is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit">GitHub</a></td>
 </tr>
@@ -3340,7 +3465,7 @@
 <tr>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube"><code>cube</code></a></td>
 <td>A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. <a href="../guides/cube/">Guide</a></td>
-<td><a href="cube/">Cube from the browser</a>, the playground</td>
+<td><a href="cube/">Cube from the browser</a>, <a href="cube-backend/">Cube through your backend</a>, the playground</td>
 </tr>
 </tbody>
 </table>
@@ -3358,7 +3483,7 @@
 <div class="highlight"><pre><span></span><code><span class="nv">CORS_ORIGINS</span><span class="o">=</span>http://127.0.0.1:8000<span class="w"> </span>uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
 </code></pre></div>
 <p>Then open <a href="http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries</a>. On unytics.io the page and the server share one address, so neither is needed there.</p>
-<p>The playground, the Streamlit example, the MCP App and the two chat SDKs are applications: see their READMEs.</p>
+<p>The playground, the Streamlit example, the Cube server, the MCP App and the two chat SDKs are applications: see their pages (<a href="cube-backend/">Cube through your backend</a>, <a href="mcp-app/">MCP App</a>, <a href="ai-sdk/">AI SDK</a>, <a href="copilotkit/">CopilotKit</a>) or their READMEs.</p>
 <p>The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download <code>dist/bi-components.js</code>, next to the <code>dist/bi-components-host.js</code> their Host imports.</p>
 
 

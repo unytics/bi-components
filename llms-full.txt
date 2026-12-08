@@ -1523,7 +1523,9 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 | Show a dashboard a model wrote, in your app | a [Host with a semantic layer](sandbox-semantic-layer/host.html), then the [playground](#playground) |
 | Let an agent place charts among the other components of its interface (A2UI, json-render) or in its text (Markdoc) | the [generative UI conversations](generative-ui/README.md) |
 | Add dashboards to a Streamlit app | [in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) |
-| Add dashboards to a chat built on the Vercel AI SDK, CopilotKit, or an MCP App | [the chat SDKs](#3-sandbox) (in the repository, they need a key) |
+| Add dashboards to a chat built on the Vercel AI SDK or CopilotKit | the chat on the [AI SDK](ai-sdk.md) or on [CopilotKit](copilotkit.md) (applications: run them with the key of a model provider) |
+| Show dashboards in Claude or ChatGPT | [an MCP App](mcp-app.md) (a server: run it, then connect a client) |
+| Answer the queries with Cube | [Cube from the browser](cube.md), or [Cube through your backend](cube-backend.md) |
 
 ## Playground
 
@@ -1561,6 +1563,7 @@ You write the dashboard, your server answers. No frame and no DuckDB-WASM: `<sou
 | Example | What it shows | Source |
 |---|---|---|
 | [A dashboard on a FastAPI backend](fastapi-direct.md) | A Markdown page of this site. Named measures (no `table` attribute), answered by the FastAPI server of the playground, used as it is. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request. The server answers named measures only; an endpoint can also accept SQL expressions and named queries ([guide](../guides/backend.md#3-sql-expressions-and-named-queries)). | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
+| [A dashboard on Cube, through your backend](cube-backend.md) | The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: Cube and FastAPI run on your machine; the page shows the code and a screenshot. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) |
 
 ## 3 · Sandbox
 
@@ -1573,9 +1576,9 @@ Someone else writes the dashboard: a model, another user. It lives in `<iframe s
 | [A Host with a semantic layer](sandbox-semantic-layer/host.html) | The smallest Host to read: a static page, no server. Generated dashboards including custom ECharts charts and a hostile page, a light and dark switch without reload, user profiles with row-level security, and a live view of the messages between the frame and the Host. Named measures, answered by a JavaScript simulation of a measures engine (see below). | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer) |
 | [A Host with direct queries](sandbox-direct-queries/host.html) | SQL expressions from the frame. The Host validates each query (`validateTableSpec`: the columns of `orders` only), compiles it to SQL, runs it in its own DuckDB-WASM and shows the SQL it ran. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) |
 | [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) | A sandboxed dashboard as one element of an ordinary Streamlit page, among native widgets: a select box for the viewer, a toggle for the theme, tabs. Queries are answered in Python by DuckDB, with row-level security. Start here to add dashboards to a Streamlit app. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
-| An MCP App, in Claude or ChatGPT | An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. [Guide](../guides/mcp-apps.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
-| A chat on the Vercel AI SDK | A Next.js app: the tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it, and the page draws each dashboard the model wrote with `embedDashboard`. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
-| A chat on CopilotKit | The same with CopilotKit: `show_dashboard` is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) |
+| [An MCP App, in Claude or ChatGPT](mcp-app.md) | An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Not yet checked in a client. [Guide](../guides/mcp-apps.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
+| [A chat on the Vercel AI SDK](ai-sdk.md) | A Next.js app: the tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it, and the page draws each dashboard the model wrote with `embedDashboard`. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
+| [A chat on CopilotKit](copilotkit.md) | The same with CopilotKit: `show_dashboard` is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) |
 
 Files of the semantic layer example:
 
@@ -1603,7 +1606,7 @@ These folders are not pages. The examples above run on them.
 |---|---|---|
 | [`data`](https://github.com/unytics/bi-components/tree/main/docs/examples/data) | The sample orders (`orders.csv`, written by `generate_orders.mjs`) and their file of measures (`measures.json`). | Every example, the tests and the [evaluations](../guides/evals.md) |
 | [`metricflow`](https://github.com/unytics/bi-components/tree/main/docs/examples/metricflow) | A dbt project on the orders, with the same measures, for [MetricFlow](../guides/metricflow.md). | The playground, as a second engine |
-| [`cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) | A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. [Guide](../guides/cube.md) | [Cube from the browser](cube.md), the playground |
+| [`cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) | A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. [Guide](../guides/cube.md) | [Cube from the browser](cube.md), [Cube through your backend](cube-backend.md), the playground |
 
 ## Run them locally
 
@@ -1633,7 +1636,7 @@ CORS_ORIGINS=http://127.0.0.1:8000 uvicorn main:app --app-dir docs/examples/play
 
 Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries>. On unytics.io the page and the server share one address, so neither is needed there.
 
-The playground, the Streamlit example, the MCP App and the two chat SDKs are applications: see their READMEs.
+The playground, the Streamlit example, the Cube server, the MCP App and the two chat SDKs are applications: see their pages ([Cube through your backend](cube-backend.md), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md), [CopilotKit](copilotkit.md)) or their READMEs.
 
 The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download `dist/bi-components.js`, next to the `dist/bi-components-host.js` their Host imports.
 
@@ -2036,6 +2039,1137 @@ This server answers named measures only. An endpoint can also accept SQL express
     document.querySelector('source-api').body = { profile: event.target.value };
   });
 </script>
+
+---
+
+Page: Dashboard on Cube, through your backend
+Address: https://unytics.io/bi-components/examples/cube-backend/
+
+# A dashboard on Cube, through your backend
+
+<span class="setup__tag">2 · Your backend</span>
+
+[Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) · [Guide](../guides/cube.md#the-example)
+
+The dashboard of the [FastAPI example](fastapi-direct.md), answered by a self-hosted [Cube](https://cube.dev) on the orders of the examples. The tags do not change: `<score-card measure="revenue" compare>` asks for `revenue`, and the Python package (`bi_components.cube`) turns the query into a query of Cube's REST API. The server checks each query and applies the rights of the viewer.
+
+```
+dashboard.html ── POST /api/queries ──> app.py (FastAPI) ── /cubejs-api/v1/load ──> Cube ──> DuckDB, orders.csv
+                                         checks each query,
+                                         applies the viewer's rights
+```
+
+It needs a Cube server and a FastAPI server: it does not run on this site. To see Cube answer a page of this site, open [Cube from the browser](cube.md), where the page asks Cube itself with a token.
+
+![The dashboard answered by Cube, viewed as Western Europe: four score cards, revenue by country with France, Germany and Spain only, revenue by week compared with last year, orders by category, order amounts, and a table by category](../assets/examples/cube-backend.webp)
+
+*Viewed as "Western Europe": the server gives Cube a filter on France, Germany and Spain, and Belgium and Italy never appear. Taken in Chromium with Cube 1.8.37 run by `npm start`, and `app.py`.*
+
+## The code
+
+The page: tags that name measures and dimensions, one `<source-api>`, and a select box for the viewer.
+
+```html title="dashboard.html"
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales, answered by Cube</title>
+  <!-- The dashboard of docs/examples/fastapi-direct.md: the same tags, another engine behind /api/queries -->
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1.5rem auto; max-width: 72rem; padding: 0 1rem; color: #1f2933; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 1rem 0; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr)); margin: 1rem 0; }
+    .kpis { --min: 11rem; }
+    .charts { --min: 20rem; }
+    .card { border: 1px solid #e4e7eb; border-radius: .5rem; padding: .75rem 1rem; }
+    .card h2 { font-size: .95rem; margin: 0 0 .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Sales, answered by Cube</h1>
+  <p>Each component names a measure of the Cube data model. The server turns its query into a query of Cube's REST API, with the rights of the viewer.</p>
+
+  <source-api url="/api/queries" body='{"profile": "global_hq"}'></source-api>
+
+  <div class="toolbar">
+    <label>Viewing as
+      <select id="profile">
+        <option value="global_hq">Global HQ: every country</option>
+        <option value="western_europe">Western Europe: France, Germany, Spain</option>
+        <option value="unprovisioned">Unprovisioned: no country, refused</option>
+      </select>
+    </label>
+    <period-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></period-filter>
+    <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+    <value-filter dimension="country" type="select" label="Country"></value-filter>
+    <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year"></option-filter>
+    <option-filter option="exclude_discounts" type="toggle" label="Without discounts"></option-filter>
+  </div>
+
+  <div class="grid kpis">
+    <div class="card"><score-card title="Revenue" measure="revenue" compare></score-card></div>
+    <div class="card"><score-card title="Orders" measure="orders" compare></score-card></div>
+    <div class="card"><score-card title="Average order value" measure="avg_order_value" compare></score-card></div>
+    <div class="card"><score-card title="Discount rate" measure="discount_rate" compare></score-card></div>
+  </div>
+
+  <div class="grid charts">
+    <div class="card"><h2>Revenue by country</h2><bar-chart measure="revenue" by="country" sort-by="revenue desc" height="280px"></bar-chart></div>
+    <div class="card"><h2>Revenue by week</h2><line-chart measure="revenue" time="week" compare height="280px"></line-chart></div>
+    <div class="card"><h2>Orders by category</h2><pie-chart measure="orders" by="category" height="280px"></pie-chart></div>
+    <div class="card"><h2>Order amounts</h2><histogram-chart measure="orders" by="order_amount" bin-width="100" height="280px"></histogram-chart></div>
+  </div>
+
+  <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
+
+  <script type="module" src="/src/bi-components.js"></script>
+  <script>
+    // Who is looking: every component asks again
+    document.getElementById('profile').addEventListener('change', (event) => {
+      document.querySelector('source-api').body = { profile: event.target.value };
+    });
+  </script>
+</body>
+</html>
+```
+
+The server: the Cube engine of the Python package, the profiles of the viewers, and `POST /api/queries`. It also serves `static.html`, the same dashboard whose queries go from the browser to Cube, and signs its tokens at `GET /cube-token`.
+
+```python title="app.py"
+"""The dashboard of the FastAPI example, answered by Cube.
+
+    npm install && npm start                     # Cube, on http://localhost:4000 (or: docker compose up)
+    pip install fastapi uvicorn
+    uvicorn app:app --app-dir docs/examples/cube --port 8000
+
+then open http://127.0.0.1:8000. The page is the dashboard of docs/examples/fastapi-direct.md, unchanged: its
+components name measures and dimensions (`revenue`, `country`), and `POST /api/queries` answers them with
+`bi_components.cube`, which turns each query into a query of Cube's REST API.
+
+http://127.0.0.1:8000/static is the same dashboard without this server between the page and Cube: its
+source-cube element sends the queries to Cube itself, with a token that `GET /cube-token` signs for the viewer. Cube
+applies the countries of the token (`queryRewrite` in cube.js).
+
+The viewer chooses a profile, as in the playground. Its countries are applied by the engine
+(`row_level_filters`); its name also goes to Cube in the token (`security_context`), where a `query_rewrite`
+of Cube could apply rules of its own.
+
+    CUBE_URL             the Cube server (http://localhost:4000)
+    CUBEJS_API_SECRET    the secret Cube checks the tokens with (the example's by default)
+
+`npx bi-components test-engine http://127.0.0.1:8000/api/queries` runs the conformance suite against it.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT / "python" / "src"))  # the package of the repository: no install needed here
+
+from bi_components import QueryError, answer_batch  # noqa: E402
+from bi_components.cube import cube_engine, cube_token  # noqa: E402
+
+# The secret of Cube: on this server only, never in a page
+API_SECRET = os.environ.get("CUBEJS_API_SECRET", "dev-secret-for-the-example")
+
+engine = cube_engine(
+    os.environ.get("CUBE_URL", "http://localhost:4000"),
+    api_secret=API_SECRET,
+    # The param of the playground's measures, as a Cube filter: the toggle "Without discounts" of the page
+    params={"exclude_discounts": {"type": "boolean", "label": "Without discounts",
+                                  "filters": [{"member": "orders.has_discount", "operator": "equals", "values": ["false"]}]}},
+)
+
+# Who may see what. A real application reads the viewer from its session, never from the request body.
+PROFILES = {
+    "global_hq": None,
+    "western_europe": {"country": ["France", "Germany", "Spain"]},
+    "unprovisioned": {"country": []},
+}
+
+app = FastAPI()
+app.mount("/src", StaticFiles(directory=ROOT / "src"), name="src")  # the components, as ES modules
+
+
+@app.get("/", response_class=HTMLResponse)
+def page() -> str:
+    return (HERE / "dashboard.html").read_text(encoding="utf-8")
+
+
+@app.get("/static", response_class=HTMLResponse)
+def static_page() -> str:
+    """The dashboard answered by Cube itself, from the browser: this server only gives the token."""
+    return (HERE / "static.html").read_text(encoding="utf-8")
+
+
+@app.get("/cube-token")
+def token(profile: str = "global_hq") -> dict:
+    """A token for the token-url of the source-cube element: Cube checks its signature and applies its countries.
+    Asked once per page, then again before it expires (15 minutes): the queries go from the browser to Cube.
+
+    A real application reads the viewer from its session (a cookie of this site), never from the address."""
+    if profile not in PROFILES:
+        raise HTTPException(403, "Unknown profile")
+    rights = PROFILES[profile]
+    # No `countries`: every country (queryRewrite in cube.js); an empty list: Cube refuses every query
+    return cube_token(API_SECRET, {"profile": profile, **({"countries": rights["country"]} if rights is not None else {})})
+
+
+@app.post("/api/queries")
+async def queries(request: Request) -> dict:
+    body = await request.json()
+    profile = body.get("profile", "global_hq") if isinstance(body, dict) else None
+    if profile not in PROFILES:
+        raise HTTPException(403, "Unknown profile")
+    rights = PROFILES[profile]
+    try:
+        return answer_batch(body, lambda spec: engine.query(spec, rights, security_context={"profile": profile}))
+    except QueryError as error:  # not a batch
+        raise HTTPException(400, str(error)) from None
+```
+
+The data model of Cube: its measures and dimensions have the names of the other examples (`revenue`, `avg_order_value`, `country`...).
+
+```yaml title="model/cubes/orders.yml"
+# The orders of the examples, described to Cube. Each measure and dimension has the name it has in
+# docs/examples/data/measures.json, docs/examples/playground/core/measures.yaml and the dbt project
+# docs/examples/metricflow, and the same meaning: the dashboards of the examples work unchanged.
+#
+# What Cube has no field for goes in `meta`, which bi_components.cube reads from /meta:
+# `format` (eur, pct, int, dec or a pattern), `synonyms`, and `ratio` for a measure that is a ratio of two
+# additive ones (a comparison by week, or a histogram, adds them up again).
+cubes:
+  - name: orders
+    description: One row per order.
+    # The orders of docs/examples/data/orders.csv, with the discount column the other examples derive
+    # (docs/examples/metricflow/models/orders.sql). The path is read by DuckDB from the folder Cube runs in
+    # (docs/examples/cube, or /cube/conf in Docker).
+    #
+    # Amounts are exact decimals here. The other examples compute the discount on doubles, and how DuckDB
+    # rounds a double such as 877.55 * 0.10 changed between DuckDB 1 (Cube 1.8 has 1.5) and DuckDB 2: with
+    # decimals, every version gives the same rows. A few half cents are rounded up where the other examples
+    # round them down: their net revenue is 0.17 lower. python/tests/test_cube.py reads this SQL.
+    sql: >
+      select *, round(revenue * case
+          when channel = 'Marketplace' then 0.05
+          when channel = 'Web' and customer_type = 'Returning' then 0.10
+          else 0 end, 2) as discount
+      from (select * replace (cast(revenue as decimal(18, 2)) as revenue)
+            from read_csv('../data/orders.csv', header = true))
+
+    dimensions:
+      - name: order_date
+        sql: "{CUBE}.date"
+        type: time
+        title: Date
+      - name: country
+        sql: country
+        type: string
+        title: Country
+        description: Country of the customer.
+        meta:
+          synonyms: [market]
+      - name: channel
+        sql: channel
+        type: string
+        title: Channel
+        description: "Where the order was placed: Web, Store or Marketplace."
+        meta:
+          synonyms: [sales_channel]
+      - name: category
+        sql: category
+        type: string
+        title: Category
+        description: "Product category: Glasses, Sunglasses, Lenses or Accessories."
+        meta:
+          synonyms: [product_category]
+      - name: customer_type
+        sql: customer_type
+        type: string
+        title: Customer type
+        description: New or Returning.
+      - name: order_amount
+        sql: revenue
+        type: number
+        title: Order amount
+        description: "The revenue of one order, a number: for a histogram, with bin-width."
+      # For the param exclude_discounts of the playground
+      - name: has_discount
+        sql: "discount <> 0"
+        type: boolean
+        title: Has a discount
+        description: Whether the order got a discount (true or false).
+
+    measures:
+      - name: revenue
+        sql: revenue
+        type: sum
+        title: Revenue
+        description: Revenue of the orders, before discounts.
+        meta:
+          format: eur
+          synonyms: [sales, turnover]
+      - name: net_revenue
+        sql: revenue - discount
+        type: sum
+        title: Net revenue
+        description: Revenue minus discounts.
+        meta:
+          format: eur
+      - name: discounts
+        sql: discount
+        type: sum
+        title: Discounts
+        description: Discounts given on the orders.
+        meta:
+          format: eur
+      - name: orders
+        type: count
+        title: Orders
+        description: Number of orders.
+        meta:
+          format: int
+          synonyms: [order_count]
+      - name: units
+        sql: quantity
+        type: sum
+        title: Units
+        description: Number of items sold.
+        meta:
+          format: int
+          synonyms: [quantity]
+      # A distinct count cannot be added up again: a histogram or a comparison by week of it is refused
+      - name: countries
+        sql: country
+        type: count_distinct
+        title: Countries
+        description: Number of countries with an order.
+        meta:
+          format: int
+      - name: avg_order_value
+        sql: "{CUBE.revenue} / NULLIF({CUBE.orders}, 0)"
+        type: number
+        title: Average order value
+        description: Revenue divided by orders, computed on the whole group.
+        meta:
+          format: eur
+          synonyms: [aov, basket]
+          ratio: [revenue, orders]
+      - name: discount_rate
+        sql: "{CUBE.discounts} / NULLIF({CUBE.revenue}, 0)"
+        type: number
+        title: Discount rate
+        description: Discounts as a share of revenue.
+        meta:
+          format: pct
+          ratio: [discounts, revenue]
+      - name: web_revenue
+        sql: revenue
+        type: sum
+        title: Web revenue
+        description: Revenue of the orders placed on the Web.
+        filters:
+          - sql: "{CUBE}.channel = 'Web'"
+        meta:
+          format: eur
+      - name: web_share
+        sql: "{CUBE.web_revenue} / NULLIF({CUBE.revenue}, 0)"
+        type: number
+        title: Web share
+        description: Share of the revenue made on the Web.
+        meta:
+          format: pct
+          ratio: [web_revenue, revenue]
+```
+
+The configuration of Cube: DuckDB, the secret of the tokens, the pages allowed to call it from a browser, and the countries of a token applied to every query (`queryRewrite`).
+
+```js title="cube.js"
+// The configuration of the Cube server of the example, read by `npm start` (from this folder), by the Docker
+// image of docker-compose.yml (which mounts this folder as /cube/conf) and by the image of the Dockerfile (the
+// Cube of https://unytics.io/bi-components/examples/cube/). Environment variables override it.
+module.exports = {
+  // DuckDB in memory: the model reads ../data/orders.csv itself (model/cubes/orders.yml)
+  driverFactory: () => ({ type: 'duckdb' }),
+  // The secret the tokens are signed with. The example's: set CUBEJS_API_SECRET to your own anywhere else.
+  apiSecret: process.env.CUBEJS_API_SECRET || 'dev-secret-for-the-example',
+  // No Cube Store: the cache and the queue in memory, enough for one server and no pre-aggregations
+  cacheAndQueueDriver: 'memory',
+  schemaPath: 'model',
+  telemetry: false,
+  // Where the REST API is served: /cubejs-api/v1 by default. Behind the site, under its own path
+  // (/bi-components/examples/cube-api/v1): CUBE_BASE_PATH=/bi-components/examples/cube-api.
+  basePath: process.env.CUBE_BASE_PATH || '/cubejs-api',
+
+  // The pages that may call Cube from a browser (the source-cube element): CORS. The pages of this example (localhost),
+  // the site and its previews. Cube refuses the others in the browser; a token is still needed for any query.
+  // The playground asks Cube from its page (unytics.io), never from the sandboxed frame of a dashboard: no "null".
+  http: {
+    cors: {
+      origin: [
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+        'https://unytics.io',
+        /^https:\/\/([a-z0-9-]+\.)?bi-components-dev(-[a-z0-9]+)?\.pages\.dev$/,
+      ],
+      allowedHeaders: 'authorization,content-type,x-request-id',
+      maxAge: 600,
+    },
+  },
+
+  // Row-level security, applied by Cube to every query: the `countries` of the security context (the claims
+  // of the token, which your backend signs) are added as a filter. The page cannot remove it: it would need
+  // another token, and only the holder of the secret can sign one.
+  //
+  // A token without `countries` sees every country: the tokens of the parity tests and of app.py, and the
+  // public token of the site. In your own model, refuse a token without the claims you expect.
+  queryRewrite: (query, { securityContext }) => {
+    const countries = securityContext?.countries;
+    if (countries === undefined) {
+      return query;
+    }
+    if (!Array.isArray(countries) || !countries.length || !countries.every((country) => typeof country === 'string')) {
+      throw new Error('Access denied: no access to any country');
+    }
+    query.filters = [...(query.filters || []), { member: 'orders.country', operator: 'equals', values: countries }];
+    return query;
+  },
+};
+```
+
+## Run it
+
+Cube, from the folder of the example. Without Docker (Node 22 or later):
+
+```bash
+cd docs/examples/cube
+npm install
+npm start          # http://localhost:4000
+```
+
+or with Docker: `docker compose up`.
+
+Then the page, from the root of the repository:
+
+```bash
+pip install fastapi uvicorn
+uvicorn app:app --app-dir docs/examples/cube --port 8000
+```
+
+Open <http://127.0.0.1:8000>, and <http://127.0.0.1:8000/static> for the page that queries Cube itself. `app.py` imports the package from `python/src`: nothing else to install. `CUBE_URL` gives another Cube server.
+
+Test the endpoint with the [conformance suite](../guides/conformance.md):
+
+```bash
+npx bi-components test-engine http://127.0.0.1:8000/api/queries
+```
+
+`CUBEJS_API_SECRET` is the secret Cube checks its tokens with. The example has a default one: set your own anywhere else, for Cube and for `app.py`.
+
+---
+
+Page: A chat on the Vercel AI SDK
+Address: https://unytics.io/bi-components/examples/ai-sdk/
+
+# A chat on the Vercel AI SDK
+
+<span class="setup__tag">3 · Sandbox</span>
+
+[Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) · [Guide](../guides/generative-ai.md#json-instead-of-html)
+
+A chat in Next.js on the [AI SDK](https://ai-sdk.dev). Ask "revenue by country and by channel": the model calls the tool `showDashboard` with a dashboard in the [JSON form of the tags](../guides/generative-ai.md#json-instead-of-html). The tool checks it. A dashboard with errors goes back to the model, which corrects it; a dashboard that passed is drawn by the page with `embedDashboard`, in a sandboxed frame. Its queries go to a route of the app, answered by the [file of measures](../guides/measures.md) of the examples on DuckDB.
+
+It is a Next.js application and it calls a model: it does not run on this site. Run it from a clone of the repository, with the key of a model provider.
+
+![The chat of the example: a question, a first dashboard refused by the validator, the corrected dashboard with score cards, a bar chart and a pie chart, and the answer of the model](../assets/examples/ai-sdk.webp)
+
+The model sees the names of the measures only, `"measure": "revenue"`, never SQL. Every query of a dashboard is checked by `sanitizeSpec`, then by the file of measures.
+
+*The screenshot was taken in Chromium with a recorded answer of the model in place of `/api/chat`: a first call with a measure that does not exist (`turnover`), refused, then the corrected call. Everything after the model ran: the tool, the page, the frame, and the queries on DuckDB.*
+
+## What the model writes
+
+The input of the tool: a list of tags, one object each.
+
+```json
+{ "title": "Revenue by country and by channel",
+  "dashboard": [
+    { "tag": "div", "class": "bic-row", "children": [
+      { "tag": "score-card", "measure": "revenue", "compare": "year" },
+      { "tag": "score-card", "measure": "orders", "compare": "year" }
+    ] },
+    { "tag": "bar-chart", "measure": "revenue", "by": "country" }
+  ] }
+```
+
+## The code
+
+The tool, without the SDK: its description, its input (`dashboardJsonSchema`), the instructions of the model (the components reference and the measures), and `showDashboard`, which checks the dashboard with `validateDashboardJson`. The tests of the repository call it without a model.
+
+```js title="lib/dashboard.mjs"
+// The tool showDashboard, without the AI SDK: its description, its input (the JSON form of the tags), the
+// instructions of the model, and the check of what the model wrote. app/api/chat/route.ts gives them to the AI SDK;
+// the tests of the repository call them directly (tests/bridges_examples.test.mjs), without a model.
+//
+// The dashboard is in the input of the tool, as JSON: { "tag": "bar-chart", "measure": "revenue", "by": "country" }.
+// The tool checks it and answers the model with its errors, or with "shown". The page draws the input of a call
+// whose output says "shown", with embedDashboard.
+import measuresFile from '../../data/measures.json' with { type: 'json' };
+import { componentsReference } from '../../../../src/manifest.js';
+import { dashboardJsonSchema, validateDashboardJson } from '../../../../src/dashboard_json.js';
+import { measuresCapabilities, measuresText } from '../../../../src/measures.js';
+
+export const MEASURES = { ...measuresFile, table: 'orders' };
+// What the engine accepts (named measures only), as it would answer { "mode": "capabilities" }
+const capabilities = measuresCapabilities(MEASURES);
+
+// Without the descriptions of the attributes: the model reads them once, in the instructions
+const { $defs, properties } = dashboardJsonSchema({ descriptions: false });
+
+export const DASHBOARD_TOOL = {
+  description: 'Shows a live, cross-filtering dashboard under your answer. The dashboard queries the data itself: never put figures in it. When it answers with errors, fix them and call it again.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      title: { type: 'string', description: 'A short title' },
+      dashboard: properties.dashboard,
+    },
+    required: ['dashboard'],
+    additionalProperties: false,
+    $defs,
+  },
+};
+
+export const INSTRUCTIONS = [
+  'You answer questions about the orders of an online shop with dashboards. To show one, call showDashboard.',
+  '',
+  'A dashboard is a list of BI Components tags written as JSON, one object per tag: <bar-chart measure="revenue" by="country"></bar-chart>',
+  'is { "tag": "bar-chart", "measure": "revenue", "by": "country" }. An attribute written without a value is true. The',
+  'frame lays the tags out in order; put components side by side with { "tag": "div", "class": "bic-row", "children": [...] }.',
+  'Never write table="...": the measures and dimensions are the names below, and nothing else.',
+  '',
+  componentsReference(undefined, { capabilities, setup: 'sandbox' }),
+  '## The data',
+  '',
+  measuresText(MEASURES),
+].join('\n');
+
+// execute of the tool: { shown: true, components } when the dashboard passes the validator, otherwise
+// { shown: false, errors } for the model, each error with the path of its node
+export function showDashboard({ dashboard, title } = {}) {
+  const { ok, errors, warnings } = validateDashboardJson({ dashboard }, { setup: 'sandbox', capabilities });
+  // A model has no elements or attributes of its own: for it, these warnings are mistakes too
+  const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'unknown-attribute', 'external-resource', 'no-component'].includes(warning.code))];
+  if (!ok || problems.length) {
+    return { shown: false, errors: problems.map((problem) => `${problem.path}: ${problem.message}`) };
+  }
+  const components = JSON.stringify(dashboard).match(/"tag":"(score-card|[a-z]+-chart|data-table|value-filter|option-filter|period-filter|inline-value)"/g)?.length || 0;
+  return { shown: true, title: typeof title === 'string' ? title.slice(0, 200) : undefined, components };
+}
+```
+
+The model, with `streamText` and the tool:
+
+```ts title="app/api/chat/route.ts"
+// The chat: the model, its instructions and one tool, showDashboard. MODEL is a model of the AI Gateway
+// (provider/model, with AI_GATEWAY_API_KEY); a provider package of the AI SDK works the same way.
+import { convertToModelMessages, createUIMessageStreamResponse, isStepCount, jsonSchema, streamText, tool, toUIMessageStream, type UIMessage } from 'ai';
+import { DASHBOARD_TOOL, INSTRUCTIONS, showDashboard } from '../../../lib/dashboard.mjs';
+
+const tools = {
+  showDashboard: tool({
+    description: DASHBOARD_TOOL.description,
+    inputSchema: jsonSchema<{ dashboard: unknown[]; title?: string }>(DASHBOARD_TOOL.inputSchema),
+    execute: async (input) => showDashboard(input),
+  }),
+};
+
+export async function POST(request: Request) {
+  if (!process.env.MODEL) {
+    return new Response('Set MODEL to a model of the AI Gateway (provider/model): see the README', { status: 500 });
+  }
+  const { messages }: { messages: UIMessage[] } = await request.json();
+  const result = streamText({
+    model: process.env.MODEL,
+    instructions: INSTRUCTIONS,
+    messages: await convertToModelMessages(messages),
+    tools,
+    // A dashboard with errors goes back to the model: a few corrections, then an answer
+    stopWhen: isStepCount(5),
+  });
+  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+}
+```
+
+The conversation, with `useChat`. A call of `showDashboard` whose output says `shown` is drawn from its input:
+
+```tsx title="app/page.tsx"
+'use client';
+// The conversation: the text of the model, and a dashboard for each call of showDashboard that passed the validator
+import { useChat } from '@ai-sdk/react';
+import { useState } from 'react';
+import { Dashboard } from '../components/Dashboard';
+
+export default function Page() {
+  const [input, setInput] = useState('');
+  const { messages, sendMessage, status } = useChat();
+
+  return (
+    <main>
+      <h1>Ask the orders</h1>
+      {messages.map((message) => (
+        <div key={message.id} className={`message ${message.role}`}>
+          {message.parts.map((part, index) => {
+            if (part.type === 'text') {
+              return <p key={index}>{part.text}</p>;
+            }
+            if (part.type !== 'tool-showDashboard') {
+              return null;
+            }
+            // The input of the call is the dashboard; its output says whether it passed the validator
+            if (part.state === 'output-available' && (part.output as { shown: boolean }).shown) {
+              const { dashboard, title } = part.input as { dashboard: unknown[]; title?: string };
+              return (
+                <section key={index}>
+                  {title ? <h2>{title}</h2> : null}
+                  <Dashboard json={dashboard} />
+                </section>
+              );
+            }
+            if (part.state === 'output-error') {
+              return <p key={index} className="note">{part.errorText}</p>;
+            }
+            return <p key={index} className="note">{part.state === 'output-available' ? 'Correcting the dashboard…' : 'Writing a dashboard…'}</p>;
+          })}
+        </div>
+      ))}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (input.trim()) {
+            sendMessage({ text: input });
+            setInput('');
+          }
+        }}
+      >
+        <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Revenue by country and by channel this year" />
+        <button type="submit" disabled={status !== 'ready'}>Ask</button>
+      </form>
+    </main>
+  );
+}
+```
+
+The dashboard in a sandboxed frame, with `embedDashboard`:
+
+```tsx title="components/Dashboard.tsx"
+'use client';
+// A dashboard in its JSON form, drawn by embedDashboard in a sandboxed frame. Its queries go to /api/queries,
+// one POST per render.
+import { useEffect, useRef } from 'react';
+import { embedDashboard } from '../../../../dist/bi-components-host.js';
+import { resolveQuery } from '../lib/queries.mjs';
+
+// The components the frame loads, and layout.css, echarts.js and ssf.js next to them: the build of the repository,
+// served by app/bi-components/[file]/route.ts
+const COMPONENTS = '/bi-components/bi-components.js';
+
+export function Dashboard({ json }: { json: unknown[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const dashboard = embedDashboard(ref.current!, { json, components: COMPONENTS, resolveQuery: resolveQuery('/api/queries'), autoHeight: true });
+    return () => dashboard.destroy();
+  }, [json]);
+  return <div ref={ref} className="dashboard" />;
+}
+```
+
+`resolveQuery` sends the queries of one render in one `POST`, as `<source-api>` does:
+
+```js title="lib/queries.mjs"
+// resolveQuery for embedDashboard: the queries of one render leave together, in one POST to the engine, as
+// <source-api> sends them. Each gets its answer, or its error.
+export function resolveQuery(url, { fetch: fetchFn = globalThis.fetch.bind(globalThis), waitMs = 10 } = {}) {
+  let pending = [];
+  async function send() {
+    const batch = pending;
+    pending = [];
+    try {
+      const response = await fetchFn(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ queries: Object.fromEntries(batch.map((item, index) => [String(index), item.spec])) }),
+      });
+      const { answers, detail } = await response.json();
+      batch.forEach((item, index) => {
+        const answer = answers?.[String(index)];
+        if (answer && !answer.error) {
+          item.resolve(answer);
+        }
+        else {
+          item.reject(new Error(answer?.error || detail || `The engine answered ${response.status}`));
+        }
+      });
+    }
+    catch (error) {
+      batch.forEach((item) => item.reject(error));
+    }
+  }
+  return (spec) => new Promise((resolve, reject) => {
+    pending.push({ spec, resolve, reject });
+    if (pending.length === 1) {
+      setTimeout(send, waitMs);
+    }
+  });
+}
+```
+
+The engine answers them. Here it is the file of measures on `orders.csv`, in DuckDB (`lib/engine.mjs`); yours replaces it.
+
+```ts title="app/api/queries/route.ts"
+// The queries of the dashboards: one POST per render, { queries: { id: query } } -> { answers }, as <source-api>
+// sends them. The engine is yours; here, the file of measures of the examples on DuckDB (lib/engine.mjs).
+import { answerQueries, openOrders } from '../../../lib/engine.mjs';
+
+export async function POST(request: Request) {
+  const { queries } = await request.json();
+  try {
+    return Response.json({ answers: await answerQueries(await openOrders())(queries) });
+  }
+  catch (error) {
+    return Response.json({ detail: String((error as Error).message) }, { status: 400 });
+  }
+}
+```
+
+`app/bi-components/[file]/route.ts` serves `bi-components.js`, which each frame loads, and `layout.css`, `echarts.js` and `ssf.js` next to it.
+
+## Run it
+
+From a clone of the repository (the example imports `src/` and `dist/` of the repository):
+
+```bash
+npm ci && npm run build          # at the root of the repository: dist/
+cd docs/examples/ai-sdk
+npm install
+MODEL=provider/model-name AI_GATEWAY_API_KEY=... npm run dev
+```
+
+Then open <http://localhost:3000>. `MODEL` is a model of the [AI Gateway](https://vercel.com/docs/ai-gateway), written `provider/model-name`. To call a provider directly, install its package (`@ai-sdk/openai`, `@ai-sdk/anthropic`...) and give its model to `streamText` in `app/api/chat/route.ts`.
+
+In your own app, import the library from the package (`bi-components`) and serve the files of its `dist/` folder, or load them from jsDelivr with a pinned version.
+
+## What is tested without a key
+
+`tests/bridges_examples.test.mjs`: the input schema of the tool (with Ajv), the instructions, a dashboard shown and one refused with the path of each error, the batching of the queries, and the engine on `orders.csv`. A real model was not called.
+
+See also: [the same chat on CopilotKit](copilotkit.md), which takes the HTML of the dashboard, and [BI Components with the AI SDK](../compare/generative-ui.md) for when to use what.
+
+---
+
+Page: A chat on CopilotKit
+Address: https://unytics.io/bi-components/examples/copilotkit/
+
+# A chat on CopilotKit
+
+<span class="setup__tag">3 · Sandbox</span>
+
+[Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) · [Guide](../guides/sandbox.md)
+
+A chat in Next.js on [CopilotKit](https://copilotkit.ai). Ask "revenue by country and by month": the agent calls the frontend tool `show_dashboard` with the HTML of a dashboard. The handler of the tool checks it and answers the agent: with the errors, which the model corrects, or with "shown". The render of the tool then draws the dashboard with `embedDashboard`, in a sandboxed frame. Its queries go to a route of the app, answered by the [file of measures](../guides/measures.md) of the examples on DuckDB.
+
+It is a Next.js application and it calls a model: it does not run on this site. Run it from a clone of the repository, with the key of a model provider.
+
+![The chat of the example: a question, a first dashboard refused by the validator, the corrected dashboard with two score cards, a stacked bar chart and a line chart compared with last year, and the answer of the agent](../assets/examples/copilotkit.webp)
+
+The model sees the names of the measures only, `measure="revenue"`, never SQL. Every query of a dashboard is checked by `sanitizeSpec`, then by the file of measures.
+
+The check in the handler runs in the browser: it tells the model what to fix. It is not a security boundary: the engine is. To check on the server too, give the agent a tool of its own (`defineTool` of `@copilotkit/runtime/v2`) and draw its result with a renderer of tool calls.
+
+*The screenshot was taken in Chromium with recorded events of the agent (AG-UI) in place of the model: a first call with a measure that does not exist (`turnover`), refused by the handler, then the corrected call. Everything after the model ran: the handler, the render, the frame, and the queries on DuckDB.*
+
+## The code
+
+The tool, without CopilotKit: its name and description, the instructions of the agent (the components reference and the measures), and `checkDashboard`, which checks the HTML with `validateDashboard`. The tests of the repository call it without a model.
+
+```js title="lib/dashboard.mjs"
+// The tool show_dashboard, without CopilotKit: its description, the instructions of the agent, and the check of
+// what the model wrote. app/page.tsx registers it as a frontend tool; app/api/copilotkit gives the instructions to
+// the agent. The tests of the repository call them directly (tests/bridges_examples.test.mjs), without a model.
+//
+// The dashboard is the HTML of the tags, as the reference describes it. The handler of the tool checks it and
+// answers the model with its errors, or with "shown"; the page then draws it with embedDashboard.
+import measuresFile from '../../data/measures.json' with { type: 'json' };
+import { componentsReference } from '../../../../src/manifest.js';
+import { validateDashboard } from '../../../../src/validate.js';
+import { measuresCapabilities, measuresText } from '../../../../src/measures.js';
+
+export const MEASURES = { ...measuresFile, table: 'orders' };
+// What the engine accepts (named measures only), as it would answer { "mode": "capabilities" }
+const capabilities = measuresCapabilities(MEASURES);
+
+export const DASHBOARD_TOOL = {
+  name: 'show_dashboard',
+  description: 'Shows a live, cross-filtering dashboard in the chat. html: BI Components tags, as the instructions describe them. The dashboard queries the data itself: never put figures in it. When it answers with errors, fix them and call it again.',
+};
+
+export const INSTRUCTIONS = [
+  'You answer questions about the orders of an online shop with dashboards. To show one, call show_dashboard with',
+  'the HTML of BI Components tags (no <html>, <head> or <body>), in reading order, with no CSS: the frame lays them',
+  'out. <div class="bic-row"> puts its children side by side; <tab-group> holds <section>s, one tab each. Never write',
+  'table="...": the measures and dimensions are the names below, and nothing else.',
+  '',
+  componentsReference(undefined, { capabilities, setup: 'sandbox' }),
+  '## The data',
+  '',
+  measuresText(MEASURES),
+].join('\n');
+
+// The handler of the tool: "shown", or the errors for the model. Its answer is what the model reads.
+export function checkDashboard({ html } = {}) {
+  if (typeof html !== 'string' || !html.trim() || html.length > 200000) {
+    return { shown: false, text: 'html must be the HTML of a dashboard, of at most 200,000 characters.' };
+  }
+  const { errors, warnings } = validateDashboard(html, { setup: 'sandbox', capabilities });
+  // A model has no elements or attributes of its own: for it, these warnings are mistakes too
+  const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'unknown-attribute', 'external-resource', 'no-component'].includes(warning.code))];
+  if (problems.length) {
+    return { shown: false, text: `The dashboard was not shown. Fix these errors and call show_dashboard again:\n${problems.map((problem) => `line ${problem.line}: ${problem.message}`).join('\n')}` };
+  }
+  return { shown: true, text: 'The dashboard is shown under your message. Say in one sentence what it shows.' };
+}
+```
+
+The chat, and the frontend tool: `useFrontendTool`, whose handler answers the model and whose render draws a dashboard that passed the validator.
+
+```tsx title="app/page.tsx"
+'use client';
+// The chat of CopilotKit, and one frontend tool: show_dashboard. Its handler checks the HTML the model wrote and
+// answers with the errors, or "shown"; its render draws a dashboard that was shown.
+import { CopilotChat, CopilotKitProvider, useFrontendTool } from '@copilotkit/react-core/v2';
+import '@copilotkit/react-core/v2/styles.css';
+import { z } from 'zod';
+import { Dashboard } from '../components/Dashboard';
+import { DASHBOARD_TOOL, checkDashboard } from '../lib/dashboard.mjs';
+
+function DashboardTool() {
+  useFrontendTool({
+    ...DASHBOARD_TOOL,
+    parameters: z.object({
+      html: z.string().describe('The HTML of the dashboard'),
+      title: z.string().optional().describe('A short title'),
+    }),
+    handler: async ({ html }) => checkDashboard({ html }).text,
+    render: ({ args, status }) => {
+      if (status !== 'complete') {
+        return <p className="note">Writing a dashboard…</p>;
+      }
+      // The handler ran on the same arguments: shown only when they passed the validator
+      return checkDashboard(args).shown
+        ? <section>{args.title ? <h2>{args.title}</h2> : null}<Dashboard html={args.html} /></section>
+        : <p className="note">Correcting the dashboard…</p>;
+    },
+  });
+  return null;
+}
+
+export default function Page() {
+  return (
+    <CopilotKitProvider runtimeUrl="/api/copilotkit">
+      <DashboardTool />
+      <main>
+        <h1>Ask the orders</h1>
+        <CopilotChat />
+      </main>
+    </CopilotKitProvider>
+  );
+}
+```
+
+The runtime of CopilotKit: one agent, with the instructions.
+
+```ts title="app/api/copilotkit/[[...slug]]/route.ts"
+// The runtime of CopilotKit: one agent, with the instructions of lib/dashboard.mjs. The tool show_dashboard is a
+// frontend tool (app/page.tsx): the agent calls it, the page checks the dashboard and draws it.
+// MODEL is provider/model-name; the key is the one of the provider (OPENAI_API_KEY, ANTHROPIC_API_KEY...).
+import { BuiltInAgent, CopilotRuntime, createCopilotRuntimeHandler } from '@copilotkit/runtime/v2';
+import { INSTRUCTIONS } from '../../../../lib/dashboard.mjs';
+
+let handler: ((request: Request) => Promise<Response>) | null = null;
+
+function copilotkit(request: Request) {
+  if (!process.env.MODEL) {
+    return new Response('Set MODEL to provider/model-name: see the README', { status: 500 });
+  }
+  handler ||= createCopilotRuntimeHandler({
+    runtime: new CopilotRuntime({
+      // A dashboard with errors goes back to the model: a few corrections, then an answer
+      agents: { default: new BuiltInAgent({ model: process.env.MODEL, prompt: INSTRUCTIONS, maxSteps: 5 }) },
+    }),
+    basePath: '/api/copilotkit',
+  });
+  return handler(request);
+}
+
+export const GET = copilotkit;
+export const POST = copilotkit;
+```
+
+The dashboard in a sandboxed frame, with `embedDashboard`:
+
+```tsx title="components/Dashboard.tsx"
+'use client';
+// A dashboard, drawn by embedDashboard in a sandboxed frame. Its queries go to /api/queries, one POST per render.
+import { useEffect, useRef } from 'react';
+import { embedDashboard } from '../../../../dist/bi-components-host.js';
+import { resolveQuery } from '../lib/queries.mjs';
+
+// The components the frame loads, and layout.css, echarts.js and ssf.js next to them: the build of the repository,
+// served by app/bi-components/[file]/route.ts
+const COMPONENTS = '/bi-components/bi-components.js';
+
+export function Dashboard({ html }: { html: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const dashboard = embedDashboard(ref.current!, { html, components: COMPONENTS, resolveQuery: resolveQuery('/api/queries'), autoHeight: true });
+    return () => dashboard.destroy();
+  }, [html]);
+  return <div ref={ref} className="dashboard" />;
+}
+```
+
+The queries of one render leave in one `POST` (`lib/queries.mjs`, as in the [AI SDK example](ai-sdk.md#the-code)), to `app/api/queries/route.ts`, where the file of measures answers them on `orders.csv`, in DuckDB (`lib/engine.mjs`). Yours replaces it. `app/bi-components/[file]/route.ts` serves `bi-components.js`, which each frame loads, and `layout.css`, `echarts.js` and `ssf.js` next to it.
+
+## Run it
+
+From a clone of the repository (the example imports `src/` and `dist/` of the repository):
+
+```bash
+npm ci && npm run build          # at the root of the repository: dist/
+cd docs/examples/copilotkit
+npm install
+MODEL=provider/model-name OPENAI_API_KEY=... npm run dev   # or ANTHROPIC_API_KEY, GOOGLE_API_KEY...
+```
+
+Then open <http://localhost:3000>. `MODEL` is written `provider/model-name`, as `BuiltInAgent` of CopilotKit takes it, with the key of that provider.
+
+In your own app, import the library from the package (`bi-components`) and serve the files of its `dist/` folder, or load them from jsDelivr with a pinned version.
+
+## What is tested without a key
+
+`tests/bridges_examples.test.mjs`: the instructions, and the answer of the handler for a dashboard shown and for one refused. A real model was not called.
+
+See also: [the same chat on the Vercel AI SDK](ai-sdk.md), which takes the JSON form of the dashboard, and [BI Components with CopilotKit](../compare/generative-ui.md) for when to use what.
+
+---
+
+Page: An MCP App, in Claude or ChatGPT
+Address: https://unytics.io/bi-components/examples/mcp-app/
+
+# An MCP App, in Claude or ChatGPT
+
+<span class="setup__tag">3 · Sandbox</span>
+
+[Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) · [Guide](../guides/mcp-apps.md)
+
+An MCP server whose answers are dashboards, drawn in the conversation by clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps). Ask "show me revenue by country and by channel": the model writes a dashboard, the server checks it, and the client shows it. A click on a bar filters the other charts, and the model is told what is selected.
+
+It is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. It needs a client on the other side, Claude or ChatGPT: it does not run on this site. No key is needed to run the server.
+
+**Not yet checked in a client.** The interface is tested against the specification, its SDK and a browser page that plays the client, with the policy the specification asks for. This page will show a dashboard in Claude or ChatGPT once a client is checked: see [What was tested](../guides/mcp-apps.md#what-was-tested).
+
+Without rights per user, `npx bi-components mcp` is the same server in one command, on your engine or a CSV file: see [In one command](../guides/mcp-apps.md#in-one-command-npx-bi-components-mcp). This example shows how to write your own.
+
+## The tools
+
+| Tool | Called by | |
+|---|---|---|
+| `bi_components_reference` | The model | The tags and attributes of BI Components, the tables and columns it may query, and the rules of the frame. |
+| `show_dashboard` | The model | Checks the HTML the model wrote. A dashboard with errors goes back to the model; one that passed is shown by the interface, in the conversation. |
+| `run_queries` | The interface only | Answers the queries of the dashboard, with DuckDB, within the rights of the user. |
+
+The user of every session sees France, Germany, Italy and Spain only (`RIGHTS` in `server.mjs`): `run_queries` adds this restriction to every query. A real server takes the rights from the authentication of the session.
+
+## The code
+
+The three tools and the resource, without the SDK and without a database: those of `npx bi-components mcp`, with queries in table mode and the rights of the user. The tests of the repository call them.
+
+```js title="tools.mjs"
+// The three tools of the MCP App and its resource, without the MCP SDK nor DuckDB: server.mjs gives them a
+// database (`run`) and registers them. The tests of the repository call these functions directly
+// (tests/mcp_example.test.mjs).
+//
+// The tools are those of `npx bi-components mcp` (src/mcp_server.js). What this example adds: queries in table
+// mode on its own tables, within the rights of the user of the session.
+//
+// The server is the guard. The interface runs in the frame of the client, in the user's browser: whatever it
+// sends, a query outside the tables, the columns or the rights of the user is refused here.
+
+import { createDashboardTools, tableAnswer } from '../../../src/mcp_server.js';
+
+export { RESOURCE_URI, DASHBOARD_RESOURCES, DASHBOARD_CSS } from '../../../src/mcp_server.js';
+
+// tables: { name: [columns] }; dateColumns: { name: column }; rights: { dimension: [allowed values] } of the
+// user of the session; run(sql): rows; script: the address of bi-components-host.js the interface loads;
+// domain: the origin of your app, which ChatGPT asks for.
+export function createTools({ tables, dateColumns = {}, rights = {}, run, script, domain, resources, css }) {
+  const scope = Object.entries(rights).map(([dimension, values]) => `- ${dimension}: ${[].concat(values).join(', ')}`);
+  return createDashboardTools({
+    capabilities: { contract: '1', modes: ['table'], dialect: 'duckdb', tables },
+    dateColumns,
+    answer: tableAnswer({ tables, dateColumns, rights, run }),
+    context: scope.length ? ['', 'The user only sees these values (any other is filtered out):', ...scope].join('\n') : '',
+    script,
+    domain,
+    ...(resources ? { resources } : {}),
+    ...(css ? { css } : {}),
+  });
+}
+```
+
+The MCP server: DuckDB on `orders.csv`, the resource of the interface, the three tools, over HTTP.
+
+```js title="server.mjs"
+// An MCP server whose answers are dashboards, drawn in the conversation by clients of MCP Apps.
+//
+//   npm install && npm start          # http://localhost:3001/mcp
+//
+// Three tools: bi_components_reference and show_dashboard for the model, run_queries for the interface only.
+// The data: docs/examples/data/orders.csv, in DuckDB. The user of every session has a fixed profile here
+// (RIGHTS); a real server takes it from the authentication of the session.
+
+import { createServer } from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DuckDBInstance } from '@duckdb/node-api';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { z } from 'zod';
+import { createTools, RESOURCE_URI } from './tools.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 3001);
+// The interface loads this file, and its frames the bi-components.js next to it. Pin a version.
+const SCRIPT = process.env.BI_COMPONENTS_HOST || 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js';
+// What the user of the session may see: the queries of the dashboard are restricted to these countries
+const RIGHTS = { country: ['France', 'Germany', 'Italy', 'Spain'] };
+
+// --- the data ---
+
+const database = await DuckDBInstance.create(':memory:');
+const connection = await database.connect();
+const csv = path.join(HERE, '../data/orders.csv').replace(/'/g, "''");
+await connection.run(`create table orders as select * from read_csv('${csv}', auto_detect = true)`);
+const described = (await connection.runAndReadAll("select column_name from information_schema.columns where table_name = 'orders' order by ordinal_position")).getRowObjectsJS();
+const tables = { orders: described.map((row) => row.column_name) };
+
+// Rows as plain JSON: numbers, text, dates as YYYY-MM-DD
+const plain = (value) => (
+  typeof value === 'bigint' ? Number(value) :
+  value instanceof Date ? value.toISOString().slice(0, 10) :
+  value !== null && typeof value === 'object' ? String(value) :
+  value
+);
+async function run(sql) {
+  const rows = (await connection.runAndReadAll(sql)).getRowObjectsJS();
+  return rows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, plain(value)])));
+}
+
+const tools = createTools({ tables, dateColumns: { orders: 'date' }, rights: RIGHTS, run, script: SCRIPT, domain: process.env.APP_DOMAIN });
+
+// --- the MCP server ---
+
+function mcpServer() {
+  const server = new McpServer({ name: 'bi-components-dashboards', version: '1.0.0' });
+
+  // The policy of the interface is given twice: in the list, for a client that reviews it when it connects,
+  // and with the content, which wins
+  const { mimeType, _meta } = tools.resource();
+  server.registerResource('dashboard', RESOURCE_URI, { title: 'Dashboard', mimeType, _meta },
+    async () => ({ contents: [tools.resource()] }));
+
+  server.registerTool('bi_components_reference', {
+    title: 'How to write a dashboard',
+    description: 'Read this before show_dashboard: the tags and attributes of BI Components, the tables and columns you may query, and the rules of the frame.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true },
+  }, async () => tools.reference());
+
+  server.registerTool('show_dashboard', {
+    title: 'Show a dashboard',
+    description: 'Shows a live, cross-filtering dashboard in the conversation. html: a fragment of BI Components HTML (call bi_components_reference first). When it answers with errors, fix them and call it again.',
+    inputSchema: { html: z.string().describe('The HTML of the dashboard'), title: z.string().optional().describe('A short title') },
+    annotations: { readOnlyHint: true },
+    _meta: { ui: { resourceUri: RESOURCE_URI, visibility: ['model', 'app'] } },
+  }, async (args) => tools.showDashboard(args));
+
+  server.registerTool('run_queries', {
+    title: 'Run the queries of a dashboard',
+    description: 'Used by the dashboard itself, not by the model.',
+    inputSchema: { queries: z.record(z.string(), z.any()).describe('{ id: query }') },
+    annotations: { readOnlyHint: true },
+    _meta: { ui: { resourceUri: RESOURCE_URI, visibility: ['app'] } },
+  }, async (args) => tools.runQueries(args));
+
+  return server;
+}
+
+// One server and one transport per request (stateless): nothing is kept between two calls
+createServer(async (request, response) => {
+  if (new URL(request.url, 'http://localhost').pathname !== '/mcp') {
+    response.writeHead(404).end('The MCP endpoint is /mcp');
+    return;
+  }
+  const server = mcpServer();
+  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+  response.on('close', () => {
+    transport.close();
+    server.close();
+  });
+  await server.connect(transport);
+  await transport.handleRequest(request, response);
+}).listen(PORT, () => {
+  console.log(`MCP server on http://localhost:${PORT}/mcp (interface: ${SCRIPT})`);
+});
+```
+
+## Run it
+
+From a clone of the repository (the server imports the checks of `src/`):
+
+```bash
+cd docs/examples/mcp-app
+npm install
+npm start          # MCP server on http://localhost:3001/mcp
+```
+
+| Variable | |
+|---|---|
+| `PORT` | `3001` by default. |
+| `BI_COMPONENTS_HOST` | The address of `bi-components-host.js` the interface loads, and its frames the `bi-components.js` next to it. jsDelivr, with a pinned version, by default. |
+| `APP_DOMAIN` | The origin of your app, given as `_meta.ui.domain`. ChatGPT asks for it to publish an app. |
+
+To try the tools without a client: `npx @modelcontextprotocol/inspector`, then connect to `http://localhost:3001/mcp`.
+
+## Connect it
+
+Claude and ChatGPT reach a server on the internet, over HTTPS. For a test, expose the local server with a tunnel (`cloudflared tunnel --url http://localhost:3001`, or `ngrok http 3001`) and use the address it gives, followed by `/mcp`.
+
+- **Claude** (claude.ai or Claude Desktop): Settings, Connectors, Add custom connector, then the address. In a conversation, turn the connector on.
+- **ChatGPT**: Settings, Apps, Advanced settings, turn developer mode on; then Create app, with the address and no authentication. In a conversation, choose the app.
+
+Then ask: "Read the BI Components reference, then show me revenue by country and by channel for the last quarter."
+
+The [README of the example](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check a client: the dashboard, its height, a dashboard refused, the queries, the rights, what the model is told, a dashboard that tries to write in the conversation, the theme.
 
 ---
 
@@ -2751,7 +3885,7 @@ await browser.close();
 - [Custom charts and scripts](custom-charts.md): `window.dashboard.query(...)` sends your own queries to the same endpoint.
 - [Python, FastAPI, Streamlit](python.md).
 
-Example of this setup: [a dashboard on a FastAPI backend](../examples/fastapi-direct.md), a Markdown page of this site, with three viewer profiles whose rights are applied by the server.
+Examples of this setup: [a dashboard on a FastAPI backend](../examples/fastapi-direct.md), a Markdown page of this site, with three viewer profiles whose rights are applied by the server; and [the same dashboard on Cube](../examples/cube-backend.md), whose server turns each query into a query of Cube.
 
 ---
 
@@ -3068,6 +4202,8 @@ Examples of this setup:
 - [A Host with a semantic layer](../examples/sandbox-semantic-layer/host.html): a static page with a live view of the messages between the frame and the Host.
 - [A Host with direct queries](../examples/sandbox-direct-queries/host.html): SQL expressions from the frame, checked then run by the Host.
 - [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/): a sandboxed dashboard among native widgets.
+- [A chat on the Vercel AI SDK](../examples/ai-sdk.md) and [a chat on CopilotKit](../examples/copilotkit.md): a dashboard as the result of a tool, in a React app.
+- [An MCP App](../examples/mcp-app.md): a dashboard in the conversation of Claude or ChatGPT.
 
 ---
 
@@ -4313,7 +5449,7 @@ Nothing to install: the module calls Cube with the standard library of Python (`
 
 ## The example
 
-[`docs/examples/cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the [FastAPI example](../examples/fastapi-direct.md) on top of it. The data model defines the measures of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json), of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml) and of the [dbt project](metricflow.md#the-example), under the same names:
+[`docs/examples/cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the [FastAPI example](../examples/fastapi-direct.md) on top of it: see [its page](../examples/cube-backend.md), with its code and a screenshot. The data model defines the measures of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json), of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml) and of the [dbt project](metricflow.md#the-example), under the same names:
 
 ``` yaml
 # model/cubes/orders.yml (extract)
@@ -4865,8 +6001,8 @@ Give the model `dashboardJsonSchema({ descriptions: false })` as the input of a 
 
 Two examples draw a dashboard as the result of a tool, in a React app:
 
-- [**Vercel AI SDK**](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
-- [**CopilotKit**](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
+- [**Vercel AI SDK**](../examples/ai-sdk.md): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
+- [**CopilotKit**](../examples/copilotkit.md): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
 
 An agent built on A2UI or json-render places components from a catalog instead: BI Components ships one for each, `bi-components/a2ui` and `bi-components/json-render`, with your measures in their instructions and the validator on what the agent wrote. See [A2UI, json-render and Markdoc catalogs](generative-ui-catalogs.md). The same page shows `bi-components/markdoc`, the tags as Markdoc tags, for an agent or a site that writes Markdoc.
 
@@ -5573,7 +6709,7 @@ Who sees what is the job of the engine: the server forwards the queries with the
 
 ## Run the example
 
-[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. Its README says how to run it and connect it to Claude and to ChatGPT.
+[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. [Its page](../examples/mcp-app.md) shows its code and says how to run it and connect it to Claude and to ChatGPT.
 
 The parts that come from the library:
 
@@ -5941,7 +7077,7 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
 - The module of the Host is imported when the first sandbox is shown.
 - `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](install.md#a-host-with-npm).
 
-Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address, and ECharts and SSF next to it: copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it. See [A Host with npm](install.md#a-host-with-npm).
+Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address, and ECharts and SSF next to it: copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it. See [A Host with npm](install.md#a-host-with-npm). The examples [on the Vercel AI SDK](../examples/ai-sdk.md) and [on CopilotKit](../examples/copilotkit.md) do this in Next.js.
 
 === "React"
 
@@ -8265,7 +9401,7 @@ BI Components [supports MCP Apps](../guides/mcp-apps.md). An MCP server gives th
 <bar-chart measure="revenue" by="store" compare="year"></bar-chart>
 ```
 
-The server [checks the HTML](../guides/generative-ai.md#check-before-you-show) before it is shown, and answers the queries of the dashboard with your engine and the rights of the user of the MCP session. The dashboard runs in a sandboxed frame inside the frame of the client, with no network: a click on a bar filters the page, and the model is told what is selected.
+The server [checks the HTML](../guides/generative-ai.md#check-before-you-show) before it is shown, and answers the queries of the dashboard with your engine and the rights of the user of the MCP session. The dashboard runs in a sandboxed frame inside the frame of the client, with no network: a click on a bar filters the page, and the model is told what is selected. [The example](../examples/mcp-app.md) is such a server, in Node.
 
 So one dashboard, written once, can be shown in three places:
 
@@ -8370,9 +9506,9 @@ What the catalog of BI Components brings to these frameworks:
 
 See them live, with no key: a recorded conversation [in A2UI](../examples/generative-ui/a2ui.html), [in json-render](../examples/generative-ui/json-render.html) and [in Markdoc](../examples/generative-ui/markdoc.html), drawn by the real renderers next to their own components, with what the agent sent, a reply the validator refuses, and the action a filter sends back. The same questions in the three, to compare them.
 
-**With the Vercel AI SDK**, a tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it with the validator and returns the errors to the model, or the dashboard, which a React component draws with [`embedDashboard`](../guides/sandbox.md). See the [example with the AI SDK](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk). An AI SDK app can also render json-render specs or A2UI surfaces, with the catalogs above.
+**With the Vercel AI SDK**, a tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it with the validator and returns the errors to the model, or the dashboard, which a React component draws with [`embedDashboard`](../guides/sandbox.md). See the [example with the AI SDK](../examples/ai-sdk.md). An AI SDK app can also render json-render specs or A2UI surfaces, with the catalogs above.
 
-**With CopilotKit**, the same: a tool whose render draws the dashboard, as any tool UI of CopilotKit, in the [example with CopilotKit](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
+**With CopilotKit**, the same: a tool whose render draws the dashboard, as any tool UI of CopilotKit, in the [example with CopilotKit](../examples/copilotkit.md). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
 
 In every case your server stays the boundary: the checks in the browser and in the agent are a first line, your engine decides what is answered, with the rights of the viewer.
 
@@ -10293,7 +11429,7 @@ Address: https://unytics.io/bi-components/compare/cube/
 
 So Cube is two things for BI Components:
 
-- **An engine to sit on.** Cube Core answers the queries of the components: the Python package has [an engine for it](../guides/cube.md), and [an example](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) runs a dashboard on a self-hosted Cube. This is not a choice between the two.
+- **An engine to sit on.** Cube Core answers the queries of the components: the Python package has [an engine for it](../guides/cube.md), and [an example](../examples/cube-backend.md) runs a dashboard on a self-hosted Cube. This is not a choice between the two.
 - **An alternative for embedded analytics.** Cube Cloud's dashboards and chat, embedded with a signed session, do what BI Components does in your product, in another way.
 
 This page was written in December 2026, from Cube's [README](https://github.com/cube-js/cube), [pricing](https://cube.dev/pricing) and [embedding documentation](https://docs.cube.dev/embedding/iframe/auth/signed.md). Check them for what changed since.
