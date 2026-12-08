@@ -18,7 +18,7 @@ import { createTools, RESOURCE_URI } from './tools.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3001);
 // The interface loads this file, and its frames the bi-components.js next to it. Pin a version.
-const SCRIPT = process.env.BI_COMPONENTS_HOST || 'https://cdn.jsdelivr.net/npm/bi-components@1.7.0/dist/bi-components-host.js';
+const SCRIPT = process.env.BI_COMPONENTS_HOST || 'https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components-host.js';
 // What the user of the session may see: the queries of the dashboard are restricted to these countries
 const RIGHTS = { country: ['France', 'Germany', 'Italy', 'Spain'] };
 
