@@ -35,6 +35,10 @@
   <bar-chart id="tooltip" table="orders" measure="sum(revenue) as revenue" by="country" tooltip="count(*) as orders, avg(revenue) as basket, sum(revenue) as revenue"
     format="revenue:eur, orders:int, basket:eur" height="240px" download></bar-chart>
 
+  <!-- a legend that filters -->
+  <bar-chart id="legend" table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" stacked height="240px"></bar-chart>
+  <data-table id="table" table="orders" by="country" measure="count(*) as orders"></data-table>
+
   <!-- refused, each with a message -->
   <bar-chart id="refused-labels" table="orders" measure="sum(revenue)" by="country" labels="all" height="80px"></bar-chart>
   <bar-chart id="refused-axis" table="orders" measure="sum(revenue)" by="country" axis="zero..10" height="80px"></bar-chart>
@@ -50,5 +54,6 @@
   <script type="module" src="../../../src/components/source_tables.js"></script>
   <script type="module" src="../../../src/components/echarts.js"></script>
   <script type="module" src="../../../src/components/score_cards.js"></script>
+  <script type="module" src="../../../src/components/datatable.js"></script>
 </body>
 </html>

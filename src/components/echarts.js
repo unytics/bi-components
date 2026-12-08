@@ -167,6 +167,17 @@ class Chart extends ChartElement {
         this.dashboard.filters.toggle(dimension, value, { multi: Boolean(event.ctrlKey || event.metaKey) });
       }
     });
+    // A legend of the values of a dimension (breakdown-by, or the slices of a pie): a click filters on the value,
+    // as Ctrl + click on a bar, instead of hiding its series. ECharts has already hidden it when it tells: the
+    // legend is put back first. A legend of measures still hides and shows them.
+    this.chart.on('legendselectchanged', (params) => {
+      const value = this.legend_values?.get(params.name);
+      if (!this.legend_dimension || value === undefined) {
+        return;
+      }
+      this.chart.dispatchAction({ type: 'legendAllSelect' });
+      this.dashboard.filters.toggle(this.legend_dimension, value, { multi: true });
+    });
     this.chart.getZr().on('click', (event) => {
       // Click on the background: reset the selection made on this chart
       if (!event.target && this.by && this.dashboard.filters.get(this.by) !== undefined) {
@@ -283,6 +294,14 @@ class Chart extends ChartElement {
       stacked: options.stacked,
     });
     this.label_values = built.labelValues;
+    // The legend lists the values of a dimension: a click on one filters on it
+    const is_pie = ['pie', 'doughnut'].includes(this.chart_type);
+    this.legend_dimension = is_pie ? by : breakdown || undefined;
+    this.legend_values = is_pie ? built.labelValues : breakdown ? new Map(rows.map((row) => [String(row[breakdown]), row[breakdown]])) : undefined;
+    const legend_selection = [].concat(this.legend_dimension ? (this.dashboard.filters.get(this.legend_dimension) ?? []) : []).map(String);
+    const faded = (name) => legend_selection.length > 0 && !legend_selection.includes(name);
+    // The values not selected are faded in the legend too
+    const legend_data = (names) => names.map((name) => (faded(name) ? { name, textStyle: { opacity: 0.4 } } : { name }));
     const labels = built.labels;
     const is_time = labels.length > 0 && labels.every((label) => ISO_DATE.test(label));
     const selection = [].concat(has_by ? (this.dashboard.filters.get(by) ?? []) : []).map(String);
@@ -307,7 +326,7 @@ class Chart extends ChartElement {
           trigger: 'item',
           formatter: (params) => `<div>${params.marker}${escapeHtml(params.name)} <b style="float: right; margin-left: 16px">${escapeHtml(formatValue(params.value, format))}</b></div>${extra_lines(params.name)}`,
         } : { trigger: 'item', valueFormatter: (value) => formatValue(value, format) },
-        legend: { type: 'scroll', top: 0 },
+        legend: { type: 'scroll', top: 0, data: legend_data(labels) },
         animationDuration: 250,
         series: [{
           type: 'pie',
@@ -359,7 +378,9 @@ class Chart extends ChartElement {
     // labels="last": the name and the last value of each line at its end, instead of a legend
     const end_labels = options.labels === 'last';
     const series = drawn.map((item, k) => {
-      const color = color_of(k, item.name, item.kind === 'comparison' ? undefined : item.metric);
+      const own_color = color_of(k, item.name, item.kind === 'comparison' ? undefined : item.metric);
+      // breakdown-by: the values selected keep their color, the others fade
+      const color = breakdown && faded(item.name) ? echarts.color.modifyAlpha(own_color, 0.25) : own_color;
       const is_reference = item.kind === 'comparison';  // comparison period
       const type = item.kind === 'line' ? 'line' : this.chart_type;
       const item_format = format_of(item.metric);
@@ -495,7 +516,7 @@ class Chart extends ChartElement {
           return `<div>${escapeHtml(list[0].axisValueLabel ?? label)}</div>${drawn_lines}${extra_lines(label)}`;
         } : undefined,
       },
-      legend: multiple_series && !end_labels ? { type: 'scroll', top: 0 } : { show: false },
+      legend: multiple_series && !end_labels ? { type: 'scroll', top: 0, data: breakdown ? legend_data(drawn.map((item) => item.name)) : undefined } : { show: false },
       grid: { containLabel: true, left: 12, right: end_labels ? 120 : 24, top: multiple_series && !end_labels ? 40 : 30, bottom: horizontal ? 12 : 34 },
       xAxis: horizontal ? value_axes((axis) => ({ ...axis, name: undefined })) : label_axis,
       yAxis: horizontal ? { ...label_axis, name: undefined, inverse: true } : value_axes((axis) => ({ ...axis, nameTextStyle: { align: 'left' } })),

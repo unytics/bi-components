@@ -1952,6 +1952,52 @@ await check('chart settings: labels, axis, colors, annotations, tooltip, a legen
     return element.export_columns(element.last_result, element.build_spec());
   }), ['country', 'sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as basket']);
 
+  step('a click on a legend of values filters on the value, and keeps every series of the chart');
+  // Clicks with the pointer on the text of a legend item
+  const clickLegend = async (selector, name) => {
+    const point = await page.evaluate(([s, n]) => {
+      const element = window.bic.find(s);
+      element.scrollIntoView({ block: 'center' });
+      const item = element.chart.getZr().storage.getDisplayList().find((shape) => shape.style?.text === n);
+      const rect = item.getBoundingRect().clone();
+      rect.applyTransform(item.getComputedTransform());
+      const box = element.contentElement.getBoundingClientRect();
+      return { x: box.x + rect.x + rect.width / 2, y: box.y + rect.y + rect.height / 2 };
+    }, [selector, name]);
+    await page.mouse.click(point.x, point.y);
+    await settle(page);
+  };
+  const orders = await text(page, '#card');
+  const tableRows = () => page.evaluate(() => [...window.bic.find('#table').shadowRoot.querySelectorAll('tbody tr')].map((row) => row.textContent.replace(/\s+/g, ' ').trim()));
+  const before = await tableRows();
+  await clickLegend('#legend', 'Web');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
+  assert.notEqual(await text(page, '#card'), orders);
+  assert.notDeepEqual(await tableRows(), before);
+  const legend = await option('#legend');
+  assert.deepEqual(legend.series.map((series) => series.name).sort(), ['Marketplace', 'Store', 'Web']);  // every series, still drawn
+  assert.ok(Object.values(legend.legend.selected || {}).every(Boolean), JSON.stringify(legend.legend.selected));
+  const faded = Object.fromEntries(legend.series.map((series) => [series.name, /rgba\(.*0\.25\)$/.test(series.itemStyle.color)]));
+  assert.deepEqual(faded, { Marketplace: true, Store: true, Web: false });
+  assert.deepEqual(legend.legend.data.map((item) => [item.name, item.textStyle?.opacity ?? 1]).sort(), [['Marketplace', 0.4], ['Store', 0.4], ['Web', 1]]);
+  // A second value is added, as Ctrl + click on a bar; a second click removes it
+  await clickLegend('#legend', 'Store');
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.get('channel')), ['Web', 'Store']);
+  await clickLegend('#legend', 'Web');
+  await clickLegend('#legend', 'Store');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), undefined);
+  assert.equal(await text(page, '#card'), orders);
+  // A pie: its legend lists the values of by
+  await clickLegend('#pie', 'Store');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Store');
+  assert.equal((await option('#pie')).series[0].data.length, 3);
+  await clickLegend('#pie', 'Store');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), undefined);
+  // A legend of measures still hides a series, and filters nothing
+  await clickLegend('#palette', 'orders');
+  assert.equal((await option('#palette')).legend.selected.orders, false);
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), {});
+
   step('what a chart cannot read is said in it');
   assert.match(await text(page, '#refused-labels'), /labels="all": write labels alone/);
   assert.match(await text(page, '#refused-last'), /labels="last" .* not <bar-chart>/);
@@ -1964,6 +2010,67 @@ await check('chart settings: labels, axis, colors, annotations, tooltip, a legen
   assert.match(await text(page, '#refused-tooltip'), /tooltip="count\(\*\)" and breakdown-by="channel" cannot be used together/);
   assert.deepEqual(page.problems, []);
   await page.close();
+});
+
+await check('chart settings, answered by a backend (source-api) and in a sandboxed frame: the examples render', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(`console: ${message.text()}`));
+  const requests = [];
+  const days = ['2026-03-01', '2026-03-02', '2026-06-12', '2026-06-13'];
+  const answer = (spec) => {
+    const [first, second] = spec.dimensions || [];
+    if (second === 'channel') {
+      return { rows: ['2026-01', '2026-02'].flatMap((month) => [{ month, channel: 'Web', revenue: 100 }, { month, channel: 'Store', revenue: 300 }, { month, channel: 'Other', revenue: 50 }]), meta: {} };
+    }
+    if (first === 'store') {
+      return { rows: [{ store: 'Paris', revenue: 120000, orders: 300, avg_basket: 400 }, { store: 'Lyon', revenue: 900, orders: 9, avg_basket: 100 }], meta: { formats: { revenue: 'eur', avg_basket: 'eur' } } };
+    }
+    return { rows: days.map((date, index) => ({ date, revenue: 90000 + index * 10000, margin_rate: 0.3 })), meta: { time_col: 'date' } };
+  };
+  await page.route('**/fake-api/measures', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/chart_settings_api.html`);
+  await settle(page);
+  assert.deepEqual(await states(page), ['bar-chart:ready', 'line-chart:ready', 'bar-chart:ready']);
+  const specs = Object.values(requests[0].queries);
+  assert.deepEqual(specs.find((spec) => spec.dimensions?.[0] === 'store').metrics, ['revenue', 'orders', 'avg_basket']);
+  const lines = await page.evaluate(() => window.bic.find('#lines').chart.getOption().series[0]);
+  assert.deepEqual(lines.markArea.data.map(([from, to]) => [from.xAxis, to.xAxis]), [['2026-03-01', '2026-03-15']]);
+  assert.deepEqual(lines.markLine.data.map((line) => line.yAxis ?? line.xAxis), [100000, '2026-06-12']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('in a sandboxed frame');
+  const host = await open(context, `${url}/tests/e2e/pages/chart_settings_sandbox.html`);
+  await host.waitForFunction(() => window.specs?.length > 0);
+  const frame = await dashboardFrame(host);
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'line-chart:ready', 'bar-chart:ready']);
+  const sent = await host.evaluate(() => window.specs);
+  assert.deepEqual(sent.find((spec) => spec.dimensions[0] === 'country').metrics, ['sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as avg_basket']);
+  const drawn = await frame.evaluate(() => {
+    const option = window.bic.find('#stacks').chart.getOption();
+    return option.series.map((series) => [series.name, typeof series.itemStyle.color === 'string' ? series.itemStyle.color : 'function']);
+  });
+  assert.equal(drawn.find(([name]) => name === 'Web')[1], '#2563eb');
+  assert.match(drawn.find(([name]) => name === 'Store')[1], /^rgba\(/);  // var(--bic-success), read in the frame
+  // A click on the legend in the frame filters the Host's other components
+  const before = await text(frame, '#card');
+  await frame.evaluate(() => {
+    const element = window.bic.find('#stacks');
+    element.chart.dispatchAction({ type: 'legendToggleSelect', name: 'Web' });
+  });
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
+  assert.notEqual(await text(frame, '#card'), before);
+  assert.equal(await frame.evaluate(() => window.bic.find('#stacks').chart.getOption().series.length), 3);
+  assert.deepEqual(host.problems, []);
+  await host.close();
 });
 
 // ---------------------------------------------------------------------------

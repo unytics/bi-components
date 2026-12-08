@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Settings of a chart, in a sandboxed frame</title>
+  <style>
+    body { margin: 0; }
+    #sandbox { height: 1200px; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+
+  <!-- The data lives on the Host side only -->
+  <source-table name="orders" url="../data/orders_sample.parquet" columns="*, date_trunc('week', date) as week" date-column="date"></source-table>
+
+  <!-- The examples of docs/todo/04-chart-settings.md, with SQL expressions -->
+  <template id="dashboard-template">
+    <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
+    <bar-chart id="stacks" table="orders" by="week" breakdown-by="channel" measure="sum(revenue)" stacked
+               labels="total" colors="Web:#2563eb, Store:var(--bic-success)" height="240px"></bar-chart>
+    <line-chart id="lines" table="orders" time="day" measure="sum(revenue) as revenue, avg((channel = 'Web')::int) as web_share"
+                format="web_share:pct:right" axis="0..10000, right 0..1" labels="last" reference="4000..6000:Target zone"
+                annotations="2025-06-10..2025-06-20:Spring sale, 2025-07-01:Launch" height="240px"></line-chart>
+    <bar-chart id="countries" table="orders" by="country" measure="sum(revenue) as revenue" axis="log" horizontal
+               tooltip="count(*) as orders, avg(revenue) as avg_basket" height="240px"></bar-chart>
+  </template>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module">
+    import { embedDashboard, validateTableSpec } from '../../../dist/bi-components-host.js';
+
+    const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
+    const tables = { orders: columns.map((column) => column.column_name) };
+    window.specs = [];
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      title: 'Settings of a chart',
+      // The queries of the frame, checked then run by the DuckDB-WASM of this page
+      async resolveQuery(spec) {
+        validateTableSpec(spec, tables);
+        window.specs.push(spec);
+        const { rows } = await window.dashboard.query(spec);
+        return { rows, meta: {} };
+      },
+    });
+  </script>
+</body>
+</html>

@@ -784,6 +784,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 - **It says when there is nothing**: "No data" for an empty answer.
 - **It shows its error**: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.
 - **It filters the page**: a click on a value of its `by` dimension selects it, `Ctrl` / `Cmd` + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.
+- **Its legend filters too**, when it lists values of a dimension (a chart with `breakdown-by`, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with `breakdown-by` keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.
 - **It follows the theme** of the page: see [Theme, formats, language](guides/customization.md).
 
 When no component fits, write the chart yourself: [Custom charts and scripts](guides/custom-charts.md).

@@ -100,8 +100,8 @@ export function comparisonMethod(value, option) {
 // - state: { filters, dateRange, options } (from window.dashboard.filters)
 // - multi: several measures allowed (measure="a, b": tables, and bar, line and area charts)
 // - defaultSort: { sort_by, sort_ascending } used when no sort attribute is given
-// - excludeOwnFilter: the filter on the component's own dimension is not applied to it,
-//   so a clicked chart keeps showing every value (with the selection highlighted).
+// - excludeOwnFilter: the filter on the component's own dimension (and on its breakdown-by) is not applied
+//   to it, so a clicked chart keeps showing every value, or every series (with the selection highlighted).
 export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort = {}, excludeOwnFilter = true } = {}) {
   const get = (...names) => {
     for (const name of names) {
@@ -145,6 +145,9 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
   const filters = { ...(state.filters || {}) };
   if (excludeOwnFilter && dimensions.length) {
     delete filters[dimensions[0]];
+  }
+  if (excludeOwnFilter && breakdown) {
+    delete filters[breakdown];
   }
 
   let { sort_by, sort_ascending } = parseSort(get('sort-by', 'sort_by', 'order-by', 'order_by'));

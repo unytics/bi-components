@@ -29,6 +29,7 @@ Not released yet.
   | `<table-description-chart>` | `<table-columns>` |
 
   The query does not change: `compare="year"` still sends `period_comparison_method: "yoy"`, and the option `period_comparison_method` of the page takes `year`, `month` and `previous` as well as `yoy`, `mom` and `prev_period`. A name in `format` must be a measure of the component: a measure written as an expression gets an alias (`measure="sum(revenue) as revenue" format="revenue:eur"`). The v1 names (`value`, `order_by`, `breakdown_by`, `<table-chart>`, `<date-range-picker>`...) still work.
+- A click on a legend that lists the values of a dimension (a chart with `breakdown-by`, or a pie) filters the page on that value, as `Ctrl` + click on a bar: a first click adds the value to the selection, a second removes it. Before, it hid the series. A legend of measures or of the comparison period still hides the series. And a chart with `breakdown-by` no longer applies the filter on its own `breakdown-by` to its query, as it already did for `by`: when another component filters `channel`, a chart with `breakdown-by="channel"` keeps showing every channel, the selected ones in color and the others faded (in the series and in the legend), instead of showing the selected channels only.
 
 ### Added
 
