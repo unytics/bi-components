@@ -1519,7 +1519,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 |---|---|
 | See what generative BI looks like: a chat, the dashboards a model wrote, the rights of the viewer | the [playground](#playground) |
 | Put a dashboard in a page you write, on a file | the [sales dashboard](sales-dashboard/index.html) |
-| Use the components in a React or Vue app, and show dashboards written by someone else | the [React app](react-app.md) or the [Vue app](vue-app.md) |
+| Use the components in a React, Vue or SvelteKit app, and show dashboards written by someone else | the [React app](react-app.md), the [Vue app](vue-app.md) or the [SvelteKit app](svelte-app.md) |
 | Answer the queries with your own server | the [dashboard on a FastAPI backend](fastapi-direct.md) |
 | Show a dashboard a model wrote, in your app | a [Host with a semantic layer](sandbox-semantic-layer/host.html), then the [playground](#playground) |
 | Let an agent place charts among the other components of its interface (A2UI, json-render) or in its text (Markdoc) | the [generative UI conversations](generative-ui/README.md) |
@@ -1587,14 +1587,15 @@ Files of the semantic layer example:
 - `presets.js`: the dashboards given to the frame.
 - `mock_semantic_backend.js`: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: [MetricFlow](../guides/metricflow.md), the semantic layer of dbt, or a [file of measures](../guides/measures.md), as in the playground.
 
-## React and Vue apps
+## React, Vue and Svelte apps
 
-Two apps built with Vite, each in both setups an app can use: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The same dashboard in both frameworks. [Guide](../guides/frameworks.md)
+Three apps built with Vite, each in both setups an app can use: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The same dashboard in the three frameworks. [Guide](../guides/frameworks.md)
 
 | Example | What it shows | Source |
 |---|---|---|
 | [A React app](react-app.md) ([open it](https://unytics.io/bi-components/examples/react/)) | React 19 and `bi-components/react`. **Static**: filters, score cards with a comparison, charts and a table on DuckDB-WASM and the file of measures; a measure chosen in the app, the selection read back by the app. **Sandbox**: `SandboxedDashboard`, every query sent to the FastAPI server of the playground, and a menu of viewers whose rights the server applies. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/react) |
 | [A Vue app](vue-app.md) ([open it](https://unytics.io/bi-components/examples/vue/)) | The same in Vue 3, with `<script setup>` and `bi-components/vue`. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/vue) |
+| [A SvelteKit app](svelte-app.md) ([open it](https://unytics.io/bi-components/examples/svelte/)) | The same in Svelte 5 and SvelteKit, prerendered with `adapter-static`: the tags written as they are, with no wrapper, the library loaded in `onMount`, and one route per mode. The sandbox is `embedDashboard` in an attachment. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte) |
 
 ## Generative UI: A2UI, json-render and Markdoc
 
@@ -1646,7 +1647,7 @@ CORS_ORIGINS=http://127.0.0.1:8000 uvicorn main:app --app-dir docs/examples/play
 
 Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries>. On unytics.io the page and the server share one address, so neither is needed there.
 
-The React and Vue apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
+The React, Vue and SvelteKit apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
 
 The playground, the Streamlit example, the Cube server, the MCP App and the two chat SDKs are applications: see their pages ([Cube through your backend](cube-backend.md), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md), [CopilotKit](copilotkit.md)) or their READMEs.
 
@@ -3694,6 +3695,303 @@ Open the address Vite prints. `vite.config.js` forwards `/playground/api` to the
 | [`vite.config.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue/vite.config.js) | The server during development, and the folders outside the app. |
 
 The tests of the repository build the app and open it in Chromium (`tests/apps.e2e.mjs`): the figures render, a filter and the measure change them, and in the sandbox each viewer gets their own countries from the server.
+
+---
+
+Page: A SvelteKit app
+Address: https://unytics.io/bi-components/examples/svelte-app/
+
+# A SvelteKit app
+
+<span class="setup__tag">1 · Static page</span> <span class="setup__tag setup__tag--accent">3 · Sandbox</span>
+
+[Open the app](https://unytics.io/bi-components/examples/svelte/){ .md-button .md-button--primary } [Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte){ .md-button }
+
+A Svelte 5 app on SvelteKit, prerendered with `adapter-static`, which uses BI Components in the two ways an app can:
+
+- **Static** (`/`): the tags are written in a `.svelte` file, as any HTML element. Svelte needs no wrapper and no setting. The browser answers their queries: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures.md) says what `revenue` or `web_share` mean. No server.
+- **Sandbox** ([`/sandbox/`](https://unytics.io/bi-components/examples/svelte/sandbox/)): a dashboard written by someone else (a model, another user) is shown in a sandboxed frame, with `embedDashboard`. The app is the Host: it sends every query of the frame to a FastAPI server, which checks it and applies the rights of the viewer.
+
+It is the same app as the [React app](react-app.md) and the [Vue app](vue-app.md): the same dashboard, the same server, the same figures. Two differences come from SvelteKit: each mode is a route, a page of its own in the build, and every page is HTML written at build time.
+
+## Static: the tags in Svelte
+
+``` svelte title="src/routes/+page.svelte"
+<script>
+  import { onMount } from 'svelte';
+  import { loadComponents } from '#lib/library.js';
+  // The sample orders and their file of measures, shared by every example (docs/examples/data)
+  import ordersUrl from '../../../data/orders.csv?url';
+  import measuresUrl from '../../../data/measures.json?url';
+
+  const MEASURES = { revenue: 'Revenue', orders: 'Orders', units: 'Units' };
+
+  // State of the app, written into the attributes of the tags: they ask again when it changes
+  let measure = $state('revenue');
+  // State of the dashboard, given to the app: what the viewer selected
+  let filters = $state({});
+  let rows = $state(null);
+
+  const selection = $derived(Object.keys(filters).length
+    ? Object.entries(filters).map(([dimension, values]) => `${dimension}: ${[].concat(values).join(', ')}`).join(' · ')
+    : 'No filter: click a bar to filter the other components');
+
+  // The tags are in the HTML written at build time; the browser defines them here. onMount never runs on the
+  // server, so the library is never imported there.
+  onMount(() => {
+    loadComponents();
+  });
+
+  // window.dashboard: the components of the page share it. It is created by <source-table>, which says so with
+  // "dashboard-ready" on the document; the app then follows its filters.
+  let unsubscribe = () => {};
+  function follow() {
+    const dashboard = window.dashboard;
+    unsubscribe();
+    unsubscribe = dashboard.subscribe(() => {
+      filters = dashboard.filters.getAll();
+    });
+  }
+  onMount(() => () => unsubscribe());
+
+  // An event of a tag, as any DOM event: the table is in DuckDB-WASM, which the app may ask too
+  async function loaded() {
+    const [{ count }] = await window.dashboard.sql('select count(*)::integer as count from orders');
+    rows = count;
+  }
+</script>
+
+<svelte:document ondashboard-ready={follow} />
+
+<!-- DuckDB-WASM loads the CSV file in the browser; components name measures of the file of measures -->
+<source-table name="orders" url={ordersUrl} measures-file={measuresUrl} date-column="date" ondata-loaded={loaded}></source-table>
+
+<div class="toolbar">
+  <label>
+    Measure of the charts
+    <select bind:value={measure}>
+      {#each Object.entries(MEASURES) as [id, label] (id)}
+        <option value={id}>{label}</option>
+      {/each}
+    </select>
+  </label>
+  <output class="selection" data-testid="selection">{selection}</output>
+  <span class="note" data-testid="rows">{rows === null ? 'Loading orders.csv' : `${rows.toLocaleString('en')} orders in DuckDB-WASM`}</span>
+</div>
+
+<div class="bic-dashboard">
+  <period-filter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+  <value-filter dimension="country" type="select" label="Country"></value-filter>
+
+  <score-card title="Revenue" measure="revenue" compare="year"></score-card>
+  <score-card title="Orders" measure="orders" compare="year"></score-card>
+  <score-card title="Average order" measure="avg_order_value" compare="year"></score-card>
+  <score-card title="Web share" measure="web_share" compare="year"></score-card>
+
+  <div class="bic-row">
+    <bar-chart title="{MEASURES[measure]} by country" {measure} by="country" sort-by="{measure} desc" height="300px"></bar-chart>
+    <line-chart title="{MEASURES[measure]} by week" {measure} time="week" height="300px"></line-chart>
+  </div>
+  <div class="bic-row">
+    <bar-chart title="{MEASURES[measure]} by month and channel" {measure} time="month" breakdown-by="channel" stacked height="300px"></bar-chart>
+    <pie-chart title="Orders by category" measure="orders" by="category" height="300px"></pie-chart>
+  </div>
+  <data-table title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc"></data-table>
+</div>
+```
+
+- **Attributes** are written as in HTML: `measures-file`, `sort-by`, `breakdown-by`. A value from the state of the app (`{measure}`, a `$state`) is written into the attribute, and the component asks again when it changes.
+- **Events** of a tag are DOM events: `ondata-loaded` on `<source-table>`, and `<svelte:document ondashboard-ready>` for the dashboard of the page. The app follows the selection with `window.dashboard.subscribe`, and asks DuckDB-WASM itself with `dashboard.sql`.
+- **Prerendering.** The tags are in the HTML of the build: the layout of the page is there before any script runs. The library is not: its modules use `window` and `customElements` as soon as they run, so it is imported from `onMount`, which never runs on the server. The components draw once it is loaded.
+- `?url`: Vite gives the CSV file and the file of measures addresses named after their content (`assetsInlineLimit: 0` keeps the small file of measures a file).
+
+## Where the library comes from
+
+``` js title="src/lib/library.js"
+// The library, in the browser only. Its modules use `window`, `customElements` and `HTMLElement` as soon as they
+// run: imported during prerendering (Node), they would fail. So they are imported from onMount, which never runs
+// on the server, and this module reads the page only when `browser` is true.
+import { browser } from '$app/environment';
+
+// The folder of bi-components.js, echarts.js and ssf.js, named once in src/app.html. Read when the app starts:
+// the folder is relative to the first page, and SvelteKit then changes pages without loading another document.
+// The <meta> gets the full address, which the components read when they look for echarts.js.
+const meta = browser ? document.querySelector('meta[name="bi-components-libraries"]') : null;
+export const LIBRARY = meta ? new URL(meta.content, document.baseURI).href : null;
+if (meta) {
+  meta.content = LIBRARY;
+}
+
+// The components, once: the bi-components.js of that folder, the very file each sandboxed frame loads (one
+// download for both). An app could also bundle them: `import('bi-components/components')`.
+let loading;
+export function loadComponents() {
+  loading ??= customElements.get('bar-chart') ? Promise.resolve() : import(/* @vite-ignore */ new URL('bi-components.js', LIBRARY).href);
+  return loading;
+}
+```
+
+`src/app.html`, the shell of every page, names one folder:
+
+``` html
+<meta name="bi-components-libraries" content="%sveltekit.assets%/bi-components/">
+```
+
+`npm run dev` and `npm run build` copy the `dist/` folder of the package to `static/bi-components/`. The static mode imports `bi-components.js` from there, and each sandboxed frame loads the same file, with ECharts next to it: one download for both.
+
+The folder is read once, when the app starts. SvelteKit changes pages without loading another document, and the folder is relative to the first page.
+
+On this site, the meta of each page names the folder of the library of the site instead, whose address changes with each version: a browser never keeps an old copy.
+
+## Sandbox: a dashboard someone else wrote
+
+The dashboard is the HTML of the React and Vue apps, as a model writes it: tags and names of measures, no SQL (`src/lib/dashboard.html`). The app shows it, and answers its queries:
+
+``` svelte title="src/routes/sandbox/+page.svelte"
+<script>
+  import { resolve } from '$app/paths';
+  import { LIBRARY } from '#lib/library.js';
+  import { PROFILES, createResolveQuery } from '#lib/queries.js';
+  import html from '#lib/dashboard.html?raw';
+
+  // The FastAPI server of the playground. On unytics.io it shares the address of this app; with `npm run dev`,
+  // vite.config.js forwards this path to it.
+  const QUERIES_URL = `${resolve('/')}../playground/api/queries`;
+
+  let profile = $state('global_hq');
+  // The function reads the viewer when a batch leaves: the frame is never created again for a new viewer
+  const resolveQuery = createResolveQuery(QUERIES_URL, () => ({ profile }));
+
+  // The dashboard embedDashboard returns: setState, load, print...
+  let dashboard = $state.raw(null);
+
+  // An attachment: runs in the browser when the <div> is in the page, and its cleanup when it leaves. The Host
+  // module is imported here, not at the top, so prerendering never runs it.
+  function sandbox(container) {
+    let stopped = false;
+    import('bi-components').then(({ embedDashboard }) => {
+      if (stopped) {
+        return;
+      }
+      dashboard = embedDashboard(container, {
+        html,
+        resolveQuery,
+        // The bi-components.js the frame loads, with echarts.js and ssf.js next to it
+        components: new URL('bi-components.js', LIBRARY).href,
+        state: { variables: { profile } },
+        lang: 'en',
+        autoHeight: true,
+      });
+    });
+    return () => {
+      stopped = true;
+      dashboard?.destroy();
+      dashboard = null;
+    };
+  }
+
+  // Another viewer: the dashboard asks again, and the server answers with the rights of that viewer
+  $effect(() => {
+    dashboard?.setState({ variables: { profile }, filters: {} });
+  });
+</script>
+
+<div class="toolbar">
+  <label>
+    Viewing as
+    <select bind:value={profile}>
+      {#each Object.entries(PROFILES) as [id, label] (id)}
+        <option value={id}>{label}</option>
+      {/each}
+    </select>
+  </label>
+  <span class="note">Row-level security is applied by the server, not in the browser.</span>
+</div>
+<div class="sandbox" {@attach sandbox}></div>
+```
+
+- An [attachment](https://svelte.dev/docs/svelte/@attach) (`{@attach sandbox}`) creates the frame when the `<div>` is in the page, and destroys it when it leaves. The module of the Host is imported there, in the browser.
+- `resolveQuery` (`src/lib/queries.js`, as in the React app) sends the queries of one render in one `POST`, with the viewer. It reads `profile` when a batch leaves: another viewer never creates the frame again. `$effect` calls `dashboard.setState`, and the dashboard asks again.
+
+**The server** is the FastAPI server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS. In a real app, `profile` is not sent by the browser: the server reads who is looking from the session.
+
+## Published under a path
+
+``` js title="vite.config.js"
+import { fileURLToPath } from 'node:url';
+import adapter from '@sveltejs/adapter-static';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { defineConfig } from 'vite';
+
+// Where the FastAPI server runs during `npm run dev` (see README.md)
+const API = process.env.API || 'http://127.0.0.1:8001';
+const server = {
+  // The sandboxed dashboard asks ../playground/api/queries, as on unytics.io: here, the FastAPI server
+  proxy: { '/playground/api': { target: API, rewrite: (path) => path.replace(/^\/playground/, '') } },
+  // A sandboxed frame has no origin: it may load the files of static/bi-components/ only with this header
+  // (GitHub Pages sends it for every file)
+  headers: { 'access-control-allow-origin': '*' },
+};
+
+export default defineConfig({
+  plugins: [
+    sveltekit({
+      // Every page is written to HTML at build time (prerender in src/routes/+layout.js): a folder of static
+      // files, for GitHub Pages or any static host. In dist/, as the React and Vue apps
+      adapter: adapter({ pages: 'dist', assets: 'dist' }),
+      paths: {
+        // Where the app is published: /bi-components/examples/svelte on unytics.io (BASE_PATH, set by
+        // scripts/build_apps.mjs), the root of the dev server otherwise
+        base: process.env.BASE_PATH || '',
+      },
+    }),
+  ],
+  build: {
+    // The file of measures stays a file, as the measures-file attribute expects, not a data: address
+    assetsInlineLimit: 0,
+  },
+  server: {
+    ...server,
+    // The sample data (../data) and, in this repository, the library are outside the app folder
+    fs: { allow: [fileURLToPath(new URL('../../..', import.meta.url))] },
+  },
+  preview: server,
+});
+```
+
+SvelteKit 3 takes its options in `vite.config.js`. `paths.base` is `/bi-components/examples/svelte` on this site (`BASE_PATH`, set by `npm run build:apps`), empty with `npm run dev`. `src/routes/+layout.js` sets `prerender = true` and `trailingSlash = 'always'`: `/sandbox/` is the file `sandbox/index.html`, which GitHub Pages serves.
+
+## Run it locally
+
+From a clone of the repository: the app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.9.0"`).
+
+```bash
+npm ci && npm run build                                          # at the root: dist/
+pip install -r docs/examples/playground/servers/fastapi/requirements.txt
+uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+```
+
+In a second terminal:
+
+```bash
+cd docs/examples/svelte
+npm ci
+npm run dev
+```
+
+Open the address Vite prints. `vite.config.js` forwards `/playground/api` to the server on port 8001 (`API=http://127.0.0.1:9000 npm run dev` for another one). The static mode needs no server. `npm run build` writes the static files to `dist/`; `npm run preview` serves them.
+
+| File | |
+|---|---|
+| [`src/routes/+layout.svelte`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/routes/+layout.svelte) | The two modes, one route each (a page has one dashboard). |
+| [`src/routes/+page.svelte`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/routes/+page.svelte) | The tags in the app, on DuckDB-WASM. |
+| [`src/routes/sandbox/+page.svelte`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/routes/sandbox/+page.svelte), [`src/lib/dashboard.html`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/lib/dashboard.html) | The sandboxed dashboard and the menu of viewers. |
+| [`src/lib/library.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/lib/library.js) | The library, in the browser only. |
+| [`src/lib/queries.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/lib/queries.js) | `resolveQuery`: one `POST` per render. |
+| [`src/app.html`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/app.html), [`vite.config.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/vite.config.js) | The shell of the pages, the options of SvelteKit, and the server during development. |
+
+The tests of the repository build the app and open it in Chromium (`tests/svelte.e2e.mjs`), as it is built and as the site publishes it: the tags are in the prerendered HTML, the figures render, a filter and the measure change them, each viewer of the sandbox gets their own countries from the server, and the components render again after a change of page without reloading.
 
 ---
 
@@ -7313,9 +7611,9 @@ The tags are standard [custom elements](https://developer.mozilla.org/en-US/docs
 
 React and Vue also have components of their own, `bi-components/react` and `bi-components/vue`: typed props and callbacks, nothing else. They are thin: each one writes its tag.
 
-The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5.
+The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5 (SvelteKit 3).
 
-**Two complete apps**, in [React](../examples/react-app.md) and in [Vue](../examples/vue-app.md): Vite, the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React app](https://unytics.io/bi-components/examples/react/) · [Open the Vue app](https://unytics.io/bi-components/examples/vue/)
+**Three complete apps**, in [React](../examples/react-app.md), in [Vue](../examples/vue-app.md) and in [SvelteKit](../examples/svelte-app.md): Vite, the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React app](https://unytics.io/bi-components/examples/react/) · [Open the Vue app](https://unytics.io/bi-components/examples/vue/) · [Open the SvelteKit app](https://unytics.io/bi-components/examples/svelte/)
 
 ## React and Vue components
 
@@ -7530,7 +7828,7 @@ watchEffect(() => {
 
 ### Svelte
 
-Svelte needs no setting.
+Svelte needs no setting and no wrapper. A complete app, with both modes (tags on DuckDB-WASM, and a sandboxed dashboard answered by a server): [A SvelteKit app](../examples/svelte-app.md).
 
 ``` svelte
 <script>
@@ -7550,6 +7848,23 @@ Svelte needs no setting.
 <source-table bind:this={table} name="teams"></source-table>
 <bar-chart table="teams" measure="sum(points)" by="team"></bar-chart>
 ```
+
+- **Attributes** take values from the state of the component: `{measure}`, `title="{label} by country"`. The component asks again when its query changes.
+- **Events** of a tag are DOM events, written as for any element: `<source-table ondata-loaded={loaded}>`. The dashboard of the page says it is ready on the document: `<svelte:document ondashboard-ready={follow} />`, then `window.dashboard.subscribe(...)` gives each change of the selection.
+- **SvelteKit.** Server rendering and prerendering write the tags into the HTML; the browser draws them once the components are loaded. Import the components in `onMount`, which never runs on the server, or behind `browser` from `$app/environment`:
+
+``` svelte
+<script>
+  import { onMount } from 'svelte';
+  onMount(() => {
+    import('bi-components/components');
+  });
+</script>
+```
+
+An embedded dashboard is created in the browser too: in an [attachment](https://svelte.dev/docs/svelte/@attach) or an action, with `import('bi-components')` inside it (see [below](#a-sandboxed-dashboard-in-a-component)). With `adapter-static` and an app published under a path, set `paths.base`, and name the folder of `echarts.js` and `ssf.js` in `src/app.html` with `%sveltekit.assets%`. The [SvelteKit app](../examples/svelte-app.md) of the examples does all of this.
+
+No `bi-components/svelte` is needed: Svelte writes attributes and listens to events of custom elements as they are. Typed props would be its only gain.
 
 ## A sandboxed dashboard in a component
 
@@ -7667,7 +7982,7 @@ Without the wrappers, create the frame when the component is mounted, and destro
     <div use:sandbox style="height: 600px"></div>
     ```
 
-The [React app](../examples/react-app.md#sandbox-a-dashboard-someone-else-wrote) and the [Vue app](../examples/vue-app.md#sandbox-a-dashboard-someone-else-wrote) of the examples do this with a FastAPI server, and change the viewer with `setState`.
+The [React app](../examples/react-app.md#sandbox-a-dashboard-someone-else-wrote), the [Vue app](../examples/vue-app.md#sandbox-a-dashboard-someone-else-wrote) and the [SvelteKit app](../examples/svelte-app.md#sandbox-a-dashboard-someone-else-wrote) of the examples do this with a FastAPI server, and change the viewer with `setState`.
 
 To show another dashboard in the same frame, call `dashboard.load(otherHtml)` instead of creating a new one; `dashboard.setState(...)` changes the theme or the filters without reloading. See [Drive the dashboard](sandbox.md#5-drive-the-dashboard).
 

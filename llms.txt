@@ -28,10 +28,11 @@
 - [A chat on CopilotKit](https://unytics.io/bi-components/examples/copilotkit/)
 - [An MCP App, in Claude or ChatGPT](https://unytics.io/bi-components/examples/mcp-app/)
 
-## Examples · React and Vue apps
+## Examples · React, Vue and Svelte apps
 
 - [A React app](https://unytics.io/bi-components/examples/react-app/)
 - [A Vue app](https://unytics.io/bi-components/examples/vue-app/)
+- [A SvelteKit app](https://unytics.io/bi-components/examples/svelte-app/)
 
 ## Examples · Generative UI
 
