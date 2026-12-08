@@ -1011,6 +1011,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#where-echarts-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where ECharts comes from
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ask-for-data" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1479,6 +1490,19 @@
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Write it as a <code>&lt;script type="module"&gt;</code>: it runs after <code>bi-components.js</code>, loaded with <code>defer</code>, so both globals are there.</p>
+<h2 id="where-echarts-comes-from">Where ECharts comes from<a class="headerlink" href="#where-echarts-comes-from" title="Permanent link">¶</a></h2>
+<p><code>bi-components.js</code> loads ECharts (<code>echarts.js</code>, next to it) when the first chart renders, so that a page without charts never downloads it. A script that uses <code>window.echarts</code> still finds it when it runs:</p>
+<ul>
+<li><strong>in a sandboxed frame</strong>, the Host sees <code>echarts</code> in the dashboard and puts <code>echarts.js</code> before <code>bi-components.js</code>;</li>
+<li><strong>in a page of your own</strong>, <code>bi-components.js</code> sees <code>echarts</code> in a script of the page and loads ECharts before it returns. It downloads it synchronously to do so, and the browser warns about it in the console. Load it yourself to avoid that, before <code>bi-components.js</code>:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/echarts.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>A script added later (a framework, a page reached without reload) asks for it, and gets it once loaded, with the theme <code>app</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">echarts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">BIComponents</span><span class="p">.</span><span class="nx">echarts</span><span class="p">();</span>
+</code></pre></div>
+<p>With the modules of <code>src/</code> (no build), ECharts comes with the modules, as before.</p>
 <h2 id="ask-for-data">Ask for data<a class="headerlink" href="#ask-for-data" title="Permanent link">¶</a></h2>
 <p><code>dashboard.query</code> takes the same description a component sends, and returns <code>{ rows, meta }</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1">// SQL expressions on a table: a static page, or a server that accepts them</span>
@@ -1522,7 +1546,7 @@
 <h2 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h2>
 <p>The same script, with two differences:</p>
 <ul>
-<li><strong>Nothing can be imported.</strong> The frame cannot download a module by its address. ECharts is already there; a library you want every dashboard to have goes in the <a href="../sandbox/#6-give-dashboards-a-look"><code>resources</code></a> of the Host, as a classic script.</li>
+<li><strong>Nothing can be imported.</strong> The frame cannot download a module by its address. ECharts is there for any dashboard that mentions <code>echarts</code>; a library you want every dashboard to have goes in the <a href="../sandbox/#6-give-dashboards-a-look"><code>resources</code></a> of the Host, as a classic script.</li>
 <li><strong>A failure is reported to the Host</strong>, through <code>onRuntimeError</code>, which is how a generated script gets corrected.</li>
 </ul>
 <p>The system prompt of the playground teaches a model these few lines: see <a href="../generative-ai/#the-system-prompt">Generative AI</a>. Every member of <code>window.dashboard</code> is listed in the <a href="../api/#windowdashboard">JavaScript API</a>.</p>

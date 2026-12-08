@@ -3002,14 +3002,16 @@ What the sandbox guarantees, the attacks it was tested against, and what remains
 
 ## The files
 
-A Host uses two files, and loads only the first itself:
+A Host uses four files, in one folder, and loads only the first itself:
 
-| File | Runs | Size |
+| File | Runs | Compressed |
 |---|---|---|
-| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 15 KB |
-| `bi-components.js` | In each frame: the components and ECharts | About 330 KB compressed, downloaded once for every frame |
+| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 39 kB |
+| `bi-components.js` | In each frame: the components | 68 kB, downloaded once for every frame |
+| `echarts.js` | In a frame that draws a chart, or whose scripts use `echarts` | 369 kB, once |
+| `ssf.js` | In a frame whose score cards have a spreadsheet format | 8 kB, once |
 
-Each frame loads the `bi-components.js` found next to `bi-components-host.js`. When your application serves it elsewhere, for instance with npm and a bundler, give its address with the `components` option: see [Install and versions](install.md#a-host-with-npm).
+Each frame loads the `bi-components.js` found next to `bi-components-host.js`, and may load `echarts.js` and `ssf.js` from the same folder: its policy names these three files, and your application lists none of them. When your application serves them elsewhere, for instance with npm and a bundler, copy the folder and give the address of `bi-components.js` with the `components` option: see [Install and versions](install.md#a-host-with-npm).
 
 ## Go further
 
@@ -3874,6 +3876,26 @@ A script written this way works unchanged in a static page, with your backend, a
 
 Write it as a `<script type="module">`: it runs after `bi-components.js`, loaded with `defer`, so both globals are there.
 
+## Where ECharts comes from
+
+`bi-components.js` loads ECharts (`echarts.js`, next to it) when the first chart renders, so that a page without charts never downloads it. A script that uses `window.echarts` still finds it when it runs:
+
+- **in a sandboxed frame**, the Host sees `echarts` in the dashboard and puts `echarts.js` before `bi-components.js`;
+- **in a page of your own**, `bi-components.js` sees `echarts` in a script of the page and loads ECharts before it returns. It downloads it synchronously to do so, and the browser warns about it in the console. Load it yourself to avoid that, before `bi-components.js`:
+
+``` html
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/echarts.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js" defer></script>
+```
+
+A script added later (a framework, a page reached without reload) asks for it, and gets it once loaded, with the theme `app`:
+
+``` js
+const echarts = await BIComponents.echarts();
+```
+
+With the modules of `src/` (no build), ECharts comes with the modules, as before.
+
 ## Ask for data
 
 `dashboard.query` takes the same description a component sends, and returns `{ rows, meta }`:
@@ -3934,7 +3956,7 @@ In the copy a sandboxed dashboard [prints](sandbox.md#print-a-dashboard), a canv
 
 The same script, with two differences:
 
-- **Nothing can be imported.** The frame cannot download a module by its address. ECharts is already there; a library you want every dashboard to have goes in the [`resources`](sandbox.md#6-give-dashboards-a-look) of the Host, as a classic script.
+- **Nothing can be imported.** The frame cannot download a module by its address. ECharts is there for any dashboard that mentions `echarts`; a library you want every dashboard to have goes in the [`resources`](sandbox.md#6-give-dashboards-a-look) of the Host, as a classic script.
 - **A failure is reported to the Host**, through `onRuntimeError`, which is how a generated script gets corrected.
 
 The system prompt of the playground teaches a model these few lines: see [Generative AI](generative-ai.md#the-system-prompt). Every member of `window.dashboard` is listed in the [JavaScript API](api.md#windowdashboard).
@@ -4127,7 +4149,7 @@ Import the components once, in the entry point of the application:
 import 'bi-components/components';
 ```
 
-The file holds the components and ECharts: about 400 KB compressed. To keep it out of the first download, import it when it is needed, as a separate file:
+The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders (from jsDelivr, or the `window.echarts` of the page: see [Install and versions](install.md#a-host-with-npm)). To keep the components out of the first download too, import them when they are needed, as a separate file:
 
 ``` js
 import('bi-components/components');
@@ -4764,7 +4786,7 @@ What the library and the example are tested for:
 **Not yet tested in Claude nor in ChatGPT.** What depends on the client:
 
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
-2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js` from `https://cdn.jsdelivr.net`. A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client.
+2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js` and `ssf.js` next to it, from `https://cdn.jsdelivr.net`. A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client.
 3. **Calls of `run_queries`.** A client "MAY" ask the user before a call of the interface, or limit them. A dashboard makes one call per render and one per click.
 4. **The length of the reference.** It is about 11,000 characters, returned by a tool rather than written in a description.
 
@@ -4783,12 +4805,27 @@ Address: https://unytics.io/bi-components/guides/install/
 
 # Install and versions
 
-There is nothing to build. BI Components is two files, and you load one of them:
+There is nothing to build. You load one file, and it loads the others it needs from its own folder:
 
 | File | You load it | For |
 |---|---|---|
-| `bi-components.js` | `<script src="..." defer>` | The components, in a page of your own: setups [1](static-page.md) and [2](backend.md). 1.2 MB, about 330 KB compressed, ECharts included. |
-| `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: setup [3](sandbox.md). 15 KB. Each frame then loads `bi-components.js` by itself. |
+| `bi-components.js` | `<script src="..." defer>` | The components, in a page of your own: setups [1](static-page.md) and [2](backend.md). |
+| `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: setup [3](sandbox.md). Each frame then loads `bi-components.js` by itself. |
+| `echarts.js` | Never: `bi-components.js` does | [Apache ECharts](https://echarts.apache.org/), whole, loaded when the first chart renders. A page with only score cards, tables and filters never downloads it. |
+| `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
+
+Their weight, in version 1.8.0:
+
+| File | Size | Compressed (gzip) |
+|---|---|---|
+| `bi-components.js` | 199 kB | 68 kB |
+| `echarts.js` | 1,122 kB | 369 kB |
+| `ssf.js` | 24 kB | 8 kB |
+| `bi-components-host.js` | 109 kB | 39 kB |
+
+A page of score cards and tables downloads 68 kB compressed (76 kB with a spreadsheet format), and a page with charts 437 kB. Until 1.7.0, `bi-components.js` held ECharts and SSF, and every page downloaded 454 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
+
+**Keep the files together.** `bi-components.js` loads `echarts.js` and `ssf.js` from the folder it comes from. Copy the whole `dist/` folder, not one file: a chart next to a `bi-components.js` copied alone shows *bi-components.js loads echarts.js from the same folder: copy it next to it*.
 
 ## From a CDN
 
@@ -4835,7 +4872,9 @@ embedDashboard(element, {
 });
 ```
 
-A sandboxed frame loads `bi-components.js` by its address, as a classic script: it cannot use the modules of your bundle. Tell `embedDashboard` where your application serves that file with `components`. The line above works with bundlers that copy assets (Vite, webpack 5); otherwise copy `node_modules/bi-components/dist/bi-components.js` to your public folder and give its address.
+A sandboxed frame loads `bi-components.js` by its address, as a classic script: it cannot use the modules of your bundle. Tell `embedDashboard` where your application serves that file with `components`. The frame may also load `echarts.js` and `ssf.js` from the same folder, and nothing else: copy the folder `node_modules/bi-components/dist/` to your public folder, and give the address of the `bi-components.js` in it. A bundler that copies one asset (`new URL('bi-components/components', import.meta.url)` in Vite or webpack 5) copies `bi-components.js` alone: its charts then cannot load ECharts.
+
+In a page of your own, `import 'bi-components/components'` puts the components in your bundle. They do not know a folder of their own there: they load ECharts and SSF from jsDelivr (the same files as `echarts.js` and `ssf.js`, from the packages `echarts` and `ssf`). To serve ECharts yourself, load your copy before your bundle: `<script src="/vendor/echarts.js"></script>`. The components use the `window.echarts` they find.
 
 ## Versions
 
@@ -4847,7 +4886,9 @@ Pin a version for anything that must not change.
 
 | | From | When |
 |---|---|---|
-| `bi-components.js`, with ECharts | Where you load it from | Always. Once for every frame of a Host. |
+| `bi-components.js` | Where you load it from | Always. Once for every frame of a Host. |
+| `echarts.js` | The folder of `bi-components.js` | When the first chart renders, or before the scripts of the page when they use `window.echarts` ([custom charts](custom-charts.md)). Once. |
+| `ssf.js` | The folder of `bi-components.js` | When a score card has a spreadsheet format. Once. |
 | DuckDB-WASM | jsDelivr | In a static page only, when the first `<source-table>` loads. |
 | The Parquet and JSON readers of DuckDB | `extensions.duckdb.org` | The first time a static page reads such a file. CSV files and records pushed by a script need none. |
 | The `resources` of a Host | The addresses you list | In each sandboxed frame. |
@@ -4856,7 +4897,7 @@ A page with `<source-api>`, and a sandboxed frame, download neither DuckDB-WASM 
 
 ### Serving everything yourself
 
-Download `bi-components.js` and `bi-components-host.js` (from the addresses above, or from `dist/` in the npm package) and serve them from your own domain, in the same folder. A sandbox then reaches no third party, provided its `resources` are yours too.
+Copy the `dist/` folder (from the npm package, or each file from the addresses above: `bi-components.js`, `bi-components-host.js`, `echarts.js`, `ssf.js`) and serve it from your own domain, as it is. A sandbox then reaches no third party, provided its `resources` are yours too.
 
 In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloaded from there by the library itself.
 
@@ -4870,7 +4911,7 @@ In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloade
 
 To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.7.0/src/bi-components.js`.
 
-These modules import ECharts from jsDelivr. To serve it from your own domain, redirect its address with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the script:
+These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the script:
 
 ``` html
 <script type="importmap">
@@ -4926,7 +4967,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Attack | Stopped by |
 |---|---|
 | Read the Host page, its cookies, storage or tokens | `sandbox="allow-scripts"` without `allow-same-origin`: the dashboard has its own empty origin. `embedDashboard` creates the iframe itself, with this attribute and no other. |
-| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js` and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. |
+| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js`, the libraries next to it (`echarts.js`, `ssf.js`) and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. |
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose policy is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
@@ -5096,19 +5137,20 @@ In an [MCP App](mcp-apps.md) the Host is the interface the client shows, `showMc
 `embedDashboard` writes two documents in the iframe it creates, one inside the other. The outer one only holds a second sandboxed frame and forwards the messages; it is what stops a dashboard from navigating away with data. The inner one is the dashboard:
 
 ``` html
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://.../bi-components.js ...">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://.../bi-components.js https://.../echarts.js https://.../ssf.js ...">
 <meta name="bi-components" content="embedded">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css" crossorigin="anonymous">
 <style>/* your css */</style>
 <script>/* removes what a policy does not cover: WebRTC, nested frames */</script>
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" crossorigin="anonymous"></script>
+<script src="https://unytics.io/bi-components/dist/echarts.js" defer></script>         <!-- only when the dashboard mentions echarts -->
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>   <!-- BI Components -->
 <body>... the dashboard ...</body>
 ```
 
-- **The policy comes first**, before any byte of the dashboard. It lists the address of `bi-components.js` and those of `resources`, and nothing else: not their domain, not another version, not another file.
+- **The policy comes first**, before any byte of the dashboard. It lists the address of `bi-components.js`, of the two libraries in its folder (`echarts.js`, `ssf.js`: `bi-components.js` loads them when a component needs them), and those of `resources`, and nothing else: not their domain, not another version, not another file.
 - **The marker says where the components run.** `embedDashboard` writes it, you never do. `bi-components.js` reads it: in a frame it asks the Host for data, and never starts DuckDB-WASM. A script of the dashboard could remove it, since it runs first: the frame would then fail to download DuckDB-WASM, which its policy does not allow, and only break itself.
-- **The components are one classic script.** It has nothing to import, so nothing has to be resolved in the frame, and it needs no particular header from the server that serves it.
+- **The components are classic scripts.** They have nothing to import, so nothing has to be resolved in the frame, and they need no particular header from the server that serves them.
 - **A resource must be served with `Access-Control-Allow-Origin`**, as jsDelivr and GitHub Pages do: a sandboxed frame has no origin of its own, so every request it makes for a resource is a cross-origin one.
 
 The frame gets the components of a dashboard: charts, score cards, tables, filters. It does not get `<source-table>`, `<source-api>` nor DuckDB: in a frame the data stays with the Host.
@@ -5117,12 +5159,12 @@ The frame gets the components of a dashboard: charts, score cards, tables, filte
 
 A dashboard can already run any script of its own, so giving it a library gives it no new power. What matters is the network: which requests the frame can make, and who receives them.
 
-The frame can request `bi-components.js` and the files of [`resources`](sandbox.md#6-give-dashboards-a-look), nothing else. Two things remain:
+The frame can request `bi-components.js`, `echarts.js` and `ssf.js` from the folder of `bi-components.js`, and the files of [`resources`](sandbox.md#6-give-dashboards-a-look), nothing else. Two things remain:
 
-- **The servers of these files see the viewer's address**, as for any page that uses a CDN. `bi-components.js` is usually answered by the browser cache.
+- **The servers of these files see the viewer's address**, as for any page that uses a CDN. `bi-components.js` and its libraries are usually answered by the browser cache.
 - **A dashboard can add a query string to an allowed address** (`.../bi-components.js?anything`): a policy does not compare query strings. Those bytes reach the logs of that server, which the author of the dashboard cannot read.
 
-Serve the files from your own domain (the `components` option for `bi-components.js`) to keep third parties out: nobody outside your application then knows a dashboard was opened. Only list files served as they are: an address whose answer depends on its query string must not be given to the frame.
+Serve the files from your own domain (the `components` option for `bi-components.js`, with its folder) to keep third parties out: nobody outside your application then knows a dashboard was opened. Only list files served as they are: an address whose answer depends on its query string must not be given to the frame.
 
 To give every dashboard a small stylesheet without another request, put its text in `css`.
 
@@ -6909,7 +6951,7 @@ In BI Components, the selection belongs to the page: every component follows eve
 
 Evidence Core is one binary of about 50 MB (SvelteKit and Svelte 5, compiled with Bun). `evidence dev` previews a project, `evidence serve` is the production server, behind a shared password or your own proxy. Pages are rendered on each request, and queries run live on the warehouse: no build step, and no static export any more.
 
-BI Components is one JavaScript file, about 400 KB compressed with ECharts. It is served by a CDN or bundled by your application. What answers the queries is DuckDB-WASM in the browser, or the backend you already run, with [one more endpoint](../guides/backend.md).
+BI Components is one JavaScript file, about 70 kB compressed, which loads ECharts (about 370 kB) for the first chart. It is served by a CDN or bundled by your application. What answers the queries is DuckDB-WASM in the browser, or the backend you already run, with [one more endpoint](../guides/backend.md).
 
 ## What Evidence has that BI Components does not
 
@@ -7180,7 +7222,7 @@ BI Components is a format for the answer of a model you run. The model writes a 
 
 Rill is one Go binary with a Svelte web application. `rill start` runs a project on your machine with an embedded DuckDB, and is meant for the people who build dashboards. To share them, you deploy to Rill Cloud, which runs the project, refreshes its data on a schedule, and serves the dashboards, the APIs, the alerts and the chat. Its documentation describes no self-hosted Rill Cloud.
 
-BI Components is one JavaScript file, about 400 KB compressed with ECharts. It is served by a CDN or bundled by your application. What answers the queries is DuckDB-WASM in the browser, or the backend you already run, with [one more endpoint](../guides/backend.md).
+BI Components is one JavaScript file, about 70 kB compressed, which loads ECharts (about 370 kB) for the first chart. It is served by a CDN or bundled by your application. What answers the queries is DuckDB-WASM in the browser, or the backend you already run, with [one more endpoint](../guides/backend.md).
 
 ## What Rill has that BI Components does not
 

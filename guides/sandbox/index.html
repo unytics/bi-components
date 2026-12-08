@@ -1734,29 +1734,39 @@
 </table>
 <p>What the sandbox guarantees, the attacks it was tested against, and what remains your application's job: <a href="../security/">Security model</a>.</p>
 <h2 id="the-files">The files<a class="headerlink" href="#the-files" title="Permanent link">¶</a></h2>
-<p>A Host uses two files, and loads only the first itself:</p>
+<p>A Host uses four files, in one folder, and loads only the first itself:</p>
 <table>
 <thead>
 <tr>
 <th>File</th>
 <th>Runs</th>
-<th>Size</th>
+<th>Compressed</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>bi-components-host.js</code></td>
 <td>In your page: <code>embedDashboard</code>, <code>restrictFilters</code>, <code>validateTableSpec</code></td>
-<td>15 KB</td>
+<td>39 kB</td>
 </tr>
 <tr>
 <td><code>bi-components.js</code></td>
-<td>In each frame: the components and ECharts</td>
-<td>About 330 KB compressed, downloaded once for every frame</td>
+<td>In each frame: the components</td>
+<td>68 kB, downloaded once for every frame</td>
+</tr>
+<tr>
+<td><code>echarts.js</code></td>
+<td>In a frame that draws a chart, or whose scripts use <code>echarts</code></td>
+<td>369 kB, once</td>
+</tr>
+<tr>
+<td><code>ssf.js</code></td>
+<td>In a frame whose score cards have a spreadsheet format</td>
+<td>8 kB, once</td>
 </tr>
 </tbody>
 </table>
-<p>Each frame loads the <code>bi-components.js</code> found next to <code>bi-components-host.js</code>. When your application serves it elsewhere, for instance with npm and a bundler, give its address with the <code>components</code> option: see <a href="../install/#a-host-with-npm">Install and versions</a>.</p>
+<p>Each frame loads the <code>bi-components.js</code> found next to <code>bi-components-host.js</code>, and may load <code>echarts.js</code> and <code>ssf.js</code> from the same folder: its policy names these three files, and your application lists none of them. When your application serves them elsewhere, for instance with npm and a bundler, copy the folder and give the address of <code>bi-components.js</code> with the <code>components</code> option: see <a href="../install/#a-host-with-npm">Install and versions</a>.</p>
 <h2 id="go-further">Go further<a class="headerlink" href="#go-further" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../generative-ai/">Generative AI</a>: the system prompt and the loop that make a model write the HTML.</li>

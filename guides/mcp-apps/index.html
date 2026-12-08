@@ -1549,7 +1549,7 @@
 <p><strong>Not yet tested in Claude nor in ChatGPT.</strong> What depends on the client:</p>
 <ol>
 <li><strong>Frames in the frame of the client.</strong> The dashboard is two sandboxed frames below the interface, written with <code>srcdoc</code>. Browsers do not apply <code>frame-src</code> to a <code>srcdoc</code> frame (the browser test runs with <code>frame-src 'none'</code>), so no <code>frameDomains</code> should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A <code>srcdoc</code> frame has no origin to declare in <code>frameDomains</code>: if a client blocks it, the dashboard cannot be shown there as it is.</li>
-<li><strong><code>resourceDomains</code>.</strong> The interface loads <code>bi-components-host.js</code> and the frames load <code>bi-components.js</code> from <code>https://cdn.jsdelivr.net</code>. A frame written with <code>srcdoc</code> inherits the policy of the interface, so this origin must be allowed by the client.</li>
+<li><strong><code>resourceDomains</code>.</strong> The interface loads <code>bi-components-host.js</code> and the frames load <code>bi-components.js</code>, and <code>echarts.js</code> and <code>ssf.js</code> next to it, from <code>https://cdn.jsdelivr.net</code>. A frame written with <code>srcdoc</code> inherits the policy of the interface, so this origin must be allowed by the client.</li>
 <li><strong>Calls of <code>run_queries</code>.</strong> A client "MAY" ask the user before a call of the interface, or limit them. A dashboard makes one call per render and one per click.</li>
 <li><strong>The length of the reference.</strong> It is about 11,000 characters, returned by a tool rather than written in a description.</li>
 </ol>

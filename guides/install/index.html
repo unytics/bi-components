@@ -1452,7 +1452,7 @@
 
 
 <h1 id="install-and-versions">Install and versions<a class="headerlink" href="#install-and-versions" title="Permanent link">¶</a></h1>
-<p>There is nothing to build. BI Components is two files, and you load one of them:</p>
+<p>There is nothing to build. You load one file, and it loads the others it needs from its own folder:</p>
 <table>
 <thead>
 <tr>
@@ -1465,15 +1465,59 @@
 <tr>
 <td><code>bi-components.js</code></td>
 <td><code>&lt;script src="..." defer&gt;</code></td>
-<td>The components, in a page of your own: setups <a href="../static-page/">1</a> and <a href="../backend/">2</a>. 1.2 MB, about 330 KB compressed, ECharts included.</td>
+<td>The components, in a page of your own: setups <a href="../static-page/">1</a> and <a href="../backend/">2</a>.</td>
 </tr>
 <tr>
 <td><code>bi-components-host.js</code></td>
 <td><code>import { embedDashboard } from '...'</code></td>
-<td><code>embedDashboard</code>, in the page that shows sandboxed dashboards: setup <a href="../sandbox/">3</a>. 15 KB. Each frame then loads <code>bi-components.js</code> by itself.</td>
+<td><code>embedDashboard</code>, in the page that shows sandboxed dashboards: setup <a href="../sandbox/">3</a>. Each frame then loads <code>bi-components.js</code> by itself.</td>
+</tr>
+<tr>
+<td><code>echarts.js</code></td>
+<td>Never: <code>bi-components.js</code> does</td>
+<td><a href="https://echarts.apache.org/">Apache ECharts</a>, whole, loaded when the first chart renders. A page with only score cards, tables and filters never downloads it.</td>
+</tr>
+<tr>
+<td><code>ssf.js</code></td>
+<td>Never: <code>bi-components.js</code> does</td>
+<td>SSF, which writes the spreadsheet formats (<code>format='#,##0.0,"k"'</code>), loaded when a score card needs it.</td>
 </tr>
 </tbody>
 </table>
+<p>Their weight, in version 1.8.0:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Size</th>
+<th>Compressed (gzip)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bi-components.js</code></td>
+<td>199 kB</td>
+<td>68 kB</td>
+</tr>
+<tr>
+<td><code>echarts.js</code></td>
+<td>1,122 kB</td>
+<td>369 kB</td>
+</tr>
+<tr>
+<td><code>ssf.js</code></td>
+<td>24 kB</td>
+<td>8 kB</td>
+</tr>
+<tr>
+<td><code>bi-components-host.js</code></td>
+<td>109 kB</td>
+<td>39 kB</td>
+</tr>
+</tbody>
+</table>
+<p>A page of score cards and tables downloads 68 kB compressed (76 kB with a spreadsheet format), and a page with charts 437 kB. Until 1.7.0, <code>bi-components.js</code> held ECharts and SSF, and every page downloaded 454 kB. The build fails when <code>bi-components.js</code> grows by more than 5% (<code>scripts/sizes.json</code> in the repository).</p>
+<p><strong>Keep the files together.</strong> <code>bi-components.js</code> loads <code>echarts.js</code> and <code>ssf.js</code> from the folder it comes from. Copy the whole <code>dist/</code> folder, not one file: a chart next to a <code>bi-components.js</code> copied alone shows <em>bi-components.js loads echarts.js from the same folder: copy it next to it</em>.</p>
 <h2 id="from-a-cdn">From a CDN<a class="headerlink" href="#from-a-cdn" title="Permanent link">¶</a></h2>
 <p><strong>The latest version</strong>, served by this site:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
@@ -1499,7 +1543,8 @@
 <span class="w">  </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="s1">'bi-components/components'</span><span class="p">,</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">url</span><span class="p">),</span><span class="w">   </span><span class="c1">// where your application serves bi-components.js</span>
 <span class="p">});</span>
 </code></pre></div>
-<p>A sandboxed frame loads <code>bi-components.js</code> by its address, as a classic script: it cannot use the modules of your bundle. Tell <code>embedDashboard</code> where your application serves that file with <code>components</code>. The line above works with bundlers that copy assets (Vite, webpack 5); otherwise copy <code>node_modules/bi-components/dist/bi-components.js</code> to your public folder and give its address.</p>
+<p>A sandboxed frame loads <code>bi-components.js</code> by its address, as a classic script: it cannot use the modules of your bundle. Tell <code>embedDashboard</code> where your application serves that file with <code>components</code>. The frame may also load <code>echarts.js</code> and <code>ssf.js</code> from the same folder, and nothing else: copy the folder <code>node_modules/bi-components/dist/</code> to your public folder, and give the address of the <code>bi-components.js</code> in it. A bundler that copies one asset (<code>new URL('bi-components/components', import.meta.url)</code> in Vite or webpack 5) copies <code>bi-components.js</code> alone: its charts then cannot load ECharts.</p>
+<p>In a page of your own, <code>import 'bi-components/components'</code> puts the components in your bundle. They do not know a folder of their own there: they load ECharts and SSF from jsDelivr (the same files as <code>echarts.js</code> and <code>ssf.js</code>, from the packages <code>echarts</code> and <code>ssf</code>). To serve ECharts yourself, load your copy before your bundle: <code>&lt;script src="/vendor/echarts.js"&gt;&lt;/script&gt;</code>. The components use the <code>window.echarts</code> they find.</p>
 <h2 id="versions">Versions<a class="headerlink" href="#versions" title="Permanent link">¶</a></h2>
 <p>Versions and their changes are listed in the <a href="https://github.com/unytics/bi-components/blob/main/CHANGELOG.md">changelog</a>. Until 2.0.0 the API is still settling, and a minor version may change it: its changelog says what to change. From 2.0.0, only a new major version will break a page.</p>
 <p>Pin a version for anything that must not change.</p>
@@ -1514,9 +1559,19 @@
 </thead>
 <tbody>
 <tr>
-<td><code>bi-components.js</code>, with ECharts</td>
+<td><code>bi-components.js</code></td>
 <td>Where you load it from</td>
 <td>Always. Once for every frame of a Host.</td>
+</tr>
+<tr>
+<td><code>echarts.js</code></td>
+<td>The folder of <code>bi-components.js</code></td>
+<td>When the first chart renders, or before the scripts of the page when they use <code>window.echarts</code> (<a href="../custom-charts/">custom charts</a>). Once.</td>
+</tr>
+<tr>
+<td><code>ssf.js</code></td>
+<td>The folder of <code>bi-components.js</code></td>
+<td>When a score card has a spreadsheet format. Once.</td>
 </tr>
 <tr>
 <td>DuckDB-WASM</td>
@@ -1537,14 +1592,14 @@
 </table>
 <p>A page with <code>&lt;source-api&gt;</code>, and a sandboxed frame, download neither DuckDB-WASM nor its readers.</p>
 <h3 id="serving-everything-yourself">Serving everything yourself<a class="headerlink" href="#serving-everything-yourself" title="Permanent link">¶</a></h3>
-<p>Download <code>bi-components.js</code> and <code>bi-components-host.js</code> (from the addresses above, or from <code>dist/</code> in the npm package) and serve them from your own domain, in the same folder. A sandbox then reaches no third party, provided its <code>resources</code> are yours too.</p>
+<p>Copy the <code>dist/</code> folder (from the npm package, or each file from the addresses above: <code>bi-components.js</code>, <code>bi-components-host.js</code>, <code>echarts.js</code>, <code>ssf.js</code>) and serve it from your own domain, as it is. A sandbox then reaches no third party, provided its <code>resources</code> are yours too.</p>
 <p>In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloaded from there by the library itself.</p>
 <h2 id="without-the-built-file">Without the built file<a class="headerlink" href="#without-the-built-file" title="Permanent link">¶</a></h2>
 <p><code>src/bi-components.js</code> is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. This is how the pages of this site load them.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/bi-components.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>To pin a version this way: <code>https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.7.0/src/bi-components.js</code>.</p>
-<p>These modules import ECharts from jsDelivr. To serve it from your own domain, redirect its address with an <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap">import map</a> placed before the script:</p>
+<p>These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap">import map</a> placed before the script:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"importmap"</span><span class="p">&gt;</span>
 <span class="p">{</span><span class="w"> </span><span class="s2">"imports"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js"</span><span class="o">:</span><span class="w"> </span><span class="s2">"/vendor/echarts.esm.min.js"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>

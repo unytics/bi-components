@@ -1465,7 +1465,7 @@
 <p>Import the components once, in the entry point of the application:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components'</span><span class="p">;</span>
 </code></pre></div>
-<p>The file holds the components and ECharts: about 400 KB compressed. To keep it out of the first download, import it when it is needed, as a separate file:</p>
+<p>The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders (from jsDelivr, or the <code>window.echarts</code> of the page: see <a href="../install/#a-host-with-npm">Install and versions</a>). To keep the components out of the first download too, import them when they are needed, as a separate file:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="p">(</span><span class="s1">'bi-components/components'</span><span class="p">);</span>
 </code></pre></div>
 <p>The components only run in a browser. With server rendering (Next.js, Nuxt, SvelteKit), import them from code that runs in the browser only: an effect, <code>onMounted</code>, <code>onMount</code>.</p>
