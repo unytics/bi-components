@@ -11,7 +11,6 @@ nav:
   - Home: index.md
   - Examples:
     - All examples: examples/README.md
-    - Playground: https://unytics.io/bi-components/examples/playground/
     - 1 · Static page:
       # (a full address: a page named index.html would be taken as the page of the group itself)
       - Sales dashboard: https://unytics.io/bi-components/examples/sales-dashboard/
@@ -20,10 +19,11 @@ nav:
     - 2 · Your backend:
       - Dashboard on a FastAPI backend: examples/fastapi-direct.md
     - 3 · Sandbox:
+      - Playground: https://unytics.io/bi-components/examples/playground/
       - Playground, on Streamlit: https://unytics.io/bi-components/examples/playground-streamlit/
+      - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit-basic/
       - Host with a semantic layer: examples/sandbox-semantic-layer/host.html
       - Host with direct queries: examples/sandbox-direct-queries/host.html
-      - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit-basic/
   - Components: components.md
   - Guides:
     - Get started: guides/index.md
