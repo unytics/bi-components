@@ -5,7 +5,8 @@ Pure functions, no dependency. The functions come in the order of the JavaScript
 so the two can be read side by side. The cases of `tests/fixtures/` run in both languages: the same query
 gives the same SQL, character for character, and is refused with the same message.
 
-For another database than DuckDB, translate the result: `sqlglot.transpile(sql, read="duckdb", write="bigquery")[0]`.
+Two options need sqlglot (`pip install "bi-components[sqlglot]"`, see syntax_tree.py): `check="ast"` checks each
+expression on its syntax tree as well, and `dialect="snowflake"` writes the SQL for another database than DuckDB.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from .spec import is_condition
 
 __all__ = [
     "QueryError", "compile_sql", "applicable_filters", "validate_expression", "check_expression",
-    "check_table_spec", "validate_table_spec", "split_alias", "is_aggregate",
+    "check_table_spec", "validate_table_spec", "split_alias", "is_aggregate", "CHECKS",
 ]
 
 
@@ -169,24 +170,61 @@ def _order_clause(spec: dict, fallback: str | None = None) -> str:
     return f"{expression} {'asc' if truthy(spec.get('sort_ascending')) else 'desc'} nulls last" if expression else ""
 
 
+# How the expressions of a query are checked against `tables`: "words" (no dependency), or "ast", the words and
+# then the syntax tree (sqlglot, see syntax_tree.py).
+CHECKS = ("words", "ast")
+
+
+def _check_option(check: str) -> None:
+    if check not in CHECKS:
+        raise ValueError(f'check must be "words" or "ast", not {check!r}')
+
+
 # Options:
 # - date_columns: { table: column } used to apply `spec["date_range"]` and `spec["date_granularity"]`
 # - tables: { table: [columns] } when given, the spec is validated in strict mode
 #   (see `validate_table_spec`) before any SQL is produced.
-def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_columns: dict[str, str] | None = None) -> str:
-    """The DuckDB SQL of a table-mode query. Raises `QueryError` when the query is refused.
+# - check: "ast" adds the check on the syntax tree to the word check (needs tables and sqlglot)
+# - dialect: the SQL dialect to write, "duckdb" by default (another one needs sqlglot)
+def compile_sql(
+    spec: dict,
+    *,
+    tables: dict[str, list[str]] | None = None,
+    date_columns: dict[str, str] | None = None,
+    check: str = "words",
+    dialect: str = "duckdb",
+) -> str:
+    """The SQL of a table-mode query, DuckDB by default. Raises `QueryError` when the query is refused.
 
     Give `tables` (`{"sales": ["date", "region", "revenue"]}`) for a query that comes from a page: the table
     and every word of every expression must then be known. Without it nothing is checked: the query must
     come from your own code. `date_columns` (`{"sales": "date"}`) names the column `date_range` and
     `date_granularity` apply to.
+
+    With sqlglot (`pip install "bi-components[sqlglot]"`): `check="ast"` also checks each expression on its
+    syntax tree, and the whole statement once written; `dialect="snowflake"` (any dialect of sqlglot) writes
+    the statement for that database. The expressions are always read as DuckDB SQL.
     """
+    _check_option(check)
+    if check == "ast" and tables is None:
+        raise ValueError('check="ast" needs tables: the columns an expression may use')
+    if dialect != "duckdb" or check == "ast":
+        from .syntax_tree import _sqlglot
+        _sqlglot()  # a missing sqlglot is said before the query is read, whatever the query
     if not isinstance(spec, dict) or spec.get("mode") != "table" or not truthy(spec.get("table")):
         fail('compileSQL only accepts a QuerySpec with mode "table"')
     if not isinstance(spec["table"], str):  # the JavaScript writes String(table): ["sales"] reads as sales
         fail(f"Invalid table: {text(spec['table'])[:50]}")
     if tables is not None:  # an empty dict is a list of tables too: it allows none
-        validate_table_spec(spec, tables)
+        validate_table_spec(spec, tables, check=check)
+    sql = _compile(spec, date_columns)
+    if dialect == "duckdb" and check == "words":
+        return sql
+    from .syntax_tree import check_statement
+    return check_statement(sql, table=spec["table"] if check == "ast" else None, dialect=dialect)
+
+
+def _compile(spec: dict, date_columns: dict[str, str] | None) -> str:
     limit = None if spec.get("limit") is None else parse_int(spec["limit"])
     if spec.get("limit") is not None and not (limit is not None and limit > 0):
         fail("limit must be a positive integer")
@@ -312,14 +350,19 @@ def applicable_filters(filters: dict[str, Any] | None, columns: list[str]) -> di
 # which rules out sub-queries, table functions (read_csv, ...), attach, pragma, etc.
 # ---------------------------------------------------------------------------
 
-SAFE_WORDS = frozenset("""
-  sum avg min max count median mode any_value first last distinct
+# Three lists, one allow-list: the word check takes their union, the syntax-tree check (syntax_tree.py) reads
+# each one in its place: a function where a call is, a type in a cast, the rest is syntax it reads by itself.
+SAFE_FUNCTIONS = frozenset("""
+  sum avg min max count median mode any_value first last
   round floor ceil ceiling abs sign sqrt power pow ln log greatest least coalesce nullif ifnull
-  cast try_cast as case when then else end and or not is null in between like ilike true false
-  date_trunc date_part datepart extract strftime year month day week quarter hour minute dayofweek
+  date_trunc date_part datepart strftime year month day week quarter hour minute dayofweek
   lower upper trim ltrim rtrim length concat substr substring replace left right
-  date timestamp varchar text integer int bigint double float decimal numeric boolean interval
 """.split())
+SAFE_TYPES = frozenset("date timestamp varchar text integer int bigint double float decimal numeric boolean interval".split())
+SAFE_KEYWORDS = frozenset("""
+  distinct cast try_cast as case when then else end and or not is null in between like ilike true false extract
+""".split())
+SAFE_WORDS = SAFE_FUNCTIONS | SAFE_TYPES | SAFE_KEYWORDS
 
 _IDENTIFIER = pattern(r"[A-Za-z_]\w*")
 # A word, in strict mode: letters of any alphabet (every character that is neither ASCII nor a space), since DuckDB
@@ -354,8 +397,19 @@ def _without_strings(expression: Any) -> str:
     return without_strings
 
 
-def validate_expression(expression: str, columns: list[str] | tuple[str, ...] = ()) -> str:
-    """One SQL expression over `columns`, and nothing else. Returns it, or raises `QueryError`."""
+def validate_expression(expression: str, columns: list[str] | tuple[str, ...] = (), *, check: str = "words") -> str:
+    """One SQL expression over `columns`, and nothing else. Returns it, or raises `QueryError`.
+
+    `check="ast"` checks it on its syntax tree too, after its words (sqlglot: see syntax_tree.py)."""
+    _check_option(check)
+    _validate_words(expression, columns)
+    if check == "ast":
+        from .syntax_tree import validate_expression_tree
+        validate_expression_tree(expression, columns)
+    return expression
+
+
+def _validate_words(expression: str, columns: list[str] | tuple[str, ...]) -> None:
     without_strings = _without_strings(expression)
     known = {column.lower() for column in columns}
     for match in _WORD_OF_ANY_ALPHABET.finditer(without_strings):
@@ -366,7 +420,6 @@ def validate_expression(expression: str, columns: list[str] | tuple[str, ...] = 
         from_in_call = word == "from" and in_call and not _OPENS_GROUP.search(before)
         if (not from_in_call) if word == "from" else (word not in known and word not in SAFE_WORDS):
             fail(f'Unknown column or forbidden keyword "{match[0]}" in expression: {expression}')
-    return expression
 
 
 # Obvious checks, without a list of columns: what `validate_spec` does to a table-mode query.
@@ -433,7 +486,9 @@ def check_table_spec(spec: dict) -> dict:
 
 # Strict: the table and every word of every expression must be known (`tables: { name: [columns] }`). For a
 # server whose engine runs these expressions as SQL without checking them itself.
-def validate_table_spec(spec: dict, tables: dict[str, list[str]]) -> dict:
+# `check="ast"`: each expression is checked on its syntax tree too (see `validate_expression`).
+def validate_table_spec(spec: dict, tables: dict[str, list[str]], *, check: str = "words") -> dict:
+    _check_option(check)
     table = spec.get("table")
     columns = tables.get(table) if isinstance(table, str) else None
     if columns is None:
@@ -441,5 +496,5 @@ def validate_table_spec(spec: dict, tables: dict[str, list[str]]) -> dict:
     if truthy(spec.get("where")):
         fail('Raw "where" clauses are not allowed in strict mode')
     for expression in _table_expressions(spec):
-        validate_expression(expression, columns)
+        validate_expression(expression, columns, check=check)
     return spec

@@ -61,7 +61,7 @@ In short: with these protections a malicious dashboard cannot take over the view
 Your engine is the security boundary. The Host and the frame run in the viewer's browser: their checks stop a dashboard, not a viewer who opens the developer tools and calls your API directly. So your engine, as any API:
 
 - rebuilds each query from the names it knows, and refuses the others;
-- refuses SQL expressions, or checks each one on the server: its table, its columns, its functions;
+- refuses SQL expressions, or checks each one on the server: its table, its columns, its functions. In Python, check them on their syntax tree: `compile_sql(spec, tables=..., check="ast")` (`pip install "bi-components[sqlglot]"`). It allows only the columns of the table, literals, operators and a list of functions, however an expression is written; see [The check on the syntax tree](measures-and-sql.md#the-check-on-the-syntax-tree);
 - applies the rights of the session to every query, failing closed;
 - bounds rows, names and values.
 

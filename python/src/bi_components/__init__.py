@@ -4,12 +4,13 @@
 
 - `validate_spec` rebuilds a clean query from what a page sent;
 - `restrict_filters` applies the rights of the user (row-level security);
-- `compile_sql` turns a table-mode query into DuckDB SQL;
+- `compile_sql` turns a table-mode query into DuckDB SQL (or another dialect, and checked on its syntax tree, with sqlglot);
 - `answer_batch` answers a request of `<source-api>`;
 - `load_measures` reads a file of measures: an engine for named measures, a dictionary, a text for a model;
 - `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app.
 
-No dependency (PyYAML for a file of measures in YAML: `pip install "bi-components[yaml]"`). The first three are ports of the JavaScript of the library (`src/connectors/`), and run the
+No dependency (PyYAML for a file of measures in YAML: `pip install "bi-components[yaml]"`; sqlglot for
+`compile_sql(..., check="ast", dialect=...)`: `pip install "bi-components[sqlglot]"`). The first three are ports of the JavaScript of the library (`src/connectors/`), and run the
 same test cases. See https://unytics.io/bi-components/guides/python/
 """
 
@@ -27,6 +28,7 @@ from .sql import (
     validate_expression,
     validate_table_spec,
 )
+from .syntax_tree import validate_expression_tree  # imports sqlglot only when it is called
 
 try:
     __version__ = _version("bi-components")
@@ -39,4 +41,5 @@ __all__ = [
     "load_measures", "Model", "MeasuresError", "combine_engines",
     "validate_spec", "restrict_filters", "sanitize_filters", "sanitize_date_range",
     "compile_sql", "check_table_spec", "validate_table_spec", "validate_expression", "check_expression", "applicable_filters",
+    "validate_expression_tree",
 ]

@@ -73,24 +73,26 @@ A page runs in the browser of a visitor: anyone can send your endpoint any query
 |---|---|---|
 | `validate_spec(raw, max_limit=10000)` | The shape of the query: a known `mode`, lists of at most 50 names, filter values that are plain and short, dates as `YYYY-MM-DD`, a `limit` between 1 and `max_limit`, a sort on a column of the query, `bins` on one dimension of the query with a width above 0. Unknown fields are dropped. In table mode: a plain table name, and expressions with no statement, sub-query, comment or unsafe function. | Which measures, dimensions, tables and named queries exist. |
 | `restrict_filters(filters, {"region": [...]})` | Row-level security. The values asked are intersected with the allowed ones, so a click on an allowed value still narrows the result. A condition (`{"between": [a, b]}`, `{"contains": "text"}`) on a limited dimension becomes the allowed values that pass it. Refused: only values outside the allowed ones, or a user allowed nothing (an empty list never means "no restriction"). | Who the user is, and what they may see. |
-| `compile_sql(spec, tables=..., date_columns=...)` | With `tables`: the table is one of them, and every word of every expression is one of its columns or a safe function. Values are written as escaped literals. `bins` (a [histogram](query-engine.md#a-histogram)) groups its dimension by `floor(x / width) * width`. | Running the SQL. Without `tables` nothing is checked: only for queries your own code wrote. |
+| `compile_sql(spec, tables=..., date_columns=..., check="words", dialect="duckdb")` | With `tables`: the table is one of them, and every word of every expression is one of its columns or a safe function. With `check="ast"` as well: each expression, read as a syntax tree, holds only columns of the table, literals, operators and safe functions, and the whole statement reads that table only ([details](measures-and-sql.md#the-check-on-the-syntax-tree)). Values are written as escaped literals. `bins` (a [histogram](query-engine.md#a-histogram)) groups its dimension by `floor(x / width) * width`. `dialect` writes the SQL for another database. | Running the SQL. Without `tables` nothing is checked: only for queries your own code wrote. |
 | `answer_batch(body, resolve, max_queries=100)` | The body is a batch, of at most `max_queries` queries. A `QueryError` or a `ValueError` raised by `resolve` becomes the error of that query alone. Any other exception is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. Dates and `Decimal` values are made plain for JSON. | The HTTP layer: `answer_batch` takes a `dict` and returns one. Answer a `QueryError` it raises itself with a 400. |
 
 Other arguments of `validate_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_metric` (a metric to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](query-engine.md#your-own-parameters) and returns those to keep. Without it they are dropped.
 
 For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file.
 
-The package also exports `check_table_spec`, `validate_table_spec`, `validate_expression`, `check_expression` and `applicable_filters`, the parts of the two functions above.
+The package also exports `check_table_spec`, `validate_table_spec`, `validate_expression`, `check_expression`, `validate_expression_tree` and `applicable_filters`, the parts of the two functions above.
+
+`check="ast"` and `dialect` need [sqlglot](https://github.com/tobymao/sqlglot): `pip install "bi-components[sqlglot]"`. Without it the word check works as before, and either option raises an `ImportError` that says what to install. Use `check="ast"` whenever your engine runs SQL expressions sent by a page.
 
 ## Another database than DuckDB
 
-`compile_sql` writes DuckDB SQL. For another database, translate the result with [sqlglot](https://github.com/tobymao/sqlglot), which the package does not depend on:
+`compile_sql` writes DuckDB SQL. For another database, give its dialect, any dialect of [sqlglot](https://github.com/tobymao/sqlglot):
 
 ``` python
-import sqlglot
-
-sql = sqlglot.transpile(compile_sql(spec, tables=TABLES), read="duckdb", write="bigquery")[0]
+sql = compile_sql(spec, tables=TABLES, check="ast", dialect="bigquery")
 ```
+
+The expressions are still read as DuckDB, the language of the library: the dashboards do not change with the database, and an engine that runs on several databases keeps one set. With `check="ast"`, the SQL is written from the syntax tree that was checked. `pip install "bi-components[sqlglot]"` first.
 
 ## The same rules as the JavaScript
 
