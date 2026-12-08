@@ -60,6 +60,7 @@
 - [MetricFlow (dbt)](https://unytics.io/bi-components/guides/metricflow/)
 - [dbt Semantic Layer](https://unytics.io/bi-components/guides/dbt-semantic-layer/)
 - [Cube](https://unytics.io/bi-components/guides/cube/)
+- [Supabase](https://unytics.io/bi-components/guides/supabase/)
 - [Write a connector for your engine](https://unytics.io/bi-components/guides/engines/)
 
 ## Guides · Generative AI

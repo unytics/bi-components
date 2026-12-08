@@ -188,6 +188,15 @@ Shared attributes: format.
 - token: A token written in the page: public data only.
 - time-dimension: The Cube time dimension of time series, when Cube has several.
 
+<source-supabase url="https://abcdefgh.supabase.co" anon-key="eyJ..."></source-supabase>
+<source-supabase>: Supabase, called from the browser with the session of the signed-in user: row-level security decides the rows.
+- url: The project, https://<project>.supabase.co.
+- anon-key: The anon (publishable) key of the project: public, sent as apikey.
+- token-url: An address of your backend that gives the JWT of the user, without a supabase-js session.
+- token: A JWT written in the page: tests and demos only.
+- storage-key: Where supabase-js keeps the session: sb-<project>-auth-token by default.
+- rest-path: The path of the REST API: /rest/v1 by default, "" for a PostgREST served at the url itself.
+
 ## Explore a table
 
 <bar-chart-grid table="orders" measure="count(*)" by="channel, country" horizontal limit="8"></bar-chart-grid>

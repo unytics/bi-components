@@ -86,7 +86,7 @@
   <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
   
 
-    <meta name="bi-components-libraries" content="../assets/bi-components/ddcf3a90e823/">
+    <meta name="bi-components-libraries" content="../assets/bi-components/9ef24d27ba15/">
 </head>
   
   
@@ -2132,6 +2132,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../guides/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../guides/engines/" class="md-nav__link">
         
   
@@ -3786,7 +3814,7 @@
 </tr>
 <tr>
 <td><a href="#data-sources">Data sources</a></td>
-<td><code>&lt;source-table&gt;</code> <code>&lt;source-view&gt;</code> <code>&lt;source-api&gt;</code> <code>&lt;source-cube&gt;</code></td>
+<td><code>&lt;source-table&gt;</code> <code>&lt;source-view&gt;</code> <code>&lt;source-api&gt;</code> <code>&lt;source-cube&gt;</code> <code>&lt;source-supabase&gt;</code></td>
 </tr>
 <tr>
 <td><a href="#explore-a-table">Explore a table</a></td>
@@ -5025,7 +5053,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li>Its look: <code>--bic-primary</code>, <code>--bic-muted</code>, <code>--bic-border</code>, and <code>::part(tablist)</code>, <code>::part(tab)</code>.</li>
 </ul>
 <h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">¶</a></h2>
-<p>Invisible elements that say where the data comes from. A page has either <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code> elements, or one <code>&lt;source-api&gt;</code>, or one <code>&lt;source-cube&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers.</p>
+<p>Invisible elements that say where the data comes from. A page has either <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code> elements, or one <code>&lt;source-api&gt;</code>, one <code>&lt;source-cube&gt;</code> or one <code>&lt;source-supabase&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers.</p>
 <h3 id="source-table">Source table<a class="headerlink" href="#source-table" title="Permanent link">¶</a></h3>
 <p>Loads a file, or records given by a script, into the database of the browser: the <a href="../guides/static-page/">static page setup</a>. The <code>orders</code> table of this page is one, <a href="#components">at the top</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">columns</span><span class="o">=</span><span class="s">"*, revenue - cost as margin"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
@@ -5137,6 +5165,48 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tbody>
 </table>
 <p>Its <code>headers</code> property takes an object or a function, for an app that already holds a token: <code>element.headers = () =&gt; ({ authorization: token })</code>. Its <code>params</code> property gives the <a href="../guides/query-engine/#your-own-parameters"><code>param-*</code></a> as Cube filters. See <a href="../guides/cube/#from-the-browser">Cube from the browser</a>.</p>
+</details>
+<h3 id="source-supabase">Source Supabase<a class="headerlink" href="#source-supabase" title="Permanent link">¶</a></h3>
+<p>Sends the queries of the page to a <a href="../guides/supabase/">Supabase</a> project, from the browser, with the session of the signed-in user. Postgres answers them with <code>bi.bi_query</code>, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-supabase</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://abcdefgh.supabase.co"</span> <span class="na">anon-key</span><span class="o">=</span><span class="s">"eyJ..."</span><span class="p">&gt;&lt;/</span><span class="nt">source-supabase</span><span class="p">&gt;</span>
+</code></pre></div>
+<details class="info">
+<summary>Attributes of a source Supabase</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>url</code></td>
+<td>The project, <code>https://&lt;project&gt;.supabase.co</code>, or a PostgREST of your own.</td>
+</tr>
+<tr>
+<td><code>anon-key</code></td>
+<td>The anon (publishable) key of the project. Public: it is sent as <code>apikey</code>, and gives no access to <code>bi.bi_query</code> by itself.</td>
+</tr>
+<tr>
+<td><code>token-url</code></td>
+<td>An address of your backend that answers <code>{"token": "..."}</code>: the JWT of the user, when the page has no supabase-js session.</td>
+</tr>
+<tr>
+<td><code>token</code></td>
+<td>A JWT written in the page: tests and demos only.</td>
+</tr>
+<tr>
+<td><code>storage-key</code></td>
+<td>Where supabase-js keeps the session, when not <code>sb-&lt;project&gt;-auth-token</code>.</td>
+</tr>
+<tr>
+<td><code>rest-path</code></td>
+<td>The path of the REST API: <code>/rest/v1</code> by default, <code>""</code> for a PostgREST served at <code>url</code> itself.</td>
+</tr>
+</tbody>
+</table>
+<p>Its <code>client</code> property takes the supabase-js client of the page: <code>element.client = supabase</code>. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without <code>client</code>, <code>token-url</code> or <code>token</code>, it reads the session supabase-js keeps in <code>localStorage</code>. See <a href="../guides/supabase/">Supabase</a>.</p>
 </details>
 <h2 id="explore-a-table">Explore a table<a class="headerlink" href="#explore-a-table" title="Permanent link">¶</a></h2>
 <p>Four components to look at a dataset, before or instead of building its dashboard.</p>
@@ -5486,7 +5556,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../assets/bi-components/ddcf3a90e823/bi-components.js"></script>
+<script type="module" src="../assets/bi-components/9ef24d27ba15/bi-components.js"></script>
 
 
 

@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unytics.io/bi-components/guides/engines/">
       
       
-        <link rel="prev" href="../cube/">
+        <link rel="prev" href="../supabase/">
       
       
         <link rel="next" href="../generative-ai/">
@@ -1967,6 +1967,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -3627,7 +3655,7 @@
 
 
 <h1 id="write-a-connector-for-your-engine">Write a connector for your engine<a class="headerlink" href="#write-a-connector-for-your-engine" title="Permanent link">¶</a></h1>
-<p>Your metrics are in a semantic layer that BI Components does not know yet. A connector translates <em>simple</em> queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, <code>meta</code>. The Cube connector, the MetricFlow engine and the <a href="../dbt-semantic-layer/">dbt Semantic Layer engine</a> are written this way.</p>
+<p>Your metrics are in a semantic layer that BI Components does not know yet. A connector translates <em>simple</em> queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, <code>meta</code>. The Cube connector, the <a href="../supabase/">Supabase connector</a>, the MetricFlow engine and the <a href="../dbt-semantic-layer/">dbt Semantic Layer engine</a> are written this way.</p>
 <p>In Python:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.engine_layer</span><span class="w"> </span><span class="kn">import</span> <span class="n">answer_query</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">restrict_filters</span><span class="p">,</span> <span class="n">validate_spec</span>
@@ -3720,7 +3748,7 @@
 </tr>
 </tbody>
 </table>
-<p>No comparison, no bins: those are the layer's. <code>first_day</code> and <code>last_day</code> have no dimension, <code>order</code> on the time column and <code>limit</code> 1: write them another way if your engine has a cheaper one, as long as the answer is one row with the day in the time column.</p>
+<p>No comparison, no bins: those are the layer's. The <a href="../supabase/">Supabase connector</a> sends each simple query as it is to a Postgres function, <code>bi.bi_query(spec jsonb)</code>, which builds the SQL from these fields: a small engine to read, in <a href="https://github.com/unytics/bi-components/blob/main/sql/supabase/install.sql"><code>sql/supabase/install.sql</code></a>. <code>first_day</code> and <code>last_day</code> have no dimension, <code>order</code> on the time column and <code>limit</code> 1: write them another way if your engine has a cheaper one, as long as the answer is one row with the day in the time column.</p>
 <p>The rows of <code>run</code> are named as the components name them: the time column (the first day of the period, as a date or text that starts with <code>YYYY-MM-DD</code>), the dimensions, the measures. Numbers are numbers: an engine that writes them as text converts them first.</p>
 <h2 id="the-engine">The engine<a class="headerlink" href="#the-engine" title="Permanent link">¶</a></h2>
 <p>What the layer needs to know, in a dict (Python) or an object (JavaScript, in camelCase):</p>
