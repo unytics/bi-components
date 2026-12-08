@@ -133,7 +133,7 @@ jobs:
             done
             echo "$what did not answer in 3 minutes"; return 1
           }
-          query='{"queries":{"a":{"mode":"measures","measures":["revenue"],"dimensions":["country"]}}}'
+          query='{"queries":{"a":{"mode":"semantic","metrics":["revenue"],"dimensions":["country"]}}}'
           for pair in "$AI_SDK_SERVICE=$AI_SDK_PATH" "$COPILOTKIT_SERVICE=$COPILOTKIT_PATH"; do
             url="$(origin "${pair%%=*}")${pair#*=}"
             wait_for "${pair%%=*}: the page" 'Recorded answers' "$url"
@@ -146,7 +146,7 @@ jobs:
           if [ -n "$cube_backend" ]; then
             wait_for "$CUBE_BACKEND_SERVICE: the page" 'source-api' "$cube_backend$CUBE_BACKEND_PATH/"
             wait_for "$CUBE_BACKEND_SERVICE: the queries, answered by Cube" '"rows"' -X POST -H 'content-type: application/json' \
-              --data '{"profile":"global_hq","queries":{"a":{"mode":"measures","measures":["revenue"],"dimensions":["country"]}}}' "$cube_backend$CUBE_BACKEND_PATH/api/queries"
+              --data '{"profile":"global_hq","queries":{"a":{"mode":"semantic","metrics":["revenue"],"dimensions":["country"]}}}' "$cube_backend$CUBE_BACKEND_PATH/api/queries"
           fi
 
       # Cloudflare Worker on unytics.io: each application path -> its service, the Python examples of
