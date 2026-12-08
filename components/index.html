@@ -598,6 +598,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#language" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Language
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-every-component-does" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2150,7 +2161,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 <tr>
 <td><code>format</code></td>
-<td><code>eur</code>, <code>pct</code>, <code>int</code> or <code>dec</code>: see <a href="../guides/customization/#number-formats">number formats</a>. Charts and tables also take one per measure (<code>format="revenue:eur, margin_rate:pct"</code>). With named measures, your server can give it.</td>
+<td><code>eur</code>, <code>pct</code>, <code>int</code>, <code>dec</code>, or a currency: <code>usd</code>, <code>gbp</code>, any code of ISO 4217, or <code>currency:USD</code>. See <a href="../guides/customization/#number-formats">number formats</a>. Charts and tables also take one per measure (<code>format="revenue:usd, margin_rate:pct"</code>). Numbers are written in the language of the page. With named measures, your server can give it.</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 </tr>
@@ -2279,14 +2290,39 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <span class="p">&lt;</span><span class="nt">section</span> <span class="na">class</span><span class="o">=</span><span class="s">"page-break"</span><span class="p">&gt;</span>...<span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>A layout of its own for paper (landscape, margins) goes in your CSS, with <code>@page</code> and <code>@media print</code>. A <a href="../guides/custom-charts/">custom chart</a> prints as its canvas. A sandboxed dashboard prints from a button of its Host: see <a href="../guides/sandbox/#print-a-dashboard">Print a dashboard</a>.</p>
+<h2 id="language">Language<a class="headerlink" href="#language" title="Permanent link">¶</a></h2>
+<p>The components speak the language of the page, or of the element around them: <code>lang="fr"</code> on a <code>&lt;div&gt;</code> puts this part of the page in French. Numbers, dates and currencies follow.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="36:2"><input checked="checked" id="__tabbed_36_1" name="__tabbed_36" type="radio" /><input id="__tabbed_36_2" name="__tabbed_36" type="radio" /><div class="tabbed-labels"><label for="__tabbed_36_1">Result</label><label for="__tabbed_36_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div lang="fr" class="grid" markdown>
+<p><period-filter presets="all, 30d, 90d, ytd"></period-filter></p>
+<p><score-card title="Chiffre d'affaires" table="orders" measure="sum(revenue)" format="usd"></score-card></p>
+<p><bar-chart title="Chiffre d'affaires par pays" table="orders" measure="sum(revenue) as CA" by="country" format="eur" height="260px" download></bar-chart></p>
+<p><data-table title="Commandes par catégorie" table="orders" by="category" measure="count(*) as Commandes, sum(revenue) as CA" format="CA:eur" totals search page-size="3"></data-table></p>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span> <span class="na">lang</span><span class="o">=</span><span class="s">"fr"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"all, 30d, 90d, ytd"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Chiffre d'affaires"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"usd"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">title</span><span class="o">=</span><span class="s">"Chiffre d'affaires par pays"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as CA"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span> <span class="na">download</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">title</span><span class="o">=</span><span class="s">"Commandes par catégorie"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">by</span><span class="o">=</span><span class="s">"category"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*) as Commandes, sum(revenue) as CA"</span> <span class="na">format</span><span class="o">=</span><span class="s">"CA:eur"</span> <span class="na">totals</span> <span class="na">search</span> <span class="na">page-size</span><span class="o">=</span><span class="s">"3"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>English and French are shipped; an app changes some texts or adds a language with <code>BIComponents.setMessages</code>. See <a href="../guides/customization/#language">Language</a> and <a href="../guides/customization/#the-dictionary">the dictionary</a>.</p>
 <h2 id="what-every-component-does">What every component does<a class="headerlink" href="#what-every-component-does" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>It waits.</strong> A grey placeholder is shown until the first answer, and the content is dimmed while a new one loads.</li>
-<li><strong>It says when there is nothing</strong>: "No data" for an empty answer.</li>
+<li><strong>It says when there is nothing</strong>: "No data" for an empty answer, in the <a href="#language">language</a> of the page.</li>
 <li><strong>It shows its error</strong>: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.</li>
 <li><strong>It filters the page</strong>: a click on a value of its <code>by</code> dimension selects it, <code>Ctrl</code> / <code>Cmd</code> + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.</li>
 <li><strong>Its legend filters too</strong>, when it lists values of a dimension (a chart with <code>breakdown-by</code>, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with <code>breakdown-by</code> keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.</li>
 <li><strong>It follows the theme</strong> of the page: see <a href="../guides/customization/">Theme, formats, language</a>.</li>
+<li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
 <script type="module" src="../src/bi-components.js"></script>

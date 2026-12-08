@@ -61,7 +61,7 @@
             "line",
             "right"
           ],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -245,7 +245,7 @@
             "line",
             "right"
           ],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -425,7 +425,7 @@
             "line",
             "right"
           ],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -602,7 +602,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -743,7 +743,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -886,7 +886,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -976,7 +976,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -1078,7 +1078,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -1181,7 +1181,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -1268,7 +1268,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -1356,7 +1356,7 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "where": {
           "type": "sql",
@@ -1471,7 +1471,7 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "where": {
           "type": "sql",
@@ -1558,7 +1558,7 @@
             "delta",
             "sparkline"
           ],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -1776,7 +1776,7 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.",
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.",
           "types": [
             "range"
           ]
@@ -2007,7 +2007,7 @@
             "dec"
           ],
           "draws": [],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "title": {
           "type": "text",
@@ -2059,7 +2059,7 @@
             "delta",
             "sparkline"
           ],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "max-height": {
           "type": "css-length",
@@ -2099,7 +2099,7 @@
             "delta",
             "sparkline"
           ],
-          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
         },
         "max-height": {
           "type": "css-length",

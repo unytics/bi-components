@@ -1523,7 +1523,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>A measure</strong> is an aggregate (<code>sum(revenue)</code>), or a formula on other measures of the file (<code>{revenue} / nullif({orders}, 0)</code>). A formula is written in place: <code>(sum(revenue)) / nullif((count(*)), 0)</code>, so a ratio is computed on the whole group, never added up. <code>filter</code> is a condition on the rows of one aggregate: <code>sum(revenue) filter (where channel = 'Web')</code>. A formula has no filter: put it on the measures it uses. <code>format</code> is <code>eur</code>, <code>pct</code>, <code>int</code>, <code>dec</code>, or a spreadsheet pattern such as <code>#,##0.00</code>.</p>
+<p><strong>A measure</strong> is an aggregate (<code>sum(revenue)</code>), or a formula on other measures of the file (<code>{revenue} / nullif({orders}, 0)</code>). A formula is written in place: <code>(sum(revenue)) / nullif((count(*)), 0)</code>, so a ratio is computed on the whole group, never added up. <code>filter</code> is a condition on the rows of one aggregate: <code>sum(revenue) filter (where channel = 'Web')</code>. A formula has no filter: put it on the measures it uses. <code>format</code> is <code>eur</code>, <code>pct</code>, <code>int</code>, <code>dec</code>, a currency (<code>usd</code>, <code>gbp</code>, any code of ISO 4217, or <code>currency:USD</code>), or a spreadsheet pattern such as <code>#,##0.00</code>.</p>
 <p><strong>An attribute</strong> (<code>attribute_of</code>) describes a dimension: the city of a store. A query shows it next to its dimension (<code>&lt;data-table by="store" attributes="city"&gt;</code>), and refuses it alone.</p>
 <p><strong>A param</strong> has a <code>type</code>: <code>boolean</code>, <code>string</code>, <code>number</code>, or a list of values. Its <code>where</code> is added to the query when it is set: a boolean when it is true, the others with <code>{value}</code>, which becomes a query parameter (<code>where: amount &gt;= {value}</code>). A param with no <code>where</code> is accepted and changes nothing in the SQL: your own code reads it.</p>
 <p>Names are letters, digits and <code>_</code>. Measures, dimensions, params and the time column share one list of names, as the columns of an answer do. Synonyms are names too, each of one measure or dimension.</p>
@@ -1534,7 +1534,7 @@
 - measure ratio: {margin} is no measure of the file
 - measure a: a cycle, a -&gt; b -&gt; a
 - dimension city: attribute_of names no dimension (shop)
-- measure revenue: format "euro" is not eur, pct, int, dec or a spreadsheet pattern such as #,##0.00
+- measure revenue: format "euro" is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00
 </code></pre></div>
 <p>So do unknown keys, a name used twice, a <code>filter</code> on a formula, and a param of an unknown type. Check a file from the command line:</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>bi_components<span class="w"> </span>measures<span class="w"> </span>measures.yaml<span class="w">          </span><span class="c1"># the text a model reads, or the problems</span>

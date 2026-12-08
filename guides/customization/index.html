@@ -1072,10 +1072,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#language-and-locale" class="md-nav__link">
+  <a href="#language" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Language and locale
+        Language
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-dictionary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The dictionary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#accessibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accessibility
       
     </span>
   </a>
@@ -1478,45 +1500,102 @@
 </code></pre></div>
 <p>Nothing is reloaded and no query is sent again.</p>
 <h2 id="number-formats">Number formats<a class="headerlink" href="#number-formats" title="Permanent link">¶</a></h2>
-<p><code>format</code> (charts, score cards) and <code>formats</code> (tables, charts with several measures) accept four names:</p>
+<p><code>format</code> (charts, score cards) and <code>formats</code> (tables, charts with several measures) accept four names and the currencies:</p>
 <table>
 <thead>
 <tr>
 <th>Format</th>
 <th>Example (English)</th>
+<th>Example (French)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>eur</code></td>
 <td>€1,234</td>
+<td>1 234 €</td>
+</tr>
+<tr>
+<td><code>usd</code>, <code>gbp</code>, <code>jpy</code>...</td>
+<td>$1,234</td>
+<td>1 234 $US</td>
+</tr>
+<tr>
+<td><code>currency:USD</code></td>
+<td>$1,234</td>
+<td>1 234 $US</td>
 </tr>
 <tr>
 <td><code>pct</code></td>
 <td>12.3% (the value is a ratio: <code>0.123</code>)</td>
+<td>12,3 %</td>
 </tr>
 <tr>
 <td><code>int</code></td>
 <td>1,234</td>
+<td>1 234</td>
 </tr>
 <tr>
 <td><code>dec</code></td>
 <td>1,234.50</td>
+<td>1 234,50</td>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as revenue, count(*) as orders"</span> <span class="na">format</span><span class="o">=</span><span class="s">"revenue:eur, orders:int"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"usd"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as revenue, count(*) as orders"</span> <span class="na">format</span><span class="o">=</span><span class="s">"revenue:gbp, orders:int"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">format</span><span class="o">=</span><span class="s">"revenue:currency:CHF"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>A score card also takes a spreadsheet pattern: <code>format="#,##0.0"</code>.</p>
-<p>With named measures, your server gives the format and the label of each measure in <a href="../query-engine/#the-answer"><code>meta</code></a>, so dashboards do not have to set them.</p>
-<h2 id="language-and-locale">Language and locale<a class="headerlink" href="#language-and-locale" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Labels of the components</strong> ("No data", "Period", "All"...) are in English. Set <code>&lt;html lang="fr"&gt;</code> for French.</li>
-<li><strong>Numbers and dates</strong> follow the language of the page (<code>&lt;html lang&gt;</code>, English when absent). To choose another locale:</li>
+<li><strong>A currency</strong> is any code of ISO 4217, in lower or upper case: <code>usd</code>, <code>GBP</code>, <code>chf</code>. <code>currency:USD</code> says the same thing, longer. Amounts from 1,000 on have no cents; below, the digits of the currency (none for <code>jpy</code>). Charts write their axes short: $1.2M.</li>
+<li><strong>The symbol and its place</strong> follow the language of the page, not the currency: <code>usd</code> is <code>$1,234</code> in English and <code>1 234 $US</code> in French.</li>
+<li><strong>A wrong code</strong> (<code>currency:XYZ</code>) is reported by the <a href="../api/#validatedashboardhtml-options">validator</a>, and the number is written without a currency.</li>
+<li><strong>The Excel file</strong> of a download keeps the currency: <code>#,##0.00 "$"</code>.</li>
 </ul>
+<p>A score card also takes a spreadsheet pattern: <code>format="#,##0.0"</code>.</p>
+<p>With named measures, your server gives the format and the label of each measure in <a href="../query-engine/#the-answer"><code>meta</code></a>, so dashboards do not have to set them. A <a href="../measures-and-sql/">file of measures</a> takes the same formats: <code>format: usd</code>.</p>
+<h2 id="language">Language<a class="headerlink" href="#language" title="Permanent link">¶</a></h2>
+<p>The texts of the components are in English and in French. The language is the one of the page:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">html</span> <span class="na">lang</span><span class="o">=</span><span class="s">"fr"</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Or of a part of it: <code>lang</code> on any parent element, as HTML has it. A page in English can hold a dashboard in French:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span> <span class="na">lang</span><span class="o">=</span><span class="s">"fr"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">period-filter</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as revenue"</span> <span class="na">format</span><span class="o">=</span><span class="s">"revenue:eur"</span> <span class="na">search</span> <span class="na">page-size</span><span class="o">=</span><span class="s">"10"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Everything a viewer reads follows: the presets of <code>&lt;period-filter&gt;</code>, "Total", "Previous period", "No data", the errors shown in a component, the download button and its menu, the search box and the pages of a table, the placeholders of the filters, and the labels read by screen readers. Numbers and dates follow the same language: <code>1 234,50 €</code> in French.</p>
+<p>A language without its own texts (<code>lang="de"</code>) gets the English ones, with German numbers. <code>fr-CA</code> gets the French ones. To format numbers in another locale than the language:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">variables</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">locale</span><span class="o">:</span><span class="w"> </span><span class="s1">'en-GB'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
+<p>See the <a href="../../components/#language">live example</a>.</p>
+<h2 id="the-dictionary">The dictionary<a class="headerlink" href="#the-dictionary" title="Permanent link">¶</a></h2>
+<p>Every text comes from one dictionary, keyed by language. A key is the place of the text: <code>table.search</code>, <code>period.ytd</code>, <code>state.empty</code>. The whole list is in <a href="https://github.com/unytics/bi-components/blob/main/src/i18n.js"><code>src/i18n.js</code></a>, or in the page:</p>
+<div class="highlight"><pre><span></span><code><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">BIComponents</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">en</span><span class="p">);</span>
+</code></pre></div>
+<p><strong>Change some texts, or add a language</strong>, in a page of your own:</p>
+<div class="highlight"><pre><span></span><code><span class="nx">BIComponents</span><span class="p">.</span><span class="nx">setMessages</span><span class="p">(</span><span class="s1">'fr'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'table.search'</span><span class="o">:</span><span class="w"> </span><span class="s1">'Chercher'</span><span class="p">,</span><span class="w"> </span><span class="s1">'period.ytd'</span><span class="o">:</span><span class="w"> </span><span class="s1">'Depuis janvier'</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">BIComponents</span><span class="p">.</span><span class="nx">setMessages</span><span class="p">(</span><span class="s1">'de'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'state.empty'</span><span class="o">:</span><span class="w"> </span><span class="s1">'Keine Daten'</span><span class="p">,</span><span class="w"> </span><span class="s1">'table.search'</span><span class="o">:</span><span class="w"> </span><span class="s1">'Suchen'</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>Run it in a <code>&lt;script type="module"&gt;</code>, which runs after <code>bi-components.js</code>. The components already drawn write their texts again. A key you do not give keeps its text: from <code>fr-CA</code>, then <code>fr</code>, then English.</p>
+<p><strong>From a Host</strong>, which cannot run a script in a sandboxed frame, give the texts with the variables:</p>
+<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">lang</span><span class="o">:</span><span class="w"> </span><span class="s1">'de'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">state</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">variables</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">de</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'state.empty'</span><span class="o">:</span><span class="w"> </span><span class="s1">'Keine Daten'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">resolveQuery</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></div>
+<p><code>dashboard.setState({ variables: { messages } })</code> changes them later. A text is written as text, never as HTML. <code>{name}</code> in a text is replaced by a value: <code>'period.days': 'Last {n} days'</code>.</p>
+<p>The errors written by your server or your database are shown as they are: write them in the language of the viewer. The errors of an author (a wrong attribute) stay in English: the <a href="../api/#validatedashboardhtml-options">validator</a> reports them before any viewer sees them.</p>
+<h2 id="accessibility">Accessibility<a class="headerlink" href="#accessibility" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>Charts</strong> are images for a screen reader, with a text made from their answer: the type of chart, its title, the measures and the dimension, the number of points, the lowest and highest values, the total of bars and slices, the first and last values of a time series. For instance: "Bar chart: Revenue by country, revenue by country. 5 points. revenue: lowest €160,229 (Belgium), highest €297,618 (France), total €1,121,103." It is in the language of the chart, and written again with each answer.</li>
+<li><strong>Tables</strong> are used from the keyboard: each header that sorts is a button (<code>Tab</code>, then <code>Enter</code> or <code>Space</code>), and <code>aria-sort</code> says the order. The search box, the page buttons and the subtotal arrows have labels.</li>
+<li><strong>Score cards</strong> are a group named by their title. The badge of a comparison is read with what it compares: "+4.2% compared with the previous period", or with <code>compare-label</code>.</li>
+<li><strong>Filters</strong> have a label: <code>label</code>, else the dimension. A searchable filter is a combo box with a list, used with the arrows and <code>Enter</code>.</li>
+<li><strong>While loading</strong>, the placeholder says "Loading" to a screen reader; an error is announced (<code>role="alert"</code>).</li>
+</ul>
+<p>Give each chart a <code>title</code>: it is the first thing read.</p>
 <h2 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h2>
 <p>The Host sets all of this from outside, for dashboards it did not write:</p>
 <table>
@@ -1545,8 +1624,13 @@
 </tr>
 <tr>
 <td>Language</td>
-<td><code>&lt;html lang="fr"&gt;</code></td>
+<td><code>&lt;html lang="fr"&gt;</code>, or <code>lang</code> on a parent element</td>
 <td>The <code>lang</code> option</td>
+</tr>
+<tr>
+<td>Texts of the components</td>
+<td><code>BIComponents.setMessages(lang, texts)</code></td>
+<td><code>state: { variables: { messages: { [lang]: texts } } }</code></td>
 </tr>
 <tr>
 <td>Locale of numbers</td>

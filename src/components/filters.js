@@ -1,5 +1,6 @@
 // Global filter components, plugged on `window.dashboard.filters`.
-import { followDashboard, watchAttributes, escapeHtml, formatValue, t } from './base_chart.js';
+import { followDashboard, watchAttributes, escapeHtml, formatValue } from './base_chart.js';
+import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
 import { MAX_CONDITION_TEXT, isCondition, selectedValues, splitList } from '../query_spec.js';
 import { requirementOf } from '../dashboard.js';
 import { layoutAttributes } from '../print.js';
@@ -80,16 +81,26 @@ const searchable = (text) => String(text).normalize('NFD').replace(/[\u0300-\u03
 
 const iso = (date) => date.toISOString().slice(0, 10);
 
-// A condition as text, on paper: "10 – 100", "≥ 10", "contains “dup”"
-function conditionText(value, format) {
+// A condition as text, on paper: "10 – 100", "≥ 10", "contains “dup”", in the language of `element`
+function conditionText(value, format, element) {
   if ('contains' in value) {
-    return `${t('contient', 'contains')} “${value.contains}”`;
+    return msg('filter.contains', { text: value.contains }, element);
   }
-  const [from, to] = value.between.map((end) => (end === null ? null : formatValue(end, format)));
+  const [from, to] = value.between.map((end) => (end === null ? null : formatValue(end, format, { locale: localeOf(element) })));
   return from === null ? `≤ ${to}` : to === null ? `≥ ${from}` : `${from} – ${to}`;
 }
 
 class FilterElement extends HTMLElement {
+
+  // A text of the dictionary, in the language of the filter (i18n.js)
+  msg(key, params) {
+    return msg(key, params, languageOf(this));
+  }
+
+  // A number in the locale of the filter
+  format_value(value, format) {
+    return formatValue(value, format, { locale: localeOf(this) });
+  }
 
   connectedCallback() {
     if (!this.shadowRoot) {
@@ -113,7 +124,8 @@ class FilterElement extends HTMLElement {
       }
       this.unsubscribe?.();
       this.unsubscribe = dashboard.subscribe((change) => {
-        if (this.reloads_on?.(change)) {
+        // (the variables may bring texts of the dictionary: messages)
+        if (this.reloads_on?.(change) || (change.type === 'variables' && this.built)) {
           this.reload();
         }
         // Not before the control is built: reload() calls update() once it is
@@ -123,6 +135,9 @@ class FilterElement extends HTMLElement {
       });
       this.reload();
     });
+    // setMessages (i18n.js): the control is built again, with the new texts
+    this.on_messages ||= () => this.built && this.reload();
+    document.addEventListener(MESSAGES_EVENT, this.on_messages);
     // An attribute changed by a script or a framework: the control is built again (its values too)
     this.stop_watching?.();
     this.stop_watching = watchAttributes(this, () => {
@@ -156,6 +171,7 @@ class FilterElement extends HTMLElement {
   }
 
   disconnectedCallback() {
+    document.removeEventListener(MESSAGES_EVENT, this.on_messages);
     this.stop_watching?.();
     this.stop_following?.();
     this.unsubscribe?.();
@@ -168,7 +184,7 @@ class FilterElement extends HTMLElement {
   // "Region: North, South": what the filter holds, as text (print_label and print_value of each filter)
   get print_text() {
     const label = this.print_label;
-    return label ? `${label}: ${this.print_value}` : this.print_value;
+    return label ? this.msg('filter.print', { label, value: this.print_value }) : this.print_value;
   }
 
   // Kept up to date with the control (`update`), shown only on paper
@@ -188,9 +204,22 @@ class FilterElement extends HTMLElement {
 
 }
 
-// "2026-01-01" -> "1 Jan 2026" (in the language of the page)
-const longDate = (day) => new Intl.DateTimeFormat(document.documentElement.lang || 'en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+// "2026-01-01" -> "1 Jan 2026" (in the locale of `element`)
+function longDate(day, element) {
+  const options = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' };
+  let format;
+  try {
+    format = new Intl.DateTimeFormat(localeOf(element), options);
+  }
+  catch {
+    format = new Intl.DateTimeFormat('en', options);
+  }
+  return format.format(new Date(`${day}T00:00:00Z`));
+}
 
+
+// The presets with a name (the others are <N>d and <N>m)
+const PRESETS = ['all', 'today', 'yesterday', 'wtd', 'last_week', 'mtd', 'last_month', 'qtd', 'last_quarter', 'ytd', 'last_year'];
 
 // <period-filter presets="all,30d,90d,ytd" max="2026-11-30"></period-filter>
 // Quick presets + start / end dates, plugged on `filters.setDateRange`.
@@ -218,29 +247,15 @@ class PeriodFilter extends FilterElement {
     return this.range_of(text);
   }
 
-  // The label of a preset, in the language of the page
-  static label(preset) {
-    const labels = {
-      all: t('Toute la période', 'All Time'),
-      today: t("Aujourd'hui", 'Today'),
-      yesterday: t('Hier', 'Yesterday'),
-      wtd: t('Semaine en cours', 'Week to date'),
-      last_week: t('Semaine dernière', 'Last week'),
-      mtd: t('Mois en cours', 'Month To Date'),
-      this_month: t('Mois en cours', 'Month To Date'),
-      last_month: t('Mois dernier', 'Last month'),
-      qtd: t('Trimestre en cours', 'Quarter to date'),
-      this_quarter: t('Trimestre en cours', 'Quarter to date'),
-      last_quarter: t('Trimestre dernier', 'Last quarter'),
-      ytd: t('Année en cours', 'Year To Date'),
-      this_year: t('Année en cours', 'Year To Date'),
-      last_year: t('Année dernière', 'Last year'),
-    };
+  // The label of a preset in the language of `element` (the keys period.<preset>, period.days and period.months
+  // of the dictionary), undefined for a word that is not a preset
+  static label(preset, element) {
     const count = /^(\d+)([dm])$/.exec(preset);
     if (count) {
-      return count[2] === 'd' ? t(`${count[1]} derniers jours`, `Last ${count[1]} days`) : t(`${count[1]} derniers mois`, `Last ${count[1]} months`);
+      return msg(count[2] === 'd' ? 'period.days' : 'period.months', { n: count[1] }, element);
     }
-    return labels[preset];
+    const key = { this_month: 'mtd', this_quarter: 'qtd', this_year: 'ytd' }[preset] || preset;
+    return PRESETS.includes(key) ? msg(`period.${key}`, {}, element) : undefined;
   }
 
   // The day the presets end on: `max`, or today (in UTC, as the dates of the period)
@@ -264,7 +279,7 @@ class PeriodFilter extends FilterElement {
         console.warn(`<${this.localName}>: "${value}" is not a preset. The presets are all, today, yesterday, <N>d, <N>m, wtd, last_week, mtd, last_month, qtd, last_quarter, ytd, last_year.`);
         continue;
       }
-      presets.push({ value, label: label.join(':').trim() || PeriodFilter.label(value) || value });
+      presets.push({ value, label: label.join(':').trim() || PeriodFilter.label(value, this) || value });
     }
     return presets;
   }
@@ -272,12 +287,12 @@ class PeriodFilter extends FilterElement {
   init() {
     this.shadowRoot.innerHTML = `
       <style>${CSS}</style>
-      <select aria-label="${t('Période', 'Period')}">
+      <select aria-label="${escapeHtml(this.msg('period.label'))}">
         ${this.preset_choices.map(({ value, label }) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('')}
-        <option value="custom">${t('Personnalisée', 'Custom')}</option>
+        <option value="custom">${escapeHtml(this.msg('period.custom'))}</option>
       </select>
-      <input type="date" name="start" aria-label="${t('Début', 'Start')}">
-      <input type="date" name="end" aria-label="${t('Fin', 'End')}">
+      <input type="date" name="start" aria-label="${escapeHtml(this.msg('period.start'))}">
+      <input type="date" name="end" aria-label="${escapeHtml(this.msg('period.end'))}">
     `;
     [this.select, this.start, this.end] = this.shadowRoot.querySelectorAll('select, input');
     this.select.addEventListener('change', () => {
@@ -304,12 +319,12 @@ class PeriodFilter extends FilterElement {
   }
 
   get print_label() {
-    return t('Période', 'Period');
+    return this.msg('period.label');
   }
 
   get print_value() {
     const range = this.dashboard.filters.getDateRange();
-    return range ? `${longDate(range[0])} – ${longDate(range[1])}` : PeriodFilter.label('all');
+    return range ? `${longDate(range[0], this)} – ${longDate(range[1], this)}` : PeriodFilter.label('all', this);
   }
 
 }
@@ -447,7 +462,7 @@ class ChoiceFilter extends FilterElement {
         this.load_failed = true;
       }
       if (!this.choices.length && !this.error) {
-        this.error = t('Aucune valeur disponible', 'No value available');
+        this.error = this.msg('filter.no_value');
       }
       const choices = this.choices.map((choice, index) => ({ ...choice, index, label: escapeHtml(choice.label) }));
       if (this.type === 'segmented') {
@@ -459,14 +474,14 @@ class ChoiceFilter extends FilterElement {
           <span class="combo">
             <span class="chips"></span>
             <input id="${id}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="choices"
-              autocomplete="off" spellcheck="false" placeholder="${this.hasAttribute('multiple') ? t('Rechercher', 'Search') : t('Tous', 'All')}">
+              autocomplete="off" spellcheck="false" placeholder="${escapeHtml(this.hasAttribute('multiple') ? this.msg('filter.search') : this.msg('filter.all'))}">
             <ul id="choices" role="listbox" ${this.hasAttribute('multiple') ? 'aria-multiselectable="true"' : ''} aria-label="${escapeHtml(label || '')}" hidden></ul>
           </span>`;
       }
       else {
         control = `
           <select id="${id}" ${this.hasAttribute('multiple') ? 'multiple' : ''}>
-            ${this.hasAttribute('multiple') ? '' : `<option value="">${t('Tous', 'All')}</option>`}
+            ${this.hasAttribute('multiple') ? '' : `<option value="">${escapeHtml(this.msg('filter.all'))}</option>`}
             ${choices.map((choice) => `<option value="${choice.index}">${choice.label}</option>`).join('')}
           </select>`;
       }
@@ -640,10 +655,10 @@ class ChoiceFilter extends FilterElement {
     this.search.matches = matches;
     this.search.active = Math.min(Math.max(this.search.active, 0), matches.length - 1);
     list.innerHTML = matches.map((index) => (index < 0
-      ? `<li role="option" id="${choiceId(index)}" data-index="-1" aria-selected="${selected.length === 0}">${t('Tous', 'All')}</li>`
+      ? `<li role="option" id="${choiceId(index)}" data-index="-1" aria-selected="${selected.length === 0}">${escapeHtml(this.msg('filter.all'))}</li>`
       : `<li role="option" id="${choiceId(index)}" data-index="${index}" aria-selected="${selected.includes(this.choices[index].value)}">${escapeHtml(this.choices[index].label)}</li>`)).join('')
-      + (count > matches.length ? `<li class="more" aria-hidden="true">${t(`${count - matches.length} autres : précisez la recherche`, `${count - matches.length} more: type to narrow`)}</li>` : '')
-      + (count === 0 ? `<li class="more" aria-hidden="true">${t('Aucune valeur', 'No match')}</li>` : '');
+      + (count > matches.length ? `<li class="more" aria-hidden="true">${escapeHtml(this.msg('filter.more', { n: this.format_value(count - matches.length) }))}</li>` : '')
+      + (count === 0 ? `<li class="more" aria-hidden="true">${escapeHtml(this.msg('filter.no_match'))}</li>` : '');
     this.draw_active();
   }
 
@@ -692,7 +707,7 @@ class ChoiceFilter extends FilterElement {
       return choice ? choice.label : String(value);
     };
     if (this.hasAttribute('multiple')) {
-      chips.innerHTML = selected.map((value, position) => `<button type="button" class="chip" data-position="${position}" aria-label="${escapeHtml(t(`Retirer ${label(value)}`, `Remove ${label(value)}`))}">${escapeHtml(label(value))}<span aria-hidden="true">×</span></button>`).join('');
+      chips.innerHTML = selected.map((value, position) => `<button type="button" class="chip" data-position="${position}" aria-label="${escapeHtml(this.msg('filter.remove', { value: label(value) }))}">${escapeHtml(label(value))}<span aria-hidden="true">×</span></button>`).join('');
     }
     else if (this.shadowRoot.activeElement !== input || list.hidden) {
       input.value = selected.length ? label(selected[0]) : '';
@@ -731,14 +746,14 @@ class ChoiceFilter extends FilterElement {
   get print_value() {
     const value = this.value;
     if (this.type === 'toggle' && !this.dimension) {
-      return value === true ? t('Oui', 'Yes') : t('Non', 'No');
+      return value === true ? this.msg('filter.yes') : this.msg('filter.no');
     }
     if (isCondition(value)) {
-      return conditionText(value, this.getAttribute('format'));
+      return conditionText(value, this.getAttribute('format'), this);
     }
     const selected = [].concat(value ?? []);
     if (!selected.length) {
-      return t('Tous', 'All');
+      return this.msg('filter.all');
     }
     // The label of a value when the filter has one ("day:Jour"), else the value
     return selected.map((item) => this.choices?.find((choice) => choice.value === item)?.label ?? String(item)).join(', ');
@@ -793,8 +808,8 @@ class ValueFilter extends ChoiceFilter {
     this.error = undefined;
     const control = this.type === 'range' ? await this.range_control() : `
       <span class="text-field">
-        <input id="control" type="text" maxlength="${MAX_CONDITION_TEXT}" autocomplete="off" placeholder="${t('Contient…', 'Contains…')}">
-        <button type="button" class="clear" aria-label="${t('Effacer', 'Clear')}" hidden>×</button>
+        <input id="control" type="text" maxlength="${MAX_CONDITION_TEXT}" autocomplete="off" placeholder="${escapeHtml(this.msg('filter.contains_placeholder'))}">
+        <button type="button" class="clear" aria-label="${escapeHtml(this.msg('filter.clear'))}" hidden>×</button>
       </span>`;
     const problem = this.error ? `<span class="problem" role="alert">${escapeHtml(this.error)}</span>` : '';
     this.shadowRoot.innerHTML = `<style>${CSS}</style>${label ? `<label for="control">${escapeHtml(label)}</label>` : ''}${control}${problem}`;
@@ -817,7 +832,7 @@ class ValueFilter extends ChoiceFilter {
     }
     const table = this.getAttribute('table');
     if (!table) {
-      throw new Error(t('type="range" demande min et max, ou table pour les lire dans les données', 'type="range" needs min and max, or table to read them from the data'));
+      throw new Error(this.msg('filter.range_needs_bounds'));
     }
     const metrics = [`min(${this.dimension})`, `max(${this.dimension})`];
     const { rows } = await this.dashboard.query({ table, metrics, dimensions: [], filters: null, date_range: null });
@@ -828,7 +843,7 @@ class ValueFilter extends ChoiceFilter {
     try {
       this.bounds = await this.range_bounds();
       if (!this.bounds.every(Number.isFinite) || this.bounds[0] > this.bounds[1]) {
-        throw new Error(t(`Bornes invalides : ${this.bounds.join(', ')}`, `Invalid bounds: ${this.bounds.join(', ')}`));
+        throw new Error(this.msg('filter.invalid_bounds', { bounds: this.bounds.join(', ') }));
       }
     }
     catch (error) {
@@ -839,14 +854,15 @@ class ValueFilter extends ChoiceFilter {
     const [min, max] = this.bounds;
     const step = escapeHtml(this.getAttribute('step') || 'any');
     const limits = `min="${min}" max="${max}" step="${step}"`;
+    const [from, to] = [escapeHtml(this.msg('filter.from')), escapeHtml(this.msg('filter.to'))];
     return `
       <span class="range" role="group">
-        <input id="control" type="number" name="from" ${limits} aria-label="${t('De', 'From')}">
+        <input id="control" type="number" name="from" ${limits} aria-label="${from}">
         <span class="slider"><span class="fill"></span>
-          <input type="range" name="low" ${limits} aria-label="${t('De', 'From')}">
-          <input type="range" name="high" ${limits} aria-label="${t('À', 'To')}">
+          <input type="range" name="low" ${limits} aria-label="${from}">
+          <input type="range" name="high" ${limits} aria-label="${to}">
         </span>
-        <input type="number" name="to" ${limits} aria-label="${t('À', 'To')}">
+        <input type="number" name="to" ${limits} aria-label="${to}">
         <output aria-live="polite"></output>
       </span>`;
   }
@@ -895,7 +911,7 @@ class ValueFilter extends ChoiceFilter {
     const [min, max] = this.bounds;
     [from.value, low.value, high.value, to.value] = [start, start, end, end].map(String);
     const format = this.getAttribute('format');
-    this.shadowRoot.querySelector('.range output').textContent = `${formatValue(start, format)} – ${formatValue(end, format)}`;
+    this.shadowRoot.querySelector('.range output').textContent = `${this.format_value(start, format)} – ${this.format_value(end, format)}`;
     const share = (value) => (max > min ? ((value - min) / (max - min)) * 100 : 0);
     const fill = this.shadowRoot.querySelector('.fill');
     fill.style.left = `${share(start)}%`;

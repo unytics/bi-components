@@ -1,5 +1,5 @@
-import { ChartElement, escapeHtml, formatValue, t } from './base_chart.js';
-import { formatDelta, parseFormat, readDelta, ruleOf } from '../format.js';
+import { ChartElement, escapeHtml } from './base_chart.js';
+import { parseFormat, readDelta, ruleOf } from '../format.js';
 import { displayName, selectedValues, splitList } from '../query_spec.js';
 import { toCsv } from '../export.js';
 import { sparklinePoints } from './sparkline.js';
@@ -63,6 +63,9 @@ class DataTable extends ChartElement {
       th { position: sticky; top: 0; background: var(--bic-bg, #fff); cursor: pointer; user-select: none; white-space: nowrap; }
       th:hover { color: var(--bic-primary, #00bdd6); }
       th:not([data-column]) { cursor: default; color: inherit; }
+      /* A sortable header is a button that looks like its text */
+      th button.bic-sort { all: unset; cursor: pointer; display: inline; white-space: inherit; }
+      th button.bic-sort:focus-visible { outline: 2px solid var(--bic-primary, #00bdd6); outline-offset: 2px; border-radius: .2em; }
       td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
       tbody tr[data-value] { cursor: pointer; }
       tbody tr:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
@@ -321,6 +324,14 @@ class DataTable extends ChartElement {
     super.on_change(change);
   }
 
+  // The search box and the pager are made once: made again with the new texts (the search text is kept)
+  reset_texts() {
+    super.reset_texts();
+    if (this.contentElement.querySelector('.bic-scroll')) {
+      this.contentElement.replaceChildren();
+    }
+  }
+
   generate_html(result, spec) {
     if (result.pivot) {
       return this.generate_pivot_html(result, spec);
@@ -377,9 +388,9 @@ class DataTable extends ChartElement {
       }
       const number = value(row, column, answer);
       if (column.variation_of) {
-        return number === null ? '—' : formatDelta(number);
+        return number === null ? '—' : this.format_delta(number);
       }
-      return (column.delta && signed(number) ? '+' : '') + formatValue(number, column.format);
+      return (column.delta && signed(number) ? '+' : '') + this.format_value(number, column.format);
     };
     // Pages are made here, from the rows loaded: `limit` still bounds what is asked from the engine
     // The text of the rows is read once per answer, not at each key pressed in the search box
@@ -409,14 +420,14 @@ class DataTable extends ChartElement {
     const arrow = (column) => (spec.sort_by !== column.name ? '' : spec.sort_ascending ? ' ▲' : ' ▼');
     // format="store:14em": the width of the column; its header wraps
     const width = (column) => (column.width ? ` style="width: ${column.width}; min-width: ${column.width}"` : '');
-    const header = columns.map((column) => (column.variation_of || column.sparkline_of ? `<th class="number">${escapeHtml(column.label)}</th>` : `
-      <th class="${[column.number ? 'number' : '', column.width ? 'bic-wide' : ''].filter(Boolean).join(' ')}"${width(column)} data-column="${escapeHtml(column.name)}">${escapeHtml(column.label)}${arrow(column)}</th>
-    `)).join('');
+    const header = columns.map((column) => (column.variation_of || column.sparkline_of ? `<th class="number">${escapeHtml(column.label)}</th>` : this.sort_header(
+      column.name, column.label, arrow(column), ` class="${[column.number ? 'number' : '', column.width ? 'bic-wide' : ''].filter(Boolean).join(' ')}"${width(column)}`,
+    ))).join('');
     const body = shown.map((row, index) => `
       <tr data-index="${index}" ${by ? 'data-value' : ''} class="${by && selection.includes(String(row[by])) ? 'selected' : ''}">
         ${columns.map((column) => cell(row, column)).join('')}
       </tr>
-    `).join('') || `<tr><td class="bic-none" colspan="${columns.length}">${escapeHtml(t('Aucune ligne ne correspond', 'No matching row'))}</td></tr>`;
+    `).join('') || `<tr><td class="bic-none" colspan="${columns.length}">${escapeHtml(this.msg('table.no_match'))}</td></tr>`;
     const total_cell = (column) => `<td${this.cell_look(value(totals.rows[0], column, totals.meta), column, { total: true })}>${escapeHtml(text(totals.rows[0], column, totals.meta))}</td>`;
     const table = `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody>${this.total_row(totals, columns, spec, total_cell)}</table>`;
     // The dimensions stay in view when the table scrolls sideways
@@ -432,10 +443,9 @@ class DataTable extends ChartElement {
     parts.tools.hidden = !this.has_search;
     // The search only sees the rows loaded: say so when `limit` cut the result
     const cut = this.has_search && spec.limit && rows.length >= spec.limit;
-    parts.note.textContent = cut ? t(`La recherche porte sur les ${formatValue(rows.length)} premières lignes`, `Search covers the first ${formatValue(rows.length)} rows`) : '';
+    parts.note.textContent = cut ? this.msg('table.search_cut', { n: this.format_value(rows.length) }) : '';
     parts.pager.hidden = !this.page_size;
-    const count = (value) => formatValue(value);
-    parts.range.textContent = `${page.total ? `${count(page.from)}–${count(page.to)}` : '0'} ${t('sur', 'of')} ${count(page.total)}`;
+    parts.range.textContent = this.page_range(page);
     parts.previous.disabled = page.page === 0;
     parts.next.disabled = page.page >= page.pages - 1;
     parts.foot.hidden = !cut && !this.page_size;
@@ -457,7 +467,8 @@ class DataTable extends ChartElement {
     const printing = this.printing;
     this.printing = true;
     this.redraw();
-    const table = this.contentElement.querySelector('table')?.outerHTML || '';
+    // (on paper a header is its text: the buttons that sort are things of the screen)
+    const table = (this.contentElement.querySelector('table')?.outerHTML || '').replace(/<button type="button" class="bic-sort">(.*?)<\/button>/g, '$1');
     this.printing = printing;
     this.redraw();
     return `<div class="bic-print-scroll">${table}</div>`;
@@ -468,22 +479,35 @@ class DataTable extends ChartElement {
   tools() {
     const find = (name) => this.contentElement.querySelector(`.bic-${name}`);
     if (!find('scroll')) {
-      const label = (french, english) => escapeHtml(t(french, english));
+      const label = (key) => escapeHtml(this.msg(key));
       this.contentElement.innerHTML = `
-        <div class="bic-tools"><input class="bic-search" type="search" placeholder="${label('Rechercher', 'Search')}" aria-label="${label('Rechercher', 'Search')}"></div>
+        <div class="bic-tools" role="search"><input class="bic-search" type="search" placeholder="${label('table.search')}" aria-label="${label('table.search_label')}"></div>
         <div class="bic-scroll"></div>
         <div class="bic-foot">
-          <span class="bic-note"></span>
-          <span class="bic-pager">
-            <button type="button" class="bic-previous" aria-label="${label('Page précédente', 'Previous page')}">‹</button>
-            <span class="bic-range"></span>
-            <button type="button" class="bic-next" aria-label="${label('Page suivante', 'Next page')}">›</button>
+          <span class="bic-note" aria-live="polite"></span>
+          <span class="bic-pager" role="group" aria-label="${label('table.pages')}">
+            <button type="button" class="bic-previous" aria-label="${label('table.previous_page')}">‹</button>
+            <span class="bic-range" aria-live="polite"></span>
+            <button type="button" class="bic-next" aria-label="${label('table.next_page')}">›</button>
           </span>
         </div>
       `;
       find('search').value = this.search_text || '';
     }
     return Object.fromEntries(['tools', 'scroll', 'foot', 'note', 'pager', 'previous', 'range', 'next'].map((name) => [name, find(name)]));
+  }
+
+  // "21–40 of 135"
+  page_range(page) {
+    const count = (value) => this.format_value(value);
+    return page.total ? this.msg('table.range', { from: count(page.from), to: count(page.to), total: count(page.total) }) : this.msg('table.range', { from: 0, to: 0, total: 0 }).replace(/^0[–-]0/, '0');
+  }
+
+  // A header that sorts the table: a button, reached with Tab and pressed with Enter or Space. aria-sort says
+  // the order of the column the table is sorted by.
+  sort_header(name, label, arrow, attributes = '') {
+    const sorted = arrow ? ` aria-sort="${arrow.includes('▲') ? 'ascending' : 'descending'}"` : '';
+    return `<th${attributes} data-column="${escapeHtml(name)}"${sorted}><button type="button" class="bic-sort">${escapeHtml(label)}${arrow ? `<span aria-hidden="true">${arrow}</span>` : ''}</button></th>`;
   }
 
   // The line of a row in a cell: the values of one measure, period by period
@@ -493,7 +517,7 @@ class DataTable extends ChartElement {
       return '';
     }
     const ends = [values.find((one) => typeof one === 'number'), values.findLast((one) => typeof one === 'number')];
-    const title = escapeHtml(ends.map((one) => formatValue(one, column.format)).join(' → '));
+    const title = escapeHtml(ends.map((one) => this.format_value(one, column.format)).join(' → '));
     return `<svg viewBox="0 0 ${SPARKLINE_WIDTH} ${SPARKLINE_HEIGHT}" width="${SPARKLINE_WIDTH}" height="${SPARKLINE_HEIGHT}" role="img" aria-label="${title}"><title>${title}</title>${lines.map((points) => `<polyline points="${points}"></polyline>`).join('')}</svg>`;
   }
 
@@ -565,7 +589,7 @@ class DataTable extends ChartElement {
     }
     const metrics = spec.metrics || [];
     const cells = columns.map((column, index) => (
-      index === 0 ? `<td>${escapeHtml(t('Total', 'Total'))}</td>` :
+      index === 0 ? `<td>${escapeHtml(this.msg('table.total'))}</td>` :
       metrics.includes(column.variation_of ?? column.name) ? cell(column) :
       '<td></td>'
     ));
@@ -627,11 +651,11 @@ class DataTable extends ChartElement {
       };
     });
     const label_of = (name) => meta.labels?.[name] || displayName(name);
-    const value_text = (value) => formatValue(value);
+    const value_text = (value) => this.format_value(value);
     const signed = (number) => typeof number === 'number' && number > 0;
     const text = (row, column) => {
       const number = row.data[column.name];
-      return (column.delta && signed(number) ? '+' : '') + formatValue(number, column.format);
+      return (column.delta && signed(number) ? '+' : '') + this.format_value(number, column.format);
     };
     this.pivot_cache = { result, stamp, grid, columns, data_rows, breakdown, label_of, value_text, text, texts: new Map() };
     return this.pivot_cache;
@@ -663,11 +687,11 @@ class DataTable extends ChartElement {
     const th = ({ column, value, total, span = 1, rowspan = 1 }) => {
       const spans = `${span > 1 ? ` colspan="${span}"` : ''}${rowspan > 1 ? ` rowspan="${rowspan}"` : ''}`;
       const key = column && column.kind !== 'measure';
-      const label = key ? label_of(column.name) : value !== undefined ? value_text(value) : total ? t('Total', 'Total') : label_of(column.metric);
+      const label = key ? label_of(column.name) : value !== undefined ? value_text(value) : total ? this.msg('table.total') : label_of(column.metric);
       const sort_name = column && (key ? column.name : column.metric);
       const sortable = column && (key || !breakdown || column.total);
       const classes = [key ? '' : 'number', span > 1 ? 'bic-group' : ''].filter(Boolean).join(' ');
-      return `<th class="${classes}"${spans}${sortable ? ` data-column="${escapeHtml(sort_name)}"` : ''}>${escapeHtml(label)}${sortable ? arrow(sort_name) : ''}</th>`;
+      return sortable ? this.sort_header(sort_name, label, arrow(sort_name), ` class="${classes}"${spans}`) : `<th class="${classes}"${spans}>${escapeHtml(label)}</th>`;
     };
     const head = grid.headers.map((cells) => `<tr>${cells.map(th).join('')}</tr>`).join('');
 
@@ -678,16 +702,16 @@ class DataTable extends ChartElement {
         return `<td${this.cell_look(value, column, { total: Boolean(column.total) })}>${escapeHtml(text(row, column))}</td>`;
       }
       const open = !closed.has(row.key);
-      const toggle = index !== row.level - 1 ? '' : `<button type="button" class="bic-toggle" data-key="${escapeHtml(row.key)}" aria-expanded="${open}" aria-label="${escapeHtml(open ? t('Fermer', 'Close') : t('Ouvrir', 'Open'))}">${open ? '▾' : '▸'}</button>`;
+      const toggle = index !== row.level - 1 ? '' : `<button type="button" class="bic-toggle" data-key="${escapeHtml(row.key)}" aria-expanded="${open}" aria-label="${escapeHtml(open ? this.msg('table.close') : this.msg('table.open'))}">${open ? '▾' : '▸'}</button>`;
       const hidden = column.kind === 'attribute' || (column.kind === 'dimension' && index >= row.level);
       return `<td${this.cell_look(value, column, { total: true })}>${toggle}${hidden ? '' : escapeHtml(text(row, column))}</td>`;
     };
     const body = shown.map((row, index) => {
       const classes = [row.kind === 'subtotal' ? 'bic-subtotal' : '', by && selection.includes(String(row.data[by])) ? 'selected' : ''].filter(Boolean).join(' ');
       return `<tr data-index="${index}" ${by ? 'data-value' : ''} class="${classes}">${columns.map((column, i) => cell(row, column, i)).join('')}</tr>`;
-    }).join('') || `<tr><td class="bic-none" colspan="${columns.length}">${escapeHtml(t('Aucune ligne ne correspond', 'No matching row'))}</td></tr>`;
+    }).join('') || `<tr><td class="bic-none" colspan="${columns.length}">${escapeHtml(this.msg('table.no_match'))}</td></tr>`;
     const foot = !grid.total ? '' : `<tfoot><tr>${columns.map((column, index) => (
-      index === 0 ? `<td>${escapeHtml(t('Total', 'Total'))}</td>` :
+      index === 0 ? `<td>${escapeHtml(this.msg('table.total'))}</td>` :
       column.kind !== 'measure' ? '<td></td>' :
       `<td${this.cell_look(grid.total.data[column.name], column, { total: true })}>${escapeHtml(text(grid.total, column))}</td>`
     )).join('')}</tr></tfoot>`;
@@ -700,19 +724,18 @@ class DataTable extends ChartElement {
     parts.tools.hidden = !this.has_search;
     const notes = [];
     if (grid.cut) {
-      notes.push(t(`${formatValue(grid.cut.shown)} colonnes sur ${formatValue(grid.cut.total)}`, `${formatValue(grid.cut.shown)} of ${formatValue(grid.cut.total)} columns`));
+      notes.push(this.msg('table.columns_cut', { shown: this.format_value(grid.cut.shown), total: this.format_value(grid.cut.total) }));
     }
     const limited = spec.limit && result.rows.length >= spec.limit;
     if (limited && grid.rows.some((row) => row.kind === 'subtotal')) {
-      notes.push(t('Les sous-totaux comptent aussi les lignes coupées par limit', 'Subtotals also count the rows cut by limit'));
+      notes.push(this.msg('table.subtotals_cut'));
     }
     if (limited && this.has_search) {
-      notes.push(t(`La recherche porte sur les ${formatValue(data_rows.length)} premières lignes`, `Search covers the first ${formatValue(data_rows.length)} rows`));
+      notes.push(this.msg('table.search_cut', { n: this.format_value(data_rows.length) }));
     }
     parts.note.textContent = notes.join(' · ');
     parts.pager.hidden = !this.page_size;
-    const count = (value) => formatValue(value);
-    parts.range.textContent = `${page.total ? `${count(page.from)}–${count(page.to)}` : '0'} ${t('sur', 'of')} ${count(page.total)}`;
+    parts.range.textContent = this.page_range(page);
     parts.previous.disabled = page.page === 0;
     parts.next.disabled = page.page >= page.pages - 1;
     parts.foot.hidden = !notes.length && !this.page_size;
@@ -737,7 +760,7 @@ class DataTable extends ChartElement {
       return super.export_csv();
     }
     const { grid, label_of, value_text } = this.pivot_view(result, this.build_spec());
-    const words = { kind: t('Ligne', 'Row'), subtotal: t('Sous-total', 'Subtotal'), total: t('Total', 'Total') };
+    const words = { kind: this.msg('table.row'), subtotal: this.msg('table.subtotal'), total: this.msg('table.total') };
     const csv = pivotCsv(grid, { label: label_of, valueText: value_text, words });
     return toCsv(csv.rows, csv.columns, { labels: csv.labels });
   }

@@ -10,7 +10,7 @@ Without table, measure and by are names the server knows. With table="...", they
 - by: The dimension to split by. Clicking one of its values filters the other components.
 - sort-by: A measure or a dimension, with an optional direction: sort-by="revenue desc".
 - limit: The number of rows.
-- format: eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.
+- format: eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.
 - title: A title above the component.
 - where: An SQL condition for this component only. Refused in a sandboxed dashboard. Only with table.
 - date-column: The column the period of the page and time apply to, when it is not the one of the table. Only with table.
