@@ -25,14 +25,16 @@ import { clock, describeQuery, emitEvent, since } from '../events.js';
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
 // ('https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js': that file only).
-export function buildCsp({ scripts = [], styles = [] } = {}) {
+// `connect` lists what its scripts may call (fetch): none by default. Given by a Host whose dashboards ask their
+// engine themselves (embedDashboard({ connect }) and a <source-cube> in the dashboard).
+export function buildCsp({ scripts = [], styles = [], connect = [] } = {}) {
   return [
     "default-src 'none'",
     ["script-src 'unsafe-inline'", ...scripts].join(' '),  // inline scripts + the files named
     ["style-src 'unsafe-inline'", ...styles].join(' '),
     'img-src data: blob:',
     'font-src data:',
-    "connect-src 'none'",   // no fetch / XHR / WebSocket / EventSource / beacon
+    connect.length ? ['connect-src', ...connect].join(' ') : "connect-src 'none'",  // no fetch / XHR / WebSocket / EventSource / beacon
     "form-action 'none'",
     "base-uri 'none'",
     "frame-src 'none'",     // a frame of the document cannot be navigated to another address
@@ -914,6 +916,25 @@ const LOCKDOWN = `(() => {
   Element.prototype.attachShadow = function (init) { const root = attachShadow.call(this, init); watch(root); return root; };
 })();`;
 
+// An address the scripts of the iframe may call, as a CSP source: an origin (`https://cube.example.com`), a
+// folder (`https://example.com/cubejs-api/v1/`: every address under it) or one address. https only, except on
+// this machine; no wildcard.
+function connectSource(url) {
+  const { protocol, hostname, origin, pathname, search, hash } = new URL(url);
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+  if (!(protocol === 'https:' || (protocol === 'http:' && local)) || /[*;,'\s]/.test(String(url)) || search || hash) {
+    fail(`connect: ${url} is not an address the iframe can be allowed to call: give an https origin, folder (ending with /) or address, without * ; , ' ? or #`);
+  }
+  return pathname === '/' ? origin : origin + pathname;
+}
+
+function connectSources(connect = []) {
+  if (!Array.isArray(connect) || connect.some((url) => typeof url !== 'string' && !(url instanceof URL))) {
+    fail(`connect must be a list of addresses, got ${JSON.stringify(connect)}`);
+  }
+  return connect.map((url) => connectSource(String(url)));
+}
+
 const attribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
 // `crossorigin`: never a cookie with a request of the frame. The server of the file must then allow it (CORS),
@@ -990,7 +1011,7 @@ export function layoutFile(components) {
   return new URL('layout.css', components).href;
 }
 
-const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'css', 'theme', 'lang', 'base'];
+const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'connect', 'css', 'theme', 'lang', 'base'];
 
 // The libraries bi-components.js loads from its own folder when a component needs them (src/libraries.js):
 // echarts.js, ssf.js. The frame may load them, there and nowhere else.
@@ -1005,7 +1026,7 @@ const USES_ECHARTS = new RegExp(`\\b${LIBRARIES.echarts.global}\\b`);
 
 // The `srcdoc` of <iframe sandbox="allow-scripts">: the dashboard (`body`, untrusted), and all it needs.
 // The iframe may download bi-components.js (`components`), the libraries next to it, and the `resources`: those
-// files and nothing else.
+// files and nothing else. Its scripts may call the addresses of `connect`, and none without it.
 export function buildSrcdoc(options = {}) {
   for (const name of Object.keys(options)) {
     if (!SRCDOC_OPTIONS.includes(name)) {
@@ -1021,7 +1042,7 @@ export function buildSrcdoc(options = {}) {
   }
   allowed.scripts.push(fileSource(components), ...libraries.map(fileSource));
   head.push({ type: 'script', src: components, defer: true, cors: false });
-  const csp = buildCsp(allowed);
+  const csp = buildCsp({ ...allowed, connect: connectSources(options.connect) });
   const { body, css, theme, lang } = options;
   return [
     '<!doctype html>',
@@ -1050,7 +1071,7 @@ export function buildSrcdoc(options = {}) {
 // embedDashboard: the one function a Host calls
 // ---------------------------------------------------------------------------
 
-const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base', 'layout'];
+const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'connect', 'css', 'theme', 'lang', 'title', 'base', 'layout'];
 const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
@@ -1082,7 +1103,7 @@ export function embedDashboard(container, options = {}) {
   if (typeof options.resolveQuery !== 'function') {
     fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
   }
-  const { components, html, resources = [], css = '', theme, lang = 'en', base, layout = true, ...bridgeOptions } = options;
+  const { components, html, resources = [], connect = [], css = '', theme, lang = 'en', base, layout = true, ...bridgeOptions } = options;
   if (typeof layout !== 'boolean') {
     fail('layout must be true (the default: layout.css next to bi-components.js lays out the dashboard) or false (your own CSS, in resources or css)');
   }
@@ -1094,6 +1115,8 @@ export function embedDashboard(container, options = {}) {
   // layout.css first: in the layer "bic", below any rule of the Host whatever the order; first, all the same
   const { head } = frameResources([...(layout ? [layoutFile(script)] : []), ...resources], base);
   const files = head.map((resource) => resource.href || resource.src);
+  // The engine the dashboards may call themselves (a <source-cube> in the dashboard): checked now
+  connectSources(connect);
   const stylesheets = head.filter((resource) => resource.type === 'style').map((resource) => resource.href);
 
   const iframe = container.ownerDocument.createElement('iframe');
@@ -1169,7 +1192,7 @@ export function embedDashboard(container, options = {}) {
       bridge.generation = (bridge.generation || 0) + 1;  // answers to the previous dashboard are dropped
       bridge.loadStarted();
       bridge.emit('load', { html_length: String(nextHtml ?? '').length });
-      iframe.srcdoc = buildSrcdoc({ body: String(nextHtml ?? ''), components: script, resources: files, css, lang, theme: bridge.state.theme?.mode });
+      iframe.srcdoc = buildSrcdoc({ body: String(nextHtml ?? ''), components: script, resources: files, connect, css, lang, theme: bridge.state.theme?.mode });
       bridge.onStateChange?.(bridge.state);  // the selection was reset
     },
     destroy() {

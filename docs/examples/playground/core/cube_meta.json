@@ -1,0 +1,381 @@
+{
+ "cubes": [
+  {
+   "name": "orders",
+   "type": "cube",
+   "title": "Orders",
+   "isVisible": true,
+   "public": true,
+   "description": "One row per order.",
+   "measures": [
+    {
+     "name": "orders.revenue",
+     "title": "Orders Revenue",
+     "description": "Revenue of the orders, before discounts.",
+     "shortTitle": "Revenue",
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "cumulativeTotal": false,
+     "cumulative": false,
+     "type": "number",
+     "aggType": "sum",
+     "drillMembers": [],
+     "drillMembersGrouped": {
+      "measures": [],
+      "dimensions": []
+     },
+     "meta": {
+      "format": "eur",
+      "synonyms": [
+       "sales",
+       "turnover"
+      ]
+     },
+     "isVisible": true,
+     "public": true
+    },
+    {
+     "name": "orders.net_revenue",
+     "title": "Orders Net revenue",
+     "description": "Revenue minus discounts.",
+     "shortTitle": "Net revenue",
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "cumulativeTotal": false,
+     "cumulative": false,
+     "type": "number",
+     "aggType": "sum",
+     "drillMembers": [],
+     "drillMembersGrouped": {
+      "measures": [],
+      "dimensions": []
+     },
+     "meta": {
+      "format": "eur"
+     },
+     "isVisible": true,
+     "public": true
+    },
+    {
+     "name": "orders.discounts",
+     "title": "Orders Discounts",
+     "description": "Discounts given on the orders.",
+     "shortTitle": "Discounts",
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "cumulativeTotal": false,
+     "cumulative": false,
+     "type": "number",
+     "aggType": "sum",
+     "drillMembers": [],
+     "drillMembersGrouped": {
+      "measures": [],
+      "dimensions": []
+     },
+     "meta": {
+      "format": "eur"
+     },
+     "isVisible": true,
+     "public": true
+    },
+    {
+     "name": "orders.orders",
+     "title": "Orders Orders",
+     "description": "Number of orders.",
+     "shortTitle": "Orders",
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "cumulativeTotal": false,
+     "cumulative": false,
+     "type": "number",
+     "aggType": "count",
+     "drillMembers": [],
+     "drillMembersGrouped": {
+      "measures": [],
+      "dimensions": []
+     },
+     "meta": {
+      "format": "int",
+      "synonyms": [
+       "order_count"
+      ]
+     },
+     "isVisible": true,
+     "public": true
+    },
+    {
+     "name": "orders.units",
+     "title": "Orders Units",
+     "description": "Number of items sold.",
+     "shortTitle": "Units",
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "cumulativeTotal": false,
+     "cumulative": false,
+     "type": "number",
+     "aggType": "sum",
+     "drillMembers": [],
+     "drillMembersGrouped": {
+      "measures": [],
+      "dimensions": []
+     },
+     "meta": {
+      "format": "int",
+      "synonyms": [
+       "quantity"
+      ]
+     },
+     "isVisible": true,
+     "public": true
+    },
+    {
+     "name": "orders.countries",
+     "title": "Orders Countries",
+     "description": "Number of countries with an order.",
+     "shortTitle": "Countries",
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "cumulativeTotal": false,
+     "cumulative": false,
+     "type": "number",
+     "aggType": "countDistinct",
+     "drillMembers": [],
+     "drillMembersGrouped": {
+      "measures": [],
+      "dimensions": []
+     },
+     "meta": {
+      "format": "int"
+     },
+     "isVisible": true,
+     "public": true
+    },
+    {
+     "name": "orders.avg_order_value",
+     "title": "Orders Average order value",
+     "description": "Revenue divided by orders, computed on the whole group.",
+     "shortTitle": "Average order value",
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "cumulativeTotal": false,
+     "cumulative": false,
+     "type": "number",
+     "aggType": "number",
+     "drillMembers": [],
+     "drillMembersGrouped": {
+      "measures": [],
+      "dimensions": []
+     },
+     "meta": {
+      "format": "eur",
+      "synonyms": [
+       "aov",
+       "basket"
+      ],
+      "ratio": [
+       "revenue",
+       "orders"
+      ]
+     },
+     "isVisible": true,
+     "public": true
+    },
+    {
+     "name": "orders.discount_rate",
+     "title": "Orders Discount rate",
+     "description": "Discounts as a share of revenue.",
+     "shortTitle": "Discount rate",
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "cumulativeTotal": false,
+     "cumulative": false,
+     "type": "number",
+     "aggType": "number",
+     "drillMembers": [],
+     "drillMembersGrouped": {
+      "measures": [],
+      "dimensions": []
+     },
+     "meta": {
+      "format": "pct",
+      "ratio": [
+       "discounts",
+       "revenue"
+      ]
+     },
+     "isVisible": true,
+     "public": true
+    },
+    {
+     "name": "orders.web_revenue",
+     "title": "Orders Web revenue",
+     "description": "Revenue of the orders placed on the Web.",
+     "shortTitle": "Web revenue",
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "cumulativeTotal": false,
+     "cumulative": false,
+     "type": "number",
+     "aggType": "sum",
+     "drillMembers": [],
+     "drillMembersGrouped": {
+      "measures": [],
+      "dimensions": []
+     },
+     "meta": {
+      "format": "eur"
+     },
+     "isVisible": true,
+     "public": true
+    },
+    {
+     "name": "orders.web_share",
+     "title": "Orders Web share",
+     "description": "Share of the revenue made on the Web.",
+     "shortTitle": "Web share",
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "cumulativeTotal": false,
+     "cumulative": false,
+     "type": "number",
+     "aggType": "number",
+     "drillMembers": [],
+     "drillMembersGrouped": {
+      "measures": [],
+      "dimensions": []
+     },
+     "meta": {
+      "format": "pct",
+      "ratio": [
+       "web_revenue",
+       "revenue"
+      ]
+     },
+     "isVisible": true,
+     "public": true
+    }
+   ],
+   "dimensions": [
+    {
+     "name": "orders.order_date",
+     "title": "Orders Date",
+     "type": "time",
+     "shortTitle": "Date",
+     "suggestFilterValues": true,
+     "isVisible": true,
+     "public": true,
+     "primaryKey": false
+    },
+    {
+     "name": "orders.country",
+     "title": "Orders Country",
+     "type": "string",
+     "description": "Country of the customer.",
+     "shortTitle": "Country",
+     "suggestFilterValues": true,
+     "meta": {
+      "synonyms": [
+       "market"
+      ]
+     },
+     "isVisible": true,
+     "public": true,
+     "primaryKey": false
+    },
+    {
+     "name": "orders.channel",
+     "title": "Orders Channel",
+     "type": "string",
+     "description": "Where the order was placed: Web, Store or Marketplace.",
+     "shortTitle": "Channel",
+     "suggestFilterValues": true,
+     "meta": {
+      "synonyms": [
+       "sales_channel"
+      ]
+     },
+     "isVisible": true,
+     "public": true,
+     "primaryKey": false
+    },
+    {
+     "name": "orders.category",
+     "title": "Orders Category",
+     "type": "string",
+     "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+     "shortTitle": "Category",
+     "suggestFilterValues": true,
+     "meta": {
+      "synonyms": [
+       "product_category"
+      ]
+     },
+     "isVisible": true,
+     "public": true,
+     "primaryKey": false
+    },
+    {
+     "name": "orders.customer_type",
+     "title": "Orders Customer type",
+     "type": "string",
+     "description": "New or Returning.",
+     "shortTitle": "Customer type",
+     "suggestFilterValues": true,
+     "isVisible": true,
+     "public": true,
+     "primaryKey": false
+    },
+    {
+     "name": "orders.order_amount",
+     "title": "Orders Order amount",
+     "type": "number",
+     "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+     "shortTitle": "Order amount",
+     "suggestFilterValues": true,
+     "formatDescription": {
+      "name": "number",
+      "specifier": ",.2~f"
+     },
+     "isVisible": true,
+     "public": true,
+     "primaryKey": false
+    },
+    {
+     "name": "orders.has_discount",
+     "title": "Orders Has a discount",
+     "type": "boolean",
+     "description": "Whether the order got a discount (true or false).",
+     "shortTitle": "Has a discount",
+     "suggestFilterValues": true,
+     "isVisible": true,
+     "public": true,
+     "primaryKey": false
+    }
+   ],
+   "segments": [],
+   "hierarchies": [],
+   "folders": [],
+   "nestedFolders": []
+  }
+ ]
+}

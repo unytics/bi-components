@@ -4,7 +4,7 @@ What a "chat with your data" product looks like once a model writes the dashboar
 
 **Live:** <https://unytics.io/bi-components/examples/playground/>
 
-No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a semantic engine on the server, with the rights of the person looking at it: the file of measures `core/measures.yaml` on DuckDB, or [MetricFlow](../../guides/metricflow.md), the semantic layer of dbt, on the dbt project [`docs/examples/metricflow`](../metricflow), which has the same names.
+No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a semantic engine on the server, with the rights of the person looking at it: the file of measures `core/measures.yaml` on DuckDB, or [MetricFlow](../../guides/metricflow.md), the semantic layer of dbt, on the dbt project [`docs/examples/metricflow`](../metricflow), which has the same names. A third engine is not on the server: [Cube](../../guides/cube.md), which the dashboard asks itself, from its frame, with the token of the viewer.
 
 ## Two interchangeable servers: run one
 
@@ -33,6 +33,7 @@ playground/
 ├── core/                what any server needs; no web framework in it
 │   ├── playground.py        viewer profiles, what the interface shows, how a batch of queries is answered, the model
 │   ├── measures.yaml        the measures, dimensions and params: what the engine answers and what a model reads
+│   ├── cube_meta.json       the data model of the Cube of docs/examples/cube, as its /meta answers it: what a model reads with Cube
 │   ├── semantic_engine.py   loads the data into DuckDB, for the two engines of the Python package: measures.yaml, MetricFlow
 │   ├── bundler.py           the code of the interface, with where it imports BI Components from
 │   ├── conversations.py     the recorded conversations and the HTML of each dashboard
@@ -54,7 +55,8 @@ Neither server imports the other. Each one imports `core/` and serves `frontend/
 - **"A report with tabs and a ranking"**: a row of figures, a `<tab-group>`, and a ranking with progress bars written as a short script; no CSS and one class (`bic-row`).
 - **"When the model invents a measure"**: the unknown name is refused and shown in the component, then corrected at the next turn.
 - **"Stress test"**: a dashboard that tries to leave its sandbox and to read what it should not.
-- **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, or MetricFlow when it is installed: the same dashboards, the same figures), light / dark, and the figures of the last batch of queries.
+- **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, MetricFlow when it is installed, or Cube: the same dashboards, the same figures), light / dark, and the figures of the last batch of queries.
+- **"Cube: the same weekdays last year"**: a dashboard answered by [Cube](../../guides/cube.md#in-a-sandboxed-frame), asked by the frame itself. It compares each day with the same weekday 364 days before (`yoy_364`), a comparison Cube declares and the file of measures does not. Change the viewer: the frame gets their token, and Cube keeps the rows of their countries.
 - **A phone**: the conversation, the sidebar and the dashboard take the screen in turn.
 
 Without `BIC_MODEL` ([Connecting a model](#connecting-a-model)), "New chat" and the reply box open a dialog saying that no model is connected, with a contact button (`CONTACT_URL` and `CONTACT_LABEL` environment variables; the issues of the repository when unset).
@@ -72,6 +74,17 @@ The interface hands batches to a `send` function and receives answers through `s
 
 - **FastAPI**: `POST api/queries` with the batch, answers in the response. Nothing is kept between two requests.
 - **Streamlit**: a component has a single value, not a message queue. The batch (every query still waiting) leaves as that value; the script answers the queries it has not answered yet, and one rerun delivers them. Because each batch holds all waiting queries, nothing is lost when Streamlit abandons a run to start a newer one.
+
+With **Cube**, the queries do not reach the server at all:
+
+```
+Sandboxed iframe                                                         Cube (docs/examples/cube)
+<source-cube url token>, put by the page in front of the dashboard
+components, custom scripts  ->  each query, Authorization: <token>  ->   checks the token, queryRewrite
+                            <-  rows of the viewer's countries      <-
+```
+
+The page puts `<source-cube url="..." token="...">` in front of the dashboard, with the token of the viewer, and gives `embedDashboard` the option `connect`: the policy of the frame lets it call Cube, and nothing else. Another viewer is another token: the frame gets its document again. The tokens are public, signed with the public secret of the example (`PROFILES` in `core/playground.py`, the first two are those of [Cube from the browser](../cube.md)), because the data is the public sample orders; with your data, your backend signs a short token for the signed-in viewer (`token-url`, see [Who sees what](../../guides/cube.md#who-sees-what)). `CUBE_URL` gives another Cube, for instance `http://localhost:4000/cubejs-api/v1` (the README of [`docs/examples/cube`](../cube)).
 
 In both cases the 10 ms window opens with the first query and is never restarted, so charts (sent at once) and score cards (batched by the iframe within 4 ms) leave together. The frame's document is replaced only when the dashboard changes; theme and viewer are pushed with `dashboard.setState`.
 
@@ -102,6 +115,7 @@ The [smaller Streamlit example](../streamlit-basic) gives its dashboards no othe
 - The page runs in the visitor's browser, so the server trusts nothing it receives: the engine rebuilds every query from the names of `measures.yaml` (or of the semantic manifest, for MetricFlow), rejects unknown fields, and applies `restrict_filters`, where an empty list of allowed values means "access denied", never "no restriction".
 - SQL names come from white lists; every value is a query parameter.
 - The viewer travels with each batch. Here it is a choice in the account menu; a real application reads it from the signed-in session. An unknown viewer sees nothing.
+- With Cube, the frame may also call Cube's REST API (`connect-src` names it), with the token the page gave it. The rules are Cube's: the token carries the countries of the viewer, and `queryRewrite` adds them to every query. Cube allows the origin `null`, the one of a sandboxed frame; the token, not CORS, protects it.
 
 ## Connecting a model
 
@@ -118,7 +132,7 @@ def ask(*, system, messages):
 BIC_MODEL=my_models:ask uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000
 ```
 
-The servers run the conversation loop of the package (`Conversation`, see `ask()` in `core/playground.py`): the model writes, the validator checks the dashboard and its queries against `measures.yaml`, the problems go back to the model at most twice, and the page shows only a dashboard that passed. A question asked in a recorded conversation goes on from it; "New chat" starts an empty one. Nothing else changes: the sandbox, the checks of the queries and the engine do not depend on who wrote the HTML.
+The servers run the conversation loop of the package (`Conversation`, see `ask()` in `core/playground.py`): the model writes, the validator checks the dashboard and its queries against `measures.yaml` (with Cube: against what Cube declares, its names and its comparisons, `cube_capabilities()`), the problems go back to the model at most twice, and the page shows only a dashboard that passed. A question asked in a recorded conversation goes on from it; "New chat" starts an empty one. Nothing else changes: the sandbox, the checks of the queries and the engine do not depend on who wrote the HTML.
 
 To try it with no key, the toy model of the Streamlit example: `BIC_MODEL=toy_model:toy_model PYTHONPATH=docs/examples/streamlit-basic`.
 

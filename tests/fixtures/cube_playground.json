@@ -1,0 +1,1470 @@
+{
+ "about": "The dashboard of the recorded conversation cube-weekdays of the playground (docs/examples/playground/core/conversations.py, CUBE_V2: test_playground.py checks they are the same), the tokens of two viewers (those of docs/examples/cube.md, signed with the public secret of the example), and what Cube answered to each query its frame sent, by viewer: '<profile of the token> <path> <query>'. Read by the check 'playground with Cube' of tests/e2e/run.mjs, which records it again with CUBE_RECORD.",
+ "html": "<h1>Weekly sales</h1>\n<period-filter presets=\"30d,90d,ytd,last_quarter\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<option-filter option=\"period_comparison_method\" type=\"segmented\" label=\"Compare with\" default=\"yoy_364\" choices=\"yoy_364:Same weekdays, yoy:Same dates, prev_period:Previous period\"></option-filter>\n<score-card measure=\"revenue\" compare></score-card>\n<score-card measure=\"orders\" compare></score-card>\n<score-card measure=\"avg_order_value\" compare></score-card>\n<line-chart measure=\"revenue\" time=\"week\" compare title=\"Weekly revenue\" height=\"280px\"></line-chart>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue by country\" height=\"260px\"></bar-chart>\n  <data-table by=\"category\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Categories\"></data-table>\n</div>\n",
+ "date_range": [
+  "2026-06-01",
+  "2026-11-29"
+ ],
+ "tokens": {
+  "global_hq": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM",
+  "western_europe": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoid2VzdGVybl9ldXJvcGUiLCJjb3VudHJpZXMiOlsiRnJhbmNlIiwiR2VybWFueSIsIlNwYWluIl0sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.hG05DRURgXk3mk2o1-a8ktymbHtibmpALehZ8NhXDTQ"
+ },
+ "answers": {
+  "global_hq load {\"dimensions\": [\"orders.category\"], \"limit\": 50000, \"measures\": [\"orders.revenue\", \"orders.orders\", \"orders.avg_order_value\"], \"order\": [[\"orders.revenue\", \"desc\"], [\"orders.category\", \"asc\"]], \"timeDimensions\": [{\"dateRange\": [\"2026-06-01\", \"2026-11-29\"], \"dimension\": \"orders.order_date\"}]}": {
+   "data": [
+    {
+     "orders.category": "Glasses",
+     "orders.revenue": "196724.77",
+     "orders.orders": "409",
+     "orders.avg_order_value": "480.98965770171145"
+    },
+    {
+     "orders.category": "Sunglasses",
+     "orders.revenue": "114892.18",
+     "orders.orders": "352",
+     "orders.avg_order_value": "326.3982386363636"
+    },
+    {
+     "orders.category": "Lenses",
+     "orders.revenue": "52101.45",
+     "orders.orders": "346",
+     "orders.avg_order_value": "150.582225433526"
+    },
+    {
+     "orders.category": "Accessories",
+     "orders.revenue": "10195.55",
+     "orders.orders": "167",
+     "orders.avg_order_value": "61.05119760479042"
+    }
+   ]
+  },
+  "global_hq load {\"dimensions\": [\"orders.channel\"], \"limit\": 50000, \"measures\": [], \"order\": [[\"orders.channel\", \"asc\"]]}": {
+   "data": [
+    {
+     "orders.channel": "Marketplace"
+    },
+    {
+     "orders.channel": "Store"
+    },
+    {
+     "orders.channel": "Web"
+    }
+   ]
+  },
+  "global_hq load {\"dimensions\": [\"orders.country\"], \"limit\": 50000, \"measures\": [\"orders.revenue\"], \"order\": [[\"orders.revenue\", \"desc\"], [\"orders.country\", \"asc\"]], \"timeDimensions\": [{\"dateRange\": [\"2026-06-01\", \"2026-11-29\"], \"dimension\": \"orders.order_date\"}]}": {
+   "data": [
+    {
+     "orders.country": "France",
+     "orders.revenue": "131317.3"
+    },
+    {
+     "orders.country": "Germany",
+     "orders.revenue": "94875.97"
+    },
+    {
+     "orders.country": "Italy",
+     "orders.revenue": "57741.27"
+    },
+    {
+     "orders.country": "Spain",
+     "orders.revenue": "56157.12"
+    },
+    {
+     "orders.country": "Belgium",
+     "orders.revenue": "33822.29"
+    }
+   ]
+  },
+  "global_hq load {\"dimensions\": [], \"limit\": 50000, \"measures\": [\"orders.revenue\", \"orders.orders\", \"orders.avg_order_value\"], \"timeDimensions\": [{\"dateRange\": [\"2025-06-02\", \"2025-11-30\"], \"dimension\": \"orders.order_date\"}]}": {
+   "data": [
+    {
+     "orders.revenue": "380225",
+     "orders.orders": "1274",
+     "orders.avg_order_value": "298.4497645211931"
+    }
+   ]
+  },
+  "global_hq load {\"dimensions\": [], \"limit\": 50000, \"measures\": [\"orders.revenue\", \"orders.orders\", \"orders.avg_order_value\"], \"timeDimensions\": [{\"dateRange\": [\"2026-06-01\", \"2026-11-29\"], \"dimension\": \"orders.order_date\"}]}": {
+   "data": [
+    {
+     "orders.revenue": "373913.95",
+     "orders.orders": "1274",
+     "orders.avg_order_value": "293.4960361067504"
+    }
+   ]
+  },
+  "global_hq load {\"dimensions\": [], \"limit\": 50000, \"measures\": [\"orders.revenue\"], \"order\": [[\"orders.order_date\", \"asc\"]], \"timeDimensions\": [{\"dateRange\": [\"2026-06-01\", \"2026-11-29\"], \"dimension\": \"orders.order_date\", \"granularity\": \"week\"}]}": {
+   "data": [
+    {
+     "orders.order_date.week": "2026-06-01T00:00:00.000",
+     "orders.revenue": "12857.59",
+     "orders.order_date": "2026-06-01T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-06-08T00:00:00.000",
+     "orders.revenue": "16360.18",
+     "orders.order_date": "2026-06-08T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-06-15T00:00:00.000",
+     "orders.revenue": "13908.25",
+     "orders.order_date": "2026-06-15T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-06-22T00:00:00.000",
+     "orders.revenue": "11788.02",
+     "orders.order_date": "2026-06-22T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-06-29T00:00:00.000",
+     "orders.revenue": "14871.31",
+     "orders.order_date": "2026-06-29T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-07-06T00:00:00.000",
+     "orders.revenue": "13567.17",
+     "orders.order_date": "2026-07-06T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-07-13T00:00:00.000",
+     "orders.revenue": "16835.5",
+     "orders.order_date": "2026-07-13T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-07-20T00:00:00.000",
+     "orders.revenue": "14136.93",
+     "orders.order_date": "2026-07-20T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-07-27T00:00:00.000",
+     "orders.revenue": "14285.6",
+     "orders.order_date": "2026-07-27T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-08-03T00:00:00.000",
+     "orders.revenue": "15133.9",
+     "orders.order_date": "2026-08-03T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-08-10T00:00:00.000",
+     "orders.revenue": "16805.39",
+     "orders.order_date": "2026-08-10T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-08-17T00:00:00.000",
+     "orders.revenue": "11975.51",
+     "orders.order_date": "2026-08-17T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-08-24T00:00:00.000",
+     "orders.revenue": "15370.35",
+     "orders.order_date": "2026-08-24T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-08-31T00:00:00.000",
+     "orders.revenue": "12783.25",
+     "orders.order_date": "2026-08-31T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-09-07T00:00:00.000",
+     "orders.revenue": "14479.68",
+     "orders.order_date": "2026-09-07T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-09-14T00:00:00.000",
+     "orders.revenue": "13808.31",
+     "orders.order_date": "2026-09-14T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-09-21T00:00:00.000",
+     "orders.revenue": "15208.03",
+     "orders.order_date": "2026-09-21T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-09-28T00:00:00.000",
+     "orders.revenue": "13396.65",
+     "orders.order_date": "2026-09-28T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-10-05T00:00:00.000",
+     "orders.revenue": "15696.56",
+     "orders.order_date": "2026-10-05T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-10-12T00:00:00.000",
+     "orders.revenue": "17030.86",
+     "orders.order_date": "2026-10-12T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-10-19T00:00:00.000",
+     "orders.revenue": "12954.17",
+     "orders.order_date": "2026-10-19T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-10-26T00:00:00.000",
+     "orders.revenue": "14450.55",
+     "orders.order_date": "2026-10-26T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-11-02T00:00:00.000",
+     "orders.revenue": "12726.58",
+     "orders.order_date": "2026-11-02T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-11-09T00:00:00.000",
+     "orders.revenue": "15556.67",
+     "orders.order_date": "2026-11-09T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-11-16T00:00:00.000",
+     "orders.revenue": "13283.26",
+     "orders.order_date": "2026-11-16T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-11-23T00:00:00.000",
+     "orders.revenue": "14643.68",
+     "orders.order_date": "2026-11-23T00:00:00.000"
+    }
+   ]
+  },
+  "global_hq load {\"dimensions\": [], \"limit\": 50000, \"measures\": [\"orders.revenue\"], \"timeDimensions\": [{\"dateRange\": [\"2025-06-02\", \"2025-11-30\"], \"dimension\": \"orders.order_date\", \"granularity\": \"week\"}]}": {
+   "data": [
+    {
+     "orders.order_date.week": "2025-06-02T00:00:00.000",
+     "orders.revenue": "16467.84",
+     "orders.order_date": "2025-06-02T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-06-09T00:00:00.000",
+     "orders.revenue": "13277.26",
+     "orders.order_date": "2025-06-09T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-06-16T00:00:00.000",
+     "orders.revenue": "15492.44",
+     "orders.order_date": "2025-06-16T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-06-23T00:00:00.000",
+     "orders.revenue": "16191.76",
+     "orders.order_date": "2025-06-23T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-06-30T00:00:00.000",
+     "orders.revenue": "13691.63",
+     "orders.order_date": "2025-06-30T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-07-07T00:00:00.000",
+     "orders.revenue": "13868.1",
+     "orders.order_date": "2025-07-07T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-07-14T00:00:00.000",
+     "orders.revenue": "15102.46",
+     "orders.order_date": "2025-07-14T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-07-21T00:00:00.000",
+     "orders.revenue": "16679.63",
+     "orders.order_date": "2025-07-21T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-07-28T00:00:00.000",
+     "orders.revenue": "15468.09",
+     "orders.order_date": "2025-07-28T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-08-04T00:00:00.000",
+     "orders.revenue": "15639.18",
+     "orders.order_date": "2025-08-04T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-08-11T00:00:00.000",
+     "orders.revenue": "13603.45",
+     "orders.order_date": "2025-08-11T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-08-18T00:00:00.000",
+     "orders.revenue": "15689.87",
+     "orders.order_date": "2025-08-18T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-08-25T00:00:00.000",
+     "orders.revenue": "13903.6",
+     "orders.order_date": "2025-08-25T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-09-01T00:00:00.000",
+     "orders.revenue": "15967.3",
+     "orders.order_date": "2025-09-01T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-09-08T00:00:00.000",
+     "orders.revenue": "14219.74",
+     "orders.order_date": "2025-09-08T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-09-15T00:00:00.000",
+     "orders.revenue": "13189.09",
+     "orders.order_date": "2025-09-15T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-09-22T00:00:00.000",
+     "orders.revenue": "16126.38",
+     "orders.order_date": "2025-09-22T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-09-29T00:00:00.000",
+     "orders.revenue": "14373.85",
+     "orders.order_date": "2025-09-29T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-10-06T00:00:00.000",
+     "orders.revenue": "12852.88",
+     "orders.order_date": "2025-10-06T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-10-13T00:00:00.000",
+     "orders.revenue": "14694.61",
+     "orders.order_date": "2025-10-13T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-10-20T00:00:00.000",
+     "orders.revenue": "14443.23",
+     "orders.order_date": "2025-10-20T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-10-27T00:00:00.000",
+     "orders.revenue": "12435.36",
+     "orders.order_date": "2025-10-27T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-11-03T00:00:00.000",
+     "orders.revenue": "15249.05",
+     "orders.order_date": "2025-11-03T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-11-10T00:00:00.000",
+     "orders.revenue": "12254.26",
+     "orders.order_date": "2025-11-10T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-11-17T00:00:00.000",
+     "orders.revenue": "13793.97",
+     "orders.order_date": "2025-11-17T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-11-24T00:00:00.000",
+     "orders.revenue": "15549.97",
+     "orders.order_date": "2025-11-24T00:00:00.000"
+    }
+   ]
+  },
+  "global_hq meta": {
+   "cubes": [
+    {
+     "name": "orders",
+     "type": "cube",
+     "title": "Orders",
+     "isVisible": true,
+     "public": true,
+     "description": "One row per order.",
+     "measures": [
+      {
+       "name": "orders.revenue",
+       "title": "Orders Revenue",
+       "description": "Revenue of the orders, before discounts.",
+       "shortTitle": "Revenue",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "sum",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "eur",
+        "synonyms": [
+         "sales",
+         "turnover"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.net_revenue",
+       "title": "Orders Net revenue",
+       "description": "Revenue minus discounts.",
+       "shortTitle": "Net revenue",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "sum",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "eur"
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.discounts",
+       "title": "Orders Discounts",
+       "description": "Discounts given on the orders.",
+       "shortTitle": "Discounts",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "sum",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "eur"
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.orders",
+       "title": "Orders Orders",
+       "description": "Number of orders.",
+       "shortTitle": "Orders",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "count",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "int",
+        "synonyms": [
+         "order_count"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.units",
+       "title": "Orders Units",
+       "description": "Number of items sold.",
+       "shortTitle": "Units",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "sum",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "int",
+        "synonyms": [
+         "quantity"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.countries",
+       "title": "Orders Countries",
+       "description": "Number of countries with an order.",
+       "shortTitle": "Countries",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "countDistinct",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "int"
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.avg_order_value",
+       "title": "Orders Average order value",
+       "description": "Revenue divided by orders, computed on the whole group.",
+       "shortTitle": "Average order value",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "number",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "eur",
+        "synonyms": [
+         "aov",
+         "basket"
+        ],
+        "ratio": [
+         "revenue",
+         "orders"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.discount_rate",
+       "title": "Orders Discount rate",
+       "description": "Discounts as a share of revenue.",
+       "shortTitle": "Discount rate",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "number",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "pct",
+        "ratio": [
+         "discounts",
+         "revenue"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.web_revenue",
+       "title": "Orders Web revenue",
+       "description": "Revenue of the orders placed on the Web.",
+       "shortTitle": "Web revenue",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "sum",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "eur"
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.web_share",
+       "title": "Orders Web share",
+       "description": "Share of the revenue made on the Web.",
+       "shortTitle": "Web share",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "number",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "pct",
+        "ratio": [
+         "web_revenue",
+         "revenue"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      }
+     ],
+     "dimensions": [
+      {
+       "name": "orders.order_date",
+       "title": "Orders Date",
+       "type": "time",
+       "shortTitle": "Date",
+       "suggestFilterValues": true,
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.country",
+       "title": "Orders Country",
+       "type": "string",
+       "description": "Country of the customer.",
+       "shortTitle": "Country",
+       "suggestFilterValues": true,
+       "meta": {
+        "synonyms": [
+         "market"
+        ]
+       },
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.channel",
+       "title": "Orders Channel",
+       "type": "string",
+       "description": "Where the order was placed: Web, Store or Marketplace.",
+       "shortTitle": "Channel",
+       "suggestFilterValues": true,
+       "meta": {
+        "synonyms": [
+         "sales_channel"
+        ]
+       },
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.category",
+       "title": "Orders Category",
+       "type": "string",
+       "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+       "shortTitle": "Category",
+       "suggestFilterValues": true,
+       "meta": {
+        "synonyms": [
+         "product_category"
+        ]
+       },
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.customer_type",
+       "title": "Orders Customer type",
+       "type": "string",
+       "description": "New or Returning.",
+       "shortTitle": "Customer type",
+       "suggestFilterValues": true,
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.order_amount",
+       "title": "Orders Order amount",
+       "type": "number",
+       "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+       "shortTitle": "Order amount",
+       "suggestFilterValues": true,
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.has_discount",
+       "title": "Orders Has a discount",
+       "type": "boolean",
+       "description": "Whether the order got a discount (true or false).",
+       "shortTitle": "Has a discount",
+       "suggestFilterValues": true,
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      }
+     ],
+     "segments": [],
+     "hierarchies": [],
+     "folders": [],
+     "nestedFolders": []
+    }
+   ]
+  },
+  "western_europe load {\"dimensions\": [\"orders.category\"], \"limit\": 50000, \"measures\": [\"orders.revenue\", \"orders.orders\", \"orders.avg_order_value\"], \"order\": [[\"orders.revenue\", \"desc\"], [\"orders.category\", \"asc\"]], \"timeDimensions\": [{\"dateRange\": [\"2026-06-01\", \"2026-11-29\"], \"dimension\": \"orders.order_date\"}]}": {
+   "data": [
+    {
+     "orders.category": "Glasses",
+     "orders.revenue": "148936.42",
+     "orders.orders": "313",
+     "orders.avg_order_value": "475.83520766773165"
+    },
+    {
+     "orders.category": "Sunglasses",
+     "orders.revenue": "86539.1",
+     "orders.orders": "263",
+     "orders.avg_order_value": "329.04600760456276"
+    },
+    {
+     "orders.category": "Lenses",
+     "orders.revenue": "39554.07",
+     "orders.orders": "266",
+     "orders.avg_order_value": "148.6995112781955"
+    },
+    {
+     "orders.category": "Accessories",
+     "orders.revenue": "7320.8",
+     "orders.orders": "126",
+     "orders.avg_order_value": "58.1015873015873"
+    }
+   ]
+  },
+  "western_europe load {\"dimensions\": [\"orders.channel\"], \"limit\": 50000, \"measures\": [], \"order\": [[\"orders.channel\", \"asc\"]]}": {
+   "data": [
+    {
+     "orders.channel": "Marketplace"
+    },
+    {
+     "orders.channel": "Store"
+    },
+    {
+     "orders.channel": "Web"
+    }
+   ]
+  },
+  "western_europe load {\"dimensions\": [\"orders.country\"], \"limit\": 50000, \"measures\": [\"orders.revenue\"], \"order\": [[\"orders.revenue\", \"desc\"], [\"orders.country\", \"asc\"]], \"timeDimensions\": [{\"dateRange\": [\"2026-06-01\", \"2026-11-29\"], \"dimension\": \"orders.order_date\"}]}": {
+   "data": [
+    {
+     "orders.country": "France",
+     "orders.revenue": "131317.3"
+    },
+    {
+     "orders.country": "Germany",
+     "orders.revenue": "94875.97"
+    },
+    {
+     "orders.country": "Spain",
+     "orders.revenue": "56157.12"
+    }
+   ]
+  },
+  "western_europe load {\"dimensions\": [], \"limit\": 50000, \"measures\": [\"orders.revenue\", \"orders.orders\", \"orders.avg_order_value\"], \"timeDimensions\": [{\"dateRange\": [\"2025-06-02\", \"2025-11-30\"], \"dimension\": \"orders.order_date\"}]}": {
+   "data": [
+    {
+     "orders.revenue": "300055.05",
+     "orders.orders": "992",
+     "orders.avg_order_value": "302.4748487903226"
+    }
+   ]
+  },
+  "western_europe load {\"dimensions\": [], \"limit\": 50000, \"measures\": [\"orders.revenue\", \"orders.orders\", \"orders.avg_order_value\"], \"timeDimensions\": [{\"dateRange\": [\"2026-06-01\", \"2026-11-29\"], \"dimension\": \"orders.order_date\"}]}": {
+   "data": [
+    {
+     "orders.revenue": "282350.39",
+     "orders.orders": "968",
+     "orders.avg_order_value": "291.68428719008267"
+    }
+   ]
+  },
+  "western_europe load {\"dimensions\": [], \"limit\": 50000, \"measures\": [\"orders.revenue\"], \"order\": [[\"orders.order_date\", \"asc\"]], \"timeDimensions\": [{\"dateRange\": [\"2026-06-01\", \"2026-11-29\"], \"dimension\": \"orders.order_date\", \"granularity\": \"week\"}]}": {
+   "data": [
+    {
+     "orders.order_date.week": "2026-06-01T00:00:00.000",
+     "orders.revenue": "10553.62",
+     "orders.order_date": "2026-06-01T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-06-08T00:00:00.000",
+     "orders.revenue": "11224.39",
+     "orders.order_date": "2026-06-08T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-06-15T00:00:00.000",
+     "orders.revenue": "10493.61",
+     "orders.order_date": "2026-06-15T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-06-22T00:00:00.000",
+     "orders.revenue": "8850.69",
+     "orders.order_date": "2026-06-22T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-06-29T00:00:00.000",
+     "orders.revenue": "12617.49",
+     "orders.order_date": "2026-06-29T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-07-06T00:00:00.000",
+     "orders.revenue": "11194.13",
+     "orders.order_date": "2026-07-06T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-07-13T00:00:00.000",
+     "orders.revenue": "10689.17",
+     "orders.order_date": "2026-07-13T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-07-20T00:00:00.000",
+     "orders.revenue": "10243.32",
+     "orders.order_date": "2026-07-20T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-07-27T00:00:00.000",
+     "orders.revenue": "9892.63",
+     "orders.order_date": "2026-07-27T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-08-03T00:00:00.000",
+     "orders.revenue": "10242.71",
+     "orders.order_date": "2026-08-03T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-08-10T00:00:00.000",
+     "orders.revenue": "12608.07",
+     "orders.order_date": "2026-08-10T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-08-17T00:00:00.000",
+     "orders.revenue": "8039.74",
+     "orders.order_date": "2026-08-17T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-08-24T00:00:00.000",
+     "orders.revenue": "13103.91",
+     "orders.order_date": "2026-08-24T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-08-31T00:00:00.000",
+     "orders.revenue": "8901.22",
+     "orders.order_date": "2026-08-31T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-09-07T00:00:00.000",
+     "orders.revenue": "12333.53",
+     "orders.order_date": "2026-09-07T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-09-14T00:00:00.000",
+     "orders.revenue": "10089.11",
+     "orders.order_date": "2026-09-14T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-09-21T00:00:00.000",
+     "orders.revenue": "11826.26",
+     "orders.order_date": "2026-09-21T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-09-28T00:00:00.000",
+     "orders.revenue": "10455.2",
+     "orders.order_date": "2026-09-28T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-10-05T00:00:00.000",
+     "orders.revenue": "13332.15",
+     "orders.order_date": "2026-10-05T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-10-12T00:00:00.000",
+     "orders.revenue": "12966.81",
+     "orders.order_date": "2026-10-12T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-10-19T00:00:00.000",
+     "orders.revenue": "9586.27",
+     "orders.order_date": "2026-10-19T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-10-26T00:00:00.000",
+     "orders.revenue": "12268.89",
+     "orders.order_date": "2026-10-26T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-11-02T00:00:00.000",
+     "orders.revenue": "7521.34",
+     "orders.order_date": "2026-11-02T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-11-09T00:00:00.000",
+     "orders.revenue": "9227.65",
+     "orders.order_date": "2026-11-09T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-11-16T00:00:00.000",
+     "orders.revenue": "11120.79",
+     "orders.order_date": "2026-11-16T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2026-11-23T00:00:00.000",
+     "orders.revenue": "12967.69",
+     "orders.order_date": "2026-11-23T00:00:00.000"
+    }
+   ]
+  },
+  "western_europe load {\"dimensions\": [], \"limit\": 50000, \"measures\": [\"orders.revenue\"], \"timeDimensions\": [{\"dateRange\": [\"2025-06-02\", \"2025-11-30\"], \"dimension\": \"orders.order_date\", \"granularity\": \"week\"}]}": {
+   "data": [
+    {
+     "orders.order_date.week": "2025-06-02T00:00:00.000",
+     "orders.revenue": "12771.84",
+     "orders.order_date": "2025-06-02T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-06-09T00:00:00.000",
+     "orders.revenue": "10449.6",
+     "orders.order_date": "2025-06-09T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-06-16T00:00:00.000",
+     "orders.revenue": "12105.53",
+     "orders.order_date": "2025-06-16T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-06-23T00:00:00.000",
+     "orders.revenue": "13644.45",
+     "orders.order_date": "2025-06-23T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-06-30T00:00:00.000",
+     "orders.revenue": "9240.75",
+     "orders.order_date": "2025-06-30T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-07-07T00:00:00.000",
+     "orders.revenue": "9444.01",
+     "orders.order_date": "2025-07-07T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-07-14T00:00:00.000",
+     "orders.revenue": "14187.13",
+     "orders.order_date": "2025-07-14T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-07-21T00:00:00.000",
+     "orders.revenue": "12824.79",
+     "orders.order_date": "2025-07-21T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-07-28T00:00:00.000",
+     "orders.revenue": "10784.04",
+     "orders.order_date": "2025-07-28T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-08-04T00:00:00.000",
+     "orders.revenue": "11650.54",
+     "orders.order_date": "2025-08-04T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-08-11T00:00:00.000",
+     "orders.revenue": "11655.93",
+     "orders.order_date": "2025-08-11T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-08-18T00:00:00.000",
+     "orders.revenue": "12997.93",
+     "orders.order_date": "2025-08-18T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-08-25T00:00:00.000",
+     "orders.revenue": "11656.5",
+     "orders.order_date": "2025-08-25T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-09-01T00:00:00.000",
+     "orders.revenue": "13424.16",
+     "orders.order_date": "2025-09-01T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-09-08T00:00:00.000",
+     "orders.revenue": "11713.27",
+     "orders.order_date": "2025-09-08T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-09-15T00:00:00.000",
+     "orders.revenue": "10321.38",
+     "orders.order_date": "2025-09-15T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-09-22T00:00:00.000",
+     "orders.revenue": "13008.85",
+     "orders.order_date": "2025-09-22T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-09-29T00:00:00.000",
+     "orders.revenue": "11098.53",
+     "orders.order_date": "2025-09-29T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-10-06T00:00:00.000",
+     "orders.revenue": "8967.21",
+     "orders.order_date": "2025-10-06T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-10-13T00:00:00.000",
+     "orders.revenue": "11429.88",
+     "orders.order_date": "2025-10-13T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-10-20T00:00:00.000",
+     "orders.revenue": "10723.36",
+     "orders.order_date": "2025-10-20T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-10-27T00:00:00.000",
+     "orders.revenue": "10091.91",
+     "orders.order_date": "2025-10-27T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-11-03T00:00:00.000",
+     "orders.revenue": "11874.5",
+     "orders.order_date": "2025-11-03T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-11-10T00:00:00.000",
+     "orders.revenue": "9290.07",
+     "orders.order_date": "2025-11-10T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-11-17T00:00:00.000",
+     "orders.revenue": "10649.23",
+     "orders.order_date": "2025-11-17T00:00:00.000"
+    },
+    {
+     "orders.order_date.week": "2025-11-24T00:00:00.000",
+     "orders.revenue": "14049.66",
+     "orders.order_date": "2025-11-24T00:00:00.000"
+    }
+   ]
+  },
+  "western_europe meta": {
+   "cubes": [
+    {
+     "name": "orders",
+     "type": "cube",
+     "title": "Orders",
+     "isVisible": true,
+     "public": true,
+     "description": "One row per order.",
+     "measures": [
+      {
+       "name": "orders.revenue",
+       "title": "Orders Revenue",
+       "description": "Revenue of the orders, before discounts.",
+       "shortTitle": "Revenue",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "sum",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "eur",
+        "synonyms": [
+         "sales",
+         "turnover"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.net_revenue",
+       "title": "Orders Net revenue",
+       "description": "Revenue minus discounts.",
+       "shortTitle": "Net revenue",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "sum",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "eur"
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.discounts",
+       "title": "Orders Discounts",
+       "description": "Discounts given on the orders.",
+       "shortTitle": "Discounts",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "sum",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "eur"
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.orders",
+       "title": "Orders Orders",
+       "description": "Number of orders.",
+       "shortTitle": "Orders",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "count",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "int",
+        "synonyms": [
+         "order_count"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.units",
+       "title": "Orders Units",
+       "description": "Number of items sold.",
+       "shortTitle": "Units",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "sum",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "int",
+        "synonyms": [
+         "quantity"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.countries",
+       "title": "Orders Countries",
+       "description": "Number of countries with an order.",
+       "shortTitle": "Countries",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "countDistinct",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "int"
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.avg_order_value",
+       "title": "Orders Average order value",
+       "description": "Revenue divided by orders, computed on the whole group.",
+       "shortTitle": "Average order value",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "number",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "eur",
+        "synonyms": [
+         "aov",
+         "basket"
+        ],
+        "ratio": [
+         "revenue",
+         "orders"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.discount_rate",
+       "title": "Orders Discount rate",
+       "description": "Discounts as a share of revenue.",
+       "shortTitle": "Discount rate",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "number",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "pct",
+        "ratio": [
+         "discounts",
+         "revenue"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.web_revenue",
+       "title": "Orders Web revenue",
+       "description": "Revenue of the orders placed on the Web.",
+       "shortTitle": "Web revenue",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "sum",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "eur"
+       },
+       "isVisible": true,
+       "public": true
+      },
+      {
+       "name": "orders.web_share",
+       "title": "Orders Web share",
+       "description": "Share of the revenue made on the Web.",
+       "shortTitle": "Web share",
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "cumulativeTotal": false,
+       "cumulative": false,
+       "type": "number",
+       "aggType": "number",
+       "drillMembers": [],
+       "drillMembersGrouped": {
+        "measures": [],
+        "dimensions": []
+       },
+       "meta": {
+        "format": "pct",
+        "ratio": [
+         "web_revenue",
+         "revenue"
+        ]
+       },
+       "isVisible": true,
+       "public": true
+      }
+     ],
+     "dimensions": [
+      {
+       "name": "orders.order_date",
+       "title": "Orders Date",
+       "type": "time",
+       "shortTitle": "Date",
+       "suggestFilterValues": true,
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.country",
+       "title": "Orders Country",
+       "type": "string",
+       "description": "Country of the customer.",
+       "shortTitle": "Country",
+       "suggestFilterValues": true,
+       "meta": {
+        "synonyms": [
+         "market"
+        ]
+       },
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.channel",
+       "title": "Orders Channel",
+       "type": "string",
+       "description": "Where the order was placed: Web, Store or Marketplace.",
+       "shortTitle": "Channel",
+       "suggestFilterValues": true,
+       "meta": {
+        "synonyms": [
+         "sales_channel"
+        ]
+       },
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.category",
+       "title": "Orders Category",
+       "type": "string",
+       "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+       "shortTitle": "Category",
+       "suggestFilterValues": true,
+       "meta": {
+        "synonyms": [
+         "product_category"
+        ]
+       },
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.customer_type",
+       "title": "Orders Customer type",
+       "type": "string",
+       "description": "New or Returning.",
+       "shortTitle": "Customer type",
+       "suggestFilterValues": true,
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.order_amount",
+       "title": "Orders Order amount",
+       "type": "number",
+       "description": "The revenue of one order, a number: for a histogram, with bin-width.",
+       "shortTitle": "Order amount",
+       "suggestFilterValues": true,
+       "formatDescription": {
+        "name": "number",
+        "specifier": ",.2~f"
+       },
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      },
+      {
+       "name": "orders.has_discount",
+       "title": "Orders Has a discount",
+       "type": "boolean",
+       "description": "Whether the order got a discount (true or false).",
+       "shortTitle": "Has a discount",
+       "suggestFilterValues": true,
+       "isVisible": true,
+       "public": true,
+       "primaryKey": false
+      }
+     ],
+     "segments": [],
+     "hierarchies": [],
+     "folders": [],
+     "nestedFolders": []
+    }
+   ]
+  }
+ }
+}

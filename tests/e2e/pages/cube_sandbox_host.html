@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A sandboxed dashboard that asks Cube itself, as the playground does with Cube</title>
+</head>
+<body>
+  <!-- The Host names Cube in the policy of the frame (connect), and puts a <source-cube> with the token of the
+       viewer in front of the dashboard: the frame asks Cube, the Host is never asked. The dashboard is the one of the
+       recorded conversation "cube-weekdays" of the playground (tests/fixtures/cube_playground.json). Cube is answered
+       by the test, from the recording. -->
+  <div id="dashboard" style="height: 1600px"></div>
+
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    const fixture = await (await fetch('../../fixtures/cube_playground.json')).json();
+    const cube = new URL('/fake-cube/cubejs-api/v1', location.href).href;
+    const attribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    const frameHtml = (profile) => `<source-cube url="${attribute(cube)}" token="${attribute(fixture.tokens[profile])}"></source-cube>\n${fixture.html}`;
+    window.hostQueries = [];
+    window.embedded = embedDashboard(document.getElementById('dashboard'), {
+      html: frameHtml('global_hq'),
+      connect: [`${cube}/`],
+      lang: 'en',
+      state: { dateRange: fixture.date_range, variables: { locale: 'en-GB' } },
+      resolveQuery: async (spec) => {
+        window.hostQueries.push(spec);
+        throw new Error('The Host answers nothing here: Cube does');
+      },
+    });
+    // Another viewer: another token, the frame gets its document again
+    window.viewAs = (profile) => window.embedded.load(frameHtml(profile));
+  </script>
+</body>
+</html>

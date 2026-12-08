@@ -9,6 +9,10 @@
 //   - `settle(inst, answers)`: their answers, `{ id: { rows, meta } | { error } }`
 // `startHttp` (plain HTTP, servers/fastapi) and the default export (a Streamlit component,
 // servers/streamlit) are the two ways of plugging them.
+//
+// One engine is not on the server: Cube. With it, the page puts a source-cube element with the token of the viewer in
+// front of the dashboard, and the frame asks Cube itself; the policy of the frame names Cube (`connect`) and
+// nothing else. Cube applies its own rules to each query: another viewer is another token.
 import { embedDashboard } from "__BI_COMPONENTS_HOST__";
 
 // What every dashboard gets besides BI Components (`resources` of embedDashboard): a CSS framework, which
@@ -137,6 +141,7 @@ function skeleton(data) {
 }
 
 // The text a model wrote for a message of a recorded conversation: its sentences, then its dashboard
+const attr = (value) => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 const asWritten = (message) => (message.dashboard ? `${message.text}\n\n\`\`\`html\n${message.dashboard.html.trim()}\n\`\`\`` : message.text);
 
 function create(root, data, send, ask) {
@@ -152,16 +157,19 @@ function create(root, data, send, ask) {
   // The recorded ones, and those started here when a model is connected (`live`: their history goes to the model)
   const conversations = [...data.conversations];
   const requested = new URLSearchParams(window.location.search).get("c");
+  const opened = conversations.find((conversation) => conversation.id === requested) || conversations[0];
+  // The engine a conversation was written for (the one with Cube's comparisons), when this server offers it
+  const engineOf = (conversation) => (data.engines || []).some((item) => item.id === conversation.engine) ? conversation.engine : null;
 
   const inst = {
     root, data, send, ask, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
     batchSeq: 0, rpcSeq: 0, liveSeq: 0, asking: false, loaded: null,
     ui: {
-      conversation: conversations.find((conversation) => conversation.id === requested) || conversations[0],
+      conversation: opened,
       versions: {},                   // conversation id -> version on screen (the last one by default)
       view: "preview",
       profile: data.profiles[0].id,   // who is looking: sent with every batch, applied by Python
-      engine: data.engines?.[0]?.id,  // which engine answers: the file of measures, or MetricFlow when the server has it
+      engine: engineOf(opened) || data.engines?.[0]?.id,  // which engine answers: the file of measures, MetricFlow, or Cube
       theme: "light",
     },
   };
@@ -169,9 +177,14 @@ function create(root, data, send, ask) {
   root.dataset.panel = narrow() ? "closed" : "open";
   root.dataset.wide = "false";  // "true": the dashboard alone, without the conversation
 
+  // Cube, asked by the frame: the frame may call its address, and no other
+  const cube = () => (inst.data.engines || []).find((item) => item.id === "cube");
+  const connect = cube() ? [`${cube().url}/`] : [];
   // The sandboxed frame, and the rules every query of a dashboard goes through
-  inst.dashboard = embedDashboard(root.querySelector(".bic-host-root"), {
+  const embed = (options) => embedDashboard(root.querySelector(".bic-host-root"), options);
+  const options = {
     resources: RESOURCES,
+    connect,
     css: data.dashboard_css,
     lang: "en",
     valuesMetric: "orders",
@@ -198,7 +211,23 @@ function create(root, data, send, ask) {
       }
       return answer;
     },
-  });
+  };
+  try {
+    inst.dashboard = embed(options);
+  }
+  catch (error) {
+    // A bi-components-host.js older than `connect` (the published one, before its next build): no Cube
+    if (!connect.length || !/"connect"/.test(error.message)) { throw error; }
+    delete options.connect;
+    inst.data = { ...inst.data, engines: inst.data.engines.filter((item) => item.id !== "cube") };
+    if (inst.ui.engine === "cube") { inst.ui.engine = inst.data.engines[0]?.id; options.state.variables.engine = inst.ui.engine; }
+    root.querySelector(".bic-host-root").replaceChildren();
+    inst.dashboard = embed(options);
+  }
+  const viaCube = () => inst.ui.engine === "cube" && cube();
+  const systemPrompt = () => (viaCube() ? cube().system_prompt : inst.data.system_prompt);
+  // What the frame gets: the dashboard, and with Cube the source that answers it, with the token of the viewer
+  const frameHtml = (html) => (viaCube() ? `<source-cube url="${attr(cube().url)}" token="${attr(profile().cube_token || "")}"></source-cube>\n${html}` : html);
 
   const dashboards = () => inst.ui.conversation.messages.filter((message) => message.dashboard).map((message) => message.dashboard);
   const version = () => Math.min(inst.ui.versions[inst.ui.conversation.id] ?? Infinity, dashboards().length - 1);
@@ -220,13 +249,15 @@ function create(root, data, send, ask) {
       <hr>${(inst.data.engines || []).length > 1 ? `<div class="pg-menu-label">Metrics engine</div>
       ${inst.data.engines.map((item) => `<button class="pg-menu-item" role="menuitemradio" data-action="engine" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === inst.ui.engine}">
         <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}
-      <div class="pg-menu-note">The same names, the same rows: the dashboards do not change.</div>
+      <div class="pg-menu-note">The same names, the same rows: the dashboards do not change.${cube() ? " With Cube, the rules of each viewer are Cube's, carried by their token." : ""}</div>
       <hr>` : ""}
       <div class="pg-menu-row">Dashboard theme
         <div class="pg-seg">${["light", "dark"].map((mode) => `<button data-action="theme" data-mode="${mode}" aria-pressed="${mode === inst.ui.theme}">${mode === "light" ? "Light" : "Dark"}</button>`).join("")}</div>
       </div>
       <hr>
-      <div class="pg-menu-note">${batch
+      <div class="pg-menu-note">${viaCube()
+        ? "Each query goes from the dashboard to Cube, with the token of the viewer: none goes through this server."
+        : batch
         ? `Last batch: ${batch.total} ${batch.total === 1 ? "query" : "queries"} answered in one round trip, ${batch.engine_ms} ms in ${escapeHtml(batch.engine === "MetricFlow" ? "MetricFlow and DuckDB" : "DuckDB")}.`
         : "No query yet."}</div>`;
   }
@@ -268,7 +299,7 @@ function create(root, data, send, ask) {
     root.querySelector('[data-action="version"][data-step="-1"]').disabled = current <= 0;
     root.querySelector('[data-action="version"][data-step="1"]').disabled = current >= all.length - 1;
     slot("code").innerHTML = highlight(dashboard.html.trim());
-    slot("prompt").textContent = inst.data.system_prompt;
+    slot("prompt").textContent = systemPrompt();
     for (const button of root.querySelectorAll('[data-action="view"]')) {
       button.setAttribute("aria-pressed", String(button.dataset.view === inst.ui.view));
     }
@@ -280,13 +311,20 @@ function create(root, data, send, ask) {
 
     const key = `${inst.ui.conversation.id}:${current}`;
     if (inst.loaded !== key) {
-      // Another dashboard: the only case where the iframe document is replaced
+      // Another dashboard: the iframe document is replaced. The selection is reset; theme and viewer are kept
       inst.loaded = key;
-      inst.inFlight.forEach((waiting) => waiting.reject(new Error("Dashboard replaced")));
-      inst.inFlight.clear();
-      inst.unsettledSpecs.clear();
-      inst.dashboard.load(dashboard.html);  // the selection is reset; theme and viewer are kept
+      load(dashboard.html, {});
     }
+  }
+
+  // Replaces the document of the frame. With Cube, also for another viewer (another token) or another engine:
+  // the source-cube element is part of the document.
+  function load(html, state) {
+    inst.loadedHtml = html;
+    inst.inFlight.forEach((waiting) => waiting.reject(new Error("Dashboard replaced")));
+    inst.inFlight.clear();
+    inst.unsettledSpecs.clear();
+    inst.dashboard.load(frameHtml(html), { ...state, variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile, engine: inst.ui.engine } });
   }
 
   function render() {
@@ -334,7 +372,7 @@ function create(root, data, send, ask) {
     renderThread();
     let message;
     try {
-      const answer = await inst.ask(question, live.history);
+      const answer = await inst.ask(question, live.history, inst.ui.engine);
       if (answer.error) { throw new Error(answer.error); }
       live.history = answer.history;
       if (live.title === "New chat") { live.title = answer.title; }
@@ -376,10 +414,12 @@ function create(root, data, send, ask) {
       if (wide) { inst.navBeforeWide = root.dataset.nav; root.dataset.nav = "closed"; }
       else { root.dataset.nav = inst.navBeforeWide || "open"; }
     },
-    "copy-code": () => copy(inst.ui.view === "prompt" ? inst.data.system_prompt : dashboards()[version()].html.trim()),
+    "copy-code": () => copy(inst.ui.view === "prompt" ? systemPrompt() : dashboards()[version()].html.trim()),
     "copy-message": (target) => copy(inst.ui.conversation.messages[Number(target.dataset.number)].text),
     conversation(target) {
       inst.ui.conversation = conversations.find((conversation) => conversation.id === target.dataset.id);
+      // A conversation written for Cube is shown with Cube (the dashboard is loaded again below)
+      inst.ui.engine = engineOf(inst.ui.conversation) || inst.ui.engine;
       inst.ui.view = "preview";
       window.history.replaceState(null, "", `?c=${encodeURIComponent(inst.ui.conversation.id)}`);
       if (narrow()) { root.dataset.nav = "closed"; }
@@ -407,18 +447,34 @@ function create(root, data, send, ask) {
     },
     engine(target) {
       if (target.dataset.id !== inst.ui.engine) {
-        // Another engine: the dashboard asks again (a variable changed), and the server answers with that engine
+        const before = viaCube();
         inst.ui.engine = target.dataset.id;
-        inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, engine: inst.ui.engine } });
+        if (before || viaCube()) {
+          // To or from Cube: the frame gets its document again, with or without the source-cube element; the selection is kept
+          const { filters, dateRange, options: chosen } = inst.dashboard.state;
+          load(inst.loadedHtml ?? "", { filters, dateRange, options: chosen });
+        }
+        else {
+          // Another engine of the server: the dashboard asks again (a variable changed), and the server answers with it
+          inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, engine: inst.ui.engine } });
+        }
       }
       setMenu(false);
       renderMenu();
+      renderPanel();  // the prompt of that engine
     },
     profile(target) {
       if (target.dataset.id !== inst.ui.profile) {
-        // Another viewer: the dashboard asks again, and the server answers with the rights of that viewer
         inst.ui.profile = target.dataset.id;
-        inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile }, filters: {} });
+        if (viaCube()) {
+          // Another viewer, another token: Cube answers with the rights it carries
+          const { dateRange, options: chosen } = inst.dashboard.state;
+          load(inst.loadedHtml ?? "", { dateRange, options: chosen, filters: {} });
+        }
+        else {
+          // Another viewer: the dashboard asks again, and the server answers with the rights of that viewer
+          inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile }, filters: {} });
+        }
       }
       setMenu(false);
       renderNav();
@@ -492,8 +548,8 @@ export async function startHttp(root, { api = "api" } = {}) {
   if (!config.ok) { throw new Error(`The playground could not load its configuration (HTTP ${config.status})`); }
   const asked = new Set();  // queries already on their way: a batch repeats every query still waiting
   // A question to the connected model: the server runs the conversation loop and answers with a checked dashboard
-  const ask = async (question, history) => {
-    const response = await fetch(`${api}/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, history }) });
+  const ask = async (question, history, engine) => {
+    const response = await fetch(`${api}/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, history, engine }) });
     if (!response.ok) { throw new Error(response.status === 404 ? "No model is connected." : "The model could not answer. Try again in a moment."); }
     return response.json();
   };
@@ -531,10 +587,10 @@ export default function ({ parentElement, data, setStateValue }) {
   let inst = instances.get(parentElement);
   if (!inst) {
     const questions = new Map();  // question id -> its promise, settled by a later rerun
-    const ask = (question, history) => new Promise((resolve) => {
+    const ask = (question, history, engine) => new Promise((resolve) => {
       const id = `q${Date.now().toString(36)}${questions.size}`;
       questions.set(id, resolve);
-      inst.setStateValue("ask", { id, question, history });
+      inst.setStateValue("ask", { id, question, history, engine });
     });
     inst = create(parentElement.querySelector(".pg"), data, (batch) => inst.setStateValue("pending_queries", batch), ask);
     inst.questions = questions;

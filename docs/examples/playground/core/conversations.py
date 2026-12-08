@@ -369,6 +369,38 @@ def _assistant(text: str, title: str | None = None, html: str | None = None) -> 
         message["dashboard"] = {"title": title, "html": html}
     return message
 
+# Written for Cube (the engine "cube" of the account menu): Cube declares a comparison the other engines do not
+# have, the same weekdays 364 days before (yoy_364). The dashboard is the same HTML; the page puts a source-cube element
+# in front of it, and the frame asks Cube itself.
+CUBE_V1 = """\
+<h1>Weekly sales</h1>
+<period-filter presets="30d,90d,ytd,last_quarter"></period-filter>
+<value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+<score-card measure="revenue" compare="year"></score-card>
+<score-card measure="orders" compare="year"></score-card>
+<score-card measure="avg_order_value" compare="year"></score-card>
+<line-chart measure="revenue" time="week" compare="year" title="Weekly revenue vs last year" height="280px"></line-chart>
+<div class="bic-row">
+  <bar-chart measure="revenue" by="country" sort-by="revenue" title="Revenue by country" height="260px"></bar-chart>
+  <data-table by="category" measure="revenue,orders,avg_order_value" sort-by="revenue" title="Categories"></data-table>
+</div>
+"""
+
+CUBE_V2 = """\
+<h1>Weekly sales</h1>
+<period-filter presets="30d,90d,ytd,last_quarter"></period-filter>
+<value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+<option-filter option="period_comparison_method" type="segmented" label="Compare with" default="yoy_364" choices="yoy_364:Same weekdays, yoy:Same dates, prev_period:Previous period"></option-filter>
+<score-card measure="revenue" compare></score-card>
+<score-card measure="orders" compare></score-card>
+<score-card measure="avg_order_value" compare></score-card>
+<line-chart measure="revenue" time="week" compare title="Weekly revenue" height="280px"></line-chart>
+<div class="bic-row">
+  <bar-chart measure="revenue" by="country" sort-by="revenue" title="Revenue by country" height="260px"></bar-chart>
+  <data-table by="category" measure="revenue,orders,avg_order_value" sort-by="revenue" title="Categories"></data-table>
+</div>
+"""
+
 
 CONVERSATIONS = [
     {
@@ -456,6 +488,25 @@ CONVERSATIONS = [
                 "You're right, my mistake. Your data dictionary has no profit margin, and the data service refused the query rather than guess. "
                 "The closest measures you have are net revenue (after discounts) and the discount rate, so I replaced the chart with those.",
                 "Revenue and discounts", MARGIN_V2,
+            ),
+        ],
+    },
+    {
+        "id": "cube-weekdays",
+        "title": "Cube: the same weekdays last year",
+        "engine": "cube",  # shown with Cube, which the frame asks itself
+        "messages": [
+            _user("Show me our weekly sales against last year, with the countries and the categories."),
+            _assistant(
+                "Here are the key figures and the weekly trend against last year, then revenue by country and by category. "
+                "Cube answers every figure, with the rights of the person looking: change the viewer in the account menu.",
+                "Weekly sales", CUBE_V1,
+            ),
+            _user("Our weeks start on Monday: a year before, the same date is not the same weekday. Can you compare the same weekdays instead, and let me switch?"),
+            _assistant(
+                "Cube can compare each day with the same weekday 52 weeks before (364 days), so I made it the default. "
+                "The switch at the top goes back to the same dates a year before, or to the period just before.",
+                "Weekly sales", CUBE_V2,
             ),
         ],
     },
