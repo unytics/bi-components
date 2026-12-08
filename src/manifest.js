@@ -60,7 +60,7 @@ const rightAxis = { type: 'measures', description: 'The measures, among measures
 const lines = { type: 'measures', description: 'The measures, among measures, drawn as lines over the bars.' };
 const referenceLine = { type: 'text', description: 'A dashed line across the chart at this value, such as a target: reference-line="100000". Several: "80000, 100000".' };
 const referenceLabel = { type: 'text', description: 'The text on the reference line: reference-label="Target". Several, in the same order: "Minimum, Target".' };
-const download = { type: 'text', description: 'A download button on the component: download alone offers every format it has (csv, and png for a chart), download="csv" that one only.' };
+const download = { type: 'text', description: 'A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download="csv" that one only.' };
 const selectTool = { type: 'text', internal: true, description: 'Set by <bar-chart-grid> on its charts.' };
 
 const QUERY = { table, measure, by, 'sort-by': sortBy, 'sort-asc': sortAsc, limit, format, title, where, 'date-column': dateColumn, granularity, compare };

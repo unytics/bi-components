@@ -1853,6 +1853,27 @@ await check('several measures in a chart, in a sandboxed frame: the Host receive
 // ---------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs';
+import { inflateRawSync } from 'node:zlib';
+
+// The files of a ZIP (an .xlsx file): { path: text }
+function unzip(bytes) {
+  const files = {};
+  let at = bytes.length - 22;
+  const count = bytes.readUInt16LE(at + 10);
+  at = bytes.readUInt32LE(at + 16);
+  for (let k = 0; k < count; k += 1) {
+    const method = bytes.readUInt16LE(at + 10);
+    const packed = bytes.readUInt32LE(at + 20);
+    const nameLength = bytes.readUInt16LE(at + 28);
+    const offset = bytes.readUInt32LE(at + 42);
+    const name = bytes.subarray(at + 46, at + 46 + nameLength).toString('utf8');
+    const start = offset + 30 + bytes.readUInt16LE(offset + 26) + bytes.readUInt16LE(offset + 28);
+    const body = bytes.subarray(start, start + packed);
+    files[name] = (method === 8 ? inflateRawSync(body) : body).toString('utf8');
+    at += 46 + nameLength;
+  }
+  return files;
+}
 
 // The file a click on the download button of a component gives: { name, text } (text: null for an image)
 async function downloaded(page, frame, selector, format) {
@@ -1868,7 +1889,7 @@ async function downloaded(page, frame, selector, format) {
 const BOM = '﻿';
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-await check('download in a page: the CSV of a table, of a chart and of a score card, the PNG of a chart', async () => {
+await check('download in a page: the CSV and the Excel file of a table, the CSV of a chart and of a score card, the PNG of a chart', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/export.html`);
   await settle(page);
   const button = (id) => page.evaluate((i) => {
@@ -1877,10 +1898,10 @@ await check('download in a page: the CSV of a table, of a chart and of a score c
   }, id);
 
   step('which components have a button');
-  assert.deepEqual(await button('table'), { hidden: false, label: 'Download', menu: [] });
+  assert.deepEqual(await button('table'), { hidden: false, label: 'Download', menu: ['CSV', 'XLSX'] });
   assert.deepEqual(await button('chart'), { hidden: false, label: 'Download', menu: ['CSV', 'PNG'] });
   assert.deepEqual(await button('chart-csv'), { hidden: false, label: 'Download', menu: [] });
-  assert.deepEqual(await button('card'), { hidden: false, label: 'Download', menu: [] });
+  assert.deepEqual(await button('card'), { hidden: false, label: 'Download', menu: ['CSV', 'XLSX'] });
   assert.equal(await button('table-empty').then((found) => found.hidden), true, 'no button on an empty component');
   assert.equal(await button('table-none'), null, 'no button for a format the component does not have');
   // Without the attribute, nothing is added to a component
@@ -1902,7 +1923,7 @@ await check('download in a page: the CSV of a table, of a chart and of a score c
   assert.equal(await opacity(), '1');
 
   step('the CSV of a table');
-  const table = await downloaded(page, page, '#table');
+  const table = await downloaded(page, page, '#table', 'csv');
   assert.equal(table.name, 'stores.csv');
   assert.deepEqual([...table.bytes.slice(0, 3)], [0xef, 0xbb, 0xbf], 'a byte order mark, for Excel');
   assert.equal(table.text, [
@@ -1912,6 +1933,21 @@ await check('download in a page: the CSV of a table, of a chart and of a score c
     '"Dupont, Fils ""& Co""",Bretagne,800,0.5',
     '',
   ].join('\r\n'));
+
+  step('the Excel file of a table: numbers as numbers with their format, "=1+1" as a text, accents');
+  const workbook = await downloaded(page, page, '#table', 'xlsx');
+  assert.equal(workbook.name, 'stores.xlsx');
+  assert.deepEqual([...workbook.bytes.slice(0, 4)], [0x50, 0x4b, 0x03, 0x04]);
+  const sheet = unzip(workbook.bytes)['xl/worksheets/sheet1.xml'];
+  const sheetCells = [...sheet.matchAll(/<c r="([A-Z]+\d+)"([^>]*)>(?:<v>([^<]*)<\/v>|<is><t[^>]*>([^<]*)<\/t><\/is>)<\/c>/g)].map(([, ref, attributes, number, text]) => [ref, text ?? Number(number), /s="(\d+)"/.exec(attributes)?.[1] ?? '']);
+  assert.deepEqual(sheetCells.slice(0, 8), [
+    ['A1', 'store', '1'], ['B1', 'region', '1'], ['C1', 'Revenue', '1'], ['D1', 'Margin rate', '1'],
+    ['A2', '=1+1', ''], ['B2', 'Bretagne', ''], ['C2', -12, '2'], ['D2', 0.125, '3'],
+  ]);
+  assert.deepEqual(sheetCells.slice(8, 12).map((cell) => cell[1]), ['Café Zoë', 'Île-de-France', 1234.5, 0.25]);
+  assert.doesNotMatch(sheet, /<f>/);
+  const styles = unzip(workbook.bytes)['xl/styles.xml'];
+  assert.match(styles, /<numFmt numFmtId="164" formatCode="#,##0.00 &quot;€&quot;"\/><numFmt numFmtId="165" formatCode="0.0%"\/>/);
 
   step('the CSV and the PNG of a chart, from its menu');
   const chart = await downloaded(page, page, '#chart', 'csv');
@@ -1982,7 +2018,7 @@ await check('download in a page: the CSV of a table, of a chart and of a score c
 
   step('one format: the button downloads at once; Escape closes a menu');
   assert.equal((await downloaded(page, page, '#chart-csv')).name, 'sum-revenue.csv');
-  assert.equal((await downloaded(page, page, '#card')).text, `${BOM}sum(revenue)\r\n2022.5\r\n`);
+  assert.equal((await downloaded(page, page, '#card', 'csv')).text, `${BOM}sum(revenue)\r\n2022.5\r\n`);
   await page.locator('#chart .bic-download-button').click();
   assert.equal(await page.evaluate(() => document.getElementById('chart').shadowRoot.querySelector('.bic-download-button').getAttribute('aria-expanded')), 'true');
   await page.keyboard.press('Escape');
@@ -2059,7 +2095,7 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   frame = await dashboardFrame(page);
   await settle(frame);
   assert.equal(await frame.evaluate(() => window.bic.components().filter((element) => element.shadowRoot.querySelector('.bic-download')).length), 3);
-  const table = await downloaded(page, frame, 'data-table');
+  const table = await downloaded(page, frame, 'data-table', 'csv');
   assert.equal(table.name, 'stores.csv');
   assert.equal(table.text, `${BOM}Magasin,Revenue,margin_rate\r\nCafé Zoë,1234.5,0.25\r\n'=1+1,-12,0.125\r\n`);
 
@@ -2069,6 +2105,15 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   assert.equal(image.name, 'revenue-by-store.png');
   assert.deepEqual([...image.bytes.slice(0, 8)], PNG_SIGNATURE);
 
+  step('the Excel file of a sandboxed table: the frame sends the table, the Host writes the file');
+  await page.waitForTimeout(1100);
+  const workbook = await downloaded(page, frame, 'data-table', 'xlsx');
+  assert.equal(workbook.name, 'stores.xlsx');
+  const sheet = unzip(workbook.bytes)['xl/worksheets/sheet1.xml'];
+  assert.match(sheet, /<t xml:space="preserve">Magasin<\/t>.*<t xml:space="preserve">Café Zoë<\/t><\/is><\/c><c r="B2" s="2"><v>1234.5<\/v><\/c><c r="C2" s="3"><v>0.25<\/v>/);
+  assert.match(sheet, /<t xml:space="preserve">=1\+1<\/t>/);
+  assert.match(unzip(workbook.bytes)['xl/styles.xml'], /formatCode="#,##0.00 &quot;€&quot;"/);
+
   step('100 requests posted by a script: five files at most');
   saved = [];
   page.on('download', (download) => saved.push(download.suggestedFilename()));
@@ -2077,14 +2122,14 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   await page.waitForFunction(() => window.errors.length >= 99, null, { timeout: 20000 });
   await page.waitForTimeout(500);
   assert.deepEqual(saved, ['evil.csv'], 'one file, under a name and an extension the Host rebuilt');
-  // Still refused after a few seconds: two downloads by the viewer, three by the script, five in the minute
+  // Still refused after a few seconds: three downloads by the viewer, two by the script, five in the minute
   for (let k = 0; k < 4; k += 1) {
     await page.waitForTimeout(1100);
     await post(frame, csv, 20);
   }
-  await page.waitForFunction(() => window.errors.length >= 99 + 78, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.errors.length >= 99 + 79, null, { timeout: 20000 });
   await page.waitForTimeout(500);
-  assert.equal(saved.length, 3);
+  assert.equal(saved.length, 2);
   const errors = await page.evaluate(() => window.errors);
   assert.ok(errors.every((message) => /^Rejected DOWNLOAD_REQ: too many downloads/.test(message)), errors.slice(0, 3).join('\n'));
 
@@ -2103,6 +2148,151 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   await page.waitForTimeout(500);
   assert.deepEqual(saved, []);
   assert.deepEqual(await page.evaluate(() => window.errors), ['Rejected DOWNLOAD_REQ: Not a PNG image', 'Rejected DOWNLOAD_REQ: Unsupported type: text/html']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// ---------------------------------------------------------------------------
+// Print: Ctrl+P on a page; dashboard.print() of a Host (option `print`)
+// ---------------------------------------------------------------------------
+
+// What a page looks like on paper, read in the print media after `beforeprint`
+const onPaper = (page) => page.evaluate(() => {
+  const root = (id) => document.getElementById(id).shadowRoot;
+  const shown = (element) => Boolean(element) && getComputedStyle(element).display !== 'none';
+  const svg = root('chart').querySelector('.bic-print-figure svg');
+  return {
+    chart: { svg: shown(svg) && svg.querySelectorAll('path').length > 0, canvas: shown(root('chart').querySelector('.bic-content')), width: svg ? svg.getAttribute('width') : null },
+    rows: [...root('table').querySelectorAll('tbody tr')].map((row) => row.cells[0].textContent),
+    tools: shown(root('table').querySelector('.bic-tools')) || shown(root('table').querySelector('.bic-foot')),
+    scroll: getComputedStyle(root('table').querySelector('.bic-scroll')).maxHeight,
+    buttons: ['card', 'chart', 'table'].filter((id) => shown(root(id).querySelector('.bic-download'))),
+    filter: [root('filter').querySelector('.bic-print-text').textContent, shown(root('filter').querySelector('.bic-print-text')), shown(root('filter').querySelector('select'))],
+    period: root('period').querySelector('.bic-print-text').textContent,
+    printOnly: shown(document.getElementById('print-only')),
+    noPrint: shown(document.getElementById('button')),
+    pageBreak: getComputedStyle(document.getElementById('break')).breakBefore,
+    keptWhole: getComputedStyle(document.getElementById('card')).breakInside,
+    background: getComputedStyle(document.documentElement).getPropertyValue('--bic-bg').trim(),
+    text: getComputedStyle(document.documentElement).getPropertyValue('--bic-fg').trim(),
+  };
+});
+
+await check('print a page: charts as vector drawings, every row of a table, no buttons, filters as text, light colours', async () => {
+  for (const theme of ['light', 'dark']) {
+    step(`${theme} page`);
+    const page = await open(context, `${url}/tests/e2e/pages/print.html?theme=${theme}`);
+    await settle(page);
+    assert.deepEqual(await page.evaluate(() => [...document.getElementById('table').shadowRoot.querySelectorAll('tbody tr')].length), 2, 'one page of two rows on screen');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('print-only')).display), 'none', 'print-only: hidden on screen');
+
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({ media: 'print' });
+    const paper = await onPaper(page);
+    assert.deepEqual(paper.chart, { svg: true, canvas: false, width: paper.chart.width });
+    assert.ok(Number(paper.chart.width) <= 720, `at most 720 px wide: ${paper.chart.width}`);
+    assert.deepEqual(paper.rows, ['Brest', 'Café Zoë', 'Lorient', 'Paris 11', 'Rennes'], 'every row loaded, not one page');
+    assert.equal(paper.tools, false, 'no search box, no page buttons');
+    assert.equal(paper.scroll, 'none', 'out of its scroll box');
+    assert.deepEqual(paper.buttons, [], 'no download button');
+    assert.deepEqual(paper.filter, ['Region: Bretagne, Île-de-France', true, false]);
+    assert.equal(paper.period, 'Period: Jan 1, 2026 – Mar 31, 2026');
+    assert.equal(paper.printOnly, true);
+    assert.equal(paper.noPrint, false);
+    assert.equal(paper.pageBreak, 'page');
+    assert.equal(paper.keptWhole, 'avoid');
+    assert.deepEqual([paper.background, paper.text], theme === 'dark' ? ['#ffffff', '#1f2937'] : [paper.background, paper.text]);
+    // The drawing has the colours of a light page: its text is dark
+    const fills = await page.evaluate(() => [...document.getElementById('chart').shadowRoot.querySelectorAll('.bic-print-figure svg text')].map((text) => text.getAttribute('fill')));
+    assert.ok(fills.length && fills.every((fill) => !/229, 231, 235|#e5e7eb/i.test(fill)), fills.join(' '));
+
+    if ((process.env.BROWSER || 'chromium') === 'chromium') {
+      const pdf = await page.pdf({ format: 'A4' });
+      assert.ok(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g).length >= 2, 'page-break: two sheets at least');
+    }
+
+    step('after the print: the screen as it was');
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    assert.equal(await page.evaluate(() => document.getElementById('chart').shadowRoot.querySelector('.bic-print-figure')), null);
+    assert.equal(await page.evaluate(() => [...document.getElementById('table').shadowRoot.querySelectorAll('tbody tr')].length), 2);
+
+    step('the print media alone (Safari): the same drawing');
+    await page.waitForTimeout(300);  // (a change of media is seen at the next frame: print, screen, print in one frame is no change)
+    await page.emulateMedia({ media: 'print' });
+    await page.waitForFunction(() => Boolean(document.getElementById('chart').shadowRoot.querySelector('.bic-print-figure svg')));
+    await page.emulateMedia({ media: 'screen' });
+    await page.waitForFunction(() => !document.getElementById('chart').shadowRoot.querySelector('.bic-print-figure'));
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  }
+});
+
+await check('print a sandboxed dashboard: only with the option, from a checked copy, on several sheets', async () => {
+  step('without the option: dashboard.print() is refused, the frame is never asked');
+  let page = await open(context, `${url}/tests/e2e/pages/print_host.html`);
+  let frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.match(await page.evaluate(() => window.embedded.print().then(() => 'printed', (error) => error.message)), /print is off/);
+  assert.deepEqual(await page.evaluate(() => window.printed.length), 0);
+  await page.close();
+
+  step('with print: true, a copy of the dashboard in a frame of the Host');
+  page = await open(context, `${url}/tests/e2e/pages/print_host.html?print=on&theme=dark`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  const requests = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.evaluate(() => window.embedded.print());
+  const printed = await page.evaluate(() => window.printed.map(({ srcdoc, sandbox }) => ({ srcdoc, sandbox })));
+  assert.equal(printed.length, 1);
+  assert.equal(printed[0].sandbox, 'allow-scripts allow-modals');
+  const copy = await open(context, `${url}/tests/e2e/pages/empty.html`);
+  await copy.setContent(printed[0].srcdoc);
+  await copy.emulateMedia({ media: 'print' });
+  const shape = await copy.evaluate(() => ({
+    charts: document.querySelectorAll('.bic-print-figure svg').length,
+    rows: document.querySelectorAll('.bic-print-data-table tbody tr').length,
+    card: document.querySelector('.bic-print-score-card .value')?.textContent,
+    filter: document.querySelector('.bic-print-filter')?.textContent,
+    printOnly: getComputedStyle(document.querySelector('.print-only')).display,
+    scripts: document.scripts.length,
+    events: [...document.querySelectorAll('*')].flatMap((element) => [...element.attributes].map((attribute) => attribute.name)).filter((name) => name.startsWith('on')),
+    buttons: document.querySelectorAll('button, input, select').length,
+    height: document.documentElement.scrollHeight,
+  }));
+  assert.deepEqual({ ...shape, card: undefined, height: undefined }, {
+    charts: 2, rows: 60, card: undefined, filter: 'Store: All', printOnly: 'block', scripts: 1, events: [], buttons: 0, height: undefined,
+  });
+  assert.match(shape.card, /12,34[56]/);
+  if ((process.env.BROWSER || 'chromium') === 'chromium') {
+    const pdf = await copy.pdf({ format: 'A4' });
+    assert.ok(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g).length >= 3, 'three sheets at least');
+  }
+  else {
+    assert.ok(shape.height > 2500, `several sheets: ${shape.height} px`);
+  }
+  await copy.close();
+  assert.deepEqual(requests.filter((address) => !address.startsWith('data:')), [], 'nothing loaded by the print frame');
+  assert.deepEqual(await page.evaluate(() => window.errors), []);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a dashboard that answers with a hostile copy: printed without scripts, events, refresh, links or addresses');
+  page = await open(context, `${url}/tests/e2e/pages/print_host.html?print=on&hostile=on`);
+  frame = await dashboardFrame(page);
+  const hostile = [];
+  page.on('request', (request) => hostile.push(request.url()));
+  await page.evaluate(() => window.embedded.print());
+  await page.waitForTimeout(1500);
+  const srcdoc = await page.evaluate(() => window.printed[0].srcdoc);
+  assert.match(srcdoc, /<p id="kept">The text stays.<\/p>/);
+  assert.match(srcdoc, /\nlink\n/, 'the text of a link stays');
+  const body = srcdoc.match(/<body>([\s\S]*)<\/body>/)[1];
+  assert.doesNotMatch(body, /<script|onerror|<meta|<a |href|<link|<iframe|<use|<image|<form|<button|foreignObject/i);
+  assert.doesNotMatch(body.replace(/blocked-url\(\/evil\/\w+\.png\)|@blocked-import "\/evil\/import\.css"/g, ''), /evil/);
+  assert.deepEqual(hostile.filter((address) => address.includes('/evil/')), [], 'no request leaves the print frame');
+  assert.ok(!(await page.evaluate(() => window.messages)).includes('ran'), 'no code of the copy ran');
   assert.deepEqual(page.problems, []);
   await page.close();
 });

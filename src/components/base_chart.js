@@ -7,8 +7,9 @@
 // 4. re-renders when `window.dashboard.subscribe` reports a change
 
 import { buildQuerySpec, displayName, splitList } from '../query_spec.js';
-import { CSV, PNG, fileName, toCsv } from '../export.js';
-import { escapeHtml, formatValue, slugify, titleify } from '../format.js';
+import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
+import { escapeHtml, formatValue, parseFormats, slugify, titleify } from '../format.js';
+import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
 
 
 // Resolves with `window.dashboard` as soon as a connector has installed it.
@@ -115,10 +116,19 @@ const BASE_CSS = `
   .bic-download-menu button { padding: .35em .8em; text-align: left; white-space: nowrap; }
   @keyframes bic-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .bic-skeleton { animation: none; } }
+  /* Print: a component is kept whole on a sheet, without its button; a chart prints its vector drawing */
+  .bic-print-figure { display: none; }
+  @media print {
+    :host { break-inside: avoid; }
+    .bic-download { display: none !important; }
+    .bic-print-figure { display: block; }
+    .bic-print-figure svg { display: block; width: 100%; height: auto; }
+    .bic-content.bic-printed { display: none; }
+  }
 `;
 
 const DOWNLOAD_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M2.5 13.5h11"/></svg>';
-const DOWNLOAD_TYPES = { csv: CSV, png: PNG };
+const DOWNLOAD_TYPES = { csv: CSV, xlsx: XLSX, png: PNG };
 
 // `window.dashboard.ready()` is called once, when every component present in the page
 // has finished its first render.
@@ -207,9 +217,11 @@ class ChartElement extends HTMLElement {
     // An attribute changed by a script or a framework (React, Vue, Svelte): the component follows it
     this.stop_watching?.();
     this.stop_watching = watchAttributes(this, (names) => this.on_attributes_change(names));
+    watchPrint(this);
   }
 
   disconnectedCallback() {
+    unwatchPrint(this);
     this.stop_watching?.();
     this.stop_following?.();
     this.unsubscribe?.();
@@ -291,7 +303,7 @@ class ChartElement extends HTMLElement {
   // The formats this component can give. A subclass adds its own with a method `export_<format>()`
   // that returns the content of the file (charts: `png`).
   get export_formats() {
-    return ['csv'];
+    return ['csv', 'xlsx'];
   }
 
   // What the button offers: `download` alone, every format; `download="csv"`, that one.
@@ -315,6 +327,19 @@ class ChartElement extends HTMLElement {
     return toCsv(result.rows, this.export_columns(result, this.build_spec()), { labels: result.meta?.labels });
   }
 
+  // The same rows for Excel: the table as JSON, which whoever saves turns into a file (export.js, toTable).
+  // Each column keeps its number format: `formats`, else `format` for a measure, else the one of the answer.
+  export_xlsx() {
+    const result = this.last_result || { rows: [] };
+    const spec = this.build_spec();
+    const columns = this.export_columns(result, spec);
+    const own = parseFormats(this.getAttribute('formats'));
+    const shared = this.getAttribute('format');
+    const formats = Object.fromEntries(columns.map((column) => [column,
+      own[column] ?? own[displayName(column)] ?? ((spec.metrics || []).includes(column) ? shared : null) ?? result.meta?.formats?.[column]]));
+    return toTable(result.rows, columns, { labels: result.meta?.labels, formats });
+  }
+
   // The file is named after the title of the component, or its first measure
   export_name() {
     const spec = this.build_spec();
@@ -324,7 +349,7 @@ class ChartElement extends HTMLElement {
   // The component never saves a file itself: the connector does (in a sandboxed frame, the Host decides).
   async download_file(format) {
     try {
-      const content = format === 'csv' ? this.export_csv() : await this[`export_${format}`]();
+      const content = await this[`export_${format}`]();
       await this.dashboard.download({ name: fileName(this.export_name(), format), type: DOWNLOAD_TYPES[format], content });
     }
     catch (error) {
@@ -423,6 +448,29 @@ class ChartElement extends HTMLElement {
       this.titleElement.hidden = false;
       this.titleElement.textContent = '';
     }
+  }
+
+  // ---- Print ----
+
+  // Called before and after the browser prints the page (print.js): nothing to do for most components
+  before_print() {
+  }
+
+  after_print() {
+  }
+
+  // The copy of the component in a page a Host prints (sandbox): static HTML, no script, no shadow DOM.
+  // The classes and the style of the element are kept: they place it in the layout of the page.
+  print_html() {
+    const title = this.getAttribute('title');
+    const head = title && this.show_title !== false ? `<div class="bic-print-title">${escapeHtml(title)}</div>` : '';
+    const body = this.state === 'ready' ? this.print_body() : `<div class="bic-print-note">${escapeHtml(this.overlayElement.textContent.trim())}</div>`;
+    return `<div${layoutAttributes(this, `bic-print bic-print-${this.localName}`)}>${head}${body}</div>`;
+  }
+
+  // What the component shows, as HTML
+  print_body() {
+    return this.contentElement.innerHTML;
   }
 
   // states: loading (skeleton on first load, dimmed content afterwards) | ready | empty | error

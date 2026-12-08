@@ -639,7 +639,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 
 ### Download
 
-`download` adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. `download` alone offers every format the component has; `download="csv"` that one only.
+`download` adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. `download` alone offers every format the component has; `download="csv"` that one only, `download="csv, xlsx"` those two.
 
 === "Result"
     <div class="grid" markdown>
@@ -661,11 +661,38 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     The button shows when the pointer is over the component, or when it has the focus. It saves what the component shows:
 
     - `csv`, for all: the rows of the last answer, so at most `limit` rows, with no new query. The columns are in the order the component shows them, under the same names. Values are raw (`1234.5`, not `€1,235`), so a spreadsheet reads numbers as numbers. A text that a spreadsheet would run as a formula (`=1+1`) gets a leading apostrophe;
+    - `xlsx`, for all: the same rows as an Excel sheet, which LibreOffice and Google Sheets open too. Numbers are numbers with the format of their column (`eur`, `pct`, `int`, `dec`, or the spreadsheet pattern of a key figure), `YYYY-MM-DD` values are dates, the header row is bold and stays in view. A cell is never a formula: `=1+1` is a text;
     - `png`, for charts: the image of the chart, on the background of the theme.
 
     With one format the button downloads at once; with several it opens a menu. The file is named after the `title` of the component, or its measure.
 
     There is no button while the component is loading, empty or in error. In a [sandbox](guides/sandbox.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](guides/api.md#options).
+
+## Print
+
+A dashboard prints as it is, with nothing to write: `Ctrl` + `P`, or "Save as PDF" in the print dialog for a PDF.
+
+- **Charts** are drawn again as vector drawings at the width of the sheet: sharp at any size.
+- **Tables** print every row they loaded, out of their scroll box, without the search box and the page buttons. Their header repeats on each sheet. `limit` still bounds what was asked.
+- **Filters** print as a line of text: "Region: North, South", "Period: Jan 1, 2026 – Mar 31, 2026".
+- **Download buttons** do not print. A component is kept whole on a sheet when it fits.
+- **Colours** are those of the light theme, even when the page is dark: a browser drops the backgrounds, and light text would not show.
+
+Three classes place the rest of the page:
+
+| Class | On paper |
+|---|---|
+| `page-break` | The element starts a new sheet. |
+| `print-only` | Shown on paper only: a date, a source, a note. |
+| `no-print` | Not printed: your own buttons, a menu. |
+
+``` html
+<data-table by="store" measures="revenue, margin_rate" download="csv, xlsx"></data-table>
+<div class="print-only">Figures as of the date printed below.</div>
+<section class="page-break">...</section>
+```
+
+A layout of its own for paper (landscape, margins) goes in your CSS, with `@page` and `@media print`. A [custom chart](guides/custom-charts.md) prints as its canvas. A sandboxed dashboard prints from a button of its Host: see [Print a dashboard](guides/sandbox.md#print-a-dashboard).
 
 ## What every component does
 

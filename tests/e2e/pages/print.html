@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Print a page: charts as drawings, whole tables, no buttons, light colours (print.html?theme=dark)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1.5rem; background: var(--bic-bg); color: var(--bic-fg); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+  </style>
+</head>
+<body>
+  <source-table name="stores"></source-table>
+
+  <div class="toolbar">
+    <ui-filter id="filter" dimension="region" options="Bretagne, Île-de-France" label="Region" multiple default="Bretagne, Île-de-France"></ui-filter>
+    <date-range-filter id="period" presets="all,30d" default="2026-01-01, 2026-03-31"></date-range-filter>
+    <button id="button" class="no-print">Refresh</button>
+  </div>
+  <p id="print-only" class="print-only">Figures as of the date printed below.</p>
+
+  <score-card id="card" title="Revenue" table="stores" measure="sum(revenue)" format="eur" download></score-card>
+  <div class="grid">
+    <bar-chart id="chart" title="Revenue by store" table="stores" measure="sum(revenue)" by="store" height="260px" download></bar-chart>
+    <div id="custom" style="height: 200px"></div>
+  </div>
+  <section id="break" class="page-break">
+    <data-table id="table" title="Stores" table="stores" by="store" measures="sum(revenue) as Revenue" sort-by="store" page-size="2" search max-height="120px" download></data-table>
+  </section>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+  <script type="module" src="../../../src/components/datatable.js"></script>
+  <script type="module" src="../../../src/components/filters.js"></script>
+  <script type="module">
+    window.dashboard.registerSource({ name: 'stores', data: [
+      { store: 'Brest', region: 'Bretagne', revenue: 300 },
+      { store: 'Café Zoë', region: 'Île-de-France', revenue: 1234.5 },
+      { store: 'Lorient', region: 'Bretagne', revenue: 200 },
+      { store: 'Paris 11', region: 'Île-de-France', revenue: 900 },
+      { store: 'Rennes', region: 'Bretagne', revenue: 500 },
+    ] });
+    if (new URLSearchParams(location.search).get('theme') === 'dark') {
+      window.dashboard.sync({ theme: { mode: 'dark' } });
+    }
+    // A custom chart: a script of the page draws on a canvas
+    const custom = window.echarts.init(document.getElementById('custom'), 'app');
+    custom.setOption({ animation: false, xAxis: { type: 'category', data: ['a', 'b'] }, yAxis: {}, series: [{ type: 'bar', data: [1, 2] }] });
+  </script>
+</body>
+</html>

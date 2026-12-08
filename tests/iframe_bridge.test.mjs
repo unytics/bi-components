@@ -190,3 +190,41 @@ test('download: offered only when the Host says it takes them, and sent as DOWNL
   assert.equal(dashboard.download, undefined);
   assert.deepEqual(changes, ['capabilities', 'capabilities']);
 });
+
+test('print: the frame answers PRINT_REQ with a copy of its page, only for a Host that prints', async () => {
+  const listeners = {};
+  const posted = [];
+  const host = { postMessage: (message) => posted.push(message) };
+  // A page with a heading, a script and a component that gives its own copy
+  const component = { nodeType: 1, localName: 'bar-chart', print_html: () => '<div class="bic-print"><svg></svg></div>' };
+  const heading = { nodeType: 1, localName: 'h1', attributes: [{ name: 'class', value: 'big "one"' }], childNodes: [{ nodeType: 3, data: 'Sales & <margin>' }] };
+  const script = { nodeType: 1, localName: 'script', attributes: [], childNodes: [{ nodeType: 3, data: 'alert(1)' }] };
+  let loading = true;
+  const document = {
+    querySelector: () => (loading ? {} : null),
+    head: { querySelectorAll: () => [{ textContent: ':root { --bic-bg: #fff; }' }] },
+    body: { childNodes: [heading, script, component] },
+  };
+  const win = { parent: host, document, addEventListener: (type, callback) => (listeners[type] ||= []).push(callback), setTimeout, clearTimeout };
+  createIframeBridge(win);
+  const receive = (data, source = host) => listeners.message.forEach((callback) => callback({ source, data }));
+  const prints = () => posted.filter((message) => message.type === 'PRINT_RES');
+
+  receive({ type: 'STATE_SYNC', payload: { theme: { mode: 'light' } } });
+  receive({ type: 'PRINT_REQ', reqId: 'p1' });
+  await sleep(100);
+  assert.deepEqual(prints(), [], 'no copy for a Host that did not say it prints');
+
+  receive({ type: 'STATE_SYNC', payload: { capabilities: { print: true } } });
+  receive({ type: 'PRINT_REQ', reqId: 'p2' }, { postMessage() {} });  // not the Host
+  receive({ type: 'PRINT_REQ', reqId: 'p3' });
+  await sleep(100);
+  assert.deepEqual(prints(), [], 'the copy waits for the components still loading');
+  loading = false;
+  await sleep(100);
+  assert.deepEqual(prints(), [{
+    type: 'PRINT_RES',
+    reqId: 'p3',
+    html: '<style>:root { --bic-bg: #fff; }</style>\n<h1 class="big &quot;one&quot;">Sales &amp; &lt;margin&gt;</h1><div class="bic-print"><svg></svg></div>',
+  }]);
+});

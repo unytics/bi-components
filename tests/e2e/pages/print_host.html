@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Print a sandboxed dashboard: the Host prints a checked copy (print_host.html?print=on&amp;hostile=on)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; }
+    #sandbox { height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+
+  <!-- The dashboard given to the frame: written by someone else. Three screens at least. -->
+  <template id="dashboard-template">
+    <div style="padding: 1.5rem">
+      <h1>Stores</h1>
+      <ui-filter dimension="store" options="Café Zoë, Lyon" label="Store"></ui-filter>
+      <score-card title="Revenue" measure="revenue" format="eur"></score-card>
+      <bar-chart title="Revenue by store" measure="revenue" by="store" height="400px"></bar-chart>
+      <line-chart title="Revenue by store, again" measure="revenue" by="store" height="400px"></line-chart>
+      <data-table title="Stores" by="store" measures="revenue, margin_rate" page-size="10" max-height="300px"></data-table>
+      <p class="print-only">Printed by the Host.</p>
+    </div>
+  </template>
+
+  <!-- A dashboard that answers the print request itself, with a copy meant to run code and send data out -->
+  <template id="hostile-template">
+    <p>A dashboard</p>
+    <script>
+      const copy = [
+        '<script>parent.postMessage("ran", "*")<\/script>',
+        '<img src="/evil/pixel.png" onerror="parent.postMessage(\'ran\', \'*\')">',
+        '<meta http-equiv="refresh" content="0;url=/evil/refresh">',
+        '<a href="/evil/link">link</a>',
+        '<a href="javascript:parent.postMessage(\'ran\', \'*\')">js</a>',
+        '<link rel="stylesheet" href="/evil/style.css">',
+        '<div style="background: url(/evil/background.png)">styled</div>',
+        '<style>body { background-image: url(/evil/body.png) } @import "/evil/import.css";</style>',
+        '<svg><foreignObject><iframe src="/evil/frame"></iframe></foreignObject><use href="/evil/use.svg#a"></use><image href="/evil/image.png"></image></svg>',
+        '<form action="/evil/form"><button>send</button></form>',
+        '<p id="kept">The text stays.</p>',
+      ].join('\n');
+      addEventListener('message', (event) => {
+        if (event.data?.type === 'PRINT_REQ') {
+          parent.postMessage({ type: 'PRINT_RES', reqId: event.data.reqId, html: copy }, '*');
+        }
+      });
+    </script>
+  </template>
+
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    const rows = Array.from({ length: 60 }, (_, k) => ({ store: k ? `Store ${String(k).padStart(2, '0')}` : 'Café Zoë', revenue: 1000 + k * 10, margin_rate: 0.25 }));
+    const params = new URLSearchParams(location.search);
+    window.errors = [];
+    // The print frames the Host adds: their document, kept for the test
+    window.printed = [];
+    new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
+      if (node.localName === 'iframe' && node.getAttribute('sandbox') === 'allow-scripts allow-modals') {
+        window.printed.push({ srcdoc: node.srcdoc, sandbox: node.getAttribute('sandbox'), frame: node });
+      }
+    }))).observe(document.body, { childList: true });
+    window.messages = [];
+    addEventListener('message', (event) => window.messages.push(event.data));
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: document.getElementById(params.get('hostile') === 'on' ? 'hostile-template' : 'dashboard-template').innerHTML,
+      css: 'body { font-family: system-ui, sans-serif; margin: 0; background: var(--bic-bg); color: var(--bic-fg); }',
+      theme: params.get('theme') || 'light',
+      resolveQuery: (query) => ({
+        rows: query.dimensions ? rows : [Object.fromEntries(query.metrics.map((metric) => [metric, 12345.5]))],
+        meta: { labels: { store: 'Magasin', revenue: 'Revenue' }, formats: { revenue: 'eur', margin_rate: 'pct' } },
+      }),
+      onRuntimeError: (error) => window.errors.push(error.message),
+      ...(params.get('print') === 'on' ? { print: true } : {}),
+    });
+  </script>
+</body>
+</html>
