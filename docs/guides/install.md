@@ -60,11 +60,11 @@ import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-compone
 **A fixed version**, from npm through jsDelivr, for a page that must keep working as it is:
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js" defer></script>
 ```
 
 ``` js
-import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components-host.js';
+import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js';
 ```
 
 ## With npm
@@ -136,7 +136,7 @@ In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloade
 <script type="module" src="https://unytics.io/bi-components/src/bi-components.js"></script>
 ```
 
-To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.8.0/src/bi-components.js`.
+To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.9.0/src/bi-components.js`.
 
 These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the script:
 

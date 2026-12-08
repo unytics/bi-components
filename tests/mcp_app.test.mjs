@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { startMcpApp, showMcpDashboard, mcpAppResource, hostStyles, MCP_APP_MIME_TYPE } from '../src/mcp_app.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const HOST_SCRIPT = 'https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/bi-components-host.js';
+const HOST_SCRIPT = 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js';
 
 // A fake client of the MCP Apps protocol: the parent window of the interface. It records what the interface
 // posts, answers its requests when the test says so, and sends notifications.
@@ -352,7 +352,7 @@ test('mcpAppResource: the page of the interface, and the origins it may load fro
 
 test('mcpAppResource refuses what the client could not load', () => {
   assert.throws(() => mcpAppResource(), /needs script/);
-  assert.throws(() => mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.8.0/dist/' }), /needs script/);
+  assert.throws(() => mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/' }), /needs script/);
   assert.throws(() => mcpAppResource({ script: '/dist/bi-components-host.js' }), /must be a full address/);
   assert.throws(() => mcpAppResource({ script: 'file:///dist/bi-components-host.js' }), /http\(s\) address/);
   assert.throws(() => mcpAppResource({ script: HOST_SCRIPT, resources: 'x.css' }), /list of addresses/);

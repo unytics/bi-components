@@ -2,6 +2,32 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## 1.9.0
+
+A smaller grammar for models. The grammar is frozen: no new tag, attribute or value without an evaluation case that needs it. A model is told only what its engine and its setup accept: with a semantic engine in a sandbox, the reference it reads goes from 16,462 to 12,966 characters, and the prompt of the public evaluations from about 4,760 to 3,770 tokens, with the same scores. Read **Breaking** before you update: a few attributes are removed, and the validators say what to write instead.
+
+### Breaking
+
+- `measure-option`, `by-option` and `breakdown-by-option` are removed. Show one chart per measure or per dimension; on a page of your own, a script sets `measure`, `by` or `breakdown-by` (`element.setAttribute('by', value)`) and the component queries again. Such a choice is not kept in the address nor told to the Host. `<option-filter>` stays, for the options of the page. The validators report each, with what to write.
+- `hide-axis-names` is removed: charts name their axes. The validators give a warning.
+- `time="auto"`, `compare="auto"` and `sparkline="auto"` are removed: write the attribute alone, which says the same (follow the option of the page). The validators report each.
+- The generated types of the React and Vue components (`packages/attributes.d.ts`) and the A2UI catalog follow: no `measureOption`, `byOption`, `breakdownByOption`, `hideAxisNames`, and no `'auto'`.
+
+### Added
+
+- `componentsReference(manifest, { capabilities, setup })` (Python: `components_reference(capabilities=..., setup=...)`): the reference for a model leaves out what its engine refuses (with named measures only: `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>`, `<table-columns>`) and what a sandboxed frame refuses or ignores (the sources, `where`, `<url-state>`). `createConversation`, the Python `Conversation`, `bi-components mcp` and `bi-components eval` use it.
+- The validators warn about a `<url-state>` in a sandboxed dashboard (`ignored-in-sandbox`): the app keeps the selection in the address with `readUrlState` and `writeUrlState`.
+- `scripts/grammar_usage.mjs` measures what each tag and attribute costs in the reference and who writes it; `docs/todo/grammar-reduction.md` gives the figures and what was removed, kept and why.
+
+### Changed
+
+- The reference for a model is shorter for the same grammar: a list of shared attributes says what a tag lacks when that is shorter ("all except max-height"), and descriptions say each thing once.
+- The reference says what a blind run found unclear: `compare` on a chart with `by`, the measure of a `<histogram-chart>`, `subtotals` with `totals`, presets in the language of the page. The sample dictionary lists the countries and says `returning_only` is the same as a filter on `customer_type`.
+
+### Fixed
+
+- The Python validator reports the removed `"auto"` values and `hide-axis-names`, as the JavaScript one does.
+
 ## 1.8.0
 
 From a library to a contract: the contract between the tags and your engine is now a file, with a suite that tests an engine against it; a conversation loop and evaluations measure what a model writes; a kit, React and Vue components and catalogs for A2UI and json-render bring the components to other apps; `bi-components.js` weighs 68 kB instead of 454 kB. A real metrics engine, MetricFlow, answers the examples. Read **Breaking** before you update: a site that serves `bi-components.js` alone must now serve the whole `dist/` folder.
