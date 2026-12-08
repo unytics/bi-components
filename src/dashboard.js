@@ -7,45 +7,46 @@
 import { readUrlState } from './url_state.js';
 import { isEmptyCondition } from './query_spec.js';
 
-export const DEFAULT_PALETTE = [
-  '#00bdd6', '#5470c6', '#91cc75', '#fac858', '#ee6666',
-  '#73c0de', '#3ba272', '#fc8452', '#9a60b4', '#ea7ccc',
+// The colours of the series, light then dark: the first leads, the second is quiet (a comparison, "others"),
+// the rest tell series apart. DEFAULT_PALETTE is the light one, for whoever reads the palette in JavaScript.
+export const PALETTE_PAIRS = [
+  ['#1240e0', '#7b97ff'], ['#8a93a8', '#7f89a3'], ['#0f9c8c', '#3cc9b6'], ['#d99a00', '#f2c14e'], ['#ff4f1a', '#ff7a4d'],
+  ['#8b3fc9', '#b98ae6'], ['#0b2a8a', '#c5d1ff'], ['#b5452f', '#e3846f'], ['#6b8a1c', '#a7c64f'], ['#c2407e', '#ec8ab6'],
 ];
+export const DEFAULT_PALETTE = PALETTE_PAIRS.map(([light]) => light);
+
+// The defaults of the --bic-* variables (src/theme.css lists them for a Host to copy). light-dark(): the light value
+// on a light page, the dark one where the page says it is dark: data-theme="dark" on <html>, or a color-scheme of
+// its own (layout.css follows the system unless data-theme says otherwise). In the layer "bic", declared first: any
+// rule of the page wins, whatever its order or specificity. tests/theme.test.mjs keeps src/theme.css the same.
+export const THEME_VARIABLES = {
+  '--bic-bg': 'light-dark(#ffffff, #11162a)',
+  '--bic-fg': 'light-dark(#0b1020, #e9ecf5)',
+  '--bic-muted': 'light-dark(#535b6e, #a2aac0)',
+  '--bic-border': 'light-dark(#d8dce6, #2a3250)',
+  '--bic-ground': 'light-dark(#ffffff, #0a0d18)',
+  '--bic-primary': 'light-dark(#1240e0, #7b97ff)',
+  '--bic-accent': 'light-dark(#e63e0c, #ff7a4d)',
+  '--bic-success': 'light-dark(#0b7a3e, #4fd08a)',
+  '--bic-error': 'light-dark(#c62a1f, #ff7b6e)',
+  '--bic-warning': 'light-dark(#9a5b00, #f2b347)',
+  '--bic-palette': PALETTE_PAIRS.map(([light, dark]) => `light-dark(${light}, ${dark})`).join(', '),
+  '--bic-radius': '.25rem',
+  '--bic-gap': '1rem',
+};
 
 const THEME_CSS = `
-:root {
-  --bic-bg: var(--color-base-100, #ffffff);
-  --bic-fg: var(--color-base-content, #1f2937);
-  --bic-border: var(--color-base-300, #e5e7eb);
-  --bic-primary: var(--color-primary, #00bdd6);
-  --bic-success: var(--color-success, #15803d);
-  --bic-error: var(--color-error, #b91c1c);
-  --bic-warning: var(--color-warning, #b45309);
-}
-:root[data-theme="dark"] {
-  --bic-bg: var(--color-base-100, #1d232a);
-  --bic-fg: var(--color-base-content, #e5e7eb);
-  --bic-border: var(--color-base-300, #374151);
-  --bic-success: var(--color-success, #4ade80);
-  --bic-error: var(--color-error, #f87171);
-  --bic-warning: var(--color-warning, #fbbf24);
+@layer bic {
+  :root {
+${Object.entries(THEME_VARIABLES).map(([name, value]) => `    ${name}: ${value};`).join('\n')}
+  }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  :root[data-theme="light"] { color-scheme: light; }
 }
 /* Print: light colours whatever the theme (a browser drops the backgrounds, light text would not show), and
    three classes for the author: page-break, print-only, no-print */
 @media print {
-  :root[data-theme="dark"] {
-    --bic-bg: #ffffff !important;
-    --bic-fg: #1f2937 !important;
-    --bic-border: #e5e7eb !important;
-    --bic-success: #15803d !important;
-    --bic-error: #b91c1c !important;
-    --bic-warning: #b45309 !important;
-    --color-base-100: #ffffff !important;
-    --color-base-200: #ffffff !important;
-    --color-base-300: #e5e7eb !important;
-    --color-base-content: #1f2937 !important;
-    color-scheme: light !important;
-  }
+  :root, :root[data-theme="dark"] { color-scheme: light !important; }
   .page-break { break-before: page; }
   .no-print { display: none !important; }
 }

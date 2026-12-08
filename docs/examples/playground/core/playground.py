@@ -24,13 +24,11 @@ DOCS_URL = "https://unytics.io/bi-components/"
 REPO_URL = "https://github.com/unytics/bi-components"
 MAX_QUERIES_PER_BATCH = 100
 
-# What every dashboard gets besides the components: daisyUI (the look) and the Tailwind runtime (layout
-# classes), so that a model writes class names and no CSS. Versions are exact: the frame may load these
-# files and no other. See docs/guides/sandbox.md.
-DASHBOARD_RESOURCES = [
-    "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css",
-    "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js",
-]
+# What every dashboard gets besides the components and their layout.css (embedDashboard gives it to each frame):
+# nothing more. A model writes the tags in reading order and no CSS; core/dashboard.css sets the colours of the
+# product. Stylesheets (.css) or classic scripts (.js) listed here would be downloaded by the frame, and by no
+# one else. See docs/guides/sandbox.md.
+DASHBOARD_RESOURCES: list[str] = []
 
 # Who is looking, and what they may see. In a real application this comes from the signed-in user;
 # here the visitor picks a profile in the account menu, and the rules are applied on the server.

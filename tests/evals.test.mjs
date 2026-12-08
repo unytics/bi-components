@@ -168,10 +168,10 @@ test('the results of a run: a line per case, a summary, a Markdown table, and th
   assert.equal(approximateTokens(''), 0);
 });
 
-test('the public set: 50 cases, 35 in English and 15 in French, each with a recorded answer', () => {
+test('the public set: 52 cases, 37 in English and 15 in French, each with a recorded answer', () => {
   const set = loadSuite(PUBLIC);
-  assert.equal(set.cases.length, 50);
-  assert.equal(set.cases.filter((item) => item.lang === 'en').length, 35);
+  assert.equal(set.cases.length, 52);
+  assert.equal(set.cases.filter((item) => item.lang === 'en').length, 37);
   assert.equal(set.cases.filter((item) => item.lang === 'fr').length, 15);
   for (const testCase of set.cases) {
     assert.ok(existsSync(path.join(ANSWERS, `${testCase.id}.html`)), `no recorded answer for ${testCase.id}`);

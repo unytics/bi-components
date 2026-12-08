@@ -25,7 +25,7 @@ REPOSITORY = HERE.parent
 FRONTEND = HERE / "src" / "bi_components" / "frontend"
 # The files of bi_components/streamlit.py; components-reference.txt, the default system prompt of `Conversation`
 # (bi_components/conversation.py); bi-components.manifest.json, the tags and attributes `validate_dashboard` checks
-BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "components-reference.txt", "bi-components.manifest.json")
+BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css", "components-reference.txt", "bi-components.manifest.json")
 SCHEMAS = HERE / "src" / "bi_components" / "schema"
 SCHEMA_FILES = ("query-spec.schema.json", "answer.schema.json")
 

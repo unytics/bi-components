@@ -39,6 +39,7 @@ export declare const PeriodFilter: Tag<A.PeriodFilterAttributes>;
 export declare const ValueFilter: Tag<A.ValueFilterAttributes>;
 export declare const OptionFilter: Tag<A.OptionFilterAttributes>;
 export declare const UrlState: Tag<A.UrlStateAttributes>;
+export declare const TabGroup: Tag<A.TabGroupAttributes>;
 export declare const SourceView: Tag<A.SourceViewAttributes>;
 export declare const BarChartGrid: Tag<A.BarChartGridAttributes>;
 export declare const TablesList: Tag<A.TablesListAttributes>;

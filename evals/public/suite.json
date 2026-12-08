@@ -1,6 +1,6 @@
 {
   "name": "public",
-  "description": "Fifty questions a business user would ask about the sample orders of the site (docs/examples/data), in English and French, from one key figure to a comparison, a top N, a period, two filters and a breakdown over time.",
+  "description": "Fifty-two questions a business user would ask about the sample orders of the site (docs/examples/data), in English and French, from one key figure to a comparison, a top N, a period, two filters and a breakdown over time, in tabs or side by side.",
   "prompt": "prompt.md",
   "measures": "../../docs/examples/data/measures.json",
   "data": { "orders": "../../docs/examples/data/orders.csv" },

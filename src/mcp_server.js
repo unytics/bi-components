@@ -26,15 +26,12 @@ const MAX_HTML = 200000;
 // The versions of the protocol this server speaks, the latest first
 export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
-// What every dashboard gets: the daisyUI and Tailwind of the playground, so that a dashboard written for one works
-// in the other. Their origin goes in the policy of the interface.
-export const DASHBOARD_RESOURCES = [
-  'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
-  'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',
-];
-// The layout of the playground (docs/examples/playground/core/dashboard.css): what a dashboard writes at the top
-// level is stacked, with a gap. The background stays the one of the conversation.
-export const DASHBOARD_CSS = 'body { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }';
+// What every dashboard gets besides layout.css, which embedDashboard adds next to bi-components.js (the page
+// around the components: a grid, a card for each chart). A stylesheet of your own goes here; its origin goes in
+// the policy of the interface.
+export const DASHBOARD_RESOURCES = [];
+// Rules written in each frame: none, the page is laid out by layout.css
+export const DASHBOARD_CSS = '';
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -62,8 +59,8 @@ function rules(modes) {
   }
   lines.push(
     '- No where attribute, no <source-table>, no external script, style, image or font.',
-    '- Never write CSS: use the classes of Tailwind 4 (layout, spacing, text) and of daisyUI 5 (card, stats, badge).',
-    '  Colors by their daisyUI names only (bg-base-100, text-base-content/70, text-primary).',
+    '- Layout: the tags in reading order, no CSS and no class: the frame lays them out. <div class="bic-row"> puts',
+    '  its children side by side; <tab-group> holds <section>s, one tab each, named by their first <h2>.',
     '- Clicking a bar, a point or a row filters the other components. After a click, the conversation is told',
     '  what the viewer selected and sees.',
   );

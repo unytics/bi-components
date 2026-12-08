@@ -14,6 +14,7 @@ export const TAGS = [
   'scatter-chart', 'histogram-chart', 'heatmap-chart', 'funnel-chart', 'waterfall-chart',
   'score-card', 'inline-value', 'data-table',
   'period-filter', 'value-filter', 'option-filter', 'url-state',
+  'tab-group',
   'source-table', 'source-view', 'source-api',
   'bar-chart-grid', 'tables-list', 'table-columns',
 ];

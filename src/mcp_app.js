@@ -55,8 +55,8 @@ const inScript = (value) => JSON.stringify(value).replace(/</g, '\\u003c').repla
 //
 //   mcpAppResource({
 //     script: 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js',  // a pinned version
-//     resources: ['https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'],                // what every dashboard gets
-//     css: ':root { --color-primary: #4f46e5; }',
+//     resources: ['https://example.com/brand/bi-components-theme.css'],                    // what every dashboard gets
+//     css: ':root { --bic-primary: #4f46e5; }',
 //   })
 //   -> { uri, mimeType, text, _meta: { ui: { csp: { resourceDomains }, prefersBorder, domain } } }
 //

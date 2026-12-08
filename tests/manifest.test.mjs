@@ -71,7 +71,7 @@ test('the manifest has every attribute the components read, and no other', () =>
 
 test('every tag and attribute is well formed', () => {
   const types = ['measure', 'measures', 'dimension', 'dimensions', 'table', 'sql', 'enum', 'boolean', 'integer', 'css-length', 'format', 'formats', 'text', 'json', 'url'];
-  const kinds = ['chart', 'value', 'table', 'filter', 'source', 'explore'];
+  const kinds = ['chart', 'value', 'table', 'filter', 'layout', 'source', 'explore'];
   for (const [name, tag] of tags) {
     assert.ok(kinds.includes(tag.kind), `${name}: kind`);
     assert.ok(tag.summary && tag.example, `${name}: summary and example`);
@@ -135,7 +135,8 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // The size of the reference for a model, in characters (about 4 per token). The grammar is frozen (CONTRIBUTING.md):
 // this is the size of 1.8.0 (15,809 characters with a version) with a small margin, and it only goes down.
 // Reverting a removal of 1.8.0 (docs/todo/grammar-reduction.md) needs its room back: raise it with the revert.
-const REFERENCE_BUDGET = 15900;
+// <tab-group> and the line on the layout (layout.css) cost 350 characters, with the cases en-36 and en-37 that need them.
+const REFERENCE_BUDGET = 16250;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });

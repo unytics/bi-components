@@ -72,7 +72,7 @@ For an engine of named measures, it leaves out `table`, `where`, `date-column`, 
 Things that work well in practice:
 
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.
-- **Give the frame a CSS framework, and forbid CSS.** The playground gives every dashboard [daisyUI and Tailwind](sandbox.md#a-css-framework-for-generated-dashboards), which models already know: the prompt names them and a few patterns (a card, a grid), and the model writes class names only. To make generated pages look like your product instead, give the frame your own stylesheet and describe its classes.
+- **Forbid CSS, and let the frame lay the page out.** A Host gives every dashboard [`layout.css`](layout.md): the model writes the tags in reading order, with `<div class="bic-row">` for charts side by side and `<tab-group>` for tabs, and one line of the prompt says so. A [CSS framework](sandbox.md#a-css-framework-for-generated-dashboards) the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.
 - **Feed errors back.** When a component shows "Unknown metrics: profit_margin", send that text to the model: it corrects the page in one turn. The playground has a recorded example of this.
 - **Keep charts to one or two measures.** A bar, line or area chart takes several (`measure="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
 

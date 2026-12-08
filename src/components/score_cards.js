@@ -25,7 +25,7 @@ class InlineValue extends ChartElement {
   }
 
   get css() {
-    return `:host { display: inline-block; } .bic-body { min-height: 1.2em; min-width: 2em; } ${RULE_CSS}`;
+    return `:host { display: inline-block; font-variant-numeric: tabular-nums; } .bic-body { min-height: 1.2em; min-width: 2em; } ${RULE_CSS}`;
   }
 
   // format="pct:bad<0.1:good>=0.3": the format, and the rules that color the value
@@ -64,7 +64,7 @@ class InlineValue extends ChartElement {
 const follow = (value, option) => (value === undefined ? null : value === '' ? (option ?? null) : value);
 
 // A rule colors the value: the color of its level, 14 % of it behind, as the badge
-const RULE_CSS = ['good:success:#15803d', 'bad:error:#b91c1c', 'warn:warning:#b45309'].map((rule) => {
+const RULE_CSS = ['good:success:#0b7a3e', 'bad:error:#c62a1f', 'warn:warning:#9a5b00'].map((rule) => {
   const [level, name, fallback] = rule.split(':');
   return `.bic-${level} { color: var(--bic-${name}, ${fallback}); background: color-mix(in srgb, var(--bic-${name}, ${fallback}) 14%, transparent); border-radius: .3em; padding: 0 .3em; }`;
 }).join(' ');
@@ -75,24 +75,31 @@ const SPARKLINE_HEIGHT = 28;
 
 class ScoreCard extends InlineValue {
 
+  // Left-aligned, as a column of figures: the label, the figure (tabular, never cut), its change and its trend
   get css() {
     return `
-      .container { text-align: center; }
+      /* (a container: the figure gets smaller in a narrow card, rather than cut) */
+      :host { display: block; container-type: inline-size; min-width: 8em; }
+      .container { text-align: left; }
       p { margin: 0; }
-      .title { opacity: .75; }
-      .value { font-size: 1.2rem; font-weight: 500; white-space: pre-line; }
-      .delta { display: inline-block; margin-top: .2em; padding: .05em .5em; border-radius: 999px; font-size: .8rem; font-weight: 600; }
-      .delta.good { color: var(--bic-success, #15803d); background: color-mix(in srgb, var(--bic-success, #15803d) 14%, transparent); }
-      .delta.bad { color: var(--bic-error, #b91c1c); background: color-mix(in srgb, var(--bic-error, #b91c1c) 14%, transparent); }
-      .delta.neutral { background: color-mix(in srgb, currentColor 10%, transparent); }
-      .delta-label, .target-text { font-size: .8rem; opacity: .75; }
-      .sparkline { display: block; margin: .4em auto 0; max-width: 100%; overflow: visible; }
-      .sparkline polyline { fill: none; stroke: var(--bic-primary, #00bdd6); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-      .target { margin: .5em auto 0; max-width: 12em; }
-      .target-bar { height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent); }
-      .target-fill { height: 100%; border-radius: 2px; background: var(--bic-primary, #00bdd6); }
-      .target.reached .target-fill { background: var(--bic-success, #15803d); }
-      .target-text { margin-top: .25em; }
+      .title { font-size: .8125em; font-weight: 500; line-height: 1.35; color: var(--bic-muted, inherit); }
+      .value { font-size: 2em; font-weight: 600; line-height: 1.15; letter-spacing: -.01em; margin-top: .15rem; white-space: pre-line; }
+      .value code { font: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      @container (width < 14em) { .value { font-size: 1.5em; } }
+      @container (width < 10em) { .value { font-size: 1.25em; } }
+      .delta-row { margin-top: .3rem; font-size: .8125em; line-height: 1.35; }
+      .delta { display: inline-block; padding: 0 .35em; border-radius: calc(var(--bic-radius, .25rem) * .75); font-weight: 600; white-space: nowrap; }
+      .delta.good { color: var(--bic-success, #0b7a3e); background: color-mix(in srgb, var(--bic-success, #0b7a3e) 12%, transparent); }
+      .delta.bad { color: var(--bic-error, #c62a1f); background: color-mix(in srgb, var(--bic-error, #c62a1f) 12%, transparent); }
+      .delta.neutral { background: color-mix(in srgb, currentColor 8%, transparent); }
+      .delta-label, .target-text { color: var(--bic-muted, inherit); }
+      .sparkline { display: block; margin: .5rem 0 0; width: 100%; max-width: 100%; height: 28px; overflow: visible; }
+      .sparkline polyline { fill: none; stroke: var(--bic-primary, #1240e0); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+      .target { margin: .6rem 0 0; }
+      .target-bar { height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 10%, transparent); }
+      .target-fill { height: 100%; border-radius: 2px; background: var(--bic-primary, #1240e0); }
+      .target.reached .target-fill { background: var(--bic-success, #0b7a3e); }
+      .target-text { margin-top: .3rem; font-size: .8125em; }
       ${RULE_CSS}
     `;
   }
@@ -186,7 +193,7 @@ class ScoreCard extends InlineValue {
     // Read as a whole by a screen reader: "+4.2% compared with the previous period" (the badge alone says "+4.2%")
     const text = this.format_delta(delta);
     const spoken = `${text} ${label || this.msg('scorecard.change')}`;
-    return `<p><span class="delta ${delta < 0 ? 'down' : 'up'} ${tone}" role="img" aria-label="${escapeHtml(spoken)}">${escapeHtml(text)}</span>${label ? ` <span class="delta-label" aria-hidden="true">${escapeHtml(label)}</span>` : ''}</p>`;
+    return `<p class="delta-row"><span class="delta ${delta < 0 ? 'down' : 'up'} ${tone}" role="img" aria-label="${escapeHtml(spoken)}">${escapeHtml(text)}</span>${label ? ` <span class="delta-label" aria-hidden="true">${escapeHtml(label)}</span>` : ''}</p>`;
   }
 
   // An inline SVG: a card stays light, without ECharts.
@@ -211,7 +218,7 @@ class ScoreCard extends InlineValue {
     };
     const title = escapeHtml(`${await describe(values.findIndex((value) => value !== null))} → ${await describe(values.findLastIndex((value) => value !== null))}`);
     return `
-      <svg class="sparkline" viewBox="0 0 ${SPARKLINE_WIDTH} ${SPARKLINE_HEIGHT}" width="${SPARKLINE_WIDTH}" height="${SPARKLINE_HEIGHT}" role="img" aria-label="${title}">
+      <svg class="sparkline" part="sparkline" viewBox="0 0 ${SPARKLINE_WIDTH} ${SPARKLINE_HEIGHT}" preserveAspectRatio="none" width="${SPARKLINE_WIDTH}" height="${SPARKLINE_HEIGHT}" role="img" aria-label="${title}">
         <title>${title}</title>
         ${lines.map((points) => `<polyline points="${points}"></polyline>`).join('')}
       </svg>
@@ -253,9 +260,9 @@ class ScoreCard extends InlineValue {
     const sparkline = await this.sparkline_html(result, spec, this.format_rules.format || result.meta?.formats?.[metric]);
     const level = this.rule_class(result, spec);
     this.contentElement.innerHTML = `
-      <div class="container" role="group" aria-labelledby="bic-card-title">
-        <p class="title" id="bic-card-title">${escapeHtml(title)}</p>
-        <p class="value"><code${level ? ` class="${level}"` : ''}>${escapeHtml(value)}</code></p>
+      <div class="container" part="card" role="group" aria-labelledby="bic-card-title">
+        <p class="title" part="label" id="bic-card-title">${escapeHtml(title)}</p>
+        <p class="value" part="value"><code${level ? ` class="${level}"` : ''}>${escapeHtml(value)}</code></p>
         ${badge}
         ${sparkline}
         ${this.target_html(result.rows[0][metric])}

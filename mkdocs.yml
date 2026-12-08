@@ -52,6 +52,7 @@ nav:
       - React, Vue, Svelte: guides/frameworks.md
       - Python, FastAPI, Streamlit: guides/python.md
       - Theme, formats, language: guides/customization.md
+      - Layout: guides/layout.md
       - Custom charts and scripts: guides/custom-charts.md
       - Charts in your docs: guides/docs-pages.md
       - Many apps, one engine: guides/platform.md

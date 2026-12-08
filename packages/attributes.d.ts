@@ -528,6 +528,10 @@ export interface OptionFilterAttributes {
   default?: string;
 }
 
+/** <tab-group>: Tabs: one <section> at a time, named by its first heading. Elsewhere, tags in reading order, no CSS: the page lays them out; <div class="bic-row"> puts its children side by side. */
+export interface TabGroupAttributes {
+}
+
 /** <url-state>: A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing. */
 export interface UrlStateAttributes {
   /** For several dashboards in one page: prefix="sales" gives ?sales.f.region=North. */
@@ -638,6 +642,7 @@ export interface TagAttributes {
   'period-filter': PeriodFilterAttributes;
   'value-filter': ValueFilterAttributes;
   'option-filter': OptionFilterAttributes;
+  'tab-group': TabGroupAttributes;
   'url-state': UrlStateAttributes;
   'source-table': SourceTableAttributes;
   'source-view': SourceViewAttributes;

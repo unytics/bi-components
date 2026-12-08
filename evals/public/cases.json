@@ -753,6 +753,65 @@
     }
   },
   {
+    "id": "en-36",
+    "lang": "en",
+    "level": "hard",
+    "question": "A report in three tabs: monthly revenue compared with last year, revenue by country, and orders by category",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "time": "month",
+          "comparison": "year"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ]
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [
+            "category"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-37",
+    "lang": "en",
+    "level": "medium",
+    "question": "Revenue by channel and revenue by category, side by side",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ]
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "category"
+          ]
+        }
+      ]
+    }
+  },
+  {
     "id": "fr-01",
     "lang": "fr",
     "level": "simple",

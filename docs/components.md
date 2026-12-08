@@ -12,6 +12,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
+| [Layout](#layout) | `<tab-group>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` |
 | [Explore a table](#explore-a-table) | `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 
@@ -980,6 +981,45 @@ With `<url-state>`, the filters, the period and the options live in the address 
     The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
 
     In a [sandbox](guides/sandbox.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
+
+## Layout
+
+A dashboard is its tags in reading order. With [layout.css](guides/layout.md), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<div class="bic-row">` for components side by side. No CSS and no other class.
+
+### Tabs
+
+<tab-group>
+  <section>
+    <h2>By country</h2>
+    <bar-chart table="orders" measure="sum(revenue) as Revenue" by="country" height="260px"></bar-chart>
+  </section>
+  <section>
+    <h2>By month</h2>
+    <line-chart table="orders" measure="sum(revenue) as Revenue" time="month" height="260px"></line-chart>
+  </section>
+</tab-group>
+
+``` html
+<tab-group>
+  <section>
+    <h2>By country</h2>
+    <bar-chart table="orders" measure="sum(revenue) as Revenue" by="country"></bar-chart>
+  </section>
+  <section>
+    <h2>By month</h2>
+    <line-chart table="orders" measure="sum(revenue) as Revenue" time="month"></line-chart>
+  </section>
+</tab-group>
+```
+
+`<tab-group>` shows one `<section>` at a time. The name of each tab is the first heading of its section, which the tab shows instead. It has no attribute.
+
+- Every section queries when the page opens, as the rest of the page: a tab opens at once, and a print, an export or a copy for a Host has every section. A print shows them one under the other, each with its heading.
+- A chart of a section not shown is drawn at its width: it is ready when its tab opens.
+- The tabs are buttons with the roles of a tab list: Tab reaches the open one, the arrows, Home and End move between them.
+- The open tab is the viewer's, as the sort of a table: it is not in the selection of the dashboard, not in the address with `<url-state>`, and the engine never hears of it. A script reads or sets it with `element.selectedIndex`.
+- Without the script (a page that does not load the components), the same HTML reads as sections with their titles.
+- Its look: `--bic-primary`, `--bic-muted`, `--bic-border`, and `::part(tablist)`, `::part(tab)`.
 
 ## Data sources
 

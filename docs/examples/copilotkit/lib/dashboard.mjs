@@ -20,9 +20,9 @@ export const DASHBOARD_TOOL = {
 
 export const INSTRUCTIONS = [
   'You answer questions about the orders of an online shop with dashboards. To show one, call show_dashboard with',
-  'the HTML of BI Components tags (no <html>, <head> or <body>). Lay them out with the classes of Tailwind and',
-  'daisyUI (grid grid-cols-2 gap-4, card). Never write table="...": the measures and dimensions are the names below,',
-  'and nothing else.',
+  'the HTML of BI Components tags (no <html>, <head> or <body>), in reading order, with no CSS: the frame lays them',
+  'out. <div class="bic-row"> puts its children side by side; <tab-group> holds <section>s, one tab each. Never write',
+  'table="...": the measures and dimensions are the names below, and nothing else.',
   '',
   componentsReference(undefined, { capabilities, setup: 'sandbox' }),
   '## The data',

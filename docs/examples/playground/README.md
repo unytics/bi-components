@@ -21,7 +21,7 @@ The FastAPI server also answers [`fastapi-direct.md`](../fastapi-direct.md), a M
 
 The first start downloads two open-source fonts from jsDelivr into `.vendor_cache/` (git-ignored); later starts need no network. The data is `docs/examples/data/orders.csv`. The page imports the published build of BI Components. `npm run build` is for the Python package (`python/`), which the requirements install from this repository and which carries the built files; an application of your own writes `bi-components` in its requirements and needs no npm.
 
-The visitor's browser needs internet access: each dashboard loads BI Components from this site, daisyUI and the Tailwind runtime from jsDelivr (see [What the frame loads](#what-the-frame-loads)).
+The visitor's browser needs internet access: each dashboard loads BI Components and its `layout.css` from this site (see [What the frame loads](#what-the-frame-loads)).
 
 ## Layout
 
@@ -36,8 +36,8 @@ playground/
 │   ├── semantic_engine.py   loads the data into DuckDB, for the two engines of the Python package: measures.yaml, MetricFlow
 │   ├── bundler.py           the code of the interface, with where it imports BI Components from
 │   ├── conversations.py     the recorded conversations and the HTML of each dashboard
-│   ├── system_prompt.md     what a model is given: the components, the CSS framework and the data dictionary
-│   └── dashboard.css        what the Host adds to every dashboard: its colors, the spacing of the page
+│   ├── system_prompt.md     what a model is given: the components, one line on the layout, and the data dictionary
+│   └── dashboard.css        what the Host adds to every dashboard: the colours of the product
 ├── servers/
 │   ├── fastapi/main.py      option A: a static page and two endpoints
 │   └── streamlit/app.py     option B: one full-page component
@@ -51,7 +51,7 @@ Neither server imports the other. Each one imports `core/` and serves `frontend/
 
 - **The recorded conversations**: each assistant answer has a card that opens the dashboard as it was at that point.
 - **The views of the panel**: the dashboard (Preview), the HTML written by the model (Code), and the system prompt it was given (Prompt). "Expand" shows the dashboard alone.
-- **"A report with tabs and a ranking"**: a band of figures, tabs, badges and a ranking with progress bars, written with daisyUI and Tailwind classes only.
+- **"A report with tabs and a ranking"**: a row of figures, a `<tab-group>`, and a ranking with progress bars written as a short script; no CSS and one class (`bic-row`).
 - **"When the model invents a measure"**: the unknown name is refused and shown in the component, then corrected at the next turn.
 - **"Stress test"**: a dashboard that tries to leave its sandbox and to read what it should not.
 - **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, or MetricFlow when it is installed: the same dashboards, the same figures), light / dark, and the figures of the last batch of queries.
@@ -77,16 +77,15 @@ In both cases the 10 ms window opens with the first query and is never restarted
 
 ## What the frame loads
 
-A dashboard is HTML with class names and no CSS. The frame gets what gives them a meaning from the Host (`DASHBOARD_RESOURCES` in `core/playground.py`):
+A dashboard is its tags in reading order, with no CSS. The frame gets what lays them out from the Host (`embedDashboard` gives `layout.css`; `DASHBOARD_RESOURCES` in `core/playground.py` could add more):
 
 | File | Role | How it reaches the frame |
 |---|---|---|
 | `bi-components-host.js` | `embedDashboard`, in the page | imported by the page from `https://unytics.io/bi-components/dist/` (the build of the main branch) |
 | `bi-components.js` | what the frame runs: the components | downloaded by each frame from the same folder (one download: the browser caches it) |
 | `echarts.js` | ECharts, for the charts and the custom charts | downloaded by a frame that draws a chart, from the same folder |
-| daisyUI 5 | the look: cards, tabs, badges, the light and dark themes | downloaded by the frame from jsDelivr |
-| Tailwind 4 browser runtime | layout classes, generated in the frame from the classes a dashboard uses | downloaded by the frame from jsDelivr |
-| `core/dashboard.css` | the colors of the playground, the spacing of the page | copied into each frame |
+| `layout.css` | the page around the components: rows of figures, a card per chart, `bic-row` | downloaded by each frame from the same folder |
+| `core/dashboard.css` | the colours of the playground (`--bic-*` variables) | copied into each frame |
 
 The policy of the frame names these files (and `ssf.js`, next to `bi-components.js`, for the spreadsheet formats), with their exact address; the frame can request nothing else.
 

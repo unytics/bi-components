@@ -199,16 +199,16 @@ In an [MCP App](mcp-apps.md) the Host is the interface the client shows, `showMc
 ``` html
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://.../bi-components.js https://.../echarts.js https://.../ssf.js ...">
 <meta name="bi-components" content="embedded">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css" crossorigin="anonymous">
+<link rel="stylesheet" href="https://unytics.io/bi-components/dist/layout.css" crossorigin="anonymous">   <!-- unless layout: false -->
+<link rel="stylesheet" href="https://example.com/brand/bi-components-theme.css" crossorigin="anonymous">  <!-- your resources -->
 <style>/* your css */</style>
 <script>/* removes what a policy does not cover: WebRTC, nested frames */</script>
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" crossorigin="anonymous"></script>
 <script src="https://unytics.io/bi-components/dist/echarts.js" defer></script>         <!-- only when the dashboard mentions echarts -->
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>   <!-- BI Components -->
 <body>... the dashboard ...</body>
 ```
 
-- **The policy comes first**, before any byte of the dashboard. It lists the address of `bi-components.js`, of the two libraries in its folder (`echarts.js`, `ssf.js`: `bi-components.js` loads them when a component needs them), and those of `resources`, and nothing else: not their domain, not another version, not another file.
+- **The policy comes first**, before any byte of the dashboard. It lists the address of `bi-components.js`, of the two libraries in its folder (`echarts.js`, `ssf.js`: `bi-components.js` loads them when a component needs them), of `layout.css`, and those of `resources`, and nothing else: not their domain, not another version, not another file.
 - **The marker says where the components run.** `embedDashboard` writes it, you never do. `bi-components.js` reads it: in a frame it asks the Host for data, and never starts DuckDB-WASM. A script of the dashboard could remove it, since it runs first: the frame would then fail to download DuckDB-WASM, which its policy does not allow, and only break itself.
 - **The components are classic scripts.** They have nothing to import, so nothing has to be resolved in the frame, and they need no particular header from the server that serves them.
 - **A resource must be served with `Access-Control-Allow-Origin`**, as jsDelivr and GitHub Pages do: a sandboxed frame has no origin of its own, so every request it makes for a resource is a cross-origin one.

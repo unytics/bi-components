@@ -8,6 +8,7 @@ There is nothing to build. You load one file, and it loads the others it needs f
 | `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: setup [3](sandbox.md). Each frame then loads `bi-components.js` by itself. |
 | `echarts.js` | Never: `bi-components.js` does | [Apache ECharts](https://echarts.apache.org/), whole, loaded when the first chart renders. A page with only score cards, tables and filters never downloads it. |
 | `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
+| `layout.css` | `<link rel="stylesheet" href="...">`, if you want it; a Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](layout.md). |
 
 Their weight, in version 1.8.0:
 
@@ -50,6 +51,7 @@ A page with a strict policy or no Internet access gives the folder (2) and serve
 **The latest version**, served by this site:
 
 ``` html
+<link rel="stylesheet" href="https://unytics.io/bi-components/dist/layout.css">
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
@@ -60,6 +62,7 @@ import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-compone
 **A fixed version**, from npm through jsDelivr, for a page that must keep working as it is:
 
 ``` html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/layout.css">
 <script src="https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js" defer></script>
 ```
 
@@ -85,6 +88,7 @@ The package also holds:
 |---|---|
 | `bi-components/react`, `bi-components/vue` | Components for React and Vue, with types: see [React, Vue, Svelte](frameworks.md#react-and-vue-components). React and Vue are not installed with the package: your app has its own. |
 | `bi-components/theme.css` | The [theme file](customization.md#the-theme-file), to copy and change. |
+| `bi-components/layout.css` | The [layout](layout.md) of the page around the components, for a page of your own. |
 | `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
 | `bi-components/schema/*.json` | The [contract](contract.md). |
 

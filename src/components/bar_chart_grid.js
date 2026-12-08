@@ -37,20 +37,19 @@ class BarChartGrid extends ChartElement {
     return `
       .container {
         display: grid;
-        grid-gap: var(--bic-gap, .4rem);
+        grid-gap: var(--bic-gap, 1rem);
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
         margin: 1em 0;
       }
       line-chart, bar-chart {
-        border: .05rem solid color-mix(in srgb, currentColor 8%, transparent);
-        padding: .8rem;
-        transition: border 0.25s, box-shadow 0.25s;
+        border: 1px solid var(--bic-border, color-mix(in srgb, currentColor 12%, transparent));
+        border-radius: var(--bic-radius, .25rem);
+        padding: .75rem;
+        transition: border-color .15s;
         min-width: 0;
       }
-      line-chart:hover, bar-chart:hover {
-        border-color: #0000;
-        box-shadow: 0 0.2rem 0.5rem #0000001a, 0 0 0.05rem #00000040;
-      }
+      line-chart:hover, bar-chart:hover { border-color: color-mix(in srgb, var(--bic-fg, currentColor) 40%, transparent); }
+      @media (prefers-reduced-motion: reduce) { line-chart, bar-chart { transition: none; } }
     `;
   }
 

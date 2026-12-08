@@ -7,44 +7,50 @@
    - in the sandboxed frames of a Host, with the `resources` option:
        embedDashboard(container, { html, resolveQuery, resources: ['/brand/bi-components-theme.css'] });
 
-   The values below are the defaults: this file, unchanged, changes nothing. A variable you remove keeps its
-   default. A page with DaisyUI needs no colors here: without them, they follow --color-primary and the others.
+   The values below are the defaults, which the components set themselves in the cascade layer "bic": this file,
+   unchanged, changes nothing, and any rule of yours wins over the defaults, in a layer or not. A variable you
+   remove keeps its default.
 
    Each component reads these variables from the page (they cross the shadow DOM of the components), and the
    charts read them too: --bic-palette and --bic-font are given to ECharts, which draws on a canvas.
 
+   light-dark(light, dark): the first value on a light page, the second where the page is dark: <html
+   data-theme="dark">, the `theme` option of a Host, or a color-scheme of the page (layout.css follows the
+   system unless data-theme says otherwise). A plain colour is the same in both.
+
+   An application with daisyUI maps its theme in five lines:
+     :root { --bic-bg: var(--color-base-100); --bic-fg: var(--color-base-content); --bic-border: var(--color-base-300);
+             --bic-ground: var(--color-base-200); --bic-primary: var(--color-primary); --bic-success: var(--color-success);
+             --bic-error: var(--color-error); --bic-warning: var(--color-warning); }
+
    The package publishes this file as `bi-components/theme.css`. */
 
 :root {
-  /* Colors of the components: cards, tables, tooltips, filters */
-  --bic-bg: #ffffff;        /* background of tables, tooltips, buttons and lists */
-  --bic-fg: #1f2937;        /* text and axes */
-  --bic-border: #e5e7eb;    /* borders and grid lines */
-  --bic-primary: #00bdd6;   /* selection, links, active filter, sparklines, waterfall */
-  --bic-success: #15803d;   /* a rise of a score card, good rules */
-  --bic-error: #b91c1c;     /* a fall of a score card, bad rules, error messages */
-  --bic-warning: #b45309;   /* warn rules of a table or a score card */
+  /* Colours of the components: cards, tables, tooltips, filters */
+  --bic-bg: light-dark(#ffffff, #11162a);       /* surface of a component: card of layout.css, tables, tooltips, lists */
+  --bic-fg: light-dark(#0b1020, #e9ecf5);       /* text */
+  --bic-muted: light-dark(#535b6e, #a2aac0);    /* labels, axes, notes */
+  --bic-border: light-dark(#d8dce6, #2a3250);   /* fine rules: borders, grid lines */
+  --bic-ground: light-dark(#ffffff, #0a0d18);   /* the page around the cards (layout.css) */
+  --bic-primary: light-dark(#1240e0, #7b97ff);  /* selection, links, active filter and tab, sparklines, waterfall */
+  --bic-accent: light-dark(#e63e0c, #ff7a4d);   /* what matters: reference lines and targets of charts */
+  --bic-success: light-dark(#0b7a3e, #4fd08a);  /* a rise of a score card, good rules */
+  --bic-error: light-dark(#c62a1f, #ff7b6e);    /* a fall of a score card, bad rules, error messages */
+  --bic-warning: light-dark(#9a5b00, #f2b347);  /* warn rules of a table or a score card */
 
-  /* The colors of the series of every chart, in order. Any CSS color, var(--name) too.
-     A palette given in JavaScript (dashboard.sync, the `state` of a Host) wins over this one. */
-  --bic-palette: #00bdd6, #5470c6, #91cc75, #fac858, #ee6666, #73c0de, #3ba272, #fc8452, #9a60b4, #ea7ccc;
+  /* The colours of the series of every chart, in order: the first leads, the second is quiet (a comparison).
+     Any CSS colour, var(--name) and light-dark() too. A palette given in JavaScript (dashboard.sync, the `state`
+     of a Host) wins over this one. */
+  --bic-palette: light-dark(#1240e0, #7b97ff), light-dark(#8a93a8, #7f89a3), light-dark(#0f9c8c, #3cc9b6),
+    light-dark(#d99a00, #f2c14e), light-dark(#ff4f1a, #ff7a4d), light-dark(#8b3fc9, #b98ae6),
+    light-dark(#0b2a8a, #c5d1ff), light-dark(#b5452f, #e3846f), light-dark(#6b8a1c, #a7c64f),
+    light-dark(#c2407e, #ec8ab6);
 
-  /* The font of the components and of the text of the charts. Without it, components take the font of the
-     page and charts the one of ECharts. Its size is the one of the page: components are sized in em. */
+  /* The font of the components and of the text of the charts. Without it, components and charts take the font
+     of the page (layout.css: the system font). Its size is the one of the page: components are sized in em. */
   /* --bic-font: Inter, system-ui, sans-serif; */
 
   /* Spacing */
-  /* --bic-radius: .4em;   corners of buttons, inputs, lists, placeholders and error boxes (.4em; .35em for the download button) */
-  /* --bic-gap: .6rem;     space between the small charts of repeat-by (.6rem) and of <bar-chart-grid> (.4rem) */
-}
-
-/* Dark mode: <html data-theme="dark">, the `theme` option of a Host, or dashboard.sync({ theme: { mode: 'dark' } }).
-   --bic-primary and --bic-palette keep their light values unless set here. */
-:root[data-theme="dark"] {
-  --bic-bg: #1d232a;
-  --bic-fg: #e5e7eb;
-  --bic-border: #374151;
-  --bic-success: #4ade80;
-  --bic-error: #f87171;
-  --bic-warning: #fbbf24;
+  --bic-radius: .25rem;  /* corners of cards, buttons, inputs, lists, placeholders and error boxes */
+  --bic-gap: 1rem;       /* space between the cards of layout.css, and between the small charts of repeat-by and <bar-chart-grid> */
 }

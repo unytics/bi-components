@@ -38,6 +38,7 @@
     "./json-render": "./packages/json-render/index.js",
     "./json-render/react": "./packages/json-render/react.js",
     "./theme.css": "./src/theme.css",
+    "./layout.css": "./dist/layout.css",
     "./conversation": "./src/conversation.js",
     "./schema/*": "./schema/*",
     "./dist/*": "./dist/*",
