@@ -1,0 +1,50 @@
+/* The theme of BI Components: every setting of the look, in one file.
+
+   Copy this file into your design system, change the values, and load it once:
+
+   - in a page of your own, after the components or before, it does not matter:
+       <link rel="stylesheet" href="/brand/bi-components-theme.css">
+   - in the sandboxed frames of a Host, with the `resources` option:
+       embedDashboard(container, { html, resolveQuery, resources: ['/brand/bi-components-theme.css'] });
+
+   The values below are the defaults: this file, unchanged, changes nothing. A variable you remove keeps its
+   default. A page with DaisyUI needs no colors here: without them, they follow --color-primary and the others.
+
+   Each component reads these variables from the page (they cross the shadow DOM of the components), and the
+   charts read them too: --bic-palette and --bic-font are given to ECharts, which draws on a canvas.
+
+   The package publishes this file as `bi-components/theme.css`. */
+
+:root {
+  /* Colors of the components: cards, tables, tooltips, filters */
+  --bic-bg: #ffffff;        /* background of tables, tooltips, buttons and lists */
+  --bic-fg: #1f2937;        /* text and axes */
+  --bic-border: #e5e7eb;    /* borders and grid lines */
+  --bic-primary: #00bdd6;   /* selection, links, active filter, sparklines, waterfall */
+  --bic-success: #15803d;   /* a rise of a score card, good rules */
+  --bic-error: #b91c1c;     /* a fall of a score card, bad rules, error messages */
+  --bic-warning: #b45309;   /* warn rules of a table or a score card */
+
+  /* The colors of the series of every chart, in order. Any CSS color, var(--name) too.
+     A palette given in JavaScript (dashboard.sync, the `state` of a Host) wins over this one. */
+  --bic-palette: #00bdd6, #5470c6, #91cc75, #fac858, #ee6666, #73c0de, #3ba272, #fc8452, #9a60b4, #ea7ccc;
+
+  /* The font of the components and of the text of the charts. Without it, components take the font of the
+     page and charts the one of ECharts. Its size is the one of the page: components are sized in em. */
+  /* --bic-font: Inter, system-ui, sans-serif; */
+
+  /* Spacing */
+  /* --bic-radius: .4em;   corners of buttons, inputs, lists, placeholders and error boxes (.4em; .35em for the download button) */
+  /* --bic-gap: .6rem;     space between the small charts of repeat-by (.6rem) and of <bar-chart-grid> (.4rem) */
+}
+
+/* Dark mode: <html data-theme="dark">, the `theme` option of a Host, or dashboard.sync({ theme: { mode: 'dark' } }).
+   --bic-primary and --bic-palette keep their light values unless set here. */
+:root[data-theme="dark"] {
+  --bic-bg: #1d232a;
+  --bic-fg: #e5e7eb;
+  --bic-border: #374151;
+  --bic-success: #4ade80;
+  --bic-error: #f87171;
+  --bic-warning: #fbbf24;
+}

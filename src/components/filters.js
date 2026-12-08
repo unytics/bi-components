@@ -7,16 +7,16 @@ import { layoutAttributes } from '../print.js';
 import { presetRange } from '../periods.js';
 
 const CSS = `
-  :host { display: inline-flex; align-items: center; gap: .4em; color: var(--bic-fg, inherit); font-size: .9em; vertical-align: middle; }
+  :host { display: inline-flex; align-items: center; gap: .4em; color: var(--bic-fg, inherit); font-family: var(--bic-font, inherit); font-size: .9em; vertical-align: middle; }
   label { opacity: .75; }
   select, input, button {
     font: inherit; color: inherit; background: var(--bic-bg, #fff); border: 1px solid var(--bic-border, #d1d5db);
-    border-radius: .4em; padding: .35em .6em; min-height: 2.2em; box-sizing: border-box;
+    border-radius: var(--bic-radius, .4em); padding: .35em .6em; min-height: 2.2em; box-sizing: border-box;
   }
   .segments { display: inline-flex; }
   .segments button { border-radius: 0; margin-left: -1px; cursor: pointer; }
-  .segments button:first-child { border-radius: .4em 0 0 .4em; margin-left: 0; }
-  .segments button:last-child { border-radius: 0 .4em .4em 0; }
+  .segments button:first-child { border-radius: var(--bic-radius, .4em) 0 0 var(--bic-radius, .4em); margin-left: 0; }
+  .segments button:last-child { border-radius: 0 var(--bic-radius, .4em) var(--bic-radius, .4em) 0; }
   button[aria-pressed="true"] { background: var(--bic-primary, #00bdd6); border-color: var(--bic-primary, #00bdd6); color: #fff; }
   input[type="checkbox"] { min-height: 0; width: 1.1em; height: 1.1em; accent-color: var(--bic-primary, #00bdd6); }
   .problem { color: var(--bic-error, #b91c1c); font-size: .9em; }
@@ -27,7 +27,7 @@ const CSS = `
   [role="listbox"] {
     position: absolute; top: calc(100% + .2em); left: 0; z-index: 10; min-width: 100%; max-height: 16em; overflow: auto;
     margin: 0; padding: .2em 0; list-style: none; box-sizing: border-box; background: var(--bic-bg, #fff);
-    border: 1px solid var(--bic-border, #d1d5db); border-radius: .4em; box-shadow: 0 4px 12px rgb(0 0 0 / .12);
+    border: 1px solid var(--bic-border, #d1d5db); border-radius: var(--bic-radius, .4em); box-shadow: 0 4px 12px rgb(0 0 0 / .12);
   }
   [role="listbox"][hidden] { display: none; }
   [role="option"] { padding: .3em .6em; cursor: pointer; white-space: nowrap; }

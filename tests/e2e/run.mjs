@@ -9,7 +9,10 @@
 //   SHARD=1/2 npm run test:e2e           one check in two (the 1st, 3rd...): CI runs each half in a job of its own
 
 import assert from 'node:assert/strict';
-import { launch, startServer, open, settle, dashboardFrame, HELPERS } from './harness.mjs';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { launch, startServer, open, settle, dashboardFrame, HELPERS, ROOT } from './harness.mjs';
 
 const session = await launch();
 if (!session) {
@@ -3953,6 +3956,186 @@ await check('languages · a page in French: no English left in presets, tables, 
   assert.deepEqual(page.problems, []);
   await page.close();
 });
+
+// A fake semantic API for the pages below: revenue (100 per row) by the dimensions asked
+async function fakeApi(page, requests = []) {
+  await page.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push({ body, authorization: route.request().headers().authorization });
+    const values = { country: ['France', 'Spain'], channel: ['Web', 'Store'] };
+    const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => {
+      const dimensions = [...(spec.dimensions || []), ...(spec.breakdown ? [spec.breakdown] : [])];
+      let rows = [{}];
+      for (const dimension of dimensions) {
+        rows = rows.flatMap((row) => (values[dimension] || ['A', 'B']).map((value) => ({ ...row, [dimension]: value })));
+      }
+      const metrics = spec.metrics?.length ? spec.metrics : ['revenue'];
+      return [id, { rows: rows.map((row) => ({ ...row, ...Object.fromEntries(metrics.map((metric) => [metric, metric === 'revenue' ? 100 : 7])) })), meta: {} }];
+    }));
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+  });
+  return requests;
+}
+
+// The colors of the series of a chart, as ECharts got them
+const seriesColors = (frame, selector) => frame.evaluate((s) => window.bic.find(s).chart.getOption().series.map((series) => series.itemStyle.color), selector);
+
+await check('theme file: the colors, the palette, the font, the corners and the spacing of every component and chart', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+  await fakeApi(page);
+  await page.goto(`${url}/tests/e2e/pages/theme.html`);
+  await settle(page);
+
+  step('--bic-palette: the series in its order, a word that is not a color left out, var() read from the page');
+  assert.deepEqual(await seriesColors(page, '#channels'), ['rgba(79, 70, 229, 1)', 'rgba(245, 158, 11, 1)']);
+  // colors="Web:#ff0000" still wins for its series; the other one keeps its place in the palette
+  assert.deepEqual(await seriesColors(page, '#colored'), ['#ff0000', 'rgba(245, 158, 11, 1)']);
+
+  step('--bic-font: the components, and the text of the charts (ECharts draws on a canvas)');
+  const fonts = await page.evaluate(() => ({
+    filter: getComputedStyle(window.bic.find('value-filter')).fontFamily,
+    chart: getComputedStyle(window.bic.find('#channels')).fontFamily,
+    page: getComputedStyle(document.body).fontFamily,
+    theme: window.bic.find('#channels').chart._theme?.textStyle?.fontFamily,
+  }));
+  assert.equal(fonts.filter, 'Georgia, serif');
+  assert.equal(fonts.chart, 'Georgia, serif');
+  assert.notEqual(fonts.page, 'Georgia, serif');
+  assert.equal(fonts.theme, 'Georgia, serif');
+
+  step('--bic-primary, --bic-radius and --bic-gap');
+  const looks = await page.evaluate(() => {
+    const button = window.bic.find('value-filter').shadowRoot.querySelector('button');
+    const panels = window.bic.find('#multiples').shadowRoot.querySelector('.bic-panels');
+    return { radius: getComputedStyle(button).borderTopLeftRadius, gap: panels && getComputedStyle(panels).rowGap };
+  });
+  assert.equal(looks.radius, '3px');
+  assert.equal(looks.gap, '20px');
+  await page.locator('value-filter button', { hasText: 'France' }).click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => getComputedStyle(window.bic.find('value-filter').shadowRoot.querySelector('button[aria-pressed="true"]')).backgroundColor), 'rgb(79, 70, 229)');
+
+  step('dark mode: the palette of :root[data-theme="dark"]');
+  await page.evaluate(() => window.dashboard.filters.set('country', null));
+  await page.evaluate(() => window.dashboard.sync({ theme: { mode: 'dark' } }));
+  await settle(page);
+  assert.deepEqual(await seriesColors(page, '#channels'), ['rgba(165, 180, 252, 1)', 'rgba(252, 211, 77, 1)']);
+
+  step('a palette given in JavaScript wins over --bic-palette');
+  await page.evaluate(() => window.dashboard.sync({ theme: { palette: ['#111111', '#222222'] } }));
+  await settle(page);
+  assert.deepEqual(await seriesColors(page, '#channels'), ['#111111', '#222222']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// The wrappers, bundled with their app as a bundler would (React and Vue from node_modules)
+async function bundleWrappersApp() {
+  const esbuild = createRequire(import.meta.url)('esbuild');
+  await esbuild.build({
+    entryPoints: [path.join(ROOT, 'tests/e2e/pages/wrappers/app.js')],
+    outfile: path.join(ROOT, 'tests/e2e/.vendor/wrappers_app.js'),
+    bundle: true, format: 'esm', platform: 'browser', logLevel: 'error',
+    define: { 'process.env.NODE_ENV': '"development"', __VUE_OPTIONS_API__: 'true', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' },
+  });
+}
+let wrappersBundled = null;
+const bundled = () => {
+  if (!existsSync(path.join(ROOT, 'node_modules/react-dom')) || !existsSync(path.join(ROOT, 'node_modules/vue'))) {
+    return null;
+  }
+  wrappersBundled ||= bundleWrappersApp();
+  return wrappersBundled;
+};
+
+for (const framework of ['react', 'vue']) {
+  await check(`wrappers · ${framework}: props as attributes, headers before the first request, callbacks`, async () => {
+    const ready = bundled();
+    assert.ok(ready, 'React and Vue are dev dependencies: run npm ci');
+    await ready;
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+    const requests = await fakeApi(page);
+    await page.goto(`${url}/tests/e2e/pages/wrappers/index.html?app=${framework}`);
+    await settle(page);
+
+    step('the components were imported by the wrappers, and the tags got their attributes');
+    assert.match(await text(page, '#card'), /Revenue 100/);
+    const chart = await page.evaluate(() => {
+      const element = document.querySelector('#chart');
+      return { class: element.getAttribute('class'), hide: element.getAttribute('hide-axis-names'), horizontal: element.hasAttribute('horizontal'), state: element.dataset.state };
+    });
+    assert.deepEqual(chart, { class: 'wide', hide: '', horizontal: false, state: 'ready' });
+
+    step('one request, with the headers and the body, before anything else');
+    assert.equal(requests.length, 1, JSON.stringify(requests.map((request) => Object.keys(request.body.queries))));
+    assert.equal(requests[0].authorization, 'Bearer one');
+    assert.equal(requests[0].body.profile, 'hq');
+    assert.equal(await page.evaluate(() => window.app.ready), 1);
+
+    step('a new headers function asks nothing again, and is used by the next request');
+    await page.evaluate(() => window.app.setToken('two'));
+    await page.waitForTimeout(300);
+    assert.equal(requests.length, 1);
+
+    step('a click on a filter: onChange, then a query with the new token, and its events');
+    await page.locator('value-filter button', { hasText: 'France' }).click();
+    await settle(page);
+    assert.deepEqual(await page.evaluate(() => window.app.changes.at(-1)), ['filters', { country: 'France' }]);
+    assert.equal(requests.at(-1).authorization, 'Bearer two');
+    assert.ok((await page.evaluate(() => window.app.events)).includes('query'));
+
+    step('a prop changed by the app: the component asks again');
+    const before = requests.length;
+    await page.evaluate(() => window.app.setMeasure('orders'));
+    await settle(page);
+    assert.equal(requests.length, before + 1);
+    assert.deepEqual(Object.values(requests.at(-1).body.queries).map((spec) => spec.metrics), [['orders']]);
+    assert.match(await text(page, '#card'), /Revenue 7/);
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+
+  await check(`wrappers · ${framework}: SandboxedDashboard, with the theme file in the frame`, async () => {
+    const ready = bundled();
+    assert.ok(ready, 'React and Vue are dev dependencies: run npm ci');
+    await ready;
+    const page = await open(context, `${url}/tests/e2e/pages/wrappers/index.html?app=${framework}-sandbox`);
+    await page.waitForFunction(() => window.app?.frameReady === 1);
+    const frame = await dashboardFrame(page);
+    await settle(frame);
+    assert.equal(await page.evaluate(() => window.app.readyGot), true);
+
+    step('the theme file, given with resources, colors the charts of the frame');
+    assert.deepEqual(await seriesColors(frame, '#sandboxed'), ['rgba(79, 70, 229, 1)', 'rgba(245, 158, 11, 1)']);
+
+    step('onStateChange, through the latest function');
+    await frame.evaluate(() => window.dashboard.filters.set('country', 'Spain'));
+    await page.waitForFunction(() => window.app.states.some((filters) => filters.country === 'Spain'));
+
+    step('a new theme: the same frame, in dark mode');
+    const iframes = await page.locator('iframe').count();
+    await page.evaluate(() => window.app.setTheme('dark'));
+    await frame.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    assert.equal(await page.locator('iframe').count(), iframes);
+
+    step('a new html: loaded in the same frame');
+    await page.evaluate(() => window.app.setHtml('<score-card id="other" title="Revenue" measure="revenue" format="int"></score-card>'));
+    await page.waitForFunction(() => window.app.frameReady === 2);
+    const next = await dashboardFrame(page);
+    await settle(next);
+    assert.match(await text(next, '#other'), /Revenue 100/);
+    assert.equal(await page.locator('iframe').count(), iframes);
+    assert.equal(await page.evaluate(() => typeof (window.app.handle || window.app.component?.dashboard)?.setState), 'function');
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+}
 
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();

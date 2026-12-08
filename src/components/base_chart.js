@@ -75,7 +75,7 @@ export function watchAttributes(element, onChange) {
 const SR_ONLY_CSS = '.bic-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }';
 
 const BASE_CSS = `
-  :host { display: block; color: var(--bic-fg, inherit); font: inherit; }
+  :host { display: block; color: var(--bic-fg, inherit); font: inherit; font-family: var(--bic-font, inherit); }
   .bic-title { font-weight: 600; font-size: .95em; margin-bottom: .35em; }
   .bic-body { position: relative; min-height: 2.4em; }
   .bic-content { transition: opacity .15s; }
@@ -87,14 +87,14 @@ const BASE_CSS = `
   }
   .bic-overlay[hidden] { display: none; }
   .bic-skeleton {
-    width: 100%; height: 100%; min-height: 2.4em; border-radius: .4em;
+    width: 100%; height: 100%; min-height: 2.4em; border-radius: var(--bic-radius, .4em);
     background: linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 12%, transparent), transparent)
       color-mix(in srgb, currentColor 6%, transparent);
     background-size: 200% 100%; animation: bic-shimmer 1.2s linear infinite;
   }
   .bic-empty, .bic-waiting { opacity: .6; }
   .bic-error {
-    color: var(--bic-error, #b91c1c); padding: .5em .75em; border-radius: .4em; pointer-events: auto;
+    color: var(--bic-error, #b91c1c); padding: .5em .75em; border-radius: var(--bic-radius, .4em); pointer-events: auto;
     border: 1px solid color-mix(in srgb, currentColor 40%, transparent); max-height: 100%; overflow: auto;
     overflow-wrap: anywhere; white-space: pre-wrap; text-align: left;
   }
@@ -107,7 +107,7 @@ const BASE_CSS = `
   .bic-download[hidden], .bic-download-menu[hidden] { display: none; }
   .bic-download button {
     font: inherit; color: var(--bic-fg, inherit); background: var(--bic-bg, #fff); cursor: pointer;
-    border: 1px solid var(--bic-border, #ddd); border-radius: .35em;
+    border: 1px solid var(--bic-border, #ddd); border-radius: var(--bic-radius, .35em);
   }
   .bic-download button:hover, .bic-download button:focus-visible { color: var(--bic-primary, #00bdd6); border-color: currentColor; }
   .bic-download-button { display: flex; align-items: center; justify-content: center; width: 1.9em; height: 1.9em; padding: 0; }

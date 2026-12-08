@@ -6,9 +6,76 @@ The tags are standard [custom elements](https://developer.mozilla.org/en-US/docs
 - `<source-api>` for [your backend](backend.md);
 - `embedDashboard` for a [sandbox](sandbox.md), called from a component.
 
+React and Vue also have components of their own, `bi-components/react` and `bi-components/vue`: typed props and callbacks, nothing else. They are thin: each one writes its tag.
+
 The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5.
 
-## Install
+## React and Vue components
+
+``` bash
+npm install bi-components
+```
+
+=== "React"
+
+    ``` jsx
+    import { Dashboard, SourceApi, ValueFilter, ScoreCard, BarChart } from 'bi-components/react';
+
+    export function Sales({ getToken }) {
+      return (
+        <Dashboard onChange={(state) => console.log(state.filters)}>
+          <SourceApi url="/api/queries" headers={() => ({ authorization: `Bearer ${getToken()}` })} />
+          <ValueFilter dimension="channel" type="segmented" />
+          <ScoreCard title="Revenue" measure="revenue" compare="year" />
+          <BarChart measure="revenue" by="country" breakdownBy="channel" height="300px" />
+        </Dashboard>
+      );
+    }
+    ```
+
+=== "Vue"
+
+    ``` vue
+    <script setup>
+    import { Dashboard, SourceApi, ValueFilter, ScoreCard, BarChart } from 'bi-components/vue';
+
+    const props = defineProps(['getToken']);
+    const headers = () => ({ authorization: `Bearer ${props.getToken()}` });
+    </script>
+
+    <template>
+      <Dashboard @change="(state) => console.log(state.filters)">
+        <SourceApi url="/api/queries" :headers="headers" />
+        <ValueFilter dimension="channel" type="segmented" />
+        <ScoreCard title="Revenue" measure="revenue" compare="year" />
+        <BarChart measure="revenue" by="country" breakdown-by="channel" height="300px" />
+      </Dashboard>
+    </template>
+    ```
+
+There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<source-api>` is `SourceApi`.
+
+- **Props are the attributes.** In camelCase (`breakdownBy`) or as in HTML (`breakdown-by`). `true` writes an attribute with no value (`horizontal`, `compare`), `false` or `undefined` none, a number its text, an object its JSON (`body={{ workspace }}`).
+- **Types.** Each prop has the type and the description of its attribute, from the [manifest](generative-ai.md#the-system-prompt): an editor completes `measure`, `breakdownBy`, `compare="year"`, and TypeScript refuses an attribute that does not exist. No `.d.ts` to write.
+- **The components are imported for you**, once, by the first wrapper on screen, in the browser only: server rendering (Next.js, Nuxt) writes the tags, and the browser draws them. A page that already loads `bi-components.js` with a `<script>` tag keeps it.
+- **ECharts** is loaded when the first chart renders, as with `import 'bi-components/components'`: from jsDelivr, or the `window.echarts` of the page. See [Install and versions](install.md#a-host-with-npm).
+- **Vue needs no setting**: no `isCustomElement` in `vite.config.js`.
+
+| Component | Props besides the attributes |
+|---|---|
+| `SourceApi` | `headers`: an object, or a function called for each request. A new function at each render never asks again. |
+| `SourceTable` | `data`: records from the state of your app, instead of `url`. A new list loads the table again. |
+| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, variables, theme }`), `onEvent(event)` ([observability](observability.md)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
+| `SandboxedDashboard` | A dashboard written by someone else: the options of `embedDashboard` as props. See [below](#a-sandboxed-dashboard-in-a-component). |
+| Every component | `className` (React) or `class`, `style`, `ref` (the element), and the events of the DOM (`onClick`). |
+
+**What they are not.** The wrappers do not hold any state of their own and do not change what a tag does: the [components page](../components.md) is the reference of every prop. One dashboard per page still applies (see [What to know](#what-to-know)).
+
+## Without the wrappers
+
+The tags work as they are, in any framework. Svelte, Angular or Solid use them this way.
+
+### Install
 
 ``` bash
 npm install bi-components
@@ -28,7 +95,7 @@ import('bi-components/components');
 
 The components only run in a browser. With server rendering (Next.js, Nuxt, SvelteKit), import them from code that runs in the browser only: an effect, `onMounted`, `onMount`.
 
-## React
+### React
 
 ``` jsx
 import 'bi-components/components';
@@ -108,7 +175,7 @@ declare module 'react' {
 }
 ```
 
-## Vue
+### Vue
 
 Tell Vue that tags with a dash are custom elements, in `vite.config.js`:
 
@@ -145,7 +212,7 @@ watchEffect(() => {
 </template>
 ```
 
-## Svelte
+### Svelte
 
 Svelte needs no setting.
 
@@ -170,7 +237,57 @@ Svelte needs no setting.
 
 ## A sandboxed dashboard in a component
 
-Create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address: `components` gives the one your bundler serves, as in [Install and versions](install.md#a-host-with-npm).
+With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and destroys it when it is removed:
+
+=== "React"
+
+    ``` jsx
+    import { useRef } from 'react';
+    import { SandboxedDashboard } from 'bi-components/react';
+
+    export function GeneratedDashboard({ html, resolveQuery, dark }) {
+      const dashboard = useRef(null);   // the dashboard of embedDashboard: setState, load, print...
+      return (
+        <SandboxedDashboard
+          ref={dashboard}
+          html={html}
+          resolveQuery={resolveQuery}
+          components="/bi-components/bi-components.js"
+          resources={['/brand/bi-components-theme.css']}
+          theme={dark ? 'dark' : 'light'}
+          onStateChange={(state) => console.log(state.filters)}
+          style={{ height: 600 }}
+        />
+      );
+    }
+    ```
+
+=== "Vue"
+
+    ``` vue
+    <script setup>
+    import { SandboxedDashboard } from 'bi-components/vue';
+
+    defineProps(['html', 'resolveQuery', 'dark']);
+    const components = '/bi-components/bi-components.js';   // node_modules/bi-components/dist/, copied to your public folder
+    </script>
+
+    <template>
+      <SandboxedDashboard
+        :html="html" :resolve-query="resolveQuery" :components="components"
+        :resources="['/brand/bi-components-theme.css']" :theme="dark ? 'dark' : 'light'"
+        @state-change="(state) => console.log(state.filters)" />
+    </template>
+    ```
+
+- A new `html` is loaded in the same frame; a new `theme` changes the mode without reloading.
+- Functions (`resolveQuery`, the callbacks) are read at each call: a new function never reloads the frame.
+- The other options are read once. Give the component another `key` to start again with new ones.
+- The `<div>` is 600px high, unless `autoHeight`; `style` changes it.
+- The module of the Host is imported when the first sandbox is shown.
+- `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](install.md#a-host-with-npm).
+
+Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address, and ECharts and SSF next to it: copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it. See [A Host with npm](install.md#a-host-with-npm).
 
 === "React"
 
@@ -183,7 +300,7 @@ Create the frame when the component is mounted, and destroy it when it is remove
       useEffect(() => {
         const dashboard = embedDashboard(container.current, {
           html, resolveQuery,
-          components: new URL('bi-components/components', import.meta.url).href,
+          components: '/bi-components/bi-components.js',
         });
         return () => dashboard.destroy();
       }, [html]);
@@ -204,7 +321,7 @@ Create the frame when the component is mounted, and destroy it when it is remove
     onMounted(() => {
       dashboard = embedDashboard(container.value, {
         html: props.html, resolveQuery: props.resolveQuery,
-        components: new URL('bi-components/components', import.meta.url).href,
+        components: '/bi-components/bi-components.js',
       });
     });
     onBeforeUnmount(() => dashboard?.destroy());
@@ -225,7 +342,7 @@ Create the frame when the component is mounted, and destroy it when it is remove
       function sandbox(node) {
         const dashboard = embedDashboard(node, {
           html, resolveQuery,
-          components: new URL('bi-components/components', import.meta.url).href,
+          components: '/bi-components/bi-components.js',
         });
         return { destroy: () => dashboard.destroy() };
       }

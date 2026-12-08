@@ -4,7 +4,7 @@
 // What it draws is computed by the pure functions of src/components/chart_shapes.js, tested in Node.
 
 import { ChartElement } from './base_chart.js';
-import { Chart, cssColor, echarts } from './echarts.js';
+import { Chart, cssColor, echarts, themePalette } from './echarts.js';
 import { escapeHtml, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
 import { checkSeriesOptions, namesMeasure } from './series.js';
@@ -114,7 +114,7 @@ class ScatterChart extends ShapeChart {
     this.label_values = labelValues;
     this.label_index = 3;  // a point is [x, y, size, label]
     const selection = this.selection;
-    const palette = this.dashboard.theme.palette;
+    const palette = themePalette(this.dashboard.theme);
     const count = groups.reduce((total, group) => total + group.points.length, 0);
     const labels = meta.labels || {};
     const line = (name, value, format) => `${escapeHtml(measureName(name, labels))}: <b>${escapeHtml(this.format_value(value, format))}</b>`;
@@ -236,7 +236,7 @@ class HistogramChart extends ShapeChart {
     const selected = selectedBin(bars, this.dashboard.filters.get(this.by));
     const labels = meta.labels || {};
     const format = this.format_of(measure, meta);
-    const color = this.dashboard.theme.palette[0];
+    const color = themePalette(this.dashboard.theme)[0];
     const background = this.background_color;
     const bound = (value) => this.format_value(value, undefined);
     this.chart.setOption({
@@ -389,7 +389,7 @@ class FunnelChart extends ShapeChart {
     const format = (index) => this.format_of(by ? spec.metrics[0] : spec.metrics[index], meta);
     this.label_values = new Map(by ? steps.map((step) => [step.name, step.raw]) : []);
     const selection = this.selection;
-    const palette = this.dashboard.theme.palette;
+    const palette = themePalette(this.dashboard.theme);
     const percent = (ratio) => (ratio === null ? '' : this.format_value(ratio, 'pct'));
     this.chart.setOption({
       animationDuration: 250,
