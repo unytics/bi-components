@@ -1,4 +1,4 @@
-# <strong><inline-value table="proposals" value="conference_name"></inline-value></strong> Conference Proposals
+# <strong><inline-value table="proposals" measure="conference_name"></inline-value></strong> Conference Proposals
 
 <span class="setup__tag">1 · Static page</span>
 
@@ -45,21 +45,21 @@ Proposals sent to a conference, read from an API that answers nested JSON. A `<s
 -   <score-card
       title="Nb Proposals"
       table="proposals"
-      value="count(distinct id)"
+      measure="count(distinct id)"
       format='#,##0'>
     </score-card>
 
 -   <score-card
       title="Nb Speakers"
       table="proposals"
-      value="count(distinct speaker_id)"
+      measure="count(distinct speaker_id)"
       format='#,##0'>
     </score-card>
 
 -   <score-card
       title="Nb Companies"
       table="proposals"
-      value="count(distinct speaker_company)"
+      measure="count(distinct speaker_company)"
       format='#,##0'>
     </score-card>
 
@@ -79,10 +79,9 @@ Proposals sent to a conference, read from an API that answers nested JSON. A `<s
 
 
 
-<script type="module" src="../../src/connectors/duckdb.js"></script>
+<script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
 <script type="module" src="../../src/components/source_tables.js"></script>
 <script type="module" src="../../src/components/echarts.js"></script>
 <script type="module" src="../../src/components/bar_chart_grid.js"></script>
 <script type="module" src="../../src/components/datatable.js"></script>
 <script type="module" src="../../src/components/score_cards.js"></script>
-<script type="module" src="../../src/components/date_range_picker.js"></script>

@@ -130,7 +130,7 @@ export const HELPERS = () => {
   window.bic = {
     components,
     states: () => components().map((element) => `${element.localName}:${element.dataset.state}`),
-    settled: () => components().length > 0 && components().every((element) => ['ready', 'empty', 'error'].includes(element.dataset.state)),
+    settled: () => components().length > 0 && components().every((element) => ['ready', 'empty', 'error', 'waiting'].includes(element.dataset.state)),
     find: (selector, index = 0) => all().filter((element) => element.matches(selector))[index],
     // Pixel position (in the viewport) of a category of a chart
     point(selector, label, index = 0) {

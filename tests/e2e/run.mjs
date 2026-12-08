@@ -9,7 +9,7 @@
 //   SHARD=1/2 npm run test:e2e           one check in two (the 1st, 3rd...): CI runs each half in a job of its own
 
 import assert from 'node:assert/strict';
-import { launch, startServer, open, settle, dashboardFrame } from './harness.mjs';
+import { launch, startServer, open, settle, dashboardFrame, HELPERS } from './harness.mjs';
 
 const session = await launch();
 if (!session) {
@@ -149,8 +149,8 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   // Components added later: horizontal bars on a time axis, measure written with an alias
   await page.evaluate(() => {
     document.body.insertAdjacentHTML('beforeend', `
-      <bar-chart id="horizontal-time" table="orders" measure="sum(revenue)" by="month" order_by="month" horizontal height="300px"></bar-chart>
-      <data-table id="aliased" table="orders" by="country" measure="sum(revenue) as revenue_total, count(*)" order_by="revenue_total desc" format="revenue_total:eur"></data-table>
+      <bar-chart id="horizontal-time" table="orders" measure="sum(revenue)" by="month" sort-by="month" horizontal height="300px"></bar-chart>
+      <data-table id="aliased" table="orders" by="country" measure="sum(revenue) as revenue_total, count(*)" sort-by="revenue_total desc" format="revenue_total:eur"></data-table>
     `);
   });
   await settle(page);
@@ -163,7 +163,7 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   assert.equal(typeof horizontal.first[0], 'number');          // [value, time]
   assert.match(horizontal.first[1], /^\d{4}-\d{2}-\d{2}/);
   assert.equal(await page.locator('#aliased thead th').nth(1).textContent().then((cell) => cell.replace(/[▲▼]/, '').trim()), 'revenue_total');
-  // order_by and formats may use the alias
+  // sort-by and format may use the alias
   assert.equal(await page.locator('#aliased tbody tr td').first().textContent(), 'France');
   assert.match(await page.locator('#aliased tbody tr td').nth(1).textContent(), /€417,943/);
 
@@ -176,8 +176,8 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   await page.close();
 });
 
-await check('v1 markup (docs pages): historical tags, attributes and script urls still work', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/legacy_v1.html`);
+await check('the markup of the docs pages: one script per file, source views, data given by a script, a grid that filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/docs_pages.html`);
   await settle(page);
   const all = await states(page);
   assert.equal(all.length, 23);
@@ -341,6 +341,14 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   await settle(frame);
   assert.deepEqual(await frame.evaluate(() => window.bic.find('bar-chart', 1).chart.getOption().xAxis[0].data), ['Île-de-France']);
 
+  step('regional profile: a condition never reaches a region outside the profile');
+  // "bre" (Bretagne) passes no region of the profile: refused, not widened; "france" passes Île-de-France
+  const regionsOf = (filter) => frame.evaluate((region) => window.dashboard.query({ metrics: ['revenue'], dimensions: ['region'], filters: { region } })
+    .then(({ rows }) => rows.map((row) => row.region).join(', '), (error) => `refused: ${error.message || error}`), filter);
+  assert.match(await regionsOf({ contains: 'bre' }), /^refused: .*Access denied/);
+  assert.match(await regionsOf({ between: ['A', 'Z'] }), /^refused/);
+  assert.equal(await regionsOf({ contains: 'FRANCE' }), 'Île-de-France');
+
   step('table mode on');
   // ALLOW_TABLE_MODE on: plain aggregations pass, the injection is still refused
   await frame.evaluate(() => { document.getElementById('attempts').dataset.done = ''; });
@@ -373,6 +381,16 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
   await clickChart(page, frame, 'bar-chart', 'Italy');
   assert.match(await text(frame, 'score-card', 1), /Orders 587/);
   assert.match(await page.textContent('#log'), /where country = 'Italy'/);
+
+  step('conditions through the Host: a range and a text');
+  await frame.evaluate(() => window.dashboard.filters.set('revenue', { between: [100, null] }));
+  await settle(frame);
+  assert.match(await page.textContent('#log'), /revenue >= 100/);
+  await frame.evaluate(() => window.dashboard.filters.set('category', { contains: 'GLASS' }));
+  await settle(frame);
+  assert.match(await page.textContent('#log'), /contains\(lower\(cast\(category as varchar\)\), lower\('GLASS'\)\)/);
+  await frame.evaluate(() => { window.dashboard.filters.clear('revenue'); window.dashboard.filters.clear('category'); });
+  await settle(frame);
   await page.check('#dark');
   await settle(frame);
   assert.equal(await frame.evaluate(() => document.documentElement.dataset.theme), 'dark');
@@ -1418,6 +1436,136 @@ await check('data table · compare: the variation of each measure in a column na
   await page.close();
 });
 
+// A pivot table (tests/e2e/pages/pivot.html): what it shows, against what DuckDB returns for each number
+const pivotNumbers = { int: new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }), dec: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) };
+const pivotPair = (row) => (row ? [pivotNumbers.int.format(row.r), pivotNumbers.dec.format(row.p)] : ['—', '—']);
+// The rows of a table body with their kind: [kind, ...cells]
+const pivotRows = (frame, selector) => frame.evaluate((s) => [...window.bic.find(s).shadowRoot.querySelectorAll('tbody tr')].map((row) => [row.classList.contains('bic-subtotal') ? 'subtotal' : 'row', ...[...row.cells].map((cell) => cell.textContent.replace(/[▾▸]/g, '').trim())]), selector);
+
+await check('pivot table · breakdown-by, totals and subtotals: every number computed by the engine, in the three setups', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/pivot.html`);
+  await settle(page);
+  // The answers of DuckDB, grouped by each set of columns: the rate p is never added up
+  const duck = (group) => page.evaluate((g) => window.dashboard.sql(`select ${g ? `${g}, ` : ''}sum(revenue) as r, sum(revenue) / sum(quantity) as p from orders${g ? ` group by ${g}` : ''}`), group);
+  const [cells, byCategory, byChannel, [corner], byCountryChannel, byCountry] = await Promise.all([
+    duck('country, category, channel'), duck('country, category'), duck('channel'), duck(''), duck('country, channel'), duck('country'),
+  ]);
+  const find = (rows, values) => rows.find((row) => Object.entries(values).every(([key, value]) => row[key] === value));
+  const channels = byChannel.map((row) => row.channel).sort();
+  assert.deepEqual(channels, ['Marketplace', 'Store', 'Web']);
+
+  step('channels in columns: each cell, each row total, each column total and the corner');
+  const twoLevels = await page.evaluate(() => [...document.getElementById('pivot').shadowRoot.querySelectorAll('thead tr')].map((row) => [...row.cells].map((cell) => `${cell.textContent.trim()}${cell.colSpan > 1 ? `/${cell.colSpan}` : ''}${cell.dataset.column ? '*' : ''}`)));
+  assert.deepEqual(twoLevels, [['country*', 'Marketplace/2', 'Store/2', 'Web/2', 'Total/2'], ['Revenue', 'Price', 'Revenue', 'Price', 'Revenue', 'Price', 'Revenue*', 'Price*']]);
+  const countries = byCountry.map((row) => row.country).sort();
+  assert.deepEqual(await tableRows(page, '#pivot'), countries.map((country) => [
+    country, ...channels.flatMap((channel) => pivotPair(find(byCountryChannel, { country, channel }))), ...pivotPair(find(byCountry, { country })),
+  ]));
+  assert.deepEqual(await totalRow(page, '#pivot'), ['Total', ...channels.flatMap((channel) => pivotPair(find(byChannel, { channel }))), ...pivotPair(corner)]);
+
+  step('subtotals: a row per country before its categories, in the order of revenue, each number from DuckDB');
+  const expectedGroups = (shown) => shown.map(([kind, country, category]) => (kind === 'subtotal'
+    ? [kind, country, '', ...channels.flatMap((channel) => pivotPair(find(byCountryChannel, { country, channel }))), ...pivotPair(find(byCountry, { country }))]
+    : [kind, country, category, ...channels.flatMap((channel) => pivotPair(find(cells, { country, category, channel }))), ...pivotPair(find(byCategory, { country, category }))]));
+  const groups = await pivotRows(page, '#groups');
+  assert.deepEqual(groups, expectedGroups(groups));
+  const subtotals = groups.filter(([kind]) => kind === 'subtotal').map(([, country]) => country);
+  assert.deepEqual(subtotals, [...byCountry].sort((a, b) => b.r - a.r).map((row) => row.country));
+  // limit="15" cuts the rows, not the subtotals: every country is there, with all its revenue
+  assert.equal(groups.filter(([kind]) => kind === 'row').length, 15);
+  assert.equal(await page.evaluate(() => document.getElementById('groups').shadowRoot.querySelector('.bic-note').textContent), 'Subtotals also count the rows cut by limit');
+  assert.deepEqual(await totalRow(page, '#groups'), ['Total', '', ...channels.flatMap((channel) => pivotPair(find(byChannel, { channel }))), ...pivotPair(corner)]);
+
+  step('close a group: its subtotal row stays, no query, no filter');
+  await page.evaluate(() => {
+    window.asked = 0;
+    const query = window.dashboard.query;
+    window.dashboard.query = (...args) => { window.asked += 1; return query(...args); };
+  });
+  const toggle = page.locator('#groups .bic-toggle').first();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await toggle.click();
+  const closed = await pivotRows(page, '#groups');
+  assert.deepEqual(closed.filter(([, country]) => country === subtotals[0]).map(([kind]) => kind), ['subtotal']);
+  assert.equal(closed.length, groups.length - groups.filter(([kind, country]) => kind === 'row' && country === subtotals[0]).length);
+  assert.equal(await page.locator('#groups .bic-toggle').first().getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country') ?? null), null);
+  await page.locator('#groups .bic-toggle').first().click();
+  assert.deepEqual(await pivotRows(page, '#groups'), groups);
+  assert.equal(await page.evaluate(() => window.asked), 0);
+
+  step('click a subtotal row: it filters on its value, as a row does');
+  await page.locator('#groups tr.bic-subtotal').nth(1).click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), subtotals[1]);
+  assert.deepEqual(await page.evaluate(() => [...window.bic.find('#groups').shadowRoot.querySelectorAll('tr.selected')].length > 0), true);
+  // The other table, by country too, shows the selection
+  assert.deepEqual(await page.evaluate(() => [...document.getElementById('pivot').shadowRoot.querySelectorAll('tr.selected')].map((row) => row.cells[0].textContent)), [subtotals[1]]);
+  await page.evaluate(() => window.dashboard.filters.set('country', null));
+  await settle(page);
+
+  step('the CSV is the grid as shown');
+  const csv = await page.evaluate(() => document.getElementById('pivot').export_csv());
+  const lines = csv.replace('﻿', '').trim().split('\r\n');
+  assert.equal(lines[0], 'Row,country,Marketplace · Revenue,Marketplace · Price,Store · Revenue,Store · Price,Web · Revenue,Web · Price,Total · Revenue,Total · Price');
+  assert.equal(lines.length, 1 + countries.length + 1);
+  assert.match(lines.at(-1), /^Total,,/);
+
+  step('sandbox: the Host accepts every query of the pivot table, and the frame shows the same numbers');
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(await pivotRows(frame, 'data-table'), groups);
+  const sent = await page.evaluate(() => window.hostSpecs.map((spec) => [spec.dimensions.join(), spec.breakdown ?? '', spec.limit ?? '']));
+  assert.deepEqual(new Set(sent.map(String)), new Set([['country,category', 'channel', 15], ['country,category', '', ''], ['channel', '', ''], ['', '', ''], ['country', 'channel', ''], ['country', '', '']].map(String)));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('source-api, named measures: every query in one request, the breakdown as a last dimension');
+  const api = await context.newPage();
+  api.problems = [];
+  api.on('pageerror', (error) => api.problems.push(`exception: ${error.message}`));
+  const requests = [];
+  // A fake semantic API that groups orders by the dimensions it is asked: margin_rate is a rate
+  const orders = [];
+  for (const [country, category, channel, revenue, margin] of [
+    ['France', 'Glasses', 'Web', 100, 30], ['France', 'Glasses', 'Store', 300, 60], ['France', 'Lenses', 'Web', 50, 25],
+    ['Spain', 'Glasses', 'Store', 200, 20], ['Spain', 'Lenses', 'Store', 80, 40], ['Spain', 'Lenses', 'Web', 20, 2],
+  ]) {
+    orders.push({ country, category, channel, revenue, margin });
+  }
+  const group = (dimensions) => {
+    const groups = new Map();
+    for (const order of orders) {
+      const key = JSON.stringify(dimensions.map((dimension) => order[dimension]));
+      groups.set(key, [...(groups.get(key) || []), order]);
+    }
+    return [...groups.values()].map((members) => {
+      const sum = (field) => members.reduce((total, order) => total + order[field], 0);
+      return { ...Object.fromEntries(dimensions.map((dimension) => [dimension, members[0][dimension]])), revenue: sum('revenue'), margin_rate: sum('margin') / sum('revenue') };
+    });
+  };
+  await api.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, { rows: group(spec.dimensions || []), meta: {} }])) }) });
+  });
+  await api.goto(`${url}/tests/e2e/pages/pivot_api.html`);
+  await settle(api);
+  assert.equal(requests.length, 1);
+  assert.deepEqual(Object.values(requests[0].queries).map((spec) => spec.dimensions), [['country', 'category', 'channel'], ['country', 'category'], ['channel'], null, ['country', 'channel'], ['country']]);
+  const pct = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+  const pair = (row) => (row ? [pivotNumbers.int.format(row.revenue), pct.format(row.margin_rate)] : ['—', '—']);
+  const apiChannels = ['Store', 'Web'];
+  const shown = await pivotRows(api, 'data-table');
+  assert.deepEqual(shown, shown.map(([kind, country, category]) => (kind === 'subtotal'
+    ? [kind, country, '', ...apiChannels.flatMap((channel) => pair(find(group(['country', 'channel']), { country, channel }))), ...pair(find(group(['country']), { country }))]
+    : [kind, country, category, ...apiChannels.flatMap((channel) => pair(find(group(['country', 'category', 'channel']), { country, category, channel }))), ...pair(find(group(['country', 'category']), { country, category }))])));
+  assert.equal(shown.length, 6);
+  assert.deepEqual(await totalRow(api, 'data-table'), ['Total', '', ...apiChannels.flatMap((channel) => pair(find(group(['channel']), { channel }))), ...pair(group([])[0])]);
+  assert.deepEqual(api.problems, []);
+  await api.close();
+});
+
 // What <url-state> pages show: the selection, and the "Orders" card next to the same count asked in SQL
 const selection = (page) => page.evaluate(() => ({ filters: window.dashboard.filters.getAll(), dateRange: window.dashboard.filters.getDateRange(), options: window.dashboard.filters.getOptions() }));
 const ordersWhere = async (page, where) => Number(await page.evaluate(async (w) => (await window.dashboard.sql(`select count(*) as n from orders where ${w}`))[0].n, where)).toLocaleString('en-US');
@@ -1848,11 +1996,465 @@ await check('several measures in a chart, in a sandboxed frame: the Host receive
   await page.close();
 });
 
+await check('mcp app: the interface in a fake client draws the result of the server, batches its queries, takes its height and tells the model', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html`);
+  // Three frames deep: client > interface (policy of the client, frame-src 'none') > frame of the library > dashboard
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => window.origin), 'null');
+  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'bar-chart:ready']);
+  const mcp = () => page.evaluate(() => window.mcp);
+
+  step('the protocol');
+  let log = await mcp();
+  assert.equal(log.initialize.protocolVersion, '2026-01-26');
+  assert.equal(log.notifications[0], 'ui/initialize');
+  assert.equal(log.notifications[1], 'ui/notifications/initialized');
+  assert.ok(log.domains.length === 2, JSON.stringify(log.domains));
+  // The result of the server is shown, never the raw arguments of the model
+  assert.equal(await frame.evaluate(() => document.getElementById('raw')), null);
+  assert.ok(await frame.evaluate(() => document.querySelector('#countries') !== null));
+
+  step('the queries of a render leave together');
+  const queries = log.calls.reduce((sum, count) => sum + count, 0);
+  assert.ok(queries >= 3 && log.calls.length < queries, JSON.stringify(log.calls));
+
+  step('the height of the dashboard, then of the interface');
+  const viewHeight = (await page.locator('#view').boundingBox()).height;
+  assert.ok(log.sizes.length >= 1 && viewHeight > 500, `${viewHeight} ${JSON.stringify(log.sizes)}`);
+  assert.equal(log.sizes.at(-1).height, Math.round(viewHeight));
+
+  step('a click on a bar filters the other components, and the model is told');
+  const before = await text(frame, '#card');
+  await clickChart(page, frame, '#countries', 'Italy');
+  assert.notEqual(await text(frame, '#card'), before);
+  await page.waitForFunction(() => window.mcp.contexts.some((context) => context.includes('country = Italy')), null, { timeout: 10000 });
+  log = await mcp();
+  const description = log.contexts.at(-1);
+  assert.match(description, /Filters: country = Italy\./);
+  assert.match(description, /count\(\*\) \(table orders\): 1 row/);
+  assert.match(description, /sum\(revenue\) by channel \(table orders\)/);
+
+  step('a script of the dashboard reaches nothing');
+  assert.deepEqual(log.messages, []);
+  // It did post to every window above it: the client, which listens to its own frame only, ignored it
+  assert.ok(log.strangers.includes('ui/message'), JSON.stringify(log.strangers));
+  assert.ok(!log.notifications.includes('ui/message'));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// ---------------------------------------------------------------------------
+// Small multiples (repeat-by)
+// ---------------------------------------------------------------------------
+
+// The panels of a chart with repeat-by: title, labels, values, and where the value axis goes once laid out
+const panelsOf = (frame, selector) => frame.evaluate((s) => window.bic.find(s).panels.charts.map((chart) => {
+  const option = chart.getOption();
+  const horizontal = option.yAxis[0].type === 'category';
+  const points = option.series[0].data;
+  return {
+    title: option.title[0].text,
+    labels: horizontal ? option.yAxis[0].data : (option.xAxis[0].data || points.map((point) => point[0])),
+    values: points.map((point) => (Array.isArray(point) ? point[horizontal ? 0 : 1] : point)),
+    references: (option.series[0].markLine?.data || []).map((line) => line.yAxis ?? line.xAxis),
+    extent: chart.getModel().getComponent(horizontal ? 'xAxis' : 'yAxis', 0).axis.scale.getExtent(),
+    group: chart.group,
+  };
+}), selector);
+
+// Every panel has the labels and the value axis of the first, and the axis shows every value
+function assertShared(panels) {
+  const values = panels.flatMap((panel) => panel.values).filter((value) => value !== null && value !== undefined);
+  for (const panel of panels) {
+    assert.deepEqual(panel.labels, panels[0].labels, panel.title);
+    assert.deepEqual(panel.extent, panels[0].extent, panel.title);
+    assert.equal(panel.group, panels[0].group);
+  }
+  assert.ok(panels[0].extent[0] <= Math.min(0, ...values) && panels[0].extent[1] >= Math.max(...values), String(panels[0].extent));
+}
+
+await check('small multiples on a static page: one panel per value, the same labels and value axis, one query; the grid on order_date', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/small_multiples.html`);
+  await settle(page);
+  assert.deepEqual(await states(page), [
+    'score-card:ready', 'line-chart:ready', 'bar-chart:ready', 'area-chart:error',
+    'bar-chart-grid:ready', 'line-chart:ready', 'line-chart:ready', 'bar-chart:ready',
+  ]);
+
+  step('one line chart per country, in alphabetical order');
+  const weeks = await panelsOf(page, '#weeks');
+  assert.deepEqual(weeks.map((panel) => panel.title), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+  assertShared(weeks);
+  assert.equal(weeks[0].labels.length, 7);
+  // France sells most: its highest week sets the top of every axis, which Belgium alone would not reach
+  assert.ok(Math.max(...weeks[0].values) * 2 < weeks[0].extent[1]);
+
+  step('one ranking per country, the reference line in each');
+  const channels = await panelsOf(page, '#channels');
+  assertShared(channels);
+  assert.deepEqual(channels[0].labels, ['Store', 'Web', 'Marketplace']);
+  assert.ok(channels.every((panel) => panel.references[0] === 9000));
+  assert.ok(channels[0].extent[1] >= 9000);
+
+  step('a click on a bar filters on by; the other chart asks one query for all its panels');
+  await page.evaluate(() => {
+    window.specs = [];
+    const query = window.dashboard.query.bind(window.dashboard);
+    window.dashboard.query = (spec, options) => {
+      window.specs.push(spec);
+      return query(spec, options);
+    };
+  });
+  await clickChart(page, page.mainFrame(), '#channels', 'Web');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
+  const specs = (await page.evaluate(() => window.specs)).filter((spec) => spec.breakdown);
+  assert.deepEqual(specs.map((spec) => [spec.breakdown, spec.breakdown_limit, spec.date_granularity]), [['country', 12, 'week']]);
+  assert.deepEqual((await panelsOf(page, '#channels'))[0].labels, ['Store', 'Web', 'Marketplace']);  // the clicked chart keeps its bars
+
+  step('a filter on the repeated dimension leaves one panel');
+  await page.evaluate(() => window.dashboard.filters.set('country', 'France'));
+  await settle(page);
+  assert.deepEqual((await panelsOf(page, '#weeks')).map((panel) => panel.title), ['France']);
+  await page.evaluate(() => {
+    window.dashboard.filters.set('country', null);
+    window.dashboard.filters.set('channel', null);
+  });
+  await settle(page);
+  assert.deepEqual((await panelsOf(page, '#weeks')).map((panel) => panel.extent), weeks.map((panel) => panel.extent));
+
+  step('PNG: every panel in one image; CSV: the rows of the answer');
+  const width = await page.evaluate(async () => {
+    const element = window.bic.find('#weeks');
+    const image = new Image();
+    image.src = element.export_png();
+    await image.decode();
+    return { image: image.width, panel: element.chart.getWidth() * 2 };
+  });
+  assert.ok(width.image > 2 * width.panel, JSON.stringify(width));
+  const csv = await page.evaluate(() => window.bic.find('#weeks').export_csv());
+  assert.match(csv.split(/\r?\n/)[0], /^\uFEFF?order_date,country,/);
+
+  step('dark theme: drawn again, the same panels');
+  await page.evaluate(() => window.dashboard.sync({ theme: { mode: 'dark' } }));
+  await settle(page);
+  const dark = await panelsOf(page, '#weeks');
+  assert.deepEqual(dark.map((panel) => [panel.title, panel.extent]), weeks.map((panel) => [panel.title, panel.extent]));
+
+  step('what a chart cannot draw is said in it');
+  assert.match(await text(page, '#refused'), /breakdown-by="channel" and repeat-by="country" cannot be used together/);
+
+  step('the grid: one line chart per grain, on the date column of the table');
+  const grains = await page.evaluate(() => [...window.bic.find('#grid').shadowRoot.querySelectorAll('line-chart')].map((chart) => {
+    const option = chart.chart.getOption();
+    return [chart.getAttribute('time'), option.xAxis[0].type, option.series[0].data.length];
+  }));
+  assert.deepEqual(grains, [['month', 'time', 2], ['quarter', 'time', 2]]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('small multiples answered by a backend (source-api): one query, the panels in order, the same months', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  const requests = [];
+  await page.route('**/fake-api/measures', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    // South first, and without February
+    const rows = [
+      { date: '2026-01-01', region: 'South', revenue: 300 },
+      { date: '2026-03-01', region: 'South', revenue: 500 },
+      { date: '2026-01-01', region: 'North', revenue: 100 },
+      { date: '2026-02-01', region: 'North', revenue: 150 },
+      { date: '2026-03-01', region: 'North', revenue: 120 },
+    ];
+    const answers = Object.fromEntries(Object.keys(body.queries).map((id) => [id, { rows, meta: { time_col: 'date', labels: { revenue: 'Revenue' } } }]));
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/small_multiples_api.html`);
+  await settle(page);
+  assert.deepEqual(await states(page), ['line-chart:ready']);
+  assert.equal(requests.length, 1);
+  const [spec] = Object.values(requests[0].queries);
+  assert.deepEqual([spec.metrics, spec.dimensions, spec.date_granularity], [['revenue'], ['region'], 'month']);
+  const panels = await panelsOf(page, '#months');
+  assert.deepEqual(panels.map((panel) => panel.title), ['North', 'South']);
+  assertShared(panels);
+  assert.deepEqual(panels[1].values, [300, null, 500]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('small multiples in a sandboxed frame: the Host receives the query of a breakdown', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/small_multiples_sandbox.html`);
+  await page.waitForFunction(() => window.specs?.length > 0);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['line-chart:ready', 'bar-chart:ready']);
+  const specs = await page.evaluate(() => window.specs);
+  assert.deepEqual(specs.map((spec) => [spec.breakdown, spec.breakdown_limit]), [['country', 12], ['country', 12]]);
+  for (const selector of ['#weeks', '#channels']) {
+    const panels = await panelsOf(frame, selector);
+    assert.equal(panels.length, 5);
+    assertShared(panels);
+  }
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// ---------------------------------------------------------------------------
+// Settings of a chart: labels, axis, colors, annotations, tooltip, legend
+// ---------------------------------------------------------------------------
+
+await check('chart settings: labels, axis, colors, annotations, tooltip, a legend that filters', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chart_settings.html`);
+  await settle(page);
+  const all = await states(page);
+  const refused = all.filter((state) => state.endsWith(':error')).length;
+  assert.ok(all.slice(0, all.length - refused).every((state) => state.endsWith(':ready')), all.join(' '));
+  const option = (selector) => page.evaluate((s) => {
+    const { series, legend, yAxis, xAxis, tooltip } = window.bic.find(s).chart.getOption();
+    return { series, legend: legend[0], yAxis, xAxis, tooltip: tooltip[0] };
+  }, selector);
+  // A formatter of the option, called in the page (functions do not leave it)
+  const call = (selector, path, ...args) => page.evaluate(([s, p, a]) => {
+    const target = p.reduce((value, key) => value[key], window.bic.find(s).chart.getOption());
+    return target(...a);
+  }, [selector, path, args]);
+
+  step('labels: each value, in the format of the measure');
+  const labels = await option('#labels');
+  assert.equal(labels.series[0].label.show, true);
+  assert.equal(labels.series[0].label.position, 'top');
+  assert.equal(await call('#labels', ['series', 0, 'label', 'formatter'], { value: 12345, dataIndex: 0 }), '€12.3K');
+
+  step('labels="total": the total above each stack, on its last series');
+  const totals = await option('#totals');
+  assert.equal(totals.series.length, 3);
+  const written = [];
+  for (let k = 0; k < totals.series.length; k++) {
+    if (totals.series[k].label?.show) {
+      written.push(await call('#totals', ['series', k, 'label', 'formatter'], { dataIndex: 0 }));
+    }
+  }
+  assert.equal(written.filter(Boolean).length, 1, written.join(' | '));
+  assert.match(written.find(Boolean), /^€\d/);
+
+  step('labels="last": the name at the end of each line, and no legend');
+  const last = await option('#last');
+  assert.ok(last.series.every((series) => series.endLabel?.show));
+  assert.equal(last.legend.show, false);
+
+  step('labels on a pie: the value and the share');
+  assert.match(await call('#pie', ['series', 0, 'label', 'formatter'], { name: 'Web', value: 1000, percent: 25 }), /^Web\n€1K · 25%$/);
+
+  step('axis="log": a logarithmic value axis');
+  const log = await option('#log');
+  assert.equal(log.xAxis[0].type, 'log');
+  assert.equal(log.yAxis[0].type, 'category');
+
+  step('axis with bounds: a bound written wins over the room made for a reference line');
+  const bounds = await page.evaluate(() => {
+    const chart = window.bic.find('#bounds').chart;
+    return [0, 1].map((index) => chart.getModel().getComponent('yAxis', index).axis.scale.getExtent());
+  });
+  assert.deepEqual(bounds[0], [0, 1000000]);
+  assert.equal(bounds[1][1], 1);
+
+  step('colors: by series name, the others keep the palette; var(--name) is read from the page');
+  const colors = await option('#colors');
+  const color = (series) => series.itemStyle.color;
+  const byName = Object.fromEntries(colors.series.map((series) => [series.name, color(series)]));
+  assert.equal(byName.Web, '#2563eb');
+  assert.equal(byName.Store, 'rgba(22, 163, 74, 1)');
+  assert.ok(byName.Marketplace && !['#2563eb', 'rgba(22, 163, 74, 1)'].includes(byName.Marketplace));
+  // A measure by its alias, and the palette of the chart for the others
+  assert.deepEqual((await option('#palette')).series.map((series) => [series.name, color(series)]), [['revenue', '#111111'], ['orders', 'red']]);
+  const slices = (await option('#doughnut')).series[0].data;
+  assert.equal(slices.find((slice) => slice.name === 'Web').itemStyle.color, '#2563eb');
+
+  step('bands and events: a range of reference is a band, annotations lines and bands on the label axis');
+  const annotated = (await option('#annotated')).series[0];
+  assert.deepEqual(annotated.markLine.data.map((line) => line.yAxis ?? line.xAxis), [20000, '2025-07-01']);
+  assert.deepEqual(annotated.markArea.data.map(([from, to]) => [from.yAxis ?? from.xAxis, to.yAxis ?? to.xAxis]), [[10000, 14000], ['2025-06-10', '2025-06-20']]);
+  const categories = (await option('#annotated-categories')).series[0];
+  assert.deepEqual(categories.markLine.data.map((line) => line.xAxis), ['France']);  // Narnia is not on the axis
+  assert.deepEqual(categories.markArea.data.map(([from, to]) => [from.xAxis, to.xAxis]), [['Germany', 'Spain']]);
+
+  step('tooltip: the measures not drawn are in the query, and listed under the series, each in its format');
+  const tooltip = await page.evaluate(() => {
+    const element = window.bic.find('#tooltip');
+    const option = element.chart.getOption();
+    const index = option.xAxis[0].data.indexOf('France');
+    const point = { seriesIndex: 0, seriesName: 'revenue', dataIndex: index, name: 'France', value: option.series[0].data[index], marker: '', axisValueLabel: 'France' };
+    return { metrics: element.build_spec().metrics, series: option.series.length, trigger: option.tooltip[0].trigger, html: option.tooltip[0].formatter([point]) };
+  });
+  assert.deepEqual(tooltip.metrics, ['sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as basket']);
+  assert.equal(tooltip.series, 1);
+  assert.equal(tooltip.trigger, 'axis');
+  assert.match(tooltip.html, /^<div>France<\/div><div>revenue <b[^>]*>€[\d,]+<\/b><\/div><div>orders <b[^>]*>\d+<\/b><\/div><div>basket <b[^>]*>€[\d,.]+<\/b><\/div>$/);
+  // Shown when the pointer is on a bar
+  await clickChart(page, page.mainFrame(), '#tooltip', 'France');
+  await page.evaluate(() => window.dashboard.filters.set('country', null));
+  await settle(page);
+  const point = await page.evaluate(() => window.bic.point('#tooltip', 'Italy'));
+  await page.mouse.move(point.x, point.y);
+  await page.waitForFunction(() => /basket/.test(window.bic.find('#tooltip').contentElement.textContent));
+  // The CSV has them
+  assert.deepEqual(await page.evaluate(() => {
+    const element = window.bic.find('#tooltip');
+    return element.export_columns(element.last_result, element.build_spec());
+  }), ['country', 'sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as basket']);
+
+  step('a click on a legend of values filters on the value, and keeps every series of the chart');
+  // Clicks with the pointer on the text of a legend item
+  const clickLegend = async (selector, name) => {
+    const point = await page.evaluate(([s, n]) => {
+      const element = window.bic.find(s);
+      element.scrollIntoView({ block: 'center' });
+      const item = element.chart.getZr().storage.getDisplayList().find((shape) => shape.style?.text === n);
+      const rect = item.getBoundingRect().clone();
+      rect.applyTransform(item.getComputedTransform());
+      const box = element.contentElement.getBoundingClientRect();
+      return { x: box.x + rect.x + rect.width / 2, y: box.y + rect.y + rect.height / 2 };
+    }, [selector, name]);
+    await page.mouse.click(point.x, point.y);
+    await settle(page);
+  };
+  const orders = await text(page, '#card');
+  const tableRows = () => page.evaluate(() => [...window.bic.find('#table').shadowRoot.querySelectorAll('tbody tr')].map((row) => row.textContent.replace(/\s+/g, ' ').trim()));
+  const before = await tableRows();
+  await clickLegend('#legend', 'Web');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
+  assert.notEqual(await text(page, '#card'), orders);
+  assert.notDeepEqual(await tableRows(), before);
+  const legend = await option('#legend');
+  assert.deepEqual(legend.series.map((series) => series.name).sort(), ['Marketplace', 'Store', 'Web']);  // every series, still drawn
+  assert.ok(Object.values(legend.legend.selected || {}).every(Boolean), JSON.stringify(legend.legend.selected));
+  const faded = Object.fromEntries(legend.series.map((series) => [series.name, /rgba\(.*0\.25\)$/.test(series.itemStyle.color)]));
+  assert.deepEqual(faded, { Marketplace: true, Store: true, Web: false });
+  assert.deepEqual(legend.legend.data.map((item) => [item.name, item.textStyle?.opacity ?? 1]).sort(), [['Marketplace', 0.4], ['Store', 0.4], ['Web', 1]]);
+  // A second value is added, as Ctrl + click on a bar; a second click removes it
+  await clickLegend('#legend', 'Store');
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.get('channel')), ['Web', 'Store']);
+  await clickLegend('#legend', 'Web');
+  await clickLegend('#legend', 'Store');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), undefined);
+  assert.equal(await text(page, '#card'), orders);
+  // A pie: its legend lists the values of by
+  await clickLegend('#pie', 'Store');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Store');
+  assert.equal((await option('#pie')).series[0].data.length, 3);
+  await clickLegend('#pie', 'Store');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), undefined);
+  // A legend of measures still hides a series, and filters nothing
+  await clickLegend('#palette', 'orders');
+  assert.equal((await option('#palette')).legend.selected.orders, false);
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), {});
+
+  step('what a chart cannot read is said in it');
+  assert.match(await text(page, '#refused-labels'), /labels="all": write labels alone/);
+  assert.match(await text(page, '#refused-last'), /labels="last" .* not <bar-chart>/);
+  assert.match(await text(page, '#refused-axis'), /axis="zero\.\.10": "zero" is not a number/);
+  assert.match(await text(page, '#refused-log'), /axis="log": loss has a value of -\d/);
+  assert.match(await text(page, '#refused-log-percent'), /axis="log" cannot draw shares/);
+  assert.match(await text(page, '#refused-colors'), /colors="url\(x\)": "url\(x\)" is not a color/);
+  assert.match(await text(page, '#refused-annotations'), /annotations=":Launch": ":Launch" is not place:text/);
+  assert.match(await text(page, '#refused-range'), /ranges from low to high/);
+  assert.match(await text(page, '#refused-tooltip'), /tooltip="count\(\*\)" and breakdown-by="channel" cannot be used together/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('chart settings, answered by a backend (source-api) and in a sandboxed frame: the examples render', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(`console: ${message.text()}`));
+  const requests = [];
+  const days = ['2026-03-01', '2026-03-02', '2026-06-12', '2026-06-13'];
+  const answer = (spec) => {
+    const [first, second] = spec.dimensions || [];
+    if (second === 'channel') {
+      return { rows: ['2026-01', '2026-02'].flatMap((month) => [{ month, channel: 'Web', revenue: 100 }, { month, channel: 'Store', revenue: 300 }, { month, channel: 'Other', revenue: 50 }]), meta: {} };
+    }
+    if (first === 'store') {
+      return { rows: [{ store: 'Paris', revenue: 120000, orders: 300, avg_basket: 400 }, { store: 'Lyon', revenue: 900, orders: 9, avg_basket: 100 }], meta: { formats: { revenue: 'eur', avg_basket: 'eur' } } };
+    }
+    return { rows: days.map((date, index) => ({ date, revenue: 90000 + index * 10000, margin_rate: 0.3 })), meta: { time_col: 'date' } };
+  };
+  await page.route('**/fake-api/measures', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/chart_settings_api.html`);
+  await settle(page);
+  assert.deepEqual(await states(page), ['bar-chart:ready', 'line-chart:ready', 'bar-chart:ready']);
+  const specs = Object.values(requests[0].queries);
+  assert.deepEqual(specs.find((spec) => spec.dimensions?.[0] === 'store').metrics, ['revenue', 'orders', 'avg_basket']);
+  const lines = await page.evaluate(() => window.bic.find('#lines').chart.getOption().series[0]);
+  assert.deepEqual(lines.markArea.data.map(([from, to]) => [from.xAxis, to.xAxis]), [['2026-03-01', '2026-03-15']]);
+  assert.deepEqual(lines.markLine.data.map((line) => line.yAxis ?? line.xAxis), [100000, '2026-06-12']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('in a sandboxed frame');
+  const host = await open(context, `${url}/tests/e2e/pages/chart_settings_sandbox.html`);
+  await host.waitForFunction(() => window.specs?.length > 0);
+  const frame = await dashboardFrame(host);
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'line-chart:ready', 'bar-chart:ready']);
+  const sent = await host.evaluate(() => window.specs);
+  assert.deepEqual(sent.find((spec) => spec.dimensions[0] === 'country').metrics, ['sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as avg_basket']);
+  const drawn = await frame.evaluate(() => {
+    const option = window.bic.find('#stacks').chart.getOption();
+    return option.series.map((series) => [series.name, typeof series.itemStyle.color === 'string' ? series.itemStyle.color : 'function']);
+  });
+  assert.equal(drawn.find(([name]) => name === 'Web')[1], '#2563eb');
+  assert.match(drawn.find(([name]) => name === 'Store')[1], /^rgba\(/);  // var(--bic-success), read in the frame
+  // A click on the legend in the frame filters the Host's other components
+  const before = await text(frame, '#card');
+  await frame.evaluate(() => {
+    const element = window.bic.find('#stacks');
+    element.chart.dispatchAction({ type: 'legendToggleSelect', name: 'Web' });
+  });
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
+  assert.notEqual(await text(frame, '#card'), before);
+  assert.equal(await frame.evaluate(() => window.bic.find('#stacks').chart.getOption().series.length), 3);
+  assert.deepEqual(host.problems, []);
+  await host.close();
+});
+
 // ---------------------------------------------------------------------------
 // Download (attribute `download`, option `downloads` of embedDashboard)
 // ---------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs';
+import { inflateRawSync } from 'node:zlib';
+
+// The files of a ZIP (an .xlsx file): { path: text }
+function unzip(bytes) {
+  const files = {};
+  let at = bytes.length - 22;
+  const count = bytes.readUInt16LE(at + 10);
+  at = bytes.readUInt32LE(at + 16);
+  for (let k = 0; k < count; k += 1) {
+    const method = bytes.readUInt16LE(at + 10);
+    const packed = bytes.readUInt32LE(at + 20);
+    const nameLength = bytes.readUInt16LE(at + 28);
+    const offset = bytes.readUInt32LE(at + 42);
+    const name = bytes.subarray(at + 46, at + 46 + nameLength).toString('utf8');
+    const start = offset + 30 + bytes.readUInt16LE(offset + 26) + bytes.readUInt16LE(offset + 28);
+    const body = bytes.subarray(start, start + packed);
+    files[name] = (method === 8 ? inflateRawSync(body) : body).toString('utf8');
+    at += 46 + nameLength;
+  }
+  return files;
+}
 
 // The file a click on the download button of a component gives: { name, text } (text: null for an image)
 async function downloaded(page, frame, selector, format) {
@@ -1868,7 +2470,7 @@ async function downloaded(page, frame, selector, format) {
 const BOM = '﻿';
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-await check('download in a page: the CSV of a table, of a chart and of a score card, the PNG of a chart', async () => {
+await check('download in a page: the CSV and the Excel file of a table, the CSV of a chart and of a score card, the PNG of a chart', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/export.html`);
   await settle(page);
   const button = (id) => page.evaluate((i) => {
@@ -1877,10 +2479,10 @@ await check('download in a page: the CSV of a table, of a chart and of a score c
   }, id);
 
   step('which components have a button');
-  assert.deepEqual(await button('table'), { hidden: false, label: 'Download', menu: [] });
+  assert.deepEqual(await button('table'), { hidden: false, label: 'Download', menu: ['CSV', 'XLSX'] });
   assert.deepEqual(await button('chart'), { hidden: false, label: 'Download', menu: ['CSV', 'PNG'] });
   assert.deepEqual(await button('chart-csv'), { hidden: false, label: 'Download', menu: [] });
-  assert.deepEqual(await button('card'), { hidden: false, label: 'Download', menu: [] });
+  assert.deepEqual(await button('card'), { hidden: false, label: 'Download', menu: ['CSV', 'XLSX'] });
   assert.equal(await button('table-empty').then((found) => found.hidden), true, 'no button on an empty component');
   assert.equal(await button('table-none'), null, 'no button for a format the component does not have');
   // Without the attribute, nothing is added to a component
@@ -1902,7 +2504,7 @@ await check('download in a page: the CSV of a table, of a chart and of a score c
   assert.equal(await opacity(), '1');
 
   step('the CSV of a table');
-  const table = await downloaded(page, page, '#table');
+  const table = await downloaded(page, page, '#table', 'csv');
   assert.equal(table.name, 'stores.csv');
   assert.deepEqual([...table.bytes.slice(0, 3)], [0xef, 0xbb, 0xbf], 'a byte order mark, for Excel');
   assert.equal(table.text, [
@@ -1912,6 +2514,21 @@ await check('download in a page: the CSV of a table, of a chart and of a score c
     '"Dupont, Fils ""& Co""",Bretagne,800,0.5',
     '',
   ].join('\r\n'));
+
+  step('the Excel file of a table: numbers as numbers with their format, "=1+1" as a text, accents');
+  const workbook = await downloaded(page, page, '#table', 'xlsx');
+  assert.equal(workbook.name, 'stores.xlsx');
+  assert.deepEqual([...workbook.bytes.slice(0, 4)], [0x50, 0x4b, 0x03, 0x04]);
+  const sheet = unzip(workbook.bytes)['xl/worksheets/sheet1.xml'];
+  const sheetCells = [...sheet.matchAll(/<c r="([A-Z]+\d+)"([^>]*)>(?:<v>([^<]*)<\/v>|<is><t[^>]*>([^<]*)<\/t><\/is>)<\/c>/g)].map(([, ref, attributes, number, text]) => [ref, text ?? Number(number), /s="(\d+)"/.exec(attributes)?.[1] ?? '']);
+  assert.deepEqual(sheetCells.slice(0, 8), [
+    ['A1', 'store', '1'], ['B1', 'region', '1'], ['C1', 'Revenue', '1'], ['D1', 'Margin rate', '1'],
+    ['A2', '=1+1', ''], ['B2', 'Bretagne', ''], ['C2', -12, '2'], ['D2', 0.125, '3'],
+  ]);
+  assert.deepEqual(sheetCells.slice(8, 12).map((cell) => cell[1]), ['Café Zoë', 'Île-de-France', 1234.5, 0.25]);
+  assert.doesNotMatch(sheet, /<f>/);
+  const styles = unzip(workbook.bytes)['xl/styles.xml'];
+  assert.match(styles, /<numFmt numFmtId="164" formatCode="#,##0.00 &quot;€&quot;"\/><numFmt numFmtId="165" formatCode="0.0%"\/>/);
 
   step('the CSV and the PNG of a chart, from its menu');
   const chart = await downloaded(page, page, '#chart', 'csv');
@@ -1982,7 +2599,7 @@ await check('download in a page: the CSV of a table, of a chart and of a score c
 
   step('one format: the button downloads at once; Escape closes a menu');
   assert.equal((await downloaded(page, page, '#chart-csv')).name, 'sum-revenue.csv');
-  assert.equal((await downloaded(page, page, '#card')).text, `${BOM}sum(revenue)\r\n2022.5\r\n`);
+  assert.equal((await downloaded(page, page, '#card', 'csv')).text, `${BOM}sum(revenue)\r\n2022.5\r\n`);
   await page.locator('#chart .bic-download-button').click();
   assert.equal(await page.evaluate(() => document.getElementById('chart').shadowRoot.querySelector('.bic-download-button').getAttribute('aria-expanded')), 'true');
   await page.keyboard.press('Escape');
@@ -2059,7 +2676,7 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   frame = await dashboardFrame(page);
   await settle(frame);
   assert.equal(await frame.evaluate(() => window.bic.components().filter((element) => element.shadowRoot.querySelector('.bic-download')).length), 3);
-  const table = await downloaded(page, frame, 'data-table');
+  const table = await downloaded(page, frame, 'data-table', 'csv');
   assert.equal(table.name, 'stores.csv');
   assert.equal(table.text, `${BOM}Magasin,Revenue,margin_rate\r\nCafé Zoë,1234.5,0.25\r\n'=1+1,-12,0.125\r\n`);
 
@@ -2069,6 +2686,15 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   assert.equal(image.name, 'revenue-by-store.png');
   assert.deepEqual([...image.bytes.slice(0, 8)], PNG_SIGNATURE);
 
+  step('the Excel file of a sandboxed table: the frame sends the table, the Host writes the file');
+  await page.waitForTimeout(1100);
+  const workbook = await downloaded(page, frame, 'data-table', 'xlsx');
+  assert.equal(workbook.name, 'stores.xlsx');
+  const sheet = unzip(workbook.bytes)['xl/worksheets/sheet1.xml'];
+  assert.match(sheet, /<t xml:space="preserve">Magasin<\/t>.*<t xml:space="preserve">Café Zoë<\/t><\/is><\/c><c r="B2" s="2"><v>1234.5<\/v><\/c><c r="C2" s="3"><v>0.25<\/v>/);
+  assert.match(sheet, /<t xml:space="preserve">=1\+1<\/t>/);
+  assert.match(unzip(workbook.bytes)['xl/styles.xml'], /formatCode="#,##0.00 &quot;€&quot;"/);
+
   step('100 requests posted by a script: five files at most');
   saved = [];
   page.on('download', (download) => saved.push(download.suggestedFilename()));
@@ -2077,14 +2703,14 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   await page.waitForFunction(() => window.errors.length >= 99, null, { timeout: 20000 });
   await page.waitForTimeout(500);
   assert.deepEqual(saved, ['evil.csv'], 'one file, under a name and an extension the Host rebuilt');
-  // Still refused after a few seconds: two downloads by the viewer, three by the script, five in the minute
+  // Still refused after a few seconds: three downloads by the viewer, two by the script, five in the minute
   for (let k = 0; k < 4; k += 1) {
     await page.waitForTimeout(1100);
     await post(frame, csv, 20);
   }
-  await page.waitForFunction(() => window.errors.length >= 99 + 78, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.errors.length >= 99 + 79, null, { timeout: 20000 });
   await page.waitForTimeout(500);
-  assert.equal(saved.length, 3);
+  assert.equal(saved.length, 2);
   const errors = await page.evaluate(() => window.errors);
   assert.ok(errors.every((message) => /^Rejected DOWNLOAD_REQ: too many downloads/.test(message)), errors.slice(0, 3).join('\n'));
 
@@ -2105,6 +2731,324 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   assert.deepEqual(await page.evaluate(() => window.errors), ['Rejected DOWNLOAD_REQ: Not a PNG image', 'Rejected DOWNLOAD_REQ: Unsupported type: text/html']);
   assert.deepEqual(page.problems, []);
   await page.close();
+});
+
+// ---------------------------------------------------------------------------
+// Print: Ctrl+P on a page; dashboard.print() of a Host (option `print`)
+// ---------------------------------------------------------------------------
+
+// What a page looks like on paper, read in the print media after `beforeprint`
+const onPaper = (page) => page.evaluate(() => {
+  const root = (id) => document.getElementById(id).shadowRoot;
+  const shown = (element) => Boolean(element) && getComputedStyle(element).display !== 'none';
+  const svg = root('chart').querySelector('.bic-print-figure svg');
+  return {
+    chart: { svg: shown(svg) && svg.querySelectorAll('path').length > 0, canvas: shown(root('chart').querySelector('.bic-content')), width: svg ? svg.getAttribute('width') : null },
+    rows: [...root('table').querySelectorAll('tbody tr')].map((row) => row.cells[0].textContent),
+    tools: shown(root('table').querySelector('.bic-tools')) || shown(root('table').querySelector('.bic-foot')),
+    scroll: getComputedStyle(root('table').querySelector('.bic-scroll')).maxHeight,
+    buttons: ['card', 'chart', 'table'].filter((id) => shown(root(id).querySelector('.bic-download'))),
+    filter: [root('filter').querySelector('.bic-print-text').textContent, shown(root('filter').querySelector('.bic-print-text')), shown(root('filter').querySelector('select'))],
+    period: root('period').querySelector('.bic-print-text').textContent,
+    printOnly: shown(document.getElementById('print-only')),
+    noPrint: shown(document.getElementById('button')),
+    pageBreak: getComputedStyle(document.getElementById('break')).breakBefore,
+    keptWhole: getComputedStyle(document.getElementById('card')).breakInside,
+    background: getComputedStyle(document.documentElement).getPropertyValue('--bic-bg').trim(),
+    text: getComputedStyle(document.documentElement).getPropertyValue('--bic-fg').trim(),
+  };
+});
+
+await check('print a page: charts as vector drawings, every row of a table, no buttons, filters as text, light colours', async () => {
+  for (const theme of ['light', 'dark']) {
+    step(`${theme} page`);
+    const page = await open(context, `${url}/tests/e2e/pages/print.html?theme=${theme}`);
+    await settle(page);
+    assert.deepEqual(await page.evaluate(() => [...document.getElementById('table').shadowRoot.querySelectorAll('tbody tr')].length), 2, 'one page of two rows on screen');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('print-only')).display), 'none', 'print-only: hidden on screen');
+
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({ media: 'print' });
+    const paper = await onPaper(page);
+    assert.deepEqual(paper.chart, { svg: true, canvas: false, width: paper.chart.width });
+    assert.ok(Number(paper.chart.width) <= 720, `at most 720 px wide: ${paper.chart.width}`);
+    assert.deepEqual(paper.rows, ['Brest', 'Café Zoë', 'Lorient', 'Paris 11', 'Rennes'], 'every row loaded, not one page');
+    assert.equal(paper.tools, false, 'no search box, no page buttons');
+    assert.equal(paper.scroll, 'none', 'out of its scroll box');
+    assert.deepEqual(paper.buttons, [], 'no download button');
+    assert.deepEqual(paper.filter, ['Region: Bretagne, Île-de-France', true, false]);
+    assert.equal(paper.period, 'Period: Jan 1, 2026 – Mar 31, 2026');
+    assert.equal(paper.printOnly, true);
+    assert.equal(paper.noPrint, false);
+    assert.equal(paper.pageBreak, 'page');
+    assert.equal(paper.keptWhole, 'avoid');
+    assert.deepEqual([paper.background, paper.text], theme === 'dark' ? ['#ffffff', '#1f2937'] : [paper.background, paper.text]);
+    // The drawing has the colours of a light page: its text is dark
+    const fills = await page.evaluate(() => [...document.getElementById('chart').shadowRoot.querySelectorAll('.bic-print-figure svg text')].map((text) => text.getAttribute('fill')));
+    assert.ok(fills.length && fills.every((fill) => !/229, 231, 235|#e5e7eb/i.test(fill)), fills.join(' '));
+
+    if ((process.env.BROWSER || 'chromium') === 'chromium') {
+      const pdf = await page.pdf({ format: 'A4' });
+      assert.ok(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g).length >= 2, 'page-break: two sheets at least');
+    }
+
+    step('after the print: the screen as it was');
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    assert.equal(await page.evaluate(() => document.getElementById('chart').shadowRoot.querySelector('.bic-print-figure')), null);
+    assert.equal(await page.evaluate(() => [...document.getElementById('table').shadowRoot.querySelectorAll('tbody tr')].length), 2);
+
+    step('the print media alone (Safari): the same drawing');
+    await page.waitForTimeout(300);  // (a change of media is seen at the next frame: print, screen, print in one frame is no change)
+    await page.emulateMedia({ media: 'print' });
+    await page.waitForFunction(() => Boolean(document.getElementById('chart').shadowRoot.querySelector('.bic-print-figure svg')));
+    await page.emulateMedia({ media: 'screen' });
+    await page.waitForFunction(() => !document.getElementById('chart').shadowRoot.querySelector('.bic-print-figure'));
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  }
+});
+
+await check('print a sandboxed dashboard: only with the option, from a checked copy, on several sheets', async () => {
+  step('without the option: dashboard.print() is refused, the frame is never asked');
+  let page = await open(context, `${url}/tests/e2e/pages/print_host.html`);
+  let frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.match(await page.evaluate(() => window.embedded.print().then(() => 'printed', (error) => error.message)), /print is off/);
+  assert.deepEqual(await page.evaluate(() => window.printed.length), 0);
+  await page.close();
+
+  step('with print: true, a copy of the dashboard in a frame of the Host');
+  page = await open(context, `${url}/tests/e2e/pages/print_host.html?print=on&theme=dark`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  const requests = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.evaluate(() => window.embedded.print());
+  const printed = await page.evaluate(() => window.printed.map(({ srcdoc, sandbox }) => ({ srcdoc, sandbox })));
+  assert.equal(printed.length, 1);
+  assert.equal(printed[0].sandbox, 'allow-scripts allow-modals');
+  const copy = await open(context, `${url}/tests/e2e/pages/empty.html`);
+  await copy.setContent(printed[0].srcdoc);
+  await copy.emulateMedia({ media: 'print' });
+  const shape = await copy.evaluate(() => ({
+    charts: document.querySelectorAll('.bic-print-figure svg').length,
+    rows: document.querySelectorAll('.bic-print-data-table tbody tr').length,
+    card: document.querySelector('.bic-print-score-card .value')?.textContent,
+    filter: document.querySelector('.bic-print-filter')?.textContent,
+    printOnly: getComputedStyle(document.querySelector('.print-only')).display,
+    scripts: document.scripts.length,
+    events: [...document.querySelectorAll('*')].flatMap((element) => [...element.attributes].map((attribute) => attribute.name)).filter((name) => name.startsWith('on')),
+    buttons: document.querySelectorAll('button, input, select').length,
+    height: document.documentElement.scrollHeight,
+  }));
+  assert.deepEqual({ ...shape, card: undefined, height: undefined }, {
+    charts: 2, rows: 60, card: undefined, filter: 'Store: All', printOnly: 'block', scripts: 1, events: [], buttons: 0, height: undefined,
+  });
+  assert.match(shape.card, /12,34[56]/);
+  if ((process.env.BROWSER || 'chromium') === 'chromium') {
+    const pdf = await copy.pdf({ format: 'A4' });
+    assert.ok(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g).length >= 3, 'three sheets at least');
+  }
+  else {
+    assert.ok(shape.height > 2500, `several sheets: ${shape.height} px`);
+  }
+  await copy.close();
+  assert.deepEqual(requests.filter((address) => !address.startsWith('data:')), [], 'nothing loaded by the print frame');
+  assert.deepEqual(await page.evaluate(() => window.errors), []);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a dashboard that answers with a hostile copy: printed without scripts, events, refresh, links or addresses');
+  page = await open(context, `${url}/tests/e2e/pages/print_host.html?print=on&hostile=on`);
+  frame = await dashboardFrame(page);
+  const hostile = [];
+  page.on('request', (request) => hostile.push(request.url()));
+  await page.evaluate(() => window.embedded.print());
+  await page.waitForTimeout(1500);
+  const srcdoc = await page.evaluate(() => window.printed[0].srcdoc);
+  assert.match(srcdoc, /<p id="kept">The text stays.<\/p>/);
+  assert.match(srcdoc, /\nlink\n/, 'the text of a link stays');
+  const body = srcdoc.match(/<body>([\s\S]*)<\/body>/)[1];
+  assert.doesNotMatch(body, /<script|onerror|<meta|<a |href|<link|<iframe|<use|<image|<form|<button|foreignObject/i);
+  assert.doesNotMatch(body.replace(/blocked-url\(\/evil\/\w+\.png\)|@blocked-import "\/evil\/import\.css"/g, ''), /evil/);
+  assert.deepEqual(hostile.filter((address) => address.includes('/evil/')), [], 'no request leaves the print frame');
+  assert.ok(!(await page.evaluate(() => window.messages)).includes('ran'), 'no code of the copy ran');
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('filters · calendar presets, two filters with a default, the measure and the dimension chosen by the viewer', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/filters.html`);
+  await page.evaluate(HELPERS);
+  await page.waitForFunction(() => window.bic.find('#split')?.dataset.state === 'ready' && window.bic.find('#category')?.dataset.state === 'ready');
+
+  step('presets: last_month on the last day of November, a label of the page, a word that is not a preset left out');
+  const period = () => page.evaluate(() => window.dashboard.filters.getDateRange());
+  assert.deepEqual(await period(), ['2026-10-01', '2026-10-31']);
+  const presets = await page.evaluate(() => [...window.bic.find('#period').shadowRoot.querySelectorAll('option')].map((option) => `${option.value}:${option.textContent.trim()}`));
+  assert.deepEqual(presets, ['all:All Time', 'last_month:Last month', 'this_quarter:Quarter to date', 'last_quarter:Last quarter', 'ytd:Year To Date', 'last_year:Last year', '3m:Three months', 'custom:Custom']);
+  assert.equal(await page.evaluate(() => window.bic.find('#period').shadowRoot.querySelector('select').value), 'last_month');
+  const warnings = await page.evaluate(() => window.warnings);
+  assert.ok(warnings.some((warning) => warning.includes('"nope" is not a preset')), warnings.join('\n'));
+  await page.evaluate(() => { const select = window.bic.find('#period').shadowRoot.querySelector('select'); select.value = 'last_quarter'; select.dispatchEvent(new Event('change')); });
+  assert.deepEqual(await period(), ['2026-07-01', '2026-09-30']);
+
+  step('two filters with a default: both applied, no error while the values of the first load');
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), { channel: 'Web', category: 'Glasses' });
+  assert.equal(await page.evaluate(() => window.bic.find('#channel').shadowRoot.querySelector('select').selectedOptions[0].textContent), 'Web');
+  assert.equal(await page.evaluate(() => window.bic.find('#category').shadowRoot.querySelector('select').selectedOptions[0].textContent), 'Glasses');
+
+  step('measure-option without a value for its option: the card waits, without a query');
+  assert.equal(await page.evaluate(() => window.bic.find('#total').dataset.state), 'loading');
+  assert.deepEqual(await page.evaluate(() => window.queries.filter((query) => query.metrics.length === 0 && query.dimensions.length === 0)), []);
+
+  step('a measure chosen: the card asks for it');
+  const choose = (id, label) => page.evaluate(([i, l]) => [...window.bic.find(i).shadowRoot.querySelectorAll('button')].find((button) => button.textContent === l).click(), [id, label]);
+  await choose('#metric', 'Orders');
+  await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
+  const orders = Number(await page.evaluate(async () => (await window.dashboard.sql("select count(*) as n from orders where channel = 'Web' and category = 'Glasses' and date between '2026-07-01' and '2026-09-30'"))[0].n));
+  assert.match(await text(page, '#total'), new RegExp(orders.toLocaleString('en-US')));
+  await choose('#metric', 'Revenue');
+  await page.waitForFunction(() => window.queries.at(-1).metrics[0] === 'sum(revenue) as Revenue');
+
+  step('a dimension chosen: the chart shows it, and a click filters it');
+  assert.deepEqual(await page.evaluate(() => window.bic.find('#split').chart.getOption().xAxis[0].data), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+  await choose('#axis', 'Category');
+  await page.waitForFunction(() => window.bic.find('#split').chart?.getOption().xAxis[0].data.includes('Lenses'));
+  await page.waitForTimeout(400);
+  await clickChart(page, page.mainFrame(), '#split', 'Lenses');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('category')), 'Lenses');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('filters · searchable with the keyboard alone, and a list that depends on another filter', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/filters.html`);
+  await page.evaluate(HELPERS);
+  await page.waitForFunction(() => window.bic.find('#city')?.dataset.state === 'ready' && window.bic.find('#country')?.dataset.state === 'ready');
+  const field = (id) => page.locator(`${id} input[role="combobox"]`);
+  const listed = (id) => page.evaluate((i) => [...window.bic.find(i).shadowRoot.querySelectorAll('[role="option"]')].map((item) => item.textContent), id);
+  const cities = () => page.evaluate(() => window.dashboard.filters.get('city'));
+
+  step('type, arrows, Enter: one country');
+  await field('#country').focus();
+  await page.keyboard.type('an');  // France, Germany
+  assert.deepEqual(await listed('#country'), ['France', 'Germany']);
+  assert.equal(await field('#country').getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await field('#country').getAttribute('aria-activedescendant'), 'choice-1');  // France, the 2nd country (back to the first)
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  assert.equal(await field('#country').inputValue(), 'Germany');
+  assert.equal(await field('#country').getAttribute('aria-expanded'), 'false');
+
+  step('the cities follow the country');
+  await page.waitForFunction(() => window.bic.find('#city').shadowRoot.querySelector('input') && window.queries.some((query) => query.dimensions[0] === 'city' && query.filters?.country === 'Germany'));
+  await page.waitForFunction(() => window.bic.find('#city').dataset.state === 'ready' && window.bic.find('#city').choices?.map((choice) => choice.value).join() === 'Berlin,Munich');
+  await field('#city').focus();
+  await page.keyboard.press('ArrowDown');
+  assert.deepEqual(await listed('#city'), ['Berlin', 'Munich']);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await cities(), ['Berlin', 'Munich']);
+  assert.deepEqual(await page.evaluate(() => [...window.bic.find('#city').shadowRoot.querySelectorAll('[aria-selected="true"]')].map((item) => item.textContent)), ['Berlin', 'Munich']);
+  assert.deepEqual(await page.evaluate(() => [...window.bic.find('#city').shadowRoot.querySelectorAll('.chip')].map((chip) => chip.getAttribute('aria-label'))), ['Remove Berlin', 'Remove Munich']);
+  await page.keyboard.press('Backspace');
+  assert.equal(await cities(), 'Berlin');
+  await page.keyboard.press('Escape');
+  assert.equal(await field('#city').getAttribute('aria-expanded'), 'false');
+
+  step('another country: the city of Germany is no longer offered, and is removed once');
+  await field('#country').fill('');
+  await page.keyboard.type('fra');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.dashboard.filters.get('city') === undefined && window.bic.find('#city').dataset.state === 'ready' && window.bic.find('#city').choices?.map((choice) => choice.value).join() === 'Lyon,Paris,Évry');
+  await field('#city').focus();
+  await page.keyboard.type('EVRY');  // case and accents ignored
+  assert.deepEqual(await listed('#city'), ['Évry']);
+  await page.keyboard.press('Enter');
+  assert.equal(await cities(), 'Évry');
+  // The query of the values carried the country, and only the country
+  const asked = await page.evaluate(() => window.queries.filter((query) => query.dimensions[0] === 'city').map((query) => query.filters));
+  assert.deepEqual(asked.at(-1), { country: 'France' });
+
+  step('a country without a city: the list says so');
+  await field('#country').fill('');
+  await page.keyboard.type('ital');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.bic.find('#city').dataset.state === 'error');
+  assert.equal(await cities(), undefined);
+
+  step('an empty field and Enter: every country');
+  await field('#country').fill('');
+  await field('#country').press('Enter');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('filters · a range, a text, a filter to choose first', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/filters_conditions.html`);
+  await page.evaluate(HELPERS);
+  await page.waitForFunction(() => window.bic.settled() && window.bic.find('#revenue')?.dataset.state === 'ready' && window.bic.find('#channel')?.dataset.state === 'ready');
+  const filters = () => page.evaluate(() => window.dashboard.filters.getAll());
+  const totals = () => page.evaluate(() => window.queries.filter((query) => query.metrics?.[0] === 'count(*) as Orders' && !query.dimensions.length).map((query) => query.filters));
+
+  step('required: the card waits and asks, with no query; the chart by channel does not wait');
+  assert.equal(await page.evaluate(() => window.bic.find('#total').dataset.state), 'waiting');
+  assert.match(await page.evaluate(() => window.bic.find('#total').shadowRoot.querySelector('.bic-overlay').textContent), /Choose Channel to see the data/);
+  assert.deepEqual(await totals(), []);
+  assert.equal(await page.evaluate(() => window.bic.find('#by-channel').dataset.state), 'ready');
+
+  step('a range with its bounds and a default: an open end');
+  assert.deepEqual((await filters()).quantity, { between: [2, null] });
+  assert.equal(await page.locator('#quantity input[name="from"]').inputValue(), '2');
+  assert.equal(await page.locator('#quantity input[name="to"]').inputValue(), '10');
+
+  step('a channel: the card shows its data, with the conditions');
+  await page.evaluate(() => { const select = window.bic.find('#channel').shadowRoot.querySelector('select'); select.value = [...select.options].find((option) => option.textContent.trim() === 'Web').value; select.dispatchEvent(new Event('change')); });
+  await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
+  assert.deepEqual((await totals()).at(-1), { channel: 'Web', quantity: { between: [2, null] } });
+
+  step('a range read from the data: one query of its bounds, a value typed in a field');
+  const bounds = await page.evaluate(() => window.queries.filter((query) => query.metrics?.[0] === 'min(revenue)'));
+  assert.equal(bounds.length, 1);
+  const from = page.locator('#revenue input[name="from"]');
+  await from.fill('100');
+  await from.press('Enter');
+  await page.waitForFunction(() => window.dashboard.filters.get('revenue')?.between?.[0] === 100);
+  assert.deepEqual((await filters()).revenue, { between: [100, null] });
+  assert.match(await page.evaluate(() => window.bic.find('#revenue').shadowRoot.querySelector('output').textContent), /100/);
+  assert.equal(await page.evaluate(() => window.bic.find('#quantity').print_text), 'Quantity: ≥ 2');  // on paper
+  await page.waitForFunction(() => window.queries.some((query) => query.metrics?.[0] === 'count(*) as Orders' && query.filters?.revenue) && window.bic.find('#total').dataset.state === 'ready');
+  assert.deepEqual((await totals()).at(-1).revenue, { between: [100, null] });
+
+  step('a text: set once the typing stops, whatever the case');
+  await page.locator('#name input').fill('GERM');
+  await page.waitForFunction(() => window.dashboard.filters.get('country')?.contains === 'GERM');
+  const sql = await page.evaluate(() => window.dashboard.query({ table: 'orders', metrics: ['count(*) as n'], dimensions: [], filters: { channel: 'Web', country: 'Germany', quantity: { between: [2, null] }, revenue: { between: [100, null] } }, date_range: null }));
+  const expected = String(Object.values(sql.rows[0])[0]);
+  // The card shows the count of the SQL query with "Germany" itself
+  await page.waitForFunction((count) => window.bic.find('#total').dataset.state === 'ready' && window.bic.text('#total').replace(/\D/g, '') === count, expected);
+  await page.locator('#name button.clear').click();
+  assert.equal((await filters()).country, undefined);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a link with the selection: no wait');
+  const linked = await open(context, `${url}/tests/e2e/pages/filters_conditions.html?f.channel=Store&f.revenue=${encodeURIComponent('json:{"between":[50,500]}')}`);
+  await linked.evaluate(HELPERS);
+  await linked.waitForFunction(() => window.bic.find('#total')?.dataset.state === 'ready' && window.bic.find('#revenue')?.dataset.state === 'ready');
+  assert.deepEqual(await linked.evaluate(() => window.dashboard.filters.missing()), []);
+  assert.equal(await linked.locator('#revenue input[name="from"]').inputValue(), '50');
+  assert.equal(await linked.locator('#revenue input[name="to"]').inputValue(), '500');
+  assert.deepEqual(linked.problems, []);
+  await linked.close();
 });
 
 // The pages the links of the tables open: a site of their own, answered here
@@ -2211,6 +3155,28 @@ await check('data table · rules, sparklines, widths, links, frozen dimensions: 
   assert.equal(await page.evaluate(() => document.getElementById('plain').shadowRoot.querySelectorAll('a, svg, td[style], .bic-frozen, [class*="bic-good"], [class*="bic-bad"], [class*="bic-warn"]').length), 0);
   assert.deepEqual(page.problems, []);
   await page.close();
+
+  step('a pivot table narrower than its columns: the column of the dimension stays in view');
+  const pivot = await open(context, `${url}/tests/e2e/pages/pivot.html`);
+  await settle(pivot);
+  const sticky = await pivot.evaluate(async () => {
+    const table = document.getElementById('pivot');
+    table.style.display = 'block';
+    table.style.width = '200px';
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const root = table.shadowRoot;
+    const box = root.querySelector('table').parentElement;
+    const left = () => root.querySelector('tbody tr td').getBoundingClientRect().left;
+    const before = left();
+    box.scrollLeft = 200;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    return { wider: `${box.scrollWidth} > ${box.clientWidth}`, frozen: root.querySelectorAll('thead th.bic-frozen').length, scrolled: box.scrollLeft, moved: left() - before };
+  });
+  assert.equal(sticky.frozen, 1, sticky.wider);
+  assert.ok(sticky.scrolled > 50, String(sticky.scrolled));
+  assert.ok(Math.abs(sticky.moved) <= 1, String(sticky.moved));
+  assert.deepEqual(pivot.problems, []);
+  await pivot.close();
 });
 
 await check('data table · links from a sandboxed dashboard: only with links, opened by the Host after a click in the frame', async () => {

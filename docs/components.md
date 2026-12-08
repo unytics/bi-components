@@ -47,10 +47,16 @@ The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `for
     | `measure` | Several measures, one series each: `measure="revenue, gross_margin"`. See [several measures](#several-measures). |
     | `time` | A time series: the measure per `day`, `week`, `month`, `quarter` or `year`, without `by`. With `table`, on the date column of the chart or of its `<source-table>`. Alone, it follows the option `date_granularity` of the page. |
     | `breakdown-by` | One measure, one series per value of a second dimension. |
+    | `repeat-by` | One measure, one small chart per value of a second dimension, with the same axes. See [small multiples](#small-multiples). |
     | `stacked` | The series are added up. `stacked="percent"`: each bar or point adds up to 100 %. |
     | `format` | One format for every measure, `format="eur"`, or one per measure, with how it is drawn: `format="revenue:eur, margin_rate:pct:line:right"`. `line`: drawn as a line over the bars (`<bar-chart>`). `right`: on a second value axis, on the right. |
     | `horizontal` | `<bar-chart>` only: horizontal bars, a ranking with the biggest values first. |
-    | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. |
+    | `reference` | A dashed line across the chart, at a value with an optional label: `reference="100000:Target"`. Several: `reference="80000:Minimum, 100000:Target"`. Without a label, the value is written. A range draws a band: `reference="80000..100000:Target zone"`. |
+    | `annotations` | Texts on the label axis: `annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"`. See [settings of a chart](#settings-of-a-chart). |
+    | `axis` | Bounds and scale of the value axis: `axis="0..120000"`, `axis="log"`, and for the right axis `axis="0..150000, right 0..1"`. |
+    | `colors` | A color per series: `colors="Web:#2563eb, Store:#f59e0b"`, or the palette of the chart: `colors="#2563eb, #f59e0b"`. Also on pies. |
+    | `tooltip` | Measures shown in the tooltip, not drawn: `tooltip="orders, avg_basket"`. Also on pies. |
+    | `labels` | The values on the marks: `labels`, `labels="last"` (lines), `labels="total"` (stacks). See [settings of a chart](#settings-of-a-chart). |
 
 ### Bar chart
 
@@ -146,6 +152,123 @@ Compares a measure across the values of a dimension. `horizontal` makes a rankin
     - Horizontal bars are sorted on the first measure. Clicking a bar or a point filters on the value of `by`, whichever series it belongs to.
     - A pie shows one measure: `measure` with several names is refused on `<pie-chart>` and `<doughnut-chart>`.
 
+### Settings of a chart
+
+Each setting is one attribute, on `<bar-chart>`, `<line-chart>` and `<area-chart>`. A value the chart cannot read is an error shown in the chart, before any query.
+
+`labels` writes the values on the marks, in the format of their measure. `labels="total"` writes the total of each stack above it; `labels="last"` writes the name and the last value at the end of each line, instead of a legend:
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked labels="total"></bar-chart>
+
+    <line-chart table="orders" measure="sum(revenue)" time="quarter" breakdown-by="channel" format="eur" height="280px" labels="last"></line-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked labels="total"></bar-chart>
+
+    <line-chart table="orders" measure="sum(revenue)" time="quarter" breakdown-by="channel" format="eur" height="280px" labels="last"></line-chart>
+    ```
+
+`axis` sets the bounds of the value axis, `axis="0..120000"` or `axis="..1"` (a maximum only), and `axis="log"` a logarithmic scale. A second group starting with `right` is for the right axis:
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <line-chart table="orders" measure="sum(revenue) as Revenue, avg(quantity) as Quantity" time="month" format="Revenue:eur, Quantity:dec:right" axis="0.., right 0..5" height="280px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="category" format="eur" axis="log" height="280px" horizontal></bar-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <line-chart table="orders" measure="sum(revenue) as Revenue, avg(quantity) as Quantity" time="month" format="Revenue:eur, Quantity:dec:right" axis="0.., right 0..5" height="280px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="category" format="eur" axis="log" height="280px" horizontal></bar-chart>
+    ```
+
+`colors` gives a series its color, by the name of a measure, a value of `breakdown-by` or a slice of a pie. Without names, it is the palette of the chart, in order:
+
+=== "Result"
+    <div class="grid" markdown>
+
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked colors="Web:#2563eb, Store:#f59e0b, Marketplace:var(--bic-success)"></bar-chart>
+
+    <doughnut-chart table="orders" measure="sum(revenue)" by="category" format="eur" height="280px" colors="#0f766e, #14b8a6, #5eead4, #ccfbf1" labels></doughnut-chart>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <bar-chart table="orders" measure="sum(revenue)" by="country" breakdown-by="channel" format="eur" height="280px" stacked colors="Web:#2563eb, Store:#f59e0b, Marketplace:var(--bic-success)"></bar-chart>
+
+    <doughnut-chart table="orders" measure="sum(revenue)" by="category" format="eur" height="280px" colors="#0f766e, #14b8a6, #5eead4, #ccfbf1" labels></doughnut-chart>
+    ```
+
+`reference` with a range draws a band on the value axis. `annotations` writes texts on the label axis: a dashed line at a date or a label, a band over a period:
+
+=== "Result"
+    <line-chart
+      table="orders"
+      measure="sum(revenue)"
+      time="week"
+      format="eur"
+      reference="12000..16000:Target zone"
+      annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"
+      height="300px">
+    </line-chart>
+
+=== "HTML"
+    ``` html
+    <line-chart
+      table="orders"
+      measure="sum(revenue)"
+      time="week"
+      format="eur"
+      reference="12000..16000:Target zone"
+      annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"
+      height="300px">
+    </line-chart>
+    ```
+
+`tooltip` adds measures to the tooltip without drawing them. They come in the same query, and in the CSV of `download`:
+
+=== "Result"
+    <bar-chart
+      table="orders"
+      measure="sum(revenue) as Revenue"
+      by="country"
+      tooltip="count(*) as Orders, avg(revenue) as Basket"
+      format="Revenue:eur, Orders:int, Basket:eur"
+      height="280px">
+    </bar-chart>
+
+=== "HTML"
+    ``` html
+    <bar-chart
+      table="orders"
+      measure="sum(revenue) as Revenue"
+      by="country"
+      tooltip="count(*) as Orders, avg(revenue) as Basket"
+      format="Revenue:eur, Orders:int, Basket:eur"
+      height="280px">
+    </bar-chart>
+    ```
+
+??? note "Rules of the settings"
+    - `labels` alone: above a bar, right of a horizontal bar, inside a stacked one. Above 60 labels on the axis, one value in two is written. On a pie, the value and the share of each slice.
+    - `labels="last"` is for lines and areas; `labels="total"` needs `stacked`.
+    - A bound written in `axis` wins over the room a chart makes for a `reference` line. The label axis has no bounds: its period is set by the filters.
+    - `axis="log"` cannot draw a value at or below zero: the chart names the measure. It is refused with `stacked="percent"`.
+    - In `annotations`, a place is a date on a time axis (any day between the first and the last point), a label on a category axis (`annotations="Paris:Flagship"`). A place the axis does not show, because the filters removed it, is skipped. A text with a comma goes between quotes: `annotations="2026-06-12:'Launch, v2'"`.
+    - `tooltip` is refused with `breakdown-by`: the query of a breakdown carries one measure. `format` may name a measure of `tooltip`. On a pie, the tooltip of a slice lists them too.
+    - A color in `colors` is `#rgb`, `#rrggbb`, a CSS color name or `var(--name)`, which follows the theme. Anything else is an error. A name with a comma goes between quotes: `colors="'Paris, FR':#2563eb"`. Series not named keep the palette; the comparison period stays dashed and the values not selected stay faded.
+
 ### Line chart
 
 A trend. `time="month"` gives the measure per month: with `table`, on the date column of the table (`date-column` of the chart or of its `<source-table>`). A dimension holding dates gets a time axis too. With `breakdown-by`, one line per value; with several measures, one line per measure.
@@ -213,6 +336,27 @@ A `<line-chart>` whose series are filled, with the same attributes. `stacked` ad
     ```
 
 The shares are computed in the browser, for each value of `by`, on the rows the chart received.
+
+### Small multiples
+
+`repeat-by` draws one small chart per value of a dimension, in a grid that wraps with the width of the page. Every panel has the same labels and the same value axis, so the panels compare at a glance. It works on bar, line and area charts.
+
+=== "Result"
+    <line-chart table="orders" measure="sum(revenue) as Revenue" time="month" repeat-by="country" format="eur" height="180px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" format="eur" height="180px" horizontal></bar-chart>
+
+=== "HTML"
+    ``` html
+    <line-chart table="orders" measure="sum(revenue) as Revenue" time="month" repeat-by="country" format="eur" height="180px"></line-chart>
+
+    <bar-chart table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" format="eur" height="180px" horizontal></bar-chart>
+    ```
+
+- One query for all the panels: the query of `breakdown-by`. With `table`, the engine keeps the 12 values with the largest measure (`breakdown-limit` changes it). Without, the chart keeps 12 and writes "12 of 30" under the grid.
+- The panels are in ascending order of their value. `height` is the height of one panel (`200px`).
+- The tooltip of one label shows on every panel. A click on a bar or a point filters on `by`, as on any chart. A filter on the repeated dimension applies: one region selected, one panel.
+- One measure, and no `breakdown-by`: the chart says so otherwise. The PNG download holds every panel.
 
 ### Pie and doughnut chart
 
@@ -383,6 +527,9 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     | `search` | A search box above the table. It filters the rows already loaded, on the text of every cell as displayed, ignoring case and accents; several words must all be found. The text is local to the table: it does not filter the page. When `limit` cut the result, a line under the table says how many rows the search covers. |
     | `page-size` | Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143": `page-size="20"`. The pages are made in the browser from the rows loaded: `limit` still bounds what is asked. Sorting on a header goes back to the first page, and the total row stays on every page. |
     | `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as a `delta` column. The total row has it too. |
+    | `breakdown-by` | A pivot table: a dimension in columns, a group of columns per value and a column per measure in each, values in ascending order. With `totals`, a "Total" column at the right too. See below. |
+    | `breakdown-limit` | With `breakdown-by`: how many values to show in columns (12). With `table`, the biggest on the first measure; without, the first ones the server returns. |
+    | `subtotals` | With two dimensions or more in `by`: a subtotal row before each group of the first dimension (two levels with three dimensions), with an arrow that closes and opens the group. See below. |
 
 ??? info "Cell formats"
     After the number format of a column in `format`:
@@ -394,6 +541,63 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     | `delta` | A variation: `format="Web_vs_Store:pct:delta"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
 
     One cell format per column. The number format may be left out (`Price:heatmap`), and the order of the two words does not matter. Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
+
+A pivot table puts the values of a dimension in columns: `breakdown-by`, the same attribute as on charts. With `totals`, the "Total" column at the right is each row without the breakdown, and the total row is each column without the rows. Every number is computed by the engine: the price of a row in the "Total" column is the price of all its orders, not a sum of prices.
+
+=== "Result"
+    <data-table
+      table="orders"
+      by="country"
+      breakdown-by="channel"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur, Price:eur"
+      totals>
+    </data-table>
+
+=== "HTML"
+    ``` html
+    <data-table
+      table="orders"
+      by="country"
+      breakdown-by="channel"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur, Price:eur"
+      totals>
+    </data-table>
+    ```
+
+`subtotals` adds a row before each group of the first dimension, computed by the engine too. Click its arrow to close or open the group; click the row itself to filter on its value, as on any row.
+
+=== "Result"
+    <data-table
+      table="orders"
+      by="country, category"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur:bar, Price:eur"
+      sort-by="Revenue desc"
+      subtotals totals max-height="420px">
+    </data-table>
+
+=== "HTML"
+    ``` html
+    <data-table
+      table="orders"
+      by="country, category"
+      measure="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price"
+      format="Revenue:eur:bar, Price:eur"
+      sort-by="Revenue desc"
+      subtotals totals max-height="420px">
+    </data-table>
+    ```
+
+??? info "How a pivot table works"
+    - Only the header of a dimension and the header of the "Total" column sort the rows: the engine cannot sort on one value of the breakdown.
+    - `bar` and `heatmap` are measured on every cell of the measure, all values together; never on the "Total" column, the subtotals or the total row.
+    - The groups are in the order of `sort-by` when it is a measure or the first dimension, else from A to Z. The rows of a group keep the order of the table. The groups are open at start; closing one does not filter the page.
+    - `limit` cuts the rows, not the subtotals: a subtotal counts every row of its group, as the total row does. A note under the table says so.
+    - `search` keeps a group when one of its rows matches. `page-size` counts the rows, not the subtotal rows; a group cut by a page shows its subtotal row again at the top of the next page.
+    - Without `table`, the server receives the breakdown as a last dimension, as for a chart, and `limit` counts what it returns: one row per (row, value) pair. Leave `limit` out, or set it high.
+    - The CSV of `download` is the grid as shown: a column per value and measure, named "Web · Revenue", and a first column that marks the subtotal and total rows.
 
 `format` also takes rules, a line over time and widths, and `link` makes a column a link. Below, the share of the web is red under 29 %, amber under 31 % and green from 32 %; each country has its revenue per month; a click on a country opens its page on Wikipedia.
 
@@ -442,23 +646,35 @@ Filters apply to the whole page: every component asks again with the new selecti
 Quick presets and two dates. It applies to the tables that declare a `date-column`, or is sent to your server.
 
 === "Result"
-    <period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></period-filter>
+    <period-filter presets="all, last_month, this_quarter, last_quarter, ytd, last_year, 90d" max="2026-11-30"></period-filter>
 
 === "HTML"
     ``` html
-    <period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></period-filter>
+    <period-filter presets="all, last_month, this_quarter, last_quarter, ytd, last_year, 90d" max="2026-11-30"></period-filter>
     ```
 
 ??? info "Attributes of the period"
     | Attribute | |
     |---|---|
-    | `presets` | Among `all`, `7d`, `30d`, `90d`, `365d` (any number of days), `mtd` and `ytd`. |
+    | `presets` | The presets of the list, separated by commas (default: `all,7d,30d,90d,365d,mtd,ytd`). A label after a colon replaces the one of the component: `presets="last_month:Previous month, ytd"`. |
     | `max` | The last day of the presets, when it is not today: the last day of your data. |
-    | `default` | The period at start: a preset (`default="90d"`) or two dates (`default="2026-06-01, 2026-11-29"`). |
+    | `default` | The period at start: a preset (`default="last_month"`) or two dates (`default="2026-06-01, 2026-11-29"`). |
+    | `required` | The components wait for a period other than `all`. See [A filter to choose first](#a-filter-to-choose-first). |
+
+    | Preset | Period |
+    |---|---|
+    | `all` | No period. |
+    | `today`, `yesterday` | One day. |
+    | `7d`, `30d`... | The last N days, today included. |
+    | `3m`, `12m`... | The last N months, ending today. |
+    | `wtd`, `mtd`, `qtd`, `ytd` | From the start of the week (a Monday), month, quarter or year to today. Also written `this_month`, `this_quarter`, `this_year`. |
+    | `last_week`, `last_month`, `last_quarter`, `last_year` | The previous one, whole: on 31 March, `last_month` is 1 to 28 February. |
+
+    Dates are days in UTC, from `max` or from today. A word that is not a preset is left out of the list, with a warning in the console.
 
 ### Dimension filter
 
-`<value-filter>` filters one dimension: buttons (`type="segmented"`), a list (`type="select"`, with `multiple` for several values) or a checkbox (`type="toggle"`).
+`<value-filter>` filters one dimension: buttons (`type="segmented"`), a list (`type="select"`, with `multiple` for several values) or a checkbox (`type="toggle"`); a number between two bounds (`type="range"`) or a text the values contain (`type="text"`). A long list takes `searchable`, and a list can follow another filter with `depends-on`.
 
 === "Result"
     <value-filter dimension="channel" type="segmented" choices="Web:Online, Store:In store, Marketplace" label="Channel"></value-filter>
@@ -477,17 +693,58 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
     <value-filter dimension="customer_type" value="Returning" type="toggle" label="Returning customers only"></value-filter>
     ```
 
+`searchable` replaces the list by a search field: type a few letters (case and accents do not matter), move with the arrows, choose with Enter, close with Escape. With `multiple`, the chosen values are chips, removed by a click or by Backspace. The list draws the first 200 matches. `depends-on="country"` reads the values with the filters on `country` (a list of cities in the selected countries), and again when they change; a selected value that is no longer offered is removed. `depends-on="*"` follows every other filter and the period.
+
+=== "Result"
+    <value-filter dimension="country" type="select" table="orders" label="Country" searchable></value-filter>
+
+    <value-filter dimension="category" type="select" table="orders" label="Categories sold there" depends-on="country" searchable multiple></value-filter>
+
+=== "HTML"
+    ``` html
+    <value-filter dimension="country" type="select" table="orders" label="Country" searchable></value-filter>
+    <value-filter dimension="category" type="select" table="orders" label="Categories sold there" depends-on="country" searchable multiple></value-filter>
+    ```
+
 ??? info "Attributes of a dimension filter"
     | Attribute | |
     |---|---|
     | `dimension` | The dimension to filter on. |
-    | `type` | `select` (default), `segmented` (buttons) or `toggle` (a checkbox). |
+    | `type` | `select` (default), `segmented` (buttons), `toggle` (a checkbox), `range` (from and to over a slider) or `text` (a search field). |
     | `choices` | The values to offer: `choices="Web, Store"`, or with labels `choices="web:Online, store:In store"`. Without it, the values are read from the data: from `table`, or asked to your server. |
-    | `table` | Where to read the values, with SQL expressions. |
+    | `table` | Where to read the values, or the bounds of a range, with SQL expressions. |
     | `label` | The text before the control. `label=""` for none. |
     | `multiple` | A select that takes several values. |
+    | `searchable` | A search field with the matching values under it, for a long list. |
+    | `depends-on` | The values offered follow the filters on these dimensions: `depends-on="country"`, or `depends-on="*"` for every other filter and the period. |
     | `value` | For a toggle: the value it filters on. |
-    | `default` | The selection at start: `default="Web"`, `default="Web, Store"`. |
+    | `min`, `max`, `step` | A range: its bounds and step. Without them, the bounds are read from `table`. |
+    | `format` | A range: the format of the values shown, such as `eur`. |
+    | `required` | The components wait for a value. See [A filter to choose first](#a-filter-to-choose-first). |
+    | `default` | The selection at start: `default="Web"`, `default="Web, Store"`; a range `default="10, 100"`, a text `default="dup"`. |
+
+`type="range"` filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. `type="text"` keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: `{"between": [10, 100]}` (`null` for an open end) and `{"contains": "dup"}`. A server receives them in its filters: see [What your server must check](guides/query-engine.md#what-your-server-must-check).
+
+=== "Result"
+    <value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter>
+
+    <value-filter dimension="country" type="text" label="Country contains"></value-filter>
+
+=== "HTML"
+    ``` html
+    <value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter>
+    <value-filter dimension="country" type="text" label="Country contains"></value-filter>
+    ```
+
+### A filter to choose first
+
+With `required`, on a `<value-filter>` or a `<period-filter>`, the components of the page wait for a value: they show "Choose Country to see the data" and send no query. Use it when the data without that filter is too large or means nothing. A chart broken down by that dimension does not wait. A link that carries the selection (see [Selection in the address](#selection-in-the-address)) shows the data at once.
+
+``` html
+<value-filter dimension="country" type="select" table="orders" label="Country" searchable required></value-filter>
+```
+
+`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](guides/backend.md#who-is-looking).
 
 ### Option of the page
 
@@ -511,6 +768,25 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
 
 How your server reads an option of your own: [Your own parameters](guides/query-engine.md#your-own-parameters).
 
+An option can also choose what a component shows. `measure-option="metric"` takes the measure from the option `metric`; `by-option` and `breakdown-by-option` do the same for `by` and `breakdown-by`. While the option has no value, the component uses its own `measure` (or `by`), or waits.
+
+=== "Result"
+    <option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter>
+
+    <line-chart table="orders" measure-option="metric" time="month" height="300px"></line-chart>
+
+=== "HTML"
+    ``` html
+    <option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter>
+    <line-chart table="orders" measure-option="metric" time="month"></line-chart>
+
+    <!-- With named measures -->
+    <option-filter option="metric" type="segmented" choices="revenue:Revenue, orders:Orders, margin_rate:Margin" default="revenue"></option-filter>
+    <line-chart measure-option="metric" time="month"></line-chart>
+    ```
+
+The option holds one measure: `choices="revenue, orders"` is two choices. With `table`, it holds an SQL expression, checked as any other.
+
 ### Selection in the address
 
 With `<url-state>`, the filters, the period and the options live in the address of the page. A viewer filters, copies the address and sends it: the link opens the same view. A reload keeps the view too. It changes the address, so it is not live on this page.
@@ -530,7 +806,7 @@ With `<url-state>`, the filters, the period and the options live in the address 
     | `mode` | `mode="hash"` uses the fragment (`#f.region=North`) instead of the query string, for a site whose server refuses parameters it does not know. |
 
     - A filter is `f.<dimension>=<value>`, repeated for several values. The period is `from` and `to`. An option is `o.<name>=<value>`.
-    - A value is a text. A number or a boolean is written `json:2026`, `json:true`.
+    - A value is a text. A number or a boolean is written `json:2026`, `json:true`. A range or a text search is one parameter: `f.revenue=json:{"between":[100,500]}`, `f.country=json:{"contains":"an"}`.
     - The element shows nothing, and its place in the page does not matter: the dashboard reads the address when it starts, before the filters and the first queries. The address wins over the `default` of a filter. A filter that has a `default` and is not in the address starts from its default: a link cannot say "no filter" for it.
     - Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.
     - The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".
@@ -649,7 +925,8 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     | `measure` | What to compute. Several, separated by commas, for the columns of a `<data-table>` and the [series](#several-measures) of a bar, line or area chart. | ✓ | ✓ |
     | `by` | The dimension to split by. Clicking one of its values filters the other components. | ✓ | ✓ |
     | `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
-    | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. Also written `order_by`. | ✓ | ✓ |
+    | `measure-option`, `by-option`, `breakdown-by-option` | The name of an option of the page whose value replaces `measure`, `by` or `breakdown-by`: see [Option of the page](#option-of-the-page). | ✓ | ✓ |
+    | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. | ✓ | ✓ |
     | `limit` | The number of rows. | ✓ | ✓ |
     | `format` | `eur`, `pct`, `int` or `dec`: see [number formats](guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:eur, margin_rate:pct"`). With named measures, your server can give it. | ✓ | ✓ |
     | `title` | A title above the component. | ✓ | ✓ |
@@ -668,7 +945,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 
 ### Download
 
-`download` adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. `download` alone offers every format the component has; `download="csv"` that one only.
+`download` adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. `download` alone offers every format the component has; `download="csv"` that one only, `download="csv, xlsx"` those two.
 
 === "Result"
     <div class="grid" markdown>
@@ -690,11 +967,38 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     The button shows when the pointer is over the component, or when it has the focus. It saves what the component shows:
 
     - `csv`, for all: the rows of the last answer, so at most `limit` rows, with no new query. The columns are in the order the component shows them, under the same names. Values are raw (`1234.5`, not `€1,235`), so a spreadsheet reads numbers as numbers. A text that a spreadsheet would run as a formula (`=1+1`) gets a leading apostrophe;
+    - `xlsx`, for all: the same rows as an Excel sheet, which LibreOffice and Google Sheets open too. Numbers are numbers with the format of their column (`eur`, `pct`, `int`, `dec`, or the spreadsheet pattern of a key figure), `YYYY-MM-DD` values are dates, the header row is bold and stays in view. A cell is never a formula: `=1+1` is a text;
     - `png`, for charts: the image of the chart, on the background of the theme.
 
     With one format the button downloads at once; with several it opens a menu. The file is named after the `title` of the component, or its measure.
 
     There is no button while the component is loading, empty or in error. In a [sandbox](guides/sandbox.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](guides/api.md#options).
+
+## Print
+
+A dashboard prints as it is, with nothing to write: `Ctrl` + `P`, or "Save as PDF" in the print dialog for a PDF.
+
+- **Charts** are drawn again as vector drawings at the width of the sheet: sharp at any size.
+- **Tables** print every row they loaded, out of their scroll box, without the search box and the page buttons. Their header repeats on each sheet. `limit` still bounds what was asked.
+- **Filters** print as a line of text: "Region: North, South", "Period: Jan 1, 2026 – Mar 31, 2026".
+- **Download buttons** do not print. A component is kept whole on a sheet when it fits.
+- **Colours** are those of the light theme, even when the page is dark: a browser drops the backgrounds, and light text would not show.
+
+Three classes place the rest of the page:
+
+| Class | On paper |
+|---|---|
+| `page-break` | The element starts a new sheet. |
+| `print-only` | Shown on paper only: a date, a source, a note. |
+| `no-print` | Not printed: your own buttons, a menu. |
+
+``` html
+<data-table by="store" measure="revenue, margin_rate" download="csv, xlsx"></data-table>
+<div class="print-only">Figures as of the date printed below.</div>
+<section class="page-break">...</section>
+```
+
+A layout of its own for paper (landscape, margins) goes in your CSS, with `@page` and `@media print`. A [custom chart](guides/custom-charts.md) prints as its canvas. A sandboxed dashboard prints from a button of its Host: see [Print a dashboard](guides/sandbox.md#print-a-dashboard).
 
 ## What every component does
 
@@ -702,6 +1006,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 - **It says when there is nothing**: "No data" for an empty answer.
 - **It shows its error**: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.
 - **It filters the page**: a click on a value of its `by` dimension selects it, `Ctrl` / `Cmd` + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.
+- **Its legend filters too**, when it lists values of a dimension (a chart with `breakdown-by`, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with `breakdown-by` keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.
 - **It follows the theme** of the page: see [Theme, formats, language](guides/customization.md).
 
 When no component fits, write the chart yourself: [Custom charts and scripts](guides/custom-charts.md).

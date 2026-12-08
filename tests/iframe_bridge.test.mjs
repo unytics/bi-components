@@ -191,6 +191,85 @@ test('download: offered only when the Host says it takes them, and sent as DOWNL
   assert.deepEqual(changes, ['capabilities', 'capabilities']);
 });
 
+test('print: the frame answers PRINT_REQ with a copy of its page, only for a Host that prints', async () => {
+  const listeners = {};
+  const posted = [];
+  const host = { postMessage: (message) => posted.push(message) };
+  // A page with a heading, a script and a component that gives its own copy
+  const component = { nodeType: 1, localName: 'bar-chart', print_html: () => '<div class="bic-print"><svg></svg></div>' };
+  const heading = { nodeType: 1, localName: 'h1', attributes: [{ name: 'class', value: 'big "one"' }], childNodes: [{ nodeType: 3, data: 'Sales & <margin>' }] };
+  const script = { nodeType: 1, localName: 'script', attributes: [], childNodes: [{ nodeType: 3, data: 'alert(1)' }] };
+  let loading = true;
+  const document = {
+    querySelector: () => (loading ? {} : null),
+    head: { querySelectorAll: () => [{ textContent: ':root { --bic-bg: #fff; }' }] },
+    body: { childNodes: [heading, script, component] },
+  };
+  const win = { parent: host, document, addEventListener: (type, callback) => (listeners[type] ||= []).push(callback), setTimeout, clearTimeout };
+  createIframeBridge(win);
+  const receive = (data, source = host) => listeners.message.forEach((callback) => callback({ source, data }));
+  const prints = () => posted.filter((message) => message.type === 'PRINT_RES');
+
+  receive({ type: 'STATE_SYNC', payload: { theme: { mode: 'light' } } });
+  receive({ type: 'PRINT_REQ', reqId: 'p1' });
+  await sleep(100);
+  assert.deepEqual(prints(), [], 'no copy for a Host that did not say it prints');
+
+  receive({ type: 'STATE_SYNC', payload: { capabilities: { print: true } } });
+  receive({ type: 'PRINT_REQ', reqId: 'p2' }, { postMessage() {} });  // not the Host
+  receive({ type: 'PRINT_REQ', reqId: 'p3' });
+  await sleep(100);
+  assert.deepEqual(prints(), [], 'the copy waits for the components still loading');
+  loading = false;
+  await sleep(100);
+  assert.deepEqual(prints(), [{
+    type: 'PRINT_RES',
+    reqId: 'p3',
+    html: '<style>:root { --bic-bg: #fff; }</style>\n<h1 class="big &quot;one&quot;">Sales &amp; &lt;margin&gt;</h1><div class="bic-print"><svg></svg></div>',
+  }]);
+});
+
+test('SIZE: the height of the content, measured with height: max-content, sent when it changes', () => {
+  const posted = [];
+  const observers = [];
+  let content = 640.2;
+  const root = {
+    style: { height: '100%' },
+    getBoundingClientRect: () => ({ height: root.style.height === 'max-content' ? content : 300 }),
+  };
+  const frames = [];
+  const win = {
+    parent: { postMessage: (message) => posted.push(message) },
+    document: { documentElement: root, body: {} },
+    addEventListener() {},
+    setTimeout: (callback, ms) => setTimeout(callback, ms).unref(),
+    clearTimeout,
+    requestAnimationFrame: (callback) => frames.push(callback),
+    ResizeObserver: class {
+      constructor(callback) { this.callback = callback; this.targets = []; observers.push(this); }
+      observe(target) { this.targets.push(target); }
+    },
+  };
+  createIframeBridge(win);
+  assert.deepEqual(observers[0].targets, [root, win.document.body]);
+  const sizes = () => posted.filter((message) => message.type === 'SIZE');
+  // Several changes before the next frame drawn: one measure
+  observers[0].callback();
+  observers[0].callback();
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.deepEqual(sizes(), [{ type: 'SIZE', height: 641 }]);
+  assert.equal(root.style.height, '100%');  // put back
+  // The same height again: nothing sent
+  observers[0].callback();
+  frames.shift()();
+  assert.equal(sizes().length, 1);
+  content = 200;
+  observers[0].callback();
+  frames.shift()();
+  assert.deepEqual(sizes().at(-1), { type: 'SIZE', height: 200 });
+});
+
 test('open: offered only when the Host says it takes links, and sent as OPEN_REQ', async () => {
   const { dashboard, posted, receive } = setup();
   // Without it, a table draws its links as text

@@ -26,9 +26,11 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
 | Send the viewer to a page of its choice, or the data in the address of another site | A frame never opens a page. A Host that passed `links` opens an `http` or `https` address under one of its prefixes, after [its checks](#links). Without the option, the request is ignored. |
+| Print itself, or run code in what the Host prints | No `allow-modals` in its sandbox. A Host with the `print` option prints a copy it [cleans and locks](#print), from a frame of its own. |
 | Run SQL or ask for anything outside the dictionary | The validation of every query (no statement, sub-query or unsafe function), then your engine in `resolveQuery`, which refuses the mode, tables, columns or names it does not allow. |
 | See more than the viewer | `restrictFilters` in `resolveQuery`, on the Host, and the rights checked again by your server. |
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
+| Push the page of the Host around by growing without end | The height of the frame is the Host's. With `autoHeight` (off by default), it follows the dashboard [within a bound](#the-height-of-the-frame). |
 
 Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, network requests). Other browsers have not been tested.
 
@@ -53,10 +55,17 @@ In short: with these protections a malicious dashboard cannot take over the view
 Before `resolveQuery` sees a query:
 
 - a message is accepted only if `event.source` is the iframe `embedDashboard` created (the origin of a sandboxed iframe is `"null"`, so it proves nothing);
-- every query is rebuilt from a strict schema: names as lists of strings, primitives only in `filters`, a bounded `limit`, `sort_by` among the returned columns; unknown fields are dropped;
+- every query is rebuilt from a strict schema: names as lists of strings, primitives or one of two conditions in `filters` (see below), a bounded `limit`, `sort_by` among the returned columns; unknown fields are dropped;
 - a named query has a plain name (letters, digits, `_`), and comes with the filters and period of the viewer as the Host holds them, not as the dashboard describes them;
 - with SQL expressions (`mode: 'table'`), the table is a plain name and each expression is one expression: no statement or sub-query (`select`, `union`, `attach`, `pragma`...), no comment, no `;`, no quote outside string literals, no call to a function outside a list of safe ones (aggregates, dates, text, math), no `current_user` and the like. Any other word is a column name;
 - `params` are dropped unless your `sanitizeParams` accepts them.
+
+A filter may be a condition: `{ "between": [from, to] }` or `{ "contains": "text" }`. Two threats come with it, and each has its answer:
+
+- **A frame that sends a large, nested or unknown object.** `sanitizeFilters` accepts an object with exactly one key, `between` (two numbers or two `YYYY-MM-DD` days, one end may be `null`, not both) or `contains` (a text of 1 to 256 characters), and rebuilds it. Anything else is refused before `resolveQuery`, as `{ "$ne": null }` always was. The compilers refuse it too.
+- **A condition that reaches rows outside the rights.** With row-level security, `restrictFilters(filters, { amount: [...] })` evaluates a condition on a dimension the viewer is limited on against the allowed values, in the library, and puts the list of those that pass in its place: `{ "contains": "a" }` on `country` for a viewer allowed France and Italy becomes `["France", "Italy"]`, never Spain. None pass: "Access denied". Your server then sees a plain list on that dimension. A server that adds the rights as a separate condition (`country in (...) and ...`) is safe as well: a condition only narrows. A server that ignores a condition it does not know is not: refuse it.
+
+`required` on a `<value-filter>` or a `<period-filter>` only makes the components wait for a value. A frame can still send a query without it: limit what a viewer may see in `resolveQuery` or on your server, as above.
 
 Which names, tables and columns exist, and who may read them, is for `resolveQuery` and your server: see [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries). Every query of the frame goes through `resolveQuery`, and nothing else reaches your engine: there is no second path to protect.
 
@@ -72,13 +81,13 @@ embedDashboard(container, { html, resolveQuery, downloads: true });
 
 The dashboard only holds data the viewer may see, since the Host answered each of its queries: a download leaks nothing new to the viewer. The threats are a dashboard that drops files on the viewer's disk without being asked, files that are not what they claim, and very large messages. So with `downloads`, the Host:
 
-- accepts two types, `text/csv` and `image/png`, and makes the content match. An image must be a `data:image/png;base64,` address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type `text/csv`, whatever it contains;
+- accepts three types, `text/csv`, `image/png` and Excel, and makes the content match. An image must be a `data:image/png;base64,` address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type `text/csv`, whatever it contains. For Excel the frame never sends a file: it sends the table as JSON (columns, then rows of numbers, texts, booleans and empty cells, within the limits of a sheet), the Host reads it again into a new table and writes the `.xlsx` itself. Every text is a text cell, never a formula;
 - rebuilds the name (letters, digits, `-` and `_`, 80 characters at most) and takes the extension from the type. The frame never chooses an extension: `invoice.pdf.exe` sent as a CSV is saved as `invoice-pdf.csv`;
 - refuses a content above 20 MB;
 - accepts at most one download per second and five per minute for a dashboard. A refused request counts too. The rest is dropped, and reported to `onRuntimeError`;
 - listens to its own frame only, as for every message.
 
-**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason `downloads` is off unless you ask: a hostile dashboard can save at most five small files a minute, each a `.csv` or a real `.png`, in the downloads folder of the viewer, who sees them arrive in the browser.
+**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason `downloads` is off unless you ask: a hostile dashboard can save at most five small files a minute, each a `.csv`, an `.xlsx` written by the Host or a real `.png`, in the downloads folder of the viewer, who sees them arrive in the browser.
 
 What remains yours:
 
@@ -106,6 +115,60 @@ The threats are a dashboard, written by a model or by someone else, or a value i
 The prefixes bound where a viewer can be sent, not what the address carries: below an allowed prefix, a dashboard can still put what it shows in the path or the query (`https://shop.example.com/stores/?q=<data>`). List prefixes of sites you trust with the data of your viewers, as narrow as you can. A function (`links: (url) => ...`) sees every checked address and opens it only if it returns `true`: to log it, to ask the viewer, or to apply your own rules.
 
 **A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the link. Browsers block a new tab that no click started. The activation of a click in the frame is shared with the pages around it, so the link a viewer clicks opens; a script that sends the message on its own may see its tab blocked by the browser, and the rate limit bounds the rest.
+
+## Print
+
+A dashboard cannot print: its sandbox has no `allow-modals`, so a print dialog opened by its scripts would show nothing, and `Ctrl` + `P` on the Host prints the frame cut at its height. With the `print` option, `dashboard.print()` of the Host prints a copy instead ([how to use it](sandbox.md#print-a-dashboard)). It is **off by default**: without it the Host never asks for a copy, ignores any copy it is sent, and `print()` is refused.
+
+The copy is written by the frame, so by the author of the dashboard. The threats are:
+
+- **a copy that runs code**, in a frame that can open a print dialog: scripts, event attributes (`onerror`, `onload`), `javascript:` addresses, SVG `<foreignObject>`, `<use href>` or animations, a `<meta http-equiv="refresh">`;
+- **a copy that sends data out** when it loads: an image, a stylesheet, a font or a background in CSS (`url()`, `@import`, `image-set()`), a link prefetched, a form, a nested frame. The copy is printed, so the viewer may also be shown links they should not follow;
+- **a copy that is not what the dashboard showed**, or that looks like the Host's own interface;
+- **a very large copy**, or prints started without the viewer.
+
+What the Host does:
+
+1. **It asks; the frame cannot start a print.** The Host sends `PRINT_REQ` when your code calls `print()`, and takes only the `PRINT_RES` that answers it: a request of its own frame, pending, with the same identifier, a text of 20 MB at most, within 10 seconds. One print at a time.
+2. **It rebuilds the copy from an allowlist.** The copy is read by a tokenizer of the library and written again: the Host never gives the browser the text it received. Only these are kept:
+    - HTML elements of text, layout, lists and tables, `<img>` and `<style>`;
+    - SVG elements of drawing: `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `text`, `tspan`, `clipPath`, gradients, `mask`, `marker`, `symbol`, `defs`, `title`, `desc`;
+    - attributes `class`, `id`, `style`, `title`, `lang`, `dir`, `role`, `hidden`, `aria-*`, those of tables and lists, and the drawing attributes of SVG. A `url()` in an SVG attribute must point inside the document (`url(#id)`);
+    - for `<img>`, a `src` that is a `data:` image (PNG, JPEG, GIF, WebP) and nothing else.
+
+    Anything else is left out: an unknown element keeps its text and loses its tag (`<a>`, a custom element), a dangerous one goes with its content (`<script>`, `<iframe>`, `<object>`, `<foreignObject>`, `<use>`, `<animate>`, `<meta>`, `<link>`, `<base>`, form controls). Every other attribute is dropped: event attributes, `href`, `xlink:href`, `srcset`, `action`, `formaction`, `ping`. Every text is escaped again when written, so the browser sees exactly the elements written. In CSS (`<style>` and `style`), `url()` to anything but `data:` or `#`, `@import`, `image-set()`, `cross-fade()` and `element()` are made invalid, and a `style` attribute with a `\` escape is dropped.
+3. **It locks the document it prints.** The copy is placed in a document written by the Host, whose policy comes first: `default-src 'none'`, one script allowed by its hash (the one that prints and says when it is done), images and fonts from `data:` only, styles inline or from the stylesheets of `resources`, no form, no frame, no `<base>`. A mistake of the allowlist would still meet this wall.
+4. **It prints from its own frame.** The document goes in an `<iframe sandbox="allow-scripts allow-modals">`, out of sight, created by the Host. Only the Host's script runs in it, and only a message from the Host's page starts the print. The frame is removed once printed. The frames of dashboards never get `allow-modals`.
+
+What remains yours:
+
+- **The copy shows what the dashboard chose.** As on screen, the author decides what is drawn, including wrong numbers or a text that imitates your product. Print what you would show.
+- **Call `print()` from a click of the viewer.** The Host prints only when your code asks, so a dashboard cannot open dialogs on its own; keep it that way.
+
+The tests send hostile copies (scripts, event attributes, `<meta>`, links, `javascript:` addresses, CSS `url()`, SVG `<foreignObject>` and `<use href>`, and random tag soups) through the allowlist, and check in Chromium that the printed frame makes no request.
+
+## The height of the frame
+
+By default the iframe takes the height of its container, and the dashboard scrolls inside it. With the `autoHeight` option of `embedDashboard`, the iframe takes the height of the dashboard instead: the frame reports it with a `SIZE` message, and the Host sets the height of the iframe.
+
+``` js
+embedDashboard(container, { html, resolveQuery, autoHeight: true });
+```
+
+This is **off by default**: without the option, `SIZE` is ignored like any unknown message. The threat is a dashboard that grows without end, or changes its height in a loop, to push the page of the Host around: hide your own interface below it, or move a button under the viewer's pointer. So with `autoHeight`, the Host:
+
+- sets a height of at most 5,000 px, or the number of pixels you give (`autoHeight: 800`);
+- takes a finite number only, from its own frame only, as for every message;
+- changes the height of the iframe and nothing else: the width, the position and the rest of the page stay yours.
+
+A dashboard can still change its height as often as it likes, within the bound. Keep what matters on your page above the frame, or give a bound.
+
+## MCP Apps
+
+In an [MCP App](mcp-apps.md) the Host is the interface the client shows, `showMcpDashboard`. It can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` and the tools the client lets it call. So the dashboard, written by a model, never runs in it: it runs one level below, in the frame of `embedDashboard`, with the guarantees of this page. Two more points:
+
+- **What the model is told after a click.** The interface tells the model what is on screen with `ui/update-model-context`. The text is written by [`describeView`](api.md#describeviewstate-answers-options) from the state the interface holds and the answers it received, never from text the frame sends: a script of the dashboard cannot write in the context of the model. The values come from your database, so text stored in your data reaches the model, as in any tool result.
+- **The client must check the sender.** A script of the dashboard can post a message to every window above it, the client included. The specification of MCP Apps asks the client to accept messages from the frame of the interface only; the browser tests check that a client that does so ignores them. The tool that answers the queries (`run_queries`) is hidden from the model, not from the viewer: your server checks every query and applies the rights of the user of the session.
 
 ## How the frame is written
 

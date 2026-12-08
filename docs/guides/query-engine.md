@@ -35,13 +35,13 @@ A **query** is a JSON description of what a component shows. An **answer** is `{
 |---|---|---|
 | `mode` | The absence of `table` | `"semantic"`: names of measures. See [three kinds of queries](#three-kinds-of-queries). |
 | `metrics` | `measure` | Names of measures. Empty when a filter asks for the [values of a dimension](#the-values-of-a-dimension). |
-| `dimensions` | `by`, then `breakdown-by` | Names to group by, or `null`. |
+| `dimensions` | `by`, then `breakdown-by` or `repeat-by` | Names to group by, or `null`. |
 | `attributes` | `attributes` | Columns that describe a dimension (the city of a store), or `null`. |
 | `date_granularity` | `time` | `day`, `week`, `month`, `quarter` or `year`: a [time series](#a-time-series) is asked. |
 | `date_range` | The period selected in the page | `["YYYY-MM-DD", "YYYY-MM-DD"]`, or `null`. |
-| `filters` | The values selected in the page | `{ dimension: value }` or `{ dimension: [values] }`, or `null`. |
+| `filters` | The values selected in the page | `{ dimension: value }`, `{ dimension: [values] }`, or a condition: `{ dimension: { "between": [10, 100] } }` (both ends included; one end may be `null`; two numbers or two `YYYY-MM-DD` days) or `{ dimension: { "contains": "dup" } }` (ignoring case). Or `null`. |
 | `period_comparison_method` | `compare` | `yoy`, `mom` or `prev_period` (for `year`, `month` and `previous`): a [comparison](#a-comparison) is asked. |
-| `sort_by`, `sort_ascending`, `limit` | `sort-by`, `sort-asc`, `limit` | A column of the answer, a direction, a number of rows. |
+| `sort_by`, `sort_ascending`, `limit` | `sort-by` (`"revenue desc"`), `limit` | A column of the answer, a direction, a number of rows. |
 | `params` | `param-*` attributes | Present only when the tag has some: see [Your own parameters](#your-own-parameters). |
 
 The filter on a component's own dimension is left out of its query: a bar chart by country keeps showing every country when one is clicked, with the selection highlighted.
@@ -91,6 +91,8 @@ One row per value of the dimensions, in the order to display: `[{ "country": "Fr
 
 With `breakdown-by`, `dimensions` holds two names and the rows are long: one row per pair, `{ "country": "France", "channel": "Web", "revenue": 120443.1 }`. The chart makes one series per value of the second dimension.
 
+`repeat-by` (small multiples) asks the same query: your server receives one more dimension, as for `breakdown-by`, and the chart draws one small chart per value of it, 12 at most.
+
 A `<data-table measure="revenue, orders" attributes="city">` asks for several metrics and attributes at once, and shows its columns in the order it declared them.
 
 ### The total row of a table
@@ -98,6 +100,21 @@ A `<data-table measure="revenue, orders" attributes="city">` asks for several me
 `<data-table by="store" measure="revenue, margin_rate" totals>` sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: `[{ "revenue": 592881.64, "margin_rate": 0.31 }]`. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.
 
 When this query fails, the table shows its rows without the total row.
+
+### A pivot table
+
+`<data-table by="country" breakdown-by="channel" measure="revenue, margin_rate" totals>` puts the values of `channel` in columns. It sends ordinary queries, all in the same request, each with its own key:
+
+| Query | Dimensions | Gives |
+|---|---|---|
+| the cells | `["country", "channel"]`, long rows as for a chart | one cell per (country, channel, measure) |
+| the "Total" column | `["country"]`, no limit | each row without the breakdown |
+| the total row | `["channel"]`, no order, no limit | each column without the rows |
+| the corner | none, as for the total row of a table | everything |
+
+`subtotals`, with `by="country, category"`, adds one query per level: `["country"]` (and `["country", "channel"]` with a breakdown), no attribute, no limit; with `totals` and a breakdown, also `["country"]` without it. The order of the groups is the order of that answer.
+
+Every number of the table comes from an answer: the browser never adds, averages or divides them. Answer each query as the others, with the rate of each group computed on the group. `limit` counts the rows of the cells query, one per pair: leave it out, or set it high. A query besides the cells that fails leaves its cells empty. With `table="..."`, the SQL connector answers the cells query with one row per (dimensions, value) for the top values of the breakdown on the first measure (`breakdown-limit`, 12 for a table).
 
 ### A time series
 
@@ -139,7 +156,7 @@ So a card sends up to three queries: its value, the comparison and the sparkline
 
 ### The values of a dimension
 
-`<value-filter dimension="channel">` without `choices` asks which values exist: `metrics: []`, `dimensions: ["channel"]`, no filter and no period. Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
+`<value-filter dimension="channel">` without `choices` asks which values exist: `metrics: []`, `dimensions: ["channel"]`, no filter and no period (with `depends-on`, the filters it depends on). Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
 
 ## Three kinds of queries
 
@@ -207,6 +224,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 - **Rebuild each query from lists you own.** Measures, dimensions, granularities and comparisons are looked up in your dictionary; an unknown name or an unexpected field is refused.
 - **Check SQL expressions word by word** before they enter a query: a table you expose, its columns, safe functions, one expression each. `compileSQL(spec, { tables })` does it, as `compile_sql(spec, tables=...)` in Python; with no such check, refuse `mode: "table"`. No other text of a query ever becomes SQL.
 - **Pass values as query parameters**: filter values, dates, limits.
+- **Refuse a filter you do not handle.** A filter is a value, a list, or a condition (`between`, `contains`). A server that does not handle a condition refuses the query: ignoring it would return rows the viewer did not ask for. `restrictFilters` and `restrict_filters` turn a condition on a dimension the viewer is limited on into the list of allowed values that pass it.
 - **Bound everything**: the number of rows, of names, of filter values, the length of a text.
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
 - **Say why you refuse, in words safe to display.** `Unknown metrics: margin` helps the author, and a model; a stack trace does not.

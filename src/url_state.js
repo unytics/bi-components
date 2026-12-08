@@ -8,6 +8,8 @@
 // - an option is `o.<name>=<value>`;
 // - a value is a string, unless it starts with `json:`: a number, a boolean, or a string that itself starts
 //   with `json:`, written as JSON (`f.year=json:2026`);
+// - a filter that is a condition is one parameter, as JSON: `f.amount=json:{"between":[10,100]}`,
+//   `f.name=json:{"contains":"dup"}` (see isCondition in query_spec.js);
 // - `prefix: 'sales'` gives `sales.f.region=North`: several dashboards in one page.
 //
 // encodeState, decodeState and mergeState are pure (no DOM): they run in Node. readUrlState and writeUrlState
@@ -17,6 +19,8 @@
 // neither freezes the page nor fills the state, and it only ever gives filters, a period and options: what a
 // click in the dashboard gives. The queries then go through the usual checks (the Host in the sandbox, your
 // server with <source-api>). The address never gives a viewer more than a click would.
+
+import { isCondition } from './query_spec.js';
 
 // The limits of sanitizeFilters and handleFilterSet in connectors/host-bridge.js: what the address sets is
 // what a Host would accept from a dashboard.
@@ -28,8 +32,10 @@ const MAX_OPTIONS = 100;
 const OPTION_NAME = /^\w{1,100}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const JSON_PREFIX = 'json:';
-// A string of MAX_TEXT characters, each written \uXXXX, between quotes: no valid value is longer as JSON
+// A string of MAX_TEXT characters, each written \uXXXX, between quotes: no valid value is longer as JSON. A
+// condition adds its operator and its brackets: {"contains":"..."} or {"between":[a, b]} with two numbers.
 const MAX_JSON = MAX_TEXT * 6 + 2;
+const MAX_CONDITION_JSON = MAX_JSON + 64;
 
 const isValue = (value) => typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value)) || (typeof value === 'string' && value.length <= MAX_TEXT);
 // `filters.__proto__ = [...]` would change what the object is instead of adding a filter
@@ -39,17 +45,18 @@ function encodeValue(value) {
   return typeof value === 'string' && !value.startsWith(JSON_PREFIX) ? value : JSON_PREFIX + JSON.stringify(value);
 }
 
-// -> the value, or undefined for a text that is not a value
-function decodeValue(text) {
+// -> the value, or undefined for a text that is not a value. `conditions`: a filter may also be a condition
+// ({ between }, { contains }), within its limits; never another object, a list or null.
+function decodeValue(text, { conditions = false } = {}) {
   if (!text.startsWith(JSON_PREFIX)) {
     return text.length <= MAX_TEXT ? text : undefined;
   }
-  if (text.length > JSON_PREFIX.length + MAX_JSON) {
+  if (text.length > JSON_PREFIX.length + (conditions ? MAX_CONDITION_JSON : MAX_JSON)) {
     return undefined;  // not parsed at all: a megabyte of JSON costs nothing
   }
   try {
     const value = JSON.parse(text.slice(JSON_PREFIX.length));
-    return isValue(value) ? value : undefined;  // never an object, a list or null
+    return isValue(value) || (conditions && isCondition(value)) ? value : undefined;
   }
   catch {
     return undefined;
@@ -73,6 +80,10 @@ export function encodeState({ filters, dateRange, options } = {}, { prefix = '' 
   const key = keys(prefix);
   const params = new URLSearchParams();
   for (const [dimension, value] of Object.entries(filters || {})) {
+    if (isName(dimension, MAX_NAME) && isCondition(value)) {
+      params.append(key.filter + dimension, JSON_PREFIX + JSON.stringify(value));
+      continue;
+    }
     const values = [].concat(value ?? []);
     if (isName(dimension, MAX_NAME) && values.length <= MAX_VALUES && values.every(isValue)) {
       values.forEach((one) => params.append(key.filter + dimension, encodeValue(one)));
@@ -116,9 +127,11 @@ export function decodeState(searchParams, { prefix = '' } = {}) {
       if (tooManyFilters || !isName(dimension, MAX_NAME) || refused.has(dimension)) {
         continue;
       }
-      const value = decodeValue(text);
+      const value = decodeValue(text, { conditions: true });
       const values = filters.get(dimension) || [];
-      if (value === undefined || values.length >= MAX_VALUES) {
+      // A condition is the whole filter: never next to another value of the same dimension
+      const mixed = values.length > 0 && (isCondition(value) || isCondition(values[0]));
+      if (value === undefined || values.length >= MAX_VALUES || mixed) {
         filters.delete(dimension);
         refused.add(dimension);
         // (names of at most MAX_NAME characters, and no more of them than this)

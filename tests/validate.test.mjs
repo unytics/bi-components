@@ -178,7 +178,13 @@ test('unknown-tag: a custom element of the page is accepted, with a warning that
   const far = onlyWarning('<scatter-chart measure="revenue"></scatter-chart>');
   assert.equal(far.code, 'unknown-tag');
   assert.match(far.message, /The components are: <bar-chart>, <line-chart>/);
-  assert.ok(!far.message.includes('<table-chart>') && !far.message.includes('<generic-chart>'), 'no deprecated or internal tag in the list');
+});
+
+test('subtotals-one-dimension: subtotals need two dimensions in by', () => {
+  const warning = onlyWarning('<data-table table="sales" by="region"\n  measure="sum(revenue)" subtotals></data-table>');
+  assert.deepEqual([warning.code, warning.line, warning.attribute], ['subtotals-one-dimension', 2, 'subtotals']);
+  assert.deepEqual(warningCodes('<data-table table="sales" by="region, date" measure="sum(revenue)" subtotals></data-table>'), []);
+  assert.deepEqual(warningCodes('<data-table table="sales" by="region" measure="sum(revenue)" subtotals="false"></data-table>'), []);
 });
 
 test('self-closed-tag', () => {
@@ -197,7 +203,7 @@ test('unclosed-tag: each opening tag needs its closing tag', () => {
 
 test('any attribute is accepted; one that looks like an attribute of the component is a warning', () => {
   // Attributes of the page or of another library: nothing to say
-  const page = validateDashboard('<bar-chart measure="revenue" onclick="go()" x-data="{}" hx-get="/a" color="red"></bar-chart>');
+  const page = validateDashboard('<bar-chart measure="revenue" onclick="go()" x-data="{}" hx-get="/a" draggable="true"></bar-chart>');
   assert.deepEqual([page.ok, page.errors, page.warnings], [true, [], []]);
   const { ok, warnings } = validateDashboard('<p></p>\n<bar-chart measure="revenue"\n  group-by="region"></bar-chart>');
   assert.equal(ok, true);
@@ -209,6 +215,7 @@ test('any attribute is accepted; one that looks like an attribute of the compone
     message: '<bar-chart> has no "group-by" attribute: it is ignored. Did you mean "by"?',
   }]);
   assert.match(onlyWarning('<line-chart measure="revenue" tim="month"></line-chart>').message, /Did you mean "time"\?/);
+  assert.match(onlyWarning('<bar-chart measure="revenue" color="red"></bar-chart>').message, /Did you mean "colors"\?/);
 });
 
 test('missing-attribute: a needed attribute written under another name is still missing, and the message says so', () => {
@@ -231,6 +238,26 @@ test('invalid-value: enum, integer, json', () => {
   assert.equal(only('<bar-chart measure="revenue" by="region" limit></bar-chart>').code, 'invalid-value');
   assert.equal(only(`<source-api url="/api" body="{profile: 1}"></source-api>`).code, 'invalid-value');
   assert.deepEqual(codes(`<source-api url="/api" body='{"profile": 1}' credentials="include"></source-api>`), []);
+});
+
+test('invalid-value: the settings of a chart, with the message of the chart', () => {
+  assert.deepEqual(codes('<line-chart measure="revenue, rate" time="month" format="rate:right" axis="0..150000, right 0..1" labels="last"></line-chart>'), []);
+  assert.deepEqual(codes('<bar-chart measure="revenue" by="store" axis="log" horizontal labels></bar-chart>'), []);
+  const axis = only('<bar-chart measure="revenue" by="store"\n  axis="zero..10"></bar-chart>');
+  assert.deepEqual([axis.code, axis.attribute, axis.line], ['invalid-value', 'axis', 2]);
+  assert.match(axis.message, /axis="zero\.\.10": "zero" is not a number/);
+  const colors = only('<pie-chart measure="revenue" by="channel" colors="Web:url(x)"></pie-chart>');
+  assert.deepEqual([colors.code, colors.attribute], ['invalid-value', 'colors']);
+  assert.match(colors.message, /"url\(x\)" is not a color/);
+  assert.deepEqual(codes('<pie-chart measure="revenue" by="channel" colors="Web:#2563eb, Store:var(--bic-success)" labels></pie-chart>'), []);
+  assert.deepEqual(codes('<line-chart measure="revenue" time="month" reference="80000..100000:Target zone" annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch"></line-chart>'), []);
+  assert.match(only('<line-chart measure="revenue" time="month" reference="100000..80000"></line-chart>').message, /ranges from low to high/);
+  assert.match(only('<line-chart measure="revenue" time="month" reference="Target"></line-chart>').message, /reference takes numbers/);
+  const annotations = only('<line-chart measure="revenue" time="month" annotations=":Launch"></line-chart>');
+  assert.deepEqual([annotations.code, annotations.attribute], ['invalid-value', 'annotations']);
+  const labels = only('<bar-chart measure="revenue" by="store" labels="all"></bar-chart>');
+  assert.deepEqual([labels.code, labels.attribute], ['invalid-value', 'labels']);
+  assert.match(labels.message, /The values are: last, total\./);
 });
 
 test('invalid-value: format, the number format and how the tag draws it', () => {
@@ -316,6 +343,8 @@ test('missing-attribute: the groups come from the manifest', () => {
   const manifest = { tags: { 'my-chart': { kind: 'chart', attributes: { metric: { type: 'measure' }, 'metric-option': { type: 'text' } }, requires: [['metric', 'metric-option']] } } };
   assert.deepEqual(codes('<my-chart></my-chart>', { manifest }), ['missing-attribute']);
   assert.deepEqual(codes('<my-chart metric-option="kpi"></my-chart>', { manifest }), []);
+  // measure-option stands for measure, by-option for by on a table
+  assert.deepEqual(codes('<line-chart measure-option="metric" time="month"></line-chart><data-table by-option="axis"></data-table><score-card measure-option="metric"></score-card>'), []);
 });
 
 test('several-measures: one measure on a component that shows one', () => {
@@ -328,6 +357,13 @@ test('several-measures: one measure on a component that shows one', () => {
   // A comma inside a call does not separate two measures
   assert.deepEqual(codes('<score-card table="sales" measure="round(sum(revenue), 2)"></score-card>'), []);
   assert.deepEqual(codes('<data-table measure="revenue, orders"></data-table>'), []);
+});
+
+test('conflicting-attributes: repeat-by takes one measure and no breakdown-by', () => {
+  const both = only('<line-chart measure="revenue" time="month" breakdown-by="channel" repeat-by="region"></line-chart>');
+  assert.deepEqual([both.code, both.attribute], ['conflicting-attributes', 'repeat-by']);
+  assert.match(only('<bar-chart measure="revenue, orders" by="channel" repeat-by="region"></bar-chart>').message, /repeat-by takes one measure/);
+  assert.deepEqual(codes('<bar-chart table="orders" measure="sum(revenue) as Revenue" by="channel" repeat-by="country" horizontal></bar-chart>'), []);
 });
 
 test('wrong-mode: attributes for SQL expressions, attributes for named measures', () => {
@@ -415,14 +451,24 @@ test('external-resource: what a sandboxed frame cannot load', () => {
   assert.deepEqual(warningCodes(html, { setup: 'page' }), []);
 });
 
-test('deprecated: a historical tag, a historical spelling', () => {
-  const result = validateDashboard('<table-chart by="region" measure="revenue" order_by="revenue"></table-chart>\n<score-card value="revenue"></score-card>');
-  assert.equal(result.ok, true);
-  assert.deepEqual(result.warnings.map((warning) => [warning.code, warning.line, warning.attribute]), [['deprecated', 1, undefined], ['deprecated', 1, 'order_by'], ['deprecated', 2, 'value']]);
-  assert.match(result.warnings[0].message, /Write <data-table>/);
-  assert.match(result.warnings[1].message, /Write sort-by="\.\.\."/);
+test('renamed: the names of version 1 are errors too, with the name to write', () => {
+  const result = validateDashboard('<table-chart by="region" measure="revenue"></table-chart>\n<score-card value="revenue" order_by="revenue" style_value="color: red"></score-card>');
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.warnings, []);
+  assert.deepEqual(result.errors.map((error) => [error.code, error.line, error.attribute]), [['renamed', 1, undefined], ['renamed', 2, 'value'], ['renamed', 2, 'order_by'], ['renamed', 2, 'style_value']]);
+  assert.equal(result.errors[0].message, '<table-chart> is a name of version 1, removed in 1.6.0: write <data-table>.');
+  assert.equal(result.errors[1].message, '"value" is a name of version 1, removed in 1.6.0: write measure="...".');
+  assert.equal(result.errors[2].message, '"order_by" is a name of version 1, removed in 1.6.0: write sort-by="revenue desc".');
+  assert.equal(result.errors[3].message, '"style_value" is a name of version 1, removed in 1.6.0. Remove it.');
+  for (const old of ['date-range-picker', 'generic-chart', 'unytics-app']) {
+    assert.match(validateDashboard(`<${old}></${old}>`).errors[0].message, new RegExp(`^<${old}> is a name of version 1, removed in 1\\.6\\.0: write <`));
+  }
+  for (const old of ['breakdown_by', 'breakdown_limit', 'sort_by', 'order-by', 'sort-asc', 'sort_asc', 'date_column']) {
+    assert.deepEqual(codes(`<bar-chart table="orders" measure="sum(revenue)" by="country" ${old}="x"></bar-chart>`), ['renamed'], old);
+  }
   // `value` is an attribute of its own on <value-filter>
   assert.deepEqual(warningCodes('<value-filter dimension="channel" type="toggle" value="Web"></value-filter>'), []);
+  assert.deepEqual(codes('<value-filter dimension="channel" type="toggle" value="Web"></value-filter>'), []);
 });
 
 test('no-component', () => {
@@ -483,7 +529,6 @@ test('bi-components validate: one line per problem, exit code 0 without error', 
   assert.equal(warned.stdout.split('\n')[0], '<stdin>:2  warning  unknown-attribute  <bar-chart> has no "group-by" attribute: it is ignored. Did you mean "by"?');
   const right = run(['validate', FIXTURE, '--setup', 'page']);
   assert.equal(right.status, 0, right.stdout);
-  assert.match(right.stdout, /index\.html:\d+  warning  deprecated  /);
   assert.equal(run(['validate', FIXTURE, '--setup=sandbox']).status, 1, '<source-table> in a sandbox');
 });
 
@@ -549,4 +594,16 @@ test('bi-components validate -: an empty standard input is a document without co
   const { status, stdout } = run(['validate', '-', '--json'], '');
   assert.equal(status, 0);
   assert.deepEqual(JSON.parse(stdout).warnings.map((warning) => warning.code), ['no-component']);
+});
+
+test('ignored-attribute: an attribute of another type of filter is a warning; a range needs its bounds', () => {
+  assert.deepEqual(warningCodes('<value-filter dimension="country" min="0" searchable></value-filter>'), ['ignored-attribute']);
+  assert.deepEqual(warningCodes('<value-filter dimension="amount" type="range" choices="a, b" min="0" max="9"></value-filter>'), ['ignored-attribute']);
+  assert.deepEqual(warningCodes('<option-filter option="metric" type="toggle"></option-filter>'), []);
+  assert.deepEqual(validateDashboard('<value-filter dimension="amount" type="range" min="0" max="9" step="1" format="eur" required></value-filter>').warnings, []);
+  assert.deepEqual(codes('<value-filter dimension="amount" type="range" table="orders"></value-filter>'), []);
+  assert.deepEqual(codes('<value-filter dimension="name" type="text" default="dup"></value-filter>'), []);
+  const error = only('<value-filter dimension="amount" type="range" min="0"></value-filter>');
+  assert.deepEqual([error.code, error.attribute], ['missing-attribute', 'min']);
+  assert.match(error.message, /needs min and max, or table/);
 });

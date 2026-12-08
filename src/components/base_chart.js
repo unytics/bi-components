@@ -6,9 +6,10 @@
 // 3. renders the result (`generate_html`)
 // 4. re-renders when `window.dashboard.subscribe` reports a change
 
-import { buildQuerySpec, displayName, splitList } from '../query_spec.js';
-import { CSV, PNG, fileName, toCsv } from '../export.js';
-import { escapeHtml, formatValue, slugify, titleify } from '../format.js';
+import { buildQuerySpec, displayName, optionValue, splitList, waitingOption } from '../query_spec.js';
+import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
+import { escapeHtml, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
+import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
 
 
 // Resolves with `window.dashboard` as soon as a connector has installed it.
@@ -79,7 +80,7 @@ const BASE_CSS = `
   .bic-body { position: relative; min-height: 2.4em; }
   .bic-content { transition: opacity .15s; }
   :host([data-state="loading"]) .bic-content { opacity: .45; }
-  :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content, :host([data-blank="true"]) .bic-content { visibility: hidden; }
+  :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content, :host([data-state="waiting"]) .bic-content, :host([data-blank="true"]) .bic-content { visibility: hidden; }
   .bic-overlay {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     text-align: center; font-size: .85em; pointer-events: none; overflow: hidden;
@@ -91,7 +92,7 @@ const BASE_CSS = `
       color-mix(in srgb, currentColor 6%, transparent);
     background-size: 200% 100%; animation: bic-shimmer 1.2s linear infinite;
   }
-  .bic-empty { opacity: .6; }
+  .bic-empty, .bic-waiting { opacity: .6; }
   .bic-error {
     color: var(--bic-error, #b91c1c); padding: .5em .75em; border-radius: .4em; pointer-events: auto;
     border: 1px solid color-mix(in srgb, currentColor 40%, transparent); max-height: 100%; overflow: auto;
@@ -115,10 +116,19 @@ const BASE_CSS = `
   .bic-download-menu button { padding: .35em .8em; text-align: left; white-space: nowrap; }
   @keyframes bic-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .bic-skeleton { animation: none; } }
+  /* Print: a component is kept whole on a sheet, without its button; a chart prints its vector drawing */
+  .bic-print-figure { display: none; }
+  @media print {
+    :host { break-inside: avoid; }
+    .bic-download { display: none !important; }
+    .bic-print-figure { display: block; }
+    .bic-print-figure svg { display: block; width: 100%; height: auto; }
+    .bic-content.bic-printed { display: none; }
+  }
 `;
 
 const DOWNLOAD_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M2.5 13.5h11"/></svg>';
-const DOWNLOAD_TYPES = { csv: CSV, png: PNG };
+const DOWNLOAD_TYPES = { csv: CSV, xlsx: XLSX, png: PNG };
 
 // `window.dashboard.ready()` is called once, when every component present in the page
 // has finished its first render.
@@ -148,6 +158,11 @@ class ChartElement extends HTMLElement {
     return {};
   }
 
+  // How many values of `breakdown-by` the query keeps when `breakdown-limit` is not given
+  get default_breakdown_limit() {
+    return 6;
+  }
+
   get rerender_when_filter_changes() {
     return true;
   }
@@ -156,8 +171,22 @@ class ChartElement extends HTMLElement {
     return '';
   }
 
-  // First existing attribute among aliases: this.attr('breakdown-by', 'breakdown_by')
+  // measure-option, by-option, breakdown-by-option: the options of the page these attributes follow
+  get option_attributes() {
+    return {
+      'measure-option': this.getAttribute('measure-option'),
+      'by-option': this.getAttribute('by-option'),
+      'breakdown-by-option': this.getAttribute('breakdown-by-option'),
+    };
+  }
+
+  // The value of the first attribute present among names: this.attr('sort-by'). For measure, by and
+  // breakdown-by, the value of their option first (measure-option="metric"), when it has one.
   attr(...names) {
+    const chosen = optionValue(this.option_attributes, names[0], this.dashboard?.filters.getOptions());
+    if (chosen !== undefined) {
+      return chosen;
+    }
     for (const name of names) {
       if (this.hasAttribute(name)) {
         return this.getAttribute(name);
@@ -207,9 +236,11 @@ class ChartElement extends HTMLElement {
     // An attribute changed by a script or a framework (React, Vue, Svelte): the component follows it
     this.stop_watching?.();
     this.stop_watching = watchAttributes(this, (names) => this.on_attributes_change(names));
+    watchPrint(this);
   }
 
   disconnectedCallback() {
+    unwatchPrint(this);
     this.stop_watching?.();
     this.stop_following?.();
     this.unsubscribe?.();
@@ -241,11 +272,16 @@ class ChartElement extends HTMLElement {
     this.overlayElement = this.shadowRoot.querySelector('.bic-overlay');
   }
 
+  // The attributes, as { name: value }
+  get attributes_map() {
+    return Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
+  }
+
   build_spec() {
-    const attrs = Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
+    const attrs = this.attributes_map;
     const filters = this.dashboard?.filters;
     const state = filters ? { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() } : {};
-    return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort });
+    return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort, defaultBreakdownLimit: this.default_breakdown_limit, excludeBreakdownFilter: Boolean(this.exclude_breakdown_filter) });
   }
 
   async get_data(spec) {
@@ -291,7 +327,7 @@ class ChartElement extends HTMLElement {
   // The formats this component can give. A subclass adds its own with a method `export_<format>()`
   // that returns the content of the file (charts: `png`).
   get export_formats() {
-    return ['csv'];
+    return ['csv', 'xlsx'];
   }
 
   // What the button offers: `download` alone, every format; `download="csv"`, that one.
@@ -315,6 +351,19 @@ class ChartElement extends HTMLElement {
     return toCsv(result.rows, this.export_columns(result, this.build_spec()), { labels: result.meta?.labels });
   }
 
+  // The same rows for Excel: the table as JSON, which whoever saves turns into a file (export.js, toTable).
+  // Each column keeps its number format: its own in `format`, else the shared one for a measure, else the one of the answer.
+  export_xlsx() {
+    const result = this.last_result || { rows: [] };
+    const spec = this.build_spec();
+    const columns = this.export_columns(result, spec);
+    const own = parseFormats(this.getAttribute('format'));
+    const { shared } = parseFormat(this.getAttribute('format'));
+    const formats = Object.fromEntries(columns.map((column) => [column,
+      own[column] ?? own[displayName(column)] ?? ((shared && (spec.metrics || []).includes(column)) ? shared : null) ?? result.meta?.formats?.[column] ?? result.meta?.formats?.[displayName(column)]]));
+    return toTable(result.rows, columns, { labels: result.meta?.labels, formats });
+  }
+
   // The file is named after the title of the component, or its first measure
   export_name() {
     const spec = this.build_spec();
@@ -324,7 +373,7 @@ class ChartElement extends HTMLElement {
   // The component never saves a file itself: the connector does (in a sandboxed frame, the Host decides).
   async download_file(format) {
     try {
-      const content = format === 'csv' ? this.export_csv() : await this[`export_${format}`]();
+      const content = await this[`export_${format}`]();
       await this.dashboard.download({ name: fileName(this.export_name(), format), type: DOWNLOAD_TYPES[format], content });
     }
     catch (error) {
@@ -425,7 +474,31 @@ class ChartElement extends HTMLElement {
     }
   }
 
-  // states: loading (skeleton on first load, dimmed content afterwards) | ready | empty | error
+  // ---- Print ----
+
+  // Called before and after the browser prints the page (print.js): nothing to do for most components
+  before_print() {
+  }
+
+  after_print() {
+  }
+
+  // The copy of the component in a page a Host prints (sandbox): static HTML, no script, no shadow DOM.
+  // The classes and the style of the element are kept: they place it in the layout of the page.
+  print_html() {
+    const title = this.getAttribute('title');
+    const head = title && this.show_title !== false ? `<div class="bic-print-title">${escapeHtml(title)}</div>` : '';
+    const body = this.state === 'ready' ? this.print_body() : `<div class="bic-print-note">${escapeHtml(this.overlayElement.textContent.trim())}</div>`;
+    return `<div${layoutAttributes(this, `bic-print bic-print-${this.localName}`)}>${head}${body}</div>`;
+  }
+
+  // What the component shows, as HTML
+  print_body() {
+    return this.contentElement.innerHTML;
+  }
+
+  // states: loading (skeleton on first load, dimmed content afterwards) | ready | empty | error | waiting (a
+  // required filter has no value: the message says which)
   set_state(state, message = '') {
     this.state = state;
     this.dataset.state = state;
@@ -436,10 +509,11 @@ class ChartElement extends HTMLElement {
     }
     const first_load = state === 'loading' && !this.shows_content;
     this.dataset.blank = String(first_load);
-    this.overlayElement.hidden = !(first_load || state === 'empty' || state === 'error');
+    this.overlayElement.hidden = !(first_load || ['empty', 'error', 'waiting'].includes(state));
     this.overlayElement.innerHTML = (
       first_load ? '<div class="bic-skeleton"></div>' :
       state === 'empty' ? `<div class="bic-empty">${t('Aucune donnée', 'No data')}</div>` :
+      state === 'waiting' ? `<div class="bic-waiting">${escapeHtml(message)}</div>` :
       state === 'error' ? `<div class="bic-error" role="alert">${escapeHtml(message)}</div>` :
       ''
     );
@@ -458,6 +532,24 @@ class ChartElement extends HTMLElement {
     }
     const token = ++this.render_token;
     try {
+      // A required filter without a value: no query, a message instead. A component that shows the dimension
+      // of that filter is one way to choose a value: it is not held back.
+      const missing = (this.dashboard.filters.missing?.() || []).filter(({ key }) => key !== this.by);
+      if (missing.length) {
+        const { key, label } = missing[0];
+        this.last_result = undefined;
+        this.set_state('waiting', key === 'period' && !label
+          ? t('Choisissez une période pour voir les données', 'Choose a period to see the data')
+          : t(`Choisissez ${label} pour voir les données`, `Choose ${label} to see the data`));
+        this.done_first_render();
+        return;
+      }
+      // measure-option="metric" and no value for that option yet: nothing to ask
+      if (waitingOption(this.attributes_map, this.dashboard.filters.getOptions())) {
+        this.set_state('loading');
+        this.done_first_render();
+        return;
+      }
       const spec = this.build_spec();
       // The answer also depends on the global options the Host may read (a business switch such as
       // <option-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
@@ -488,6 +580,11 @@ class ChartElement extends HTMLElement {
       this.last_result = undefined;
       this.set_state('error', error?.message || String(error));
     }
+    this.done_first_render();
+  }
+
+  // The first render counts once, whatever it showed: `dashboard.ready()` is never held back
+  done_first_render() {
     if (this.first_render_pending) {
       this.first_render_pending = false;
       firstRenderDone();

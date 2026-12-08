@@ -49,7 +49,7 @@ function tagsDefined() {
 }
 
 const tags = Object.entries(MANIFEST.tags);
-const shown = (item) => !item.deprecated && !item.internal;
+const shown = (item) => !item.internal;
 const sorted = (names) => [...names].sort();
 
 test('the manifest has every tag the components define, and no other', () => {
@@ -61,7 +61,6 @@ test('the manifest has every attribute the components read, and no other', () =>
   for (const [, tag] of tags) {
     for (const [name, attribute] of Object.entries(tag.attributes)) {
       declared.add(name);
-      (attribute.aliases || []).forEach((alias) => declared.add(alias));
     }
   }
   const read_ = attributesRead();
@@ -75,18 +74,16 @@ test('every tag and attribute is well formed', () => {
   for (const [name, tag] of tags) {
     assert.ok(kinds.includes(tag.kind), `${name}: kind`);
     assert.ok(tag.summary && tag.example, `${name}: summary and example`);
-    if (tag.replacedBy) {
-      assert.ok(MANIFEST.tags[tag.replacedBy], `${name}: replacedBy`);
-    }
+    assert.ok(!('deprecated' in tag) && !('replacedBy' in tag), `${name}: no old name is kept`);
     for (const group of tag.requires || []) {
       for (const attribute of group) {
-        const known = Object.entries(tag.attributes).some(([key, definition]) => key === attribute || definition.aliases?.includes(attribute));
-        assert.ok(known, `${name}: requires "${attribute}", which it does not have`);
+        assert.ok(attribute in tag.attributes, `${name}: requires "${attribute}", which it does not have`);
       }
     }
     for (const [attribute, definition] of Object.entries(tag.attributes)) {
       assert.ok(types.includes(definition.type), `${name} ${attribute}: type`);
       assert.ok(definition.description, `${name} ${attribute}: description`);
+      assert.ok(!('aliases' in definition), `${name} ${attribute}: no old spelling is kept`);
       assert.equal(['enum', 'formats'].includes(definition.type), Array.isArray(definition.values), `${name} ${attribute}: values go with enum and formats`);
       assert.ok(definition.draws === undefined || (definition.type === 'formats' && Array.isArray(definition.draws)), `${name} ${attribute}: draws go with formats`);
       assert.ok(definition.list === undefined || definition.type === 'enum', `${name} ${attribute}: list goes with enum`);
@@ -137,14 +134,14 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // The size of the reference for a model, in characters (about 4 per token)
 const REFERENCE_BUDGET = 20000;
 
-test('the reference for a model is short and leaves out what is deprecated, internal or an alias', () => {
+test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });
   // It goes in a prompt: what counts is its size, about 5,000 tokens at most, not its number of lines
   assert.ok(reference.length <= REFERENCE_BUDGET, `${reference.length} characters, for a budget of ${REFERENCE_BUDGET}: it goes in a prompt`);
   for (const [name, tag] of tags) {
     assert.equal(reference.includes(`<${name}`), shown(tag), name);
   }
-  for (const hidden of ['select_tool', 'style_value', 'breakdown_by', 'order_by', 'sort-asc']) {
+  for (const hidden of ['select_tool', 'normalized']) {
     assert.ok(!reference.includes(hidden), hidden);
   }
   assert.match(reference, /^- compare \(year \| month \| previous \| auto\)/m);
@@ -159,7 +156,7 @@ test('the reference says each thing once: one format line, no attribute that rep
       assert.ok(!(removed in tag.attributes), `${name} ${removed}`);
     }
   }
-  for (const removed of ['ui-filter', 'date-range-filter', 'simple-value', 'tables-list-chart', 'table-description-chart']) {
+  for (const removed of ['ui-filter', 'date-range-filter', 'simple-value', 'tables-list-chart', 'table-description-chart', 'table-chart', 'date-range-picker', 'generic-chart', 'unytics-app']) {
     assert.ok(!MANIFEST.tags[removed], removed);
   }
 });
@@ -182,7 +179,5 @@ test('a tag only lists the attributes it honours', () => {
   assert.deepEqual(MANIFEST.tags['pie-chart'].attributes.format.draws, []);
   // several measures on bars, lines, areas and tables only
   assert.deepEqual(tags.filter(([, tag]) => shown(tag) && tag.attributes.measure?.type === 'measures').map(([name]) => name), ['bar-chart', 'line-chart', 'area-chart', 'data-table']);
-  // the grid forwards these names only
   assert.deepEqual(MANIFEST.tags['bar-chart-grid'].requires, [['measure']]);
-  assert.equal(MANIFEST.tags['bar-chart-grid'].attributes.measure.aliases, undefined);
 });

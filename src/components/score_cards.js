@@ -249,7 +249,7 @@ class ScoreCard extends InlineValue {
     this.contentElement.innerHTML = `
       <div class="container">
         <p class="title">${escapeHtml(title)}</p>
-        <p class="value" style="${escapeHtml(this.getAttribute('style_value') || '')}"><code${level ? ` class="${level}"` : ''}>${escapeHtml(value)}</code></p>
+        <p class="value"><code${level ? ` class="${level}"` : ''}>${escapeHtml(value)}</code></p>
         ${badge}
         ${sparkline}
         ${this.target_html(result.rows[0][metric])}

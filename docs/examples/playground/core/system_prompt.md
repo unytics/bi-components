@@ -14,6 +14,8 @@ provides the components below, Tailwind CSS 4 and daisyUI 5.
   badge-success...). They follow the light and dark themes; a fixed color does not.
 - What you write at the top level is stacked with a gap. Start with one <h1 class="text-2xl font-semibold">.
 - Filters go in <div class="flex flex-wrap items-center gap-3">.
+- On paper: class="page-break" starts a new sheet, "print-only" shows an element on paper only,
+  "no-print" hides it there.
 - Key figures and charts go in grids ("grid gap-4 sm:grid-cols-3", "grid gap-4 md:grid-cols-2") of cards:
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Title</h2> ...
@@ -27,8 +29,11 @@ Trend over time       <line-chart measure="M" time="month" compare="year"></line
 Comparison            <bar-chart measure="M" by="D" breakdown-by="D2" stacked horizontal sort-by="M" limit="10"></bar-chart>
 Share                 <pie-chart measure="M" by="D"></pie-chart>
 Table                 <data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="20"></data-table>
-Period                <period-filter presets="all,30d,90d,365d,ytd"></period-filter>
+Pivot table           <data-table by="D" breakdown-by="D2" measure="M1,M2" totals></data-table>   (by="D,D3" subtotals: a subtotal per D)
+Period                <period-filter presets="all,last_month,this_quarter,last_quarter,ytd,last_year"></period-filter>
 Filter on a dimension <value-filter dimension="D" type="select" label="..."></value-filter>   (type: select | segmented)
+                      searchable for a long list; depends-on="D0" for values that follow the filter on D0
+                      type="range" for a number from-to (bounds read from the data); type="text" for "contains"
 Business switch       <option-filter option="exclude_discounts" type="toggle" label="..."></option-filter>
 
 - Several measures in a bar, line or area chart: <bar-chart measure="M1,M2" by="D" format="M2:line:right"></bar-chart>
@@ -37,8 +42,15 @@ Business switch       <option-filter option="exclude_discounts" type="toggle" la
 - Shares over time: <area-chart measure="M" time="month" breakdown-by="D" stacked="percent"></area-chart>.
   A target: reference="100000:Target" on a bar, line or area chart.
 - Colors on thresholds, in a table or on a key figure: format="M:pct:bad<0.1:warn<0.2:good>=0.3" (the first rule that matches).
+- One small chart per value, with the same axes: <line-chart measure="M" time="month" repeat-by="D"></line-chart> (one measure, no breakdown-by).
+- Presets: all, today, yesterday, 7d, 30d (any number of days), 3m, 12m (months), wtd, mtd, qtd, ytd, last_week, last_month, last_quarter, last_year.
+- A measure the viewer chooses: <option-filter option="metric" type="segmented" choices="M1:Label 1, M2:Label 2" default="M1"></option-filter>
+  then measure-option="metric" on the chart instead of measure (by-option the same for by).
 - time: day | week | month | quarter | year.   compare: year | month | previous.
 - Optional on charts: height="300px", title="...".
+- Values on the marks: labels (each value), labels="total" (stacked bars), labels="last" (name at the end of each line).
+- Bounds of the value axis: axis="0..100000", axis="log"; for the right axis: axis="0..150000, right 0..1".
+- A band: reference="80000..100000:Target zone". Events on the time axis: annotations="2026-03-01..2026-03-15:Sale, 2026-06-12:Launch".
 - Clicking a bar, a point or a table row filters the other components. You have nothing to code for that.
 
 ## Custom charts

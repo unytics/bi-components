@@ -39,6 +39,7 @@ nav:
       - Theme, formats, language: guides/customization.md
       - React, Vue, Svelte: guides/frameworks.md
       - Python, FastAPI, Streamlit: guides/python.md
+      - MCP Apps, in Claude or ChatGPT: guides/mcp-apps.md
       - Install and versions: guides/install.md
     - Reference:
       - Security model: guides/security.md
@@ -126,4 +127,5 @@ hooks:
 exclude_docs: |
   /examples/playground/
   /examples/streamlit-basic/
+  /examples/mcp-app/
   /site_theme_overrides/

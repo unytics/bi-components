@@ -3,8 +3,9 @@
 // A connector (duckdb-wasm.js, iframe-bridge.js, or your own) only provides an
 // "engine" able to run a QuerySpec. This module provides everything else:
 // the filter store, date range, options, variables, theme and subscriptions.
-// It never touches the network. Its one import, url_state.js, reads the address of the page.
+// It never touches the network. url_state.js reads the address of the page; query_spec.js says what a filter is.
 import { readUrlState } from './url_state.js';
+import { isEmptyCondition } from './query_spec.js';
 
 export const DEFAULT_PALETTE = [
   '#00bdd6', '#5470c6', '#91cc75', '#fac858', '#ee6666',
@@ -28,11 +29,35 @@ const THEME_CSS = `
   --bic-success: var(--color-success, #4ade80);
   --bic-error: var(--color-error, #f87171);
   --bic-warning: var(--color-warning, #fbbf24);
+}
+/* Print: light colours whatever the theme (a browser drops the backgrounds, light text would not show), and
+   three classes for the author: page-break, print-only, no-print */
+@media print {
+  :root[data-theme="dark"] {
+    --bic-bg: #ffffff !important;
+    --bic-fg: #1f2937 !important;
+    --bic-border: #e5e7eb !important;
+    --bic-success: #15803d !important;
+    --bic-error: #b91c1c !important;
+    --bic-warning: #b45309 !important;
+    --color-base-100: #ffffff !important;
+    --color-base-200: #ffffff !important;
+    --color-base-300: #e5e7eb !important;
+    --color-base-content: #1f2937 !important;
+    color-scheme: light !important;
+  }
+  .page-break { break-before: page; }
+  .no-print { display: none !important; }
+}
+@media not print {
+  .print-only { display: none !important; }
 }`;
 
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const isEmpty = (value) => value === null || value === undefined || (Array.isArray(value) && value.length === 0);
+// No filter: nothing, an empty list, or a condition that asks for nothing ({ contains: "" }, { between: [null, null] })
+const isEmpty = (value) => value === null || value === undefined || (Array.isArray(value) && value.length === 0) || isEmptyCondition(value);
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 
 export function createDashboard(engine, initialState = {}) {
@@ -46,6 +71,8 @@ export function createDashboard(engine, initialState = {}) {
     ...clone(initialState),
   };
   const listeners = new Set();
+  // required="...": key (a dimension, or "period") -> Map(owner -> label)
+  const required = new Map();
 
   if (doc?.head && !doc.getElementById('bic-theme')) {
     const style = doc.createElement('style');
@@ -89,8 +116,10 @@ export function createDashboard(engine, initialState = {}) {
     },
     // Simple click: select the value (or unselect it if it was the only one selected).
     // Ctrl/Cmd + click (`multi: true`): add / remove the value from the selection.
+    // A click on a dimension that holds a condition (a range, a text) replaces it.
     toggle(dimension, value, { multi = false } = {}) {
-      const current = isEmpty(state.filters[dimension]) ? [] : [].concat(state.filters[dimension]);
+      const asked = state.filters[dimension];
+      const current = isEmpty(asked) || isObject(asked) ? [] : [].concat(asked);
       let next;
       if (multi) {
         next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
@@ -108,6 +137,35 @@ export function createDashboard(engine, initialState = {}) {
     setDateRange(range) {
       state.dateRange = range ? [String(range[0]), String(range[1])] : null;
       changed('dateRange');
+    },
+    // required: the components of the page wait while this filter has no value. `key` is a dimension, or
+    // "period"; `owner` is who asks (a filter element), so that it is counted once. Returns a function that
+    // stops it. Not an access rule: a server must not rely on it.
+    require(key, label = key, owner = Symbol(key)) {
+      const before = filters.missing().length;
+      const owners = required.get(key) || required.set(key, new Map()).get(key);
+      owners.set(owner, label);
+      if (filters.missing().length !== before) {
+        emit('filters');
+      }
+      return () => {
+        if (owners.get(owner) === undefined) {
+          return;
+        }
+        const missingBefore = filters.missing().length;
+        owners.delete(owner);
+        if (!owners.size) {
+          required.delete(key);
+        }
+        if (filters.missing().length !== missingBefore) {
+          emit('filters');
+        }
+      };
+    },
+    // The required filters that have no value yet: [{ key, label }]
+    missing() {
+      return [...required].filter(([key]) => (key === 'period' ? !state.dateRange : isEmpty(state.filters[key])))
+        .map(([key, owners]) => ({ key, label: owners.values().next().value }));
     },
     getOptions: () => clone(state.options),
     setOption(key, value) {
@@ -205,16 +263,38 @@ export function createDashboard(engine, initialState = {}) {
 // in the page, which it is when a connector installs a dashboard (the page is parsed, or a page inserted
 // without reloading is in the document before its elements are connected). `address: false` (the sandboxed
 // frame) leaves the address to the Host.
+//
+// The required filters of the page are read here too, before any component queries: a component that comes
+// first in the page waits all the same.
 export function installDashboard(dashboard, win = globalThis.window, { address = true } = {}) {
   const element = address ? win.document?.querySelector?.('url-state') : null;
   if (element) {
     applyAddress(dashboard, readUrlState({ ...urlStateSettings(element), window: win }));
+  }
+  for (const filter of win.document?.querySelectorAll?.('value-filter[required], period-filter[required]') || []) {
+    const requirement = requirementOf(filter);
+    if (requirement) {
+      dashboard.filters.require(requirement.key, requirement.label, filter);
+    }
   }
   win.dashboard = dashboard;
   win.document?.dispatchEvent(new CustomEvent('dashboard-ready'));
   return dashboard;
 }
 
+
+// What a filter element with `required` asks for: { key, label }, or null. Read from its attributes: it may not
+// be defined yet. The key is its dimension, or "period"; the label is its `label`.
+export function requirementOf(element) {
+  if (!element.hasAttribute('required') || element.getAttribute('required') === 'false') {
+    return null;
+  }
+  if (element.localName === 'value-filter') {
+    const dimension = element.getAttribute('dimension');
+    return dimension ? { key: dimension, label: element.getAttribute('label') || dimension } : null;
+  }
+  return element.localName === 'period-filter' ? { key: 'period', label: null } : null;
+}
 
 // The settings of a <url-state> element, read from its attributes: it may not be defined yet (as its
 // `settings` in components/url_state.js)

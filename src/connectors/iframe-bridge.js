@@ -8,8 +8,12 @@
 //   Host -> iframe : QUERY_RES, STATE_SYNC
 //   iframe -> Host : DOWNLOAD_REQ, only for a Host that said it takes them (`capabilities` of STATE_SYNC)
 //   iframe -> Host : OPEN_REQ, a link to open in a new tab, only for a Host that said it takes them
+//   Host -> iframe : PRINT_REQ, answered with PRINT_RES { html }: a static copy of the page, which the Host
+//                    checks and prints. Only for a Host that said it prints (`capabilities.print`).
+//   iframe -> Host : SIZE { height }, the height of the dashboard, used by a Host with the `autoHeight` option
 
 import { createDashboard, installDashboard } from '../dashboard.js';
+import { snapshotHtml, whenSettled } from '../print.js';
 
 // Subscribers are all notified in the same tick: a few milliseconds are enough to gather the score cards.
 const BATCH_WINDOW_MS = 4;
@@ -40,6 +44,39 @@ function slice({ rows, meta }, metrics) {
   return { rows: rows.map(pick), meta: picked };
 }
 
+
+// The height of the content, sent to the Host when it changes, at most once per frame drawn. Measured with
+// `height: max-content` on <html>, so that a page written with `html, body { height: 100% }` reports its
+// content and not the height of the frame, which would never shrink.
+function reportHeight(win, post) {
+  const root = win.document?.documentElement;
+  if (!root || typeof win.ResizeObserver !== 'function') {
+    return;
+  }
+  let scheduled = false;
+  let last = null;
+  const measure = () => {
+    scheduled = false;
+    const height = root.style.height;
+    root.style.height = 'max-content';
+    const value = Math.ceil(root.getBoundingClientRect().height);
+    root.style.height = height;
+    if (value !== last) {
+      last = value;
+      post({ type: 'SIZE', height: value });
+    }
+  };
+  const observer = new win.ResizeObserver(() => {
+    if (!scheduled) {
+      scheduled = true;
+      win.requestAnimationFrame(measure);
+    }
+  });
+  observer.observe(root);
+  if (win.document.body) {
+    observer.observe(win.document.body);
+  }
+}
 
 export function createIframeBridge(win = window) {
   const host = win.parent;
@@ -141,6 +178,20 @@ export function createIframeBridge(win = window) {
     post({ type: 'OPEN_REQ', url: String(url) });
     return Promise.resolve();
   };
+  // A frame cannot print (no `allow-modals`): it gives the Host a copy of itself, once its components have
+  // their answers (5 s at most). The copy is taken in the frame, with the drawings of its charts.
+  let printing = false;
+  async function answerPrint(reqId) {
+    await whenSettled(win.document, 5000);
+    let html = '';
+    try {
+      html = snapshotHtml(win.document);
+    }
+    catch (error) {
+      console.error(error);
+    }
+    post({ type: 'PRINT_RES', reqId, html });
+  }
 
   win.addEventListener('message', (event) => {
     if (event.source !== host || !event.data) {
@@ -149,7 +200,13 @@ export function createIframeBridge(win = window) {
     if (event.data.type === 'QUERY_RES') {
       settle(event.data.reqId, event.data);
     }
+    else if (event.data.type === 'PRINT_REQ') {
+      if (printing && typeof event.data.reqId === 'string') {
+        answerPrint(event.data.reqId);
+      }
+    }
     else if (event.data.type === 'STATE_SYNC') {
+      printing = event.data.payload?.capabilities?.print === true;
       // `dashboard.download` exists only for a Host that accepts downloads: the components show no button otherwise
       const accepted = event.data.payload?.capabilities?.downloads === true;
       // `dashboard.open` too, for a Host that accepts links: the tables draw them as text otherwise
@@ -181,6 +238,7 @@ export function createIframeBridge(win = window) {
     post({ type: 'RUNTIME_ERROR', message: String(event.reason?.message || event.reason), stack: String(event.reason?.stack || '') });
   });
 
+  reportHeight(win, post);
   post({ type: 'BRIDGE_READY' });  // the Host answers with the initial STATE_SYNC
   win.setTimeout(markSynced, 3000);  // do not hang forever on a silent Host
   return dashboard;
