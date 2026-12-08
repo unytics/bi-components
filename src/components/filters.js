@@ -7,6 +7,8 @@ import { layoutAttributes } from '../print.js';
 import { presetRange } from '../periods.js';
 
 const CSS = `
+  /* Safari on iOS enlarges text in a shadow root even where the page turns that off: keep the sizes written here */
+  :host, * { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* Controls of 44px, text of 16px, a visible edge; hover, focus and pressed states */
   :host {
     display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25em .5em; max-width: 100%;
