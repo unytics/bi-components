@@ -3164,7 +3164,8 @@ await check('observability: onEvent of a Host gets the load, the queries, the fi
     { type: 'query_refused', dashboard: 'export-host', mode: null, measures: [], dimensions: [], refused_by: 'browser', error: 'Unsupported query mode: sql' },
     { type: 'query_refused', dashboard: 'export-host', mode: 'semantic', measures: ['margin'], dimensions: [], filters: ['store'], refused_by: 'resolveQuery', error: 'Unknown metrics: margin' },
   ]);
-  assert.match(events.find((event) => event.type === 'runtime_error').message, /boom in a script of the dashboard/);
+  // WebKit hides the message of an error thrown by a timer in the frame ("Script error."): the event is there all the same
+  assert.match(events.find((event) => event.type === 'runtime_error').message, /boom in a script of the dashboard|^Script error\.$/);
   assert.deepEqual(strip(events.find((event) => event.type === 'download')), { type: 'download', dashboard: 'export-host', file_type: 'text/csv', saved: true });
   assert.deepEqual(strip(events.find((event) => event.type === 'validation')), { type: 'validation', dashboard: 'export-host', ok: true, errors: [] });
 
