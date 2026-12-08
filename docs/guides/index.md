@@ -1,6 +1,6 @@
 # Get started
 
-A dashboard is a few HTML tags: `<score-card>`, `<bar-chart>`, `<data-table>`, `<value-filter>`. A tag says **what to show**; it does not know where the data comes from. That part is yours to choose, and there are three setups.
+A dashboard is a few HTML tags: `<score-card>`, `<bar-chart>`, `<data-table>`, `<value-filter>`. A tag says **what to show** and asks for it; **your engine answers** ([the contract](query-engine.md)). Where the tags run and who writes them gives three setups, with the same tags in each.
 
 ## Choose your setup
 
@@ -15,7 +15,7 @@ Two questions decide:
 | The dashboards of your product | You | Your server, with access rules | [**2 · Your backend**](backend.md) |
 | Generative BI, dashboards built by your users | A model, or your users | Your server, with access rules | [**3 · Sandbox**](sandbox.md) |
 
-New to the project? Do the [static page](static-page.md) first: five minutes, no server, and every other setup uses the same tags.
+You have a metrics engine, or an API that computes your figures: start with [your backend](backend.md), then the [sandbox](sandbox.md) when a model writes the dashboards. No engine yet, or just trying: the [static page](static-page.md) takes five minutes, with a [file of measures](measures-and-sql.md) next to your data, and the same tags move to your engine later.
 
 ## 1 · Static page
 
@@ -36,7 +36,7 @@ New to the project? Do the [static page](static-page.md) first: five minutes, no
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-- **You add** `<source-table>`, and `table="..."` on each component. Measures are SQL expressions.
+- **You add** `<source-table>`. Components ask with SQL expressions (`table="orders" measure="sum(revenue)"`), or by name (`measure="revenue"`) when the source has a [file of measures](measures-and-sql.md): `measures-file="measures.json"`.
 - **Choose it when** what a viewer may see fits in a file. The file is served as your page is: to anyone, to signed-in users only, or written for each viewer with only their rows.
 - **No query server**: any host works, from a Markdown site such as this one to your own application.
 
@@ -72,9 +72,9 @@ New to the project? Do the [static page](static-page.md) first: five minutes, no
 <div class="flow">
   <div class="flow__box flow__box--untrusted"><strong>Sandboxed frame</strong>The dashboard, written by a model or a user. No network, no access to your page</div>
   <div class="flow__arrow">asks: "revenue by country"</div>
-  <div class="flow__box flow__box--yours"><strong>Your page</strong><code>embedDashboard</code> validates each query, then calls your <code>resolveQuery</code></div>
+  <div class="flow__box flow__box--yours"><strong>Your page</strong><code>embedDashboard</code> checks each query first, then calls your <code>resolveQuery</code></div>
   <div class="flow__arrow">your call</div>
-  <div class="flow__box flow__box--yours"><strong>Your API</strong>Checks again, applies the viewer's rights, answers</div>
+  <div class="flow__box flow__box--yours"><strong>Your API</strong>Decides: checks the query, applies the viewer's rights, answers</div>
 </div>
 
 ``` js
@@ -102,7 +102,7 @@ embedDashboard(document.getElementById('dashboard'), {
 | Queries answered by | DuckDB-WASM, in the browser | Your server | Your server, through your page |
 | What you add | `<source-table>` | `<source-api>` and one endpoint | `embedDashboard()` and `resolveQuery` |
 | File to load | `bi-components.js` | `bi-components.js` | `bi-components-host.js` |
-| Queries name data with | SQL expressions, and the views of the page by their names | Named measures, SQL expressions, named queries: those your server accepts | The same as your backend |
+| Queries name data with | SQL expressions, named measures (with a file of measures), and the views of the page by their names | Named measures, SQL expressions, named queries: those your server accepts | The same as your backend |
 | Access rules | Whoever may download the file: serve it to whom you choose, with the rows you choose | Your server, on every query | Your server, on every query |
 | Server code | None | One endpoint | Usually one endpoint |
 
@@ -117,12 +117,12 @@ The tags are the same everywhere. What changes is how a query names what it want
 | | **SQL expressions** | **Named measures** | **Named queries** |
 |---|---|---|---|
 | Written | `<bar-chart table="orders" measure="sum(revenue)" by="country">` | `<bar-chart measure="revenue" by="country">` | `dashboard.query('category_mix')`, in a script |
-| Who knows what it means | The page: the expression is written there | Your server: a semantic layer, dbt metrics, a dictionary in your code | Your server: it holds the whole query |
+| Who knows what it means | The page: the expression is written there | Your engine: your own, a semantic layer, or a file of measures | Your server: it holds the whole query |
 | Extras | Any SQL aggregate or expression | `compare="year"`, `time="month"`, formats and labels given by the server | Rows of any shape, for a custom chart |
-| Static page | ✓ | | ✓ a `<source-view>` of the page |
+| Static page | ✓ | ✓ with `measures-file` on the `<source-table>` | ✓ a `<source-view>` of the page |
 | Your backend, sandbox | ✓ checked by your server | ✓ | ✓ |
 
-One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all. [Answer the queries](query-engine.md#three-kinds-of-queries) shows how a server handles each; [Components](../components.md#attributes-of-every-component) lists the attributes of the tags.
+One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all, for what the dictionary did not plan. See [Measures and SQL](measures-and-sql.md). [Your metrics engine](query-engine.md#three-kinds-of-queries) shows how a server handles each; [Components](../components.md#attributes-of-every-component) lists the attributes of the tags.
 
 ## How it fits together
 
@@ -141,7 +141,7 @@ Every component, and every script you write, talks to a single object: `window.d
 ## Next
 
 - [Components](../components.md): every tag and its attributes, with live examples.
-- [Answer the queries](query-engine.md): what your server receives and what it returns, for setups 2 and 3.
+- [Your metrics engine](query-engine.md): what your server receives and what it returns, for setups 2 and 3.
 - [Generative AI](generative-ai.md): the system prompt and the loop that make a model write dashboards.
 - [React, Vue, Svelte](frameworks.md): the tags in a component, data from your state, a sandbox in a component.
 - [Install and versions](install.md): the two files, a CDN or npm, pinning a version.

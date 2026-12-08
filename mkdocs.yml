@@ -1,5 +1,5 @@
 site_name: BI Components
-site_description: "AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step."
+site_description: "Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine."
 site_url: 'https://unytics.io/bi-components/'
 repo_name: 'unytics/bi-components'
 repo_url: 'https://github.com/unytics/bi-components'
@@ -33,8 +33,10 @@ nav:
       - 3 · Sandbox: guides/sandbox.md
     - Generative AI: guides/generative-ai.md
     - Go further:
-      - Answer the queries: guides/query-engine.md
+      - Your metrics engine: guides/query-engine.md
+      - Measures and SQL: guides/measures-and-sql.md
       - A file of measures: guides/measures.md
+      - Charts in your docs: guides/docs-pages.md
       - Custom charts and scripts: guides/custom-charts.md
       - Theme, formats, language: guides/customization.md
       - React, Vue, Svelte: guides/frameworks.md
@@ -44,6 +46,19 @@ nav:
     - Reference:
       - Security model: guides/security.md
       - JavaScript API: guides/api.md
+  - Compare:
+    - When to use something else: compare/index.md
+    - Building it yourself: compare/build-it-yourself.md
+    - A chart written by the model: compare/llm-charts.md
+    - Claude and ChatGPT: compare/assistants.md
+    - A2UI, CopilotKit, AI SDK: compare/generative-ui.md
+    - Streamlit: compare/streamlit.md
+    - nao: compare/nao.md
+    - Lightdash: compare/lightdash.md
+    - Evidence: compare/evidence.md
+    - Rill: compare/rill.md
+    - dbt Charts: compare/dbt-charts.md
+    - Mosaic: compare/mosaic.md
 theme:
   name: material
   custom_dir: docs/site_theme_overrides
@@ -94,8 +109,16 @@ extra_css:
   - stylesheets/extra.css
 extra:
   generator: false
-  # Comparison pages, linked from the footer of every page (not in the menu): their address in the site
+  # Comparison pages, linked from the footer of every page (and in the Compare menu): their address in the site
   compare:
+    - name: Building it yourself
+      path: compare/build-it-yourself/
+    - name: A chart written by the model
+      path: compare/llm-charts/
+    - name: Claude and ChatGPT
+      path: compare/assistants/
+    - name: A2UI, CopilotKit, AI SDK
+      path: compare/generative-ui/
     - name: dbt Charts
       path: compare/dbt-charts/
     - name: Evidence

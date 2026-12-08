@@ -3,7 +3,9 @@
 //
 //   <script type="module" src=".../src/connectors/duckdb-wasm.js"></script>
 //
-// Only `mode: "table"` QuerySpecs are supported (components with a `table` attribute).
+// Two languages, as with a backend: SQL expressions on a table (components with a `table` attribute), and named
+// measures (without `table`) when a <source-table measures-file="measures.json"> gives the file of measures that
+// defines them (src/connectors/measures_engine.js, the port of the Python engine).
 
 // Downloaded when the first table or query needs it: the built file (dist/bi-components.js) does not carry
 // it, and neither a page without <source-table> nor a frame of embedDashboard downloads it.
@@ -11,6 +13,7 @@ const DUCKDB_URL = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { saveFile } from '../export.js';
 import { compileSQL, validateTableSpec, validateExpression, applicableFilters } from './sql_compiler.js';
+import { loadMeasures, queryMeasures, modelFor } from './measures_engine.js';
 
 export { compileSQL, validateTableSpec, validateExpression };
 
@@ -88,6 +91,7 @@ class DuckDBEngine {
     this.sources = new Map();  // name -> { ready: Promise, resolve, loaded, error }
     this.dateColumns = {};
     this.columns = new Map();  // table -> column names (cache)
+    this.models = new Map();   // table -> file of measures (loadMeasures), from <source-table measures-file="...">
   }
 
   // DuckDB-WASM starts with the first table or query that needs it: a page with no <source-table>
@@ -160,9 +164,10 @@ class DuckDBEngine {
     }
   }
 
-  // sourceConfig: { name, url | data | sql, columns?, dateColumn?, format?, force? }
+  // sourceConfig: { name, url | data | sql, columns?, dateColumn?, format?, measures?, force? }
   // - url: Parquet, CSV or JSON file     - data: array of records     - sql: a view over other sources
-  async registerSource({ name, url, data, sql, columns, dateColumn, format, force = false }) {
+  // - measures: the file of measures of this table, its address (JSON) or its content (an object)
+  async registerSource({ name, url, data, sql, columns, dateColumn, format, measures, force = false }) {
     if (!IDENTIFIER.test(name || '')) {
       throw new Error(`Invalid source name: ${name}`);
     }
@@ -189,6 +194,18 @@ class DuckDBEngine {
     catch (error) {
       console.error(`Could not load source "${name}"`, error);
       source.error = error;
+    }
+    this.models.delete(name);
+    if (measures && !source.error) {
+      try {
+        const file = typeof measures === 'string' ? await (await fetch(measures, { cache: 'force-cache' })).json() : measures;
+        const label = typeof measures === 'string' ? measures.split('/').pop() : `The measures of ${name}`;
+        this.models.set(name, loadMeasures(file, { source: label, defaults: { table: name, time_column: dateColumn } }));
+      }
+      catch (error) {
+        console.error(`Could not load the measures of "${name}"`, error);
+        source.error = error;
+      }
     }
     this.columns.clear();
     source.loading = false;
@@ -255,8 +272,11 @@ class DuckDBEngine {
     if (spec.mode === 'tables') {
       return { rows: await this.sql('show tables'), meta: {} };
     }
+    if (spec.mode === 'semantic') {
+      return this.semanticQuery(spec, timeoutMs);
+    }
     if (spec.mode !== 'table' && spec.mode !== 'describe') {
-      throw new Error('The duckdb-wasm connector needs a table="..." attribute (the semantic mode is served by a Host through iframe-bridge.js)');
+      throw new Error(`Unsupported query mode: ${String(spec.mode).slice(0, 50)}`);
     }
     await this.whenSource(spec.table, timeoutMs);
     if (spec.mode === 'describe') {
@@ -274,6 +294,33 @@ class DuckDBEngine {
       console.error('ERROR in QUERY\n' + sql);
       throw error;
     }
+  }
+
+  // Named measures: answered by the file of measures that has all the names asked, on its table.
+  async semanticQuery(spec, timeoutMs) {
+    const started = Date.now();
+    // The sources of the page load in parallel with the first queries: wait until none is loading and one
+    // file of measures is known, or until the time is out.
+    for (;;) {
+      const loading = [...this.sources.values()].filter((source) => source.loading);
+      if (!loading.length && this.models.size) {
+        break;
+      }
+      const failed = [...this.sources.values()].find((source) => source.loaded && source.error && !this.models.size);
+      if (!loading.length && failed) {
+        throw failed.error;
+      }
+      if (Date.now() - started > timeoutMs) {
+        throw new Error('Named measures need a file of measures: <source-table name="..." url="..." measures-file="measures.json">. Or write SQL expressions with table="...".');
+      }
+      await (loading.length ? timeout(Promise.race(loading.map((source) => source.ready)), timeoutMs, 'timeout').catch(() => {}) : new Promise((resolve) => setTimeout(resolve, 50)));
+    }
+    const model = modelFor([...this.models.values()], spec);
+    // The filters of the page are shared by every component: those on a dimension this file does not have
+    // come from another table, and do not apply here.
+    const filters = Object.fromEntries(Object.entries(spec.filters || {}).filter(([name]) => Object.hasOwn(model.dimensions, name)));
+    const { rows, meta, sql } = await queryMeasures(model, { ...spec, filters: Object.keys(filters).length ? filters : null }, (query) => this.sql(query), { options: this.options?.() || {} });
+    return { rows, meta: { ...meta, sql } };
   }
 
 }
@@ -297,6 +344,8 @@ function duckdb() {
       (engine.viewWaiters || []).splice(0).forEach((resolve) => resolve());
       emit('sourcesReady', detail);
     };
+    // The options of the page (<option-filter>): those the file of measures names in params are params
+    engine.options = () => dashboard.filters.getOptions();
     // Escape hatch for custom scripts: raw SQL on the local database.
     dashboard.sql = (query) => engine.sql(query);
     duckdbDashboard = dashboard;

@@ -1,13 +1,13 @@
-# BI Components vs Streamlit
+# BI Components and Streamlit
 
 [Streamlit](https://streamlit.io) turns a Python script into a web application: you call `st.bar_chart(df)` and a chart appears, with no HTML, no JavaScript and no API to write. It is the most used way to build a data app in Python, and it is open source (Apache 2.0, developed by Snowflake).
 
-BI Components and Streamlit both make dashboards, from opposite ends:
+**BI Components is most often used inside Streamlit, not instead of it.** A large retail network runs it in a Streamlit app used by thousands of people in stores and at headquarters: Streamlit draws the app and the chat, BI Components shows the dashboards the model writes, in a sandbox, and the company's own metrics engine answers their queries in Python. See [Together](#together) and [Python, FastAPI, Streamlit](../guides/python.md#streamlit).
+
+The rest of this page compares them where they do overlap, because they make dashboards from opposite ends:
 
 - **In Streamlit, a Python server builds the page.** Your script runs on the server, from top to bottom, each time someone touches a widget. It loads the data, computes, and sends the browser what to draw. The application is the script.
 - **With BI Components, the browser builds the page.** The dashboard is HTML. Each tag asks for its data, and the page filters itself when someone clicks. A server, in any language, only answers queries. The dashboard is a text, which a person or a model can write, and which another application can display.
-
-They are not rivals as often as this page suggests: BI Components [runs inside a Streamlit app](#together), and that is one of its main uses.
 
 <div class="compare" markdown>
 

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Named measures on a file: a file of measures next to the data</title>
+</head>
+<body>
+  <!-- The same tags as with a backend (measure="revenue"), answered in the browser from measures.json;
+       SQL expressions (table="orders") in the same page, on the same table, share the filters -->
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date" measures-file="../../../docs/examples/data/measures.json"></source-table>
+
+  <score-card id="revenue" measure="revenue" compare="year"></score-card>
+  <score-card id="share" measure="web_share"></score-card>
+  <bar-chart id="countries" measure="revenue" by="country" height="200px"></bar-chart>
+  <data-table id="channels" by="channel" measure="revenue, orders, avg_order_value"></data-table>
+  <bar-chart id="categories" table="orders" measure="sum(revenue)" by="category" height="200px"></bar-chart>
+  <option-filter id="returning" option="returning_only" type="toggle" label="Returning customers only"></option-filter>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+  <script type="module" src="../../../src/components/datatable.js"></script>
+  <script type="module" src="../../../src/components/filters.js"></script>
+</body>
+</html>

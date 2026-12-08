@@ -12,7 +12,7 @@ The server has three tools and one resource:
 |---|---|---|
 | `bi_components_reference()` | the model | Returns the [components reference](generative-ai.md#the-system-prompt), the tables and their columns, and the rules of the frame. |
 | `show_dashboard({ html, title })` | the model | Checks the HTML with [`validateDashboard`](api.md#validatedashboardhtml-options). With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it answers "Dashboard shown: 4 components" for the model, and the HTML in `structuredContent`, for the interface only. |
-| `run_queries({ queries })` | the interface only (`visibility: ["app"]`) | Answers the queries of the dashboard: the checks of the [sandbox](security.md#every-query-is-checked), the tables and columns, then the rights of the user. |
+| `run_queries({ queries })` | the interface only (`visibility: ["app"]`) | Answers the queries of the dashboard: the checks of the [sandbox](security.md#what-the-browser-checks-a-first-line), the tables and columns, then the rights of the user. |
 | `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` and calls `showMcpDashboard`. |
 
 `show_dashboard` names the resource in `_meta.ui.resourceUri`. When the model calls it, the client shows the resource in a sandboxed frame and sends it the result. Then:

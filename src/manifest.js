@@ -321,8 +321,8 @@ export const MANIFEST = {
     },
     'source-table': {
       kind: 'source',
-      summary: 'Static page: a file queried in the browser, used as table="name".',
-      example: '<source-table name="orders" url="orders.parquet" date-column="date"></source-table>',
+      summary: 'Static page: a file queried in the browser, used as table="name"; with measures-file, its named measures too.',
+      example: '<source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>',
       requires: [['name']],
       attributes: {
         name: { type: 'text', description: 'The name components use in table="...".' },
@@ -330,6 +330,7 @@ export const MANIFEST = {
         columns: { type: 'sql', description: 'The columns to keep or compute, as in an SQL select. * by default.' },
         'date-column': { type: 'sql', description: 'The column the period of the page applies to.' },
         format: { type: 'enum', values: ['parquet', 'csv', 'tsv', 'json'], description: 'When the address does not end with it.' },
+        'measures-file': { type: 'url', description: 'A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name, measure="revenue" by="country".' },
       },
     },
     'source-view': {

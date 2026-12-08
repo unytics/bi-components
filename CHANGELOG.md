@@ -2,6 +2,21 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## 1.7.0 / Not released yet
+
+Dashboards on your metrics engine: the same tags with named measures on a file and on your API, and a site that says what the library is for. Nothing to change in a dashboard written for 1.6.
+
+### Added
+
+- Named measures on a file, in the browser: `<source-table measures-file="measures.json">` answers `measure="revenue" by="country" compare="year"` from a CSV or Parquet file, with the same file of measures as the Python engine (JSON). Derived measures, filtered measures, params (switched by an `<option-filter>`), comparisons, time series, attributes, histograms and the values of a filter work as with a backend. A dashboard written on a file moves to a server without a change. SQL expressions (`table="orders"`) still work next to them, on the same filters.
+- `src/connectors/measures_engine.js`: the engine of files of measures in JavaScript (`loadMeasures`, `queryMeasures`, `compileMeasuresQuery`), a port of `bi_components.measures`, tested on the same cases.
+- Documentation: [Measures and SQL](https://unytics.io/bi-components/guides/measures-and-sql/) (the two languages, on files and on your API), [Charts in your docs](https://unytics.io/bi-components/guides/docs-pages/) (MkDocs, Docusaurus, Hugo), and comparison pages: [when to use something else](https://unytics.io/bi-components/compare/), building it yourself, a chart written by the model, Claude and ChatGPT, A2UI, CopilotKit and the AI SDK.
+
+### Changed
+
+- The site and the README describe BI Components as what it is: dashboards inside your own apps, answered by your own metrics engine, written by your apps, your developers and your LLM. It is not a BI tool and does not compete with one. "Answer the queries" is now [Your metrics engine](https://unytics.io/bi-components/guides/query-engine/).
+- The [security model](https://unytics.io/bi-components/guides/security/) says where the boundary is: generated code is isolated in the browser, no generated query runs on your server, and your engine checks every query. The checks made in the browser (`sanitizeSpec`, `validateTableSpec`) are a first line that gives the model a quick error, not the boundary. A new section lists what your engine must check.
+
 ## 1.6.0
 
 One name for one idea, and what a business dashboard asks for: renamed attributes and tags (see the table below to update a dashboard), calendar periods and richer filters, scatter, histogram, heatmap, funnel and waterfall charts, chart settings and annotations, pivot tables and subtotals, rules and sparklines in table cells, small multiples, print and Excel, a file of measures, and dashboards in Claude and ChatGPT with MCP Apps. Dashboards written for 1.5 must be updated: the validator names each old attribute and its new name.

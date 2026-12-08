@@ -1,13 +1,39 @@
-# Answer the queries
+# Your metrics engine
 
-In the [backend](backend.md) and [sandbox](sandbox.md) setups, your code answers the queries of the components. This page describes what it receives and what it returns. It is the same contract in both:
+BI Components draws; **your engine answers**. This page is the contract between the two: what a tag asks, and what your engine returns. It is the same wherever the tags run:
 
-| Setup | Your code is | It receives |
+| Where the tags run | Your engine is called by | It receives |
 |---|---|---|
-| 2 · Your backend | The endpoint named by `<source-api url>` | `{ "queries": { id: query } }`, and returns `{ "answers": { id: answer } }` |
-| 3 · Sandbox | The `resolveQuery` function given to `embedDashboard`, and usually the endpoint it calls | One query, and returns one answer |
+| Your page, with `<source-api url>` | One `POST` per render | `{ "queries": { id: query } }`, and returns `{ "answers": { id: answer } }` |
+| A sandboxed frame (`embedDashboard`) | Your `resolveQuery`, which usually calls your API | One query, and returns one answer |
+| Claude or ChatGPT ([MCP Apps](mcp-apps.md)) | The `run_queries` tool of your MCP server | A list of queries |
+| A static page | DuckDB-WASM, in the browser, with a [file of measures](measures-and-sql.md) | Nothing to write |
 
-A **query** is a JSON description of what a component shows. An **answer** is `{ rows, meta }`. In a [static page](static-page.md) there is nothing to write: DuckDB-WASM answers.
+A **query** is a JSON description of what a component shows: names and values, never SQL unless your engine accepts SQL expressions. An **answer** is `{ rows, meta }`. What happens in between is yours.
+
+## What stays in your engine
+
+The tags never say how a figure is computed. That is the point: your rules stay where they are, and neither a developer nor a model can rewrite them in a dashboard.
+
+- **Definitions.** `revenue`, `margin_rate`, `like_for_like_sales`: one definition, yours. A tag asks for the name.
+- **Calendars and comparisons.** `compare="year"` arrives as `"period_comparison_method": "yoy"`. What the year before is (the same days, the same weekdays, the comparable stores, a retail calendar of 4-4-5 weeks) is for your engine to decide. Return the other period in the columns `meta.comparisons` names.
+- **Backends.** One query may run on Snowflake, the next on DuckDB, a cache or an API: the components do not know, and do not need to. Route by measure, by size, by freshness.
+- **Rights.** Your engine knows who is looking, from the session of your app. Apply their rights to every query.
+- **Your own switches.** `param-*` attributes and the options of the page reach your engine as `params` and `options`: see [Your own parameters](#your-own-parameters).
+
+A small engine that routes by measure:
+
+``` python
+ENGINES = {"revenue": snowflake_engine, "orders": snowflake_engine, "footfall": duckdb_engine}
+
+def answer(query, user):
+    engines = {ENGINES[name] for name in query["metrics"]} or {snowflake_engine}
+    if len(engines) > 1:
+        raise QueryError("These measures come from two sources: ask for them in two components")
+    return engines.pop().query(query, row_level_filters=rights_of(user))
+```
+
+Each engine can be the one of the Python package (`load_measures(...).duckdb(connection)`), or your own code that writes SQL for its database. In the [Python package](python.md), `combine_engines` does the routing for several files of measures.
 
 ## From a tag to a query
 
@@ -243,4 +269,6 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 
 In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks).
 
-For named measures, the package also has an engine: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
+For named measures, the package also has an engine to start from: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with `<source-table measures-file>`. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
+
+These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here.
