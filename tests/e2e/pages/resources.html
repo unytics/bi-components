@@ -5,7 +5,8 @@
   <title>Resources of a sandboxed dashboard</title>
 </head>
 <body>
-  <!-- A Host that gives every dashboard daisyUI and the Tailwind runtime: the iframe downloads these two files. -->
+  <!-- A Host with a CSS framework of its own: it gives every dashboard daisyUI and the Tailwind runtime, and leaves
+       out layout.css (layout: false). The iframe downloads these two files. -->
   <div id="dashboard" style="height: 400px"></div>
 
   <template id="dashboard-template">
@@ -24,6 +25,7 @@
 
     embedDashboard(document.getElementById('dashboard'), {
       html: document.getElementById('dashboard-template').innerHTML,
+      layout: false,
       resources: [
         'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
         'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',

@@ -131,7 +131,9 @@ The look of every dashboard, in every app, comes from one CSS file: the colors, 
 |---|---|
 | A page of an app | `<link rel="stylesheet" href=".../bi-components-theme.css">` |
 | A sandboxed dashboard | `embedDashboard(container, { resources: ['.../bi-components-theme.css'] })`, or the `resources` prop of `SandboxedDashboard` |
-| A page that uses DaisyUI | Nothing for the colors: the components follow its theme. The file still sets the palette and the font. |
+| A page that uses daisyUI | The five lines that map its colours to the `--bic-*` variables: see [Colors](customization.md#colors). |
+
+The page around the components (the grid, the card of each chart) is `layout.css`, which a Host gives every frame unless `layout: false`. An app with its own design system overrides its rules or leaves it out: see [Layout](layout.md#make-it-yours).
 
 A sandboxed frame loads only the files listed in `resources`, and the server of the file must send `Access-Control-Allow-Origin`. Every variable is listed in [Theme, formats, language](customization.md#the-theme-file).
 

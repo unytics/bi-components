@@ -4,6 +4,8 @@
 //   of your own loads it with a <script> tag; each frame of embedDashboard too.
 // - dist/echarts.js and dist/ssf.js: Apache ECharts (whole) and SSF, as classic scripts. bi-components.js loads
 //   them from its own folder when a component needs them (src/libraries.js): ECharts for the first chart.
+// - dist/layout.css: the page around the components (rows, cards), src/layout.css as it is. Optional in a page of
+//   your own; embedDashboard gives it to its frames unless `layout: false`.
 // - dist/bi-components-host.js: embedDashboard and restrictFilters, a small module (src/bi-components-host.js). By default,
 //   its frames load the bi-components.js next to it, and may load the libraries next to that.
 //
@@ -108,6 +110,8 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   writeFileSync(path.join(ROOT, 'packages', 'a2ui', 'bi-components.catalog.json'), catalog);
   writeFileSync(path.join(outdir, 'bi-components.catalog.json'), catalog);
   await writeLibraries(outdir);
+  // The layout of a dashboard page (src/layout.css): linked by a page of your own, given to every frame by embedDashboard
+  copyFileSync(path.join(ROOT, 'src', 'layout.css'), path.join(outdir, 'layout.css'));
   return outdir;
 }
 
@@ -119,7 +123,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
 export const SIZES_FILE = path.join(ROOT, 'scripts', 'sizes.json');
 export const WATCHED = 'bi-components.js';
 export const TOLERANCE = 0.05;
-const MEASURED = ['bi-components.js', ...Object.values(LIBRARIES).map((library) => library.file), 'bi-components-host.js'];
+const MEASURED = ['bi-components.js', ...Object.values(LIBRARIES).map((library) => library.file), 'bi-components-host.js', 'layout.css'];
 
 export function measure(outdir) {
   return Object.fromEntries(MEASURED.map((name) => {

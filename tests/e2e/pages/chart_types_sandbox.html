@@ -35,6 +35,9 @@
     window.embedded = embedDashboard(document.getElementById('sandbox'), {
       html: document.getElementById('dashboard-template').innerHTML,
       title: 'Chart types',
+      // The charts one under the other, at the places the clicks of the test expect (WebKit does not scroll the
+      // page for a chart of the frame that is out of view)
+      layout: false,
       // The queries of the frame, checked then run by the DuckDB-WASM of this page. The answer keeps `meta.bins`:
       // the engine computed the bins of a histogram.
       async resolveQuery(spec) {

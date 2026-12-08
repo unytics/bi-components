@@ -74,49 +74,61 @@ export function watchAttributes(element, onChange) {
 // Hidden on screen, read by screen readers: "Loading" in the placeholder
 const SR_ONLY_CSS = '.bic-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }';
 
+// The look of every component: the --bic-* variables of the page (src/theme.css), with defaults of their own, so
+// that a component looks right in any page, with or without layout.css (which only arranges the page around them).
 const BASE_CSS = `
-  :host { display: block; color: var(--bic-fg, inherit); font: inherit; font-family: var(--bic-font, inherit); }
-  .bic-title { font-weight: 600; font-size: .95em; margin-bottom: .35em; }
+  :host {
+    display: block; color: var(--bic-fg, inherit); font: inherit; font-family: var(--bic-font, inherit);
+    font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+  }
+  .bic-title { font-weight: 600; font-size: 1em; line-height: 1.35; margin-bottom: .5em; text-wrap: balance; }
   .bic-body { position: relative; min-height: 2.4em; }
   .bic-content { transition: opacity .15s; }
   :host([data-state="loading"]) .bic-content { opacity: .45; }
   :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content, :host([data-state="waiting"]) .bic-content, :host([data-blank="true"]) .bic-content { visibility: hidden; }
   .bic-overlay {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    text-align: center; font-size: .85em; pointer-events: none; overflow: hidden;
+    text-align: center; font-size: .8125em; color: var(--bic-muted, inherit); pointer-events: none; overflow: hidden;
   }
   .bic-overlay[hidden] { display: none; }
   .bic-skeleton {
-    width: 100%; height: 100%; min-height: 2.4em; border-radius: var(--bic-radius, .4em);
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 12%, transparent), transparent)
-      color-mix(in srgb, currentColor 6%, transparent);
+    width: 100%; height: 100%; min-height: 2.4em; border-radius: var(--bic-radius, .25rem);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 10%, transparent), transparent)
+      color-mix(in srgb, currentColor 5%, transparent);
     background-size: 200% 100%; animation: bic-shimmer 1.2s linear infinite;
   }
-  .bic-empty, .bic-waiting { opacity: .6; }
+  .bic-empty, .bic-waiting { opacity: .8; }
   .bic-error {
-    color: var(--bic-error, #b91c1c); padding: .5em .75em; border-radius: var(--bic-radius, .4em); pointer-events: auto;
+    color: var(--bic-error, #c62a1f); padding: .5em .75em; border-radius: var(--bic-radius, .25rem); pointer-events: auto;
     border: 1px solid color-mix(in srgb, currentColor 40%, transparent); max-height: 100%; overflow: auto;
     overflow-wrap: anywhere; white-space: pre-wrap; text-align: left;
   }
-  /* The download button (attribute download): in the row of the title, or over the corner of a component without one */
+  /* The download button (attribute download): in the row of the title, or over the corner of a component without
+     one. A target of 44px, drawn smaller; always there on a touch screen */
   :host([data-download]) { position: relative; }
-  :host([data-download]) .bic-title { min-height: 1.7em; padding-right: 2.2em; }
-  .bic-download { position: absolute; top: 0; right: 0; z-index: 2; opacity: 0; transition: opacity .15s; font-size: .8rem; line-height: 1; }
+  :host([data-download]) .bic-title { min-height: 2.75rem; padding-right: 3em; display: flex; align-items: center; margin-top: -.5rem; margin-bottom: 0; }
+  .bic-download { position: absolute; top: -.5rem; right: -.5rem; z-index: 2; opacity: 0; transition: opacity .15s; font-size: .8125rem; line-height: 1; }
   :host(:hover) .bic-download, .bic-download:focus-within, .bic-download.open { opacity: 1; }
   @media (hover: none) { .bic-download { opacity: 1; } }
   .bic-download[hidden], .bic-download-menu[hidden] { display: none; }
   .bic-download button {
-    font: inherit; color: var(--bic-fg, inherit); background: var(--bic-bg, #fff); cursor: pointer;
-    border: 1px solid var(--bic-border, #ddd); border-radius: var(--bic-radius, .35em);
+    font: inherit; color: var(--bic-muted, inherit); background: var(--bic-bg, #fff); cursor: pointer;
+    border: 1px solid transparent; border-radius: var(--bic-radius, .25rem);
   }
-  .bic-download button:hover, .bic-download button:focus-visible { color: var(--bic-primary, #00bdd6); border-color: currentColor; }
-  .bic-download-button { display: flex; align-items: center; justify-content: center; width: 1.9em; height: 1.9em; padding: 0; }
-  .bic-download-button svg { width: 1.1em; height: 1.1em; }
-  .bic-download-menu { position: absolute; top: calc(100% + .2em); right: 0; display: flex; flex-direction: column; gap: .2em; }
-  .bic-download-menu button { padding: .35em .8em; text-align: left; white-space: nowrap; }
+  .bic-download button:hover { color: var(--bic-primary, #1240e0); border-color: var(--bic-border, #d8dce6); }
+  .bic-download button:focus-visible { color: var(--bic-primary, #1240e0); outline: 2px solid var(--bic-primary, #1240e0); outline-offset: -2px; }
+  .bic-download button:active { background: color-mix(in srgb, var(--bic-primary, #1240e0) 10%, var(--bic-bg, #fff)); }
+  .bic-download-button { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; }
+  .bic-download-button svg { width: 1.15rem; height: 1.15rem; }
+  .bic-download-menu {
+    position: absolute; top: calc(100% + .25rem); right: 0; display: flex; flex-direction: column; min-width: 9em; padding: .25rem;
+    background: var(--bic-bg, #fff); border: 1px solid var(--bic-border, #d8dce6); border-radius: var(--bic-radius, .25rem);
+    box-shadow: 0 2px 6px rgb(0 0 0 / .08);
+  }
+  .bic-download-menu button { min-height: 2.75rem; padding: 0 .75em; text-align: left; white-space: nowrap; color: var(--bic-fg, inherit); }
   ${SR_ONLY_CSS}
   @keyframes bic-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-  @media (prefers-reduced-motion: reduce) { .bic-skeleton { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .bic-skeleton { animation: none; } .bic-content, .bic-download { transition: none; } }
   /* Print: a component is kept whole on a sheet, without its button; a chart prints its vector drawing */
   .bic-print-figure { display: none; }
   @media print {
@@ -274,10 +286,10 @@ class ChartElement extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `
       <style></style>
-      <div class="bic-title" hidden></div>
-      <div class="bic-body">
-        <div class="bic-content"></div>
-        <div class="bic-overlay" hidden></div>
+      <div class="bic-title" part="title" hidden></div>
+      <div class="bic-body" part="body">
+        <div class="bic-content" part="content"></div>
+        <div class="bic-overlay" part="overlay" hidden></div>
       </div>
     `;
     this.styleElement = this.shadowRoot.querySelector('style');
@@ -488,7 +500,7 @@ class ChartElement extends HTMLElement {
       const label = escapeHtml(menu ? this.msg('download.button') : this.msg('download.as', { format: formats[0].toUpperCase() }));
       const item = (format) => escapeHtml(this.msg('download.as', { format: format.toUpperCase() }));
       this.downloadElement.innerHTML = `
-        <button type="button" class="bic-download-button" aria-label="${label}" title="${label}" ${menu ? 'aria-haspopup="menu" aria-expanded="false"' : ''}>${DOWNLOAD_ICON}</button>
+        <button type="button" class="bic-download-button" part="download-button" aria-label="${label}" title="${label}" ${menu ? 'aria-haspopup="menu" aria-expanded="false"' : ''}>${DOWNLOAD_ICON}</button>
         ${menu ? `<div class="bic-download-menu" role="menu" aria-label="${label}" hidden>${formats.map((format) => `<button type="button" role="menuitem" data-format="${format}" aria-label="${item(format)}">${format.toUpperCase()}</button>`).join('')}</div>` : ''}
       `;
     }

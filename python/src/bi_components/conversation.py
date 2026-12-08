@@ -98,7 +98,7 @@ def system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: str | 
 
 # The reference of the tags for a model: a port of componentsReference (src/manifest.js), for the capabilities of an
 # engine. Without them, it is `components-reference.txt`. python/tests/test_conversation.py compares the two.
-_KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("filter", "Filters"), ("source", "Data sources"), ("explore", "Explore a table"))
+_KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("filter", "Filters"), ("layout", "Layout"), ("source", "Data sources"), ("explore", "Explore a table"))
 
 
 def _accepted(capabilities: dict | None, setup: str | None) -> dict:

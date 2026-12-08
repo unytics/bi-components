@@ -330,7 +330,7 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(f"{manifest['project']['name']}.{component['name']}", module.COMPONENT)
         self.assertEqual(PACKAGE / component["asset_dir"], module.FRONTEND)
         # Both files travel in the wheel, and Streamlit only looks at packages that say they depend on it
-        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json"])
+        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "frontend/*.css", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json"])
         self.assertEqual(project["project"]["dependencies"], [])
         self.assertTrue(any(requirement.startswith("streamlit") for requirement in project["project"]["optional-dependencies"]["streamlit"]))
         self.assertEqual(project["project"]["requires-python"], ">=3.10")
@@ -365,7 +365,7 @@ class PackagingTest(unittest.TestCase):
                 (root / "dist" / name).write_text(f"// {name}", encoding="utf-8")
             self.assertEqual(script.version(), "9.8.7")
             # The libraries bi-components.js loads from its folder travel with it (src/libraries.js)
-            self.assertEqual(set(module.BUILT_FILES), {"bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js"})
+            self.assertEqual(set(module.BUILT_FILES), {"bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css"})
             script.copy_built_files()
             for name in script.BUILT_FILES:
                 self.assertEqual((root / "python" / "src" / "bi_components" / "frontend" / name).read_text(encoding="utf-8"), f"// {name}")

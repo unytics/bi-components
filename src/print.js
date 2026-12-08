@@ -69,7 +69,7 @@ const quoted = (value) => String(value).replace(/[&<>"]/g, (char) => ({ '&': '&a
 const SKIPPED = new Set(['script', 'noscript', 'template', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'title']);
 const VOID = new Set(['area', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
-function serialize(node) {
+export function serialize(node) {
   if (node.nodeType === 3) {
     return text(node.data);
   }

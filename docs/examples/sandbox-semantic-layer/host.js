@@ -64,6 +64,7 @@ const NAMED_QUERIES = {
 
 const dashboard = embedDashboard($('sandbox'), {
   css: await fetch('../examples.css').then((response) => response.text()),
+  layout: false,  // the page is laid out by the shared stylesheet of the examples, not by layout.css
   title: 'Sandboxed dashboard',
   state: {
     filters: {},

@@ -28,6 +28,8 @@ export const MESSAGES = {
     'download.as': 'Download as {format}',
     // The sandboxed frame of embedDashboard (its title, read by screen readers)
     'dashboard.title': 'Dashboard',
+    // <tab-group>: the name of a tab whose section has no heading
+    'tabs.tab': 'Tab {n}',
     // <period-filter>
     'period.label': 'Period',
     'period.custom': 'Custom',
@@ -126,6 +128,7 @@ export const MESSAGES = {
     'download.button': 'Télécharger',
     'download.as': 'Télécharger en {format}',
     'dashboard.title': 'Tableau de bord',
+    'tabs.tab': 'Onglet {n}',
     'period.label': 'Période',
     'period.custom': 'Personnalisée',
     'period.start': 'Début',

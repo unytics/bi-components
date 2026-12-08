@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { HostBridge, sanitizeSpec, sanitizeFilters, sanitizeDateRange, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard, buildPrintDocument, sanitizeTable, PRINT_SCRIPT, PRINT_SCRIPT_HASH, libraryFiles } from '../src/connectors/host-bridge.js';
+import { HostBridge, sanitizeSpec, sanitizeFilters, sanitizeDateRange, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard, layoutFile, buildPrintDocument, sanitizeTable, PRINT_SCRIPT, PRINT_SCRIPT_HASH, libraryFiles } from '../src/connectors/host-bridge.js';
 import { sanitizeSnapshot, cleanCss } from '../src/snapshot.js';
 import * as published from '../src/bi-components-host.js';
 import { LIBRARY_FILES } from '../src/libraries.js';
@@ -281,6 +281,7 @@ const DAISY = `${CDN}/daisyui@5.8.3/daisyui.css`;
 const TAILWIND = `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`;
 // What every frame loads: bi-components.js, by its address (bi-components-host.js gives the one next to it)
 const BIC = `${CDN}/bi-components@1.3.0/dist/bi-components.js`;
+const LAYOUT = `${CDN}/bi-components@1.3.0/dist/layout.css`;
 const COMPONENTS_TAG = `<script src="${BIC}" defer></script>`;  // no crossorigin: any server can give it
 // The libraries bi-components.js loads from its folder when a component needs them (src/libraries.js)
 const LIBS = [`${CDN}/bi-components@1.3.0/dist/echarts.js`, `${CDN}/bi-components@1.3.0/dist/ssf.js`];
@@ -416,7 +417,7 @@ test('bi-components-host.js: embedDashboard takes the dashboard in its JSON form
   const json = [{ tag: 'div', class: 'grid', children: [{ tag: 'bar-chart', measure: 'revenue', by: 'country' }] }];
   published.embedDashboard(container, { json, components: BIC, resolveQuery: async () => ({}) });
   const body = '<div class="grid">\n  <bar-chart measure="revenue" by="country"></bar-chart>\n</div>';
-  assert.equal(container.children[0].srcdoc, buildSrcdoc({ body, components: BIC, resources: [], css: '', lang: 'en' }));
+  assert.equal(container.children[0].srcdoc, buildSrcdoc({ body, components: BIC, resources: [LAYOUT], css: '', lang: 'en' }));
   assert.throws(() => published.embedDashboard(fakePage().container, { json, html: 'x', components: BIC, resolveQuery: async () => ({}) }), /html or json, not both/);
   assert.throws(() => published.embedDashboard(fakePage().container, { json: [{ by: 'country' }], components: BIC, resolveQuery: async () => ({}) }), /dashboard\[0\]: tag is missing/);
 });
@@ -432,8 +433,18 @@ test('embedDashboard creates the sandboxed iframe and writes the dashboard in it
   assert.equal(iframe.tag, 'iframe');
   assert.deepEqual(iframe.attributes, { sandbox: 'allow-scripts', referrerpolicy: 'no-referrer' });
   assert.equal(iframe.title, 'Dashboard');
-  assert.equal(iframe.srcdoc, buildSrcdoc({ body: '<bar-chart></bar-chart>', components: BIC, resources: [DAISY], css: '', lang: 'en', theme: 'dark' }));
+  assert.equal(iframe.srcdoc, buildSrcdoc({ body: '<bar-chart></bar-chart>', components: BIC, resources: [LAYOUT, DAISY], css: '', lang: 'en', theme: 'dark' }));
   assert.equal(dashboard.state.theme.mode, 'dark');
+});
+
+test('embedDashboard: layout.css, next to bi-components.js, lays out the dashboard unless layout is false', () => {
+  assert.equal(layoutFile(BIC), LAYOUT);
+  assert.equal(layoutFile('https://host.test/static/bi-components.js?v=2'), 'https://host.test/static/layout.css');
+  const off = fakePage();
+  embed(off.container, { html: '<bar-chart></bar-chart>', layout: false, resolveQuery: async () => ({ rows: [] }) });
+  assert.equal(off.container.children[0].srcdoc, buildSrcdoc({ body: '<bar-chart></bar-chart>', components: BIC, resources: [], css: '', lang: 'en' }));
+  assert.ok(!off.container.children[0].srcdoc.includes('layout.css'));
+  assert.throws(() => embed(fakePage().container, { html: 'x', layout: 'no', resolveQuery: async () => ({}) }), /layout must be true/);
 });
 
 test('load: another dashboard starts with no filter, keeps theme and variables, and never gets the answers of the previous one', async () => {

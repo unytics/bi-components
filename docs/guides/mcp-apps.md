@@ -67,9 +67,9 @@ import { compileSQL, validateTableSpec } from 'bi-components/src/connectors/sql_
 mcpAppResource({
   uri: 'ui://bi-components/dashboard.html',
   script: 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js',  // pin a version
-  resources: ['https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'],                  // what every dashboard gets
+  resources: ['https://example.com/brand/bi-components-theme.css'],                      // what every dashboard gets, after layout.css
 });
-// -> { uri, mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains: ['https://cdn.jsdelivr.net'] } } } }
+// -> { uri, mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains: ['https://cdn.jsdelivr.net', 'https://example.com'] } } } }
 ```
 
 `run_queries` runs, for each query: `sanitizeSpec`, `validateTableSpec` against your tables, `restrictFilters` with the rights of the user of the MCP session, then `compileSQL`. A query outside the tables or the rights is refused, whatever the dashboard sends.

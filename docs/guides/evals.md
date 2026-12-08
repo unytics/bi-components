@@ -11,17 +11,17 @@ npx bi-components eval evals/public --command "./ask-my-model.sh" --model my-mod
 
 | | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All | 50 | ... | ... | ... | ... | 3765 | ... |
-| EN | 35 | ... |
+| All | 52 | ... | ... | ... | ... | 3853 | ... |
+| EN | 37 | ... |
 | FR | 15 | ... |
-| hard | 16 | ... |
+| hard | 17 | ... |
 
 | Case | Valid | Correctness | Missed |
 |---|---|---:|---|
 | en-12 | yes | 0.50 | revenue by country sort revenue desc limit 5 [sort, limit] |
 ```
 
-`evals/public` is a set of 50 questions in the repository (not in the npm package): [the public set](#the-public-set).
+`evals/public` is a set of 52 questions in the repository (not in the npm package): [the public set](#the-public-set).
 
 For each question, the runner:
 
@@ -172,18 +172,18 @@ npx bi-components eval evals/public --answers my-answers --only en-26 --json
 
 ## The public set
 
-`evals/public` has 50 questions on the sample orders of this site (`docs/examples/data`): 35 in English and 15 in French, from one key figure ("What was our total revenue?") to a comparison with last year, a top N, a period, two filters and a breakdown over time ("Monthly orders from new customers in 2026, compared with the year before").
+`evals/public` has 52 questions on the sample orders of this site (`docs/examples/data`): 37 in English and 15 in French, from one key figure ("What was our total revenue?") to a comparison with last year, a top N, a period, two filters and a breakdown over time ("Monthly orders from new customers in 2026, compared with the year before"). Two ask for a layout: three tabs (`en-36`) and two charts side by side (`en-37`).
 
 `evals/answers/reference-run` has an answer for each. **They were written by an agent given only the system prompt of the set** (`--print-prompt`), as a model would be, without the code of the library or the expected queries. The same agent wrote the cases, so they are a baseline that checks the set and the runner, not a benchmark of a model: every one of them is valid and correct. A real model is measured with `--command` or `--hook`.
 
-`evals/answers/blind-run` is a second baseline: another agent got only the system prompt and the 50 questions, wrote the 50 dashboards in one go, and never saw the cases, the code or a validator. All 50 are valid, 49 send every expected query (`evals/results/blind-run.md`). The one miss, `en-34`, adds a breakdown by category to "revenue by country for Glasses and Sunglasses", a fair answer that the case does not accept yet. Both baselines come from the same kind of agent: the set needs runs of other models, with `--command` or `--hook`, to say more.
+`evals/answers/blind-run` is a second baseline: another agent got only the system prompt and the first 50 questions, wrote the 50 dashboards in one go, and never saw the cases, the code or a validator. All 50 are valid, 49 send every expected query (`evals/results/blind-run.md`). The one miss, `en-34`, adds a breakdown by category to "revenue by country for Glasses and Sunglasses", a fair answer that the case does not accept yet. Both baselines come from the same kind of agent: the set needs runs of other models, with `--command` or `--hook`, to say more.
 
-Both were written with the prompt of 1.7.0, about 4,760 tokens. Since 1.8.0 the reference in the prompt leaves out what the engine of the set and its sandbox refuse (`table`, `where`, the sources, `<url-state>`), and the prompt is about 3,770 tokens: the answers are replayed with it, not written again.
+Both were written with the prompt of 1.7.0, about 4,760 tokens. Since 1.8.0 the reference in the prompt leaves out what the engine of the set and its sandbox refuse (`table`, `where`, the sources, `<url-state>`), and the prompt is about 3,770 tokens: the answers are replayed with it, not written again. `<tab-group>` and the line on the layout added about 90 tokens (3,853), with the answers of `en-36` and `en-37`; `evals/results/blind-run.md` is the run of the first 50 cases, before them.
 
 ``` text
 | | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All | 50 | 50 (100 %) | 50 (100 %) | 1.00 | 50 | 3765 | 57 |
+| All | 52 | 52 (100 %) | 52 (100 %) | 1.00 | 52 | 3853 | 59 |
 ```
 
 The continuous integration of the repository runs the public set on these answers on each pull request, and fails when an answer that was valid in `evals/results/reference-run.json` is not anymore: a change of the grammar or of the validator broke what a model wrote. When such a change is wanted, update the answers and the results:

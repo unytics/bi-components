@@ -178,6 +178,7 @@ const dashboard = embedDashboard(container, options);
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
+| `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](layout.md). |
 | `theme` | `'light'` or `'dark'` at start. |
 | `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](customization.md#language). |
 | `title` | The title of the iframe, read by screen readers (`'Dashboard'`, `'Tableau de bord'` with `lang: 'fr'`). |

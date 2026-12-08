@@ -65,7 +65,7 @@ class BundlerTest(unittest.TestCase):
                 self.build(resources=wrong)
 
     def test_the_playground_names_exact_files(self):
-        self.assertEqual(playground.DASHBOARD_RESOURCES, [DAISY, TAILWIND])
+        self.assertEqual(playground.DASHBOARD_RESOURCES, [])  # layout.css comes with embedDashboard
         local = "http://localhost:9000/dist/bi-components.js"
         for env, expected in (({}, COMPONENTS), ({"BI_COMPONENTS_URL": local}, local)):
             with mock.patch.object(playground, "build_host_component_js", return_value="js") as build, mock.patch.dict(os.environ, env):
@@ -347,13 +347,14 @@ class ConversationsTest(unittest.TestCase):
         for conversation_id, dashboard in self.dashboards():
             with self.subTest(conversation=conversation_id, dashboard=dashboard["title"]):
                 self.assertNotRegex(dashboard["html"], r"<style|\bstyle=|\.style\b|cssText")
-                self.assertRegex(dashboard["html"], r'class="[^"]*\b(card|stats|tabs|grid)\b')
+                # The one class of layout.css a model writes, and no other (no CSS framework)
+                self.assertEqual(set(re.findall(r'class="([^"]*)"', dashboard["html"])) - {"bic-row"}, set())
         css = (HERE / "core" / "dashboard.css").read_text(encoding="utf-8")
         self.assertNotRegex(css, r"url\(|@import|https?://")
 
     def test_system_prompt_has_the_dictionary_placeholders(self):
         prompt = (HERE / "core" / "system_prompt.md").read_text(encoding="utf-8")
-        for expected in ("{{dictionary}}", "<score-card", "<bar-chart", "<data-table", "window.dashboard.query", "Tailwind CSS 4", "daisyUI 5", "Never write CSS"):
+        for expected in ("{{dictionary}}", "<score-card", "<bar-chart", "<data-table", "window.dashboard.query", "no CSS and no class", 'class="bic-row"', "<tab-group>"):
             self.assertIn(expected, prompt)
 
 

@@ -1,0 +1,15 @@
+<h1>Sales report</h1>
+<tab-group>
+  <section>
+    <h2>Monthly revenue</h2>
+    <line-chart measure="revenue" time="month" compare="year" title="Revenue per month, compared with last year"></line-chart>
+  </section>
+  <section>
+    <h2>Countries</h2>
+    <bar-chart measure="revenue" by="country" sort-by="revenue desc" title="Revenue by country"></bar-chart>
+  </section>
+  <section>
+    <h2>Categories</h2>
+    <bar-chart measure="orders" by="category" sort-by="orders desc" title="Orders by category"></bar-chart>
+  </section>
+</tab-group>

@@ -25,9 +25,10 @@
 //   suggests the attribute. Never shown either.
 //
 // A tag:
-// - kind: chart | value | table | filter | source | explore
+// - kind: chart | value | table | filter | layout | source | explore
 // - requires: groups of attributes; one attribute of each group must be present
-// - content: what goes between the opening and the closing tag, when it means something
+// - content: what goes between the opening and the closing tag, when it means something: 'sql' (a text),
+//   'sections' (HTML: <section>s, each named by its first heading)
 // - semanticExample: the example for an engine that takes named measures only, when `example` has table
 // - sandbox (a tag or an attribute): 'refused' when a sandboxed dashboard refuses it (the validator reports an error),
 //   'ignored' when it does nothing there (a warning). Neither is in the reference of a sandboxed dashboard.
@@ -307,6 +308,13 @@ export const MANIFEST = {
         default: { type: 'text', description: 'The value at start: default="month", default="true" for a toggle.' },
       },
     },
+    'tab-group': {
+      kind: 'layout',
+      summary: 'Tabs: one <section> at a time, named by its first heading. Elsewhere, tags in reading order, no CSS: the page lays them out; <div class="bic-row"> puts its children side by side.',
+      example: '<tab-group><section><h2>Sales</h2><bar-chart measure="revenue" by="region"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>',
+      content: 'sections',
+      attributes: {},
+    },
     'url-state': {
       kind: 'filter',
       summary: 'A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.',
@@ -401,6 +409,7 @@ const KINDS = [
   ['value', 'Key figures'],
   ['table', 'Tables'],
   ['filter', 'Filters'],
+  ['layout', 'Layout'],
   ['source', 'Data sources'],
   ['explore', 'Explore a table'],
 ];

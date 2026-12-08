@@ -206,16 +206,13 @@ The option is off by default: without it the frame is never asked, and `print()`
 
 ## 6. Give dashboards a look
 
-A frame starts empty: it gets the components, and what you add for every dashboard.
+A frame starts with the components, and with `layout.css`, from the same folder as `bi-components.js`: it lays out the page around them. The tags of a dashboard stand in reading order, consecutive score cards and filters share a row, and each chart and table gets a card. The model writes no CSS and no class but `bic-row`. See [Layout](layout.md).
 
 ``` js
 embedDashboard(element, {
   html, resolveQuery,
-  resources: [                                   // stylesheets and scripts every dashboard gets
-    'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
-    'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',
-  ],
-  css: ':root { --color-primary: #4f46e5; }',    // your own rules, after the stylesheets
+  resources: ['/brand/bi-components-theme.css'],   // stylesheets and scripts every dashboard gets
+  css: ':root { --bic-primary: #4f46e5; }',        // your own rules, after the stylesheets
   theme: 'dark',
   lang: 'en',
 });
@@ -223,6 +220,7 @@ embedDashboard(element, {
 
 | Option | |
 |---|---|
+| `layout` | `true` by default: the frame loads `layout.css`. `false` for a Host that lays out dashboards with its own stylesheet, given in `resources`. |
 | `resources` | A list of addresses: stylesheets (`.css`) and classic scripts (`.js`). The frame may download these files and no other. They must be served with `Access-Control-Allow-Origin`, as jsDelivr and GitHub Pages do. |
 | `css` | Rules written in each frame, with no request: your colors, the spacing of the page. |
 | `theme` | `'light'` or `'dark'` at start. Later: `dashboard.setState({ theme: { mode } })`. |
@@ -231,18 +229,30 @@ embedDashboard(element, {
 
 The rule behind every option: **the Host decides, the dashboard never does.** The list of files is in your code, and the policy of the frame is fixed before the first line of the dashboard is read. A dashboard cannot import a library by its address: one you want every dashboard to have goes in `resources`.
 
+### Your look, in three levels
+
+1. **Set variables**: the [theme file](customization.md#the-theme-file) in `resources`, or a few in `css`. The components, the charts and `layout.css` follow.
+2. **Override rules of `layout.css`**: its rules have no specificity and sit in the cascade layer `bic`, so any rule of yours wins. For instance `css: ':where(body) { max-width: 1200px; margin: auto; }'`.
+3. **Leave it out**: `layout: false`, and your own stylesheet in `resources`. Describe its classes in the prompt.
+
 ### A CSS framework for generated dashboards
 
-Without a stylesheet, a model has to write CSS, or you have to describe your own classes in the prompt. A framework the model already knows removes both: it writes class names only.
+A framework the model already knows is an option too: it writes class names only. A Host can give its frames [daisyUI](https://daisyui.com/) and the [Tailwind browser runtime](https://tailwindcss.com/docs/installation/play-cdn), with `layout: false`:
 
-The [playground](https://unytics.io/bi-components/examples/playground/) gives its frames [daisyUI](https://daisyui.com/) (cards, tabs, badges) and the [Tailwind browser runtime](https://tailwindcss.com/docs/installation/play-cdn) (layout classes), as in the code above.
+``` js
+embedDashboard(element, {
+  html, resolveQuery, layout: false,
+  resources: [
+    'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
+    'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',
+  ],
+  css: ':root { --bic-bg: var(--color-base-100); --bic-fg: var(--color-base-content); --bic-border: var(--color-base-300); --bic-primary: var(--color-primary); }',
+});
+```
 
 - Both are a single file with no dependency, and work in the sandbox as they are.
-- The components read the daisyUI colors (`--color-base-100`, `--color-primary`...), so charts follow the theme. Set your own colors on `:root` in `css`.
-- The frame switches theme with `data-theme`, which is also how daisyUI does it.
-- Tell the model which framework it has, and to never write CSS: see [the system prompt](generative-ai.md#the-system-prompt).
-
-To make generated dashboards look like your product instead, give the frame your own stylesheet and describe its classes in the prompt.
+- Map the daisyUI colours to the `--bic-*` variables once, as above: see [Colors](customization.md#colors).
+- The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see [the system prompt](generative-ai.md#the-system-prompt). It costs more characters than the one line on `layout.css`, and the Tailwind runtime is a script that compiles classes in each frame.
 
 ## What a dashboard can and cannot do
 
@@ -257,16 +267,17 @@ What the sandbox guarantees, the attacks it was tested against, and what remains
 
 ## The files
 
-A Host uses four files, in one folder, and loads only the first itself:
+A Host uses five files, in one folder, and loads only the first itself:
 
 | File | Runs | Compressed |
 |---|---|---|
 | `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 39 kB |
 | `bi-components.js` | In each frame: the components | 68 kB, downloaded once for every frame |
+| `layout.css` | In each frame, unless `layout: false`: the page around the components | 3 kB, once |
 | `echarts.js` | In a frame that draws a chart, or whose scripts use `echarts` | 369 kB, once |
 | `ssf.js` | In a frame whose score cards have a spreadsheet format | 8 kB, once |
 
-Each frame loads the `bi-components.js` found next to `bi-components-host.js`, and may load `echarts.js` and `ssf.js` from the same folder: its policy names these three files, and your application lists none of them. When your application serves them elsewhere, for instance with npm and a bundler, copy the folder and give the address of `bi-components.js` with the `components` option: see [Install and versions](install.md#a-host-with-npm).
+Each frame loads the `bi-components.js` and `layout.css` found next to `bi-components-host.js`, and may load `echarts.js` and `ssf.js` from the same folder: its policy names these files, and your application lists none of them. When your application serves them elsewhere, for instance with npm and a bundler, copy the folder and give the address of `bi-components.js` with the `components` option: see [Install and versions](install.md#a-host-with-npm).
 
 ## Go further
 
@@ -277,7 +288,7 @@ Each frame loads the `bi-components.js` found next to `bi-components-host.js`, a
 
 Examples of this setup:
 
-- [Playground](https://unytics.io/bi-components/examples/playground/): a chat product, with dashboards given daisyUI and Tailwind, viewer profiles, and a hostile dashboard being stopped.
+- [Playground](https://unytics.io/bi-components/examples/playground/): a chat product, with dashboards laid out by `layout.css`, viewer profiles, and a hostile dashboard being stopped.
 - [A Host with a semantic layer](../examples/sandbox-semantic-layer/host.html): a static page with a live view of the messages between the frame and the Host.
 - [A Host with direct queries](../examples/sandbox-direct-queries/host.html): SQL expressions from the frame, checked then run by the Host.
 - [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/): a sandboxed dashboard among native widgets.

@@ -482,37 +482,41 @@ export const PRINT_SCRIPT_HASH = 'sha256-CH+Rpa7/pn60QXF0KcDu8MvIzQYYAaF/1ay6EsR
 // How the copies of the components look on paper (print_html of each component), in light colours
 const PRINT_CSS = `
 html { color-scheme: light; }
-body { margin: 0; color: #1f2937; background: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; color: #0b1020; background: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .bic-print { break-inside: avoid; }
 .bic-print-data-table { break-inside: auto; }
 .bic-print-title { font-weight: 600; font-size: .95em; margin-bottom: .35em; }
 .bic-print-note { opacity: .6; font-size: .85em; }
 .bic-print-figure svg, .bic-print-image { display: block; width: 100%; height: auto; }
 .bic-print table { width: 100%; border-collapse: collapse; font-size: .9em; }
-.bic-print th, .bic-print td { border-bottom: 1px solid #e5e7eb; padding: .4em .55em; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.bic-print th, .bic-print td { border-bottom: 1px solid #d8dce6; padding: .4em .55em; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .bic-print th.number, .bic-print td.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bic-print tr { break-inside: avoid; }
 .bic-print tfoot td { font-weight: 600; }
-.bic-print td.up { color: #15803d; }
-.bic-print td.down { color: #b91c1c; }
+.bic-print td.up { color: #0b7a3e; }
+.bic-print td.down { color: #c62a1f; }
 .bic-print td.bic-none { text-align: center; opacity: .6; }
-.bic-print td.bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; background: linear-gradient(to right, transparent var(--bar-from), #bfeff5 var(--bar-from), #bfeff5 var(--bar-to), transparent var(--bar-to)) center / calc(100% - 1.1em) 1.4em no-repeat; }
-.bic-print .container { text-align: center; }
+.bic-print td.bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; background: linear-gradient(to right, transparent var(--bar-from), #d3dcfa var(--bar-from), #d3dcfa var(--bar-to), transparent var(--bar-to)) center / calc(100% - 1.1em) 1.4em no-repeat; }
+.bic-print .container { text-align: left; }
 .bic-print .container p { margin: 0; }
-.bic-print .container .title { opacity: .75; }
-.bic-print .container .value { font-size: 1.2rem; font-weight: 500; white-space: pre-line; }
+.bic-print .container .title { color: #535b6e; font-size: .8125em; }
+.bic-print .container .value { font-size: 1.6rem; font-weight: 600; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.bic-print .container .value code { font: inherit; }
 .bic-print .delta { display: inline-block; margin-top: .2em; font-size: .8rem; font-weight: 600; }
-.bic-print .delta.good { color: #15803d; }
-.bic-print .delta.bad { color: #b91c1c; }
+.bic-print .delta.good { color: #0b7a3e; }
+.bic-print .delta.bad { color: #c62a1f; }
 .bic-print .delta-label, .bic-print .target-text { font-size: .8rem; opacity: .75; }
-.bic-print .sparkline { display: block; margin: .4em auto 0; max-width: 100%; overflow: visible; }
-.bic-print .sparkline polyline { fill: none; stroke: #00bdd6; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.bic-print .target { margin: .5em auto 0; max-width: 12em; }
-.bic-print .target-bar { height: 4px; border-radius: 2px; overflow: hidden; background: #e5e7eb; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-.bic-print .target-fill { height: 100%; background: #00bdd6; }
-.bic-print .target.reached .target-fill { background: #15803d; }
+.bic-print .sparkline { display: block; margin: .4em 0 0; max-width: 100%; overflow: visible; }
+.bic-print .sparkline polyline { fill: none; stroke: #1240e0; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.bic-print .target { margin: .5em 0 0; max-width: 12em; }
+.bic-print .target-bar { height: 4px; border-radius: 2px; overflow: hidden; background: #d8dce6; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.bic-print .target-fill { height: 100%; background: #1240e0; }
+.bic-print .target.reached .target-fill { background: #0b7a3e; }
 .bic-print-filter { display: inline-block; margin-right: 1em; font-size: .9em; }
 .bic-print-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75em; }
+/* <tab-group>: its sections one under the other, each with its heading */
+.bic-tab-group > section { margin-bottom: 1em; }
+.bic-tab-group > section[hidden] { display: block; }
 `;
 
 // The document a Host prints: the copy of the dashboard (`html`, untrusted, cleaned by sanitizeSnapshot),
@@ -980,6 +984,11 @@ function componentsFile(components, base = globalThis.location?.href) {
   return url;
 }
 
+// layout.css, next to bi-components.js: the page around the components (src/layout.css)
+export function layoutFile(components) {
+  return new URL('layout.css', components).href;
+}
+
 const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'css', 'theme', 'lang', 'base'];
 
 // The libraries bi-components.js loads from its own folder when a component needs them (src/libraries.js):
@@ -1040,7 +1049,7 @@ export function buildSrcdoc(options = {}) {
 // embedDashboard: the one function a Host calls
 // ---------------------------------------------------------------------------
 
-const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base'];
+const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base', 'layout'];
 const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
@@ -1072,13 +1081,17 @@ export function embedDashboard(container, options = {}) {
   if (typeof options.resolveQuery !== 'function') {
     fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
   }
-  const { components, html, resources = [], css = '', theme, lang = 'en', base, ...bridgeOptions } = options;
+  const { components, html, resources = [], css = '', theme, lang = 'en', base, layout = true, ...bridgeOptions } = options;
+  if (typeof layout !== 'boolean') {
+    fail('layout must be true (the default: layout.css next to bi-components.js lays out the dashboard) or false (your own CSS, in resources or css)');
+  }
   // The title of the frame, read by screen readers: in the language of the dashboard unless given
   const title = options.title ?? msg('dashboard.title', {}, lang);
   // Checked now, not when the first dashboard is shown, and resolved once: a page whose address changes
   // (a route of a single-page app) still gives every dashboard the same files.
   const script = componentsFile(components, base);
-  const { head } = frameResources(resources, base);
+  // layout.css first: in the layer "bic", below any rule of the Host whatever the order; first, all the same
+  const { head } = frameResources([...(layout ? [layoutFile(script)] : []), ...resources], base);
   const files = head.map((resource) => resource.href || resource.src);
   const stylesheets = head.filter((resource) => resource.type === 'style').map((resource) => resource.href);
 

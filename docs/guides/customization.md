@@ -20,36 +20,45 @@ The same file gives the same look to a page of your own and to a dashboard writt
 
 ``` css title="bi-components-theme.css"
 :root {
-  --bic-primary: #4f46e5;
-  --bic-palette: #4f46e5, #f59e0b, #10b981, #ef4444, #8b5cf6, #06b6d4;
+  --bic-primary: light-dark(#4f46e5, #a5b4fc);
+  --bic-palette: #4f46e5, #94a3b8, #10b981, #f59e0b, #ef4444, #8b5cf6;
   --bic-font: Inter, system-ui, sans-serif;
-  --bic-radius: .25em;
-}
-:root[data-theme="dark"] {
-  --bic-bg: #111827;
-  --bic-fg: #f3f4f6;
+  --bic-radius: .5rem;
 }
 ```
 
-A variable you leave out keeps its default. The file can come before or after `bi-components.js`.
+A variable you leave out keeps its default. The file can come before or after `bi-components.js`. The defaults are in the cascade layer `bic`, so any rule of yours wins, whatever its order or specificity.
+
+The look of each component (text, colours, tables, score cards, filters, the colours of the charts) is in the component itself, and reads these variables. The page around the components (the grid, the card around each chart) is in an optional file, `layout.css`: see [Layout](layout.md).
 
 ## Colors
 
-Components read seven CSS variables. Define them on `:root` (or on any parent element) to match your product:
+Components read these CSS variables. Define them on `:root` (or on any parent element) to match your product:
 
 ``` css
 :root {
-  --bic-bg: #ffffff;       /* background of cards, tables and tooltips */
-  --bic-fg: #1f2937;       /* text and axes */
-  --bic-border: #e5e7eb;   /* borders and grid lines */
-  --bic-primary: #00bdd6;  /* selection, links, active filter */
-  --bic-success: #15803d;  /* positive change of a score card */
-  --bic-error: #b91c1c;    /* negative change, error messages */
-  --bic-warning: #b45309;  /* the warn rules of a table or a score card */
+  --bic-bg: light-dark(#ffffff, #11162a);       /* surface: cards, tables, tooltips, lists */
+  --bic-fg: light-dark(#0b1020, #e9ecf5);       /* text */
+  --bic-muted: light-dark(#535b6e, #a2aac0);    /* labels, axes, notes */
+  --bic-border: light-dark(#d8dce6, #2a3250);   /* fine rules: borders and grid lines */
+  --bic-ground: light-dark(#ffffff, #0a0d18);   /* the page around the cards (layout.css) */
+  --bic-primary: light-dark(#1240e0, #7b97ff);  /* selection, links, active filter and tab */
+  --bic-accent: light-dark(#e63e0c, #ff7a4d);   /* what matters: reference lines and targets */
+  --bic-success: light-dark(#0b7a3e, #4fd08a);  /* a rise of a score card, good rules */
+  --bic-error: light-dark(#c62a1f, #ff7b6e);    /* a fall, bad rules, error messages */
+  --bic-warning: light-dark(#9a5b00, #f2b347);  /* the warn rules of a table or a score card */
 }
 ```
 
-If your page uses [DaisyUI](https://daisyui.com/), there is nothing to do: the variables default to the DaisyUI ones (`--color-base-100`, `--color-base-content`, `--color-base-300`, `--color-primary`, `--color-success`, `--color-error`, `--color-warning`).
+These are the defaults. `light-dark(light, dark)` gives the first value on a light page and the second on a dark one. A plain colour is the same in both modes.
+
+The variables do not fall back to the ones of a CSS framework. With [daisyUI](https://daisyui.com/), map its theme once:
+
+``` css
+:root { --bic-bg: var(--color-base-100); --bic-fg: var(--color-base-content); --bic-border: var(--color-base-300);
+        --bic-ground: var(--color-base-200); --bic-primary: var(--color-primary); --bic-success: var(--color-success);
+        --bic-error: var(--color-error); --bic-warning: var(--color-warning); }
+```
 
 ## Chart palette
 
@@ -57,16 +66,16 @@ The colors of the series are a list, in CSS:
 
 ``` css
 :root {
-  --bic-palette: #0891b2, #f59e0b, #10b981, #ef4444, #8b5cf6;
+  --bic-palette: #0891b2, #94a3b8, #10b981, #f59e0b, #ef4444;
 }
 ```
 
-Any CSS color works, `var(--brand-blue)` too. A word that is not a color is left out. Charts read it when they are drawn, so a palette under `:root[data-theme="dark"]` follows the mode.
+Any CSS color works, `var(--brand-blue)` and `light-dark()` too. A word that is not a color is left out. Charts read it when they are drawn, so the palette follows the mode. The default palette leads with one strong colour and a quiet second one, for a comparison.
 
 Or in JavaScript, in one line:
 
 ``` js
-window.dashboard.sync({ theme: { palette: ['#0891b2', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6'] } });
+window.dashboard.sync({ theme: { palette: ['#0891b2', '#94a3b8', '#10b981', '#f59e0b', '#ef4444'] } });
 ```
 
 Charts already on screen are redrawn. Run this in a `<script type="module">`, which runs after `bi-components.js`. A palette given in JavaScript (or in the `state` of a Host) wins over `--bic-palette`.
@@ -75,21 +84,37 @@ Charts already on screen are redrawn. Run this in a `<script type="module">`, wh
 
 | Variable | Default | |
 |---|---|---|
-| `--bic-font` | The font of the page | The font of the components and of the text of the charts. ECharts draws on a canvas, which does not inherit fonts: without `--bic-font`, charts keep the font of ECharts. |
-| `--bic-radius` | `.4em` | The corners of buttons, inputs, lists, loading placeholders and error boxes. |
-| `--bic-gap` | `.6rem` | The space between the small charts of `repeat-by` (and `.4rem` in `<bar-chart-grid>`). |
+| `--bic-font` | The font of the page | The font of the components and of the text of the charts. Without it, charts take the font of the page too. |
+| `--bic-radius` | `.25rem` | The corners of cards, buttons, inputs, lists, loading placeholders and error boxes. |
+| `--bic-gap` | `1rem` | The space between the cards of `layout.css`, and between the small charts of `repeat-by` and `<bar-chart-grid>`. |
 
-The size of the text is the one of the page: components are sized in `em`. Set `font-size` on a parent element to make them larger.
+The size of the text is the one of the page: components are sized in `em`. Set `font-size` on a parent element to make them larger. Numbers use tabular figures, so they line up in columns.
+
+## Parts
+
+Each component shows some of its inner elements as parts, for the rules the variables do not cover:
+
+``` css
+bar-chart::part(title) { text-transform: uppercase; letter-spacing: .04em; }
+score-card::part(value) { font-weight: 700; }
+tab-group::part(tab) { font-size: .875rem; }
+```
+
+| Component | Parts |
+|---|---|
+| Charts and tables | `title`, `body`, `content`, `overlay`, `download-button` |
+| `<score-card>` | `card`, `label`, `value`, `sparkline` |
+| `<tab-group>` | `tablist`, `tab` |
 
 ## Light and dark
 
-`data-theme="dark"` on `<html>` starts the page in dark mode. To switch while the page is open:
+`data-theme="dark"` on `<html>` starts the page in dark mode, and `data-theme="light"` keeps it light. Without it, a page with `layout.css` follows the system. A page that sets its own `color-scheme` gets the colours of that scheme. To switch while the page is open:
 
 ``` js
 window.dashboard.sync({ theme: { mode: 'dark' } });   // or 'light'
 ```
 
-Nothing is reloaded and no query is sent again.
+Nothing is reloaded and no query is sent again. A print is always light.
 
 ## Number formats
 
@@ -200,6 +225,7 @@ The Host sets all of this from outside, for dashboards it did not write:
 | Language | `<html lang="fr">`, or `lang` on a parent element | The `lang` option |
 | Texts of the components | `BIComponents.setMessages(lang, texts)` | `state: { variables: { messages: { [lang]: texts } } }` |
 | Locale of numbers | `window.dashboard.sync({ variables: { locale } })` | `state: { variables: { locale } }` |
+| The page around the components | `<link rel="stylesheet" href=".../layout.css">` | Included by default; `layout: false` leaves it out |
 | A CSS framework | Your page loads what it wants | The `resources` option |
 
 See [Give dashboards a look](sandbox.md#6-give-dashboards-a-look).

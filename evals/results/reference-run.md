@@ -2,12 +2,12 @@
 
 |  | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All | 50 | 50 (100 %) | 50 (100 %) | 1.00 | 50 | 3765 | 57 |
-| EN | 35 | 35 (100 %) | 35 (100 %) | 1.00 | 35 | 3764 | 53 |
-| FR | 15 | 15 (100 %) | 15 (100 %) | 1.00 | 15 | 3767 | 67 |
-| hard | 16 | 16 (100 %) | 16 (100 %) | 1.00 | 16 | 3769 | 84 |
-| medium | 19 | 19 (100 %) | 19 (100 %) | 1.00 | 19 | 3764 | 53 |
-| simple | 15 | 15 (100 %) | 15 (100 %) | 1.00 | 15 | 3761 | 33 |
+| All | 52 | 52 (100 %) | 52 (100 %) | 1.00 | 52 | 3853 | 59 |
+| EN | 37 | 37 (100 %) | 37 (100 %) | 1.00 | 37 | 3852 | 55 |
+| FR | 15 | 15 (100 %) | 15 (100 %) | 1.00 | 15 | 3854 | 67 |
+| hard | 17 | 17 (100 %) | 17 (100 %) | 1.00 | 17 | 3857 | 87 |
+| medium | 20 | 20 (100 %) | 20 (100 %) | 1.00 | 20 | 3852 | 54 |
+| simple | 15 | 15 (100 %) | 15 (100 %) | 1.00 | 15 | 3849 | 33 |
 
 Valid: no validator error. Correct: every expected query sent. Correctness: the mean share of the expected queries found, partial matches counted. Tokens: the characters divided by 4, an estimate.
 
@@ -48,6 +48,8 @@ Valid: no validator error. Correct: every expected query sent. Correctness: the 
 | en-33 | yes | 1.00 |  |
 | en-34 | yes | 1.00 |  |
 | en-35 | yes | 1.00 |  |
+| en-36 | yes | 1.00 |  |
+| en-37 | yes | 1.00 |  |
 | fr-01 | yes | 1.00 |  |
 | fr-02 | yes | 1.00 |  |
 | fr-03 | yes | 1.00 |  |

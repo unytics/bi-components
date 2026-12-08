@@ -624,7 +624,7 @@ await check('libraries on demand in a sandboxed frame: echarts.js and ssf.js nex
   const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
   assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${DIST}/bi-components\\.js ${DIST}/echarts\\.js ${DIST}/ssf\\.js;`));
   const loaded = () => frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort());
-  assert.deepEqual(await loaded(), [`${DIST}/bi-components.js`, `${DIST}/echarts.js`, `${DIST}/ssf.js`]);
+  assert.deepEqual(await loaded(), [`${DIST}/bi-components.js`, `${DIST}/echarts.js`, `${DIST}/layout.css`, `${DIST}/ssf.js`]);
   // Any other file of that folder is refused
   const other = await frame.evaluate((src) => new Promise((resolve) => {
     const element = Object.assign(document.createElement('script'), { src, onload: () => resolve('loaded'), onerror: () => resolve('blocked') });
@@ -640,7 +640,7 @@ await check('libraries on demand in a sandboxed frame: echarts.js and ssf.js nex
   await settle(frame);
   assert.match(await text(frame, 'score-card'), /Revenue 12\.3k/);
   frame = await dashboardFrame(page);
-  assert.deepEqual(await frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort()), [`${url}/dist/bi-components.js`, `${url}/dist/ssf.js`]);
+  assert.deepEqual(await frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort()), [`${url}/dist/bi-components.js`, `${url}/dist/layout.css`, `${url}/dist/ssf.js`]);
   assert.deepEqual(page.problems, []);
   await page.close();
 });
@@ -1555,7 +1555,7 @@ await check('data table · cell formats bar, heatmap, delta: drawn from the rows
   await page.evaluate(() => document.getElementById('full').removeAttribute('page-size'));
   await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelectorAll('tbody tr').length === 15);
   const price = await cells(page, '#full', 3);
-  assert.deepEqual(price.body.map((cell) => Number(cell.style.match(/var\(--bic-primary, #00bdd6\) (\d+)%, transparent\)$/)[1])), prices.map(shade));
+  assert.deepEqual(price.body.map((cell) => Number(cell.style.match(/var\(--bic-primary, #1240e0\) (\d+)%, transparent\)$/)[1])), prices.map(shade));
   assert.deepEqual([...new Set(prices.map(shade))].filter((value) => value === 0 || value === 45).sort(), [0, 45]);
   const transparent = price.body[prices.indexOf(Math.min(...prices))].background;
   assert.match(transparent, /^rgba\(0, 0, 0, 0\)$|\/ 0\)$/);
@@ -3400,8 +3400,14 @@ const onPaper = (page) => page.evaluate(() => {
     noPrint: shown(document.getElementById('button')),
     pageBreak: getComputedStyle(document.getElementById('break')).breakBefore,
     keptWhole: getComputedStyle(document.getElementById('card')).breakInside,
-    background: getComputedStyle(document.documentElement).getPropertyValue('--bic-bg').trim(),
-    text: getComputedStyle(document.documentElement).getPropertyValue('--bic-fg').trim(),
+    // The colours of the theme as a component gets them: light-dark() resolved by the colour scheme of the page
+    ...(() => {
+      const probe = Object.assign(document.createElement('span'), { style: 'background: var(--bic-bg); color: var(--bic-fg)' });
+      document.body.append(probe);
+      const colours = { background: getComputedStyle(probe).backgroundColor, text: getComputedStyle(probe).color };
+      probe.remove();
+      return colours;
+    })(),
   };
 });
 
@@ -3428,7 +3434,7 @@ await check('print a page: charts as vector drawings, every row of a table, no b
     assert.equal(paper.noPrint, false);
     assert.equal(paper.pageBreak, 'page');
     assert.equal(paper.keptWhole, 'avoid');
-    assert.deepEqual([paper.background, paper.text], theme === 'dark' ? ['#ffffff', '#1f2937'] : [paper.background, paper.text]);
+    assert.deepEqual([paper.background, paper.text], ['rgb(255, 255, 255)', 'rgb(11, 16, 32)'], 'light colours on paper, whatever the theme');
     // The drawing has the colours of a light page: its text is dark
     const fills = await page.evaluate(() => [...document.getElementById('chart').shadowRoot.querySelectorAll('.bic-print-figure svg text')].map((text) => text.getAttribute('fill')));
     assert.ok(fills.length && fills.every((fill) => !/229, 231, 235|#e5e7eb/i.test(fill)), fills.join(' '));
@@ -3500,7 +3506,8 @@ await check('print a sandboxed dashboard: only with the option, from a checked c
     assert.ok(shape.height > 2500, `several sheets: ${shape.height} px`);
   }
   await copy.close();
-  assert.deepEqual(requests.filter((address) => !address.startsWith('data:')), [], 'nothing loaded by the print frame');
+  // Nothing loaded by the print frame but the stylesheets of the Host: here layout.css, which every frame gets
+  assert.deepEqual(requests.filter((address) => !address.startsWith('data:')), [`${url}/dist/layout.css`], 'nothing loaded by the print frame but layout.css');
   assert.deepEqual(await page.evaluate(() => window.errors), []);
   assert.deepEqual(page.problems, []);
   await page.close();
@@ -4091,6 +4098,150 @@ await check('theme file: the colors, the palette, the font, the corners and the 
   await page.evaluate(() => window.dashboard.sync({ theme: { palette: ['#111111', '#222222'] } }));
   await settle(page);
   assert.deepEqual(await seriesColors(page, '#channels'), ['#111111', '#222222']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+// layout.css and <tab-group> (tests/e2e/pages/layout.html): tags in reading order, no CSS
+const tabsState = (page) => page.evaluate(() => {
+  const group = document.querySelector('tab-group');
+  const tabs = [...group.shadowRoot.querySelectorAll('[role="tab"]')];
+  return {
+    labels: tabs.map((tab) => tab.textContent),
+    selected: tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true'),
+    focused: tabs.indexOf(group.shadowRoot.activeElement),
+    shown: group.sections.map((section) => section.getBoundingClientRect().height > 0),
+    headings: group.sections.map((section) => getComputedStyle(section.querySelector('h2')).display !== 'none'),
+  };
+});
+
+await check('tabs: one section at a time, every one queried and drawn at its width, keys, a print shows every tab', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await fakeApi(page);
+  await page.goto(`${url}/tests/e2e/pages/layout.html`);
+  await settle(page);
+
+  step('the tabs are named by the first heading of each section; the first is open, the others queried all the same');
+  assert.deepEqual(await tabsState(page), { labels: ['Countries', 'Channels', 'Detail'], selected: 0, focused: -1, shown: [true, false, false], headings: [false, false, false] });
+  const panels = await page.evaluate(() => document.querySelector('tab-group').sections.map((section) => [section.getAttribute('role'), section.ariaLabel]));
+  assert.deepEqual(panels, [['tabpanel', 'Countries'], ['tabpanel', 'Channels'], ['tabpanel', 'Detail']]);
+  assert.deepEqual(await page.evaluate(() => ['#first', '#second', '#third'].map((id) => window.bic.find(id).dataset.state)), ['ready', 'ready', 'ready']);
+
+  step('a chart in a hidden tab is drawn at the width of the open one, and keeps it once shown');
+  const widths = () => page.evaluate(() => ['#first', '#second'].map((id) => Math.round(window.bic.find(id).chart.getWidth())));
+  const [first, second] = await widths();
+  assert.ok(first > 900, `${first}`);
+  assert.equal(second, first);
+  await page.locator('tab-group').getByRole('tab', { name: 'Channels' }).click();
+  await page.waitForTimeout(300);
+  assert.deepEqual((await tabsState(page)).shown, [false, true, false]);
+  const shown = await page.evaluate(() => ({ chart: Math.round(window.bic.find('#second').chart.getWidth()), element: Math.round(window.bic.find('#second').getBoundingClientRect().width) }));
+  assert.equal(shown.chart, first);
+  assert.ok(shown.element >= shown.chart, JSON.stringify(shown));
+  // Opening a tab is the viewer's: no query is sent again
+  assert.deepEqual(await page.evaluate(() => ['#first', '#second', '#third'].map((id) => window.bic.find(id).dataset.state)), ['ready', 'ready', 'ready']);
+
+  step('keys: the arrows move and wrap around, Home and End, one stop in the tab order');
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual(await tabsState(page).then(({ selected, focused }) => [selected, focused]), [2, 2]);
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual(await tabsState(page).then(({ selected, focused }) => [selected, focused]), [0, 0]);
+  await page.keyboard.press('ArrowLeft');
+  assert.deepEqual(await tabsState(page).then(({ selected, focused }) => [selected, focused]), [2, 2]);
+  await page.keyboard.press('Home');
+  assert.deepEqual(await tabsState(page).then(({ selected, focused }) => [selected, focused]), [0, 0]);
+  await page.keyboard.press('End');
+  assert.deepEqual(await tabsState(page).then(({ selected }) => selected), 2);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelector('tab-group').shadowRoot.querySelectorAll('[role="tab"]')].map((tab) => tab.tabIndex)), [-1, -1, 0]);
+  assert.equal(await page.evaluate(() => window.bic.find('#third').shadowRoot.querySelectorAll('tbody tr').length > 0), true);
+
+  step('a print: every section, each with its heading, and no tab list; the screen comes back as it was');
+  await page.emulateMedia({ media: 'print' });
+  await page.waitForTimeout(200);
+  const printed = await tabsState(page);
+  assert.deepEqual([printed.shown, printed.headings], [[true, true, true], [true, true, true]]);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('tab-group').shadowRoot.querySelector('[role="tablist"]')).display), 'none');
+  await page.emulateMedia({ media: 'screen' });
+  await page.waitForTimeout(200);
+  const after = await tabsState(page);
+  assert.deepEqual([after.selected, after.shown, after.headings], [2, [false, false, true], [false, false, false]]);
+
+  step('a copy for a Host that prints: every section, with its heading, without the tabs');
+  const copy = await page.evaluate(() => document.querySelector('tab-group').print_html());
+  assert.match(copy, /^<div class="bic-tab-group">/);
+  assert.equal((copy.match(/<h2/g) || []).length, 3);
+  assert.doesNotMatch(copy, /hidden|role="tablist"/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('layout.css: no sideways scroll at 400 and 1200 px, score cards in one row, bic-row stacks below 600 px, dark mode', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+  await fakeApi(page);
+  const boxes = () => page.evaluate(() => {
+    const box = (element) => { const { top, left, width, height } = element.getBoundingClientRect(); return { top: Math.round(top), left: Math.round(left), width: Math.round(width), bottom: Math.round(top + height) }; };
+    return {
+      scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      cards: [...document.querySelectorAll('body > score-card')].map(box),
+      filters: [...document.querySelectorAll('body > period-filter, body > value-filter')].map(box),
+      row: [box(document.getElementById('left')), box(document.getElementById('right'))],
+      overflowing: [...document.querySelectorAll('body *')].filter((element) => element.getBoundingClientRect().right > document.documentElement.clientWidth + 1).map((element) => element.localName),
+    };
+  });
+
+  step('1200 px: four score cards in one row, the filters in one row above them, two charts side by side');
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto(`${url}/tests/e2e/pages/layout.html`);
+  await settle(page);
+  let seen = await boxes();
+  assert.equal(seen.scroll, 0);
+  assert.deepEqual(seen.overflowing, []);
+  assert.equal(new Set(seen.cards.map((card) => card.top)).size, 1, JSON.stringify(seen.cards));
+  assert.equal(new Set(seen.cards.map((card) => card.width)).size, 1, 'equal columns');
+  assert.equal(new Set(seen.filters.map((filter) => filter.top)).size, 1, JSON.stringify(seen.filters));
+  assert.ok(seen.filters[0].bottom <= seen.cards[0].top);
+  assert.equal(seen.row[0].top, seen.row[1].top);
+  assert.ok(seen.row[1].left > seen.row[0].left);
+  // A card around each component: the surface, a fine edge, no shadow
+  const card = await page.evaluate(() => { const style = getComputedStyle(document.getElementById('left')); return [style.borderTopWidth, style.boxShadow]; });
+  assert.deepEqual(card, ['1px', 'none']);
+
+  step('400 px: no sideways scroll, two score cards per row, the charts of a bic-row one under the other');
+  await page.setViewportSize({ width: 400, height: 900 });
+  await page.waitForTimeout(400);
+  seen = await boxes();
+  assert.equal(seen.scroll, 0);
+  assert.deepEqual(seen.overflowing, []);
+  assert.equal(seen.cards[0].top, seen.cards[1].top);
+  assert.ok(seen.cards[2].top >= seen.cards[0].bottom);
+  assert.ok(seen.row[1].top >= seen.row[0].bottom, JSON.stringify(seen.row));
+  assert.equal(seen.row[0].left, seen.row[1].left);
+
+  step('dark mode: from the system, and from data-theme, which wins over it');
+  const colours = () => page.evaluate(() => ({ ground: getComputedStyle(document.body).backgroundColor, card: getComputedStyle(document.getElementById('left')).backgroundColor, text: getComputedStyle(document.body).color }));
+  const light = await colours();
+  assert.deepEqual(light, { ground: 'rgb(255, 255, 255)', card: 'rgb(255, 255, 255)', text: 'rgb(11, 16, 32)' });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const dark = await colours();
+  assert.deepEqual(dark, { ground: 'rgb(10, 13, 24)', card: 'rgb(17, 22, 42)', text: 'rgb(233, 236, 245)' });
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  assert.deepEqual(await colours(), light);
+  await page.evaluate(() => { delete document.documentElement.dataset.theme; });
+  await page.emulateMedia({ colorScheme: 'light' });
+  assert.deepEqual(await colours(), light);
+  await page.evaluate(() => window.dashboard.sync({ theme: { mode: 'dark' } }));
+  await settle(page);
+  assert.deepEqual(await colours(), dark);
+  // The charts follow: the text of their axes is the light text of the dark theme
+  const axis = await page.evaluate(() => window.bic.find('#left').chart.getOption().xAxis[0].axisLabel?.color);
+  assert.ok(axis && axis !== 'rgb(83, 91, 110)' && axis !== '#535b6e', `${axis}`);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

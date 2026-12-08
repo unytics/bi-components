@@ -44,7 +44,7 @@ const PIVOT_CSS = `
   tr.bic-subtotal:not(.selected) td { background: color-mix(in srgb, currentColor 4%, transparent); }
   tr.bic-subtotal td { font-weight: 600; }
   .bic-toggle { padding: 0 .4em 0 0; font: inherit; line-height: 1; color: inherit; background: none; border: 0; cursor: pointer; }
-  .bic-toggle:focus-visible { outline: 2px solid var(--bic-primary, #00bdd6); outline-offset: 1px; }
+  .bic-toggle:focus-visible { outline: 2px solid var(--bic-primary, #1240e0); outline-offset: 1px; }
 `;
 
 
@@ -58,66 +58,73 @@ class DataTable extends ChartElement {
     // With a search box or pages, the table scrolls between them: they stay in view
     return `
       ${this.has_tools ? '.bic-scroll' : '.bic-content'} { overflow: auto; max-height: ${this.getAttribute('max-height') || 'none'}; }
-      table { width: 100%; border-collapse: collapse; font-size: .9em; }
-      th, td { border-bottom: 1px solid var(--bic-border, #ddd); padding: .45em .6em; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
-      th { position: sticky; top: 0; background: var(--bic-bg, #fff); cursor: pointer; user-select: none; white-space: nowrap; }
-      th:hover { color: var(--bic-primary, #00bdd6); }
-      th:not([data-column]) { cursor: default; color: inherit; }
+      table { width: 100%; border-collapse: collapse; font-size: .9375em; line-height: 1.4; font-variant-numeric: tabular-nums; }
+      th, td { border-bottom: 1px solid var(--bic-border, #d8dce6); padding: .5em .75em; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
+      th:first-child, td:first-child { padding-left: 0; }
+      th:last-child, td:last-child { padding-right: 0; }
+      th {
+        position: sticky; top: 0; background: var(--bic-bg, #fff); cursor: pointer; user-select: none; white-space: nowrap;
+        font-size: .8667em; font-weight: 600; color: var(--bic-muted, inherit); vertical-align: bottom;
+        border-bottom-color: color-mix(in srgb, var(--bic-fg, currentColor) 45%, transparent);
+      }
+      th:hover { color: var(--bic-primary, #1240e0); }
+      th:not([data-column]) { cursor: default; color: var(--bic-muted, inherit); }
       /* A sortable header is a button that looks like its text */
       th button.bic-sort { all: unset; cursor: pointer; display: inline; white-space: inherit; }
-      th button.bic-sort:focus-visible { outline: 2px solid var(--bic-primary, #00bdd6); outline-offset: 2px; border-radius: .2em; }
+      th button.bic-sort:focus-visible { outline: 2px solid var(--bic-primary, #1240e0); outline-offset: 2px; border-radius: .2em; }
       td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
       tbody tr[data-value] { cursor: pointer; }
-      tbody tr:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
-      tbody tr.selected { background: color-mix(in srgb, var(--bic-primary, #00bdd6) 22%, transparent); }
+      tbody tr:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+      tbody tr.selected { background: color-mix(in srgb, var(--bic-primary, #1240e0) 14%, transparent); box-shadow: inset 2px 0 0 var(--bic-primary, #1240e0); }
       /* (a line drawn as a shadow: the border of a sticky cell does not follow it when borders are collapsed) */
       /* Only theme variables: the cells follow light and dark themes */
       td.bar {
         --bar: linear-gradient(to right, transparent var(--bar-from), var(--bar-color) var(--bar-from), var(--bar-color) var(--bar-to), transparent var(--bar-to));
-        --bar-color: color-mix(in srgb, var(--bic-primary, #00bdd6) 25%, transparent);
+        --bar-color: color-mix(in srgb, var(--bic-primary, #1240e0) 22%, transparent);
         --bar-line: color-mix(in srgb, currentColor 35%, transparent);
-        /* (as wide as the text of the cell, which has .6em of padding on each side) */
-        background: var(--bar) center / calc(100% - 1.2em) 1.5em no-repeat;
+        /* (as wide as the text of the cell, which has .75em of padding on each side) */
+        background: var(--bar) center / calc(100% - 1.5em) 1.5em no-repeat;
         min-width: 7em;  /* room for a bar next to a short number */
       }
-      td.bar.centered { background: linear-gradient(var(--bar-line), var(--bar-line)) center / 1px 100% no-repeat, var(--bar) center / calc(100% - 1.2em) 1.5em no-repeat; }
-      td.up { color: var(--bic-success, #15803d); }
-      td.down { color: var(--bic-error, #b91c1c); }
-      td.bic-none { text-align: center; opacity: .6; }
+      td.bar.centered { background: linear-gradient(var(--bar-line), var(--bar-line)) center / 1px 100% no-repeat, var(--bar) center / calc(100% - 1.5em) 1.5em no-repeat; }
+      td.up { color: var(--bic-success, #0b7a3e); }
+      td.down { color: var(--bic-error, #c62a1f); }
+      td.bic-none { text-align: center; color: var(--bic-muted, inherit); }
       .bic-tools { margin-bottom: .5em; }
       .bic-search {
-        box-sizing: border-box; width: 100%; max-width: 20em; padding: .35em .6em; font: inherit; font-size: .9em;
-        color: inherit; background: transparent; border: 1px solid var(--bic-border, #ddd); border-radius: var(--bic-radius, .4em);
+        box-sizing: border-box; width: 100%; max-width: 20em; min-height: 2.75rem; padding: .5em .75em; font: inherit; font-size: 1rem;
+        color: inherit; background: var(--bic-bg, transparent); border: 1px solid color-mix(in srgb, var(--bic-fg, currentColor) 30%, transparent); border-radius: var(--bic-radius, .25rem);
       }
-      .bic-search:focus-visible { outline: 2px solid var(--bic-primary, #00bdd6); outline-offset: -1px; }
-      .bic-foot { display: flex; align-items: center; gap: 1em; margin-top: .5em; font-size: .85em; }
-      .bic-note { opacity: .7; }
+      .bic-search:focus-visible { outline: 2px solid var(--bic-primary, #1240e0); outline-offset: -1px; }
+      .bic-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .5em 1em; margin-top: .5em; font-size: .8125em; }
+      .bic-note { color: var(--bic-muted, inherit); }
       .bic-pager { display: flex; align-items: center; gap: .6em; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
       .bic-pager button {
-        padding: .3em .7em; font: inherit; line-height: 1; color: inherit; background: transparent;
-        border: 1px solid var(--bic-border, #ddd); border-radius: var(--bic-radius, .4em); cursor: pointer;
+        min-width: 2.75rem; min-height: 2.75rem; padding: 0 .9em; font: inherit; line-height: 1; color: inherit; background: var(--bic-bg, transparent);
+        border: 1px solid var(--bic-border, #d8dce6); border-radius: var(--bic-radius, .25rem); cursor: pointer;
       }
-      .bic-pager button:hover:not(:disabled) { color: var(--bic-primary, #00bdd6); border-color: currentColor; }
+      .bic-pager button:hover:not(:disabled) { color: var(--bic-primary, #1240e0); border-color: currentColor; }
+      .bic-pager button:focus-visible { outline: 2px solid var(--bic-primary, #1240e0); outline-offset: 1px; }
       .bic-pager button:disabled { opacity: .4; cursor: default; }
       .bic-tools[hidden], .bic-foot[hidden], .bic-pager[hidden] { display: none; }
-      tfoot td { position: sticky; bottom: 0; background: var(--bic-bg, #fff); font-weight: 600; border-bottom: 0; box-shadow: inset 0 1px 0 var(--bic-border, #ddd); }
+      tfoot td { position: sticky; bottom: 0; background: var(--bic-bg, #fff); font-weight: 600; border-bottom: 0; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bic-fg, currentColor) 45%, transparent); }
       /* Rules: the color of the level on the text, 14 % of it behind (as the badge of a score card). After delta: a rule wins */
-      td.bic-good { color: var(--bic-success, #15803d); background-color: color-mix(in srgb, var(--bic-success, #15803d) 14%, transparent); }
-      td.bic-bad { color: var(--bic-error, #b91c1c); background-color: color-mix(in srgb, var(--bic-error, #b91c1c) 14%, transparent); }
-      td.bic-warn { color: var(--bic-warning, #b45309); background-color: color-mix(in srgb, var(--bic-warning, #b45309) 14%, transparent); }
+      td.bic-good { color: var(--bic-success, #0b7a3e); background-color: color-mix(in srgb, var(--bic-success, #0b7a3e) 14%, transparent); }
+      td.bic-bad { color: var(--bic-error, #c62a1f); background-color: color-mix(in srgb, var(--bic-error, #c62a1f) 14%, transparent); }
+      td.bic-warn { color: var(--bic-warning, #9a5b00); background-color: color-mix(in srgb, var(--bic-warning, #9a5b00) 14%, transparent); }
       th.bic-wide { white-space: normal; }
       td.bic-spark { padding-top: .3em; padding-bottom: 0; width: ${SPARKLINE_WIDTH}px; }
       .bic-spark svg { display: block; overflow: visible; }
-      .bic-spark polyline { fill: none; stroke: var(--bic-primary, #00bdd6); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-      a.bic-link { color: var(--bic-primary, #00bdd6); }
+      .bic-spark polyline { fill: none; stroke: var(--bic-primary, #1240e0); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+      a.bic-link { color: var(--bic-primary, #1240e0); }
       /* Frozen dimensions (a table wider than its box): above the cells that scroll under them, the corner above all */
       th { z-index: 2; }
       th.bic-frozen { z-index: 3; }
       td.bic-frozen { position: sticky; z-index: 1; background-color: var(--bic-bg, #fff); }
       tfoot td.bic-frozen { z-index: 2; }
       tbody tr:hover > td.bic-frozen { background-image: linear-gradient(color-mix(in srgb, currentColor 6%, transparent), color-mix(in srgb, currentColor 6%, transparent)); }
-      tbody tr.selected > td.bic-frozen { background-image: linear-gradient(color-mix(in srgb, var(--bic-primary, #00bdd6) 22%, transparent), color-mix(in srgb, var(--bic-primary, #00bdd6) 22%, transparent)); }
-      .bic-frozen.bic-edge { box-shadow: inset -1px 0 0 var(--bic-border, #ddd); }
+      tbody tr.selected > td.bic-frozen { background-image: linear-gradient(color-mix(in srgb, var(--bic-primary, #1240e0) 22%, transparent), color-mix(in srgb, var(--bic-primary, #1240e0) 22%, transparent)); }
+      .bic-frozen.bic-edge { box-shadow: inset -1px 0 0 var(--bic-border, #d8dce6); }
       /* A pivot: its header sticks as a whole, above the frozen cells; its frozen header cells stick to the left */
       table > thead.bic-pivot { z-index: 3; }
       table > thead.bic-pivot th.bic-frozen { position: sticky; background: var(--bic-bg, #fff); }
@@ -570,7 +577,7 @@ class DataTable extends ChartElement {
     }
     if (column.heatmap && !total) {
       // From transparent (the smallest value) to 45 % of the primary color (the largest)
-      styles.push(`background-color: color-mix(in srgb, var(--bic-primary, #00bdd6) ${Math.round(45 * shareOf(value, column.heatmap))}%, transparent)`);
+      styles.push(`background-color: color-mix(in srgb, var(--bic-primary, #1240e0) ${Math.round(45 * shareOf(value, column.heatmap))}%, transparent)`);
     }
     const level = ruleOf(value, column.rules);
     if (level) {

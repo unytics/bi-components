@@ -17,7 +17,7 @@ A chat in Next.js on the [AI SDK](https://ai-sdk.dev). Ask "revenue by country a
 | `components/Dashboard.tsx` | `embedDashboard(element, { json, resolveQuery })`: the dashboard in a sandboxed frame. |
 | `lib/queries.mjs` | `resolveQuery`: the queries of one render in one `POST`. |
 | `app/api/queries/route.ts`, `lib/engine.mjs` | The engine: the [file of measures](../data/measures.json) of the examples on [`orders.csv`](../data/orders.csv), in DuckDB. Yours replaces it. |
-| `app/bi-components.js/route.ts` | Serves the `dist/bi-components.js` of the repository, which each frame loads. |
+| `app/bi-components.js/route.ts`, `app/layout.css/route.ts` | Serve the `dist/bi-components.js` and `dist/layout.css` of the repository, which each frame loads. |
 
 The model sees the names of the measures only: `measure="revenue"`, never SQL. Every query of a dashboard is checked by `sanitizeSpec`, then by the file of measures.
 

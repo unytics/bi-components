@@ -5,7 +5,7 @@
 //   { "tag": "bar-chart", "measure": "revenue", "by": "country", "horizontal": true }
 //
 // A dashboard is a list of nodes. A node is an object, `tag` and its attributes, or a text. A node holds other
-// nodes in `children`: `{ "tag": "div", "class": "grid grid-cols-2 gap-4", "children": [...] }`. An attribute is a
+// nodes in `children`: `{ "tag": "div", "class": "bic-row", "children": [...] }`. An attribute is a
 // text, a number, or true for an attribute written without a value; false and null leave it out.
 // (`tag` and not `type`: <value-filter> has an attribute named type.)
 //
@@ -19,8 +19,9 @@
 import { MANIFEST } from './manifest.js';
 import { validateDashboard, decodeEntities } from './validate.js';
 
-// The elements of the layout the schema offers a model, around the components: the HTML a dashboard uses
-// with the classes of Tailwind and daisyUI. dashboardToHtml writes any element; the validator decides.
+// The elements of the layout the schema offers a model, around the components: headings, text, and a
+// { "tag": "div", "class": "bic-row" } for components side by side (layout.css). dashboardToHtml writes any
+// element; the validator decides.
 export const LAYOUT_TAGS = [
   'div', 'section', 'header', 'footer', 'article', 'aside',
   'h1', 'h2', 'h3', 'h4', 'p', 'span', 'strong', 'em', 'small', 'ul', 'ol', 'li', 'details', 'summary', 'hr', 'br',
@@ -357,8 +358,11 @@ export function dashboardJsonSchema({ manifest = MANIFEST, layout = LAYOUT_TAGS,
         properties[attribute] = attributeSchema(definition, descriptions);
       }
     }
-    properties.class = { type: 'string', description: 'Classes of Tailwind: col-span-2 in a grid.' };
-    if (tag.content) {
+    properties.class = { type: 'string', description: 'Classes of the page, if it has its own.' };
+    if (tag.content === 'sections') {
+      properties.children = { type: 'array', items: { $ref: '#/$defs/node' }, description: 'The sections: { "tag": "section", "children": [{ "tag": "h2", "children": ["Sales"] }, ...] }.' };
+    }
+    else if (tag.content) {
       properties.children = { type: 'array', items: { type: 'string' }, maxItems: 1, description: `What goes between the tags: ${tag.content === 'sql' ? 'the SQL of the view' : tag.content}.` };
     }
     defs[name] = {
@@ -373,7 +377,7 @@ export function dashboardJsonSchema({ manifest = MANIFEST, layout = LAYOUT_TAGS,
   }
   defs.element = {
     type: 'object',
-    description: 'An element of the layout around the components, with the classes of Tailwind and daisyUI: { "tag": "div", "class": "grid grid-cols-2 gap-4", "children": [...] }. A text is a string in children.',
+    description: 'An element of the layout around the components: a heading, a text, or components side by side: { "tag": "div", "class": "bic-row", "children": [...] }. The page lays out the rest in reading order. A text is a string in children.',
     properties: {
       tag: { type: 'string', enum: [...layout] },
       class: { type: 'string' },

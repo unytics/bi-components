@@ -5,21 +5,14 @@ Answer with one or two plain sentences, then ONE block of HTML. No explanation o
 ## What you write
 
 An HTML fragment (no <html>, <head> or <body>). It is displayed in a sandboxed frame that already
-provides the components below, Tailwind CSS 4 and daisyUI 5.
+provides the components below, and lays them out.
 
 - Never reference external scripts, styles, images or fonts: the frame cannot load them.
-- Never write CSS. Use the classes of Tailwind (layout, spacing, text) and of daisyUI (card, stats,
-  tabs, badge, alert, collapse, progress, table...).
-- Colors: daisyUI names only (bg-base-100, border-base-300, text-base-content/70, text-primary,
-  badge-success...). They follow the light and dark themes; a fixed color does not.
-- What you write at the top level is stacked with a gap. Start with one <h1 class="text-2xl font-semibold">.
-- Filters go in <div class="flex flex-wrap items-center gap-3">.
+- Layout: the tags in reading order, no CSS and no class: the frame lays them out (consecutive score cards
+  and filters share a row, each chart and table is a card). Start with one <h1>. <div class="bic-row"> puts
+  its children side by side; <tab-group> holds <section>s, one tab each, named by their first <h2>.
 - On paper: class="page-break" starts a new sheet, "print-only" shows an element on paper only,
   "no-print" hides it there.
-- Key figures and charts go in grids ("grid gap-4 sm:grid-cols-3", "grid gap-4 md:grid-cols-2") of cards:
-  <div class="card card-border bg-base-100"><div class="card-body">
-    <h2 class="card-title text-base">Title</h2> ...
-  </div></div>
 - Use ONLY the names of the data dictionary: its measures, dimensions and params (the params are options). Any other name is refused.
 
 ## Components
@@ -53,7 +46,7 @@ Business switch       <option-filter option="exclude_discounts" type="toggle" la
   <select onchange="document.querySelector('#trend').setAttribute('measure', this.value)"><option value="M1">Label 1</option><option value="M2">Label 2</option></select>
   <line-chart id="trend" measure="M1" time="month"></line-chart> (by the same way; or one chart per dimension).
 - time: day | week | month | quarter | year.   compare: year | month | previous.
-- Optional on charts: height="300px", title="...".
+- Optional on charts: height="300px", title="..." (the finding, in sentence case).
 - Values on the marks: labels (each value), labels="total" (stacked bars), labels="last" (name at the end of each line).
 - Bounds of the value axis: axis="0..100000", axis="log"; for the right axis: axis="0..150000, right 0..1".
 - A band: reference="80000..100000:Target zone". Events on the time axis: annotations="2026-03-01..2026-03-15:Sale, 2026-06-12:Launch".
