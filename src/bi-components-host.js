@@ -28,6 +28,9 @@ export { readUrlState, writeUrlState } from './url_state.js';
 
 // The HTML of a dashboard, checked before it is shown: validateDashboard(html, { setup: 'sandbox', dictionary })
 export { validateDashboard } from './validate.js';
+// What the engine accepts, asked once ({ mode: 'capabilities' }), for validateDashboard(html, { capabilities }).
+// null for an engine that does not answer: it keeps working, nothing more is checked.
+export { fetchCapabilities } from './capabilities.js';
 
 // MCP Apps: the interface of a dashboard in the conversation of an assistant. On the server, mcpAppResource
 // writes its resource; on its page, showMcpDashboard shows each dashboard of the tool show_dashboard.

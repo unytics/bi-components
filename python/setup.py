@@ -1,9 +1,11 @@
-"""What pyproject.toml cannot say: the version, and the JavaScript files the package carries.
+"""What pyproject.toml cannot say: the version, and the files of the repository the package carries.
 
 - The version is the one of the package.json of the repository: one number for npm and PyPI.
 - `bi_components.streamlit` shows dashboards without a CDN: dist/bi-components.js and
   dist/bi-components-host.js are copied into the package (src/bi_components/frontend/), where Streamlit
   serves them. The build fails when dist/ is missing: run `npm ci && npm run build` at the root first.
+- The JSON Schemas of the contract, schema/*.schema.json, are copied into src/bi_components/schema/, where
+  `bi_components.contract.schema()` reads them.
 
 A source distribution holds the copied files and its own version (PKG-INFO): it builds without the repository.
 
@@ -20,6 +22,8 @@ HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parent
 FRONTEND = HERE / "src" / "bi_components" / "frontend"
 BUILT_FILES = ("bi-components.js", "bi-components-host.js")
+SCHEMAS = HERE / "src" / "bi_components" / "schema"
+SCHEMA_FILES = ("query-spec.schema.json", "answer.schema.json")
 
 
 def in_repository() -> bool:
@@ -50,8 +54,20 @@ def copy_built_files() -> None:
         shutil.copyfile(built, FRONTEND / name)
 
 
+def copy_schemas() -> None:
+    if not in_repository():
+        missing = [name for name in SCHEMA_FILES if not (SCHEMAS / name).is_file()]
+        if missing:
+            raise SystemExit(f"This source distribution is incomplete: {', '.join(missing)} missing in {SCHEMAS}")
+        return
+    SCHEMAS.mkdir(exist_ok=True)
+    for name in SCHEMA_FILES:
+        shutil.copyfile(REPOSITORY / "schema" / name, SCHEMAS / name)
+
+
 if __name__ == "__main__":  # how setuptools runs this file, for a wheel, a source distribution or an editable install
     from setuptools import setup
 
     copy_built_files()
+    copy_schemas()
     setup(version=version())

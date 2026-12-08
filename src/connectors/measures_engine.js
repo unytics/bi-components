@@ -11,7 +11,7 @@
 // The file is trusted: its SQL goes into the queries as written. What comes from a page never does: names are
 // looked up in the file, and values are written as SQL literals, quoted.
 import { sanitizeSpec, restrictFilters } from './host-bridge.js';
-import { measuresDictionary } from '../measures.js';
+import { measuresDictionary, measuresCapabilities } from '../measures.js';
 import { isNumberFormat } from '../format.js';
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/;
@@ -539,7 +539,11 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
 }
 
 // Checks, applies the rights of the viewer, runs. `run(sql)` returns the rows (a promise or not).
+// `{ mode: 'capabilities' }` is answered with what the engine accepts (measuresCapabilities), and runs nothing.
 export async function queryMeasures(model, payload, run, { rowLevelFilters = null, options = {}, maxLimit, namedQueries } = {}) {
+  if (isObject(payload) && payload.mode === 'capabilities') {
+    return { capabilities: measuresCapabilities(model.data, { named: Object.keys(namedQueries || {}).length > 0 }) };
+  }
   const spec = checkMeasuresQuery(model, payload, { options, maxLimit, namedQueries });
   let compiled = compileMeasuresQuery(model, spec, { rowLevelFilters });
   if (compiled.needsBounds) {

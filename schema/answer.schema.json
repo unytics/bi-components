@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unytics.io/bi-components/schema/answer.schema.json",
+  "title": "The answer of an engine to BI Components, contract 1",
+  "description": "What an engine answers to one query of query-spec.schema.json: rows and meta, an error, or its capabilities. And the answer to a batch of <source-api>. Described in https://unytics.io/bi-components/guides/contract/",
+  "$ref": "#/$defs/answer",
+  "$defs": {
+    "contract": {
+      "description": "The version of the contract these schemas describe.",
+      "const": "1"
+    },
+    "answer": {
+      "oneOf": [
+        { "$ref": "#/$defs/result" },
+        { "$ref": "#/$defs/error" },
+        { "$ref": "#/$defs/capabilities_answer" }
+      ]
+    },
+    "batch": {
+      "description": "The answer to one POST of <source-api>: one answer per id of the request. One query that fails does not fail the others.",
+      "type": "object",
+      "required": ["answers"],
+      "properties": {
+        "answers": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/answer" }
+        }
+      }
+    },
+
+    "result": {
+      "description": "Rows, keyed by the names the query used (`row.country`, `row[\"sum(revenue)\"]`), in the order to display, and help for the display.",
+      "type": "object",
+      "required": ["rows"],
+      "properties": {
+        "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } },
+        "meta": { "$ref": "#/$defs/meta" }
+      },
+      "not": { "anyOf": [{ "required": ["error"] }, { "required": ["capabilities"] }] }
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/value" }
+    },
+    "value": {
+      "description": "A number, a text, a boolean or null. A day is a \"YYYY-MM-DD\" text.",
+      "type": ["number", "string", "boolean", "null"]
+    },
+    "meta": {
+      "description": "Optional help for the display. Everything in it can be left out; an engine may add its own keys (the SQL it ran, for instance).",
+      "type": "object",
+      "properties": {
+        "formats": {
+          "description": "{ column: format }: eur, pct, int, dec, a currency or a spreadsheet pattern such as #,##0.00. A format attribute on the tag wins.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "labels": {
+          "description": "{ column: displayed name }: titles of score cards, legends, column headers.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "time_col": {
+          "description": "The column holding the first day of each period of a time series (date_granularity).",
+          "type": "string",
+          "minLength": 1
+        },
+        "comparisons": {
+          "description": "{ metric: column holding its value on the period of comparison }, usually <metric>_prev. A column <metric>_variation, a ratio (0.082), is read as the variation when present.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "bins": {
+          "description": "{ dimension: width }: the bins asked by the query were computed. Without it, a histogram says the engine does not compute bins.",
+          "type": "object",
+          "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "sql": {
+          "description": "The SQL the engine ran, for the author. Never required.",
+          "type": "string"
+        }
+      }
+    },
+
+    "error": {
+      "description": "A refused or failed query. The message is shown where the component would be: write it for the author, or a model (\"Unknown metrics: margin\"), never a stack trace.",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+
+    "capabilities_answer": {
+      "description": "The answer to { \"mode\": \"capabilities\" }.",
+      "type": "object",
+      "required": ["capabilities"],
+      "properties": {
+        "capabilities": { "$ref": "#/$defs/capabilities" }
+      },
+      "additionalProperties": false
+    },
+    "capabilities": {
+      "description": "What an engine accepts. Only contract and modes are required; what is left out is not checked. An engine may add keys of its own.",
+      "type": "object",
+      "required": ["contract", "modes"],
+      "properties": {
+        "contract": { "$ref": "#/$defs/contract" },
+        "modes": {
+          "description": "The modes of query it accepts. A dashboard that needs another one is refused by validateDashboard.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["semantic", "table", "named"] }
+        },
+        "comparisons": {
+          "description": "The values of period_comparison_method it knows: yoy, mom, prev_period, and its own (a comparable period of a retail calendar), with a label for the page.",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/comparison_name" },
+              {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": { "$ref": "#/$defs/comparison_name" },
+                  "label": { "type": "string" },
+                  "description": { "type": "string" }
+                }
+              }
+            ]
+          }
+        },
+        "dialect": {
+          "description": "The SQL dialect of the expressions of table mode: duckdb, bigquery, snowflake, postgres...",
+          "type": "string",
+          "minLength": 1
+        },
+        "dictionary": {
+          "description": "The names it knows, as in a file of measures, without their SQL.",
+          "type": "object",
+          "properties": {
+            "measures": { "type": "array", "items": { "$ref": "#/$defs/measure" } },
+            "dimensions": { "type": "array", "items": { "$ref": "#/$defs/dimension" } }
+          }
+        },
+        "params": {
+          "description": "The params (param-* attributes) it reads, by name.",
+          "type": "object",
+          "propertyNames": { "pattern": "^\\w{1,100}$" },
+          "additionalProperties": { "$ref": "#/$defs/param" }
+        },
+        "tables": {
+          "description": "Table mode: the tables it exposes and their columns.",
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "comparison_name": { "type": "string", "pattern": "^\\w{1,100}$" },
+    "described": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "synonyms": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "measure": {
+      "allOf": [{ "$ref": "#/$defs/described" }],
+      "properties": {
+        "format": { "type": "string", "minLength": 1 }
+      }
+    },
+    "dimension": {
+      "allOf": [{ "$ref": "#/$defs/described" }],
+      "properties": {
+        "attribute_of": { "type": "string", "description": "An attribute: a column that describes this dimension (the city of a store)." }
+      }
+    },
+    "param": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "boolean, string, number, or the list of the values it takes.",
+          "oneOf": [
+            { "enum": ["boolean", "string", "number"] },
+            { "type": "array", "minItems": 1, "items": { "type": ["string", "number"] } }
+          ]
+        },
+        "label": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    }
+  }
+}

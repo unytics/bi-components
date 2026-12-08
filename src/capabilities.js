@@ -1,0 +1,128 @@
+// What an engine accepts, asked once: `{ "mode": "capabilities" }`. The contract (schema/query-spec.schema.json,
+// schema/answer.schema.json) makes it optional: an engine that does not answer it is one that accepts everything,
+// as before.
+//
+//   import { fetchCapabilities } from 'bi-components';            // dist/bi-components-host.js
+//   const capabilities = await fetchCapabilities('/api/queries');  // or fetchCapabilities(resolveQuery)
+//   validateDashboard(html, { setup: 'sandbox', capabilities });    // null: nothing more is checked
+//
+// The answer, from schema/answer.schema.json#/$defs/capabilities:
+//
+//   { "capabilities": { "contract": "1", "modes": ["semantic", "named"],
+//                       "comparisons": ["yoy", { "name": "comparable", "label": "Comparable period (4-4-5)" }],
+//                       "dialect": "bigquery", "dictionary": { "measures": [...], "dimensions": [...] },
+//                       "params": { "scope": { "type": ["web", "all"] } }, "tables": { "orders": ["date", ...] } } }
+//
+// Pure, and no DOM: it runs in a Host page and in Node.
+import { measuresDictionary } from './measures.js';
+
+export const CONTRACT = '1';
+export const MODES = ['semantic', 'table', 'named'];
+export const CAPABILITIES_QUERY = Object.freeze({ mode: 'capabilities' });
+const NAME = /^\w{1,100}$/;
+
+const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+const refuse = (message) => {
+  throw new TypeError(`capabilities: ${message}`);
+};
+
+// The capabilities of an engine, checked and written one way: each comparison as { name, label?, description? }.
+// Throws a TypeError naming what is wrong: an engine that answers them wrongly is a bug to fix, not an old engine.
+export function checkCapabilities(value) {
+  if (!isObject(value)) {
+    refuse('an object with contract and modes, as schema/answer.schema.json says');
+  }
+  if (value.contract !== CONTRACT) {
+    refuse(`contract is "${CONTRACT}" (this version of BI Components), not ${JSON.stringify(value.contract)}`);
+  }
+  if (!Array.isArray(value.modes) || value.modes.some((mode) => !MODES.includes(mode))) {
+    refuse(`modes is a list of ${MODES.join(', ')}`);
+  }
+  const checked = { ...value, modes: [...new Set(value.modes)] };
+  if (value.comparisons !== undefined) {
+    if (!Array.isArray(value.comparisons)) {
+      refuse('comparisons is a list of names, or of { name, label }');
+    }
+    checked.comparisons = value.comparisons.map((comparison) => {
+      const item = typeof comparison === 'string' ? { name: comparison } : comparison;
+      if (!isObject(item) || typeof item.name !== 'string' || !NAME.test(item.name)) {
+        refuse(`${JSON.stringify(comparison)} is not a comparison: a name (letters, digits and _), or { name, label }`);
+      }
+      return item;
+    });
+  }
+  if (value.dialect !== undefined && (typeof value.dialect !== 'string' || !value.dialect)) {
+    refuse('dialect is a text, such as "duckdb" or "bigquery"');
+  }
+  if (value.dictionary !== undefined) {
+    const { measures = [], dimensions = [] } = isObject(value.dictionary) ? value.dictionary : {};
+    const named = (list) => Array.isArray(list) && list.every((item) => isObject(item) && typeof item.name === 'string' && item.name);
+    if (!isObject(value.dictionary) || !named(measures) || !named(dimensions)) {
+      refuse('dictionary is { measures: [{ name, label, format, ... }], dimensions: [{ name, label, attribute_of, ... }] }');
+    }
+  }
+  if (value.params !== undefined && !(isObject(value.params) && Object.values(value.params).every(isObject))) {
+    refuse('params is { name: { type, label, description } }');
+  }
+  if (value.tables !== undefined && !(isObject(value.tables) && Object.values(value.tables).every(Array.isArray))) {
+    refuse('tables is { table: [columns] }');
+  }
+  return checked;
+}
+
+// The dictionary of the validator ({ metrics, dimensions, attributes, synonyms }) from the one of the capabilities,
+// which is a file of measures without its SQL. null when the engine gave none.
+export function capabilitiesDictionary(capabilities) {
+  const dictionary = capabilities?.dictionary;
+  if (!isObject(dictionary)) {
+    return null;
+  }
+  return measuresDictionary({ measures: dictionary.measures || [], dimensions: dictionary.dimensions || [] });
+}
+
+// The capabilities in an answer, or null when the engine does not answer them (an error, nothing, rows).
+function fromAnswer(answer) {
+  return isObject(answer) && isObject(answer.capabilities) ? checkCapabilities(answer.capabilities) : null;
+}
+
+// Asks an engine what it accepts. `source` is:
+// - a function, such as the resolveQuery of embedDashboard: called with { mode: 'capabilities' };
+// - the address of a <source-api> endpoint: one POST of a batch, { ...body, queries: { capabilities: {...} } }.
+// Returns the checked capabilities, or null for an engine that does not answer them (it refuses the mode, fails,
+// or takes too long): such an engine keeps working, nothing more is checked. Throws a TypeError for capabilities
+// of a wrong shape.
+// options: { headers, body, credentials, timeoutMs (10 s), fetch }, for an address.
+export async function fetchCapabilities(source, { headers = {}, body = {}, credentials = 'same-origin', timeoutMs = 10000, fetch: fetchFn } = {}) {
+  let answer;
+  let timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), timeoutMs);
+  });
+  try {
+    if (typeof source === 'function') {
+      answer = await Promise.race([Promise.resolve().then(() => source({ ...CAPABILITIES_QUERY })), late]);
+    }
+    else if (typeof source === 'string' || source instanceof URL) {
+      const post = (fetchFn || globalThis.fetch.bind(globalThis))(new URL(source, globalThis.document?.baseURI).href, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        credentials,
+        body: JSON.stringify({ ...body, queries: { capabilities: { ...CAPABILITIES_QUERY } } }),
+      }).then(async (response) => (response.ok ? (await response.json())?.answers?.capabilities : null));
+      answer = await Promise.race([post, late]);
+    }
+    else {
+      throw new TypeError('fetchCapabilities takes a function (resolveQuery) or the address of an endpoint');
+    }
+  }
+  catch (error) {
+    if (error instanceof TypeError && /^fetchCapabilities /.test(error.message)) {
+      throw error;
+    }
+    return null;  // an engine that refuses the mode, or fails: it is not asked what it accepts
+  }
+  finally {
+    clearTimeout(timer);
+  }
+  return fromAnswer(answer);
+}
