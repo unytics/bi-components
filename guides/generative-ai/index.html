@@ -1372,6 +1372,7 @@ Business switch       &lt;option-filter option="exclude_discounts" type="toggle"
   Two at most, never with breakdown-by, never on a pie.
 - Shares over time: &lt;area-chart measure="M" time="month" breakdown-by="D" stacked="percent"&gt;&lt;/area-chart&gt;.
   A target: reference="100000:Target" on a bar, line or area chart.
+- Colors on thresholds, in a table or on a key figure: format="M:pct:bad&lt;0.1:warn&lt;0.2:good&gt;=0.3" (the first rule that matches).
 - One small chart per value, with the same axes: &lt;line-chart measure="M" time="month" repeat-by="D"&gt;&lt;/line-chart&gt; (one measure, no breakdown-by).
 - Presets: all, today, yesterday, 7d, 30d (any number of days), 3m, 12m (months), wtd, mtd, qtd, ytd, last_week, last_month, last_quarter, last_year.
 - A measure the viewer chooses: &lt;option-filter option="metric" type="segmented" choices="M1:Label 1, M2:Label 2" default="M1"&gt;&lt;/option-filter&gt;

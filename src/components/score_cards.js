@@ -1,6 +1,6 @@
 import { ChartElement, escapeHtml, formatValue, t, titleify } from './base_chart.js';
 import { sparklinePoints } from './sparkline.js';
-import { NAMED_FORMATS, formatDelta, readDelta } from '../format.js';
+import { NAMED_FORMATS, formatDelta, readDelta, ruleOf, splitRules } from '../format.js';
 import { previousRange } from '../periods.js';
 import { comparisonMethod, displayName } from '../query_spec.js';
 
@@ -22,7 +22,18 @@ class InlineValue extends ChartElement {
   }
 
   get css() {
-    return ':host { display: inline-block; } .bic-body { min-height: 1.2em; min-width: 2em; }';
+    return `:host { display: inline-block; } .bic-body { min-height: 1.2em; min-width: 2em; } ${RULE_CSS}`;
+  }
+
+  // format="pct:bad<0.1:good>=0.3": the format, and the rules that color the value
+  get format_rules() {
+    return splitRules(this.getAttribute('format'));
+  }
+
+  // The class of the value: the level of the first rule it matches
+  rule_class({ rows }, spec) {
+    const level = ruleOf(rows[0]?.[spec.metrics[0]], this.format_rules.rules);
+    return level ? `bic-${level}` : '';
   }
 
   // A value is a single row: the first one when the query returns several rows.
@@ -33,11 +44,13 @@ class InlineValue extends ChartElement {
 
   async formatted_value({ rows, meta = {} }, spec) {
     const metric = spec.metrics[0];
-    return format(rows[0][metric], this.getAttribute('format') || meta.formats?.[metric]);
+    return format(rows[0][metric], this.format_rules.format || meta.formats?.[metric]);
   }
 
   async generate_html(result, spec) {
-    this.contentElement.textContent = await this.formatted_value(result, spec);
+    const value = await this.formatted_value(result, spec);
+    const level = this.rule_class(result, spec);
+    this.contentElement.innerHTML = level ? `<span class="${level}">${escapeHtml(value)}</span>` : escapeHtml(value);
   }
 
 }
@@ -46,6 +59,12 @@ class InlineValue extends ChartElement {
 // `sparkline` alone (or `sparkline="auto"`) follows the option of the page, as `choice()` does in buildQuerySpec.
 // `value` is undefined when the attribute is absent.
 const follow = (value, option) => (value === undefined ? null : value === '' || value === 'auto' ? (option ?? null) : value);
+
+// A rule colors the value: the color of its level, 14 % of it behind, as the badge
+const RULE_CSS = ['good:success:#15803d', 'bad:error:#b91c1c', 'warn:warning:#b45309'].map((rule) => {
+  const [level, name, fallback] = rule.split(':');
+  return `.bic-${level} { color: var(--bic-${name}, ${fallback}); background: color-mix(in srgb, var(--bic-${name}, ${fallback}) 14%, transparent); border-radius: .3em; padding: 0 .3em; }`;
+}).join(' ');
 
 const SPARKLINE_WIDTH = 120;
 const SPARKLINE_HEIGHT = 28;
@@ -71,6 +90,7 @@ class ScoreCard extends InlineValue {
       .target-fill { height: 100%; border-radius: 2px; background: var(--bic-primary, #00bdd6); }
       .target.reached .target-fill { background: var(--bic-success, #15803d); }
       .target-text { margin-top: .25em; }
+      ${RULE_CSS}
     `;
   }
 
@@ -224,11 +244,12 @@ class ScoreCard extends InlineValue {
     const value = await this.formatted_value(result, spec);
     // Comparison (compare="year"): colored badge with the variation versus the comparison period
     const badge = this.badge_html(this.read_delta(result, metric));
-    const sparkline = await this.sparkline_html(result, spec, this.getAttribute('format') || result.meta?.formats?.[metric]);
+    const sparkline = await this.sparkline_html(result, spec, this.format_rules.format || result.meta?.formats?.[metric]);
+    const level = this.rule_class(result, spec);
     this.contentElement.innerHTML = `
       <div class="container">
         <p class="title">${escapeHtml(title)}</p>
-        <p class="value"><code>${escapeHtml(value)}</code></p>
+        <p class="value"><code${level ? ` class="${level}"` : ''}>${escapeHtml(value)}</code></p>
         ${badge}
         ${sparkline}
         ${this.target_html(result.rows[0][metric])}

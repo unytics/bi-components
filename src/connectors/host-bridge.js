@@ -319,6 +319,74 @@ function checkAutoHeightOption(options) {
   }
 }
 
+// Links a dashboard asks to open (OPEN_REQ, a click on a <data-table link="...">). A frame cannot prove that
+// the viewer clicked, and its address may come from a model or from the data: it could send the viewer to a page
+// of its choice, or carry what the viewer sees in the address of another site. Hence the option being off unless
+// the Host asks, the addresses it lists, and one link per second.
+const OPEN_INTERVAL_MS = 1000;
+const MAX_URL = 2048;
+
+// `links`: a list of address prefixes ('https://shop.example.com/stores/'), or a function called with each
+// checked address, which returns true to open it. Each prefix is checked now: an address of a site, http or https.
+function checkLinksOption(options) {
+  const value = options?.links;
+  if (value === undefined || value === false || value === null || typeof value === 'function') {
+    return;
+  }
+  if (!Array.isArray(value)) {
+    fail('links must be a list of address prefixes, or a function');
+  }
+  for (const prefix of value) {
+    let parsed;
+    try {
+      parsed = new URL(prefix);
+    }
+    catch {
+      fail(`links: "${clip(prefix, 100)}" is not an address (write https://shop.example.com/stores/)`);
+    }
+    if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
+      fail(`links: "${clip(prefix, 100)}" must be an http or https address, without user, query or fragment`);
+    }
+  }
+}
+
+// The address a frame asks to open, made absolute (relative to the Host page), or throws: http or https only,
+// no user or password, no control character
+export function sanitizeLink(url, base) {
+  if (typeof url !== 'string' || !url || url.length > MAX_URL || /[\u0000-\u001f\u007f]/.test(url)) {
+    fail('Invalid address');
+  }
+  let parsed;
+  try {
+    parsed = new URL(url, base);
+  }
+  catch {
+    fail('Invalid address');
+  }
+  if (!/^https?:$/.test(parsed.protocol)) {
+    fail(`Not an http or https address: ${printable(clip(parsed.protocol, 20))}`);
+  }
+  if (parsed.username || parsed.password) {
+    fail('An address with a user or a password');
+  }
+  return parsed.href;
+}
+
+// Whether an absolute address starts with one of the prefixes: same origin (scheme, host, port), and a path
+// that is the one of the prefix or below it. Compared as parsed addresses, not as text: the prefix
+// https://good.example does not let through https://good.example.evil.com, nor https://good.example@evil.com.
+export function linkAllowed(href, prefixes) {
+  const url = new URL(href);
+  return (prefixes || []).some((prefix) => {
+    const allowed = new URL(prefix);
+    if (url.origin !== allowed.origin) {
+      return false;
+    }
+    const path = allowed.pathname;
+    return path.endsWith('/') ? url.pathname.startsWith(path) : url.pathname === path || url.pathname.startsWith(`${path}/`);
+  });
+}
+
 // A text of the frame quoted in a report of the Host: on one line, so that it cannot write a line of its own
 // in a log, nor hide what follows it (line breaks, escape sequences, right-to-left marks).
 const printable = (text) => text.replace(/[^\x20-\x7e]/g, '?');
@@ -522,6 +590,8 @@ export class HostBridge {
   // - maxPendingQueries: queries of the iframe running at the same time (200); the others are refused
   // - downloads: true to save the files the dashboard asks to download (false: its requests are ignored), or a
   //   function called with each checked file { name, type, content } before it is saved; returning false stops there
+  // - links: the address prefixes the links of the dashboard may open in a new tab, or a function called with each
+  //   address, which returns true to open it. Without it, the links of the dashboard are drawn as text.
   // - print: true to let `requestPrint()` ask the frame for a copy of itself (PRINT_REQ); false by default
   // - autoHeight: true to set the height of the iframe to the height of the dashboard (SIZE), at most 5,000 px,
   //   or that bound in pixels (false: SIZE is ignored)
@@ -529,6 +599,7 @@ export class HostBridge {
   constructor(options) {
     refuseRemoved(options, 'HostBridge');
     checkDownloadsOption(options);
+    checkLinksOption(options);
     checkAutoHeightOption(options);
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
@@ -539,6 +610,7 @@ export class HostBridge {
     }
     this.pendingQueries = 0;
     this.downloadTimes = [];  // when the last accepted downloads were, for the rate limit
+    this.openedAt = -Infinity;  // when the last link was asked, for the rate limit
     this.printRequests = new Map();  // reqId -> { resolve, reject, timer }
     this.printSequence = 0;
     this.state = { filters: {}, dateRange: null, options: {}, variables: {}, theme: { mode: 'light' }, ...this.state };
@@ -563,9 +635,17 @@ export class HostBridge {
   setState(partial = {}) {
     Object.assign(this.state, partial);
     // `capabilities` tells the frame what this Host accepts: its components then show their download button,
-    // and the frame answers PRINT_REQ
-    const capabilities = { ...(this.acceptsDownloads() ? { downloads: true } : {}), ...(this.print === true ? { print: true } : {}) };
+    // their links, and the frame answers PRINT_REQ
+    const capabilities = {
+      ...(this.acceptsDownloads() ? { downloads: true } : {}),
+      ...(this.print === true ? { print: true } : {}),
+      ...(this.acceptsLinks() ? { links: true } : {}),
+    };
     this.post({ type: 'STATE_SYNC', payload: Object.keys(capabilities).length ? { ...this.state, capabilities } : this.state });
+  }
+
+  acceptsLinks() {
+    return typeof this.links === 'function' || (Array.isArray(this.links) && this.links.length > 0);
   }
 
   // Asks the frame for a copy of itself to print: resolves with its HTML (untrusted: give it to
@@ -635,6 +715,13 @@ export class HostBridge {
         }
         await this.handleDownload(message);
         break;
+      case 'OPEN_REQ':
+        // Without the `links` option the message does not exist, as for any unknown type
+        if (!this.acceptsLinks()) {
+          return false;
+        }
+        await this.handleOpen(message);
+        break;
       case 'PRINT_RES':
         // Only the answer to a request of the Host: the frame cannot start a print
         if (this.print !== true || typeof message.reqId !== 'string' || !this.settlePrint(message.reqId, { html: message.html })) {
@@ -703,6 +790,28 @@ export class HostBridge {
     }
     catch (error) {
       this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected DOWNLOAD_REQ: ${clip(error?.message || error, 300)}` });
+    }
+  }
+
+  async handleOpen({ url }) {
+    try {
+      // First, and whatever the request is worth: one link per second
+      const now = Date.now();
+      if (now - this.openedAt < OPEN_INTERVAL_MS) {
+        fail('too many links (one per second at most)');
+      }
+      this.openedAt = now;
+      const href = sanitizeLink(url, this.target?.document?.baseURI);
+      const links = this.links;
+      const allowed = typeof links === 'function' ? await links(href) === true : linkAllowed(href, links);
+      if (!allowed) {
+        fail(`not an address this Host opens: ${printable(clip(href, 200))}`);
+      }
+      // A new tab that knows neither this page nor where it came from
+      this.target?.open(href, '_blank', 'noopener,noreferrer');
+    }
+    catch (error) {
+      this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected OPEN_REQ: ${clip(error?.message || error, 300)}` });
     }
   }
 
@@ -887,7 +996,7 @@ const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
-  'downloads', 'print', 'autoHeight',
+  'downloads', 'print', 'autoHeight', 'links',
 ];
 
 // Shows an untrusted dashboard in `container`, inside a sandboxed iframe this function creates, and
@@ -955,9 +1064,10 @@ export function embedDashboard(container, options = {}) {
       }
       checkDownloadsOption(rules);
       checkAutoHeightOption(rules);
+      checkLinksOption(rules);
       Object.assign(bridge, rules);
-      if ('downloads' in rules || 'print' in rules) {
-        bridge.setState();  // the frame learns whether its components may show their download button, or print
+      if ('downloads' in rules || 'print' in rules || 'links' in rules) {
+        bridge.setState();  // the frame learns whether its components may show their download button, its links, or print
       }
     },
     // A copy of the dashboard as it is shown (each chart as a drawing, each table with every row it loaded),

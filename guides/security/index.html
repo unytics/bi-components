@@ -1173,6 +1173,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Links
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#print" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1354,6 +1365,10 @@
 <td>A frame never saves a file. A Host that passed <code>downloads</code> saves it, after <a href="#downloads">its checks</a>. Without the option, the request is ignored.</td>
 </tr>
 <tr>
+<td>Send the viewer to a page of its choice, or the data in the address of another site</td>
+<td>A frame never opens a page. A Host that passed <code>links</code> opens an <code>http</code> or <code>https</code> address under one of its prefixes, after <a href="#links">its checks</a>. Without the option, the request is ignored.</td>
+</tr>
+<tr>
 <td>Print itself, or run code in what the Host prints</td>
 <td>No <code>allow-modals</code> in its sandbox. A Host with the <code>print</code> option prints a copy it <a href="#print">cleans and locks</a>, from a frame of its own.</td>
 </tr>
@@ -1428,6 +1443,21 @@
 <li><strong>The content of a CSV is written by the dashboard.</strong> A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.</li>
 <li><strong>A function sees every checked file before it is saved</strong>: <code>downloads: (file) =&gt; { ... }</code> gets <code>{ name, type, content }</code>, to log it, to ask the viewer, or to send it to your own export service. Returning <code>false</code> stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.</li>
 </ul>
+<h2 id="links">Links<a class="headerlink" href="#links" title="Permanent link">¶</a></h2>
+<p>A sandboxed frame cannot open a page: its sandbox has no <code>allow-popups</code> and no <code>allow-top-navigation</code>, on purpose. A link of a <a href="../../components/#data-table"><code>&lt;data-table link="..."&gt;</code></a> therefore asks the Host, with an <code>OPEN_REQ</code> message holding the address, and the Host opens it in a new tab from its own page.</p>
+<p>This is <strong>off by default</strong>: without the <code>links</code> option of <code>embedDashboard</code>, the message is ignored like any unknown one, the frame is told nothing, and the tables write their values as text.</p>
+<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">links</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'https://shop.example.com/stores/'</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>The threats are a dashboard, written by a model or by someone else, or a value in the data, that sends the viewer to a page of its choice (a page that imitates your login form, a download), or that puts the data the viewer sees in the address of another site, which then receives it. So with <code>links</code>, the Host:</p>
+<ul>
+<li>reads the address as a URL, relative to its own page, and refuses anything but <code>http:</code> and <code>https:</code>: <code>javascript:</code>, <code>data:</code>, <code>blob:</code>, <code>file:</code> and the others never open. An address with a user or a password, a control character or more than 2,048 characters is refused too;</li>
+<li>opens it only if it starts with one of your prefixes, compared as parsed addresses, not as text: the scheme, the host and the port must be those of the prefix, and the path must be the one of the prefix or below it. <code>https://good.example</code> does not let through <code>https://good.example.evil.com</code>, <code>https://good.example@evil.com</code> or <code>http://good.example</code>; <code>https://shop.example.com/stores/</code> does not let through <code>https://shop.example.com/stores/../admin</code>, which is <code>/admin</code> once read;</li>
+<li>opens it with <code>noopener,noreferrer</code>: the new tab cannot reach your page, and is not told where it came from;</li>
+<li>accepts at most one link per second for a dashboard. A refused request counts too. The rest is dropped, and reported to <code>onRuntimeError</code>;</li>
+<li>listens to its own frame only, as for every message.</li>
+</ul>
+<p>The prefixes bound where a viewer can be sent, not what the address carries: below an allowed prefix, a dashboard can still put what it shows in the path or the query (<code>https://shop.example.com/stores/?q=&lt;data&gt;</code>). List prefixes of sites you trust with the data of your viewers, as narrow as you can. A function (<code>links: (url) =&gt; ...</code>) sees every checked address and opens it only if it returns <code>true</code>: to log it, to ask the viewer, or to apply your own rules.</p>
+<p><strong>A frame cannot prove that the viewer clicked.</strong> A script of the dashboard can send the same message as the link. Browsers block a new tab that no click started. The activation of a click in the frame is shared with the pages around it, so the link a viewer clicks opens; a script that sends the message on its own may see its tab blocked by the browser, and the rate limit bounds the rest.</p>
 <h2 id="print">Print<a class="headerlink" href="#print" title="Permanent link">¶</a></h2>
 <p>A dashboard cannot print: its sandbox has no <code>allow-modals</code>, so a print dialog opened by its scripts would show nothing, and <code>Ctrl</code> + <code>P</code> on the Host prints the frame cut at its height. With the <code>print</code> option, <code>dashboard.print()</code> of the Host prints a copy instead (<a href="../sandbox/#print-a-dashboard">how to use it</a>). It is <strong>off by default</strong>: without it the Host never asks for a copy, ignores any copy it is sent, and <code>print()</code> is refused.</p>
 <p>The copy is written by the frame, so by the author of the dashboard. The threats are:</p>

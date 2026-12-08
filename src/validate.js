@@ -8,8 +8,9 @@
 // Pure module (no DOM, no network): it runs in the browser and in Node. It reads text and runs nothing: the
 // code of <script> blocks is not checked. Every rule about a tag or an attribute comes from src/manifest.js.
 import { MANIFEST } from './manifest.js';
-import { parseFormat } from './format.js';
-import { buildQuerySpec, splitList, parseSort } from './query_spec.js';
+import { RULE_LEVELS, WIDTH_UNITS, parseFormat, splitRules } from './format.js';
+import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.js';
+import { buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
 import { checkTableSpec, validateTableSpec } from './connectors/sql_compiler.js';
 import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from './components/series.js';
 import { chartQuery, checkChartAttributes } from './components/chart_shapes.js';
@@ -306,13 +307,26 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
   const error = (...args) => report(errors, ...args);
   const warning = (...args) => report(warnings, ...args);
 
+  // A rule of format: a level, an operator and a number (bad<0.1). Reported when one of them is wrong.
+  const checkRules = (tagName, attribute, rules, at) => {
+    for (const rule of rules) {
+      if (!RULE_LEVELS.includes(rule.level)) {
+        const suggestion = closest(rule.level, RULE_LEVELS);
+        error('invalid-value', at, tagName, attribute, `"${rule.word}" in ${attribute}: "${rule.level}" is not a level. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}A rule is good, bad or warn, an operator and a number: bad<0.1.`);
+      }
+      else if (!Number.isFinite(rule.value)) {
+        error('invalid-value', at, tagName, attribute, `"${rule.word}" in ${attribute}: a rule compares with a number, written as the value is (0.1 for 10 %): bad<0.1.`);
+      }
+    }
+  };
+
   // format="eur, revenue:eur:bar": one format for every measure, and for a column its number format and how the
-  // tag draws it (`draws`: line and right on a chart, at most one of bar, heatmap and delta in a table). Any other
-  // word is reported, with the closest of the words it could be.
+  // tag draws it (`draws`: line and right on a chart, at most one of bar, heatmap and delta in a table, and
+  // sparkline; rules and widths in a table). Any other word is reported, with the closest of the words it could be.
   const checkFormats = (tagName, attribute, definition, value, at) => {
     const numbers = definition.values || [];
     const draws = definition.draws || [];
-    const cells = draws.filter((word) => !['line', 'right'].includes(word));
+    const cells = draws.filter((word) => !['line', 'right', 'sparkline'].includes(word));
     const example = cells.length ? 'revenue:eur:bar' : draws.length ? 'revenue:eur, margin_rate:pct:line' : 'revenue:eur';
     const words = `The formats are: ${numbers.join(', ')}${draws.length ? `, and to draw: ${draws.join(', ')}` : ''}.`;
     for (const part of value.split(',')) {
@@ -338,8 +352,16 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       if (refused.length) {
         error('invalid-value', at, tagName, attribute, `"${refused[0]}" in ${attribute}: <${tagName}> does not draw it. ${words}`);
       }
-      if (entry.format !== null && !numbers.includes(entry.format)) {
-        const twice = [...draws, 'line', 'right', 'bar', 'heatmap', 'delta'].includes(entry.format.toLowerCase());
+      // Rules and widths are words of a table
+      if (!cells.length && (entry.rules.length || entry.width)) {
+        error('invalid-value', at, tagName, attribute, `"${entry.rules[0]?.word || entry.width}" in ${attribute}: rules and widths are for tables and key figures, not <${tagName}>.`);
+      }
+      checkRules(tagName, attribute, entry.rules, at);
+      if (entry.format !== null && /^\d+(\.\d+)?[a-z]+$/i.test(entry.format) && cells.length) {
+        error('invalid-value', at, tagName, attribute, `"${entry.format}" in ${attribute}: a width is a number with ${WIDTH_UNITS.join(', ')}: ${entry.column}:14em.`);
+      }
+      else if (entry.format !== null && !numbers.includes(entry.format)) {
+        const twice = [...draws, 'line', 'right', 'bar', 'heatmap', 'delta', 'sparkline'].includes(entry.format.toLowerCase());
         const suggestion = twice ? null : closest(entry.format, [...numbers, ...draws]);
         error('invalid-value', at, tagName, attribute, twice
           ? `"${entry.column}" has "${entry.format}" twice in ${attribute}: write each word once.`
@@ -488,6 +510,10 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       else if (definition.type === 'formats') {
         checkFormats(name, attribute, definition, value, at);
       }
+      else if (definition.type === 'format') {
+        // A key figure: its format, then rules (pct:bad<0.1)
+        checkRules(name, attribute, splitRules(value).rules, at);
+      }
       else if (tag.kind === 'chart' && Object.hasOwn(CHART_SETTINGS, current)) {
         try {
           CHART_SETTINGS[current](value);
@@ -495,6 +521,9 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
         catch (exception) {
           error('invalid-value', at, name, attribute, exception.message);
         }
+      }
+      if (current === 'link') {
+        checkLink(name, attribute, value, attrs, at);
       }
       if (definition.type === 'measure' && oneMeasure && splitList(value).length > 1) {
         error('several-measures', at, name, attribute, `${attribute}="${value}" has ${splitList(value).length} measures. ${several}`);
@@ -549,6 +578,24 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
 
     if (hasTable && (tables || setup !== 'page')) {
       checkTableQuery(name, tag, attrs, offset);
+    }
+  }
+
+  // link="https://shop.example.com/stores/{store}": an address a link may open, and names that are columns
+  function checkLink(tagName, attribute, value, attrs, at) {
+    if (!isSafeLink(value.replace(/\{[^{}]*\}/g, 'x'))) {
+      error('invalid-value', at, tagName, attribute, `${attribute}="${value}": a link is an http or https address, or one relative to the page. Write for instance ${attribute}="https://shop.example.com/stores/{store}".`);
+      return;
+    }
+    const columns = [...splitList(attrs.by), ...splitList(attrs.attributes), ...splitList(attrs.measure ?? attrs.value)];
+    const names = linkNames(value);
+    if (!names.length) {
+      error('invalid-value', at, tagName, attribute, `${attribute}="${value}" names no column: write the column whose value goes in the address between braces, ${attribute}="https://shop.example.com/stores/{store}".`);
+    }
+    for (const written of names) {
+      if (!pickColumns([written], columns).length) {
+        error('invalid-value', at, tagName, attribute, `{${written}} in ${attribute} is not a column of the table. The columns are: ${columns.map((column) => splitAlias(column).alias || column).join(', ')}.`);
+      }
     }
   }
 

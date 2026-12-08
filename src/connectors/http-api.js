@@ -132,6 +132,8 @@ export function createHttpConnector(settings, options = {}) {
     query,
     ready: () => win.document?.dispatchEvent(new CustomEvent('dashboard-rendered')),
     download: (file) => saveFile(file, win.document),
+    // A link of a table: a new tab, which does not know this page
+    open: (url) => { win.open(url, '_blank', 'noopener,noreferrer'); },
   });
   // Every component asks again (as when the Host changes the variables)
   dashboard.refresh = () => emit('variables');

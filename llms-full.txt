@@ -796,6 +796,8 @@ With named measures the tags are shorter, and your server computes the compariso
 
     `format` also takes a spreadsheet pattern here: `format="#,##0.0"`.
 
+    Rules color the value, as in a [data table](#data-table): `good`, `bad` or `warn`, an operator and a number, after the format. `format="pct:bad<0.1:warn<0.2:good>=0.3"`: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (`h:mm`) stays whole. `<inline-value>` takes them too.
+
     With `table`, the card asks the same figure for the other period and computes the variation itself. It needs a selected period and a date column: `date-column` on the card or on its `<source-table>`. Without a period there is nothing to compare with, and the card shows no badge. A comparison or a sparkline that fails leaves the value in place.
 
 ### Inline value
@@ -945,6 +947,44 @@ A pivot table puts the values of a dimension in columns: `breakdown-by`, the sam
     - `search` keeps a group when one of its rows matches. `page-size` counts the rows, not the subtotal rows; a group cut by a page shows its subtotal row again at the top of the next page.
     - Without `table`, the server receives the breakdown as a last dimension, as for a chart, and `limit` counts what it returns: one row per (row, value) pair. Leave `limit` out, or set it high.
     - The CSV of `download` is the grid as shown: a column per value and measure, named "Web · Revenue", and a first column that marks the subtotal and total rows.
+
+`format` also takes rules, a line over time and widths, and `link` makes a column a link. Below, the share of the web is red under 29 %, amber under 31 % and green from 32 %; each country has its revenue per month; a click on a country opens its page on Wikipedia.
+
+=== "Result"
+    <data-table
+      table="orders"
+      by="country"
+      measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) / sum(revenue) as Web_share"
+      format="country:10em, Revenue:eur:sparkline, Web_share:pct:bad<0.29:warn<0.31:good>=0.32"
+      sparkline="month"
+      link="https://en.wikipedia.org/wiki/{country}"
+      sort-by="Revenue desc" totals>
+    </data-table>
+
+=== "HTML"
+    ``` html
+    <data-table
+      table="orders"
+      by="country"
+      measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) / sum(revenue) as Web_share"
+      format="country:10em, Revenue:eur:sparkline, Web_share:pct:bad<0.29:warn<0.31:good>=0.32"
+      sparkline="month"
+      link="https://en.wikipedia.org/wiki/{country}"
+      sort-by="Revenue desc" totals>
+    </data-table>
+    ```
+
+??? info "Rules, sparklines, widths, links and labels"
+    | Word or attribute | |
+    |---|---|
+    | Rules | `good`, `bad` or `warn`, an operator (`<`, `<=`, `>`, `>=`, `=`) and a number: `format="Margin_rate:pct:bad<0.1:warn<0.2:good>=0.3"`. The first rule that matches colors the cell: the text in the color of the level, and a light shade of it behind. A rule compares the value, not its text: 0.1 is `0.1`, not `10%`. A rule is absolute, so it colors the total row too, and it wins over the colors of `delta`. The colors come from the [theme](guides/customization.md): `--bic-success`, `--bic-error` and `--bic-warning`. |
+    | `sparkline` | A cell format that adds a column after the measure, with no header: its line over time, for the row. `format="Revenue:eur:sparkline"`, or `Revenue:eur:bar:sparkline` with a bar too. The table sends one more query for every row, once the rows are there: its own query, per period, on the rows loaded (500 at most). The line covers the selected period. If that query fails, the column stays empty. Search, pages and the CSV ignore it. The table needs `by`; with `table`, a date column. |
+    | `sparkline` (attribute) | The grain of these lines: `day`, `week`, `month`, `quarter` or `year`. Without it, or alone, the option `date_granularity` of the page (`month`). |
+    | Widths | A number with `em`, `rem`, `ch`, `px` or `%`: `format="store:14em"`. Long text wraps. |
+    | `link` | A link per row: `link="https://shop.example.com/stores/{store}"`. Each `{column}` is replaced by the value of that column in the row (a dimension, an attribute or a measure, by its name or its alias), encoded. The column named first shows the link; a click on the rest of the row still filters the page. Only `http:`, `https:` and addresses relative to the page: anything else is written as text. The page opens in a new tab. In a sandboxed dashboard, the Host opens it, and only if it allows the address: see [Sandbox](guides/sandbox.md#links). |
+    | Labels | The header of a column is its alias with `table` (`sum(revenue) as Revenue`, in double quotes when it has spaces: `sum(revenue) as "Chiffre d'affaires"`), else the label your server gives in `meta.labels`, else its name. |
+
+    When the table is wider than its box, the columns of `by` stay in view while it scrolls sideways.
 
 ## Filters
 
@@ -1991,6 +2031,7 @@ Business switch       <option-filter option="exclude_discounts" type="toggle" la
   Two at most, never with breakdown-by, never on a pie.
 - Shares over time: <area-chart measure="M" time="month" breakdown-by="D" stacked="percent"></area-chart>.
   A target: reference="100000:Target" on a bar, line or area chart.
+- Colors on thresholds, in a table or on a key figure: format="M:pct:bad<0.1:warn<0.2:good>=0.3" (the first rule that matches).
 - One small chart per value, with the same axes: <line-chart measure="M" time="month" repeat-by="D"></line-chart> (one measure, no breakdown-by).
 - Presets: all, today, yesterday, 7d, 30d (any number of days), 3m, 12m (months), wtd, mtd, qtd, ytd, last_week, last_month, last_quarter, last_year.
 - A measure the viewer chooses: <option-filter option="metric" type="segmented" choices="M1:Label 1, M2:Label 2" default="M1"></option-filter>
@@ -2789,6 +2830,21 @@ embedDashboard(element, {
 
 `readUrlState` returns the filters, the period and the options written in the address; add your `variables` and `theme` to it. `writeUrlState` never writes those two: who is looking, and how, is not for a link. The address is written by anyone, like the dashboard: it only sets a selection, within limits, and its queries reach `resolveQuery` validated like the others. The format is the one of [`<url-state>`](../components.md#selection-in-the-address).
 
+### Links
+
+A frame cannot open a page: its sandbox has no `allow-popups`. A [`<data-table link="...">`](../components.md#data-table) therefore asks the Host, which opens the page in a new tab if the address starts with one of the prefixes you give. Without `links`, the tables write their values as text.
+
+``` js
+embedDashboard(element, {
+  html, resolveQuery,
+  links: ['https://shop.example.com/stores/', 'https://wiki.example.com/'],
+  // or a function, called with each checked address: return true to open it
+  // links: (url) => url.startsWith('https://shop.example.com/') && confirm(`Open ${url}?`),
+});
+```
+
+A prefix is an address of a site: its scheme, host and port must match, and the path must be the one of the prefix or below it. End it with `/` to allow a folder. An address relative to the dashboard is read against your page. The Host opens at most one link per second, in a tab that knows neither your page nor the dashboard (`noopener,noreferrer`). What it refuses is reported to `onRuntimeError`. See the [security model](security.md#links).
+
 ### Print a dashboard
 
 `Ctrl` + `P` on your page prints your page: the frame of the dashboard is cut at its height, and its scroll is lost. A dashboard cannot print itself either: its sandbox has no `allow-modals`. To print it, give the Host the `print` option and a button of your own:
@@ -3449,10 +3505,11 @@ Components read six CSS variables. Define them on `:root` (or on any parent elem
   --bic-primary: #0891b2;  /* selection, links, active filter */
   --bic-success: #15803d;  /* positive change of a score card */
   --bic-error: #b91c1c;    /* negative change, error messages */
+  --bic-warning: #b45309;  /* the warn rules of a table or a score card */
 }
 ```
 
-If your page uses [DaisyUI](https://daisyui.com/), there is nothing to do: the variables default to the DaisyUI ones (`--color-base-100`, `--color-base-content`, `--color-base-300`, `--color-primary`, `--color-success`, `--color-error`).
+If your page uses [DaisyUI](https://daisyui.com/), there is nothing to do: the variables default to the DaisyUI ones (`--color-base-100`, `--color-base-content`, `--color-base-300`, `--color-primary`, `--color-success`, `--color-error`, `--color-warning`).
 
 Fonts are inherited from the page.
 
@@ -4142,6 +4199,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose policy is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
+| Send the viewer to a page of its choice, or the data in the address of another site | A frame never opens a page. A Host that passed `links` opens an `http` or `https` address under one of its prefixes, after [its checks](#links). Without the option, the request is ignored. |
 | Print itself, or run code in what the Host prints | No `allow-modals` in its sandbox. A Host with the `print` option prints a copy it [cleans and locks](#print), from a frame of its own. |
 | Run SQL or ask for anything outside the dictionary | The validation of every query (no statement, sub-query or unsafe function), then your engine in `resolveQuery`, which refuses the mode, tables, columns or names it does not allow. |
 | See more than the viewer | `restrictFilters` in `resolveQuery`, on the Host, and the rights checked again by your server. |
@@ -4210,6 +4268,28 @@ What remains yours:
 
 - **The content of a CSV is written by the dashboard.** A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.
 - **A function sees every checked file before it is saved**: `downloads: (file) => { ... }` gets `{ name, type, content }`, to log it, to ask the viewer, or to send it to your own export service. Returning `false` stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.
+
+## Links
+
+A sandboxed frame cannot open a page: its sandbox has no `allow-popups` and no `allow-top-navigation`, on purpose. A link of a [`<data-table link="...">`](../components.md#data-table) therefore asks the Host, with an `OPEN_REQ` message holding the address, and the Host opens it in a new tab from its own page.
+
+This is **off by default**: without the `links` option of `embedDashboard`, the message is ignored like any unknown one, the frame is told nothing, and the tables write their values as text.
+
+``` js
+embedDashboard(container, { html, resolveQuery, links: ['https://shop.example.com/stores/'] });
+```
+
+The threats are a dashboard, written by a model or by someone else, or a value in the data, that sends the viewer to a page of its choice (a page that imitates your login form, a download), or that puts the data the viewer sees in the address of another site, which then receives it. So with `links`, the Host:
+
+- reads the address as a URL, relative to its own page, and refuses anything but `http:` and `https:`: `javascript:`, `data:`, `blob:`, `file:` and the others never open. An address with a user or a password, a control character or more than 2,048 characters is refused too;
+- opens it only if it starts with one of your prefixes, compared as parsed addresses, not as text: the scheme, the host and the port must be those of the prefix, and the path must be the one of the prefix or below it. `https://good.example` does not let through `https://good.example.evil.com`, `https://good.example@evil.com` or `http://good.example`; `https://shop.example.com/stores/` does not let through `https://shop.example.com/stores/../admin`, which is `/admin` once read;
+- opens it with `noopener,noreferrer`: the new tab cannot reach your page, and is not told where it came from;
+- accepts at most one link per second for a dashboard. A refused request counts too. The rest is dropped, and reported to `onRuntimeError`;
+- listens to its own frame only, as for every message.
+
+The prefixes bound where a viewer can be sent, not what the address carries: below an allowed prefix, a dashboard can still put what it shows in the path or the query (`https://shop.example.com/stores/?q=<data>`). List prefixes of sites you trust with the data of your viewers, as narrow as you can. A function (`links: (url) => ...`) sees every checked address and opens it only if it returns `true`: to log it, to ask the viewer, or to apply your own rules.
+
+**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the link. Browsers block a new tab that no click started. The activation of a click in the frame is shared with the pages around it, so the link a viewer clicks opens; a script that sends the message on its own may see its tab blocked by the browser, and the rate limit bounds the rest.
 
 ## Print
 

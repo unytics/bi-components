@@ -50,7 +50,7 @@ const sortBy = { type: 'text', description: 'A measure or a dimension, with an o
 const limit = { type: 'integer', description: 'The number of rows.' };
 // One description for the formats of charts, tables and key figures: one line in the reference. Each tag
 // accepts its own words (`values`, `draws`); key figures take one format, which may be a spreadsheet pattern.
-const FORMAT = 'eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts draw line (over bars) and right (a second axis); tables bar, heatmap and delta (cells). Key figures take one format, or a spreadsheet pattern such as #,##0.';
+const FORMAT = 'eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.';
 const format = { type: 'formats', values: NAMED_FORMATS, draws: [], description: FORMAT };
 const seriesFormat = { type: 'formats', values: NAMED_FORMATS, draws: SERIES_STYLES, description: FORMAT };
 const tableFormat = { type: 'formats', values: NAMED_FORMATS, draws: CELL_FORMATS, description: FORMAT };
@@ -123,6 +123,8 @@ const DATA_TABLE = {
   subtotals: { type: 'boolean', description: 'With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes.' },
   search: { type: 'boolean', description: 'A search box above the table. It filters the rows loaded, on the text of their cells.' },
   'page-size': { type: 'integer', description: 'The rows loaded are shown by pages of this size, with previous and next buttons.' },
+  sparkline: { type: 'enum', values: [...GRANULARITIES, 'auto'], description: 'The grain of the sparkline columns of format. Without it (or "auto"), the date_granularity option of the page (month). With table, on the date column.' },
+  link: { type: 'text', description: 'A link per row: link="https://shop.example.com/stores/{store}". Each {column} is the value of the row; the first column named shows it. http, https or relative only. In a sandboxed dashboard, only if the Host allows the address.' },
 };
 
 const PERIOD_FILTER = {

@@ -1335,6 +1335,7 @@
 </tbody>
 </table>
 <p><code>format</code> also takes a spreadsheet pattern here: <code>format="#,##0.0"</code>.</p>
+<p>Rules color the value, as in a <a href="#data-table">data table</a>: <code>good</code>, <code>bad</code> or <code>warn</code>, an operator and a number, after the format. <code>format="pct:bad&lt;0.1:warn&lt;0.2:good&gt;=0.3"</code>: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (<code>h:mm</code>) stays whole. <code>&lt;inline-value&gt;</code> takes them too.</p>
 <p>With <code>table</code>, the card asks the same figure for the other period and computes the variation itself. It needs a selected period and a date column: <code>date-column</code> on the card or on its <code>&lt;source-table&gt;</code>. Without a period there is nothing to compare with, and the card shows no badge. A comparison or a sparkline that fails leaves the value in place.</p>
 </details>
 <h3 id="inline-value">Inline value<a class="headerlink" href="#inline-value" title="Permanent link">¶</a></h3>
@@ -1556,11 +1557,77 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li>The CSV of <code>download</code> is the grid as shown: a column per value and measure, named "Web · Revenue", and a first column that marks the subtotal and total rows.</li>
 </ul>
 </details>
+<p><code>format</code> also takes rules, a line over time and widths, and <code>link</code> makes a column a link. Below, the share of the web is red under 29 %, amber under 31 % and green from 32 %; each country has its revenue per month; a click on a country opens its page on Wikipedia.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="27:2"><input checked="checked" id="__tabbed_27_1" name="__tabbed_27" type="radio" /><input id="__tabbed_27_2" name="__tabbed_27" type="radio" /><div class="tabbed-labels"><label for="__tabbed_27_1">Result</label><label for="__tabbed_27_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><data-table
+  table="orders"
+  by="country"
+  measure="sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) / sum(revenue) as Web_share"
+  format="country:10em, Revenue:eur:sparkline, Web_share:pct:bad<0.29:warn<0.31:good>=0.32"
+  sparkline="month"
+  link="https://en.wikipedia.org/wiki/{country}"
+  sort-by="Revenue desc" totals>
+</data-table></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">data-table</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"country"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, sum(case when channel = 'Web' then revenue end) / sum(revenue) as Web_share"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"country:10em, Revenue:eur:sparkline, Web_share:pct:bad&lt;0.29:warn&lt;0.31:good&gt;=0.32"</span>
+  <span class="na">sparkline</span><span class="o">=</span><span class="s">"month"</span>
+  <span class="na">link</span><span class="o">=</span><span class="s">"https://en.wikipedia.org/wiki/{country}"</span>
+  <span class="na">sort-by</span><span class="o">=</span><span class="s">"Revenue desc"</span> <span class="na">totals</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<details class="info">
+<summary>Rules, sparklines, widths, links and labels</summary>
+<table>
+<thead>
+<tr>
+<th>Word or attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rules</td>
+<td><code>good</code>, <code>bad</code> or <code>warn</code>, an operator (<code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>=</code>) and a number: <code>format="Margin_rate:pct:bad&lt;0.1:warn&lt;0.2:good&gt;=0.3"</code>. The first rule that matches colors the cell: the text in the color of the level, and a light shade of it behind. A rule compares the value, not its text: 0.1 is <code>0.1</code>, not <code>10%</code>. A rule is absolute, so it colors the total row too, and it wins over the colors of <code>delta</code>. The colors come from the <a href="../guides/customization/">theme</a>: <code>--bic-success</code>, <code>--bic-error</code> and <code>--bic-warning</code>.</td>
+</tr>
+<tr>
+<td><code>sparkline</code></td>
+<td>A cell format that adds a column after the measure, with no header: its line over time, for the row. <code>format="Revenue:eur:sparkline"</code>, or <code>Revenue:eur:bar:sparkline</code> with a bar too. The table sends one more query for every row, once the rows are there: its own query, per period, on the rows loaded (500 at most). The line covers the selected period. If that query fails, the column stays empty. Search, pages and the CSV ignore it. The table needs <code>by</code>; with <code>table</code>, a date column.</td>
+</tr>
+<tr>
+<td><code>sparkline</code> (attribute)</td>
+<td>The grain of these lines: <code>day</code>, <code>week</code>, <code>month</code>, <code>quarter</code> or <code>year</code>. Without it, or alone, the option <code>date_granularity</code> of the page (<code>month</code>).</td>
+</tr>
+<tr>
+<td>Widths</td>
+<td>A number with <code>em</code>, <code>rem</code>, <code>ch</code>, <code>px</code> or <code>%</code>: <code>format="store:14em"</code>. Long text wraps.</td>
+</tr>
+<tr>
+<td><code>link</code></td>
+<td>A link per row: <code>link="https://shop.example.com/stores/{store}"</code>. Each <code>{column}</code> is replaced by the value of that column in the row (a dimension, an attribute or a measure, by its name or its alias), encoded. The column named first shows the link; a click on the rest of the row still filters the page. Only <code>http:</code>, <code>https:</code> and addresses relative to the page: anything else is written as text. The page opens in a new tab. In a sandboxed dashboard, the Host opens it, and only if it allows the address: see <a href="../guides/sandbox/#links">Sandbox</a>.</td>
+</tr>
+<tr>
+<td>Labels</td>
+<td>The header of a column is its alias with <code>table</code> (<code>sum(revenue) as Revenue</code>, in double quotes when it has spaces: <code>sum(revenue) as "Chiffre d'affaires"</code>), else the label your server gives in <code>meta.labels</code>, else its name.</td>
+</tr>
+</tbody>
+</table>
+<p>When the table is wider than its box, the columns of <code>by</code> stay in view while it scrolls sideways.</p>
+</details>
 <h2 id="filters">Filters<a class="headerlink" href="#filters" title="Permanent link">¶</a></h2>
 <p>Filters apply to the whole page: every component asks again with the new selection.</p>
 <h3 id="period">Period<a class="headerlink" href="#period" title="Permanent link">¶</a></h3>
 <p>Quick presets and two dates. It applies to the tables that declare a <code>date-column</code>, or is sent to your server.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="27:2"><input checked="checked" id="__tabbed_27_1" name="__tabbed_27" type="radio" /><input id="__tabbed_27_2" name="__tabbed_27" type="radio" /><div class="tabbed-labels"><label for="__tabbed_27_1">Result</label><label for="__tabbed_27_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="28:2"><input checked="checked" id="__tabbed_28_1" name="__tabbed_28" type="radio" /><input id="__tabbed_28_2" name="__tabbed_28" type="radio" /><div class="tabbed-labels"><label for="__tabbed_28_1">Result</label><label for="__tabbed_28_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><period-filter presets="all, last_month, this_quarter, last_quarter, ytd, last_year, 90d" max="2026-11-30"></period-filter></p>
@@ -1637,7 +1704,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </details>
 <h3 id="dimension-filter">Dimension filter<a class="headerlink" href="#dimension-filter" title="Permanent link">¶</a></h3>
 <p><code>&lt;value-filter&gt;</code> filters one dimension: buttons (<code>type="segmented"</code>), a list (<code>type="select"</code>, with <code>multiple</code> for several values) or a checkbox (<code>type="toggle"</code>); a number between two bounds (<code>type="range"</code>) or a text the values contain (<code>type="text"</code>). A long list takes <code>searchable</code>, and a list can follow another filter with <code>depends-on</code>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="28:2"><input checked="checked" id="__tabbed_28_1" name="__tabbed_28" type="radio" /><input id="__tabbed_28_2" name="__tabbed_28" type="radio" /><div class="tabbed-labels"><label for="__tabbed_28_1">Result</label><label for="__tabbed_28_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="29:2"><input checked="checked" id="__tabbed_29_1" name="__tabbed_29" type="radio" /><input id="__tabbed_29_2" name="__tabbed_29" type="radio" /><div class="tabbed-labels"><label for="__tabbed_29_1">Result</label><label for="__tabbed_29_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><value-filter dimension="channel" type="segmented" choices="Web:Online, Store:In store, Marketplace" label="Channel"></value-filter></p>
@@ -1655,7 +1722,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </div>
 </div>
 <p><code>searchable</code> replaces the list by a search field: type a few letters (case and accents do not matter), move with the arrows, choose with Enter, close with Escape. With <code>multiple</code>, the chosen values are chips, removed by a click or by Backspace. The list draws the first 200 matches. <code>depends-on="country"</code> reads the values with the filters on <code>country</code> (a list of cities in the selected countries), and again when they change; a selected value that is no longer offered is removed. <code>depends-on="*"</code> follows every other filter and the period.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="29:2"><input checked="checked" id="__tabbed_29_1" name="__tabbed_29" type="radio" /><input id="__tabbed_29_2" name="__tabbed_29" type="radio" /><div class="tabbed-labels"><label for="__tabbed_29_1">Result</label><label for="__tabbed_29_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="30:2"><input checked="checked" id="__tabbed_30_1" name="__tabbed_30" type="radio" /><input id="__tabbed_30_2" name="__tabbed_30" type="radio" /><div class="tabbed-labels"><label for="__tabbed_30_1">Result</label><label for="__tabbed_30_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><value-filter dimension="country" type="select" table="orders" label="Country" searchable></value-filter></p>
@@ -1734,7 +1801,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </table>
 </details>
 <p><code>type="range"</code> filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. <code>type="text"</code> keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: <code>{"between": [10, 100]}</code> (<code>null</code> for an open end) and <code>{"contains": "dup"}</code>. A server receives them in its filters: see <a href="../guides/query-engine/#what-your-server-must-check">What your server must check</a>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="30:2"><input checked="checked" id="__tabbed_30_1" name="__tabbed_30" type="radio" /><input id="__tabbed_30_2" name="__tabbed_30" type="radio" /><div class="tabbed-labels"><label for="__tabbed_30_1">Result</label><label for="__tabbed_30_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="31:2"><input checked="checked" id="__tabbed_31_1" name="__tabbed_31" type="radio" /><input id="__tabbed_31_2" name="__tabbed_31" type="radio" /><div class="tabbed-labels"><label for="__tabbed_31_1">Result</label><label for="__tabbed_31_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter></p>
@@ -1770,7 +1837,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </code></pre></div>
 <p>How your server reads an option of your own: <a href="../guides/query-engine/#your-own-parameters">Your own parameters</a>.</p>
 <p>An option can also choose what a component shows. <code>measure-option="metric"</code> takes the measure from the option <code>metric</code>; <code>by-option</code> and <code>breakdown-by-option</code> do the same for <code>by</code> and <code>breakdown-by</code>. While the option has no value, the component uses its own <code>measure</code> (or <code>by</code>), or waits.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="31:2"><input checked="checked" id="__tabbed_31_1" name="__tabbed_31" type="radio" /><input id="__tabbed_31_2" name="__tabbed_31" type="radio" /><div class="tabbed-labels"><label for="__tabbed_31_1">Result</label><label for="__tabbed_31_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="32:2"><input checked="checked" id="__tabbed_32_1" name="__tabbed_32" type="radio" /><input id="__tabbed_32_2" name="__tabbed_32" type="radio" /><div class="tabbed-labels"><label for="__tabbed_32_1">Result</label><label for="__tabbed_32_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter></p>
@@ -1905,7 +1972,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>Three components to look at a dataset before building its dashboard.</p>
 <h3 id="bar-chart-grid">Bar chart grid<a class="headerlink" href="#bar-chart-grid" title="Permanent link">¶</a></h3>
 <p>One small chart per dimension, all filtering each other. Without <code>by</code>, every text column of the table gets its chart. <code>time</code> adds line charts above the bars, one per grain: <code>time="month"</code>, or <code>time="week, month"</code>. With SQL expressions, on the date column of the grid or of its <code>&lt;source-table&gt;</code>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="32:2"><input checked="checked" id="__tabbed_32_1" name="__tabbed_32" type="radio" /><input id="__tabbed_32_2" name="__tabbed_32" type="radio" /><div class="tabbed-labels"><label for="__tabbed_32_1">Result</label><label for="__tabbed_32_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="33:2"><input checked="checked" id="__tabbed_33_1" name="__tabbed_33" type="radio" /><input id="__tabbed_33_2" name="__tabbed_33" type="radio" /><div class="tabbed-labels"><label for="__tabbed_33_1">Result</label><label for="__tabbed_33_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><bar-chart-grid
@@ -1933,7 +2000,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>With SQL expressions, each chart shows shares of the total, and the tool at its top right breaks the other charts down by its dimension.</p>
 <h3 id="tables-and-columns">Tables and columns<a class="headerlink" href="#tables-and-columns" title="Permanent link">¶</a></h3>
 <p>In a static page, <code>&lt;tables-list&gt;</code> lists the tables of the page and <code>&lt;table-columns&gt;</code> the columns of one:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="33:2"><input checked="checked" id="__tabbed_33_1" name="__tabbed_33" type="radio" /><input id="__tabbed_33_2" name="__tabbed_33" type="radio" /><div class="tabbed-labels"><label for="__tabbed_33_1">Result</label><label for="__tabbed_33_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="34:2"><input checked="checked" id="__tabbed_34_1" name="__tabbed_34" type="radio" /><input id="__tabbed_34_2" name="__tabbed_34" type="radio" /><div class="tabbed-labels"><label for="__tabbed_34_1">Result</label><label for="__tabbed_34_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><tables-list></tables-list></p>
@@ -2070,7 +2137,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </details>
 <h3 id="download">Download<a class="headerlink" href="#download" title="Permanent link">¶</a></h3>
 <p><code>download</code> adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. <code>download</code> alone offers every format the component has; <code>download="csv"</code> that one only, <code>download="csv, xlsx"</code> those two.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="34:2"><input checked="checked" id="__tabbed_34_1" name="__tabbed_34" type="radio" /><input id="__tabbed_34_2" name="__tabbed_34" type="radio" /><div class="tabbed-labels"><label for="__tabbed_34_1">Result</label><label for="__tabbed_34_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="35:2"><input checked="checked" id="__tabbed_35_1" name="__tabbed_35" type="radio" /><input id="__tabbed_35_2" name="__tabbed_35" type="radio" /><div class="tabbed-labels"><label for="__tabbed_35_1">Result</label><label for="__tabbed_35_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="grid" markdown>
