@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
+import { validateDashboard } from '../src/validate.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const sources = [
@@ -131,8 +132,10 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
   assert.deepEqual(missing, []);
 });
 
-// The size of the reference for a model, in characters (about 4 per token)
-const REFERENCE_BUDGET = 20000;
+// The size of the reference for a model, in characters (about 4 per token). The grammar is frozen (CONTRIBUTING.md):
+// this is the size of 1.8.0 (15,809 characters with a version) with a small margin, and it only goes down.
+// Reverting a removal of 1.8.0 (docs/todo/grammar-reduction.md) needs its room back: raise it with the revert.
+const REFERENCE_BUDGET = 15900;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });
@@ -144,7 +147,7 @@ test('the reference for a model is short and leaves out what is internal', () =>
   for (const hidden of ['select_tool', 'normalized']) {
     assert.ok(!reference.includes(hidden), hidden);
   }
-  assert.match(reference, /^- compare \(year \| month \| previous \| auto\)/m);
+  assert.match(reference, /^- compare \(year \| month \| previous\)/m);
 });
 
 test('the reference says each thing once: one format line, no attribute that repeats a measure name', () => {
@@ -167,6 +170,52 @@ test('the reference prints a list of shared attributes once, then names the tag 
   assert.equal(new Set(lists).size, lists.length, 'a list printed twice');
   assert.match(reference, /<line-chart>: .*\nShared attributes: as <bar-chart>\.\n/);
   assert.match(reference, /<doughnut-chart>: .*\nShared attributes: as <pie-chart>\.\n/);
+  // what a tag lacks, when that is shorter than what it has
+  assert.match(reference, /<bar-chart>: .*\nShared attributes: all except max-height\.\n/);
+  assert.match(reference, /<data-table>: .*\nShared attributes: table, measure, sort-by, /);
+});
+
+test('the reference given with the capabilities of an engine leaves out what it refuses', () => {
+  const full = componentsReference(MANIFEST);
+  const named = componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['semantic'] } });
+  assert.ok(named.length < full.length - 2000, `${named.length} characters, ${full.length} with everything`);
+  // Named measures only: no SQL, no source (the engine is connected), no tag that lists the tables of the engine
+  for (const absent of [/^- table:/m, /^- where:/m, /^- date-column:/m, /^- bins:/m, /table="/, /<source-/, /<tables-list/, /<table-columns/, /Only (with|without) table/]) {
+    assert.doesNotMatch(named, absent);
+  }
+  assert.match(named, /^measure and by are names the server knows\./m);
+  assert.match(named, /^<histogram-chart measure="orders" by="order_amount" bin-width="50"><\/histogram-chart>$/m);
+  assert.match(named, /^<bar-chart-grid measure="orders" /m);
+  assert.match(named, /^- compare \(year \| month \| previous\): /m);
+  // SQL expressions only: no attribute only for named measures
+  const sql = componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['table'] } });
+  assert.match(sql, /^- where: /m);
+  assert.match(sql, /<table-columns table="orders">/);
+  assert.doesNotMatch(sql, /^- compare \(year \| month \| previous\): A comparison/m);
+  assert.match(sql, /^- compare \(year \| month \| previous\): A badge/m);  // a key figure compares with table too
+  assert.doesNotMatch(sql, /<source-/);
+  // The examples for named measures are valid for such an engine
+  for (const [name, tag] of tags.filter(([, definition]) => definition.semanticExample)) {
+    const { errors } = validateDashboard(tag.semanticExample, { setup: 'sandbox', capabilities: { contract: '1', modes: ['semantic'] } });
+    assert.deepEqual(errors, [], name);
+  }
+  // An engine that does not say (null): everything
+  assert.equal(componentsReference(MANIFEST, { capabilities: null }), full);
+  assert.equal(componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['semantic', 'table'] } }).includes('<source-table'), false);
+});
+
+test('the reference of a sandboxed dashboard leaves out what the frame refuses or ignores', () => {
+  const full = componentsReference(MANIFEST);
+  const sandboxed = componentsReference(MANIFEST, { setup: 'sandbox' });
+  // The Host keeps the selection in the address; the frame has no network and refuses free SQL
+  for (const absent of [/<url-state/, /<source-/, /^- where:/m]) {
+    assert.match(full, absent);
+    assert.doesNotMatch(sandboxed, absent);
+  }
+  assert.match(sandboxed, /^- table:/m);
+  assert.equal(componentsReference(MANIFEST, { setup: 'page' }), full);
+  const evals = componentsReference(MANIFEST, { setup: 'sandbox', capabilities: { contract: '1', modes: ['semantic'] } });
+  assert.ok(evals.length < componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['semantic'] } }).length - 300);
 });
 
 test('the reference is the same from the published JSON manifest', () => {

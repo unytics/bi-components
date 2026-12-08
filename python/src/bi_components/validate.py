@@ -128,8 +128,46 @@ V1_ATTRIBUTES = {
     "date_column": 'date-column="..."',
     "style_value": None,
 }
+# What 1.8.0 removed to shorten the grammar (docs/todo/grammar-reduction.md), as REMOVED_VALUES and
+# REMOVED_ATTRIBUTES of src/validate.js. A value of an attribute: attribute -> value -> what to write instead.
+REMOVED_VALUES = {
+    "time": {"auto": "time alone, which follows the date_granularity option of the page"},
+    "compare": {"auto": "compare alone, which follows the period_comparison_method option of the page"},
+    "sparkline": {"auto": "sparkline alone, which follows the date_granularity option of the page"},
+}
+# An attribute some tags had: tag -> attribute -> (level, what to do instead). An attribute that did nothing on its
+# tag is a warning; one that did something is an error. "*": every tag that asks for a measure (they all had it);
+# "chart": every chart.
+_NO_AXIS = ("warning", "a pie has no axis, so it did nothing. Remove it")
+
+
+def _set_from_script(attribute: str, instead: str) -> tuple[str, str]:
+    # A component queries again when an attribute changes: a script of the page sets the attribute itself
+    return ("error", f"write {instead}, or set {attribute} from a script of the page (element.setAttribute('{attribute}', value)): the component queries again")
+
+
+REMOVED_ATTRIBUTES = {
+    "*": {
+        "measure-option": _set_from_script("measure", 'measure="..."'),
+        "by-option": _set_from_script("by", "one chart per dimension"),
+        "breakdown-by-option": _set_from_script("breakdown-by", "one chart per dimension"),
+    },
+    "chart": {"hide-axis-names": ("warning", "the chart shows the names of its axes. Remove it")},
+    "pie-chart": {"hide-axis-names": _NO_AXIS},
+    "doughnut-chart": {"hide-axis-names": _NO_AXIS},
+}
+
+
+def _removed_attribute(tag: str, attribute: str, definition: dict) -> tuple[str, str] | None:
+    return (
+        REMOVED_ATTRIBUTES.get(tag, {}).get(attribute)
+        or (REMOVED_ATTRIBUTES["chart"].get(attribute) if definition.get("kind") == "chart" else None)
+        or (REMOVED_ATTRIBUTES["*"].get(attribute) if "measure" in definition["attributes"] else None)
+    )
+
+
 # The attribute an old name stands for: written, it counts as present
-STANDS_FOR = {"measures": "measure", "value": "measure"}
+STANDS_FOR = {"measures": "measure", "value": "measure", "measure-option": "measure"}
 
 
 def _old_tag(name: str) -> str | None:
@@ -551,7 +589,7 @@ def validate_dashboard(
     def check_modes(tag_name: str, tag: dict, attrs: dict, present: set, has_table: bool, line: int, lines: dict) -> None:
         modes = engine["modes"]
         kind = trim(attrs.get("type") or "select")
-        asks_measures = "measure-option" in present or any(
+        asks_measures = any(
             definition.get("type") in ("measure", "measures") and not definition.get("internal") and attribute in present
             for attribute, definition in tag["attributes"].items()
         )
@@ -658,8 +696,8 @@ def validate_dashboard(
             return {"mode": "table", "table": trim(attrs["table"]), **spec} if has_table else {"mode": "semantic", **spec}
         if kind not in ("chart", "value", "table"):
             return None
-        # An option of the page chooses the measure or the dimension: the query depends on the viewer
-        if any(f"{attribute}-option" in present for attribute in ("measure", "by", "breakdown-by")):
+        # measure-option, removed in 1.8.0 (reported): no measure to check
+        if "measure-option" in attrs:
             return None
         if has_table:
             return table_query(tag_name, tag, attrs)[0]
@@ -736,6 +774,9 @@ def validate_dashboard(
         period_filter = period_filter or name == "period-filter"
         if sandbox and tag["kind"] == "source":
             error("not-allowed-in-sandbox", line, name, None, f"<{name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host. Remove it.")
+        # <url-state>: the frame cannot read or write the address of the page. The app keeps the selection there.
+        if sandbox and tag.get("sandbox") == "ignored":
+            warning("ignored-in-sandbox", line, name, None, f"<{name}> has no effect in a sandboxed dashboard: the app keeps the selection in the address (readUrlState and writeUrlState). Remove it.")
 
         # The attributes as the components read them: the first of a name wins, as in a browser
         known = tag["attributes"]
@@ -761,6 +802,13 @@ def validate_dashboard(
                 check_param(name, attribute, at)
                 continue
             if attribute not in known:
+                removed = _removed_attribute(name, attribute, tag)
+                if removed:
+                    level, instead = removed
+                    (warning if level == "warning" else error)("ignored-attribute" if level == "warning" else "renamed", at, name, attribute, f'"{attribute}" was removed from <{name}> in 1.8.0: {instead}.')
+                    if attribute in STANDS_FOR:
+                        present.add(STANDS_FOR[attribute])
+                    continue
                 if _old_attribute(attribute):
                     error("renamed", at, name, attribute, _old_attribute(attribute))
                     if attribute in STANDS_FOR:
@@ -787,7 +835,9 @@ def validate_dashboard(
             if definition.get("type") == "enum" and trimmed:
                 words = A.split_list(trimmed) if definition.get("list") else [trimmed]
                 wrong = next((word for word in words if word not in definition["values"]), None)
-            if wrong:
+            if wrong and wrong in REMOVED_VALUES.get(current, {}):
+                error("renamed", at, name, attribute, f'{attribute}="{wrong}" was removed in 1.8.0: write {REMOVED_VALUES[current][wrong]}.')
+            elif wrong:
                 suggestion = _closest(wrong, definition["values"])
                 mean = f'Did you mean "{suggestion}"? ' if suggestion else ""
                 error("invalid-value", at, name, attribute, f'{attribute}="{value}" is not a value of "{attribute}" on <{name}>. {mean}The values are: {", ".join(definition["values"])}.')
@@ -835,10 +885,8 @@ def validate_dashboard(
                 example = f" As in {tag['example']}" if tag.get("example") else ""
                 written = [f'"{attribute}" is not "{member}"' for member in members for attribute in written_for.get(member, [])]
                 hint = f" {', '.join(written)}." if written else ""
-                named = [member for member in members if not member.endswith("-option")]
-                shown = named or members
-                needs = f"one of these attributes: {', '.join(shown)}" if len(shown) > 1 else f'a "{shown[0]}" attribute'
-                error("missing-attribute", line, name, shown[0], f"<{name}> needs {needs}.{hint}{example}")
+                needs = f"one of these attributes: {', '.join(members)}" if len(members) > 1 else f'a "{members[0]}" attribute'
+                error("missing-attribute", line, name, members[0], f"<{name}> needs {needs}.{hint}{example}")
 
         # Subtotals group the rows by the first dimensions: with one, there is no group
         if known.get("subtotals") and "subtotals" in attrs and attrs["subtotals"] != "false" and len(A.split_list(attrs.get("by"))) < 2:

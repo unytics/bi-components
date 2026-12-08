@@ -115,7 +115,7 @@ export function createDashboardTools({ capabilities = null, answer, answerAll, d
 
   // For the model: how to write a dashboard, and on what
   function reference() {
-    return { content: [text([componentsReference(), rules(modes), '', engineText(capabilities, dateColumns), context].filter((part, index) => index < 3 || part).join('\n').trimEnd())] };
+    return { content: [text([componentsReference(undefined, { capabilities, setup: 'sandbox' }), rules(modes), '', engineText(capabilities, dateColumns), context].filter((part, index) => index < 3 || part).join('\n').trimEnd())] };
   }
 
   // For the model: the dashboard is shown only when it passes the validator. Its errors go back to the model.

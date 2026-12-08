@@ -5,7 +5,7 @@
   "title": "BI Components",
   "description": "Charts, key figures, tables and filters answered by the engine of the application: the agent names measures and dimensions, the engine computes the figures.",
   "catalogId": "https://unytics.io/bi-components/dist/bi-components.catalog.json",
-  "instructions": "Use this catalog to show figures: key figures, charts, tables and the filters that drive them.\n\n## Rules\n\n1. Figures come from the engine of the application: never write a figure, a row or a series yourself. Name a measure and the dimensions to split it by; the component asks the engine and draws what it answers.\n2. Use only the measures and dimensions of the data dictionary below. Any other name is refused.\n3. Put the components of a dashboard in one Dashboard: it connects them to the engine. A filter in a Dashboard filters every component of it; a click on a bar or a row filters the others too.\n4. Keep each chart to one or two measures. Several measures: a list, [\"revenue\", \"orders\"].\n5. Component ids are identifiers: revenue_card, byCountry. The root of a surface of this catalog is a Dashboard with the id \"root\".\n\n## Example\n\n```json\n[{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"sales\",\"catalogId\":\"https://unytics.io/bi-components/dist/bi-components.catalog.json\",\"components\":[{\"id\":\"root\",\"component\":\"Dashboard\",\"columns\":2,\"children\":[\"period\",\"revenue\",\"by_country\",\"trend\"]},{\"id\":\"period\",\"component\":\"PeriodFilter\",\"presets\":\"ytd, last_year\",\"span\":2},{\"id\":\"revenue\",\"component\":\"ScoreCard\",\"measure\":\"revenue\",\"compare\":\"year\"},{\"id\":\"by_country\",\"component\":\"BarChart\",\"measure\":\"revenue\",\"by\":\"country\",\"horizontal\":true},{\"id\":\"trend\",\"component\":\"LineChart\",\"measure\":[\"revenue\",\"orders\"],\"time\":\"month\",\"span\":2}]}}]\n```\n\n## Components\n\nDashboard: The components of BI Components connected to the engine of the application: put the charts, key figures, tables and filters of a dashboard in its children. Filters in it filter every component in it. The connection is the application's: the agent never gives one.\n- title, columns (1 to 4), children; onFilterChange: an action sent when the viewer filters (the state is at /dashboard).\n\n### Shared props\n\n- measure (a name or a list): What to compute: the name of a measure. Bar, line, area, scatter, funnel and waterfall charts and tables take several, as a list: [\"revenue\", \"margin_rate\"].\n- by (a text): The dimension to split by. Clicking one of its values filters the other components.\n- sortBy (a text): A measure or a dimension, with an optional direction: sortBy: \"revenue desc\".\n- limit (a number): The number of rows.\n- format (a name or a list): eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format: \"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.\n- title (a text): A title above the component.\n- time (\"day\" | \"week\" | \"month\" | \"quarter\" | \"year\" | \"auto\"): A time series: the measure per day, week, month, quarter or year, with no by. With table, on the date column. Without a value (or \"auto\"), follows the date_granularity option of the page.\n- compare (\"year\" | \"month\" | \"previous\" | \"auto\"): A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page.\n- measureOption (a text): The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it.\n- byOption (a text): Like measure-option, for by.\n- download (a text): A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download: \"csv\" that one only.\n- height (a text): The height of the chart (400px).\n- hideAxisNames (true): No name on the axes.\n- breakdownBy (a text): A second dimension: one series per value. With one measure only.\n- stacked (\"percent\"): With breakdown-by or several measures: the series are added up. Without a value, their values; with \"percent\", their shares: each bar or point adds up to 100 %.\n- reference (a text): Dashed lines across the chart, each at a value with an optional label, or a band for a range: reference: \"100000:Target\", reference: \"80000:Minimum, 100000:Target\", reference: \"80000..100000:Target zone\".\n- repeatBy (a text): Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by.\n- breakdownByOption (a text): Like measure-option, for breakdown-by.\n- labels (\"last\" | \"total\"): Values on the marks: labels alone writes each value (on a pie, with its share), \"last\" the name and last value at the end of each line instead of a legend, \"total\" the total above each stack.\n- axis (a text): Bounds and scale of the value axis: axis: \"0..120000\", axis: \"..1\" (a maximum only), axis: \"log\"; a second group for the right axis: axis: \"0..150000, right 0..1\".\n- colors (a text): A color per series, by measure, value of breakdown-by or slice: colors: \"Web:#2563eb, Store:#f59e0b\"; or the palette of the chart: colors: \"#2563eb, #f59e0b\". #rgb, #rrggbb, a CSS color name or var(--name).\n- annotations (a text): Texts on the label axis: a line at a date or a label, a band over a range: annotations: \"2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch\".\n- tooltip (a name or a list): Measures shown in the tooltip, not drawn: tooltip: \"orders, avg_basket\". Not with breakdown-by.\n- measure (a text): What to compute: the name of a measure. Bar, line, area, scatter, funnel and waterfall charts and tables take several, as a list: [\"revenue\", \"margin_rate\"].\n- format (a text): eur, pct, int, dec or a currency (usd, gbp, currency:USD: any ISO 4217 code) for every measure, or a format per measure or column, followed by how it is drawn: format: \"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap, delta (cells), sparkline (a line over time in the next column) and a width (store:14em). Tables and key figures take rules, the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.\n- params (an object): anything else the engine understands: { \"scope\": \"like_for_like\" }. Not on filters.\n- span (a number): in a Dashboard of several columns, how many this component takes.\n\n### Key figures\n\nScoreCard: A key figure with its title and, on demand, its variation, its trend and its progress to a target.\n{\"id\":\"score_card\",\"component\":\"ScoreCard\",\"measure\":\"revenue\",\"compare\":\"year\",\"compareLabel\":\"vs last year\",\"sparkline\":\"month\",\"target\":\"1200000:Budget\"}\nShared props: measure, by, sortBy, limit, format, measureOption, byOption, download, title.\n- compare (\"year\" | \"month\" | \"previous\" | \"auto\"): A badge with the variation against the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page. With table, it needs a selected period and a date column.\n- compareLabel (a text): A short text after the badge: compareLabel: \"vs last year\".\n- good (\"up\" | \"down\" | \"none\"): Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.\n- sparkline (\"day\" | \"week\" | \"month\" | \"quarter\" | \"year\" | \"auto\"): A small line under the value: the measure per day, week, month, quarter or year. Without a value (or \"auto\"), follows the date_granularity option of the page (month). With table, on the date column.\n- target (a text): A number to reach, and its name after a colon: target: \"1200000:Budget\". A progress bar and \"82% of Budget\" under the value.\n\nInlineValue: A value alone, to put in a sentence.\n{\"id\":\"inline_value\",\"component\":\"InlineValue\",\"measure\":\"revenue\",\"format\":\"eur\"}\nShared props: measure, by, sortBy, limit, format, measureOption, byOption, download.\n\n### Charts\n\nBarChart: Compares a measure across the values of a dimension.\n{\"id\":\"bar_chart\",\"component\":\"BarChart\",\"measure\":\"revenue, margin_rate\",\"by\":\"region\",\"format\":\"revenue:eur, margin_rate:pct:line:right\",\"sortBy\":\"revenue desc\",\"limit\":10}\nShared props: measure, by, sortBy, limit, format, title, time, compare, measureOption, byOption, download, height, hideAxisNames, breakdownBy, stacked, reference, repeatBy, breakdownByOption, labels, axis, colors, annotations, tooltip.\n- horizontal (true): Horizontal bars: a ranking, the biggest values first.\n\nLineChart: A trend over time.\n{\"id\":\"line_chart\",\"component\":\"LineChart\",\"measure\":\"revenue\",\"time\":\"month\",\"compare\":\"year\",\"reference\":\"100000:Target\"}\nShared props: measure, by, sortBy, limit, format, title, time, compare, measureOption, byOption, download, height, hideAxisNames, breakdownBy, stacked, reference, repeatBy, breakdownByOption, labels, axis, colors, annotations, tooltip.\n\nAreaChart: A line chart whose series are filled: volumes over time, and with stacked their sum or their shares.\n{\"id\":\"area_chart\",\"component\":\"AreaChart\",\"measure\":\"revenue\",\"time\":\"month\",\"breakdownBy\":\"channel\",\"stacked\":\"percent\"}\nShared props: measure, by, sortBy, limit, format, title, time, compare, measureOption, byOption, download, height, hideAxisNames, breakdownBy, stacked, reference, repeatBy, breakdownByOption, labels, axis, colors, annotations, tooltip.\n\nPieChart: The share of each value of a dimension.\n{\"id\":\"pie_chart\",\"component\":\"PieChart\",\"measure\":\"revenue\",\"by\":\"channel\"}\nShared props: measure, by, sortBy, limit, format, title, time, compare, measureOption, byOption, download, height, hideAxisNames, labels, colors, tooltip.\n\nDoughnutChart: A pie chart with a hole.\n{\"id\":\"doughnut_chart\",\"component\":\"DoughnutChart\",\"measure\":\"revenue\",\"by\":\"channel\"}\nShared props: measure, by, sortBy, limit, format, title, time, compare, measureOption, byOption, download, height, hideAxisNames, labels, colors, tooltip.\n\nScatterChart: One point per value of by, placed by two measures, X then Y. 2000 points at most, unless limit says otherwise.\n{\"id\":\"scatter_chart\",\"component\":\"ScatterChart\",\"measure\":\"revenue, margin_rate\",\"by\":\"store\",\"size\":\"orders\",\"color\":\"region\"}\nShared props: measure, by, sortBy, limit, format, title, measureOption, byOption, download, height, hideAxisNames.\n- size (a text): A third measure: the area of each point.\n- color (a text): A column that describes by (the region of a store): one color per value, with a legend.\n\nHistogramChart: How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins.\n{\"id\":\"histogram_chart\",\"component\":\"HistogramChart\",\"by\":\"revenue\"}\nShared props: measure, format, title, measureOption, byOption, download, height, hideAxisNames.\n- by (a text): The number to cut into bins: an amount, a duration.\n- binWidth (a text): The width of each bin: binWidth: \"50\". Required without table.\n\nHeatmapChart: A measure for each pair of values of two dimensions, as shades of a color.\n{\"id\":\"heatmap_chart\",\"component\":\"HeatmapChart\",\"by\":\"weekday, hour\",\"measure\":\"orders\"}\nShared props: measure, sortBy, limit, format, title, measureOption, byOption, download, height, hideAxisNames.\n- by (a name or a list): Two dimensions, X then Y: by: \"weekday, hour\". Or one, with time: by: \"store\" time: \"month\". A click filters on the first.\n- time (\"day\" | \"week\" | \"month\" | \"quarter\" | \"year\" | \"auto\"): With one dimension in by: time on X, the values of by on Y.\n\nFunnelChart: The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).\n{\"id\":\"funnel_chart\",\"component\":\"FunnelChart\",\"measure\":\"visits, carts, orders\"}\nShared props: measure, by, sortBy, limit, format, title, measureOption, byOption, download, height.\n\nWaterfallChart: A bridge: a start, then changes up and down, and their total. Or one change per value of by, in its order.\n{\"id\":\"waterfall_chart\",\"component\":\"WaterfallChart\",\"measure\":\"revenue_2025, price_effect, volume_effect\",\"total\":\"Revenue 2026\"}\nShared props: measure, by, sortBy, limit, format, title, measureOption, byOption, download, height, hideAxisNames.\n- total (a text): A last bar with the sum: total alone, or total: \"Revenue 2026\" to name it.\n\n### Tables\n\nDataTable: A table: dimensions, attributes, then measures. A click on a header sorts, a click on a row filters.\n{\"id\":\"data_table\",\"component\":\"DataTable\",\"by\":\"store\",\"measure\":\"revenue, growth\",\"format\":\"revenue:eur:bar, growth:pct:delta\",\"sortBy\":\"revenue desc\",\"limit\":20}\nShared props: measure, sortBy, limit, format, title, compare, measureOption, byOption, download.\n- by (a name or a list): One or several dimensions: by: \"country, channel\". A click on a row filters on the first.\n- attributes (a name or a list): Columns that describe a dimension: attributes: \"city, manager\".\n- maxHeight (a text): The height from which the table scrolls, under a fixed header.\n- totals (true): A total row, computed by the engine on everything the table covers, not on the rows loaded. With breakdown-by, a Total column too.\n- breakdownBy (a text): A dimension in columns: a group of columns per value, a column per measure in each.\n- breakdownLimit (a number): With breakdown-by: how many values to show in columns, the biggest first with table (12).\n- subtotals (true): With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes.\n- search (true): A search box above the table. It filters the rows loaded, on the text of their cells.\n- pageSize (a number): The rows loaded are shown by pages of this size, with previous and next buttons.\n- sparkline (\"day\" | \"week\" | \"month\" | \"quarter\" | \"year\" | \"auto\"): The grain of the sparkline columns of format. Without it (or \"auto\"), the date_granularity option of the page (month). With table, on the date column.\n- link (a text): A link per row: link: \"https://shop.example.com/stores/{store}\". Each {column} is the value of the row; the first column named shows it. http, https or relative only. In a sandboxed dashboard, only if the Host allows the address.\n\n### Filters\n\nPeriodFilter: The period of the page: presets and two dates.\n{\"id\":\"period_filter\",\"component\":\"PeriodFilter\",\"presets\":\"all,30d,90d,365d,ytd\",\"default\":\"90d\"}\n- presets (a text): Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets: \"last_month:Previous month, ytd\".\n- max (a text): The last day of the presets, when it is not today: YYYY-MM-DD.\n- default (a text): The period at start: a preset, or two dates separated by a comma.\n- required (true): The components wait for a period: a message asks for one.\n\nValueFilter: A filter on the values of a dimension.\n{\"id\":\"value_filter\",\"component\":\"ValueFilter\",\"dimension\":\"region\",\"type\":\"select\",\"label\":\"Region\"}\nShared props: format.\n- dimension (a text): The dimension to filter on.\n- type (\"select\" | \"segmented\" | \"toggle\" | \"range\" | \"text\"): A list (default), buttons, a checkbox, from and to over a slider (numbers), or a text the values contain.\n- choices (a text): The values to offer: choices: \"Web, Store\", or with labels choices: \"web:Online, store:In store\". Without it, the values are read from the data.\n- label (a text): The text before the control. label: \"\" for none.\n- multiple (true): A list that takes several values.\n- searchable (true): A list with a search field, for many values: type, then arrows and Enter.\n- dependsOn (a name or a list): The values offered follow the filters on these dimensions: dependsOn: \"country\". \"*\": every other filter and the period.\n- value (a text): For a toggle: the value it filters on.\n- min (a text): type: \"range\": the bounds (min, max) and step of the slider. Without table, min and max are needed.\n- max (a text): type: \"range\": the highest value.\n- step (a text): type: \"range\": the step.\n- required (true): The components wait for a value: a message asks for one. Not an access rule.\n- default (a text): The selection at start: default: \"Web\", default: \"Web, Store\"; a range default: \"10, 100\", a text default: \"dup\".\n\nOptionFilter: A switch for an option of the page: the time of the charts, the comparison, or a business option the server reads.\n{\"id\":\"option_filter\",\"component\":\"OptionFilter\",\"option\":\"date_granularity\",\"type\":\"segmented\",\"choices\":\"week:Week, month:Month\"}\n- option (a text): The option: date_granularity (what time and sparkline follow), period_comparison_method (what compare follows: year, month, previous), or a name the server reads.\n- type (\"select\" | \"segmented\" | \"toggle\"): A list (default), buttons or a checkbox.\n- choices (a text): The values to offer: choices: \"week, month\", or with labels choices: \"week:Week, month:Month\". A toggle needs none: it gives true or false.\n- label (a text): The text before the control. label: \"\" for none.\n- default (a text): The value at start: default: \"month\", default: \"true\" for a toggle.\n\n## Data dictionary\n\n{{DATA_DICTIONARY}}",
+  "instructions": "Use this catalog to show figures: key figures, charts, tables and the filters that drive them.\n\n## Rules\n\n1. Figures come from the engine of the application: never write a figure, a row or a series yourself. Name a measure and the dimensions to split it by; the component asks the engine and draws what it answers.\n2. Use only the measures and dimensions of the data dictionary below. Any other name is refused.\n3. Put the components of a dashboard in one Dashboard: it connects them to the engine. A filter in a Dashboard filters every component of it; a click on a bar or a row filters the others too.\n4. Keep each chart to one or two measures. Several measures: a list, [\"revenue\", \"orders\"].\n5. Component ids are identifiers: revenue_card, byCountry. The root of a surface of this catalog is a Dashboard with the id \"root\".\n\n## Example\n\n```json\n[{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"sales\",\"catalogId\":\"https://unytics.io/bi-components/dist/bi-components.catalog.json\",\"components\":[{\"id\":\"root\",\"component\":\"Dashboard\",\"columns\":2,\"children\":[\"period\",\"revenue\",\"by_country\",\"trend\"]},{\"id\":\"period\",\"component\":\"PeriodFilter\",\"presets\":\"ytd, last_year\",\"span\":2},{\"id\":\"revenue\",\"component\":\"ScoreCard\",\"measure\":\"revenue\",\"compare\":\"year\"},{\"id\":\"by_country\",\"component\":\"BarChart\",\"measure\":\"revenue\",\"by\":\"country\",\"horizontal\":true},{\"id\":\"trend\",\"component\":\"LineChart\",\"measure\":[\"revenue\",\"orders\"],\"time\":\"month\",\"span\":2}]}}]\n```\n\n## Components\n\nDashboard: The components of BI Components connected to the engine of the application: put the charts, key figures, tables and filters of a dashboard in its children. Filters in it filter every component in it. The connection is the application's: the agent never gives one.\n- title, columns (1 to 4), children; onFilterChange: an action sent when the viewer filters (the state is at /dashboard).\n\n### Shared props\n\n- measure (a name or a list): What to compute: the name of a measure. Bar, line, area, scatter, funnel and waterfall charts and tables take several, as a list: [\"revenue\", \"margin_rate\"].\n- by (a text): The dimension to split by. Clicking one of its values filters the other components.\n- sortBy (a text): A measure or a dimension, with an optional direction: sortBy: \"revenue desc\".\n- limit (a number): The number of rows.\n- format (a name or a list): eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format: \"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.\n- title (a text): A title above the component.\n- time (\"day\" | \"week\" | \"month\" | \"quarter\" | \"year\"): A time series, with no by. With table, on the date column. Without a value, follows the date_granularity option of the page.\n- compare (\"year\" | \"month\" | \"previous\"): A comparison with the period a year before, a month before, or just before: a second series on a chart (with by too), a column in a table. Without a value, follows the period_comparison_method option of the page.\n- download (a text): A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download: \"csv\" that one only.\n- height (a text): The height of the chart (400px).\n- breakdownBy (a text): A second dimension: one series per value. With one measure only.\n- stacked (\"percent\"): With breakdown-by or several measures: the series add up. Without a value, their values; \"percent\": their shares of 100 %.\n- reference (a text): Dashed lines across the chart at values, with labels, or a band: reference: \"80000:Minimum, 100000:Target\", reference: \"80000..100000:Target zone\".\n- repeatBy (a text): Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by.\n- labels (\"last\" | \"total\"): Values on the marks: labels alone writes each value (on a pie, with its share), \"last\" the name and last value at the end of each line instead of a legend, \"total\" the total above each stack.\n- axis (a text): Bounds and scale of the value axis: axis: \"0..120000\", axis: \"..1\" (a maximum only), axis: \"log\"; a second group for the right axis: axis: \"0..150000, right 0..1\".\n- colors (a text): A color per series, by measure, value of breakdown-by or slice: colors: \"Web:#2563eb, Store:#f59e0b\"; or the palette of the chart: colors: \"#2563eb, #f59e0b\". #rgb, #rrggbb, a CSS color name or var(--name).\n- annotations (a text): Texts on the label axis: a line at a date or a label, a band over a range: annotations: \"2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch\".\n- tooltip (a name or a list): Measures shown in the tooltip, not drawn: tooltip: \"orders, avg_basket\". Not with breakdown-by.\n- measure (a text): What to compute: the name of a measure. Bar, line, area, scatter, funnel and waterfall charts and tables take several, as a list: [\"revenue\", \"margin_rate\"].\n- format (a text): eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format: \"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0.\n- params (an object): anything else the engine understands: { \"scope\": \"like_for_like\" }. Not on filters.\n- span (a number): in a Dashboard of several columns, how many this component takes.\n\n### Key figures\n\nScoreCard: A key figure with its title and, on demand, its variation, its trend and its progress to a target.\n{\"id\":\"score_card\",\"component\":\"ScoreCard\",\"measure\":\"revenue\",\"compare\":\"year\",\"compareLabel\":\"vs last year\",\"sparkline\":\"month\",\"target\":\"1200000:Budget\"}\nShared props: measure, by, sortBy, limit, format, download, title.\n- compare (\"year\" | \"month\" | \"previous\"): A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column.\n- compareLabel (a text): A short text after the badge: compareLabel: \"vs last year\".\n- good (\"up\" | \"down\" | \"none\"): Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.\n- sparkline (\"day\" | \"week\" | \"month\" | \"quarter\" | \"year\"): A small line under the value, per grain as time (without a value: the date_granularity option, else month).\n- target (a text): A number to reach, and its name after a colon: target: \"1200000:Budget\". A progress bar and \"82% of Budget\" under the value.\n\nInlineValue: A value alone, to put in a sentence.\n{\"id\":\"inline_value\",\"component\":\"InlineValue\",\"measure\":\"revenue\",\"format\":\"eur\"}\nShared props: measure, by, sortBy, limit, format, download.\n\n### Charts\n\nBarChart: Compares a measure across the values of a dimension.\n{\"id\":\"bar_chart\",\"component\":\"BarChart\",\"measure\":\"revenue, margin_rate\",\"by\":\"region\",\"format\":\"revenue:eur, margin_rate:pct:line:right\",\"sortBy\":\"revenue desc\",\"limit\":10}\nShared props: measure, by, sortBy, limit, format, title, time, compare, download, height, breakdownBy, stacked, reference, repeatBy, labels, axis, colors, annotations, tooltip.\n- horizontal (true): Horizontal bars: a ranking, the biggest values first.\n\nLineChart: A trend over time.\n{\"id\":\"line_chart\",\"component\":\"LineChart\",\"measure\":\"revenue\",\"time\":\"month\",\"compare\":\"year\",\"reference\":\"100000:Target\"}\nShared props: measure, by, sortBy, limit, format, title, time, compare, download, height, breakdownBy, stacked, reference, repeatBy, labels, axis, colors, annotations, tooltip.\n\nAreaChart: A line chart whose series are filled: volumes over time, and with stacked their sum or their shares.\n{\"id\":\"area_chart\",\"component\":\"AreaChart\",\"measure\":\"revenue\",\"time\":\"month\",\"breakdownBy\":\"channel\",\"stacked\":\"percent\"}\nShared props: measure, by, sortBy, limit, format, title, time, compare, download, height, breakdownBy, stacked, reference, repeatBy, labels, axis, colors, annotations, tooltip.\n\nPieChart: The share of each value of a dimension.\n{\"id\":\"pie_chart\",\"component\":\"PieChart\",\"measure\":\"revenue\",\"by\":\"channel\"}\nShared props: measure, by, sortBy, limit, format, title, time, compare, download, height, labels, colors, tooltip.\n\nDoughnutChart: A pie chart with a hole.\n{\"id\":\"doughnut_chart\",\"component\":\"DoughnutChart\",\"measure\":\"revenue\",\"by\":\"channel\"}\nShared props: measure, by, sortBy, limit, format, title, time, compare, download, height, labels, colors, tooltip.\n\nScatterChart: One point per value of by, placed by two measures, X then Y. 2000 points at most, unless limit says otherwise.\n{\"id\":\"scatter_chart\",\"component\":\"ScatterChart\",\"measure\":\"revenue, margin_rate\",\"by\":\"store\",\"size\":\"orders\",\"color\":\"region\"}\nShared props: measure, by, sortBy, limit, format, title, download, height.\n- size (a text): A third measure: the area of each point.\n- color (a text): A column that describes by (the region of a store): one color per value, with a legend.\n\nHistogramChart: How the values of a number spread: one bar per bin, its rows counted (or a measure). The engine computes the bins.\n{\"id\":\"histogram_chart\",\"component\":\"HistogramChart\",\"by\":\"revenue\"}\nShared props: measure, format, title, download, height.\n- by (a text): The number to cut into bins: an amount, a duration.\n- binWidth (a text): The width of each bin: binWidth: \"50\". Required without table.\n\nHeatmapChart: A measure for each pair of values of two dimensions, as shades of a color.\n{\"id\":\"heatmap_chart\",\"component\":\"HeatmapChart\",\"by\":\"weekday, hour\",\"measure\":\"orders\"}\nShared props: measure, sortBy, limit, format, title, download, height.\n- by (a name or a list): Two dimensions, X then Y: by: \"weekday, hour\". Or one, with time: by: \"store\" time: \"month\". A click filters on the first.\n- time (\"day\" | \"week\" | \"month\" | \"quarter\" | \"year\"): With one dimension in by: time on X, the values of by on Y.\n\nFunnelChart: The steps of a process, each with its share of the first: one measure per step, or one measure by a dimension (biggest first, or in the order of sort-by).\n{\"id\":\"funnel_chart\",\"component\":\"FunnelChart\",\"measure\":\"visits, carts, orders\"}\nShared props: measure, by, sortBy, limit, format, title, download, height.\n\nWaterfallChart: A bridge: a start, then changes up and down, and their total. Or one change per value of by, in its order.\n{\"id\":\"waterfall_chart\",\"component\":\"WaterfallChart\",\"measure\":\"revenue_2025, price_effect, volume_effect\",\"total\":\"Revenue 2026\"}\nShared props: measure, by, sortBy, limit, format, title, download, height.\n- total (a text): A last bar with the sum: total alone, or total: \"Revenue 2026\" to name it.\n\n### Tables\n\nDataTable: A table: dimensions, attributes, then measures. A click on a header sorts, a click on a row filters.\n{\"id\":\"data_table\",\"component\":\"DataTable\",\"by\":\"store\",\"measure\":\"revenue, growth\",\"format\":\"revenue:eur:bar, growth:pct:delta\",\"sortBy\":\"revenue desc\",\"limit\":20}\nShared props: measure, sortBy, limit, format, title, compare, download.\n- by (a name or a list): One or several dimensions: by: \"country, channel\". A click on a row filters on the first.\n- attributes (a name or a list): Columns that describe a dimension: attributes: \"city, manager\".\n- maxHeight (a text): The height from which the table scrolls, under a fixed header.\n- totals (true): A total row, computed by the engine on everything the table covers, not on the rows loaded. With breakdown-by, a Total column too.\n- breakdownBy (a text): A dimension in columns: a group of columns per value, a column per measure in each.\n- breakdownLimit (a number): With breakdown-by: how many values to show in columns, the biggest first with table (12).\n- subtotals (true): With two dimensions or more in by: a subtotal row, computed by the engine, before each group, which opens and closes. With totals, the total row too.\n- search (true): A search box above the table. It filters the rows loaded, on the text of their cells.\n- pageSize (a number): The rows loaded are shown by pages of this size, with previous and next buttons.\n- sparkline (\"day\" | \"week\" | \"month\" | \"quarter\" | \"year\"): The grain of the sparkline columns of format, as time (without a value: the date_granularity option, else month).\n- link (a text): A link per row: link: \"https://shop.example.com/stores/{store}\". Each {column} is the value of the row; the first column named shows it. http, https or relative only. In a sandboxed dashboard, only if the Host allows the address.\n\n### Filters\n\nPeriodFilter: The period of the page: presets and two dates.\n{\"id\":\"period_filter\",\"component\":\"PeriodFilter\",\"presets\":\"all,30d,90d,365d,ytd\",\"default\":\"90d\"}\n- presets (a text): Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets: \"last_month:Previous month, ytd\". Without a label, it is written in the language of the page.\n- max (a text): The last day of the presets, when it is not today: YYYY-MM-DD.\n- default (a text): The period at start: a preset, or two dates separated by a comma.\n- required (true): The components wait for a period: a message asks for one.\n\nValueFilter: A filter on the values of a dimension.\n{\"id\":\"value_filter\",\"component\":\"ValueFilter\",\"dimension\":\"region\",\"type\":\"select\",\"label\":\"Region\"}\nShared props: format.\n- dimension (a text): The dimension to filter on.\n- type (\"select\" | \"segmented\" | \"toggle\" | \"range\" | \"text\"): A list (default), buttons, a checkbox, from and to over a slider (numbers), or a text the values contain.\n- choices (a text): The values to offer: choices: \"Web, Store\", or with labels choices: \"web:Online, store:In store\". Without it, the values are read from the data.\n- label (a text): The text before the control. label: \"\" for none.\n- multiple (true): A list that takes several values.\n- searchable (true): A list with a search field, for many values: type, then arrows and Enter.\n- dependsOn (a name or a list): The values offered follow the filters on these dimensions: dependsOn: \"country\". \"*\": every other filter and the period.\n- value (a text): For a toggle: the value it filters on.\n- min (a text): type: \"range\": the lowest value. Without table, min and max are needed.\n- max (a text): type: \"range\": the highest value.\n- step (a text): type: \"range\": the step.\n- required (true): The components wait for a value: a message asks for one. Not an access rule.\n- default (a text): The selection at start: default: \"Web\", default: \"Web, Store\"; a range default: \"10, 100\", a text default: \"dup\".\n\nOptionFilter: A switch for an option of the page: the time of the charts, the comparison, or a business option the server reads.\n{\"id\":\"option_filter\",\"component\":\"OptionFilter\",\"option\":\"date_granularity\",\"type\":\"segmented\",\"choices\":\"week:Week, month:Month\"}\n- option (a text): The option: date_granularity (what time and sparkline follow), period_comparison_method (what compare follows: year, month, previous), or a name the server reads.\n- type (\"select\" | \"segmented\" | \"toggle\"): A list (default), buttons or a checkbox.\n- choices (a text): The values to offer: choices: \"week, month\", or with labels choices: \"week:Week, month:Month\". A toggle needs none: it gives true or false.\n- label (a text): The text before the control. label: \"\" for none.\n- default (a text): The value at start: default: \"month\", default: \"true\" for a toggle.\n\n## Data dictionary\n\n{{DATA_DICTIONARY}}",
   "components": {
     "Dashboard": {
       "type": "object",
@@ -106,7 +106,6 @@
             "month",
             "quarter",
             "year",
-            "auto",
             true
           ]
         },
@@ -115,28 +114,7 @@
             "year",
             "month",
             "previous",
-            "auto",
             true
-          ]
-        },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
           ]
         },
         "download": {
@@ -159,9 +137,6 @@
             }
           ]
         },
-        "hideAxisNames": {
-          "type": "boolean"
-        },
         "breakdownBy": {
           "type": "string"
         },
@@ -183,16 +158,6 @@
         },
         "repeatBy": {
           "type": "string"
-        },
-        "breakdownByOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
         },
         "labels": {
           "enum": [
@@ -276,11 +241,6 @@
               "required": [
                 "measure"
               ]
-            },
-            {
-              "required": [
-                "measureOption"
-              ]
             }
           ]
         }
@@ -354,7 +314,6 @@
             "month",
             "quarter",
             "year",
-            "auto",
             true
           ]
         },
@@ -363,28 +322,7 @@
             "year",
             "month",
             "previous",
-            "auto",
             true
-          ]
-        },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
           ]
         },
         "download": {
@@ -407,9 +345,6 @@
             }
           ]
         },
-        "hideAxisNames": {
-          "type": "boolean"
-        },
         "breakdownBy": {
           "type": "string"
         },
@@ -431,16 +366,6 @@
         },
         "repeatBy": {
           "type": "string"
-        },
-        "breakdownByOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
         },
         "labels": {
           "enum": [
@@ -520,11 +445,6 @@
             {
               "required": [
                 "measure"
-              ]
-            },
-            {
-              "required": [
-                "measureOption"
               ]
             }
           ]
@@ -599,7 +519,6 @@
             "month",
             "quarter",
             "year",
-            "auto",
             true
           ]
         },
@@ -608,28 +527,7 @@
             "year",
             "month",
             "previous",
-            "auto",
             true
-          ]
-        },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
           ]
         },
         "download": {
@@ -652,9 +550,6 @@
             }
           ]
         },
-        "hideAxisNames": {
-          "type": "boolean"
-        },
         "breakdownBy": {
           "type": "string"
         },
@@ -676,16 +571,6 @@
         },
         "repeatBy": {
           "type": "string"
-        },
-        "breakdownByOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
         },
         "labels": {
           "enum": [
@@ -766,11 +651,6 @@
               "required": [
                 "measure"
               ]
-            },
-            {
-              "required": [
-                "measureOption"
-              ]
             }
           ]
         }
@@ -833,7 +713,6 @@
             "month",
             "quarter",
             "year",
-            "auto",
             true
           ]
         },
@@ -842,28 +721,7 @@
             "year",
             "month",
             "previous",
-            "auto",
             true
-          ]
-        },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
           ]
         },
         "download": {
@@ -885,9 +743,6 @@
               "type": "number"
             }
           ]
-        },
-        "hideAxisNames": {
-          "type": "boolean"
         },
         "labels": {
           "enum": [
@@ -947,11 +802,6 @@
             {
               "required": [
                 "measure"
-              ]
-            },
-            {
-              "required": [
-                "measureOption"
               ]
             }
           ]
@@ -1015,7 +865,6 @@
             "month",
             "quarter",
             "year",
-            "auto",
             true
           ]
         },
@@ -1024,28 +873,7 @@
             "year",
             "month",
             "previous",
-            "auto",
             true
-          ]
-        },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
           ]
         },
         "download": {
@@ -1067,9 +895,6 @@
               "type": "number"
             }
           ]
-        },
-        "hideAxisNames": {
-          "type": "boolean"
         },
         "labels": {
           "enum": [
@@ -1129,11 +954,6 @@
             {
               "required": [
                 "measure"
-              ]
-            },
-            {
-              "required": [
-                "measureOption"
               ]
             }
           ]
@@ -1201,26 +1021,6 @@
             }
           ]
         },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
         "download": {
           "anyOf": [
             {
@@ -1240,9 +1040,6 @@
               "type": "number"
             }
           ]
-        },
-        "hideAxisNames": {
-          "type": "boolean"
         },
         "size": {
           "type": "string"
@@ -1329,26 +1126,6 @@
             }
           ]
         },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
         "download": {
           "anyOf": [
             {
@@ -1368,9 +1145,6 @@
               "type": "number"
             }
           ]
-        },
-        "hideAxisNames": {
-          "type": "boolean"
         },
         "binWidth": {
           "anyOf": [
@@ -1476,26 +1250,6 @@
             }
           ]
         },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
         "download": {
           "anyOf": [
             {
@@ -1516,9 +1270,6 @@
             }
           ]
         },
-        "hideAxisNames": {
-          "type": "boolean"
-        },
         "time": {
           "enum": [
             "day",
@@ -1526,7 +1277,6 @@
             "month",
             "quarter",
             "year",
-            "auto",
             true
           ]
         },
@@ -1633,26 +1383,6 @@
             }
           ]
         },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
         "download": {
           "anyOf": [
             {
@@ -1700,11 +1430,6 @@
             {
               "required": [
                 "measure"
-              ]
-            },
-            {
-              "required": [
-                "measureOption"
               ]
             }
           ]
@@ -1772,26 +1497,6 @@
             }
           ]
         },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
         "download": {
           "anyOf": [
             {
@@ -1811,9 +1516,6 @@
               "type": "number"
             }
           ]
-        },
-        "hideAxisNames": {
-          "type": "boolean"
         },
         "total": {
           "anyOf": [
@@ -1853,11 +1555,6 @@
               "required": [
                 "measure"
               ]
-            },
-            {
-              "required": [
-                "measureOption"
-              ]
             }
           ]
         }
@@ -1892,26 +1589,6 @@
         "format": {
           "type": "string"
         },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
         "download": {
           "anyOf": [
             {
@@ -1937,7 +1614,6 @@
             "year",
             "month",
             "previous",
-            "auto",
             true
           ]
         },
@@ -1966,7 +1642,6 @@
             "month",
             "quarter",
             "year",
-            "auto",
             true
           ]
         },
@@ -2008,11 +1683,6 @@
               "required": [
                 "measure"
               ]
-            },
-            {
-              "required": [
-                "measureOption"
-              ]
             }
           ]
         }
@@ -2046,26 +1716,6 @@
         },
         "format": {
           "type": "string"
-        },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
         },
         "download": {
           "anyOf": [
@@ -2104,11 +1754,6 @@
             {
               "required": [
                 "measure"
-              ]
-            },
-            {
-              "required": [
-                "measureOption"
               ]
             }
           ]
@@ -2192,28 +1837,7 @@
             "year",
             "month",
             "previous",
-            "auto",
             true
-          ]
-        },
-        "measureOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
-          ]
-        },
-        "byOption": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "number"
-            }
           ]
         },
         "download": {
@@ -2275,7 +1899,6 @@
             "month",
             "quarter",
             "year",
-            "auto",
             true
           ]
         },
@@ -2326,16 +1949,6 @@
             {
               "required": [
                 "attributes"
-              ]
-            },
-            {
-              "required": [
-                "measureOption"
-              ]
-            },
-            {
-              "required": [
-                "byOption"
               ]
             }
           ]

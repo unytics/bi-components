@@ -39,7 +39,7 @@ export const INSTRUCTIONS = [
   'components side by side with { "tag": "div", "class": "grid grid-cols-2 gap-4", "children": [...] } (Tailwind classes).',
   'Never write table="...": the measures and dimensions are the names below, and nothing else.',
   '',
-  componentsReference(),
+  componentsReference(undefined, { capabilities, setup: 'sandbox' }),
   '## The data',
   '',
   measuresText(MEASURES),

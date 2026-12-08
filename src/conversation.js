@@ -68,7 +68,8 @@ export function dictionaryText({ measures, capabilities, dictionary } = {}) {
   return '';
 }
 
-// The system prompt: the instructions, the reference of the tags, the data dictionary.
+// The system prompt: the instructions, the reference of the tags, the data dictionary. createConversation gives the
+// reference of its capabilities, which leaves out what the engine refuses (componentsReference).
 export function systemPrompt({ instructions = DEFAULT_INSTRUCTIONS, reference = componentsReference(MANIFEST), dictionary = '' } = {}) {
   return [instructions.trim(), reference.trim(), `## Data dictionary\n\n${dictionary.trim() || 'No dictionary was given.'}`].join('\n\n');
 }
@@ -119,9 +120,11 @@ function newId() {
 }
 
 // - model({ system, messages }): your function. Returns the text of the model (or a promise of it).
-// - measures | capabilities | dictionary: the names the model may use, for the prompt and the validator
+// - measures | capabilities | dictionary: the names the model may use, for the prompt and the validator. With
+//   capabilities, the reference in the prompt leaves out what the engine refuses (table and SQL for named measures only)
 // - instructions: replace DEFAULT_INSTRUCTIONS; system: replace the whole system prompt
-// - setup: what the validator checks ('sandbox' by default: the dashboard runs in embedDashboard)
+// - setup: what the validator checks ('sandbox' by default: the dashboard runs in embedDashboard). The reference in
+//   the prompt leaves out what that frame refuses or ignores (sources, where, <url-state>)
 // - maxCorrections: how many times the problems go back to the model (2)
 // - strictWarnings: the warnings treated as problems (MODEL_WARNINGS)
 // - validate(html): another validator, returning { errors, warnings }
@@ -138,7 +141,11 @@ export function createConversation(options = {}) {
   if (!Number.isInteger(maxCorrections) || maxCorrections < 0) {
     throw new TypeError('maxCorrections is a whole number, 0 or more');
   }
-  const system = options.system ?? systemPrompt({ instructions, dictionary: dictionaryText({ measures, capabilities, dictionary }) });
+  const system = options.system ?? systemPrompt({
+    instructions,
+    reference: componentsReference(MANIFEST, { capabilities, setup }),
+    dictionary: dictionaryText({ measures, capabilities, dictionary }),
+  });
   const check = validate ?? ((html) => validateDashboard(html, {
     setup,
     ...(measures ? { dictionary: measuresDictionary(measures) } : dictionary ? { dictionary } : {}),

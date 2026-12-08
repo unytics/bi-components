@@ -32,11 +32,17 @@
   <value-filter id="channel" dimension="channel" table="orders" default="Web"></value-filter>
   <value-filter id="category" dimension="category" table="orders" default="Glasses"></value-filter>
 
-  <!-- The measure and the dimension chosen by the viewer -->
-  <option-filter id="metric" option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders"></option-filter>
-  <option-filter id="axis" option="axis" type="segmented" choices="country:Country, category:Category"></option-filter>
-  <score-card id="total" table="orders" measure-option="metric"></score-card>
-  <bar-chart id="split" table="orders" measure="count(*) as Orders" by="country" by-option="axis" height="250px"></bar-chart>
+  <!-- The measure and the dimension chosen by a script of the page (measure-option and by-option were removed in 1.8.0) -->
+  <select id="metric" onchange="document.querySelector('#total').setAttribute('measure', this.value)">
+    <option value="sum(revenue) as Revenue">Revenue</option>
+    <option value="count(*) as Orders">Orders</option>
+  </select>
+  <score-card id="total" table="orders" measure="sum(revenue) as Revenue"></score-card>
+  <select id="axis" onchange="document.querySelector('#split').setAttribute('by', this.value)">
+    <option value="category">Category</option>
+    <option value="country">Country</option>
+  </select>
+  <bar-chart id="split" table="orders" measure="count(*) as Orders" by="category" height="250px"></bar-chart>
 
   <!-- A searchable list, and a list that follows it -->
   <source-view name="places">select * from (values ('France', 'Paris'), ('France', 'Lyon'), ('France', 'Évry'), ('Germany', 'Berlin'), ('Germany', 'Munich'), ('Spain', 'Madrid')) as t(country, city)</source-view>

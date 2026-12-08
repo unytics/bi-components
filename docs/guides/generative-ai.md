@@ -58,6 +58,17 @@ Its "Components" section is written by hand for the playground. For your own pro
 
 Both files of the first two rows are in the npm package, so jsDelivr serves the ones of a fixed version: `https://cdn.jsdelivr.net/npm/bi-components@<version>/dist/components-reference.txt`.
 
+The file has the whole grammar. When you know what your engine accepts, give the model only that: a model is never told about what its engine refuses.
+
+``` js
+import { MANIFEST, componentsReference } from 'bi-components/manifest';
+
+// capabilities: what your engine answers to { "mode": "capabilities" } (fetchCapabilities)
+const reference = componentsReference(MANIFEST, { capabilities, setup: 'sandbox' });
+```
+
+For an engine of named measures, it leaves out `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>` and `<table-columns>`: about 2,400 characters. With `setup: 'sandbox'`, for a dashboard in a sandboxed frame, it leaves out what the frame refuses or ignores: the sources, `where` and `<url-state>` (the app keeps the selection in its address). In Python: `components_reference(capabilities=..., setup="sandbox")`. The conversation loop, the MCP server and the evaluations do it for you.
+
 Things that work well in practice:
 
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.

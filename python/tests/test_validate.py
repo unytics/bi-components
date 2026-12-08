@@ -194,7 +194,8 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.errors('<bar-chart table="orders" measure="sum(amount)" by="country"></bar-chart>', measures=model), [("mode-not-accepted", 1, "bar-chart")])
 
     def test_the_options_of_a_page_are_not_guessed(self):
-        self.assertEqual(self.errors('<line-chart measure-option="metric" time="month" sort-by="x"></line-chart>'), [])
+        # measure-option was removed in 1.8.0: reported once, and no query is guessed for it
+        self.assertEqual(self.errors('<line-chart measure-option="metric" time="month" sort-by="x"></line-chart>'), [("renamed", 1, "line-chart")])
         self.assertEqual(self.errors('<value-filter dimension="channel" choices="Web, Store"></value-filter>', measures=MEASURES), [])
 
     def test_a_tag_already_refused_is_refused_once(self):

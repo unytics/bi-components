@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseMeasures, parseSort, buildQuerySpec, comparisonMethod, isAggregate, splitAlias, displayName, optionValue, waitingOption } from '../src/query_spec.js';
+import { parseMeasures, parseSort, buildQuerySpec, comparisonMethod, isAggregate, splitAlias, displayName } from '../src/query_spec.js';
 
 test('parseMeasures ignores commas inside SQL parentheses', () => {
   assert.deepEqual(parseMeasures('sum(ca), round(avg(marge), 2)'), ['sum(ca)', 'round(avg(marge), 2)']);
@@ -128,7 +128,6 @@ test('time / compare: explicit value, or global option when the attribute is emp
   const options = { date_granularity: 'week', period_comparison_method: 'mom' };
   assert.equal(buildQuerySpec({ measure: 'm', time: 'month' }, { options }).date_granularity, 'month');
   assert.equal(buildQuerySpec({ measure: 'm', time: '' }, { options }).date_granularity, 'week');
-  assert.equal(buildQuerySpec({ measure: 'm', time: 'auto' }, {}).date_granularity, 'month');
   assert.equal(buildQuerySpec({ measure: 'm' }, { options }).date_granularity, null);
   assert.equal(buildQuerySpec({ measure: 'm', compare: '' }, { options }).period_comparison_method, 'mom');
   assert.equal(buildQuerySpec({ measure: 'm' }, { options }).period_comparison_method, null);
@@ -143,7 +142,8 @@ test('compare: words in the page, the names of the engines on the wire', () => {
   assert.equal(method('previous'), 'prev_period');
   // An option of the page may hold a word or a name of the engine
   assert.equal(method('', 'previous'), 'prev_period');
-  assert.equal(method('auto', 'yoy'), 'yoy');
+  // "auto", removed in 1.8.0: compare alone follows the page
+  assert.throws(() => method('auto', 'yoy'), /compare="auto": write compare="year", "month" or "previous" \(or compare alone/);
   assert.equal(method('', undefined), null);
   // The names of 1.5 are refused in the attribute: the component says what to write
   assert.throws(() => method('yoy'), /compare="yoy": write compare="year", "month" or "previous"/);
@@ -208,29 +208,8 @@ test('repeat-by: the query of breakdown-by, 12 values at most', () => {
   assert.deepEqual([semantic.dimensions, semantic.date_granularity], [['region'], 'month']);
 });
 
-test('measure-option, by-option, breakdown-by-option: the value of the option replaces the attribute', () => {
+test('measure-option, by-option, breakdown-by-option were removed in 1.8.0: an option of the page changes no attribute', () => {
   const options = { metric: 'orders', axis: 'country', split: 'channel' };
-  const chosen = buildQuerySpec({ 'measure-option': 'metric', 'by-option': 'axis', 'breakdown-by-option': 'split' }, { options });
-  assert.deepEqual([chosen.metrics, chosen.dimensions], [['orders'], ['country', 'channel']]);
-  // The option wins over the attribute, which is used while the option has no value
-  assert.deepEqual(buildQuerySpec({ measure: 'revenue', 'measure-option': 'metric' }, { options }).metrics, ['orders']);
-  assert.deepEqual(buildQuerySpec({ measure: 'revenue', 'measure-option': 'metric' }, { options: {} }).metrics, ['revenue']);
-  assert.deepEqual(buildQuerySpec({ measure: 'revenue', 'measure-option': 'metric' }, {}).metrics, ['revenue']);
-  // With table, the option holds an SQL expression; the filter of the chosen dimension is not applied to it
-  const table = buildQuerySpec({ table: 'orders', 'measure-option': 'metric', 'by-option': 'axis' }, { options: { metric: 'sum(revenue) as Revenue', axis: 'country' }, filters: { country: 'France', channel: 'Web' } });
-  assert.deepEqual([table.metrics, table.dimensions, table.filters], [['sum(revenue) as Revenue'], ['country'], { channel: 'Web' }]);
-  // One measure per choice on a component that shows one
-  assert.deepEqual(buildQuerySpec({ 'measure-option': 'metric' }, { options: { metric: 'revenue' } }, { multi: false }).metrics, ['revenue']);
-});
-
-test('waitingOption: the option a component waits for, when nothing else gives it a measure or a dimension', () => {
-  assert.equal(waitingOption({ 'measure-option': 'metric' }, {}), 'metric');
-  assert.equal(waitingOption({ 'measure-option': 'metric' }, { metric: 'revenue' }), null);
-  assert.equal(waitingOption({ 'measure-option': 'metric', measure: 'revenue' }, {}), null);
-  assert.equal(waitingOption({ 'measure-option': 'metric', value: 'revenue' }, {}), null);
-  assert.equal(waitingOption({ measure: 'revenue', 'by-option': 'axis' }, { axis: '' }), 'axis');
-  assert.equal(waitingOption({ measure: 'revenue', 'by-option': 'axis', by: 'country' }, {}), null);
-  assert.equal(waitingOption({ measure: 'revenue' }, {}), null);
-  assert.equal(optionValue({ 'measure-option': ' metric ' }, 'measure', { metric: 'orders' }), 'orders');
-  assert.equal(optionValue({}, 'measure', { metric: 'orders' }), undefined);
+  const spec = buildQuerySpec({ measure: 'revenue', by: 'region', 'measure-option': 'metric', 'by-option': 'axis', 'breakdown-by-option': 'split' }, { options });
+  assert.deepEqual([spec.metrics, spec.dimensions], [['revenue'], ['region']]);
 });

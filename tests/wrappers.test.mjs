@@ -37,7 +37,7 @@ test('packages/attributes.d.ts is the one the manifest gives (npm run build writ
 
 test('props become the attributes an author would write', () => {
   assert.equal(attributeName('breakdownBy'), 'breakdown-by');
-  assert.equal(attributeName('hideAxisNames'), 'hide-axis-names');
+  assert.equal(attributeName('breakdownLimit'), 'breakdown-limit');
   assert.equal(attributeName('breakdown-by'), 'breakdown-by');
   assert.equal(attributeName('data-id'), 'data-id');
   const onClick = () => {};
@@ -105,7 +105,7 @@ test('Vue: server rendering writes the tags with their attributes, and nothing o
   const app = createSSRApp({
     render: () => h(V.Dashboard, { onChange: () => {} }, () => [
       h(V.SourceApi, { url: '/api/queries', headers: () => ({}) }),
-      h(V.BarChart, { measure: 'revenue', 'breakdown-by': 'channel', hideAxisNames: true, stacked: false, class: 'wide' }),
+      h(V.BarChart, { measure: 'revenue', 'breakdown-by': 'channel', labels: true, stacked: false, class: 'wide' }),
       h(V.SourceTable, { name: 'teams', data: [{ team: 'a', points: 1 }] }),
       h(V.SandboxedDashboard, { html: '<score-card measure="revenue"></score-card>', resolveQuery: () => ({ rows: [] }) }),
     ]),
@@ -113,7 +113,7 @@ test('Vue: server rendering writes the tags with their attributes, and nothing o
   const html = (await renderToString(app)).replace(/<!--\[-->|<!--\]-->/g, '');
   assert.equal(html, [
     '<source-api url="/api/queries"></source-api>',
-    '<bar-chart measure="revenue" breakdown-by="channel" hide-axis-names class="wide"></bar-chart>',
+    '<bar-chart measure="revenue" breakdown-by="channel" labels class="wide"></bar-chart>',
     '<source-table name="teams"></source-table>',
     '<div style="height:600px;"></div>',
   ].join(''));

@@ -7,7 +7,7 @@
     "correct": 50,
     "correctness": 1,
     "rendered_without_error": 50,
-    "prompt_tokens": 4758,
+    "prompt_tokens": 3765,
     "answer_tokens": 57,
     "by_lang": {
       "en": {
@@ -16,7 +16,7 @@
         "correct": 35,
         "correctness": 1,
         "rendered_without_error": 35,
-        "prompt_tokens": 4757,
+        "prompt_tokens": 3764,
         "answer_tokens": 53
       },
       "fr": {
@@ -25,7 +25,7 @@
         "correct": 15,
         "correctness": 1,
         "rendered_without_error": 15,
-        "prompt_tokens": 4760,
+        "prompt_tokens": 3767,
         "answer_tokens": 67
       }
     },
@@ -36,7 +36,7 @@
         "correct": 16,
         "correctness": 1,
         "rendered_without_error": 16,
-        "prompt_tokens": 4762,
+        "prompt_tokens": 3769,
         "answer_tokens": 84
       },
       "medium": {
@@ -45,7 +45,7 @@
         "correct": 19,
         "correctness": 1,
         "rendered_without_error": 19,
-        "prompt_tokens": 4757,
+        "prompt_tokens": 3764,
         "answer_tokens": 53
       },
       "simple": {
@@ -54,7 +54,7 @@
         "correct": 15,
         "correctness": 1,
         "rendered_without_error": 15,
-        "prompt_tokens": 4754,
+        "prompt_tokens": 3761,
         "answer_tokens": 33
       }
     }
@@ -89,9 +89,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19009,
+      "prompt_chars": 15037,
       "answer_chars": 83,
-      "prompt_tokens": 4753,
+      "prompt_tokens": 3760,
       "answer_tokens": 21
     },
     {
@@ -124,9 +124,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19020,
+      "prompt_chars": 15048,
       "answer_chars": 167,
-      "prompt_tokens": 4755,
+      "prompt_tokens": 3762,
       "answer_tokens": 42
     },
     {
@@ -158,9 +158,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19014,
+      "prompt_chars": 15042,
       "answer_chars": 103,
-      "prompt_tokens": 4754,
+      "prompt_tokens": 3761,
       "answer_tokens": 26
     },
     {
@@ -193,9 +193,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19020,
+      "prompt_chars": 15048,
       "answer_chars": 165,
-      "prompt_tokens": 4755,
+      "prompt_tokens": 3762,
       "answer_tokens": 42
     },
     {
@@ -227,9 +227,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19027,
+      "prompt_chars": 15055,
       "answer_chars": 107,
-      "prompt_tokens": 4757,
+      "prompt_tokens": 3764,
       "answer_tokens": 27
     },
     {
@@ -265,9 +265,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19000,
+      "prompt_chars": 15028,
       "answer_chars": 133,
-      "prompt_tokens": 4750,
+      "prompt_tokens": 3757,
       "answer_tokens": 34
     },
     {
@@ -303,9 +303,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19007,
+      "prompt_chars": 15035,
       "answer_chars": 131,
-      "prompt_tokens": 4752,
+      "prompt_tokens": 3759,
       "answer_tokens": 33
     },
     {
@@ -341,9 +341,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19030,
+      "prompt_chars": 15058,
       "answer_chars": 137,
-      "prompt_tokens": 4758,
+      "prompt_tokens": 3765,
       "answer_tokens": 35
     },
     {
@@ -376,9 +376,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19018,
+      "prompt_chars": 15046,
       "answer_chars": 105,
-      "prompt_tokens": 4755,
+      "prompt_tokens": 3762,
       "answer_tokens": 27
     },
     {
@@ -411,9 +411,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19003,
+      "prompt_chars": 15031,
       "answer_chars": 114,
-      "prompt_tokens": 4751,
+      "prompt_tokens": 3758,
       "answer_tokens": 29
     },
     {
@@ -462,9 +462,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19032,
+      "prompt_chars": 15060,
       "answer_chars": 341,
-      "prompt_tokens": 4758,
+      "prompt_tokens": 3765,
       "answer_tokens": 86
     },
     {
@@ -501,9 +501,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19008,
+      "prompt_chars": 15036,
       "answer_chars": 159,
-      "prompt_tokens": 4752,
+      "prompt_tokens": 3759,
       "answer_tokens": 40
     },
     {
@@ -539,9 +539,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19018,
+      "prompt_chars": 15046,
       "answer_chars": 151,
-      "prompt_tokens": 4755,
+      "prompt_tokens": 3762,
       "answer_tokens": 38
     },
     {
@@ -578,9 +578,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19018,
+      "prompt_chars": 15046,
       "answer_chars": 194,
-      "prompt_tokens": 4755,
+      "prompt_tokens": 3762,
       "answer_tokens": 49
     },
     {
@@ -620,9 +620,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19018,
+      "prompt_chars": 15046,
       "answer_chars": 182,
-      "prompt_tokens": 4755,
+      "prompt_tokens": 3762,
       "answer_tokens": 46
     },
     {
@@ -658,9 +658,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19040,
+      "prompt_chars": 15068,
       "answer_chars": 166,
-      "prompt_tokens": 4760,
+      "prompt_tokens": 3767,
       "answer_tokens": 42
     },
     {
@@ -701,9 +701,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19012,
+      "prompt_chars": 15040,
       "answer_chars": 184,
-      "prompt_tokens": 4753,
+      "prompt_tokens": 3760,
       "answer_tokens": 46
     },
     {
@@ -736,9 +736,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19038,
+      "prompt_chars": 15066,
       "answer_chars": 146,
-      "prompt_tokens": 4760,
+      "prompt_tokens": 3767,
       "answer_tokens": 37
     },
     {
@@ -773,9 +773,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19030,
+      "prompt_chars": 15058,
       "answer_chars": 218,
-      "prompt_tokens": 4758,
+      "prompt_tokens": 3765,
       "answer_tokens": 55
     },
     {
@@ -821,9 +821,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19012,
+      "prompt_chars": 15040,
       "answer_chars": 238,
-      "prompt_tokens": 4753,
+      "prompt_tokens": 3760,
       "answer_tokens": 60
     },
     {
@@ -868,9 +868,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19038,
+      "prompt_chars": 15066,
       "answer_chars": 170,
-      "prompt_tokens": 4760,
+      "prompt_tokens": 3767,
       "answer_tokens": 43
     },
     {
@@ -904,9 +904,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19039,
+      "prompt_chars": 15067,
       "answer_chars": 249,
-      "prompt_tokens": 4760,
+      "prompt_tokens": 3767,
       "answer_tokens": 63
     },
     {
@@ -939,9 +939,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19001,
+      "prompt_chars": 15029,
       "answer_chars": 121,
-      "prompt_tokens": 4751,
+      "prompt_tokens": 3758,
       "answer_tokens": 31
     },
     {
@@ -981,9 +981,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19034,
+      "prompt_chars": 15062,
       "answer_chars": 167,
-      "prompt_tokens": 4759,
+      "prompt_tokens": 3766,
       "answer_tokens": 42
     },
     {
@@ -1019,9 +1019,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19014,
+      "prompt_chars": 15042,
       "answer_chars": 154,
-      "prompt_tokens": 4754,
+      "prompt_tokens": 3761,
       "answer_tokens": 39
     },
     {
@@ -1077,9 +1077,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19020,
+      "prompt_chars": 15048,
       "answer_chars": 271,
-      "prompt_tokens": 4755,
+      "prompt_tokens": 3762,
       "answer_tokens": 68
     },
     {
@@ -1167,9 +1167,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19050,
+      "prompt_chars": 15078,
       "answer_chars": 548,
-      "prompt_tokens": 4763,
+      "prompt_tokens": 3770,
       "answer_tokens": 137
     },
     {
@@ -1228,9 +1228,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19054,
+      "prompt_chars": 15082,
       "answer_chars": 375,
-      "prompt_tokens": 4764,
+      "prompt_tokens": 3771,
       "answer_tokens": 94
     },
     {
@@ -1276,9 +1276,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19052,
+      "prompt_chars": 15080,
       "answer_chars": 269,
-      "prompt_tokens": 4763,
+      "prompt_tokens": 3770,
       "answer_tokens": 68
     },
     {
@@ -1312,9 +1312,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19023,
+      "prompt_chars": 15051,
       "answer_chars": 196,
-      "prompt_tokens": 4756,
+      "prompt_tokens": 3763,
       "answer_tokens": 49
     },
     {
@@ -1350,9 +1350,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19045,
+      "prompt_chars": 15073,
       "answer_chars": 197,
-      "prompt_tokens": 4762,
+      "prompt_tokens": 3769,
       "answer_tokens": 50
     },
     {
@@ -1444,9 +1444,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19098,
+      "prompt_chars": 15126,
       "answer_chars": 625,
-      "prompt_tokens": 4775,
+      "prompt_tokens": 3782,
       "answer_tokens": 157
     },
     {
@@ -1484,9 +1484,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19031,
+      "prompt_chars": 15059,
       "answer_chars": 209,
-      "prompt_tokens": 4758,
+      "prompt_tokens": 3765,
       "answer_tokens": 53
     },
     {
@@ -1543,9 +1543,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19032,
+      "prompt_chars": 15060,
       "answer_chars": 278,
-      "prompt_tokens": 4758,
+      "prompt_tokens": 3765,
       "answer_tokens": 70
     },
     {
@@ -1591,9 +1591,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19030,
+      "prompt_chars": 15058,
       "answer_chars": 235,
-      "prompt_tokens": 4758,
+      "prompt_tokens": 3765,
       "answer_tokens": 59
     },
     {
@@ -1625,9 +1625,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19020,
+      "prompt_chars": 15048,
       "answer_chars": 105,
-      "prompt_tokens": 4755,
+      "prompt_tokens": 3762,
       "answer_tokens": 27
     },
     {
@@ -1660,9 +1660,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19020,
+      "prompt_chars": 15048,
       "answer_chars": 202,
-      "prompt_tokens": 4755,
+      "prompt_tokens": 3762,
       "answer_tokens": 51
     },
     {
@@ -1698,9 +1698,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19009,
+      "prompt_chars": 15037,
       "answer_chars": 151,
-      "prompt_tokens": 4753,
+      "prompt_tokens": 3760,
       "answer_tokens": 38
     },
     {
@@ -1733,9 +1733,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19023,
+      "prompt_chars": 15051,
       "answer_chars": 144,
-      "prompt_tokens": 4756,
+      "prompt_tokens": 3763,
       "answer_tokens": 36
     },
     {
@@ -1771,9 +1771,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19004,
+      "prompt_chars": 15032,
       "answer_chars": 133,
-      "prompt_tokens": 4751,
+      "prompt_tokens": 3758,
       "answer_tokens": 34
     },
     {
@@ -1822,9 +1822,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19051,
+      "prompt_chars": 15079,
       "answer_chars": 413,
-      "prompt_tokens": 4763,
+      "prompt_tokens": 3770,
       "answer_tokens": 104
     },
     {
@@ -1861,9 +1861,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19027,
+      "prompt_chars": 15055,
       "answer_chars": 186,
-      "prompt_tokens": 4757,
+      "prompt_tokens": 3764,
       "answer_tokens": 47
     },
     {
@@ -1899,9 +1899,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19030,
+      "prompt_chars": 15058,
       "answer_chars": 179,
-      "prompt_tokens": 4758,
+      "prompt_tokens": 3765,
       "answer_tokens": 45
     },
     {
@@ -1941,9 +1941,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19027,
+      "prompt_chars": 15055,
       "answer_chars": 227,
-      "prompt_tokens": 4757,
+      "prompt_tokens": 3764,
       "answer_tokens": 57
     },
     {
@@ -1997,9 +1997,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19024,
+      "prompt_chars": 15052,
       "answer_chars": 265,
-      "prompt_tokens": 4756,
+      "prompt_tokens": 3763,
       "answer_tokens": 67
     },
     {
@@ -2047,9 +2047,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19040,
+      "prompt_chars": 15068,
       "answer_chars": 265,
-      "prompt_tokens": 4760,
+      "prompt_tokens": 3767,
       "answer_tokens": 67
     },
     {
@@ -2097,9 +2097,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19061,
+      "prompt_chars": 15089,
       "answer_chars": 302,
-      "prompt_tokens": 4766,
+      "prompt_tokens": 3773,
       "answer_tokens": 76
     },
     {
@@ -2143,9 +2143,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19042,
+      "prompt_chars": 15070,
       "answer_chars": 180,
-      "prompt_tokens": 4761,
+      "prompt_tokens": 3768,
       "answer_tokens": 45
     },
     {
@@ -2210,9 +2210,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19053,
+      "prompt_chars": 15081,
       "answer_chars": 418,
-      "prompt_tokens": 4764,
+      "prompt_tokens": 3771,
       "answer_tokens": 105
     },
     {
@@ -2325,9 +2325,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19125,
+      "prompt_chars": 15153,
       "answer_chars": 824,
-      "prompt_tokens": 4782,
+      "prompt_tokens": 3789,
       "answer_tokens": 206
     }
   ]

@@ -74,7 +74,8 @@ for (const fixture of fixtures.ask) {
 test('the default system prompt: the instructions, the reference of the tags, the dictionary of the file', () => {
   const prompt = createConversation({ model: () => '', measures }).system;
   assert.ok(prompt.startsWith(DEFAULT_INSTRUCTIONS));
-  assert.ok(prompt.includes(componentsReference(MANIFEST)));
+  // The dashboard runs in a sandboxed frame (setup): the reference of a sandbox
+  assert.ok(prompt.includes(componentsReference(MANIFEST, { setup: 'sandbox' })));
   assert.ok(prompt.endsWith(`## Data dictionary\n\n${dictionaryText({ measures })}`));
   assert.equal(createConversation({ model: () => '', system: 'Mine' }).system, 'Mine');
   assert.ok(createConversation({ model: () => '', instructions: 'Use daisyUI.' }).system.startsWith('Use daisyUI.\n\n# BI Components'));
@@ -112,6 +113,12 @@ test('the validator: the names of a file of measures and their synonyms, or the 
   assert.equal(refused.ok, false);
   assert.ok(refused.problems.length > 0);
   assert.match(createConversation({ model: () => '', capabilities }).system, /- sales\./);
+  // The reference of an engine of named measures: no table, no SQL, no source
+  const { system } = createConversation({ model: () => '', capabilities });
+  assert.ok(system.includes(componentsReference(MANIFEST, { capabilities, setup: 'sandbox' }).trim()));
+  assert.doesNotMatch(system, /table="|<source-table|^- where:|<url-state/m);
+  // On a page of your own, <url-state> is in it
+  assert.match(createConversation({ model: () => '', capabilities, setup: 'page' }).system, /<url-state>/);
 });
 
 test('warnings: an unknown tag or attribute is a problem for a model, the others are kept apart', async () => {

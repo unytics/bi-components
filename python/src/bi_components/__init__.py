@@ -27,7 +27,7 @@ from importlib.metadata import PackageNotFoundError, version as _version
 from ._js import QueryError
 from .batch import answer_batch
 from .contract import CONTRACT, capabilities
-from .conversation import Conversation, correction_message, dictionary_text, extract_html, system_prompt
+from .conversation import Conversation, components_reference, correction_message, dictionary_text, extract_html, system_prompt
 from .measures import MeasuresError, Model, combine_engines, load_measures
 from .spec import restrict_filters, sanitize_date_range, sanitize_filters, validate_spec
 from .sql import (
@@ -54,5 +54,5 @@ __all__ = [
     "validate_spec", "restrict_filters", "sanitize_filters", "sanitize_date_range",
     "compile_sql", "check_table_spec", "validate_table_spec", "validate_expression", "check_expression", "applicable_filters",
     "validate_expression_tree",
-    "Conversation", "system_prompt", "dictionary_text", "extract_html", "correction_message", "validate_dashboard",
+    "Conversation", "system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message", "validate_dashboard",
 ]

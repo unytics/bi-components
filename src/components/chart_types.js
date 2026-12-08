@@ -21,16 +21,8 @@ class ShapeChart extends Chart {
     return true;
   }
 
-  // The attributes, with measure and by as their option makes them (measure-option="metric")
   get attributes_object() {
-    const attrs = Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
-    for (const name of ['measure', 'by']) {
-      const value = this.attr(name);
-      if (value !== undefined) {
-        attrs[name] = value;
-      }
-    }
-    return attrs;
+    return Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
   }
 
   // A tag that draws the values of `by` cannot draw without it
@@ -76,10 +68,6 @@ class ShapeChart extends Chart {
 
   get selection() {
     return this.by ? [].concat(this.dashboard.filters.get(this.by) ?? []).map(String) : [];
-  }
-
-  get show_axis_names() {
-    return !this.hasAttribute('hide-axis-names');
   }
 
   // The background of the page: white on a printed sheet
@@ -131,7 +119,7 @@ class ScatterChart extends ShapeChart {
     const axis = (name) => ({
       type: 'value',
       scale: true,
-      name: this.show_axis_names ? measureName(name, labels) : undefined,
+      name: measureName(name, labels),
       nameLocation: 'middle',
       nameGap: 34,
       axisLabel: { formatter: (value) => this.format_value(value, this.format_of(name, meta), { compact: true }) },
@@ -253,7 +241,7 @@ class HistogramChart extends ShapeChart {
         type: 'value',
         min: bars[0]?.start,
         max: bars.at(-1)?.end,
-        name: this.show_axis_names ? labels[by] || displayName(by) : undefined,
+        name: labels[by] || displayName(by),
         nameLocation: 'middle',
         nameGap: 28,
         axisLabel: { formatter: (value) => this.format_value(value, undefined, { compact: true }) },
@@ -261,7 +249,7 @@ class HistogramChart extends ShapeChart {
       },
       yAxis: {
         type: 'value',
-        name: this.show_axis_names ? measureName(measure, labels) : undefined,
+        name: measureName(measure, labels),
         nameTextStyle: { align: 'left' },
         axisLabel: { formatter: (value) => this.format_value(value, format, { compact: true }) },
       },
@@ -322,7 +310,7 @@ class HeatmapChart extends ShapeChart {
     const format = this.format_of(measure, meta);
     const primary = cssColor('--bic-primary', '#00bdd6');
     const background = this.background_color;
-    const name = (column) => (this.show_axis_names ? labels[column] || displayName(column) : undefined);
+    const name = (column) => (labels[column] || displayName(column));
     const axis = (data, column) => ({ type: 'category', data, name: name(column), nameLocation: 'middle', nameGap: 28, splitArea: { show: false } });
     this.chart.setOption({
       animationDuration: 250,
@@ -491,10 +479,10 @@ class WaterfallChart extends ShapeChart {
         },
       },
       grid: { containLabel: true, left: 12, right: 24, top: 30, bottom: 34 },
-      xAxis: { type: 'category', data: names, name: this.show_axis_names && by ? labels[by] || displayName(by) : undefined, nameLocation: 'middle', nameGap: 28 },
+      xAxis: { type: 'category', data: names, name: by ? labels[by] || displayName(by) : undefined, nameLocation: 'middle', nameGap: 28 },
       yAxis: {
         type: 'value',
-        name: this.show_axis_names && by ? measureName(metrics[0], labels) : undefined,
+        name: by ? measureName(metrics[0], labels) : undefined,
         nameTextStyle: { align: 'left' },
         axisLabel: { formatter: (value) => this.format_value(value, format_of(0), { compact: true }) },
       },

@@ -228,9 +228,9 @@ test('missing-attribute: a needed attribute written under another name is still 
 test('invalid-value: enum, integer, json', () => {
   const error = only('<line-chart measure="revenue" time="monthly"></line-chart>');
   assert.deepEqual([error.code, error.attribute], ['invalid-value', 'time']);
-  assert.match(error.message, /The values are: day, week, month, quarter, year, auto\./);
+  assert.match(error.message, /The values are: day, week, month, quarter, year\./);
   assert.match(only('<line-chart measure="revenue" time="mont"></line-chart>').message, /Did you mean "month"\?/);
-  assert.match(only('<line-chart measure="revenue" compare="yoy"></line-chart>').message, /The values are: year, month, previous, auto\./);
+  assert.match(only('<line-chart measure="revenue" compare="yoy"></line-chart>').message, /The values are: year, month, previous\./);
   // A list of values: each is checked
   assert.deepEqual(codes('<bar-chart-grid measure="orders" by="region" time="week, month"></bar-chart-grid>'), []);
   assert.match(only('<bar-chart-grid measure="orders" by="region" time="week, date"></bar-chart-grid>').message, /time="week, date" is not a value of "time"/);
@@ -331,6 +331,35 @@ test('invalid-value: link, an http or https address with columns of the table', 
   assert.match(only('<data-table by="region" measure="revenue" link="https://shop.example.com/"></data-table>').message, /names no column/);
 });
 
+test('removed in 1.8.0: "auto" for time, compare and sparkline, which is the attribute alone', () => {
+  const removed = (html) => validateDashboard(html).errors.map((error) => [error.code, error.message]);
+  assert.deepEqual(removed('<line-chart measure="revenue" time="auto" compare="auto"></line-chart>'), [
+    ['renamed', 'time="auto" was removed in 1.8.0: write time alone, which follows the date_granularity option of the page.'],
+    ['renamed', 'compare="auto" was removed in 1.8.0: write compare alone, which follows the period_comparison_method option of the page.'],
+  ]);
+  assert.deepEqual(removed('<score-card measure="revenue" sparkline="auto"></score-card>'), [
+    ['renamed', 'sparkline="auto" was removed in 1.8.0: write sparkline alone, which follows the date_granularity option of the page.'],
+  ]);
+  assert.deepEqual(removed('<line-chart measure="revenue" time compare></line-chart>'), []);
+  assert.deepEqual(removed('<line-chart measure="revenue" time="constructor"></line-chart>').map(([code]) => code), ['invalid-value']);
+});
+
+test('removed in 1.8.0: hide-axis-names on a pie, which has no axis, is a warning', () => {
+  const result = validateDashboard('<pie-chart measure="revenue" by="channel" hide-axis-names></pie-chart><doughnut-chart measure="revenue" by="channel" hide-axis-names></doughnut-chart>');
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.warnings.map((warning) => [warning.code, warning.message]), [
+    ['ignored-attribute', '"hide-axis-names" was removed from <pie-chart> in 1.8.0: a pie has no axis, so it did nothing. Remove it.'],
+    ['ignored-attribute', '"hide-axis-names" was removed from <doughnut-chart> in 1.8.0: a pie has no axis, so it did nothing. Remove it.'],
+  ]);
+  // On every chart since b6: a warning too, the chart just shows its axis names
+  const chart = validateDashboard('<bar-chart measure="revenue" by="channel" hide-axis-names></bar-chart><heatmap-chart by="weekday, hour" measure="orders" hide-axis-names></heatmap-chart>');
+  assert.deepEqual(chart.errors, []);
+  assert.deepEqual(chart.warnings.map((warning) => warning.message), [
+    '"hide-axis-names" was removed from <bar-chart> in 1.8.0: the chart shows the names of its axes. Remove it.',
+    '"hide-axis-names" was removed from <heatmap-chart> in 1.8.0: the chart shows the names of its axes. Remove it.',
+  ]);
+});
+
 test('renamed: the names 1.6.0 changed are errors, with the name to write', () => {
   const renamed = (html) => validateDashboard(html).errors.filter((error) => error.code === 'renamed').map((error) => error.message);
   assert.deepEqual(renamed('<bar-chart measures="revenue, orders" by="region" formats="revenue:eur" lines="orders" right-axis="orders"></bar-chart>'), [
@@ -362,8 +391,12 @@ test('missing-attribute: the groups come from the manifest', () => {
   const manifest = { tags: { 'my-chart': { kind: 'chart', attributes: { metric: { type: 'measure' }, 'metric-option': { type: 'text' } }, requires: [['metric', 'metric-option']] } } };
   assert.deepEqual(codes('<my-chart></my-chart>', { manifest }), ['missing-attribute']);
   assert.deepEqual(codes('<my-chart metric-option="kpi"></my-chart>', { manifest }), []);
-  // measure-option stands for measure, by-option for by on a table
-  assert.deepEqual(codes('<line-chart measure-option="metric" time="month"></line-chart><data-table by-option="axis"></data-table><score-card measure-option="metric"></score-card>'), []);
+  // measure-option, by-option, breakdown-by-option were removed in 1.8.0: the validator says what to write instead
+  assert.deepEqual(codes('<data-table by-option="axis"></data-table>'), ['renamed', 'missing-attribute']);
+  const measureOption = only('<line-chart measure-option="metric" time="month"></line-chart>');
+  assert.equal(measureOption.code, 'renamed');
+  assert.match(measureOption.message, /"measure-option" was removed from <line-chart> in 1\.8\.0: write measure="\.\.\.", or set measure from a script of the page \(element\.setAttribute\('measure', value\)\)/);
+  assert.match(only('<bar-chart measure="revenue" by="region" by-option="axis"></bar-chart>').message, /"by-option" was removed from <bar-chart> in 1\.8\.0: write one chart per dimension, or set by from a script of the page \(element\.setAttribute\('by', value\)\)/);
 });
 
 test('several-measures: one measure on a component that shows one', () => {

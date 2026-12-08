@@ -159,17 +159,19 @@ export function loadSuite(dir) {
   const data = Object.fromEntries(Object.entries(suite.data || {}).map(([table, file]) => [table, resolve(file)]));
   const version = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
   const template = readFileSync(resolve(suite.prompt), 'utf8');
-  const reference = componentsReference(MANIFEST, { version });
   const today = suite.today || new Date().toISOString().slice(0, 10);
   // What a model is given for a file of measures: the system prompt, and the dictionary the validator checks
   const contexts = new Map();
   const contextOf = (measuresFile) => {
     if (!contexts.has(measuresFile)) {
       const measures = readJson(measuresFile, 'measures');
+      const capabilities = measuresCapabilities(measures);
+      // The reference leaves out what the engine of the measures and the frame refuse: table, where, the sources...
+      const reference = componentsReference(MANIFEST, { version, capabilities, setup: suite.setup || 'sandbox' });
       contexts.set(measuresFile, {
         measures,
         system: evalPrompt(template, { reference, dictionary: measuresText(measures), today }),
-        validation: { setup: suite.setup || 'sandbox', dictionary: measuresDictionary(measures), capabilities: measuresCapabilities(measures) },
+        validation: { setup: suite.setup || 'sandbox', dictionary: measuresDictionary(measures), capabilities },
       });
     }
     return contexts.get(measuresFile);

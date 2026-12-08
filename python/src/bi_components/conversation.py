@@ -32,10 +32,10 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .measures import Model, load_measures, measures_text
-from .validate import built_file, validate_dashboard
+from .validate import built_file, load_manifest, validate_dashboard
 
 __all__ = [
-    "Conversation", "system_prompt", "dictionary_text", "extract_html", "correction_message",
+    "Conversation", "system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message",
     "DEFAULT_INSTRUCTIONS", "MODEL_WARNINGS",
 ]
 
@@ -96,6 +96,96 @@ def system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: str | 
     return "\n\n".join([instructions.strip(), reference.strip(), f"## Data dictionary\n\n{dictionary}"])
 
 
+# The reference of the tags for a model: a port of componentsReference (src/manifest.js), for the capabilities of an
+# engine. Without them, it is `components-reference.txt`. python/tests/test_conversation.py compares the two.
+_KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("filter", "Filters"), ("source", "Data sources"), ("explore", "Explore a table"))
+
+
+def _accepted(capabilities: dict | None, setup: str | None) -> dict:
+    modes = capabilities.get("modes") if isinstance(capabilities, dict) and isinstance(capabilities.get("modes"), list) else None
+    return {"table": modes is None or "table" in modes, "semantic": modes is None or "semantic" in modes, "sources": modes is None, "sandbox": setup == "sandbox"}
+
+
+def _takes(item: dict, engine: dict) -> bool:
+    if engine["sandbox"] and item.get("sandbox"):
+        return False
+    if not engine["table"] and (item.get("only") == "table" or item.get("type") in ("table", "sql")):
+        return False
+    return engine["semantic"] or item.get("only") != "semantic"
+
+
+def _describe(name: str, attribute: dict, engine: dict) -> str:
+    values = f" ({' | '.join(attribute['values'])})" if attribute.get("type") == "enum" else ""
+    only = ""
+    if engine["table"] and engine["semantic"]:
+        only = " Only with table." if attribute.get("only") == "table" else " Only without table." if attribute.get("only") == "semantic" else ""
+    return f"- {name}{values}: {attribute['description']}{only}"
+
+
+def _modes_text(engine: dict) -> str:
+    if engine["semantic"] and not engine["table"]:
+        return "measure and by are names the server knows."
+    if engine["table"] and not engine["semantic"]:
+        return 'measure and by are SQL expressions on the table named by table="...".'
+    return 'Without table, measure and by are names the server knows. With table="...", they are SQL expressions.'
+
+
+def components_reference(manifest: dict | None = None, *, capabilities: dict | None = None, setup: str | None = None, version: str | None = None) -> str:
+    """The reference of the tags for the prompt of a model, as `componentsReference` writes it. With `capabilities`
+    (what the engine answers to `{"mode": "capabilities"}`), it leaves out what the engine refuses: with named
+    measures only, no table, where, date-column, bins, sources, <tables-list> or <table-columns>. With
+    `setup="sandbox"`, what a sandboxed frame refuses or ignores: sources, where, <url-state>."""
+    manifest = manifest if manifest is not None else load_manifest()
+    engine = _accepted(capabilities, setup)
+    shown = lambda item: not item.get("internal")  # noqa: E731
+    tags = []
+    for name, tag in manifest["tags"].items():
+        if not shown(tag) or not _takes(tag, engine) or (not engine["sources"] and tag.get("kind") == "source"):
+            continue
+        attributes = {key: value for key, value in tag["attributes"].items() if shown(value) and _takes(value, engine)}
+        if all(any(attribute in attributes for attribute in group) for group in tag.get("requires") or []):
+            tags.append((name, {**tag, "attributes": attributes}))
+    key_of = lambda name, attribute: _describe(name, attribute, engine)  # noqa: E731
+    uses: dict[str, dict] = {}
+    for _, tag in tags:
+        for name, attribute in tag["attributes"].items():
+            key = key_of(name, attribute)
+            uses[key] = {"name": name, "attribute": attribute, "count": uses.get(key, {}).get("count", 0) + 1}
+    shared = [(use["name"], use["attribute"]) for use in uses.values() if use["count"] >= 3]
+    shared_keys = {key_of(name, attribute) for name, attribute in shared}
+    lines = [
+        f"# BI Components{f' {version}' if version else ''}: tags and attributes",
+        "",
+        "A dashboard is HTML with these tags. Close every tag: <bar-chart ...></bar-chart>, never <bar-chart ... />.",
+        f"{_modes_text(engine)} Clicking a bar, a point, a slice or a table row filters the other components: nothing to code.",
+        "",
+        "## Shared attributes",
+        "",
+        *(key_of(name, attribute) for name, attribute in shared),
+        *(f"- {name}: {description}" for name, description in (manifest.get("patterns") or {}).items()),
+    ]
+    printed: dict[str, str] = {}
+    for kind, heading in _KINDS:
+        group = [(name, tag) for name, tag in tags if tag.get("kind") == kind]
+        if not group:
+            continue
+        lines += ["", f"## {heading}"]
+        for name, tag in group:
+            own = [(attribute, definition) for attribute, definition in tag["attributes"].items() if key_of(attribute, definition) not in shared_keys]
+            common = [attribute for attribute, definition in tag["attributes"].items() if key_of(attribute, definition) in shared_keys]
+            example = tag["semanticExample"] if not engine["table"] and tag.get("semanticExample") else tag["example"]
+            lines += ["", example, f"<{name}>: {tag['summary']}"]
+            if common:
+                missing = [attribute for attribute, _ in shared if attribute not in common]
+                listed = ", ".join(common)
+                if missing and len(", ".join(missing)) + len("all except ") < len(listed):
+                    listed = f"all except {', '.join(missing)}"
+                lines.append(f"Shared attributes: {f'as <{printed[listed]}>' if listed in printed else listed}.")
+                printed.setdefault(listed, name)
+            lines += [key_of(attribute, definition) for attribute, definition in own]
+    return "\n".join(lines) + "\n"
+
+
 def _tidy(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
@@ -148,9 +238,11 @@ class Conversation:
 
     - `model(system=..., messages=...)`: your function. Returns the text of the model.
     - `measures` (a `Model`, the JSON of a file, or its path) | `capabilities` | `dictionary`: the names the model
-      may use, for the prompt and the validator.
+      may use, for the prompt and the validator. With `capabilities`, the reference in the prompt leaves out what
+      the engine refuses (`components_reference`).
     - `instructions`: replace `DEFAULT_INSTRUCTIONS`; `system`: replace the whole system prompt.
-    - `setup`: what the validator checks ("sandbox" by default: the dashboard runs in a sandboxed frame).
+    - `setup`: what the validator checks ("sandbox" by default: the dashboard runs in a sandboxed frame). The
+      reference in the prompt leaves out what that frame refuses or ignores.
     - `max_corrections`: how many times the problems go back to the model (2).
     - `strict_warnings`: the warnings treated as problems (`MODEL_WARNINGS`).
     - `validate(html)`: another validator, returning `{"errors": [...], "warnings": [...]}`.
@@ -184,6 +276,8 @@ class Conversation:
         self.model = model
         self.system = system if system is not None else system_prompt(
             instructions=DEFAULT_INSTRUCTIONS if instructions is None else instructions,
+            # Without what the engine and the frame refuse
+            reference=components_reference(capabilities=capabilities, setup=setup),
             dictionary=dictionary_text(measures=model_of_measures, capabilities=capabilities, dictionary=dictionary),
         )
         # With a file of measures, the validator also checks each query as its engine would (`DuckDBEngine.check`)

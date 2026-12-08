@@ -704,7 +704,7 @@ class Chart extends ChartElement {
       const end = (side, fallback) => bounds[side] ?? fallback;
       return {
         type: bounds.log ? 'log' : 'value',
-        name: index === 1 || multiple_series || this.hasAttribute('hide-axis-names') ? undefined : (meta.labels?.[metric] || displayName(metric)),
+        name: index === 1 || multiple_series ? undefined : (meta.labels?.[metric] || displayName(metric)),
         axisLabel: { formatter: (value) => this.format_value(value, format_of_axis(index), { compact: true }) },
         min: end('min', is_percent(index) ? 0 : beyond ? (extent) => axisBounds(references, extent).min : undefined),
         max: end('max', is_percent(index) ? 1 : beyond ? (extent) => axisBounds(references, extent).max : undefined),
@@ -764,7 +764,7 @@ class Chart extends ChartElement {
       // A time axis writes a label at each month and at days between them: on a narrow chart they would overlap.
       // Never `axisLabel: undefined`: ECharts takes it as the whole setting and draws no label on the axis.
       ...(is_time ? { axisLabel: { hideOverlap: true } } : {}),
-      name: this.hasAttribute('hide-axis-names') ? undefined : displayName(label_key),
+      name: displayName(label_key),
       nameLocation: 'middle',
       nameGap: 28,
     };

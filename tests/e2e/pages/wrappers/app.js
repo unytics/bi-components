@@ -41,7 +41,7 @@ function ReactPage() {
   h(R.SourceApi, { url: '/fake-api/queries', body: { profile: 'hq' }, headers: () => ({ authorization: `Bearer ${token}` }) }),
   h(R.ValueFilter, { dimension: 'country', type: 'segmented' }),
   h(R.ScoreCard, { id: 'card', title: 'Revenue', measure, format: 'int' }),
-  h(R.BarChart, { id: 'chart', measure: 'revenue', by: 'country', hideAxisNames: true, className: 'wide', horizontal: false }),
+  h(R.BarChart, { id: 'chart', measure: 'revenue', by: 'country', labels: true, className: 'wide', horizontal: false }),
   teams ? h('p', { id: 'teams' }, teams.length) : null);
 }
 
@@ -78,7 +78,7 @@ else if (which === 'vue') {
       vh(V.SourceApi, { url: '/fake-api/queries', body: { profile: 'hq' }, headers: () => ({ authorization: `Bearer ${token.value}` }) }),
       vh(V.ValueFilter, { dimension: 'country', type: 'segmented' }),
       vh(V.ScoreCard, { id: 'card', title: 'Revenue', measure: measure.value, format: 'int' }),
-      vh(V.BarChart, { id: 'chart', measure: 'revenue', by: 'country', 'hide-axis-names': true, class: 'wide' }),
+      vh(V.BarChart, { id: 'chart', measure: 'revenue', by: 'country', labels: true, class: 'wide' }),
     ]),
   }).mount(root);
 }

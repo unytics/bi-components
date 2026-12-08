@@ -6,7 +6,7 @@
 // 3. renders the result (`generate_html`)
 // 4. re-renders when `window.dashboard.subscribe` reports a change
 
-import { buildQuerySpec, displayName, optionValue, splitList, waitingOption } from '../query_spec.js';
+import { buildQuerySpec, displayName, splitList } from '../query_spec.js';
 import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
 import { escapeHtml, formatDelta, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
 import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
@@ -193,22 +193,8 @@ class ChartElement extends HTMLElement {
     return formatDelta(ratio, { locale: localeOf(this) });
   }
 
-  // measure-option, by-option, breakdown-by-option: the options of the page these attributes follow
-  get option_attributes() {
-    return {
-      'measure-option': this.getAttribute('measure-option'),
-      'by-option': this.getAttribute('by-option'),
-      'breakdown-by-option': this.getAttribute('breakdown-by-option'),
-    };
-  }
-
-  // The value of the first attribute present among names: this.attr('sort-by'). For measure, by and
-  // breakdown-by, the value of their option first (measure-option="metric"), when it has one.
+  // The value of the first attribute present among names: this.attr('sort-by')
   attr(...names) {
-    const chosen = optionValue(this.option_attributes, names[0], this.dashboard?.filters.getOptions());
-    if (chosen !== undefined) {
-      return chosen;
-    }
     for (const name of names) {
       if (this.hasAttribute(name)) {
         return this.getAttribute(name);
@@ -613,12 +599,6 @@ class ChartElement extends HTMLElement {
         const { key, label } = missing[0];
         this.last_result = undefined;
         this.set_state('waiting', key === 'period' && !label ? this.msg('state.waiting_period') : this.msg('state.waiting', { label }));
-        this.done_first_render();
-        return;
-      }
-      // measure-option="metric" and no value for that option yet: nothing to ask
-      if (waitingOption(this.attributes_map, this.dashboard.filters.getOptions())) {
-        this.set_state('loading');
         this.done_first_render();
         return;
       }
