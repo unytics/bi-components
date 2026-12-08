@@ -57,7 +57,7 @@ def ask(*, system, messages):          # messages: [{"role": "user" | "assistant
 BIC_MODEL=my_models:ask streamlit run docs/examples/streamlit-basic/app.py
 ```
 
-The validator is the JavaScript one, run with Node.js: it must be installed where the app runs.
+The validator is in the Python package (`validate_dashboard`): nothing else to install. It also checks each query of the dashboard as the engine of the file of measures would.
 
 ## Events and evaluation cases
 

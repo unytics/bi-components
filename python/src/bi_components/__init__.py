@@ -8,15 +8,17 @@
 - `answer_batch` answers a request of `<source-api>`;
 - `capabilities` says what your engine accepts, for `{"mode": "capabilities"}` (`bi_components.contract`);
 - `load_measures` reads a file of measures: an engine for named measures, a dictionary, a text for a model;
+- `validate_dashboard(html, measures=...)` checks a dashboard before it is shown: the rules of the JavaScript
+  validator, and its queries as the engine would check them;
 - `Conversation(model, measures=...).ask(question)` returns a dashboard written by your model that passes the
-  validator (`validate_dashboard`, run with Node.js), after at most two corrections;
+  validator, after at most two corrections;
 - `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app, and
   `bi_components.streamlit.conversation` a conversation with its dashboards;
 - `bi_components.metricflow.metricflow_engine` answers the queries with MetricFlow, the semantic layer of dbt
   (`pip install "bi-components[metricflow]"`).
 
 No dependency (PyYAML for a file of measures in YAML: `pip install "bi-components[yaml]"`; sqlglot for
-`compile_sql(..., check="ast", dialect=...)`: `pip install "bi-components[sqlglot]"`). The first three are ports of the JavaScript of the library (`src/connectors/`), and run the
+`compile_sql(..., check="ast", dialect=...)` and the SQL of `validate_dashboard`: `pip install "bi-components[sqlglot]"`). The first three are ports of the JavaScript of the library (`src/connectors/`), and run the
 same test cases. See https://unytics.io/bi-components/guides/python/
 """
 

@@ -3,9 +3,9 @@
 - The version is the one of the package.json of the repository: one number for npm and PyPI.
 - `bi_components.streamlit` shows dashboards without a CDN: dist/bi-components.js, dist/bi-components-host.js
   and the libraries bi-components.js loads from its folder (dist/echarts.js, dist/ssf.js: src/libraries.js) are
-  copied into the package (src/bi_components/frontend/), where Streamlit serves them. `validate_dashboard` runs
-  bi-components-host.js with Node.js, and `Conversation` puts dist/components-reference.txt in its system prompt:
-  it is copied there too. The build fails when dist/ is missing: run `npm ci && npm run build` at the root first.
+  copied into the package (src/bi_components/frontend/), where Streamlit serves them. `validate_dashboard` reads
+  its rules from dist/bi-components.manifest.json, and `Conversation` puts dist/components-reference.txt in its
+  system prompt: both are copied there too. The build fails when dist/ is missing: run `npm ci && npm run build` at the root first.
 - The JSON Schemas of the contract, schema/*.schema.json, are copied into src/bi_components/schema/, where
   `bi_components.contract.schema()` reads them.
 
@@ -23,9 +23,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parent
 FRONTEND = HERE / "src" / "bi_components" / "frontend"
-# The files of bi_components/streamlit.py, and components-reference.txt: the default system prompt of
-# `Conversation` (bi_components/conversation.py)
-BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "components-reference.txt")
+# The files of bi_components/streamlit.py; components-reference.txt, the default system prompt of `Conversation`
+# (bi_components/conversation.py); bi-components.manifest.json, the tags and attributes `validate_dashboard` checks
+BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "components-reference.txt", "bi-components.manifest.json")
 SCHEMAS = HERE / "src" / "bi_components" / "schema"
 SCHEMA_FILES = ("query-spec.schema.json", "answer.schema.json")
 

@@ -40,6 +40,30 @@ def is_blank(text: str) -> bool:
     return _BLANK.fullmatch(text) is not None
 
 
+def trim(text: str) -> str:
+    """`text.trim()`: Python's `strip()` removes other characters too (\\x1c, \\x85...)."""
+    return text.strip(_SPACE_CHARACTERS)
+
+
+_SPACE_CHARACTERS = "\t\n\x0b\x0c\r \xa0 " + "".join(map(chr, range(0x2000, 0x200B))) + "    　﻿"
+_JS_NUMBER = re.compile(r"[+-]?(?:Infinity|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)")
+_JS_RADIX = re.compile(r"0(?:[xX]([0-9a-fA-F]+)|[oO]([0-7]+)|[bB]([01]+))")
+
+
+def js_number(value: str) -> float:
+    """`Number(text)` of a text: "" and spaces are 0, "0x10" is 16, "1_000", "inf" and "12px" are NaN."""
+    text = trim(value)
+    if not text:
+        return 0.0
+    if _JS_NUMBER.fullmatch(text):
+        return float(text.replace("Infinity", "inf"))
+    radix = _JS_RADIX.fullmatch(text)
+    if radix:
+        digits, base = next((group, base) for group, base in zip(radix.groups(), (16, 8, 2)) if group)
+        return float(int(digits, base))
+    return math.nan
+
+
 def length(text: str) -> int:
     """`text.length`: JavaScript counts UTF-16 units, so an emoji counts for two."""
     return len(text.encode("utf-16-le", "surrogatepass")) // 2
