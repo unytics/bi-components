@@ -1,7 +1,7 @@
 // Global filter components, plugged on `window.dashboard.filters`.
 import { followDashboard, watchAttributes, escapeHtml, t } from './base_chart.js';
-import { splitList } from '../query_spec.js';
 import { layoutAttributes } from '../print.js';
+import { selectedValues, splitList } from '../query_spec.js';
 import { presetRange } from '../periods.js';
 
 const CSS = `
@@ -18,13 +18,37 @@ const CSS = `
   button[aria-pressed="true"] { background: var(--bic-primary, #00bdd6); border-color: var(--bic-primary, #00bdd6); color: #fff; }
   input[type="checkbox"] { min-height: 0; width: 1.1em; height: 1.1em; accent-color: var(--bic-primary, #00bdd6); }
   .problem { color: var(--bic-error, #b91c1c); font-size: .9em; }
+  /* searchable: a text field with the matching values under it, and the selected ones as chips (multiple) */
+  .combo { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3em; }
+  .chip { min-height: 0; padding: .15em .5em; border-radius: 1em; cursor: pointer; font-size: .9em; }
+  .chip span { opacity: .6; margin-left: .3em; }
+  [role="listbox"] {
+    position: absolute; top: calc(100% + .2em); left: 0; z-index: 10; min-width: 100%; max-height: 16em; overflow: auto;
+    margin: 0; padding: .2em 0; list-style: none; box-sizing: border-box; background: var(--bic-bg, #fff);
+    border: 1px solid var(--bic-border, #d1d5db); border-radius: .4em; box-shadow: 0 4px 12px rgb(0 0 0 / .12);
+  }
+  [role="listbox"][hidden] { display: none; }
+  [role="option"] { padding: .3em .6em; cursor: pointer; white-space: nowrap; }
+  [role="option"].active { background: color-mix(in srgb, var(--bic-primary, #00bdd6) 18%, transparent); }
+  [role="option"][aria-selected="true"] { font-weight: 600; }
+  [role="option"][aria-selected="true"]::after { content: " ✓"; color: var(--bic-primary, #00bdd6); }
+  .more { padding: .3em .6em; opacity: .6; font-size: .9em; }
   /* Print: the filter as a line of text, "Region: North, South", not as a control */
   .bic-print-text { display: none; }
   @media print {
-    label, select, input, button, .segments, .problem { display: none !important; }
+    label, select, input, button, .segments, .combo, [role="listbox"], .problem { display: none !important; }
     .bic-print-text { display: inline; }
   }
 `;
+
+// At most this many values are drawn in the list of a searchable filter: the first that match
+const MAX_MATCHES = 200;
+
+// The id of an entry of the list: an index of the values, or -1 for "All"
+const choiceId = (index) => (index < 0 ? 'choice-all' : `choice-${index}`);
+
+// A label as it is searched: lower case, without accents ("Évry" is found with "evry")
+const searchable = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const iso = (date) => date.toISOString().slice(0, 10);
 
@@ -255,9 +279,26 @@ class ChoiceFilter extends FilterElement {
 
   // Values read from the data are read again when the data is reloaded or when the Host changes
   // the variables (another user profile means other allowed values).
+  // With depends-on, they are also read again when the filters they depend on change.
   reloads_on(change) {
     const from_data = this.getAttribute('type') !== 'toggle' && !this.hasAttribute('choices');
+    if (from_data && this.hasAttribute('depends-on') && ['filters', 'dateRange'].includes(change.type)) {
+      return JSON.stringify(this.narrowing) !== this.narrowed_with;
+    }
     return from_data && (change.type === 'variables' || (change.type === 'sourcesReady' && change.reload));
+  }
+
+  // depends-on="country, brand": the values offered are those left by the filters on these dimensions, as they
+  // are (a value, a list or a condition). depends-on="*": by every other filter, and by the period.
+  get narrowing() {
+    const names = splitList(this.getAttribute('depends-on'));
+    const every = names.includes('*');
+    const filters = Object.entries(this.dashboard.filters.getAll())
+      .filter(([dimension]) => dimension !== this.dimension && (every || names.includes(dimension)));
+    return {
+      filters: filters.length ? Object.fromEntries(filters) : null,
+      date_range: every ? this.dashboard.filters.getDateRange() : null,
+    };
   }
 
   get value() {
@@ -312,12 +353,13 @@ class ChoiceFilter extends FilterElement {
     if (!this.dimension) {
       return [];
     }
+    const narrowing = this.narrowing;
+    this.narrowed_with = JSON.stringify(narrowing);
     const spec = {
       ...(table ? { table } : {}),  // no `table` key at all in semantic mode
       metrics: measure ? [measure] : [],
       dimensions: [this.dimension],
-      filters: null,
-      date_range: null,
+      ...narrowing,
       sort_by: this.dimension,
       sort_ascending: true,
     };
@@ -331,6 +373,7 @@ class ChoiceFilter extends FilterElement {
     const label = this.getAttribute('label') ?? this.dimension ?? this.option;
     const id = 'control';
     this.error = undefined;
+    this.load_failed = false;
     let control;
     if (this.type === 'toggle') {
       control = `<input type="checkbox" id="${id}">`;
@@ -344,6 +387,7 @@ class ChoiceFilter extends FilterElement {
         console.warn(`<${this.localName}>: could not load the values of ${this.dimension}`, error);
         this.choices = [];
         this.error = error?.message || String(error);
+        this.load_failed = true;
       }
       if (!this.choices.length && !this.error) {
         this.error = t('Aucune valeur disponible', 'No value available');
@@ -351,6 +395,16 @@ class ChoiceFilter extends FilterElement {
       const choices = this.choices.map((choice, index) => ({ ...choice, index, label: escapeHtml(choice.label) }));
       if (this.type === 'segmented') {
         control = `<span class="segments" role="group" id="${id}">${choices.map((choice) => `<button type="button" data-index="${choice.index}">${choice.label}</button>`).join('')}</span>`;
+      }
+      else if (this.is_searchable) {
+        // The list is drawn while typing, from this.choices: a list of thousands of values is never in the page
+        control = `
+          <span class="combo">
+            <span class="chips"></span>
+            <input id="${id}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="choices"
+              autocomplete="off" spellcheck="false" placeholder="${this.hasAttribute('multiple') ? t('Rechercher', 'Search') : t('Tous', 'All')}">
+            <ul id="choices" role="listbox" ${this.hasAttribute('multiple') ? 'aria-multiselectable="true"' : ''} aria-label="${escapeHtml(label || '')}" hidden></ul>
+          </span>`;
       }
       else {
         control = `
@@ -382,16 +436,218 @@ class ChoiceFilter extends FilterElement {
         }
       });
     }
+    else if (this.is_searchable) {
+      this.init_search();
+    }
     else {
       this.control.addEventListener('change', () => {
         const values = [...this.control.selectedOptions].filter((option) => option.value !== '').map((option) => this.choices[option.value].value);
         this.value = values.length > 1 ? values : (values[0] ?? null);
       });
     }
+    this.drop_values_not_offered();
+  }
+
+  // depends-on: a selected value the new list no longer offers is removed, once, after the values are loaded
+  // (a city of another country). A condition (a range, a text) is kept: it is not a value of the list.
+  drop_values_not_offered() {
+    if (!this.dimension || !this.hasAttribute('depends-on') || this.load_failed) {
+      return;
+    }
+    const offered = new Set(this.choices.map((choice) => JSON.stringify(choice.value)));
+    const selected = selectedValues(this.value);
+    const kept = selected.filter((value) => offered.has(JSON.stringify(value)));
+    if (kept.length !== selected.length) {
+      this.value = kept.length > 1 ? kept : (kept[0] ?? null);
+    }
+  }
+
+  get is_searchable() {
+    return this.hasAttribute('searchable') && this.getAttribute('searchable') !== 'false' && this.type === 'select';
+  }
+
+  // searchable: a combobox. Typing filters the list on the labels, ignoring case and accents; the arrows move,
+  // Enter selects, Escape closes. With multiple, the selected values are chips, removed by a click or Backspace.
+  init_search() {
+    const input = this.control;
+    const list = this.shadowRoot.getElementById('choices');
+    const multiple = this.hasAttribute('multiple');
+    this.search = { input, list, chips: this.shadowRoot.querySelector('.chips'), matches: [], active: -1 };
+    const open = (state) => {
+      list.hidden = !state;
+      input.setAttribute('aria-expanded', String(state));
+      if (state) {
+        this.draw_matches();
+      }
+      else {
+        input.removeAttribute('aria-activedescendant');
+        this.update();  // the field shows the selection again
+      }
+    };
+    const move = (step) => {
+      const { matches } = this.search;
+      if (matches.length) {
+        this.search.active = (this.search.active + step + matches.length) % matches.length;
+        this.draw_active();
+      }
+    };
+    input.addEventListener('input', () => {
+      this.search.active = 0;
+      open(true);
+    });
+    input.addEventListener('click', () => open(list.hidden));
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (list.hidden) {
+          this.search.active = 0;
+          open(true);
+        }
+        else {
+          move(event.key === 'ArrowDown' ? 1 : -1);
+        }
+      }
+      else if (event.key === 'Enter') {
+        event.preventDefault();
+        const index = this.search.matches[this.search.active];
+        if (!list.hidden && index !== undefined) {
+          this.pick(index);
+          if (!multiple) {
+            open(false);
+          }
+        }
+        else if (!multiple && !input.value.trim()) {
+          this.value = null;  // an empty field, the list closed: every value
+        }
+      }
+      else if (event.key === 'Escape') {
+        if (!list.hidden) {
+          event.preventDefault();
+          open(false);
+        }
+      }
+      else if (event.key === 'Backspace' && multiple && !input.value) {
+        const selected = selectedValues(this.value);
+        if (selected.length) {
+          this.unpick(selected.at(-1));
+        }
+      }
+    });
+    input.addEventListener('blur', () => {
+      if (!multiple && !input.value.trim() && selectedValues(this.value).length) {
+        this.value = null;
+      }
+      open(false);
+    });
+    // A click in the list must not take the focus from the field
+    list.addEventListener('mousedown', (event) => event.preventDefault());
+    list.addEventListener('click', (event) => {
+      const item = event.target.closest('[role="option"]');
+      if (item) {
+        this.pick(Number(item.dataset.index));
+        if (!multiple) {
+          open(false);
+        }
+      }
+    });
+    this.search.chips.addEventListener('click', (event) => {
+      const chip = event.target.closest('.chip');
+      if (chip) {
+        this.unpick(selectedValues(this.value)[chip.dataset.position]);
+        input.focus();
+      }
+    });
+  }
+
+  // The values whose label contains the text typed, the first MAX_MATCHES of them (indexes in this.choices)
+  draw_matches() {
+    const { input, list } = this.search;
+    // A single value shows its label in the field: the whole list is offered until something else is typed
+    const selected = selectedValues(this.value);
+    const shown = !this.hasAttribute('multiple') && this.choices.some((choice) => choice.label === input.value && selected.includes(choice.value));
+    const text = shown ? '' : searchable(input.value.trim());
+    const matches = [];
+    let count = 0;
+    this.choices.forEach((choice, index) => {
+      if (searchable(choice.label).includes(text)) {
+        count += 1;
+        if (matches.length < MAX_MATCHES) {
+          matches.push(index);
+        }
+      }
+    });
+    // A single value: "All" first, until something is typed
+    if (!this.hasAttribute('multiple') && !text) {
+      matches.unshift(-1);
+    }
+    this.search.matches = matches;
+    this.search.active = Math.min(Math.max(this.search.active, 0), matches.length - 1);
+    list.innerHTML = matches.map((index) => (index < 0
+      ? `<li role="option" id="${choiceId(index)}" data-index="-1" aria-selected="${selected.length === 0}">${t('Tous', 'All')}</li>`
+      : `<li role="option" id="${choiceId(index)}" data-index="${index}" aria-selected="${selected.includes(this.choices[index].value)}">${escapeHtml(this.choices[index].label)}</li>`)).join('')
+      + (count > matches.length ? `<li class="more" aria-hidden="true">${t(`${count - matches.length} autres : précisez la recherche`, `${count - matches.length} more: type to narrow`)}</li>` : '')
+      + (count === 0 ? `<li class="more" aria-hidden="true">${t('Aucune valeur', 'No match')}</li>` : '');
+    this.draw_active();
+  }
+
+  draw_active() {
+    const { input, list, matches, active } = this.search;
+    list.querySelectorAll('.active').forEach((item) => item.classList.remove('active'));
+    const item = matches[active] === undefined ? null : list.querySelector(`#${choiceId(matches[active])}`);
+    if (item) {
+      item.classList.add('active');
+      item.scrollIntoView?.({ block: 'nearest' });
+      input.setAttribute('aria-activedescendant', item.id);
+    }
+    else {
+      input.removeAttribute('aria-activedescendant');
+    }
+  }
+
+  // A value chosen in the list: the value (single), or added to / removed from the selection (multiple)
+  pick(index) {
+    const value = index < 0 ? null : this.choices[index].value;
+    if (!this.hasAttribute('multiple')) {
+      this.value = value;
+      return;
+    }
+    const selected = selectedValues(this.value);
+    if (selected.includes(value)) {
+      this.unpick(value);
+      return;
+    }
+    const next = [...selected, value];
+    this.value = next.length > 1 ? next : next[0];
+    this.search.input.value = '';
+    this.draw_matches();
+  }
+
+  // A value removed from the selection (a chip)
+  unpick(value) {
+    const next = selectedValues(this.value).filter((one) => one !== value);
+    this.value = next.length > 1 ? next : (next[0] ?? null);
+  }
+
+  update_search(selected) {
+    const { input, list, chips } = this.search;
+    const label = (value) => {
+      const choice = this.choices.find((one) => one.value === value);
+      return choice ? choice.label : String(value);
+    };
+    if (this.hasAttribute('multiple')) {
+      chips.innerHTML = selected.map((value, position) => `<button type="button" class="chip" data-position="${position}" aria-label="${escapeHtml(t(`Retirer ${label(value)}`, `Remove ${label(value)}`))}">${escapeHtml(label(value))}<span aria-hidden="true">×</span></button>`).join('');
+    }
+    else if (this.shadowRoot.activeElement !== input || list.hidden) {
+      input.value = selected.length ? label(selected[0]) : '';
+    }
+    if (!list.hidden) {
+      this.draw_matches();
+    }
   }
 
   update() {
-    const selected = [].concat(this.value ?? []);
+    // Only values: a condition ({ between }, { contains }) set by another control selects nothing here
+    const selected = selectedValues(this.value);
     if (this.type === 'toggle') {
       this.control.checked = this.dimension ? selected.includes(this.getAttribute('value')) : this.value === true;
     }
@@ -399,6 +655,9 @@ class ChoiceFilter extends FilterElement {
       this.control.querySelectorAll('button').forEach((button) => {
         button.setAttribute('aria-pressed', String(selected.includes(this.choices[button.dataset.index].value)));
       });
+    }
+    else if (this.is_searchable) {
+      this.update_search(selected);
     }
     else {
       for (const option of this.control.options) {

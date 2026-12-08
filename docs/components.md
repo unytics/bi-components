@@ -511,7 +511,7 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
 
 ### Dimension filter
 
-`<value-filter>` filters one dimension: buttons (`type="segmented"`), a list (`type="select"`, with `multiple` for several values) or a checkbox (`type="toggle"`).
+`<value-filter>` filters one dimension: buttons (`type="segmented"`), a list (`type="select"`, with `multiple` for several values) or a checkbox (`type="toggle"`). A long list takes `searchable`, and a list can follow another filter with `depends-on`.
 
 === "Result"
     <value-filter dimension="channel" type="segmented" choices="Web:Online, Store:In store, Marketplace" label="Channel"></value-filter>
@@ -530,6 +530,19 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
     <value-filter dimension="customer_type" value="Returning" type="toggle" label="Returning customers only"></value-filter>
     ```
 
+`searchable` replaces the list by a search field: type a few letters (case and accents do not matter), move with the arrows, choose with Enter, close with Escape. With `multiple`, the chosen values are chips, removed by a click or by Backspace. The list draws the first 200 matches. `depends-on="country"` reads the values with the filters on `country` (a list of cities in the selected countries), and again when they change; a selected value that is no longer offered is removed. `depends-on="*"` follows every other filter and the period.
+
+=== "Result"
+    <value-filter dimension="country" type="select" table="orders" label="Country" searchable></value-filter>
+
+    <value-filter dimension="category" type="select" table="orders" label="Categories sold there" depends-on="country" searchable multiple></value-filter>
+
+=== "HTML"
+    ``` html
+    <value-filter dimension="country" type="select" table="orders" label="Country" searchable></value-filter>
+    <value-filter dimension="category" type="select" table="orders" label="Categories sold there" depends-on="country" searchable multiple></value-filter>
+    ```
+
 ??? info "Attributes of a dimension filter"
     | Attribute | |
     |---|---|
@@ -539,6 +552,8 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
     | `table` | Where to read the values, with SQL expressions. |
     | `label` | The text before the control. `label=""` for none. |
     | `multiple` | A select that takes several values. |
+    | `searchable` | A search field with the matching values under it, for a long list. |
+    | `depends-on` | The values offered follow the filters on these dimensions: `depends-on="country"`, or `depends-on="*"` for every other filter and the period. |
     | `value` | For a toggle: the value it filters on. |
     | `default` | The selection at start: `default="Web"`, `default="Web, Store"`. |
 

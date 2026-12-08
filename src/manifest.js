@@ -207,6 +207,8 @@ export const MANIFEST = {
         measure: { type: 'measure', internal: true, description: 'A measure for servers that cannot list the values of a dimension without one.' },
         label: filterLabel,
         multiple: { type: 'boolean', description: 'A list that takes several values.' },
+        searchable: { type: 'boolean', description: 'A list with a search field, for many values: type, then arrows and Enter.' },
+        'depends-on': { type: 'dimensions', description: 'The values offered follow the filters on these dimensions: depends-on="country". "*": every other filter and the period.' },
         value: { type: 'text', description: 'For a toggle: the value it filters on.' },
         default: { type: 'text', description: 'The selection at start: default="Web", default="Web, Store".' },
       },

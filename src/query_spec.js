@@ -95,6 +95,16 @@ export function comparisonMethod(value, option) {
 }
 
 
+// The values a filter selects, as a list: [] for no filter, and for a condition ({ between }, { contains }),
+// which selects no value of a list. What a chart or a list highlights.
+export function selectedValues(filter) {
+  if (filter === null || filter === undefined || (typeof filter === 'object' && !Array.isArray(filter))) {
+    return [];
+  }
+  return [].concat(filter);
+}
+
+
 // measure-option="metric": the measure is the value of the option `metric` of the page, set by an
 // <option-filter>. The same for by and breakdown-by. While the option has no value, the attribute itself is used.
 export const OPTION_ATTRIBUTES = { measure: 'measure-option', by: 'by-option', 'breakdown-by': 'breakdown-by-option' };

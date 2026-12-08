@@ -37,5 +37,10 @@
   <option-filter id="axis" option="axis" type="segmented" choices="country:Country, category:Category"></option-filter>
   <score-card id="total" table="orders" measure-option="metric"></score-card>
   <bar-chart id="split" table="orders" measure="count(*) as Orders" by="country" by-option="axis" height="250px"></bar-chart>
+
+  <!-- A searchable list, and a list that follows it -->
+  <source-view name="places">select * from (values ('France', 'Paris'), ('France', 'Lyon'), ('France', 'Évry'), ('Germany', 'Berlin'), ('Germany', 'Munich'), ('Spain', 'Madrid')) as t(country, city)</source-view>
+  <value-filter id="country" dimension="country" table="orders" searchable label="Country"></value-filter>
+  <value-filter id="city" dimension="city" table="places" depends-on="country" searchable multiple label="Cities"></value-filter>
 </body>
 </html>

@@ -32,6 +32,7 @@ Table                 <data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="
 Pivot table           <data-table by="D" breakdown-by="D2" measure="M1,M2" totals></data-table>   (by="D,D3" subtotals: a subtotal per D)
 Period                <period-filter presets="all,last_month,this_quarter,last_quarter,ytd,last_year"></period-filter>
 Filter on a dimension <value-filter dimension="D" type="select" label="..."></value-filter>   (type: select | segmented)
+                      searchable for a long list; depends-on="D0" for values that follow the filter on D0
 Business switch       <option-filter option="exclude_discounts" type="toggle" label="..."></option-filter>
 
 - Several measures in a bar, line or area chart: <bar-chart measure="M1,M2" by="D" format="M2:line:right"></bar-chart>

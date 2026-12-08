@@ -2681,6 +2681,74 @@ await check('filters · calendar presets, two filters with a default, the measur
   await page.close();
 });
 
+await check('filters · searchable with the keyboard alone, and a list that depends on another filter', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/filters.html`);
+  await page.evaluate(HELPERS);
+  await page.waitForFunction(() => window.bic.find('#city')?.dataset.state === 'ready' && window.bic.find('#country')?.dataset.state === 'ready');
+  const field = (id) => page.locator(`${id} input[role="combobox"]`);
+  const listed = (id) => page.evaluate((i) => [...window.bic.find(i).shadowRoot.querySelectorAll('[role="option"]')].map((item) => item.textContent), id);
+  const cities = () => page.evaluate(() => window.dashboard.filters.get('city'));
+
+  step('type, arrows, Enter: one country');
+  await field('#country').focus();
+  await page.keyboard.type('an');  // France, Germany
+  assert.deepEqual(await listed('#country'), ['France', 'Germany']);
+  assert.equal(await field('#country').getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await field('#country').getAttribute('aria-activedescendant'), 'choice-1');  // France, the 2nd country (back to the first)
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  assert.equal(await field('#country').inputValue(), 'Germany');
+  assert.equal(await field('#country').getAttribute('aria-expanded'), 'false');
+
+  step('the cities follow the country');
+  await page.waitForFunction(() => window.bic.find('#city').shadowRoot.querySelector('input') && window.queries.some((query) => query.dimensions[0] === 'city' && query.filters?.country === 'Germany'));
+  await page.waitForFunction(() => window.bic.find('#city').dataset.state === 'ready');
+  await field('#city').focus();
+  await page.keyboard.press('ArrowDown');
+  assert.deepEqual(await listed('#city'), ['Berlin', 'Munich']);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await cities(), ['Berlin', 'Munich']);
+  assert.deepEqual(await page.evaluate(() => [...window.bic.find('#city').shadowRoot.querySelectorAll('[aria-selected="true"]')].map((item) => item.textContent)), ['Berlin', 'Munich']);
+  assert.deepEqual(await page.evaluate(() => [...window.bic.find('#city').shadowRoot.querySelectorAll('.chip')].map((chip) => chip.getAttribute('aria-label'))), ['Remove Berlin', 'Remove Munich']);
+  await page.keyboard.press('Backspace');
+  assert.equal(await cities(), 'Berlin');
+  await page.keyboard.press('Escape');
+  assert.equal(await field('#city').getAttribute('aria-expanded'), 'false');
+
+  step('another country: the city of Germany is no longer offered, and is removed once');
+  await field('#country').fill('');
+  await page.keyboard.type('fra');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.dashboard.filters.get('city') === undefined);
+  await field('#city').focus();
+  await page.keyboard.type('EVRY');  // case and accents ignored
+  assert.deepEqual(await listed('#city'), ['Évry']);
+  await page.keyboard.press('Enter');
+  assert.equal(await cities(), 'Évry');
+  // The query of the values carried the country, and only the country
+  const asked = await page.evaluate(() => window.queries.filter((query) => query.dimensions[0] === 'city').map((query) => query.filters));
+  assert.deepEqual(asked.at(-1), { country: 'France' });
+
+  step('a country without a city: the list says so');
+  await field('#country').fill('');
+  await page.keyboard.type('ital');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.bic.find('#city').dataset.state === 'error');
+  assert.equal(await cities(), undefined);
+
+  step('an empty field and Enter: every country');
+  await field('#country').fill('');
+  await field('#country').press('Enter');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;
