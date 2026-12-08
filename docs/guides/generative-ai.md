@@ -20,7 +20,7 @@ The playground is a chat with recorded conversations. For each answer you can se
 
 1. Your chat sends the conversation to a model, with a **system prompt** that describes the components and your data dictionary.
 2. The model answers with HTML. Your application gives it to `embedDashboard`, which shows it in a **sandboxed frame**.
-3. The components ask for data. Your page checks the shape of every query, and your server refuses the names it does not know, applies the viewer's rights and answers.
+3. The components ask for data. Your engine refuses the names it does not know, applies the viewer's rights and answers. The page checks the shape of each query first, to give the model a quick error.
 4. A refused query shows its reason in the component. Send that text back to the model: the next version is fixed.
 
 Steps 2 and 3 are what this project provides, and they are the [sandbox setup](sandbox.md), unchanged: it does not depend on who wrote the HTML. Steps 1 and 4 are a few lines around the model of your choice.
@@ -30,7 +30,7 @@ Steps 2 and 3 are what this project provides, and they are the [sandbox setup](s
 Letting a model write what your users will run is first a security question. That is where most of the work went:
 
 - **What it writes is contained.** Generated HTML and JavaScript run in a sandboxed frame that can reach no server. They cannot read your page, its cookies or its tokens, and cannot send data anywhere.
-- **Every request is checked.** The frame can only *ask* your application for data. Your application validates each request, and refuses anything you did not allow.
+- **Your engine decides.** The frame can only *ask* your application for data, with names and values. Your engine checks each request on the server and refuses anything you did not allow; the check in the browser is a first line, not the boundary.
 - **The viewer's rights apply, whoever wrote the page.** Row-level security is added by your application for the person looking at the dashboard. A dashboard shared by someone else never shows more than its viewer may see.
 - **Mistakes are visible, not dangerous.** A refused request shows its reason in the component, which is also what you feed back to the model.
 
@@ -127,7 +127,7 @@ Both work, with the same components and the same sandbox. You choose what the mo
 | | The model writes | Your application checks | Choose it when |
 |---|---|---|---|
 | **Named measures** | Names of your dictionary: `measure="revenue" by="country"` | That each name exists; it then computes the measure its own way | You have governed definitions (a semantic layer, dbt metrics, SQL views) and want one definition of each figure |
-| **SQL expressions** | Expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | The Host refuses statements, sub-queries and unsafe functions; you say which tables and columns exist | You want the model to explore tables freely, without defining measures first |
+| **SQL expressions** | Expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | Your engine refuses statements, sub-queries and unsafe functions, and accepts only the tables and columns you expose (the Host checks first, as a convenience) | You want the model to explore tables freely, without defining measures first |
 
 In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. One application can accept both, and also queries it holds by their names. The playground uses named measures; the [direct queries example](../examples/sandbox-direct-queries/host.html) shows the other way, with the SQL that was run. In code: [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries).
 

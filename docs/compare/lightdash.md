@@ -175,7 +175,7 @@ Lightdash's data apps (Enterprise) are the closest thing to a BI Components sand
 |---|---|---|
 | The frame | `<iframe sandbox>` without same-origin, `allow-scripts` with forms, modals, downloads, pop-ups and navigation after a click | `<iframe sandbox="allow-scripts">`, and a second frame inside that stops navigation |
 | Its policy | `default-src 'none'`; scripts, styles and requests only from the server that serves the app | `default-src 'none'`; scripts only `bi-components.js` and the files the page names; no requests |
-| Data | Messages to the Lightdash page around it, which runs each request with the viewer's session | Messages to the page around it, which [checks each query](../guides/security.md#every-query-is-checked) and asks your server |
+| Data | Messages to the Lightdash page around it, which runs each request with the viewer's session | Messages to the page around it, which [checks each query](../guides/security.md#what-the-browser-checks-a-first-line) and asks your server |
 | What the frame can ask | A metric query, a saved chart, exports, the current user, a call to an external API declared by an admin, saved state | A description of a query: names or expressions, never a statement |
 | The code is | Written by a coding agent, built on the server, stored with versions | Written by anyone, run as written: nothing to build |
 | Where it is shown | In Lightdash, on a dashboard, or in a Lightdash embed | In your page, where you call `embedDashboard` |

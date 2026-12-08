@@ -1,6 +1,12 @@
 # Security model
 
-This page is about the [sandbox](sandbox.md): a dashboard written by someone else, shown inside your application. It says what the sandbox guarantees, how, and what remains your application's job.
+This page is about the [sandbox](sandbox.md): a dashboard written by someone else (a language model, a user), shown inside your application. It says what the library guarantees, how, and what remains your engine's job.
+
+In short:
+
+- **The browser isolates the code.** What a model writes runs in a sandboxed frame with no network: it cannot read your application, its cookies or its tokens, and cannot send data out. This is what the library guarantees, and what this page details.
+- **No generated query runs on your server.** The frame sends names, values and, if your engine accepts them, single SQL expressions. Your engine writes the query.
+- **Your engine decides what is answered.** It checks every query and applies the rights of the viewer. The library checks queries in the browser too, to give the author or the model a quick error: a first line, not the boundary.
 
 In the two other setups you write the dashboard, and there is no sandbox:
 
@@ -27,8 +33,8 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
 | Send the viewer to a page of its choice, or the data in the address of another site | A frame never opens a page. A Host that passed `links` opens an `http` or `https` address under one of its prefixes, after [its checks](#links). Without the option, the request is ignored. |
 | Print itself, or run code in what the Host prints | No `allow-modals` in its sandbox. A Host with the `print` option prints a copy it [cleans and locks](#print), from a frame of its own. |
-| Run SQL or ask for anything outside the dictionary | The validation of every query (no statement, sub-query or unsafe function), then your engine in `resolveQuery`, which refuses the mode, tables, columns or names it does not allow. |
-| See more than the viewer | `restrictFilters` in `resolveQuery`, on the Host, and the rights checked again by your server. |
+| Run SQL or ask for anything outside the dictionary | Your engine, which refuses the mode, tables, columns, expressions or names it does not allow. Before it, the Host rebuilds every query and refuses statements, sub-queries and unsafe functions: a first line. |
+| See more than the viewer | Your engine, which applies the rights of the session to every query. `restrictFilters` applies them on the Host too, as a first line. |
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
 | Push the page of the Host around by growing without end | The height of the frame is the Host's. With `autoHeight` (off by default), it follows the dashboard [within a bound](#the-height-of-the-frame). |
 
@@ -50,7 +56,21 @@ The browser no longer lets data out directly, so the remaining ways out go **thr
 
 In short: with these protections a malicious dashboard cannot take over the viewer's session or the Host, and has no direct way to send data out. Treat what it shows as untrusted, and treat what it sends you as untrusted text you keep private.
 
-## Every query is checked
+## What your engine must check
+
+Your engine is the security boundary. The Host and the frame run in the viewer's browser: their checks stop a dashboard, not a viewer who opens the developer tools and calls your API directly. So your engine, as any API:
+
+- rebuilds each query from the names it knows, and refuses the others;
+- refuses SQL expressions, or checks each one on the server: its table, its columns, its functions;
+- applies the rights of the session to every query, failing closed;
+- bounds rows, names and values.
+
+The list, field by field: [What your server must check](query-engine.md#what-your-server-must-check).
+
+## What the browser checks (a first line)
+
+!!! note "Not a security boundary"
+    These checks give an early error, written for the author or the model, and keep malformed messages away from your code. They are not a reason to check less on your server: anyone can send your API a query without going through them.
 
 Before `resolveQuery` sees a query:
 
@@ -68,7 +88,7 @@ A filter may be a condition: `{ "between": [from, to] }` or `{ "contains": "text
 
 `required` on a `<value-filter>` or a `<period-filter>` only makes the components wait for a value. A frame can still send a query without it: limit what a viewer may see in `resolveQuery` or on your server, as above.
 
-Which names, tables and columns exist, and who may read them, is for `resolveQuery` and your server: see [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries). Every query of the frame goes through `resolveQuery`, and nothing else reaches your engine: there is no second path to protect.
+Which names, tables and columns exist, and who may read them, is for `resolveQuery` and your server: see [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries). Every query of the frame goes through `resolveQuery`: from the frame, there is no second path to your engine. Your API itself stays reachable from outside the frame, which is why it checks every query.
 
 ## Downloads
 

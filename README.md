@@ -5,7 +5,7 @@
 <h1 align="center">BI Components</h1>
 
 <p align="center">
-  <em>AI-generated dashboards, safe to embed.</em>
+  <em>Dashboards on your metrics engine.</em>
 </p>
 
 <p align="center">
@@ -16,13 +16,15 @@
 
 ---
 
-**BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`, `<data-table>`…). A dashboard is a few lines of plain HTML, simple enough for a language model to write correctly, and there is nothing to build.
+**BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`, `<data-table>`…) that your apps, your developers and your LLM write. Each tag asks a question with names (`measure="revenue" by="country" compare="year"`); **your engine answers it**, with your definitions, your comparable periods, your backends and the rights of the person looking. Nothing to migrate, no accounts to create, no metrics to define twice.
 
-The tags say *what* to show. Where the data comes from is a separate choice, and there are three setups:
+It is not a BI tool and does not compete with one. It is the layer that puts dashboards **inside the apps you already have**: Streamlit, an internal portal, a business app, your documentation, or Claude and ChatGPT through MCP Apps.
 
-1. **Static page.** You write the dashboard, the browser queries a data file. No backend.
-2. **Your backend.** You write the dashboard, your API answers its queries with the rights of the signed-in user.
-3. **Sandbox.** A language model or your users write the dashboard. Your application shows it in an isolated frame: the generated code cannot reach your page or the network, and every query is checked against the viewer's access rights before it runs.
+- **Bring your own engine.** One endpoint, one [documented contract](https://unytics.io/bi-components/guides/query-engine/). Named measures by default, SQL expressions where your engine allows them. No engine yet? A [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/) next to a CSV or Parquet file, answered in the browser.
+- **Made for LLMs.** A short vocabulary a model writes well, a validator whose errors go back to the model, and a sandbox where what it writes cannot read your app or reach the network.
+- **Security where it belongs.** Generated code runs isolated in the browser; no generated query runs on your server, which only receives names, values and, if you allow them, single expressions; your engine checks every query and applies the viewer's rights. The checks in the browser are a first line, not the boundary.
+
+In production, a large retail network uses it to add a conversational interface to a Streamlit app used by thousands of people in stores and at headquarters, answered by the company's own metrics engine on Snowflake and DuckDB.
 
 <p align="center">
   <a href="https://unytics.io/bi-components/examples/playground/">
@@ -45,15 +47,17 @@ The tags are the same in the three. → [Get started: compare the setups and pic
 ### 1 · Static page
 
 ``` html
-<source-table name="orders" url="https://unytics.io/bi-components/examples/data/orders.csv" date-column="date"></source-table>
+<source-table name="orders" url="https://unytics.io/bi-components/examples/data/orders.csv" date-column="date"
+              measures-file="https://unytics.io/bi-components/examples/data/measures.json"></source-table>
 
-<score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card>
-<bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
+<score-card measure="revenue" compare="year"></score-card>
+<bar-chart measure="revenue" by="country"></bar-chart>
+<bar-chart table="orders" measure="sum(quantity)" by="channel"></bar-chart>
 
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-Save it as an `.html` file and open it: a click on a bar filters the rest of the page. No code to write, no server. Measures are SQL expressions on the table. The file can be served like any page of your application: behind its login, or written for each viewer with their own rows. → [Static page guide](https://unytics.io/bi-components/guides/static-page/)
+Save it as an `.html` file and open it: a click on a bar filters the rest of the page. No code to write, no server. The same tags as with a backend, answered in the browser from a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/); `table="orders"` asks with SQL expressions instead. The file can be served like any page of your application: behind its login, or written for each viewer with their own rows. → [Static page guide](https://unytics.io/bi-components/guides/static-page/)
 
 ### 2 · Your backend
 
@@ -79,7 +83,7 @@ embedDashboard(document.getElementById('dashboard'), {
 });
 ```
 
-The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` (once for all the dashboards of the page). Every query it makes is checked (plain names and values, SQL expressions without statements or unsafe functions), then answered by your `resolveQuery`: your backend refuses the names it does not know and applies the viewer's rights. → [Sandbox guide](https://unytics.io/bi-components/guides/sandbox/)
+The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` (once for all the dashboards of the page). Its queries are checked in the page first (plain names and values, SQL expressions without statements or unsafe functions), a quick error for the model. They are then answered by your `resolveQuery`: your engine, on the server, refuses what it does not know and applies the viewer's rights. That is the boundary. → [Sandbox guide](https://unytics.io/bi-components/guides/sandbox/)
 
 ### Where to get the files
 
@@ -122,7 +126,7 @@ A model that was given the [system prompt](https://github.com/unytics/bi-compone
 </div>
 ```
 
-Here the model only uses the **names** of your measures (a semantic layer). It can also write SQL expressions on tables you expose (`table="orders" measure="sum(revenue)"`). Either way, your application shows that HTML with `embedDashboard` and checks every query before answering it.
+Here the model only uses the **names** of your measures (a semantic layer). It can also write SQL expressions on tables you expose (`table="orders" measure="sum(revenue)"`). Either way, your application shows that HTML with `embedDashboard`, and your engine checks every query before answering it.
 
 Before showing it, `validateDashboard(html)` finds what a browser would ignore without a word (a missing attribute, a tag not closed, an attribute or a custom element the components do not know), with messages to give back to the model. Also as a command:
 
@@ -136,7 +140,7 @@ npx bi-components validate dashboard.html --setup sandbox
 
 - **A grammar a model gets right.** A dozen declarative tags and a handful of attributes. No code to get wrong.
 - **A sandbox for what it writes.** Generated HTML and JavaScript cannot read your application, its cookies or its tokens, and cannot send data out.
-- **A semantic layer, or SQL expressions.** Give the model the names of your measures, or let it write SQL expressions on tables you expose. What is not allowed is refused, with an error ready to be fed back to the model.
+- **A semantic layer, or SQL expressions.** Give the model the names of your measures, or let it write SQL expressions on tables you expose. Your engine refuses what it does not allow; the browser catches most mistakes first, with an error ready to be fed back to the model.
 - **The viewer's rights, always.** Every query is answered by your application, for the person looking at the dashboard, whoever wrote it.
 - **Custom charts when needed.** Scripts in the dashboard use ECharts and the same data access as the components, in the same sandbox.
 
@@ -153,7 +157,9 @@ The [playground](https://unytics.io/bi-components/examples/playground/) shows th
 - [Generative AI](https://unytics.io/bi-components/guides/generative-ai/): the system prompt, the loop, what a generated dashboard can and cannot do
 - [Components](https://unytics.io/bi-components/components/): every tag and its attributes, with live examples
 - [Examples](https://unytics.io/bi-components/examples/): working pages for each setup
-- Reference: [answer the queries](https://unytics.io/bi-components/guides/query-engine/), [security model](https://unytics.io/bi-components/guides/security/), [JavaScript API](https://unytics.io/bi-components/guides/api/)
+- [Your metrics engine](https://unytics.io/bi-components/guides/query-engine/) and [measures and SQL](https://unytics.io/bi-components/guides/measures-and-sql/)
+- [When to use something else](https://unytics.io/bi-components/compare/): BI tools, data agents, assistants, building it yourself
+- Reference: [security model](https://unytics.io/bi-components/guides/security/), [JavaScript API](https://unytics.io/bi-components/guides/api/)
 
 <br>
 
@@ -198,4 +204,4 @@ BI Components is open source (MIT License), made by [Unytics](https://unytics.io
 - Found a way out of the sandbox? See [SECURITY.md](https://github.com/unytics/bi-components/blob/main/SECURITY.md)
 - [Join the Slack](https://join.slack.com/t/unytics/shared_invite/zt-1gbv491mu-cs03EJbQ1fsHdQMcFN7E1Q)
 
-Ideas: more connectors (Cube, Supabase, PostgREST, warehouses), layout components (tabs, columns), more examples.
+Ideas: more engines plugged in (Cube, Supabase, PostgREST, warehouses), layout components (tabs, columns), more examples.

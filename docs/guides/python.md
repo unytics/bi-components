@@ -32,7 +32,7 @@ def queries(body: dict, user = Depends(current_user)):
 
 `run` is yours: it sends the SQL to your database and returns a list of rows, each a `dict`. A complete server, with DuckDB, is in the [README of the package](https://github.com/unytics/bi-components/tree/main/python#fastapi).
 
-This endpoint answers the components written with `table="sales"` (SQL expressions). For named measures (`measure="revenue"`), `resolve` looks the names up in your own dictionary instead of calling `compile_sql`: see [Answer the queries](query-engine.md).
+This endpoint answers the components written with `table="sales"` (SQL expressions). For named measures (`measure="revenue"`), `resolve` looks the names up in your own dictionary instead of calling `compile_sql`: see [Your metrics engine](query-engine.md).
 
 ## Streamlit in five lines { #streamlit }
 

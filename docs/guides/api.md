@@ -78,7 +78,7 @@ What a component sends, and what `query()` takes. The presence of the `table` at
 
 `time` and `compare` written without a value follow the option of the same meaning (`date_granularity`, `period_comparison_method`), so an `<option-filter option="date_granularity">` can drive them.
 
-What your code answers, field by field: [Answer the queries](query-engine.md).
+What your code answers, field by field: [Your metrics engine](query-engine.md).
 
 ### SQL expressions: `table="..."`
 
@@ -376,7 +376,7 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 - **Timeouts and replacement**: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.
 - **No flicker**: theme or filter changes are pushed with `STATE_SYNC`; the frame is never reloaded.
 
-What the Host checks in each message, and how the document of the frame is written: [Security model](security.md#every-query-is-checked).
+What the Host checks in each message, and how the document of the frame is written: [Security model](security.md#what-the-browser-checks-a-first-line).
 
 ## Another engine: your own connector
 

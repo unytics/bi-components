@@ -149,9 +149,11 @@ The browser keeps a file it has downloaded. When the same address serves differe
 
 What a viewer may not see must not be in their file: a filter of the page hides rows, it does not protect them. When the rows of a viewer are too many to download, the queries belong on your server: that is [your backend](backend.md).
 
-## Measures are SQL
+## SQL expressions, or named measures
 
-In this setup a measure is any DuckDB aggregate, and `by` any expression:
+A component asks in one of two languages, as it would a backend.
+
+**SQL expressions**, with `table`: any DuckDB aggregate as a measure, any expression as `by`.
 
 ``` html
 <score-card title="Customers" table="orders" measure="count(distinct customer_id)" format="int"></score-card>
@@ -161,13 +163,24 @@ In this setup a measure is any DuckDB aggregate, and `by` any expression:
 
 A trailing `as Name` gives the displayed name. `where` restricts one component; filters and the period restrict all of them. The SQL statement itself is always built by the library.
 
+**Named measures**, without `table`, when the source has a [file of measures](measures-and-sql.md):
+
+``` html
+<source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>
+
+<score-card measure="revenue" compare="year"></score-card>
+<bar-chart measure="revenue" by="country"></bar-chart>
+```
+
+Each figure is defined once, in the file, with its label and format; `compare` works as with a backend; and the same tags move to your engine later without a change. The two languages mix in one page, and share the filters.
+
 ## Put it anywhere
 
 The page is static, so any host works: your own website or web application, GitHub Pages, Cloudflare Pages, Netlify, an S3 or Cloud Storage bucket.
 
 The tags are standard custom elements. They also work inside:
 
-- **a Markdown site** such as mkdocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file;
+- **a Markdown site** such as mkdocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file. See [Charts in your docs](docs-pages.md);
 - **a framework** such as React, Vue or Svelte: `npm install bi-components`, then `import 'bi-components/components'`. See [React, Vue, Svelte](frameworks.md).
 
 To keep a page working as it is, load a fixed version of the script rather than the latest one: see [Install and versions](install.md).

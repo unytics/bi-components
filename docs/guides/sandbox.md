@@ -74,7 +74,7 @@ resolveQuery: async (query) => {
 },
 ```
 
-`resolveQuery` usually forwards the query to your server. It can also call a semantic layer, or a database running in your page as in the [direct queries example](../examples/sandbox-direct-queries/host.html). The fields of a query and of an answer are the same as in setup 2: see [Answer the queries](query-engine.md).
+`resolveQuery` usually forwards the query to your server. It can also call a semantic layer, or a database running in your page as in the [direct queries example](../examples/sandbox-direct-queries/host.html). The fields of a query and of an answer are the same as in setup 2: see [Your metrics engine](query-engine.md).
 
 Before your function is called, `embedDashboard` has already checked the query: a message from its own frame only, lists of plain names, plain values in filters, a bounded `limit`, unknown fields dropped. What it cannot know is **which names exist and who may read them**: that is for your server to say.
 
@@ -123,7 +123,7 @@ resolveQuery: (query) => {
 
 **Named measures** give one definition of each figure, and nothing but names crosses the frame: they are what a model handles best.
 
-**SQL expressions** let a dashboard explore a table freely. Before `resolveQuery`, the Host has checked each expression: one expression, no statement or sub-query, no comment, no function outside a list of safe ones. `validateTableSpec` adds which tables and columns exist. Your server checks again, as for any query: `compileSQL` does both checks and writes the SQL.
+**SQL expressions** let a dashboard explore a table freely. Before `resolveQuery`, the Host has checked each expression: one expression, no statement or sub-query, no comment, no function outside a list of safe ones. `validateTableSpec` adds which tables and columns exist. These checks give a quick error in the browser; they are not the security boundary. Your server checks every query itself, as for any request: `compileSQL` (or `compile_sql` in Python) does both checks and writes the SQL. See [What your engine must check](security.md#what-your-engine-must-check).
 
 **Named queries** keep a whole query on your side, for a custom chart that needs rows of a shape no component asks for.
 
@@ -267,7 +267,7 @@ Each frame loads the `bi-components.js` found next to `bi-components-host.js`. W
 ## Go further
 
 - [Generative AI](generative-ai.md): the system prompt and the loop that make a model write the HTML.
-- [Answer the queries](query-engine.md): what your server receives and returns.
+- [Your metrics engine](query-engine.md): what your server receives and returns.
 - [JavaScript API](api.md#embeddashboard): every option of `embedDashboard`, and the messages between the frame and the Host.
 - [Python, FastAPI, Streamlit](python.md): the same setup behind a Python server.
 

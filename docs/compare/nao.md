@@ -151,7 +151,7 @@ nao has a second format, in beta and off by default when you host it yourself: t
 
 Two teams that let a model write what a browser runs came to the same frame, the same policy and the same messages. It is good evidence that this is the right design.
 
-The difference is in what crosses the border. A nao application can send SQL, and nao's server makes it safe. A BI Components dashboard cannot: the page that holds it rebuilds each query from a strict schema, then [your server checks it](../guides/security.md#every-query-is-checked). They also serve different places: nao's sandbox is part of nao's application, where `embedDashboard` is a function to call in yours.
+The difference is in what crosses the border. A nao application can send SQL, and nao's server makes it safe. A BI Components dashboard cannot: the page that holds it rebuilds each query from a strict schema, then [your server checks it](../guides/security.md#what-the-browser-checks-a-first-line). They also serve different places: nao's sandbox is part of nao's application, where `embedDashboard` is a function to call in yours.
 
 Outside custom stories, nao has no code to isolate, with one exception: chart types a project adds (`agent/charts/*.js`) are loaded in nao's page itself. They are written by the data team, not by the model.
 

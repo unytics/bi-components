@@ -1,12 +1,15 @@
 # A file of measures
 
-The components ask for named measures (`measure="revenue"`). Your server says what each name means. A file of measures does it in one place, for three readers:
+The components ask for named measures (`measure="revenue"`). Your engine says what each name means. When you have no engine yet, a file of measures does it in one place, for four readers:
 
 - the **engine** of the Python package, which answers the queries of the components on DuckDB;
+- the **engine in the browser**, which answers them on a CSV or Parquet file: `<source-table measures-file="measures.json">` (see [Measures and SQL](measures-and-sql.md#named-measures-on-a-file));
 - the **validator** of dashboards, which knows the names and their synonyms;
 - a **model** writing dashboards, which reads what each measure means.
 
 Adding a measure is one entry in the file.
+
+It is a starter engine, not a replacement for yours. If your company already has a metrics engine, a semantic layer or dbt metrics, keep it: the components only need [one endpoint](query-engine.md) in front of it. The file is for a team that has none, for a prototype, or for the pages of your documentation.
 
 ## The file
 
@@ -111,7 +114,7 @@ def queries(body: dict):
     return answer_batch(body, lambda spec: engine.query(spec, rights, options=body.get("options")))
 ```
 
-`engine.query(spec, row_level_filters=None, *, options=None)` answers every semantic query of [Answer the queries](query-engine.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It:
+`engine.query(spec, row_level_filters=None, *, options=None)` answers every semantic query of [Your metrics engine](query-engine.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It:
 
 1. checks the query with `validate_spec` and refuses unknown fields;
 2. looks each name up in the file: `Unknown metrics: salary`;

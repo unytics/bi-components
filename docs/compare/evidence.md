@@ -162,7 +162,7 @@ Both use the same browser mechanism, an `<iframe sandbox="allow-scripts">` with 
 |---|---|---|
 | What runs in the frame | One block of a page: `html`, `custom_echart` with functions, `custom_map` | The whole dashboard |
 | What stays outside | The page, its tags and its SQL: no code to isolate | The application that shows the dashboard |
-| Data enters the frame by | `evidence.query("name")`: a query the author declared on the page | `dashboard.query(...)`, and every tag: each query is [checked by the page](../guides/security.md#every-query-is-checked), then by your server |
+| Data enters the frame by | `evidence.query("name")`: a query the author declared on the page | `dashboard.query(...)`, and every tag: each query is [checked by the page](../guides/security.md#what-the-browser-checks-a-first-line), then by your server |
 | Network from the frame | `html`: a fixed list of script CDNs, map tiles and public data hosts. `custom_echart`: none. | None, except the files the page names one by one |
 | Leaving with the data | Links open only hosts written in the block | A second frame stops navigation; no pop-ups or forms. Downloads only through the page, when it accepts them (CSV and PNG) |
 | The author is trusted with | SQL: any query the warehouse identity allows | Nothing: only what the viewer may see |
