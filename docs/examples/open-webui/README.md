@@ -11,9 +11,10 @@ Explained on the site, with the security model: [A dashboard in Open WebUI](http
 | `server.py` | The tool server (FastAPI). Two tools for the model, `bi_components_reference` and `show_dashboard`, described by its OpenAPI document; `POST /queries` for the dashboard on screen; the files of the library. |
 | `dashboard.html` | The page Open WebUI shows for a dashboard that passed the validator. Written by the server, never by the model: it shows the HTML of the model in a sandboxed frame (`embedDashboard`) and sends its queries to the server. |
 | `docker-compose.yml`, `Dockerfile` | Open WebUI 0.14.0 and the tool server. |
-| `recorded_conversation.json`, `fake_model.py` | A recorded model, to try without one: an OpenAI-compatible endpoint that replays a conversation (a refused dashboard, then the corrected one). |
+| `recorded_conversation.json`, `fake_model.py` | A recorded model, to try without one: an OpenAI-compatible endpoint that replays a conversation (a refused dashboard, then the corrected one). `DELAY=1.5` makes it wait before each answer, as a model would. |
 | `test_open_webui.py` | The tool server without Open WebUI and without a model: the recorded tool calls, a refused dashboard, the queries and the rights. |
 | `screenshot.mjs` | The screenshot above, taken with Playwright in Open WebUI. |
+| `record_video.mjs` | The video of the site (`docs/assets/open-webui.mp4` and `.webm`, and its poster), recorded with Playwright in Open WebUI. |
 
 ## Run it
 
@@ -50,6 +51,22 @@ pip install open-webui==0.14.0 && open-webui serve   # Open WebUI, on http://loc
 ```
 
 Then, in Open WebUI: Admin Panel, Settings, External Tools, add a connection of type OpenAPI, URL `http://localhost:8765`, no key (or Bearer and your `TOOL_KEY`), and share it with the users who may use it.
+
+## The video of the site
+
+Recorded on 8 December 2026 without Docker: Open WebUI 0.14.0 installed with pip, the recorded model and the tool server, in Chromium (1280 × 800). Open WebUI without accounts (`WEBUI_AUTH=False`: one local user), so no personal data is on screen. From this folder:
+
+```bash
+DELAY=1.5 PORT=8099 python fake_model.py &                     # the recorded model, at the pace of a model
+PUBLIC_URL=http://localhost:8765 TOOL_KEY=dev-key uvicorn server:app --port 8765 &
+DATA_DIR=/tmp/owui WEBUI_AUTH=False ENABLE_FORWARD_USER_INFO_HEADERS=true OFFLINE_MODE=true ENABLE_OLLAMA_API=false \
+  OPENAI_API_BASE_URL=http://localhost:8099/v1 OPENAI_API_KEY=none \
+  TOOL_SERVER_CONNECTIONS='[{"type": "openapi", "url": "http://localhost:8765", "path": "openapi.json", "auth_type": "bearer", "key": "dev-key", "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]}, "info": {"id": "bi-components", "name": "BI Components"}}]' \
+  open-webui serve --port 8080 &
+OPEN_WEBUI=http://localhost:8080 node record_video.mjs out     # then the ffmpeg commands at the top of record_video.mjs
+```
+
+Start from an empty `DATA_DIR`: the first page of Open WebUI lists the recent chats.
 
 ## Test
 
