@@ -190,23 +190,39 @@ The reference goes from 17,145 to 16,267 characters, then 16,468 with the clarif
 
 ## (b) Debatable: for the maintainer
 
-Not done. Characters: measured on a copy of the manifest of 1.8.0 (16,468), one candidate at a time.
+Characters: measured on a copy of the manifest of 1.8.0 (16,468), one candidate at a time. The maintainer chose b1, b2, b4 (with `measure-option`) and b6: done in this branch, one commit each, below the table. b11 is kept. The others are not decided.
 
 | # | What goes | What replaces it | Chars saved | Who is affected |
 |---|---|---|---:|---|
-| b1 | In the reference given to a model, what its engine refuses: with an engine that takes only named measures, `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>` and `<table-columns>`. Not a removal from the grammar: `componentsReference(manifest, { capabilities })`, as item 2 planned ("a model is never told about a mode the engine refuses") | The same grammar, minus what this engine refuses | 2,315 | Nobody who writes a page. The prompt of each app built on a semantic engine (the public evaluations, the MCP app example) gets shorter. It changes what `npx bi-components eval` measures, hence not in group (a) |
-| b2 | `<url-state>` in the reference of a sandboxed dashboard (it is for a page of your own) | Nothing, in a sandbox | 400 | The same as b1. With b1: 13,753, under the target of 14,000 |
+| b1 (done) | In the reference given to a model, what its engine refuses: with an engine that takes only named measures, `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>` and `<table-columns>`. Not a removal from the grammar: `componentsReference(manifest, { capabilities })`, as item 2 planned ("a model is never told about a mode the engine refuses") | The same grammar, minus what this engine refuses | 2,315 | Nobody who writes a page. The prompt of each app built on a semantic engine (the public evaluations, the MCP app example) gets shorter. It changes what `npx bi-components eval` measures, hence not in group (a) |
+| b2 (done) | `<url-state>` in the reference of a sandboxed dashboard (it is for a page of your own) | Nothing, in a sandbox | 400 | The same as b1. With b1: 13,753, under the target of 14,000 |
 | b3 | `<bar-chart-grid>`, `<tables-list>`, `<table-columns>` in the reference (explore tags) | Kept in the grammar and the docs, out of the text of a model | 657 | Models writing pages on raw tables, which no recorded answer did |
-| b4 | `by-option`, `breakdown-by-option` (written nowhere) | One chart per dimension. `measure-option` stays | 253 | Pages that let the viewer switch the dimension of a chart; a browser test does it (`tests/e2e/pages/filters.html`) |
+| b4 (done) | `by-option`, `breakdown-by-option` (written nowhere), and `measure-option` too | One chart per dimension; on a page of your own, a script sets `measure`, `by` or `breakdown-by` | 253 | Pages that let the viewer switch the dimension of a chart; a browser test does it (`tests/e2e/pages/filters.html`) |
 | b5 | `breakdown-limit` on charts (2 docs) | The engine's own limit; `limit` | 229 | Charts with many series |
-| b6 | `hide-axis-names` (2 docs) | Nothing | 204 | A look some pages chose |
+| b6 (done) | `hide-axis-names` (2 docs) | Nothing | 204 | A look some pages chose |
 | b7 | `annotations` (2 docs) | `reference` for a value; nothing for a date | 172 | Timelines with events |
 | b8 | `sparkline="week"` on `<data-table>`: the grain of the sparkline columns (2 docs) | The `date_granularity` option of the page, set by an `<option-filter>` or month | 165 | Tables whose sparklines are not monthly, without an option filter |
 | b9 | The rules of `format` (`bad<0.1:good>=0.3`, 2 docs) | A separate attribute, or nothing. Clearer, but a new attribute; and the word `good` already means something else on `<score-card>` | 146 | Tables and key figures that color a value by thresholds |
 | b10 | `<doughnut-chart>`, a pie with a hole | `<pie-chart hole>`: a new attribute | 102 | 6 places in the docs |
-| b11 | The right group of `axis` (`0..150000, right 0..1`, 2 docs) | The right axis scales itself. No clearer form exists today | 65 | Charts with a percentage on a second axis that must start at 0 |
+| b11 (kept) | The right group of `axis` (`0..150000, right 0..1`, 2 docs) | The right axis scales itself. No clearer form exists today | 65 | Charts with a percentage on a second axis that must start at 0 |
 | b12 | The width in a table's `format` (`store:14em`, 2 docs) | The table sizes its columns | 22 | Tables with a long text column |
 | b13 | `prefix` and `mode` of `<url-state>` (written nowhere) | One dashboard per page, query string | 228 | Several dashboards in one page; servers that refuse unknown parameters |
+
+### Done in this branch
+
+Characters measured after each commit. The full reference is the one of `dist/components-reference.txt`; the reference of the evaluations is the one their model reads (an engine of named measures, in a sandbox).
+
+| # | What changed | Full reference | Reference of the evaluations |
+|---|---|---:|---:|
+| | Before (group (a), after the merge of 1.8.0) | 16,462 | 16,462 |
+| b1 | `componentsReference(manifest, { capabilities })` leaves out what the engine refuses: with named measures only, `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>`, `<table-columns>` (and the examples of `<histogram-chart>` and `<bar-chart-grid>` without `table`). Used by `createConversation`, the Python `Conversation` (`components_reference`, a port), the MCP server, `npx bi-components eval`, the AI SDK and CopilotKit examples. The A2UI and json-render catalogs already offered none of it | 16,462 | 14,063 (−2,399) |
+| b2 | `{ setup: 'sandbox' }` leaves out what a sandboxed frame refuses or ignores: the sources, `where`, `<url-state>`. The validators (JavaScript and Python) warn about a `<url-state>` in a sandbox (`ignored-in-sandbox`) | 16,462 | 13,663 (−400) |
+| b4 | `measure-option`, `by-option`, `breakdown-by-option` removed; the validators report them (an error, with the replacement) | 15,980 (−482) | 13,133 (−530) |
+| b6 | `hide-axis-names` removed; the validators warn (the chart only shows its axis names) | 15,803 (−177) | 12,966 (−167) |
+
+`REFERENCE_BUDGET` is now 15,900. The prompt of the public evaluations goes from 4,758 tokens to about 3,765: the recorded answers, replayed, are as valid and correct as before.
+
+**b11 kept**: if `axis` fixes the left axis, it must be able to fix the right one too.
 
 **Kept on purpose**: the aliases of presets `this_month`, `this_quarter`, `this_year` (for `mtd`, `qtd`, `ytd`) cost nothing in the reference and catch a natural word. `min`, `max`, `step` of a range filter, `credentials` of `<source-api>`, `link`, `search`, `page-size`: rare, but no other form does what they do.
 
@@ -227,4 +243,4 @@ The agent of `evals/answers/blind-run` saw only the prompt and listed six doubts
 
 ## The freeze
 
-`CONTRIBUTING.md`, "The grammar is frozen": no new tag, attribute or value without an evaluation case that needs it, and `REFERENCE_BUDGET` (`tests/manifest.test.mjs`) at the size of 1.7.0 with the clarifications, 17,400, to be lowered to the final size once the maintainer has chosen.
+`CONTRIBUTING.md`, "The grammar is frozen": no new tag, attribute or value without an evaluation case that needs it, and `REFERENCE_BUDGET` (`tests/manifest.test.mjs`) at the size of 1.8.0 with a small margin: 15,900.
