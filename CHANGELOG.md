@@ -85,6 +85,7 @@ Not released yet.
 
 ### Fixed
 
+- On a time axis, labels that would overlap are hidden: on a narrow chart, the name of a month no longer covers the days next to it.
 - `<bar-chart-grid table="..." time="month">` works on a table whose date column is not named `date`: its line charts use the date column of the grid or of its `<source-table>`, for every grain. Before, `time-by` assumed a column named `date`, and only for `month`.
 - Two `<value-filter>` with a `default` in one page logged `TypeError: Cannot read properties of undefined`: the default of the second reached the first while its values were loading. A filter now draws the selection once its control is built.
 

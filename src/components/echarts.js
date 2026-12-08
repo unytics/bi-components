@@ -611,6 +611,8 @@ class Chart extends ChartElement {
     const label_axis = {
       type: is_time ? 'time' : 'category',
       data: is_time ? undefined : labels,
+      // A time axis writes a label at each month and at days between them: on a narrow chart they would overlap
+      axisLabel: is_time ? { hideOverlap: true } : undefined,
       name: this.hasAttribute('hide-axis-names') ? undefined : displayName(label_key),
       nameLocation: 'middle',
       nameGap: 28,
