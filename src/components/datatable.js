@@ -469,7 +469,7 @@ class DataTable extends ChartElement {
     this.page = page.page;
     const by = this.by;
     this.row_values = shown.map((row) => (by ? row.data[by] : undefined));
-    const selection = [].concat(by ? (this.dashboard.filters.get(by) ?? []) : []).map(String);
+    const selection = (by ? selectedValues(this.dashboard.filters.get(by)) : []).map(String);
 
     // The header. The engine cannot sort on one value of the breakdown: only the "Total" column sorts.
     const arrow = (name) => (spec.sort_by !== name ? '' : spec.sort_ascending ? ' ▲' : ' ▼');

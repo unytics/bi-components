@@ -72,6 +72,16 @@ test('charts keep a single measure, tables accept several', () => {
   assert.deepEqual([v1.breakdown, v1.sort_by, v1.date_column], [null, null, undefined]);
 });
 
+test('the filter on breakdown-by is not applied to the chart: it keeps every series, as it keeps every value of by', () => {
+  const state = { filters: { channel: 'Web', country: ['France'], brand: 'Vision Plus' } };
+  const chart = buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'country', 'breakdown-by': 'channel' }, state, { excludeBreakdownFilter: true });
+  assert.deepEqual(chart.filters, { brand: 'Vision Plus' });
+  const semantic = buildQuerySpec({ measure: 'revenue', time: 'month', 'breakdown-by': 'channel' }, state, { excludeBreakdownFilter: true });
+  assert.deepEqual(semantic.filters, { country: ['France'], brand: 'Vision Plus' });
+  // A pivot table (breakdown-by on <data-table>) applies it: it does not filter on its columns
+  assert.deepEqual(buildQuerySpec({ table: 'orders', measure: 'sum(revenue)', by: 'country', 'breakdown-by': 'channel' }, state).filters, { channel: 'Web', brand: 'Vision Plus' });
+});
+
 test('no table attribute -> mode "semantic", aligned with the Python signature', () => {
   const spec = buildQuerySpec(
     { measure: 'revenue', by: 'region', 'breakdown-by': 'channel', compare: 'year', 'sort-by': 'revenue', limit: '5' },

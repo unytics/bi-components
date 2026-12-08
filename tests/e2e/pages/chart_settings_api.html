@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Settings of a chart, answered by an HTTP API</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <!-- The examples of docs/todo/04-chart-settings.md, with named measures -->
+  <bar-chart id="stacks" by="month" breakdown-by="channel" measure="revenue" stacked
+             labels="total" colors="Web:#2563eb, Store:#f59e0b" height="240px"></bar-chart>
+  <line-chart id="lines" time="day" measure="revenue, margin_rate" format="margin_rate:pct:right"
+              axis="0..150000, right 0..1" labels="last" reference="100000:Target"
+              annotations="2026-03-01..2026-03-15:Spring sale, 2026-06-12:Launch" height="240px"></line-chart>
+  <bar-chart id="stores" by="store" measure="revenue" axis="log" horizontal tooltip="orders, avg_basket" height="240px"></bar-chart>
+  <source-api url="/fake-api/measures"></source-api>
+</body>
+</html>
