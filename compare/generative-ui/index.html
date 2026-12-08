@@ -977,6 +977,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/generative-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About these conversations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/generative-ui/a2ui.html" class="md-nav__link">
         
   
@@ -3476,7 +3504,7 @@
 <span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ok</span><span class="p">,</span><span class="w"> </span><span class="nx">errors</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">validateMarkdoc</span><span class="p">(</span><span class="nx">source</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">measures</span><span class="w"> </span><span class="p">});</span><span class="w">    </span><span class="c1">// errors: [{ line, code, message }]</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">html</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Markdoc</span><span class="p">.</span><span class="nx">renderers</span><span class="p">.</span><span class="nx">html</span><span class="p">(</span><span class="nx">Markdoc</span><span class="p">.</span><span class="nx">transform</span><span class="p">(</span><span class="nx">Markdoc</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">source</span><span class="p">),</span><span class="w"> </span><span class="nx">markdocConfig</span><span class="p">()));</span>
 </code></pre></div>
-<p>The config is written from the manifest of the library, as the catalogs are. See <a href="../../guides/generative-ui-catalogs/#markdoc">Markdoc</a>, the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc">example</a>, and <a href="../../examples/generative-ui/markdoc.html">a conversation in Markdoc</a>: the answers of an agent as text, with the figures in the sentences and the charts between them.</p>
+<p>The config is written from the manifest of the library, as the catalogs are. See <a href="../../guides/generative-ui-catalogs/#markdoc">Markdoc</a> and <a href="../../examples/generative-ui/markdoc.html">a conversation in Markdoc</a>: the answers of an agent as text, with the figures in the sentences and the charts between them.</p>
 <h2 id="catalog-or-sandbox">Catalog or sandbox<a class="headerlink" href="#catalog-or-sandbox" title="Permanent link">¶</a></h2>
 <p>The catalogs draw the components in your page, next to the other components of the agent: one design, one surface, filters that the agent sees. A dashboard in <a href="../../guides/sandbox/"><code>embedDashboard</code></a> runs in a sandboxed frame, with its own state and no access to the page. Pick the catalog when the agent composes your interface, the sandbox when it writes whole dashboards, several per conversation, or HTML you show as it is.</p>
 <h2 id="what-is-not-there">What is not there<a class="headerlink" href="#what-is-not-there" title="Permanent link">¶</a></h2>

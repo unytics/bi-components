@@ -977,6 +977,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/generative-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About these conversations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/generative-ui/a2ui.html" class="md-nav__link">
         
   
@@ -3414,7 +3442,16 @@ Revenue over the period: {% inline-value measure="revenue" format="eur" /%}.
 <div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">validateMarkdoc</span><span class="p">(</span><span class="nx">source</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">measures</span><span class="p">,</span><span class="w"> </span><span class="nx">setup</span><span class="o">:</span><span class="w"> </span><span class="s1">'page'</span><span class="w"> </span><span class="p">});</span>
 <span class="c1">// result.errors: [{ code, line, tag, message }], the line in the Markdoc text</span>
 </code></pre></div>
-<p>Markdoc checks the attributes first, with the types and choices of the manifest: an attribute no tag has, a wrong type, a value that is not a choice, a missing <code>measure</code>. Then the <a href="../generative-ai/#check-before-you-show">validator</a> of the library reads the HTML: a measure not in your dictionary, what a sandbox refuses. Each problem has its line in the Markdoc text:</p>
+<p>Markdoc checks the attributes first, with the types and choices of the manifest: an attribute no tag has, a wrong type, a value that is not a choice, a missing <code>measure</code>. Then the <a href="../generative-ai/#check-before-you-show">validator</a> of the library reads the HTML: a measure not in your dictionary, what a sandbox refuses. Each problem has its line in the Markdoc text. This page:</p>
+<div class="highlight"><pre><span></span><code><span class="gh"># Sales</span>
+
+{% source-table name="orders" url="orders.csv" date-column="date" measures-file="measures.json" /%}
+
+{% score-card measure="gross_margin" /%}
+
+{% bar-chart measure="revenue" group-by="country" horizontal="yes" /%}
+</code></pre></div>
+<p>gives, with the <a href="../measures/">file of measures</a> of the examples:</p>
 <div class="highlight"><pre><span></span><code>line 5: "gross_margin" is not a measure the server knows. The measures are: revenue, orders, units, avg_order_value, web_revenue, web_share.
 line 7: Invalid attribute: 'group-by'. Did you mean 'by'?
 line 7: Attribute 'horizontal' must be type of 'Boolean'
@@ -3422,30 +3459,8 @@ line 7: Attribute 'horizontal' must be type of 'Boolean'
 <p><code>setup</code>, <code>capabilities</code> and <code>dictionary</code> are those of <a href="../api/#validatedashboardhtml-options"><code>validateDashboard</code></a>; <code>measures</code> is the JSON of a <a href="../measures/">file of measures</a>, as for the catalogs. Give <code>config</code> when yours has tags of its own.</p>
 <p>The config is written from the <a href="../generative-ai/#the-system-prompt">manifest</a>, as the catalogs are. <code>bi-components/markdoc/schema.json</code> is the same schema as JSON, without functions, for an editor or a tool in another language.</p>
 <h2 id="the-examples">The examples<a class="headerlink" href="#the-examples" title="Permanent link">¶</a></h2>
-<h3 id="live-conversations">Live conversations<a class="headerlink" href="#live-conversations" title="Permanent link">¶</a></h3>
-<p>Three pages of this site, with no agent and no key: <a href="../../examples/generative-ui/a2ui.html">a conversation in A2UI</a>, <a href="../../examples/generative-ui/json-render.html">the same in json-render</a> and <a href="../../examples/generative-ui/markdoc.html">the same questions in Markdoc</a>. In A2UI and json-render, five recorded turns, each drawn by the real renderer (the Lit renderer of A2UI, the React renderer of json-render) and answered by DuckDB-WASM in the page:</p>
-<ol>
-<li>key figures with a comparison, and a line chart against last year, in a <code>Card</code> with a <code>Text</code>;</li>
-<li>a horizontal bar chart with a breakdown, a doughnut, a stacked area over time, and a <code>Button</code> that sends an action;</li>
-<li>a scatter chart and a histogram. The first reply names an unknown measure: the validator refuses it, the problem goes back to the agent with the id of its component, and the corrected reply is drawn;</li>
-<li>a period filter, a value filter and a table: the filters drive every answer of the page;</li>
-<li>the action a filter sends to the agent, shown in the transcript, and the agent's recorded answer to it.</li>
-</ol>
-<p>In Markdoc, the same turns are text: sentences around the tags, figures inside the sentences (<code>{% inline-value %}</code>), a tag of the application for the button (<code>{% ask-agent %}</code>), the refused reply sent back with its line in the text.</p>
-<p>Open "What the agent sent" under each answer to read the A2UI messages (<code>createSurface</code>, <code>updateComponents</code>), the json-render spec or the Markdoc text. Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui"><code>docs/examples/generative-ui</code></a>. Locally: <code>npm run build &amp;&amp; npm run build:examples</code>, then serve the repository root and open <code>docs/examples/generative-ui/a2ui.html</code>.</p>
-<h3 id="one-recorded-message">One recorded message<a class="headerlink" href="#one-recorded-message" title="Permanent link">¶</a></h3>
-<p>Two pages with no agent and no key: a recorded message (A2UI) or spec (json-render) of an agent, checked, drawn, and answered by DuckDB-WASM in the page, on the orders of the examples. Each has a second recorded answer, with an unknown measure, that the validator refuses.</p>
-<ul>
-<li><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/a2ui"><code>docs/examples/a2ui</code></a>: the Lit renderer of A2UI, a <code>Text</code> of the basic catalog among the components, and the A2UI actions in a panel.</li>
-<li><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/json-render"><code>docs/examples/json-render</code></a>: the React renderer of json-render, and an action of the catalog that tells the agent.</li>
-</ul>
-<p>From the root of the repository:</p>
-<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build:examples
-python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8000</span>
-</code></pre></div>
-<p>Then open <a href="http://localhost:8000/docs/examples/a2ui/">http://localhost:8000/docs/examples/a2ui/</a> and <a href="http://localhost:8000/docs/examples/json-render/">http://localhost:8000/docs/examples/json-render/</a>. The browser tests run both.</p>
-<h3 id="a-markdoc-page">A Markdoc page<a class="headerlink" href="#a-markdoc-page" title="Permanent link">¶</a></h3>
-<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc"><code>docs/examples/markdoc</code></a>: a page in Markdoc, with its source, filters, key figures, a chart and a tab group, checked with <code>validateMarkdoc</code>, rendered by Markdoc and answered by DuckDB-WASM. A second page has a measure that does not exist, a misspelled attribute and a value of the wrong type: the check refuses it, each problem with its line. Same commands, then open <a href="http://localhost:8000/docs/examples/markdoc/">http://localhost:8000/docs/examples/markdoc/</a>. A conversation in Markdoc is <a href="../../examples/generative-ui/markdoc.html">live on this site</a>, next to the ones in A2UI and json-render.</p>
+<p>Three pages of this site, with no agent and no key, ask the same questions in each format: <a href="../../examples/generative-ui/a2ui.html">a conversation in A2UI</a>, <a href="../../examples/generative-ui/json-render.html">the same in json-render</a> and <a href="../../examples/generative-ui/markdoc.html">the same questions in Markdoc</a>. Each reply is checked as above, drawn by the real renderer and answered by DuckDB-WASM in the page. One reply is refused and corrected; a filter and a button send their action to the agent. Open "What the agent sent" under each answer to read the A2UI messages, the json-render spec or the Markdoc text.</p>
+<p><a href="../../examples/generative-ui/">What each turn shows, the files, and how to run them locally</a>.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>One connection per page.</strong> The components of every surface ask the engine of the last <code>Dashboard</code> shown. Several dashboards with their own filters in one conversation: use <a href="../sandbox/"><code>embedDashboard</code></a>, one frame each.</li>

@@ -985,6 +985,34 @@
   
   
     <li class="md-nav__item">
+      <a href="generative-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About these conversations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="generative-ui/a2ui.html" class="md-nav__link">
         
   
@@ -3067,22 +3095,62 @@
 
 
 <h1 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">¶</a></h1>
-<p>Working pages for each of the three <a href="../guides/">setups</a>. Every example is in the repository: open it, then read its source.</p>
-<h2 id="start-with-the-playground">Start with the playground<a class="headerlink" href="#start-with-the-playground" title="Permanent link">¶</a></h2>
+<p>Working pages, each with its source in the repository. Most use the same data: 3,836 sample orders of a shop that sells glasses in stores and on the web (<code>data/orders.csv</code>), and one <a href="../guides/measures/">file of measures</a> (<code>data/measures.json</code>: <code>revenue</code>, <code>orders</code>, <code>avg_order_value</code>, <code>web_share</code>...). So a dashboard gives the same figures in every example, whatever engine answers it.</p>
+<p>The examples follow the three <a href="../guides/">setups</a>: who writes the dashboard, and who answers its queries.</p>
+<h2 id="where-to-start">Where to start<a class="headerlink" href="#where-to-start" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>You want to</th>
+<th>Open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>See what generative BI looks like: a chat, the dashboards a model wrote, the rights of the viewer</td>
+<td>the <a href="#playground">playground</a></td>
+</tr>
+<tr>
+<td>Put a dashboard in a page you write, on a file</td>
+<td>the <a href="sales-dashboard/">sales dashboard</a></td>
+</tr>
+<tr>
+<td>Answer the queries with your own server</td>
+<td>the <a href="fastapi-direct/">dashboard on a FastAPI backend</a></td>
+</tr>
+<tr>
+<td>Show a dashboard a model wrote, in your app</td>
+<td>a <a href="sandbox-semantic-layer/host.html">Host with a semantic layer</a>, then the <a href="#playground">playground</a></td>
+</tr>
+<tr>
+<td>Let an agent place charts among the other components of its interface (A2UI, json-render) or in its text (Markdoc)</td>
+<td>the <a href="generative-ui/">generative UI conversations</a></td>
+</tr>
+<tr>
+<td>Add dashboards to a Streamlit app</td>
+<td><a href="https://unytics.io/bi-components/examples/streamlit-basic/">in a Streamlit app</a></td>
+</tr>
+<tr>
+<td>Add dashboards to a chat built on the Vercel AI SDK, CopilotKit, or an MCP App</td>
+<td><a href="#3-sandbox">the chat SDKs</a> (in the repository, they need a key)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="playground">Playground<a class="headerlink" href="#playground" title="Permanent link">¶</a></h2>
 <div class="grid cards">
 <ul>
 <li>
 <p><span class="setup__tag setup__tag--accent">3 · Sandbox</span></p>
 <p><strong><a href="https://unytics.io/bi-components/examples/playground/">Playground</a></strong></p>
 <p>What generative BI looks like with BI Components: recorded conversations on the left, the dashboards they produced on the right, with the HTML and the system prompt behind them.</p>
-<p>It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures or by <a href="../guides/metricflow/">MetricFlow</a> (a choice of the account menu), row-level security for the viewer, and a hostile dashboard being stopped.</p>
+<p>It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures or by <a href="../guides/metricflow/">MetricFlow</a>, or by <a href="../guides/cube/">Cube</a> from the frame (a choice of the account menu), row-level security for the viewer, and a hostile dashboard being stopped.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/playground/">Open the playground</a></p>
 <p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground">Source</a> · <a href="../guides/generative-ai/">Guide</a></p>
 </li>
 </ul>
 </div>
 <h2 id="1-static-page">1 · Static page<a class="headerlink" href="#1-static-page" title="Permanent link">¶</a></h2>
-<p>You write the dashboard, the browser queries a file with DuckDB-WASM. No backend: <code>&lt;source-table&gt;</code> loads the data and every component uses <code>table="..."</code>. <a href="../guides/static-page/">Guide</a></p>
+<p>You write the dashboard, the browser answers: <code>&lt;source-table&gt;</code> loads a file into DuckDB-WASM, in the page. No backend. <a href="../guides/static-page/">Guide</a></p>
 <table>
 <thead>
 <tr>
@@ -3094,7 +3162,7 @@
 <tbody>
 <tr>
 <td><a href="sales-dashboard/">Sales dashboard</a></td>
-<td>A local CSV file. Score cards, bar, line and pie charts, a table with several measures, period and dimension filters, a light and dark switch, cross-filtering with click and <code>Ctrl</code> / <code>Cmd</code> + click.</td>
+<td>The reference page: one HTML file on a CSV file. Score cards, bar, line and pie charts, a table with several measures, period and dimension filters, a light and dark switch, cross-filtering with click and <code>Ctrl</code> / <code>Cmd</code> + click.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">GitHub</a></td>
 </tr>
 <tr>
@@ -3150,12 +3218,12 @@
 </tr>
 <tr>
 <td><a href="https://unytics.io/bi-components/examples/playground-streamlit/">Playground, on Streamlit</a></td>
-<td>The same playground served by Streamlit: the same interface as one full-page component, the same engine and the same answers. For teams already building with Streamlit.</td>
+<td>The same playground served by Streamlit: the same interface as one full-page component, the same engine and the same answers. For teams already building with Streamlit. An application needs only one of the two servers: see <a href="../guides/python/">Python, FastAPI, Streamlit</a>.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit">GitHub</a></td>
 </tr>
 <tr>
 <td><a href="sandbox-semantic-layer/host.html">A Host with a semantic layer</a></td>
-<td>A Host in a static page, with named measures. Generated dashboards including custom ECharts charts and a hostile page, a light and dark switch without reload, user profiles with row-level security, and a live view of the messages between the frame and the Host.</td>
+<td>The smallest Host to read: a static page, no server. Generated dashboards including custom ECharts charts and a hostile page, a light and dark switch without reload, user profiles with row-level security, and a live view of the messages between the frame and the Host. Named measures, answered by a JavaScript simulation of a measures engine (see below).</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer">GitHub</a></td>
 </tr>
 <tr>
@@ -3183,55 +3251,68 @@
 <td>The same with CopilotKit: <code>show_dashboard</code> is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. Needs a key of a model provider.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit">GitHub</a></td>
 </tr>
-<tr>
-<td>An A2UI surface</td>
-<td>A recorded message of an agent with the <a href="../guides/generative-ui-catalogs/">A2UI catalog</a> of BI Components, drawn by the Lit renderer of A2UI next to a <code>Text</code> of the basic catalog, answered by DuckDB-WASM. A filter sends an A2UI action to the agent; a second message, with an unknown measure, is refused by the validator. No key.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/a2ui">GitHub</a></td>
-</tr>
-<tr>
-<td>A json-render spec</td>
-<td>The same with the <a href="../guides/generative-ui-catalogs/">json-render catalog</a>: a recorded spec, the React registry, an action of the catalog that tells the agent what the viewer selected. No key.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/json-render">GitHub</a></td>
-</tr>
-<tr>
-<td>A Markdoc page</td>
-<td>A page written in <a href="../guides/generative-ui-catalogs/#markdoc">Markdoc</a> with the tags of BI Components, checked with <code>validateMarkdoc</code> and rendered by Markdoc to the elements of the library, answered by DuckDB-WASM. A second page is refused, each problem with its line. No key.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc">GitHub</a></td>
-</tr>
 </tbody>
 </table>
-<p>The two playgrounds are interchangeable servers for one interface: an application needs only one. See <a href="../guides/python/">Python, FastAPI, Streamlit</a>.</p>
 <p>Files of the semantic layer example:</p>
 <ul>
 <li><code>host.html</code>, <code>host.js</code>: the Host (controls, <code>embedDashboard</code>, security rules).</li>
 <li><code>presets.js</code>: the dashboards given to the frame.</li>
-<li><code>mock_semantic_backend.js</code>: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: <a href="../guides/metricflow/">MetricFlow</a>, the semantic layer of dbt, or a <a href="../guides/measures/">file of measures</a>; the playground runs on both.</li>
+<li><code>mock_semantic_backend.js</code>: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: <a href="../guides/metricflow/">MetricFlow</a>, the semantic layer of dbt, or a <a href="../guides/measures/">file of measures</a>, as in the playground.</li>
 </ul>
 <h2 id="generative-ui-a2ui-json-render-and-markdoc">Generative UI: A2UI, json-render and Markdoc<a class="headerlink" href="#generative-ui-a2ui-json-render-and-markdoc" title="Permanent link">¶</a></h2>
-<p>An agent places the components of BI Components next to the other components of its interface, with the <a href="../guides/generative-ui-catalogs/">catalogs</a> for A2UI and json-render, or writes them as tags in a text, with the <a href="../guides/generative-ui-catalogs/#markdoc">Markdoc tags</a>. The agent names measures; the engine of the page answers. No model and no key: the conversations are recorded. The three pages have the same questions, to compare them.</p>
+<p>The agent does not write a whole dashboard: it places the components of BI Components next to the other components of its interface, with the <a href="../guides/generative-ui-catalogs/">catalogs</a> for A2UI and json-render, or writes them as tags in its text, with the <a href="../guides/generative-ui-catalogs/#markdoc">Markdoc tags</a>. The agent names measures; the engine of the page answers.</p>
+<p>One recorded conversation, written in each format: the same questions, to compare them. No model and no key. Each page shows what the agent sent, a reply refused by the validator and corrected, and a filter that tells the agent what the viewer selected. <a href="generative-ui/">What each turn shows, the files, and how to run them</a>.</p>
 <table>
 <thead>
 <tr>
 <th>Example</th>
-<th>What it shows</th>
-<th>Source</th>
+<th>The agent writes</th>
+<th>Drawn by</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><a href="generative-ui/a2ui.html">A conversation in A2UI</a></td>
-<td>Five turns drawn by the Lit renderer of A2UI, the components of BI Components next to <code>Card</code>, <code>Column</code>, <code>Row</code>, <code>Text</code> and <code>Button</code> of the basic catalog: key figures with a comparison, bar, line, area, doughnut, scatter, histogram, a table, a period filter and a value filter. Under each answer, the A2UI messages the agent sent. A reply with an unknown measure is refused by the validator, and the problem goes back to the agent with the id of its component. A filter sends an A2UI action to the agent, shown in the transcript, then its recorded answer is drawn.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui">GitHub</a></td>
+<td>A2UI 1.0 messages, the components of BI Components next to <code>Card</code>, <code>Column</code>, <code>Row</code>, <code>Text</code> and <code>Button</code> of the basic catalog</td>
+<td>the Lit renderer of A2UI</td>
 </tr>
 <tr>
 <td><a href="generative-ui/json-render.html">A conversation in json-render</a></td>
-<td>The same conversation as json-render specs, drawn by its React renderer, next to components of the application (<code>Card</code>, <code>Stack</code>, <code>Text</code>, <code>Button</code>). The filter sends an action of the catalog.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui">GitHub</a></td>
+<td>json-render specs, next to components of the application (<code>Card</code>, <code>Stack</code>, <code>Text</code>, <code>Button</code>)</td>
+<td>the React renderer of json-render</td>
 </tr>
 <tr>
 <td><a href="generative-ui/markdoc.html">A conversation in Markdoc</a></td>
-<td>The same questions, answered in Markdoc: sentences, with the tags of BI Components where a figure, a chart, a table or a filter is needed, and figures inside the sentences (<code>{% inline-value %}</code>). Each answer is checked with <code>validateMarkdoc</code> and rendered to HTML by Markdoc. Under each answer, the Markdoc text the agent sent. The refused reply comes back to the agent with its line in the text. A button is a tag of the application (<code>{% ask-agent %}</code>), next to the tags of BI Components.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui">GitHub</a></td>
+<td>Sentences, with the tags of BI Components where a figure, a chart, a table or a filter is needed, and figures inside the sentences (<code>{% inline-value %}</code>)</td>
+<td>Markdoc, to HTML</td>
+</tr>
+</tbody>
+</table>
+<h2 id="engines-and-data-used-by-the-examples">Engines and data, used by the examples<a class="headerlink" href="#engines-and-data-used-by-the-examples" title="Permanent link">¶</a></h2>
+<p>These folders are not pages. The examples above run on them.</p>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>What it is</th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/data"><code>data</code></a></td>
+<td>The sample orders (<code>orders.csv</code>, written by <code>generate_orders.mjs</code>) and their file of measures (<code>measures.json</code>).</td>
+<td>Every example, the tests and the <a href="../guides/evals/">evaluations</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/metricflow"><code>metricflow</code></a></td>
+<td>A dbt project on the orders, with the same measures, for <a href="../guides/metricflow/">MetricFlow</a>.</td>
+<td>The playground, as a second engine</td>
+</tr>
+<tr>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube"><code>cube</code></a></td>
+<td>A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. <a href="../guides/cube/">Guide</a></td>
+<td><a href="cube/">Cube from the browser</a>, the playground</td>
 </tr>
 </tbody>
 </table>
@@ -3241,16 +3322,16 @@
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8000</span>
 </code></pre></div>
-<p>The conversations in A2UI, json-render and Markdoc are bundled with their packages: run <code>npm run build:examples</code> too.</p>
 <p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a>, <a href="http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html">http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html</a> or <a href="http://localhost:8000/docs/examples/sandbox-direct-queries/host.html">http://localhost:8000/docs/examples/sandbox-direct-queries/host.html</a>.</p>
+<p>The conversations in A2UI, json-render and Markdoc are bundled with their packages: run <code>npm run build:examples</code> too, then open <a href="http://localhost:8000/docs/examples/generative-ui/a2ui.html">http://localhost:8000/docs/examples/generative-ui/a2ui.html</a>.</p>
 <p>The Markdown examples are pages of the documentation site, served by <code>mkdocs serve</code> at the root of the repository (port 8000). The FastAPI one also needs the playground's server on another port, allowing that origin:</p>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="nv">CORS_ORIGINS</span><span class="o">=</span>http://127.0.0.1:8000<span class="w"> </span>uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
 </code></pre></div>
 <p>Then open <a href="http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries</a>. On unytics.io the page and the server share one address, so neither is needed there.</p>
-<p>The playground and the Streamlit example are Python applications: see their READMEs.</p>
-<p><code>data/orders.csv</code> is generated by <code>node docs/examples/data/generate_orders.mjs</code>. The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download <code>dist/bi-components.js</code>, next to the <code>dist/bi-components-host.js</code> their Host imports.</p>
+<p>The playground, the Streamlit example, the MCP App and the two chat SDKs are applications: see their READMEs.</p>
+<p>The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download <code>dist/bi-components.js</code>, next to the <code>dist/bi-components-host.js</code> their Host imports.</p>
 
 
 

@@ -21,6 +21,10 @@
 
 - [Dashboard on a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/)
 
+## Examples · Generative UI
+
+- [About these conversations](https://unytics.io/bi-components/examples/generative-ui/)
+
 ## Guides
 
 - [Get started](https://unytics.io/bi-components/guides/)
