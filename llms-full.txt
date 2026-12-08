@@ -4699,9 +4699,10 @@ const { ok, errors, warnings } = validateDashboard(html, {
 |---|---|
 | `setup` | `'page'`, `'backend'` or `'sandbox'`. With `'sandbox'`, what a sandboxed frame refuses is reported. |
 | `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. `synonyms`, `{ turnover: "revenue" }`, is optional: a word of it gets its name suggested (`Did you mean "revenue"?`) before the closest spelling. `measuresDictionary(model)` of `src/measures.js` builds the whole dictionary from a [file of measures](measures.md). |
-| `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. |
+| `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. So is a date column that comes from a `<source-table>` or from `dateColumns`. |
+| `dateColumns` | `{ table: column }`, as `compileSQL` takes it: the date column of the tables the page does not declare (a Host, a backend). |
 
-Every option is optional: the checks that need one are skipped without it. A `dictionary` or `tables` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
+Every option is optional: the checks that need one are skipped without it. A `dictionary`, `tables` or `dateColumns` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
 
 ``` json
 {
@@ -4726,10 +4727,12 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
 | `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-view>`, `<source-api>`. |
+| `missing-date-column` | With `table`: `time` on a chart or a `<bar-chart-grid>`, `sparkline` or `compare` on a `<score-card>`, or a `sparkline` column in the `format` of a `<data-table>`, on a table with no date column. The date column is the `date-column` of the component, else of the `<source-table>` or `<source-view>` of that name, else of `dateColumns`. A table the page does not declare is checked only with `dateColumns`. |
 
 | Warning | Case |
 |---|---|
 | `external-resource` | With `setup: 'sandbox'`: a `<script src>`, `<link href>`, `<img src>` or `<iframe src>` with an address, which the frame cannot load. |
+| `period-ignored` | A `<period-filter>` in the page, and a component with `table` whose table has no date column (same rule as `missing-date-column`): the period does not filter it. |
 | `unknown-attribute` | An attribute the tag does not have, close to one it has (`group-by` for `by`, `granularty`): it is read by nobody. Any other attribute is accepted without a word (`onclick`, `x-data`, `hx-get`): the page may use it. |
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
 | `no-component` | The document has no component at all. |
@@ -4740,7 +4743,7 @@ The rules come from the [manifest](generative-ai.md#the-system-prompt) of the li
 npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json --tables tables.json --json
 ```
 
-`--measures measures.json` takes the dictionary from a [file of measures](measures.md) in JSON, instead of `--dictionary`. `-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
+`--date-columns orders=date,returns=day` gives `dateColumns`, or a JSON file of it (`--date-columns dates.json`) for a date column written with a comma. `--measures measures.json` takes the dictionary from a [file of measures](measures.md) in JSON, instead of `--dictionary`. `-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
 
 ## Messages between a frame and its Host
 

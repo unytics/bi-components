@@ -1847,11 +1847,15 @@
 </tr>
 <tr>
 <td><code>tables</code></td>
-<td><code>{ table: [columns] }</code>. The expressions of the components with <code>table</code> are checked against it, as <a href="#validatetablespecquery-tables"><code>validateTableSpec</code></a> does.</td>
+<td><code>{ table: [columns] }</code>. The expressions of the components with <code>table</code> are checked against it, as <a href="#validatetablespecquery-tables"><code>validateTableSpec</code></a> does. So is a date column that comes from a <code>&lt;source-table&gt;</code> or from <code>dateColumns</code>.</td>
+</tr>
+<tr>
+<td><code>dateColumns</code></td>
+<td><code>{ table: column }</code>, as <code>compileSQL</code> takes it: the date column of the tables the page does not declare (a Host, a backend).</td>
 </tr>
 </tbody>
 </table>
-<p>Every option is optional: the checks that need one are skipped without it. A <code>dictionary</code> or <code>tables</code> of another shape throws, and so does an unknown <code>setup</code>: a check is never skipped without a word. <code>ok</code> is <code>false</code> when there is an error. Each error and warning is an object a model can act on:</p>
+<p>Every option is optional: the checks that need one are skipped without it. A <code>dictionary</code>, <code>tables</code> or <code>dateColumns</code> of another shape throws, and so does an unknown <code>setup</code>: a check is never skipped without a word. <code>ok</code> is <code>false</code> when there is an error. Each error and warning is an object a model can act on:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"missing-attribute"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"line"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span>
@@ -1912,6 +1916,10 @@
 <td><code>not-allowed-in-sandbox</code></td>
 <td>With <code>setup: 'sandbox'</code>: a <code>where</code> attribute, <code>&lt;source-table&gt;</code>, <code>&lt;source-view&gt;</code>, <code>&lt;source-api&gt;</code>.</td>
 </tr>
+<tr>
+<td><code>missing-date-column</code></td>
+<td>With <code>table</code>: <code>time</code> on a chart or a <code>&lt;bar-chart-grid&gt;</code>, <code>sparkline</code> or <code>compare</code> on a <code>&lt;score-card&gt;</code>, or a <code>sparkline</code> column in the <code>format</code> of a <code>&lt;data-table&gt;</code>, on a table with no date column. The date column is the <code>date-column</code> of the component, else of the <code>&lt;source-table&gt;</code> or <code>&lt;source-view&gt;</code> of that name, else of <code>dateColumns</code>. A table the page does not declare is checked only with <code>dateColumns</code>.</td>
+</tr>
 </tbody>
 </table>
 <table>
@@ -1925,6 +1933,10 @@
 <tr>
 <td><code>external-resource</code></td>
 <td>With <code>setup: 'sandbox'</code>: a <code>&lt;script src&gt;</code>, <code>&lt;link href&gt;</code>, <code>&lt;img src&gt;</code> or <code>&lt;iframe src&gt;</code> with an address, which the frame cannot load.</td>
+</tr>
+<tr>
+<td><code>period-ignored</code></td>
+<td>A <code>&lt;period-filter&gt;</code> in the page, and a component with <code>table</code> whose table has no date column (same rule as <code>missing-date-column</code>): the period does not filter it.</td>
 </tr>
 <tr>
 <td><code>unknown-attribute</code></td>
@@ -1943,7 +1955,7 @@
 <p>The rules come from the <a href="../generative-ai/#the-system-prompt">manifest</a> of the library, so they follow each release. The same check as a command, for a server in another language or a test:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--dictionary<span class="w"> </span>dictionary.json<span class="w"> </span>--tables<span class="w"> </span>tables.json<span class="w"> </span>--json
 </code></pre></div>
-<p><code>--measures measures.json</code> takes the dictionary from a <a href="../measures/">file of measures</a> in JSON, instead of <code>--dictionary</code>. <code>-</code> instead of the file reads the standard input. Without <code>--json</code>, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.</p>
+<p><code>--date-columns orders=date,returns=day</code> gives <code>dateColumns</code>, or a JSON file of it (<code>--date-columns dates.json</code>) for a date column written with a comma. <code>--measures measures.json</code> takes the dictionary from a <a href="../measures/">file of measures</a> in JSON, instead of <code>--dictionary</code>. <code>-</code> instead of the file reads the standard input. Without <code>--json</code>, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.</p>
 <h2 id="messages-between-a-frame-and-its-host">Messages between a frame and its Host<a class="headerlink" href="#messages-between-a-frame-and-its-host" title="Permanent link">¶</a></h2>
 <p>A sandboxed frame has no network. <code>iframe-bridge.js</code> implements <code>window.dashboard</code> with serialized <code>postMessage</code> messages only:</p>
 <table>
