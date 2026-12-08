@@ -1112,6 +1112,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#the-theme-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The theme file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#colors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1127,6 +1138,17 @@
     <span class="md-ellipsis">
       
         Chart palette
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#font-and-spacing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Font and spacing
       
     </span>
   </a>
@@ -1223,6 +1245,34 @@
     
   
     React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
   
 
     
@@ -1586,26 +1636,79 @@
 
 
 <h1 id="theme-formats-language">Theme, formats, language<a class="headerlink" href="#theme-formats-language" title="Permanent link">¶</a></h1>
-<p>Components take their look from the page around them. A few CSS variables and one JavaScript call cover most needs, in every setup.</p>
+<p>Components take their look from the page around them. A few CSS variables, kept in one theme file, cover most needs, in every setup.</p>
+<h2 id="the-theme-file">The theme file<a class="headerlink" href="#the-theme-file" title="Permanent link">¶</a></h2>
+<p>One file sets the look of every component and every chart: colors, the palette of the series, the font, the corners and the spacing. Copy <a href="https://github.com/unytics/bi-components/blob/main/src/theme.css"><code>theme.css</code></a> (in the npm package: <code>bi-components/theme.css</code>), change its values, and load it in each page:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"/brand/bi-components-theme.css"</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>And in each sandboxed frame, with the <code>resources</code> of the Host:</p>
+<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">resources</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'/brand/bi-components-theme.css'</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>The same file gives the same look to a page of your own and to a dashboard written by a model. A team that ships several apps keeps it in one place, next to its design system: see <a href="../platform/#one-theme">Many apps, one engine</a>.</p>
+<div class="highlight"><span class="filename">bi-components-theme.css</span><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nv">--bic-primary</span><span class="p">:</span><span class="w"> </span><span class="mh">#4f46e5</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--bic-palette</span><span class="p">:</span><span class="w"> </span><span class="mh">#4f46e5</span><span class="p">,</span><span class="w"> </span><span class="mh">#f59e0b</span><span class="p">,</span><span class="w"> </span><span class="mh">#10b981</span><span class="p">,</span><span class="w"> </span><span class="mh">#ef4444</span><span class="p">,</span><span class="w"> </span><span class="mh">#8b5cf6</span><span class="p">,</span><span class="w"> </span><span class="mh">#06b6d4</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--bic-font</span><span class="p">:</span><span class="w"> </span><span class="n">Inter</span><span class="p">,</span><span class="w"> </span><span class="n">system-ui</span><span class="p">,</span><span class="w"> </span><span class="kc">sans-serif</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--bic-radius</span><span class="p">:</span><span class="w"> </span><span class="mf">.25</span><span class="kt">em</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="p">:</span><span class="nd">root</span><span class="o">[</span><span class="nt">data-theme</span><span class="o">=</span><span class="s2">"dark"</span><span class="o">]</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nv">--bic-bg</span><span class="p">:</span><span class="w"> </span><span class="mh">#111827</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--bic-fg</span><span class="p">:</span><span class="w"> </span><span class="mh">#f3f4f6</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>A variable you leave out keeps its default. The file can come before or after <code>bi-components.js</code>.</p>
 <h2 id="colors">Colors<a class="headerlink" href="#colors" title="Permanent link">¶</a></h2>
-<p>Components read six CSS variables. Define them on <code>:root</code> (or on any parent element) to match your product:</p>
+<p>Components read seven CSS variables. Define them on <code>:root</code> (or on any parent element) to match your product:</p>
 <div class="highlight"><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nv">--bic-bg</span><span class="p">:</span><span class="w"> </span><span class="mh">#ffffff</span><span class="p">;</span><span class="w">       </span><span class="c">/* background of cards, tables and tooltips */</span>
 <span class="w">  </span><span class="nv">--bic-fg</span><span class="p">:</span><span class="w"> </span><span class="mh">#1f2937</span><span class="p">;</span><span class="w">       </span><span class="c">/* text and axes */</span>
 <span class="w">  </span><span class="nv">--bic-border</span><span class="p">:</span><span class="w"> </span><span class="mh">#e5e7eb</span><span class="p">;</span><span class="w">   </span><span class="c">/* borders and grid lines */</span>
-<span class="w">  </span><span class="nv">--bic-primary</span><span class="p">:</span><span class="w"> </span><span class="mh">#0891b2</span><span class="p">;</span><span class="w">  </span><span class="c">/* selection, links, active filter */</span>
+<span class="w">  </span><span class="nv">--bic-primary</span><span class="p">:</span><span class="w"> </span><span class="mh">#00bdd6</span><span class="p">;</span><span class="w">  </span><span class="c">/* selection, links, active filter */</span>
 <span class="w">  </span><span class="nv">--bic-success</span><span class="p">:</span><span class="w"> </span><span class="mh">#15803d</span><span class="p">;</span><span class="w">  </span><span class="c">/* positive change of a score card */</span>
 <span class="w">  </span><span class="nv">--bic-error</span><span class="p">:</span><span class="w"> </span><span class="mh">#b91c1c</span><span class="p">;</span><span class="w">    </span><span class="c">/* negative change, error messages */</span>
 <span class="w">  </span><span class="nv">--bic-warning</span><span class="p">:</span><span class="w"> </span><span class="mh">#b45309</span><span class="p">;</span><span class="w">  </span><span class="c">/* the warn rules of a table or a score card */</span>
 <span class="p">}</span>
 </code></pre></div>
 <p>If your page uses <a href="https://daisyui.com/">DaisyUI</a>, there is nothing to do: the variables default to the DaisyUI ones (<code>--color-base-100</code>, <code>--color-base-content</code>, <code>--color-base-300</code>, <code>--color-primary</code>, <code>--color-success</code>, <code>--color-error</code>, <code>--color-warning</code>).</p>
-<p>Fonts are inherited from the page.</p>
 <h2 id="chart-palette">Chart palette<a class="headerlink" href="#chart-palette" title="Permanent link">¶</a></h2>
-<p>The colors of the series are a list, changed in one line:</p>
+<p>The colors of the series are a list, in CSS:</p>
+<div class="highlight"><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nv">--bic-palette</span><span class="p">:</span><span class="w"> </span><span class="mh">#0891b2</span><span class="p">,</span><span class="w"> </span><span class="mh">#f59e0b</span><span class="p">,</span><span class="w"> </span><span class="mh">#10b981</span><span class="p">,</span><span class="w"> </span><span class="mh">#ef4444</span><span class="p">,</span><span class="w"> </span><span class="mh">#8b5cf6</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Any CSS color works, <code>var(--brand-blue)</code> too. A word that is not a color is left out. Charts read it when they are drawn, so a palette under <code>:root[data-theme="dark"]</code> follows the mode.</p>
+<p>Or in JavaScript, in one line:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">palette</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'#0891b2'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#f59e0b'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#10b981'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#ef4444'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#8b5cf6'</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
-<p>Charts already on screen are redrawn. Run this in a <code>&lt;script type="module"&gt;</code>, which runs after <code>bi-components.js</code>.</p>
+<p>Charts already on screen are redrawn. Run this in a <code>&lt;script type="module"&gt;</code>, which runs after <code>bi-components.js</code>. A palette given in JavaScript (or in the <code>state</code> of a Host) wins over <code>--bic-palette</code>.</p>
+<h2 id="font-and-spacing">Font and spacing<a class="headerlink" href="#font-and-spacing" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--bic-font</code></td>
+<td>The font of the page</td>
+<td>The font of the components and of the text of the charts. ECharts draws on a canvas, which does not inherit fonts: without <code>--bic-font</code>, charts keep the font of ECharts.</td>
+</tr>
+<tr>
+<td><code>--bic-radius</code></td>
+<td><code>.4em</code></td>
+<td>The corners of buttons, inputs, lists, loading placeholders and error boxes.</td>
+</tr>
+<tr>
+<td><code>--bic-gap</code></td>
+<td><code>.6rem</code></td>
+<td>The space between the small charts of <code>repeat-by</code> (and <code>.4rem</code> in <code>&lt;bar-chart-grid&gt;</code>).</td>
+</tr>
+</tbody>
+</table>
+<p>The size of the text is the one of the page: components are sized in <code>em</code>. Set <code>font-size</code> on a parent element to make them larger.</p>
 <h2 id="light-and-dark">Light and dark<a class="headerlink" href="#light-and-dark" title="Permanent link">¶</a></h2>
 <p><code>data-theme="dark"</code> on <code>&lt;html&gt;</code> starts the page in dark mode. To switch while the page is open:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// or 'light'</span>
@@ -1720,14 +1823,19 @@
 </thead>
 <tbody>
 <tr>
+<td>The theme file</td>
+<td><code>&lt;link rel="stylesheet"&gt;</code></td>
+<td>The <code>resources</code> option: <code>resources: ['/brand/bi-components-theme.css']</code></td>
+</tr>
+<tr>
 <td>Colors</td>
 <td>CSS variables on <code>:root</code></td>
 <td>The <code>css</code> option: <code>css: ':root { --bic-primary: #4f46e5; }'</code></td>
 </tr>
 <tr>
 <td>Palette</td>
-<td><code>window.dashboard.sync({ theme: { palette } })</code></td>
-<td><code>state: { theme: { mode, palette } }</code></td>
+<td><code>--bic-palette</code>, or <code>window.dashboard.sync({ theme: { palette } })</code></td>
+<td><code>--bic-palette</code> in a stylesheet, or <code>state: { theme: { mode, palette } }</code></td>
 </tr>
 <tr>
 <td>Light and dark</td>

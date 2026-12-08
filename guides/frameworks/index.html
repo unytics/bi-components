@@ -16,7 +16,7 @@
         <link rel="prev" href="../customization/">
       
       
-        <link rel="next" href="../python/">
+        <link rel="next" href="../platform/">
       
       
         
@@ -1140,10 +1140,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#install" class="md-nav__link">
+  <a href="#react-and-vue-components" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Install
+        React and Vue components
       
     </span>
   </a>
@@ -1151,32 +1151,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#react" class="md-nav__link">
+  <a href="#without-the-wrappers" class="md-nav__link">
     <span class="md-ellipsis">
       
-        React
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#vue" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Vue
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#svelte" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Svelte
+        Without the wrappers
       
     </span>
   </a>
@@ -1209,6 +1187,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1570,8 +1576,90 @@
 <li><code>&lt;source-api&gt;</code> for <a href="../backend/">your backend</a>;</li>
 <li><code>embedDashboard</code> for a <a href="../sandbox/">sandbox</a>, called from a component.</li>
 </ul>
+<p>React and Vue also have components of their own, <code>bi-components/react</code> and <code>bi-components/vue</code>: typed props and callbacks, nothing else. They are thin: each one writes its tag.</p>
 <p>The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5.</p>
-<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">¶</a></h2>
+<h2 id="react-and-vue-components">React and Vue components<a class="headerlink" href="#react-and-vue-components" title="Permanent link">¶</a></h2>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>bi-components
+</code></pre></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">React</label><label for="__tabbed_1_2">Vue</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Dashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">SourceApi</span><span class="p">,</span><span class="w"> </span><span class="nx">ValueFilter</span><span class="p">,</span><span class="w"> </span><span class="nx">ScoreCard</span><span class="p">,</span><span class="w"> </span><span class="nx">BarChart</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/react'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Sales</span><span class="p">({</span><span class="w"> </span><span class="nx">getToken</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Dashboard</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">state</span><span class="p">.</span><span class="nx">filters</span><span class="p">)}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">SourceApi</span><span class="w"> </span><span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span><span class="w"> </span><span class="na">headers</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">authorization</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bearer </span><span class="si">${</span><span class="nx">getToken</span><span class="p">()</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">})}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ValueFilter</span><span class="w"> </span><span class="na">dimension</span><span class="o">=</span><span class="s">"channel"</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ScoreCard</span><span class="w"> </span><span class="na">title</span><span class="o">=</span><span class="s">"Revenue"</span><span class="w"> </span><span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span><span class="w"> </span><span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">BarChart</span><span class="w"> </span><span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span><span class="w"> </span><span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="w"> </span><span class="na">breakdownBy</span><span class="o">=</span><span class="s">"channel"</span><span class="w"> </span><span class="na">height</span><span class="o">=</span><span class="s">"300px"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Dashboard</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">setup</span><span class="p">&gt;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Dashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">SourceApi</span><span class="p">,</span><span class="w"> </span><span class="nx">ValueFilter</span><span class="p">,</span><span class="w"> </span><span class="nx">ScoreCard</span><span class="p">,</span><span class="w"> </span><span class="nx">BarChart</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/vue'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">props</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">defineProps</span><span class="p">([</span><span class="s1">'getToken'</span><span class="p">]);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">headers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">authorization</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bearer </span><span class="si">${</span><span class="nx">props</span><span class="p">.</span><span class="nx">getToken</span><span class="p">()</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">});</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">template</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">Dashboard</span> <span class="p">@</span><span class="na">change</span><span class="o">=</span><span class="s">"</span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">state</span><span class="p">.</span><span class="nx">filters</span><span class="p">)</span><span class="s">"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">SourceApi</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span> <span class="p">:</span><span class="na">headers</span><span class="o">=</span><span class="s">"</span><span class="nx">headers</span><span class="s">"</span> <span class="p">/&gt;</span>
+    <span class="p">&lt;</span><span class="nt">ValueFilter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="p">/&gt;</span>
+    <span class="p">&lt;</span><span class="nt">ScoreCard</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span> <span class="p">/&gt;</span>
+    <span class="p">&lt;</span><span class="nt">BarChart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">height</span><span class="o">=</span><span class="s">"300px"</span> <span class="p">/&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">Dashboard</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">template</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>There is one component per tag, named after it: <code>&lt;bar-chart&gt;</code> is <code>BarChart</code>, <code>&lt;source-api&gt;</code> is <code>SourceApi</code>.</p>
+<ul>
+<li><strong>Props are the attributes.</strong> In camelCase (<code>breakdownBy</code>) or as in HTML (<code>breakdown-by</code>). <code>true</code> writes an attribute with no value (<code>horizontal</code>, <code>compare</code>), <code>false</code> or <code>undefined</code> none, a number its text, an object its JSON (<code>body={{ workspace }}</code>).</li>
+<li><strong>Types.</strong> Each prop has the type and the description of its attribute, from the <a href="../generative-ai/#the-system-prompt">manifest</a>: an editor completes <code>measure</code>, <code>breakdownBy</code>, <code>compare="year"</code>, and TypeScript refuses an attribute that does not exist. No <code>.d.ts</code> to write.</li>
+<li><strong>The components are imported for you</strong>, once, by the first wrapper on screen, in the browser only: server rendering (Next.js, Nuxt) writes the tags, and the browser draws them. A page that already loads <code>bi-components.js</code> with a <code>&lt;script&gt;</code> tag keeps it.</li>
+<li><strong>ECharts</strong> is loaded when the first chart renders, as with <code>import 'bi-components/components'</code>: from jsDelivr, or the <code>window.echarts</code> of the page. See <a href="../install/#a-host-with-npm">Install and versions</a>.</li>
+<li><strong>Vue needs no setting</strong>: no <code>isCustomElement</code> in <code>vite.config.js</code>.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Props besides the attributes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SourceApi</code></td>
+<td><code>headers</code>: an object, or a function called for each request. A new function at each render never asks again.</td>
+</tr>
+<tr>
+<td><code>SourceTable</code></td>
+<td><code>data</code>: records from the state of your app, instead of <code>url</code>. A new list loads the table again.</td>
+</tr>
+<tr>
+<td><code>Dashboard</code></td>
+<td>The callbacks of the dashboard of the page: <code>onChange(state, change)</code> (a filter, the period, an option changed: <code>state</code> is <code>{ filters, dateRange, options, variables, theme }</code>), <code>onEvent(event)</code> (<a href="../observability/">observability</a>), <code>onReady(dashboard)</code> (<code>window.dashboard</code>). In Vue, <code>@change</code>, <code>@event</code>, <code>@ready</code>. It adds no element to the page.</td>
+</tr>
+<tr>
+<td><code>SandboxedDashboard</code></td>
+<td>A dashboard written by someone else: the options of <code>embedDashboard</code> as props. See <a href="#a-sandboxed-dashboard-in-a-component">below</a>.</td>
+</tr>
+<tr>
+<td>Every component</td>
+<td><code>className</code> (React) or <code>class</code>, <code>style</code>, <code>ref</code> (the element), and the events of the DOM (<code>onClick</code>).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What they are not.</strong> The wrappers do not hold any state of their own and do not change what a tag does: the <a href="../../components/">components page</a> is the reference of every prop. One dashboard per page still applies (see <a href="#what-to-know">What to know</a>).</p>
+<h2 id="without-the-wrappers">Without the wrappers<a class="headerlink" href="#without-the-wrappers" title="Permanent link">¶</a></h2>
+<p>The tags work as they are, in any framework. Svelte, Angular or Solid use them this way.</p>
+<h3 id="install">Install<a class="headerlink" href="#install" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>bi-components
 </code></pre></div>
 <p>Import the components once, in the entry point of the application:</p>
@@ -1581,7 +1669,7 @@
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="p">(</span><span class="s1">'bi-components/components'</span><span class="p">);</span>
 </code></pre></div>
 <p>The components only run in a browser. With server rendering (Next.js, Nuxt, SvelteKit), import them from code that runs in the browser only: an effect, <code>onMounted</code>, <code>onMount</code>.</p>
-<h2 id="react">React<a class="headerlink" href="#react" title="Permanent link">¶</a></h2>
+<h3 id="react">React<a class="headerlink" href="#react" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components'</span><span class="p">;</span>
 
 <span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Sales</span><span class="p">({</span><span class="w"> </span><span class="nx">measure</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
@@ -1647,7 +1735,7 @@
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h2 id="vue">Vue<a class="headerlink" href="#vue" title="Permanent link">¶</a></h2>
+<h3 id="vue">Vue<a class="headerlink" href="#vue" title="Permanent link">¶</a></h3>
 <p>Tell Vue that tags with a dash are custom elements, in <code>vite.config.js</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">vue</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@vitejs/plugin-vue'</span><span class="p">;</span>
 
@@ -1678,7 +1766,7 @@
   <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"teams"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(points)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"team"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">template</span><span class="p">&gt;</span>
 </code></pre></div>
-<h2 id="svelte">Svelte<a class="headerlink" href="#svelte" title="Permanent link">¶</a></h2>
+<h3 id="svelte">Svelte<a class="headerlink" href="#svelte" title="Permanent link">¶</a></h3>
 <p>Svelte needs no setting.</p>
 <div class="highlight"><pre><span></span><code>&lt;script&gt;
   let { teams } = $props();
@@ -1698,8 +1786,58 @@
 &lt;bar-chart table="teams" measure="sum(points)" by="team"&gt;&lt;/bar-chart&gt;
 </code></pre></div>
 <h2 id="a-sandboxed-dashboard-in-a-component">A sandboxed dashboard in a component<a class="headerlink" href="#a-sandboxed-dashboard-in-a-component" title="Permanent link">¶</a></h2>
-<p>Create the frame when the component is mounted, and destroy it when it is removed. Each frame loads <code>bi-components.js</code> by its address: <code>components</code> gives the one your bundler serves, as in <a href="../install/#a-host-with-npm">Install and versions</a>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">React</label><label for="__tabbed_1_2">Vue</label><label for="__tabbed_1_3">Svelte</label></div>
+<p>With the wrappers, <code>SandboxedDashboard</code> creates the frame when it is mounted and destroys it when it is removed:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">React</label><label for="__tabbed_2_2">Vue</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useRef</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">SandboxedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/react'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">GeneratedDashboard</span><span class="p">({</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">dark</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useRef</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span><span class="w">   </span><span class="c1">// the dashboard of embedDashboard: setState, load, print...</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">SandboxedDashboard</span>
+<span class="w">      </span><span class="na">ref</span><span class="o">=</span><span class="p">{</span><span class="nx">dashboard</span><span class="p">}</span>
+<span class="w">      </span><span class="na">html</span><span class="o">=</span><span class="p">{</span><span class="nx">html</span><span class="p">}</span>
+<span class="w">      </span><span class="na">resolveQuery</span><span class="o">=</span><span class="p">{</span><span class="nx">resolveQuery</span><span class="p">}</span>
+<span class="w">      </span><span class="na">components</span><span class="o">=</span><span class="s">"/bi-components/bi-components.js"</span>
+<span class="w">      </span><span class="na">resources</span><span class="o">=</span><span class="p">{[</span><span class="s1">'/brand/bi-components-theme.css'</span><span class="p">]}</span>
+<span class="w">      </span><span class="na">theme</span><span class="o">=</span><span class="p">{</span><span class="nx">dark</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'light'</span><span class="p">}</span>
+<span class="w">      </span><span class="na">onStateChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">state</span><span class="p">.</span><span class="nx">filters</span><span class="p">)}</span>
+<span class="w">      </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">height</span><span class="o">:</span><span class="w"> </span><span class="mf">600</span><span class="w"> </span><span class="p">}}</span>
+<span class="w">    </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">setup</span><span class="p">&gt;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">SandboxedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/vue'</span><span class="p">;</span>
+
+<span class="nx">defineProps</span><span class="p">([</span><span class="s1">'html'</span><span class="p">,</span><span class="w"> </span><span class="s1">'resolveQuery'</span><span class="p">,</span><span class="w"> </span><span class="s1">'dark'</span><span class="p">]);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">components</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'/bi-components/bi-components.js'</span><span class="p">;</span><span class="w">   </span><span class="c1">// node_modules/bi-components/dist/, copied to your public folder</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">template</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">SandboxedDashboard</span>
+    <span class="p">:</span><span class="na">html</span><span class="o">=</span><span class="s">"</span><span class="nx">html</span><span class="s">"</span> <span class="p">:</span><span class="na">resolve-query</span><span class="o">=</span><span class="s">"</span><span class="nx">resolveQuery</span><span class="s">"</span> <span class="p">:</span><span class="na">components</span><span class="o">=</span><span class="s">"</span><span class="nx">components</span><span class="s">"</span>
+    <span class="p">:</span><span class="na">resources</span><span class="o">=</span><span class="s">"</span><span class="p">[</span><span class="s1">'/brand/bi-components-theme.css'</span><span class="p">]</span><span class="s">"</span> <span class="p">:</span><span class="na">theme</span><span class="o">=</span><span class="s">"</span><span class="nx">dark</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'light'</span><span class="s">"</span>
+    <span class="p">@</span><span class="na">state-change</span><span class="o">=</span><span class="s">"</span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">state</span><span class="p">.</span><span class="nx">filters</span><span class="p">)</span><span class="s">"</span> <span class="p">/&gt;</span>
+<span class="p">&lt;/</span><span class="nt">template</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<ul>
+<li>A new <code>html</code> is loaded in the same frame; a new <code>theme</code> changes the mode without reloading.</li>
+<li>Functions (<code>resolveQuery</code>, the callbacks) are read at each call: a new function never reloads the frame.</li>
+<li>The other options are read once. Give the component another <code>key</code> to start again with new ones.</li>
+<li>The <code>&lt;div&gt;</code> is 600px high, unless <code>autoHeight</code>; <code>style</code> changes it.</li>
+<li>The module of the Host is imported when the first sandbox is shown.</li>
+<li><code>components</code> is the address of <code>bi-components.js</code> in a copy of the folder <code>dist/</code> of the package: the frame loads ECharts next to it. See <a href="../install/#a-host-with-npm">A Host with npm</a>.</li>
+</ul>
+<p>Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads <code>bi-components.js</code> by its address, and ECharts and SSF next to it: copy the folder <code>node_modules/bi-components/dist/</code> to your public folder (here as <code>/bi-components/</code>), and give <code>components</code> the address of the <code>bi-components.js</code> in it. See <a href="../install/#a-host-with-npm">A Host with npm</a>.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:3"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><input id="__tabbed_3_3" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">React</label><label for="__tabbed_3_2">Vue</label><label for="__tabbed_3_3">Svelte</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useEffect</span><span class="p">,</span><span class="w"> </span><span class="nx">useRef</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
@@ -1710,7 +1848,7 @@
 <span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">.</span><span class="nx">current</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">      </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span>
-<span class="w">      </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="s1">'bi-components/components'</span><span class="p">,</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">url</span><span class="p">).</span><span class="nx">href</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="s1">'/bi-components/bi-components.js'</span><span class="p">,</span>
 <span class="w">    </span><span class="p">});</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">destroy</span><span class="p">();</span>
 <span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">html</span><span class="p">]);</span>
@@ -1729,7 +1867,7 @@
 <span class="nx">onMounted</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">.</span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">html</span><span class="o">:</span><span class="w"> </span><span class="nx">props</span><span class="p">.</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="nx">props</span><span class="p">.</span><span class="nx">resolveQuery</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="s1">'bi-components/components'</span><span class="p">,</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">url</span><span class="p">).</span><span class="nx">href</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="s1">'/bi-components/bi-components.js'</span><span class="p">,</span>
 <span class="w">  </span><span class="p">});</span>
 <span class="p">});</span>
 <span class="nx">onBeforeUnmount</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dashboard</span><span class="o">?</span><span class="p">.</span><span class="nx">destroy</span><span class="p">());</span>
@@ -1748,7 +1886,7 @@
   function sandbox(node) {
     const dashboard = embedDashboard(node, {
       html, resolveQuery,
-      components: new URL('bi-components/components', import.meta.url).href,
+      components: '/bi-components/bi-components.js',
     });
     return { destroy: () =&gt; dashboard.destroy() };
   }

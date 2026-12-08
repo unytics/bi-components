@@ -14,8 +14,9 @@ import { localeOf } from '../i18n.js';
 
 
 // ---------------------------------------------------------------------------
-// ECharts theme "app": follows `window.dashboard.theme` (light / dark + palette) and the
-// DaisyUI CSS variables of the page when present. Custom charts can use it too:
+// ECharts theme "app": follows `window.dashboard.theme` (light / dark + palette), the --bic-* variables of the
+// page (src/theme.css lists them: --bic-palette and --bic-font are read here, as a canvas has no CSS) and the
+// DaisyUI CSS variables when present. Custom charts can use it too:
 //
 //   const chart = window.echarts.init(element, 'app');
 // ---------------------------------------------------------------------------
@@ -25,18 +26,79 @@ import { localeOf } from '../i18n.js';
 let colorContext;  // one canvas for every conversion
 
 export function cssColor(variable, fallback) {
+  return rgba(`var(${variable}, ${fallback})`);
+}
+
+// Any CSS color (a name, #hex, oklch(...), var(--name)) as `rgba(...)`, read from the page
+function rgba(color) {
   const probe = document.createElement('span');
-  probe.style.cssText = `display: none; color: var(${variable}, ${fallback})`;
+  probe.style.cssText = `display: none; color: ${color}`;
   document.documentElement.append(probe);
-  const color = getComputedStyle(probe).color;
+  const computed = getComputedStyle(probe).color;
   probe.remove();
   colorContext = colorContext || document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   const context = colorContext;
   context.clearRect(0, 0, 1, 1);
-  context.fillStyle = color;
+  context.fillStyle = computed;
   context.fillRect(0, 0, 1, 1);
   const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
   return `rgba(${r}, ${g}, ${b}, ${+(a / 255).toFixed(3)})`;
+}
+
+// The value of a custom property of the page (the theme file sets them on :root), '' when not set
+function rootProperty(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+// "#0f766e, rgb(245, 158, 11), var(--brand-3)" -> its colors: the commas inside parentheses do not split
+export function splitColors(text) {
+  const colors = [];
+  let depth = 0;
+  let current = '';
+  for (const character of String(text)) {
+    depth += character === '(' ? 1 : character === ')' ? -1 : 0;
+    if (character === ',' && depth === 0) {
+      colors.push(current.trim());
+      current = '';
+    }
+    else {
+      current += character;
+    }
+  }
+  colors.push(current.trim());
+  return colors.filter(Boolean);
+}
+
+// --bic-palette of the theme file: the colors of the series. Read once per value and mode (a var() in it may
+// change with the mode). A word that is not a color is left out, so a typo never paints a series black.
+let paletteCache = { key: null, colors: null };
+
+export function cssPalette() {
+  const text = rootProperty('--bic-palette');
+  const key = `${text}|${document.documentElement.dataset.theme || ''}`;
+  if (key !== paletteCache.key) {
+    const colors = splitColors(text).filter((color) => color.startsWith('var(') || CSS.supports('color', color)).map(rgba);
+    paletteCache = { key, colors: colors.length ? colors : null };
+  }
+  return paletteCache.colors;
+}
+
+const samePalette = (a, b) => a.length === b.length && a.every((color, index) => color === b[index]);
+
+// The colors of the series: a palette given in JavaScript (dashboard.sync, the state of a Host) wins, then
+// --bic-palette of the page, then the default one.
+export function themePalette(theme = {}) {
+  const given = Array.isArray(theme.palette) && theme.palette.length ? theme.palette : null;
+  if (given && !samePalette(given, DEFAULT_PALETTE)) {
+    return given;
+  }
+  return cssPalette() || DEFAULT_PALETTE;
+}
+
+// --bic-font of the theme file: the font of the components is CSS, that of a chart is drawn on a canvas and
+// must be given to ECharts. null when not set: ECharts keeps its own font, as before the theme file.
+export function cssFont() {
+  return rootProperty('--bic-font') || null;
 }
 
 let registeredTheme;
@@ -49,7 +111,8 @@ export function registerAppTheme(theme = {}) {
   if (!echarts) {
     return;
   }
-  const signature = JSON.stringify([theme, document.documentElement.dataset.theme]);
+  const font = cssFont();
+  const signature = JSON.stringify([theme, document.documentElement.dataset.theme, rootProperty('--bic-palette'), font]);
   if (signature === registeredTheme) {
     return;
   }
@@ -59,14 +122,15 @@ export function registerAppTheme(theme = {}) {
     text: cssColor('--bic-fg', dark ? '#e5e7eb' : '#1f2937'),
     line: cssColor('--bic-border', dark ? '#374151' : '#e5e7eb'),
     background: cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff'),
-    palette: theme.palette,
+    palette: themePalette(theme),
+    font,
   }));
 }
 
 // The colours of a printed chart: those of a light page, whatever the theme of the screen
 const PRINT_COLORS = { text: '#1f2937', line: '#e5e7eb', background: '#ffffff' };
 
-function appTheme({ text, line, background, palette }) {
+function appTheme({ text, line, background, palette, font }) {
   const muted = echarts.color.modifyAlpha(text, 0.65);
   const axis = {
     axisLine: { lineStyle: { color: line } },
@@ -78,7 +142,7 @@ function appTheme({ text, line, background, palette }) {
   return {
     color: palette?.length ? palette : DEFAULT_PALETTE,
     backgroundColor: 'transparent',
-    textStyle: { color: text },
+    textStyle: font ? { color: text, fontFamily: font } : { color: text },
     title: { textStyle: { color: text }, subtextStyle: { color: muted } },
     legend: { textStyle: { color: text }, pageTextStyle: { color: muted }, pageIconColor: muted, itemGap: 10 },
     // Sizes kept from ECharts 5, so that charts look the same in ECharts 6
@@ -233,7 +297,7 @@ class Chart extends ChartElement {
     const screenWidth = box.clientWidth || 720;
     const width = Math.min(screenWidth, 720);
     const height = Math.max(1, Math.round((box.clientHeight || parseInt(this.getAttribute('height'), 10) || 400) * width / screenWidth));
-    echarts.registerTheme('app-print', appTheme({ ...PRINT_COLORS, palette: this.dashboard.theme.palette }));
+    echarts.registerTheme('app-print', appTheme({ ...PRINT_COLORS, palette: themePalette(this.dashboard.theme), font: cssFont() }));
     const screen = this.chart;
     const figure = echarts.init(null, 'app-print', { renderer: 'svg', ssr: true, width, height });
     const setOption = figure.setOption.bind(figure);
@@ -294,6 +358,10 @@ class Chart extends ChartElement {
 
   // An ECharts instance in `element`, whose clicks filter on `by`
   init_chart(element) {
+    // The theme file may come after the module: read it again (nothing is done when it did not change)
+    if (this.dashboard) {
+      registerAppTheme(this.dashboard.theme);
+    }
     const chart = echarts.init(element, 'app');
     chart.on('click', (params) => {
       const dimension = this.by;
@@ -470,7 +538,7 @@ class Chart extends ChartElement {
     const format = format_of(metric);
     // colors="Web:#2563eb" or colors="#2563eb, #f59e0b": given to ECharts, which draws on a canvas. var(--name)
     // is read from the page, so that it follows the theme.
-    const theme_palette = this.dashboard.theme.palette;
+    const theme_palette = themePalette(this.dashboard.theme);
     const resolve = (color, k) => (color.startsWith('var(') ? cssColor(color.slice(4, -1), theme_palette[k % theme_palette.length]) : color);
     const palette = options.colors.palette.length ? options.colors.palette.map(resolve) : theme_palette;
     const color_of = (k, name, metric) => {

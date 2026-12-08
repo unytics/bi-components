@@ -44,6 +44,7 @@
 - [Custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/)
 - [Theme, formats, language](https://unytics.io/bi-components/guides/customization/)
 - [React, Vue, Svelte](https://unytics.io/bi-components/guides/frameworks/)
+- [Many apps, one engine](https://unytics.io/bi-components/guides/platform/)
 - [Python, FastAPI, Streamlit](https://unytics.io/bi-components/guides/python/)
 - [Observability](https://unytics.io/bi-components/guides/observability/)
 - [Evaluations](https://unytics.io/bi-components/guides/evals/)
