@@ -1,4 +1,6 @@
-// JavaScript mock of a measures-dictionary engine living on the Host side (in production: a server).
+// JavaScript mock of a measures-dictionary engine living on the Host side, to keep this example a static page.
+// In production the engine runs on a server: MetricFlow (docs/guides/metricflow.md) or a file of measures
+// (docs/guides/measures.md), behind one endpoint.
 // `query(...)` takes the fields of a semantic QuerySpec. The dataset is fake and generated in memory,
 // deterministically: 50 optical stores over 24 months.
 

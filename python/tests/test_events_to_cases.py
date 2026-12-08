@@ -47,10 +47,11 @@ class CasesTest(unittest.TestCase):
             event("load", html_length=120),
             event("query", mode="semantic", measures=[], dimensions=["channel"], row_count=3, duration_ms=4),  # values of a filter
             event("query", mode="semantic", measures=["revenue"], dimensions=[], compare="yoy", date_range=["2026-06-01", "2026-11-29"], row_count=1, duration_ms=8),
-            event("query", mode="semantic", measures=["revenue", "orders"], dimensions=["country"], date_range=["2026-06-01", "2026-11-29"], row_count=5, duration_ms=9),
+            event("query", mode="semantic", measures=["revenue", "orders"], dimensions=["country"], date_range=["2026-06-01", "2026-11-29"], filters=["store"], row_count=5, duration_ms=9),
+            event("query", mode="semantic", measures=["revenue", "orders"], dimensions=["country"], date_range=["2026-06-01", "2026-11-29"], filters=["store"], row_count=5, duration_ms=3),  # asked again
             event("query", mode="semantic", measures=["revenue"], granularity="month", compare="yoy", date_range=["2026-06-01", "2026-11-29"], dimensions=[], row_count=6, duration_ms=9),
             event("first_figure", duration_ms=300),
-            # The same question in another visit: the same case
+            # The same question in another visit: the same case, the first view kept
             event("dashboard", session="s2", question=question, dictionary=DICTIONARY),
             event("query", session="s2", mode="semantic", measures=["revenue", "orders"], dimensions=["country"], compare="yoy", granularity="month", date_range=["2026-06-01", "2026-11-29"], row_count=5),
             # A view with a refused query: no case
@@ -63,10 +64,14 @@ class CasesTest(unittest.TestCase):
     def test_one_case_per_question_with_what_the_dashboard_asked(self):
         found = script.cases(self.events())
         self.assertEqual(found, [{
+            "id": "case-001",
             "question": "Revenue by country for store <code> vs last year",
             "dictionary": DICTIONARY,
-            "expected": {"measures": ["revenue", "orders"], "dimensions": ["country"], "compare": "yoy",
-                         "period": {"date_range": ["2026-06-01", "2026-11-29"], "granularity": "month"}},
+            "expect": {"queries": [
+                {"measures": ["revenue"], "dimensions": [], "time": None, "comparison": "yoy", "period": "2026-06-01..2026-11-29"},
+                {"measures": ["revenue", "orders"], "dimensions": ["country"], "time": None, "period": "2026-06-01..2026-11-29", "filtered": ["store"]},
+                {"measures": ["revenue"], "dimensions": [], "time": "month", "comparison": "yoy", "period": "2026-06-01..2026-11-29"},
+            ]},
         }])
 
     def test_the_answers_of_a_conversation(self):
@@ -82,7 +87,8 @@ class CasesTest(unittest.TestCase):
             event("answer", dashboard="c-3", question="The dashboard has problems. Fix them and answer...\n- Unknown metrics: margin", ok=True, corrections=0, dictionary=DICTIONARY),
             event("query", dashboard="c-3", mode="semantic", measures=["revenue"], dimensions=[], row_count=1),
         ])
-        self.assertEqual(found, [{"question": "Turnover by channel", "dictionary": DICTIONARY, "expected": {"measures": ["revenue"], "dimensions": ["channel"], "compare": None, "period": None}}])
+        self.assertEqual(found, [{"id": "case-001", "question": "Turnover by channel", "dictionary": DICTIONARY,
+                                  "expect": {"queries": [{"measures": ["revenue"], "dimensions": ["channel"], "time": None}]}}])
 
     def test_the_command_writes_one_file_per_case(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -95,7 +101,7 @@ class CasesTest(unittest.TestCase):
             self.assertEqual([path.name for path in written], ["case-001.json"])
             case = json.loads(written[0].read_text(encoding="utf-8"))
             self.assertEqual(case["dictionary"], {"metrics": ["revenue"]})
-            self.assertEqual(list(case), ["question", "dictionary", "expected"])
+            self.assertEqual(list(case), ["id", "question", "dictionary", "expect"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+# What dbt writes. semantic_manifest.json, next to this file, is a copy of target/semantic_manifest.json:
+# the examples read it without dbt.
+target/
+logs/
+dbt_packages/
+.user.yml

@@ -109,17 +109,20 @@ Keep the events of one view together with an identifier (`dashboardId`, a sessio
 
 ## From a logged question to an evaluation case
 
-A case is a question, the dictionary given to the model, and what a right dashboard asks:
+A case is a question, and the queries a right dashboard sends. The format is the one of [the evaluations](evals.md):
 
 ``` json
 {
+  "id": "case-001",
   "question": "Revenue of <name> by month compared with last year",
   "dictionary": {"metrics": ["revenue", "orders"], "dimensions": ["store", "region"]},
-  "expected": {"measures": ["revenue"], "dimensions": [], "compare": "yoy", "period": {"granularity": "month"}}
+  "expect": {"queries": [
+    {"measures": ["revenue"], "dimensions": [], "time": "month", "comparison": "yoy", "filtered": ["store"]}
+  ]}
 }
 ```
 
-`expected` comes from the `query` events of a view that worked (no refused query, no runtime error): the measures and dimensions it asked, its comparison and its period. The evaluations compare it with the queries of the dashboard a model writes, not with its HTML. This format may still change with the evaluation runner.
+`expect` comes from the `query` events of a view that worked (no refused query, no runtime error): one expected query per query the dashboard sent, with its measures, dimensions, time, comparison and period. An event has the names of the filtered dimensions, not their values: `filtered` checks that the dimension is filtered, whatever the value. `dictionary` is what the model was given, for the record. The evaluations compare the expected queries with those of the dashboard a model writes, not with its HTML.
 
 Before a question becomes a case, remove what names someone or something:
 
@@ -139,7 +142,7 @@ BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit-basic/app.py
 python docs/examples/streamlit-basic/events_to_cases.py events.jsonl cases/ --names names.txt
 ```
 
-It writes one file per question. Read each case before you keep it: a rule never catches every name.
+It writes one file per question (`case-001.json`, `case-002.json`...), ready for the `cases/` folder of a [set of cases](evals.md#a-set-of-cases). Read each case before you keep it: a rule never catches every name.
 
 ## Figures that show the value
 

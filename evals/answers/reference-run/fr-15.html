@@ -1,0 +1,8 @@
+<h1>Ventes en magasin en France</h1>
+<value-filter dimension="country" type="select" label="Pays" default="France"></value-filter>
+<value-filter dimension="channel" type="segmented" label="Canal" default="Store"></value-filter>
+<period-filter presets="ytd:Depuis le 1er janvier, last_year:Année dernière, 12m:12 derniers mois" default="ytd"></period-filter>
+<score-card measure="revenue" compare="year" compare-label="vs l'an dernier" title="Chiffre d'affaires"></score-card>
+<score-card measure="orders" compare="year" compare-label="vs l'an dernier" title="Commandes"></score-card>
+<score-card measure="avg_order_value" compare="year" compare-label="vs l'an dernier" title="Panier moyen"></score-card>
+<bar-chart measure="revenue" by="category" sort-by="revenue desc" title="Chiffre d'affaires par catégorie"></bar-chart>

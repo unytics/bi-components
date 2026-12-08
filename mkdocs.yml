@@ -39,12 +39,14 @@ nav:
       - Test your engine: guides/conformance.md
       - Measures and SQL: guides/measures-and-sql.md
       - A file of measures: guides/measures.md
+      - MetricFlow (dbt): guides/metricflow.md
       - Charts in your docs: guides/docs-pages.md
       - Custom charts and scripts: guides/custom-charts.md
       - Theme, formats, language: guides/customization.md
       - React, Vue, Svelte: guides/frameworks.md
       - Python, FastAPI, Streamlit: guides/python.md
       - Observability: guides/observability.md
+      - Evaluations: guides/evals.md
       - MCP Apps, in Claude or ChatGPT: guides/mcp-apps.md
       - Install and versions: guides/install.md
     - Reference:

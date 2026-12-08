@@ -40,11 +40,31 @@ jobs:
       - name: Build dist/, which the Python package carries (python/setup.py)
         run: npm ci && npm run build
       # The requirements install the package from the repository (./python)
-      - run: pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt httpx jsonschema sqlglot
+      # With the MetricFlow extra: the playground offers both engines, and their parity tests run
+      - run: pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt "./python[metricflow]" httpx jsonschema sqlglot
       # With python/tests/test_conformance.py: `bi-components test-engine` (Node) against the Python engine, on the
       # orders of the examples. The browser jobs run the same cases against the engine of the browser.
       - run: python -m unittest discover python/tests
       - run: python -m unittest docs/examples/playground/test_playground.py
+
+  # The dbt project of the examples (docs/examples/metricflow): dbt builds it on DuckDB, the semantic manifest
+  # it writes is the one in the repository, and MetricFlow gives the rows of the measures engine.
+  # dbt has its own job: its dependencies are not those of Streamlit and FastAPI.
+  metricflow:
+    runs-on: ubuntu-latest
+    env:
+      DBT_SEND_ANONYMOUS_USAGE_STATS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      # The dependencies of the extra `metricflow` (python/pyproject.toml); the tests import the package from python/src
+      - run: pip install "metricflow>=0.214,<0.215" duckdb pyyaml jsonschema "dbt-metricflow[dbt-duckdb]>=0.16,<0.17"
+      - name: Build the dbt project
+        working-directory: docs/examples/metricflow
+        run: dbt build --profiles-dir .
+      - run: python -m unittest -v python/tests/test_metricflow.py
 
   browsers:
     runs-on: ubuntu-latest
@@ -75,6 +95,34 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
           SHARD: ${{ matrix.shard }}/2
+
+  # The public set of evaluations (evals/public), on the recorded answers: each dashboard is validated, rendered in
+  # Chromium and its queries scored. Fails when an answer that was valid in evals/results/reference-run.json is not
+  # anymore: a change of the grammar, of the validator or of the reference broke what a model wrote.
+  evals:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install DuckDB-WASM (a dev dependency) and Playwright
+        run: |
+          npm ci
+          npm install --no-save playwright@1.63.0
+      - run: npm run build
+      - name: The public set on the recorded answers
+        run: node bin/bi-components.mjs eval evals/public --answers evals/answers/reference-run --model reference-run --baseline evals/results/reference-run.json --out eval-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: eval-results
 
   docs:
     runs-on: ubuntu-latest

@@ -1,0 +1,199 @@
+# The orders, described to MetricFlow. Each metric and dimension has the name it has in
+# docs/examples/data/measures.json and docs/examples/playground/core/measures.yaml, and the same meaning:
+# the parity tests (python/tests/test_metricflow.py) compare their rows.
+#
+# What MetricFlow has no field for goes in `config.meta`, which bi_components.metricflow reads:
+# `format` (eur, pct, int, dec or a pattern) and `synonyms`.
+
+models:
+  - name: metricflow_time_spine
+    description: A time spine with one row per day.
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+
+semantic_models:
+  - name: orders
+    description: One row per order.
+    model: ref('orders')
+    defaults:
+      agg_time_dimension: order_date
+    # No column identifies an order: a primary entity with no column is enough for MetricFlow
+    primary_entity: order
+
+    dimensions:
+      - name: order_date
+        type: time
+        expr: date
+        label: Date
+        type_params:
+          time_granularity: day
+      - name: country
+        type: categorical
+        label: Country
+        description: Country of the customer.
+        config:
+          meta:
+            synonyms: [market]
+      - name: channel
+        type: categorical
+        label: Channel
+        description: "Where the order was placed: Web, Store or Marketplace."
+        config:
+          meta:
+            synonyms: [sales_channel]
+      - name: category
+        type: categorical
+        label: Category
+        description: "Product category: Glasses, Sunglasses, Lenses or Accessories."
+        config:
+          meta:
+            synonyms: [product_category]
+      - name: customer_type
+        type: categorical
+        label: Customer type
+        description: New or Returning.
+      - name: order_amount
+        type: categorical
+        expr: revenue
+        label: Order amount
+        description: "The revenue of one order, a number: for a histogram, with bin-width."
+      # For the param exclude_discounts of the playground: a filter of MetricFlow names a dimension, not a column
+      - name: has_discount
+        type: categorical
+        expr: discount <> 0
+        label: Has a discount
+        description: Whether the order got a discount (true or false).
+
+    measures:
+      - name: revenue
+        agg: sum
+      - name: net_revenue
+        agg: sum
+        expr: revenue - discount
+      - name: discount
+        agg: sum
+      - name: orders
+        agg: count
+        expr: "1"
+      - name: units
+        agg: sum
+        expr: quantity
+      - name: countries
+        agg: count_distinct
+        expr: country
+
+metrics:
+  - name: revenue
+    type: simple
+    label: Revenue
+    description: Revenue of the orders, before discounts.
+    type_params:
+      measure: revenue
+    config:
+      meta:
+        format: eur
+        synonyms: [sales, turnover]
+
+  - name: net_revenue
+    type: simple
+    label: Net revenue
+    description: Revenue minus discounts.
+    type_params:
+      measure: net_revenue
+    config:
+      meta:
+        format: eur
+
+  - name: discounts
+    type: simple
+    label: Discounts
+    description: Discounts given on the orders.
+    type_params:
+      measure: discount
+    config:
+      meta:
+        format: eur
+
+  - name: orders
+    type: simple
+    label: Orders
+    description: Number of orders.
+    type_params:
+      measure:
+        name: orders
+        fill_nulls_with: 0   # as count(*): 0 orders, not nothing, when no order matches
+    config:
+      meta:
+        format: int
+        synonyms: [order_count]
+
+  - name: units
+    type: simple
+    label: Units
+    description: Number of items sold.
+    type_params:
+      measure: units
+    config:
+      meta:
+        format: int
+        synonyms: [quantity]
+
+  # Only in MetricFlow: a distinct count cannot be added up again, so a histogram or a comparison by week
+  # of it is refused (see docs/guides/metricflow.md)
+  - name: countries
+    type: simple
+    label: Countries
+    description: Number of countries with an order.
+    type_params:
+      measure: countries
+    config:
+      meta:
+        format: int
+
+  - name: avg_order_value
+    type: ratio
+    label: Average order value
+    description: Revenue divided by orders, computed on the whole group.
+    type_params:
+      numerator: revenue
+      denominator: orders
+    config:
+      meta:
+        format: eur
+        synonyms: [aov, basket]
+
+  - name: discount_rate
+    type: ratio
+    label: Discount rate
+    description: Discounts as a share of revenue.
+    type_params:
+      numerator: discounts
+      denominator: revenue
+    config:
+      meta:
+        format: pct
+
+  - name: web_revenue
+    type: simple
+    label: Web revenue
+    description: Revenue of the orders placed on the Web.
+    type_params:
+      measure: revenue
+    filter: "{{ Dimension('order__channel') }} = 'Web'"
+    config:
+      meta:
+        format: eur
+
+  - name: web_share
+    type: ratio
+    label: Web share
+    description: Share of the revenue made on the Web.
+    type_params:
+      numerator: web_revenue
+      denominator: revenue
+    config:
+      meta:
+        format: pct
