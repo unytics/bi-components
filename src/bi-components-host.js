@@ -10,6 +10,7 @@
 // of src/). `components` gives another address.
 import { embedDashboard as embed, restrictFilters } from './connectors/host-bridge.js';
 import { validateTableSpec } from './connectors/sql_compiler.js';
+import { showMcpDashboard as showMcp } from './mcp_app.js';
 
 const COMPONENTS = new URL('./bi-components.js', import.meta.url).href;
 
@@ -27,3 +28,13 @@ export { readUrlState, writeUrlState } from './url_state.js';
 
 // The HTML of a dashboard, checked before it is shown: validateDashboard(html, { setup: 'sandbox', dictionary })
 export { validateDashboard } from './validate.js';
+
+// MCP Apps: the interface of a dashboard in the conversation of an assistant. On the server, mcpAppResource
+// writes its resource; on its page, showMcpDashboard shows each dashboard of the tool show_dashboard.
+export function showMcpDashboard(container, options = {}) {
+  return showMcp(container, { components: COMPONENTS, ...options });
+}
+export { mcpAppResource } from './mcp_app.js';
+
+// What the viewer sees, as a short text for a model: describeView(dashboard.state, answers)
+export { describeView } from './host_view.js';

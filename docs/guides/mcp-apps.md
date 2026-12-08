@@ -1,0 +1,98 @@
+# MCP Apps: a dashboard in the conversation
+
+Give an assistant one MCP server, and "show me revenue by country this quarter" answers with a live dashboard in the conversation: charts that filter each other, on data the server checked for this user. After a click, the model can say what is selected.
+
+This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the [sandbox setup](sandbox.md), with the client as the page.
+
+## How it works
+
+The server has three tools and one resource:
+
+| | For | Does |
+|---|---|---|
+| `bi_components_reference()` | the model | Returns the [components reference](generative-ai.md#the-system-prompt), the tables and their columns, and the rules of the frame. |
+| `show_dashboard({ html, title })` | the model | Checks the HTML with [`validateDashboard`](api.md#validatedashboardhtml-options). With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it answers "Dashboard shown: 4 components" for the model, and the HTML in `structuredContent`, for the interface only. |
+| `run_queries({ queries })` | the interface only (`visibility: ["app"]`) | Answers the queries of the dashboard: the checks of the [sandbox](security.md#every-query-is-checked), the tables and columns, then the rights of the user. |
+| `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` and calls `showMcpDashboard`. |
+
+`show_dashboard` names the resource in `_meta.ui.resourceUri`. When the model calls it, the client shows the resource in a sandboxed frame and sends it the result. Then:
+
+```text
+client (Claude, ChatGPT...)
+ └─ interface: showMcpDashboard        speaks MCP Apps to the client: ui/initialize, tools/call run_queries,
+     │                                  size-changed, update-model-context
+     └─ frame of embedDashboard         sandbox="allow-scripts", no network
+         └─ the dashboard               speaks to the interface only: QUERY_REQ, FILTER_SET, SIZE
+```
+
+- The interface shows `structuredContent.html` of the result, which the server checked. It never shows the arguments of the call (`ui/notifications/tool-input`), which the server did not check.
+- The queries of one render leave in one call of `run_queries` (10 ms, 100 queries at most), and each gets its own answer or error.
+- The frame takes the height of the dashboard, at most 5,000 px or the `maxHeight` of the client, and the interface tells the client its height.
+- The theme, the language and the colors of the client (`hostContext.theme`, `locale`, `styles.variables`) are given to the dashboard, and a change of theme follows without a reload.
+- One second after the viewer changes the selection, the interface tells the model what is on screen with `ui/update-model-context`: the filters and the period, then the first ten rows of each answer, 4,000 characters at most ([`describeView`](api.md#describeviewstate-answers-options)).
+
+## Run the example
+
+[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. Its README says how to run it and connect it to Claude and to ChatGPT.
+
+The parts that come from the library:
+
+``` js
+import { validateDashboard, mcpAppResource } from 'bi-components';
+import { sanitizeSpec, restrictFilters } from 'bi-components/src/connectors/host-bridge.js';
+import { compileSQL, validateTableSpec } from 'bi-components/src/connectors/sql_compiler.js';
+
+// resources/read of ui://bi-components/dashboard.html
+mcpAppResource({
+  uri: 'ui://bi-components/dashboard.html',
+  script: 'https://cdn.jsdelivr.net/npm/bi-components@1.6.0/dist/bi-components-host.js',  // pin a version
+  resources: ['https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'],                  // what every dashboard gets
+});
+// -> { uri, mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains: ['https://cdn.jsdelivr.net'] } } } }
+```
+
+`run_queries` runs, for each query: `sanitizeSpec`, `validateTableSpec` against your tables, `restrictFilters` with the rights of the user of the MCP session, then `compileSQL`. A query outside the tables or the rights is refused, whatever the dashboard sends.
+
+## Security
+
+The dashboard is written by a model: it is untrusted code, as in the [sandbox setup](security.md). Three things are particular to MCP Apps.
+
+**The dashboard never runs in the interface.** The interface can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` (tell the model something) and any tool the client lets it call. A script of the dashboard, in the frame of `embedDashboard`, has none of these: it only has the messages of the frame, every query passes `sanitizeSpec` in the interface and then the checks of your server. A dashboard written by the author of the server may run without the nested frame; a dashboard written by a model, never.
+
+**The server is the guard.** The interface runs in the user's browser, inside the client. `run_queries` is hidden from the model, but anyone with the developer tools can call it: it checks every query and applies the rights of the user of the session itself.
+
+**What the model is told comes from the Host, and from the data.** `describeView` is built from the state the interface holds and the answers it received, never from text of the frame: a script of the dashboard cannot write in the context of the model. The values come from the database, so text stored in the data reaches the model, as in any tool result.
+
+A script of the dashboard can still post a message to every window above it, the client included (`window.top.postMessage`). The specification asks the client to check that a message comes from the frame of the interface; the [tests](#what-was-tested) check that a client that does so ignores it.
+
+## What was tested
+
+The specification and the clients change often. Read on 8 December 2026:
+
+- The specification [`2026-01-26/apps.mdx`](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx), status "Stable (2026-01-26)", and the draft. The draft no longer requires two frames in a web client (one sandboxed frame with the policy in its HTTP headers is enough), lets a client read `_meta.ui` from `resources/list` too, and adds `ui/download-file`, `sampling/createMessage`, tools registered by the interface, `ui/notifications/request-teardown`, and `updateModelContext` and `message` among the capabilities of the client.
+- `@modelcontextprotocol/ext-apps` 2.1.0 (27 October 2026), the SDK of the extension. The interface does not use it; its host side, `AppBridge`, was used to test the interface.
+- OpenAI's page [MCP Apps in ChatGPT](https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt): ChatGPT implements the standard and recommends its names, nested frames are blocked by default (`frameDomains` allows origins), and `_meta.ui.domain` is required to publish an app.
+
+What the library and the example are tested for:
+
+| | How |
+|---|---|
+| The protocol of the interface: initialize, the result of the tool, batching, an error for one query only, timeouts, theme, the arguments of the model never shown | Unit tests against a fake client (`tests/mcp_app.test.mjs`) |
+| The tools of the example: validation, rights, tables, bounds | Unit tests (`tests/mcp_example.test.mjs`), and the SDK client against the running server |
+| The interface in a client page with the policy of the specification (`frame-src 'none'`, `resourceDomains`): the nested frames load, a click filters, the height follows, the model is told, a `ui/message` of the dashboard reaches nothing | Browser test (`tests/e2e/pages/mcp_app.html`), in Chromium, Firefox and WebKit |
+| The interface driven by the `AppBridge` of `@modelcontextprotocol/ext-apps` 2.1.0 | By hand, in Chromium |
+
+**Not yet tested in Claude nor in ChatGPT.** What depends on the client:
+
+1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
+2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js` from `https://cdn.jsdelivr.net`. A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client.
+3. **Calls of `run_queries`.** A client "MAY" ask the user before a call of the interface, or limit them. A dashboard makes one call per render and one per click.
+4. **The length of the reference.** It is about 12,000 characters, returned by a tool rather than written in a description.
+
+The example's [README](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check each of them in a client. This page will name the clients and their dates once they are checked.
+
+## Not yet
+
+- **Downloads and print** in a client. They will come with `ui/download-file`, once it is stable, as the `downloads` function of `embedDashboard`.
+- **Buttons that ask the model a question** (`ui/message` from the dashboard).
+- **Named measures.** The example uses SQL expressions on tables (`table="orders"`). A server on the semantic layer of your company answers `run_queries` with its own engine, as in the [sandbox setup](sandbox.md#4-named-measures-sql-expressions-named-queries).

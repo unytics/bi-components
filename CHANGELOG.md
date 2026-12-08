@@ -10,6 +10,10 @@ Not released yet.
 
 ### Added
 
+- MCP Apps: a dashboard in the conversation of Claude, ChatGPT and the other clients of the MCP Apps extension. `bi-components-host.js` exports `mcpAppResource({ script })`, which writes the `ui://` resource of the interface for an MCP server, and `showMcpDashboard(element)`, the interface itself: it speaks the protocol (`ui/initialize`, the result of the tool, `tools/call`, `size-changed`, `update-model-context`) with no SDK, and shows the `structuredContent.html` the server checked, never the arguments the model wrote, with `embedDashboard`, one sandboxed frame below. The queries of a render go to the tool `run_queries` in one call. The theme, language and colors of the client reach the dashboard. A new example, `docs/examples/mcp-app/`, is an MCP server in Node (official SDK, DuckDB) with the tools `bi_components_reference`, `show_dashboard` and `run_queries`, and a [guide](https://unytics.io/bi-components/guides/mcp-apps/). Not yet checked in Claude nor ChatGPT: the guide says what to check.
+- `describeView(state, answers)`, exported by `bi-components-host.js`: what the viewer sees as a short text for a model (the selection, then the first ten rows of each answer, 4,000 characters at most), built from what the Host holds and never from text of the frame. The interface of an MCP App sends it to the model one second after each change of selection.
+- `autoHeight` for `embedDashboard`, off by default: the iframe takes the height of the dashboard, at most 5,000 px (`true`) or the number of pixels given. The frame reports its height with a new `SIZE { height }` message, which a Host without the option ignores.
+
 ### Fixed
 
 ## 1.5.0

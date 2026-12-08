@@ -76,7 +76,9 @@ The loop to write is small:
 
 Between 2 and 3, [check the HTML](#check-before-you-show): most mistakes are caught before the dashboard is displayed.
 
-Nothing else changes when the author is a model: the sandbox, the validation and your engine are those of the [sandbox setup](sandbox.md). Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person; it will run with *their* rights.
+Nothing else changes when the author is a model: the sandbox, the validation and your engine are those of the [sandbox setup](sandbox.md).
+
+In an assistant such as Claude or ChatGPT, the loop is the conversation itself: an MCP server gives the model a tool that checks and shows the dashboard. See [MCP Apps](mcp-apps.md). Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person; it will run with *their* rights.
 
 ## Check before you show
 

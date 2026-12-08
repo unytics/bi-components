@@ -1848,6 +1848,54 @@ await check('several measures in a chart, in a sandboxed frame: the Host receive
   await page.close();
 });
 
+await check('mcp app: the interface in a fake client draws the result of the server, batches its queries, takes its height and tells the model', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html`);
+  // Three frames deep: client > interface (policy of the client, frame-src 'none') > frame of the library > dashboard
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => window.origin), 'null');
+  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'bar-chart:ready']);
+  const mcp = () => page.evaluate(() => window.mcp);
+
+  step('the protocol');
+  let log = await mcp();
+  assert.equal(log.initialize.protocolVersion, '2026-01-26');
+  assert.equal(log.notifications[0], 'ui/initialize');
+  assert.equal(log.notifications[1], 'ui/notifications/initialized');
+  assert.ok(log.domains.length === 2, JSON.stringify(log.domains));
+  // The result of the server is shown, never the raw arguments of the model
+  assert.equal(await frame.evaluate(() => document.getElementById('raw')), null);
+  assert.ok(await frame.evaluate(() => document.querySelector('#countries') !== null));
+
+  step('the queries of a render leave together');
+  const queries = log.calls.reduce((sum, count) => sum + count, 0);
+  assert.ok(queries >= 3 && log.calls.length < queries, JSON.stringify(log.calls));
+
+  step('the height of the dashboard, then of the interface');
+  const viewHeight = (await page.locator('#view').boundingBox()).height;
+  assert.ok(log.sizes.length >= 1 && viewHeight > 500, `${viewHeight} ${JSON.stringify(log.sizes)}`);
+  assert.equal(log.sizes.at(-1).height, Math.round(viewHeight));
+
+  step('a click on a bar filters the other components, and the model is told');
+  const before = await text(frame, '#card');
+  await clickChart(page, frame, '#countries', 'Italy');
+  assert.notEqual(await text(frame, '#card'), before);
+  await page.waitForFunction(() => window.mcp.contexts.some((context) => context.includes('country = Italy')), null, { timeout: 10000 });
+  log = await mcp();
+  const description = log.contexts.at(-1);
+  assert.match(description, /Filters: country = Italy\./);
+  assert.match(description, /count\(\*\) \(table orders\): 1 row/);
+  assert.match(description, /sum\(revenue\) by channel \(table orders\)/);
+
+  step('a script of the dashboard reaches nothing');
+  assert.deepEqual(log.messages, []);
+  // It did post to every window above it: the client, which listens to its own frame only, ignored it
+  assert.ok(log.strangers.includes('ui/message'), JSON.stringify(log.strangers));
+  assert.ok(!log.notifications.includes('ui/message'));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 // ---------------------------------------------------------------------------
 // Download (attribute `download`, option `downloads` of embedDashboard)
 // ---------------------------------------------------------------------------
