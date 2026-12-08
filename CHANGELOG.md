@@ -9,6 +9,12 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 - `bi-components/markdoc`: the tags of BI Components as [Markdoc](https://markdoc.dev) tags, with the same names and attributes as in HTML: `{% bar-chart measure="revenue" by="country" horizontal=true /%}` renders as `<bar-chart measure="revenue" by="country" horizontal>`. `markdocConfig()` gives the config, written from the manifest; Markdoc checks the types, the choices and the required attributes. `validateMarkdoc(source, { measures, setup })` runs Markdoc's checks, then the validator of the library on the HTML, each problem with its line in the Markdoc text. `bi-components/markdoc/schema.json` (also `dist/bi-components.markdoc.json`) is the same schema as JSON. `@markdoc/markdoc` is an optional peer dependency. Example: `docs/examples/markdoc`.
 - The comparison page with generative UI frameworks covers Markdoc, and how Evidence uses it.
 - A conversation in Markdoc on the site (`examples/generative-ui/markdoc.html`), next to the ones in A2UI and json-render, with the same questions: an agent answers in text, with the tags of BI Components between its sentences and figures inside them. Each answer is checked with `validateMarkdoc` and rendered by Markdoc; a refused answer goes back to the agent with its line. The switch at the top of the three pages has a "Markdoc" choice.
+- `embedDashboard({ connect })`: the addresses a sandboxed frame may call (none by default). With it, a dashboard asks Cube itself through a `<source-cube url token>` the Host puts in front of it, with the token of the viewer; the state, the theme, downloads and print still go through the Host. Without it, a `<source-cube>` in a dashboard is ignored, as before. See [Cube: in a sandboxed frame](https://unytics.io/bi-components/guides/cube/#in-a-sandboxed-frame).
+- The playground has a third engine, Cube, asked by the dashboard from its frame: the viewer's profile chooses the token, and Cube applies its rules. A model is told Cube's measures, dimensions and comparisons (`yoy_364` included), and the validator checks against them. A recorded conversation, "Cube: the same weekdays last year", compares with the same weekdays 364 days before.
+
+### Changed
+
+- The Cube of the example (`docs/examples/cube/cube.js`) allows the origin `null` in its CORS: the one of a sandboxed frame. Its tokens protect it, not CORS.
 
 ### Fixed
 

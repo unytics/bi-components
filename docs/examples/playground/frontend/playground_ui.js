@@ -10,7 +10,7 @@
 // `startHttp` (plain HTTP, servers/fastapi) and the default export (a Streamlit component,
 // servers/streamlit) are the two ways of plugging them.
 //
-// One engine is not on the server: Cube. With it, the page puts a <source-cube> with the token of the viewer in
+// One engine is not on the server: Cube. With it, the page puts a source-cube element with the token of the viewer in
 // front of the dashboard, and the frame asks Cube itself; the policy of the frame names Cube (`connect`) and
 // nothing else. Cube applies its own rules to each query: another viewer is another token.
 import { embedDashboard } from "__BI_COMPONENTS_HOST__";
@@ -318,7 +318,7 @@ function create(root, data, send, ask) {
   }
 
   // Replaces the document of the frame. With Cube, also for another viewer (another token) or another engine:
-  // the <source-cube> is part of the document.
+  // the source-cube element is part of the document.
   function load(html, state) {
     inst.loadedHtml = html;
     inst.inFlight.forEach((waiting) => waiting.reject(new Error("Dashboard replaced")));
@@ -450,7 +450,7 @@ function create(root, data, send, ask) {
         const before = viaCube();
         inst.ui.engine = target.dataset.id;
         if (before || viaCube()) {
-          // To or from Cube: the frame gets its document again, with or without the <source-cube>; the selection is kept
+          // To or from Cube: the frame gets its document again, with or without the source-cube element; the selection is kept
           const { filters, dateRange, options: chosen } = inst.dashboard.state;
           load(inst.loadedHtml ?? "", { filters, dateRange, options: chosen });
         }

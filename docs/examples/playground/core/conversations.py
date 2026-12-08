@@ -370,7 +370,7 @@ def _assistant(text: str, title: str | None = None, html: str | None = None) -> 
     return message
 
 # Written for Cube (the engine "cube" of the account menu): Cube declares a comparison the other engines do not
-# have, the same weekdays 364 days before (yoy_364). The dashboard is the same HTML; the page puts a <source-cube>
+# have, the same weekdays 364 days before (yoy_364). The dashboard is the same HTML; the page puts a source-cube element
 # in front of it, and the frame asks Cube itself.
 CUBE_V1 = """\
 <h1>Weekly sales</h1>

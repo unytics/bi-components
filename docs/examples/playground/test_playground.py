@@ -94,7 +94,7 @@ class BundlerTest(unittest.TestCase):
             self.assertNotIn(legacy, js)
         # The interface: dashboard HTML only goes to the sandboxed frame, or is shown as escaped text
         self.assertIn("inst.dashboard.load(frameHtml(html), ", js)
-        # With Cube, the page puts the <source-cube> in front of the dashboard, and the frame may call Cube alone
+        # With Cube, the page puts the source-cube element in front of the dashboard, and the frame may call Cube alone
         self.assertIn('`<source-cube url="${attr(cube().url)}" token="${attr(profile().cube_token || "")}"></source-cube>\\n${html}`', js)
         self.assertIn("const connect = cube() ? [`${cube().url}/`] : [];", js)
         self.assertNotIn("srcdoc", js)

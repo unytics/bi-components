@@ -65,7 +65,7 @@ ENGINES = {
 }
 
 # Cube, the semantic layer, on the same orders (docs/examples/cube): the Cube of https://unytics.io/bi-components/examples/cube/.
-# It is not an engine of this server: the dashboard asks it from the visitor's browser, through the <source-cube>
+# It is not an engine of this server: the dashboard asks it from the visitor's browser, through the source-cube element
 # the page puts in front of the dashboard, and the frame may call that address and no other (`connect` of
 # embedDashboard). CUBE_URL gives another Cube, e.g. http://localhost:4000/cubejs-api/v1 (docs/examples/cube/README.md).
 CUBE_URL = os.environ.get("CUBE_URL", "https://unytics.io/bi-components/examples/cube-api/v1").rstrip("/")
