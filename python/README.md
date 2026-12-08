@@ -59,14 +59,14 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 |---|---|
 | `validate_spec(raw, max_limit=10000, ...)` | Rebuilds a clean query from what a page sent. Unknown fields are dropped; a wrong type, a size over the limits, or SQL where a name is expected is refused. |
 | `restrict_filters(filters, {"region": [...]})` | Row-level security. Keeps the values asked that the user may see. Refuses when none is allowed, or when the user is allowed nothing. |
-| `compile_sql(spec, tables=..., date_columns=...)` | The DuckDB SQL of a table-mode query. With `tables`, the table and every word of every expression must be known. |
+| `compile_sql(spec, tables=..., date_columns=..., check="words", dialect="duckdb")` | The DuckDB SQL of a table-mode query. With `tables`, the table and every word of every expression must be known. `check="ast"` also checks each expression on its syntax tree; `dialect="snowflake"` writes the SQL for another database. Both need `pip install "bi-components[sqlglot]"`. |
 | `answer_batch(body, resolve)` | Answers a request of `<source-api>`: calls `resolve` for each query, and turns what it raises into the error of that query alone. |
 | `bi_components.streamlit.dashboard(html, resolve_query=...)` | Shows a sandboxed dashboard in a Streamlit app. |
 | `load_measures("measures.yaml")` | Reads a [file of measures](https://unytics.io/bi-components/guides/measures/). `.duckdb(connection).query(spec, rights)` answers the named measures on DuckDB; `.dictionary` is for the validator; `.prompt_text()` is for a model. YAML needs `pip install "bi-components[yaml]"`. |
 
 A refused query raises `bi_components.QueryError`, a `ValueError`. Its message is written for the author of the dashboard: `answer_batch` shows it where the chart would be. Any other exception is logged and answered with "Query failed".
 
-`compile_sql` writes DuckDB SQL. For another database, translate it with [sqlglot](https://github.com/tobymao/sqlglot), which this package does not depend on: `sqlglot.transpile(sql, read="duckdb", write="bigquery")[0]`.
+`compile_sql` writes DuckDB SQL. For another database: `compile_sql(spec, tables=TABLES, check="ast", dialect="bigquery")`, with [sqlglot](https://github.com/tobymao/sqlglot) installed (`pip install "bi-components[sqlglot]"`). The expressions are still read as DuckDB.
 
 ## The same rules as the JavaScript
 

@@ -64,9 +64,59 @@ A tag written with `table="orders"` sends expressions, and your engine decides w
 What your engine does with one:
 
 1. **Grant it, or refuse it.** Accept `mode: "table"` only on the tables you expose, and only for the users you choose. A profile that may explore gets the expressions; the others get the measures.
-2. **Check each expression on the server.** A table you expose, its columns, safe functions, one expression each, no statement or sub-query. `compileSQL(spec, { tables })` in JavaScript, `compile_sql(spec, tables=...)` in Python, check them and write the SQL. A check on the syntax tree, such as [sqlglot](https://github.com/tobymao/sqlglot) in Python, with a list of allowed columns and functions, is stronger still.
+2. **Check each expression on the server.** A table you expose, its columns, safe functions, one expression each, no statement or sub-query. `compileSQL(spec, { tables })` in JavaScript, `compile_sql(spec, tables=...)` in Python, check them and write the SQL. In Python, `check="ast"` also checks each expression on its syntax tree (below).
 3. **Apply the rights** as for any query: they are filters your engine adds, whatever the expression.
-4. **Mind the dialect.** The expressions of the library are written for DuckDB. An engine that runs them on Snowflake or BigQuery translates them (`sqlglot.transpile(sql, read="duckdb", write="snowflake")`), or tells the model which dialect to write in its prompt.
+4. **Mind the dialect.** The expressions of the library are written for DuckDB. An engine that runs them on Snowflake or BigQuery writes the SQL in that dialect (`dialect="snowflake"`, below), or tells the model which dialect to write in its prompt.
+
+### The check on the syntax tree
+
+``` python
+from bi_components import compile_sql
+
+TABLES = {"orders": ["date", "country", "channel", "revenue"]}
+
+sql = compile_sql(spec, tables=TABLES, date_columns={"orders": "date"}, check="ast")
+sql = compile_sql(spec, tables=TABLES, date_columns={"orders": "date"}, check="ast", dialect="snowflake")
+```
+
+`pip install "bi-components[sqlglot]"` first: the check uses [sqlglot](https://github.com/tobymao/sqlglot). Without it, `compile_sql` checks words as before, and `check="ast"` raises an `ImportError` that says what to install.
+
+The word check reads an expression as a list of words: each must be a column of the table or a safe word. The check on the syntax tree reads it as the database does, and allows only:
+
+- the columns of the table of the query, with no table before them (`revenue`, `"revenue"`; not `other.revenue`);
+- literals and operators: numbers, strings, `date '2026-01-01'`, `interval 1 day`, arithmetic, comparisons, `and`, `or`, `in (...)`, `between`, `like`, `||`, `case`, a cast to a plain type;
+- the functions the word check allows: `sum`, `count`, `round`, `coalesce`, `date_trunc`, `strftime`, `lower`... One list for both checks.
+
+Anything else is refused, however it is written or nested. Most hostile expressions are already refused by their words (`select`, `read_csv`, a comment). The tree also sees what words cannot:
+
+| Expression, on a table with the columns `revenue`, `country`, `getvariable` | Refused with |
+|---|---|
+| `getvariable('key')`: a column name, called | `Forbidden function "getvariable" in expression: …` |
+| `revenue::int[]` | `Forbidden type "INT[]" in expression: …` |
+| `revenue[1]`, `[revenue, country]` | `Lists, structs and indexes are not allowed in expression: …` |
+| `revenue -> 'key'` | `JSON operators (->, ->>) are not allowed in expression: …` |
+| `revenue.country` | `Only the columns of the table are allowed, not "revenue.country", in expression: …` |
+| `revenue country` | `An alias is only allowed at the end, as in "sum(revenue) as total" in expression: …` |
+
+The messages are written for the author of the dashboard: a model that gets one back corrects its expression.
+
+`compile_sql` runs the check on the syntax tree after the word check, never instead of it: a query passes both. The two read the text in different ways, so an expression one of them misreads is refused by the other. Then `compile_sql` reads the whole statement again, and refuses it if it reads another table than the one of the query.
+
+`validate_expression_tree(expression, columns)` checks one expression on its tree alone, for an engine that builds its SQL itself.
+
+### Another dialect
+
+`dialect="snowflake"` (or `"bigquery"`, `"postgres"`, any dialect of sqlglot) writes the statement for that database. The expressions are still read as DuckDB, the language of the library, so a dashboard does not change with the database:
+
+``` python
+compile_sql(
+    {"mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "dimensions": ["strftime(date, '%Y')"]},
+    tables=TABLES, check="ast", dialect="bigquery",
+)
+# SELECT FORMAT_DATE('%Y', date) AS `strftime(date, '%Y')`, SUM(revenue) AS `sum(revenue)` FROM orders GROUP BY 1
+```
+
+With `check="ast"`, the SQL your database runs is written from the tree that was checked. An engine that runs on several databases keeps one set of dashboards.
 
 The browser checks expressions before they leave a sandboxed frame: no statement, no sub-query, no unsafe function. That check gives a quick error to the author or the model. It is not the security boundary: your engine is. See [What your server must check](query-engine.md#what-your-server-must-check).
 
