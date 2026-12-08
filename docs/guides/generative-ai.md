@@ -89,7 +89,7 @@ Between 2 and 3, [check the HTML](#check-before-you-show): most mistakes are cau
 
 Nothing else changes when the author is a model: the sandbox, the validation and your engine are those of the [sandbox setup](sandbox.md).
 
-In an assistant such as Claude or ChatGPT, the loop is the conversation itself: an MCP server gives the model a tool that checks and shows the dashboard. See [MCP Apps](mcp-apps.md). Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person; it will run with *their* rights.
+In an assistant such as Claude or ChatGPT, the loop is the conversation itself: an MCP server gives the model a tool that checks and shows the dashboard. See [MCP Apps](mcp-apps.md). In [Open WebUI](../examples/open-webui.md), the open-source chat interface, a tool server does the same: its tool checks the dashboard with the Python validator and answers with the page Open WebUI shows. Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person; it will run with *their* rights.
 
 ## Check before you show
 
@@ -152,6 +152,8 @@ Two examples draw a dashboard as the result of a tool, in a React app:
 
 - [**Vercel AI SDK**](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
 - [**CopilotKit**](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
+
+In a chat interface you run rather than build, [**Open WebUI**](../examples/open-webui.md), the tool is on a server of yours, in Python: it checks the HTML with `validate_dashboard`, and its answer is the page shown in the conversation.
 
 An agent built on A2UI or json-render places components from a catalog instead: BI Components ships one for each, `bi-components/a2ui` and `bi-components/json-render`, with your measures in their instructions and the validator on what the agent wrote. See [A2UI, json-render and Markdoc catalogs](generative-ui-catalogs.md). The same page shows `bi-components/markdoc`, the tags as Markdoc tags, for an agent or a site that writes Markdoc.
 

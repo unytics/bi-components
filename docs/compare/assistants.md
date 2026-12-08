@@ -49,11 +49,12 @@ BI Components [supports MCP Apps](../guides/mcp-apps.md). An MCP server gives th
 
 The server [checks the HTML](../guides/generative-ai.md#check-before-you-show) before it is shown, and answers the queries of the dashboard with your engine and the rights of the user of the MCP session. The dashboard runs in a sandboxed frame inside the frame of the client, with no network: a click on a bar filters the page, and the model is told what is selected.
 
-So one dashboard, written once, can be shown in three places:
+So one dashboard, written once, can be shown in four places:
 
 - in a **Streamlit app**, with the [Streamlit component](../guides/python.md#streamlit) of the Python package;
 - in **your other apps**, with [`<source-api>`](../guides/backend.md) or [`embedDashboard`](../guides/sandbox.md);
-- in **Claude or ChatGPT**, with [MCP Apps](../guides/mcp-apps.md).
+- in **Claude or ChatGPT**, with [MCP Apps](../guides/mcp-apps.md);
+- in **Open WebUI**, the open-source chat interface you run with your own models, with a [tool server](../examples/open-webui.md).
 
 One engine, one grammar, every surface. The founding use case of BI Components was the first two: a conversational interface inside an existing Streamlit app, used by thousands of people in the stores and at the headquarters of a large retail network, who have no account on the warehouse, on a custom engine that runs some queries on Snowflake and some on DuckDB. The third lets the analysts of the same company see the same figures in their assistant.
 

@@ -46,6 +46,7 @@ jobs:
       # orders of the examples. The browser jobs run the same cases against the engine of the browser.
       - run: python -m unittest discover python/tests
       - run: python -m unittest docs/examples/playground/test_playground.py
+      - run: python -m unittest docs/examples/open-webui/test_open_webui.py
 
   # The dbt project of the examples (docs/examples/metricflow): dbt builds it on DuckDB, the semantic manifest
   # it writes is the one in the repository, and MetricFlow gives the rows of the measures engine.
