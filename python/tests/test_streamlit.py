@@ -37,16 +37,17 @@ class Rerun(Exception):
     """What `st.rerun()` does: it stops the script."""
 
 
-def fake_streamlit(batches: list):
-    """A stand-in for Streamlit: a session, `rerun`, and a component that returns the given batches in turn."""
+def fake_streamlit(batches: list, events: list | None = None):
+    """A stand-in for Streamlit: a session, `rerun`, and a component that returns the given batches (and events) in turn."""
     st = types.SimpleNamespace(session_state={}, mounted=[])
+    events = events if events is not None else []
 
     def rerun():
         raise Rerun
 
-    def component(*, key, data, on_pending_queries_change):
+    def component(*, key, data, on_pending_queries_change, on_events_change):
         st.mounted.append({"key": key, "data": json.loads(json.dumps(data))})
-        return types.SimpleNamespace(pending_queries=batches.pop(0) if batches else None)
+        return types.SimpleNamespace(pending_queries=batches.pop(0) if batches else None, events=events.pop(0) if events else None)
 
     st.rerun = rerun
     return st, component
@@ -61,8 +62,8 @@ class DashboardTest(unittest.TestCase):
 
     def test_signature(self):
         parameters = inspect.signature(module.dashboard).parameters
-        self.assertEqual(list(parameters), ["html", "resolve_query", "height", "theme", "state", "key"])
-        self.assertEqual({name: parameter.default for name, parameter in parameters.items() if name not in ("html", "resolve_query")}, {"height": 600, "theme": None, "state": None, "key": None})
+        self.assertEqual(list(parameters), ["html", "resolve_query", "height", "theme", "state", "key", "on_event"])
+        self.assertEqual({name: parameter.default for name, parameter in parameters.items() if name not in ("html", "resolve_query")}, {"height": 600, "theme": None, "state": None, "key": None, "on_event": None})
         self.assertTrue(all(parameter.kind is inspect.Parameter.KEYWORD_ONLY for name, parameter in parameters.items() if name != "html"))
 
     def run_script(self, st, component, resolve, **options):
@@ -128,6 +129,33 @@ class DashboardTest(unittest.TestCase):
             self.run_script(st, component, resolve)
         self.run_script(st, component, resolve)  # the answer is the one of that query: delivered, not computed again
         self.assertEqual(st.mounted[-1]["data"]["settled_queries"], {"r1": {"rows": [{"options": {"with_tax": True}}], "meta": {}}})
+
+    def test_on_event_gets_the_queries_from_python_and_the_rest_from_the_browser_once_each(self):
+        logged = []
+        resolve = lambda spec: {"rows": [{"store": "Store Lyon", "revenue": 1}]}  # noqa: E731
+        batch = {"seq": 1, "queries": {"r1": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"]}}}
+        first = {"source": "a", "events": [{"id": 1, "type": "load", "time": "2026-12-08T09:00:00.000Z", "dashboard": None, "html_length": 40}]}
+        second = {"source": "a", "events": [*first["events"], {"id": 2, "type": "first_figure", "time": "2026-12-08T09:00:00.300Z", "dashboard": None, "duration_ms": 300}]}
+        remounted = {"source": "b", "events": [{"id": 1, "type": "load", "time": "2026-12-08T09:01:00.000Z", "dashboard": None, "html_length": 40}]}
+        st, component = fake_streamlit([batch, batch], [first, second, second, remounted, ["not", "events"]])
+        with self.assertRaises(Rerun):
+            self.run_script(st, component, resolve, on_event=logged.append)
+        self.assertTrue(st.mounted[0]["data"]["events"])
+        for _ in range(4):
+            self.run_script(st, component, resolve, on_event=logged.append)
+        self.assertEqual([(event["type"], event["dashboard"]) for event in logged], [
+            ("load", "sales"), ("query", "sales"), ("first_figure", "sales"), ("load", "sales"),
+        ])
+        self.assertEqual(logged[1]["row_count"], 1)
+        self.assertNotIn("Store Lyon", json.dumps(logged))
+        self.assertNotIn("id", logged[0])
+
+    def test_without_on_event_the_browser_sends_no_event(self):
+        st, component = fake_streamlit([])
+        self.run_script(st, component, lambda spec: {"rows": []})
+        self.assertNotIn("events", st.mounted[0]["data"])
+        with self.assertRaisesRegex(TypeError, "on_event"):
+            self.run_script(st, component, lambda spec: {"rows": []}, on_event="log.jsonl")
 
     def test_what_the_page_sends_is_untrusted(self):
         resolve = mock.Mock(return_value={"rows": []})

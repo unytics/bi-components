@@ -30,6 +30,7 @@
     const total = { revenue: rows.reduce((sum, row) => sum + row.revenue, 0), margin_rate: 0.2 };
     const params = new URLSearchParams(location.search);
     window.errors = [];
+    window.events = [];
     window.embedded = embedDashboard(document.getElementById('sandbox'), {
       html: document.getElementById('dashboard-template').innerHTML,
       css: 'body { font-family: system-ui, sans-serif; margin: 0; background: var(--bic-bg); color: var(--bic-fg); }',
@@ -39,6 +40,9 @@
         meta: { labels: { store: 'Magasin', revenue: 'Revenue' }, formats: { revenue: 'eur', margin_rate: 'pct' } },
       }),
       onRuntimeError: (error) => window.errors.push(error.message),
+      // Observability: every event, as an application would log it (tests/e2e/run.mjs checks that no row is in them)
+      onEvent: (event) => window.events.push(event),
+      dashboardId: 'export-host',
       // Without ?downloads=on the option is not given at all: the Host of before this option
       ...(params.get('downloads') === 'on' ? { downloads: true } : {}),
     });
