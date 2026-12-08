@@ -5,242 +5,331 @@ search:
 robots: noindex, nofollow
 ---
 
-# BI Components : analyse stratégique et technique
+# BI Components : analyse stratégique (v2)
 
-*Décembre 2026. Rapport interne, écrit sans complaisance. Il porte sur le dépôt à son dernier commit (`0230b30`, #47), sur ses chiffres publics et sur le marché tel qu'il est aujourd'hui.*
+*Décembre 2026. Rapport interne. Cette version remplace la v1, qui jugeait le projet comme une alternative aux outils de BI. Ce n'est pas son objectif, et la v1 en tirait de mauvaises conclusions. La v2 part de l'usage réel et garde un point de vue indépendant : elle dit aussi ce qui ne va pas.*
 
 ---
 
 ## 0. En une page
 
-**Verdict.** Le code est de bonne qualité, bien testé et pensé pour la sécurité, mieux que la plupart des projets open source de cette taille. **Le produit, lui, n'a pas encore trouvé son marché**, et sa feuille de route actuelle l'en éloigne : elle copie, fonctionnalité par fonctionnalité, des plateformes BI qui ont cent fois plus de moyens, alors que la seule idée vraiment différenciante du projet n'est ni mesurée, ni vendue, ni distribuée.
+**Ce qu'est vraiment BI Components.** C'est **la couche d'affichage d'un moteur de métriques que vous possédez déjà**, dans **les applications que vous avez déjà**. Un humain ou un LLM écrit le tableau de bord avec des balises. Les balises décrivent des questions (« le CA par magasin, comparé à la période comparable »). C'est votre moteur qui y répond, avec ses règles, ses backends et les droits de la personne qui regarde.
 
-**Ce qui est rare et a de la valeur.** Peu d'outils savent faire ceci : **un tableau de bord écrit par quelqu'un en qui on n'a pas confiance (un LLM, un client) s'affiche dans une application, chaque requête est vérifiée, et chaque requête reçoit une réponse avec les droits de la personne qui regarde.** Tout le reste (graphiques, pivots, filtres, export) est devenu une commodité. Un agent de code l'écrit en quelques jours, et ce dépôt le prouve : les dix chantiers de la feuille de route ont été livrés entre le 4 et le 8 décembre.
+**Le cas d'origine, et il est en production.** Un grand réseau de distribution l'utilise pour ajouter une interface conversationnelle dans une application Streamlit qui sert des milliers d'utilisateurs, en magasin et au siège. Ce cas a plusieurs particularités :
 
-**Chances de devenir un outil de référence, en l'état : faibles.** 13 étoiles, 0 fork, 0 issue externe, ~640 téléchargements npm par mois (dont une bonne part vient sans doute de la CI et des miroirs), un seul mainteneur. Le message parle à trois publics à la fois et ne convainc vraiment aucun des trois. Surtout, la vague « l'assistant fait le dashboard » (Claude Dashboards, ChatGPT, Gemini) a rendu inutile le cas le plus visible, « je demande un dashboard à un chatbot sur mes données internes ».
+- les utilisateurs n'ont pas de compte sur l'entrepôt de données ;
+- le moteur de métriques est développé sur mesure, avec des modes de calcul propres à l'entreprise, comme ses périodes comparables ;
+- il s'exécute tantôt sur Snowflake, tantôt sur DuckDB ;
+- tout doit vivre dans les applications existantes, puis être proposé aux équipes qui développent les applications métier.
 
-**Ce qui pourrait changer la donne.** Se repositionner sur **la couche de rendu gouvernée de l'analytique générative** : pour les éditeurs SaaS qui intègrent leur propre agent, et pour les fournisseurs de données qui veulent apparaître dans Claude, ChatGPT ou Copilot via MCP Apps. Cela suppose d'arrêter la course aux fonctionnalités et d'investir dans quatre choses que le projet n'a pas : **des preuves** (benchmarks de génération par LLM), **des connecteurs** (couches sémantiques, entrepôts), **un format interopérable** (JSON compatible A2UI / MCP Apps, à côté du HTML) et **de la distribution**.
+**Y a-t-il une alternative ?** Pour cette combinaison précise, **pas vraiment, sauf l'écrire soi-même**. Les assistants (Claude Dashboards), les outils de « data agents » (Snowflake Intelligence, nao…) et la BI embarquée (Luzmo, Embeddable…) imposent tous **leur** moteur, **leurs** comptes ou **leur** interface. Le vrai concurrent, c'est **le développement maison**. Avec les agents de code, il coûte de moins en moins cher. C'est donc contre lui que le projet doit se justifier.
 
-**Faut-il investir ?** Oui, mais peu, de façon ciblée et avec des critères d'arrêt. Il faut 90 jours pour vérifier qu'au moins un vrai utilisateur externe (un SaaS, un fournisseur de données, un projet open source) l'adopte pour le cas « agent + droits du viewer ». Sans cela, la bibliothèque doit devenir l'infrastructure interne de produits verticaux Unytics, et non un produit en soi. Détails en §6 et §7.
+**Verdict.** BI Components a sa place dans le paysage. Il ne l'a pas en tant que « BI », mais en tant que **frontend sans moteur (« headless ») pour les moteurs de métriques maison, conçu pour être écrit par un LLM**. Cette catégorie est réelle (toutes les grandes entreprises qui ont une couche métier propre), peu occupée et en croissance, car chacune veut maintenant « sa » conversation sur « ses » chiffres. En revanche, **le site raconte autre chose** : il parle de BI générative, met en avant une page statique sur un CSV, se compare à sept outils de BI et promet une sécurité trop forte. Il faut réécrire le message bien plus que le code.
+
+**Stratégie recommandée, en trois cercles.**
+
+1. **Le cas d'origine d'abord.** C'est un utilisateur en production avec des milliers de personnes : la meilleure ressource du projet. On en tire des évaluations réelles, de l'observabilité et de la robustesse.
+2. **Ensuite, les équipes internes qui développent les applications métier.** Il leur faut un kit prêt à l'emploi : le contrat du moteur, des wrappers, un thème et une gouvernance.
+3. **Enfin, l'open source**, avec un message net : *« Bring your own metrics engine »*. On ne vise pas des milliers d'étoiles. On vise d'être **la réponse évidente** pour les équipes qui ont le même problème.
 
 ---
 
-## 1. Ce qu'est le dépôt, en faits
+## 1. Ce que la v1 avait mal compris
 
-| | |
+| v1 | Réalité |
 |---|---|
-| Nature | Bibliothèque de Web Components (`<score-card>`, `<bar-chart>`, `<data-table>`…), sans framework, ECharts pour le rendu, DuckDB-WASM pour les fichiers |
-| Trois modes | 1) page statique sur CSV/Parquet ; 2) votre backend via `<source-api>` ; 3) **bac à sable** : `embedDashboard()` + `resolveQuery`, HTML non fiable dans une iframe isolée |
-| Extras | Validateur de dashboards (`validateDashboard`, CLI `npx bi-components validate`), manifeste et référence textuelle pour les modèles, fichier de mesures (YAML), paquet Python (portage des contrôles et du compilateur SQL, moteur DuckDB, composant Streamlit), serveur d'exemple MCP Apps |
-| Taille | ~13 800 lignes de code cœur (JS + Python), ~1 100 lignes de doc de composants, 7 pages de comparaison, un CHANGELOG de 47 Ko |
-| Qualité | 885 tests unitaires verts en 3,5 s ; 37 pages de tests navigateur, CI sur Chromium, Firefox et WebKit |
-| Bundle | `bi-components.js` : **1,32 Mo minifié, 448 Ko gzip** (ECharts complet embarqué). Host : 109 Ko (39 Ko gzip) |
-| Traction | 13 étoiles, 0 fork, 0 issue externe, ~640 téléchargements npm sur 30 jours, paquet PyPI **inexistant** (404) bien que documenté |
-| Rythme | L'historique visible commence le 4 décembre 2026 : 50 commits en 4 jours, la plupart écrits par des agents de code |
-| Licence | MIT |
+| Comparait le projet à Evidence, Rill, Lightdash… et concluait qu'il perdait sur leur terrain | Ce n'est pas son terrain. Ces outils apportent leur propre moteur et leur propre application. BI Components sert justement à **ne pas** en adopter un. |
+| « Aucun utilisateur visible » | Il y a un utilisateur en production, à grande échelle. Il n'est simplement pas visible publiquement. C'est un problème de **communication**, pas d'adoption. |
+| Recommandait des connecteurs vers Cube, dbt SL, Snowflake Semantic Views | Utile pour certains, mais hors sujet pour le cœur de cible : les équipes qui ont **leur** moteur. La priorité est un **contrat de moteur** clair, pas des connecteurs. |
+| Faisait du « safe to embed » la proposition de valeur centrale | La sécurité est une **condition**, pas la proposition de valeur. Et une partie de la promesse (la vérification des requêtes dans le navigateur) relève du serveur, pas du JavaScript (§5). |
+| Voyait Claude Dashboards comme une menace directe | C'est une menace **partielle et future**, pas actuelle : les utilisateurs en magasin n'ont pas de compte Claude, et le moteur n'est pas branché dessus (§3.1). |
+
+Restent valables : l'absence de mesure de la promesse « un LLM écrit cette grammaire correctement », l'inflation de la grammaire, la taille du bundle, l'hygiène de release (versions, PyPI, To Do non à jour) et le style de la documentation.
 
 ---
 
-## 2. Implémentation : le bon, le mauvais, le très mauvais
+## 2. Le problème que résout BI Components, formulé correctement
 
-### 2.1 Le bon
+Une entreprise a :
 
-1. **Le bon niveau d'abstraction pour un LLM.** Des balises déclaratives qui disent *quoi* montrer, jamais *comment* le calculer. La requête est décrite (mesures, dimensions, filtres), pas écrite. C'est exactement l'intuition de A2UI (Google), qui a atteint sa version 1.0 en novembre 2026 : un catalogue de composants approuvés et une sortie qui est une donnée, pas du code. BI Components l'a eue tôt et pour un domaine précis.
-2. **Un modèle de sécurité pensé pour la menace réelle.** `docs/guides/security.md` est remarquable. Il couvre l'iframe `allow-scripts` sans `allow-same-origin`, une CSP `default-src 'none'`, une double iframe contre la navigation, des messages acceptés seulement depuis la bonne `event.source`, des requêtes reconstruites à partir d'un schéma strict, `restrictFilters` qui transforme une condition en liste de valeurs autorisées, des limites de débit sur les téléchargements et les liens, et une impression assainie puis verrouillée. Il dit aussi honnêtement ce qui reste à la charge de l'intégrateur (canaux via le Host, WebRTC, déni de service). Peu de projets écrivent ce genre de page.
-3. **Une seule source de vérité pour la grammaire.** `src/manifest.js` produit à la fois la référence donnée au modèle, le validateur et le JSON du manifeste. Le validateur renvoie des erreurs écrites pour être réinjectées au modèle. C'est la bonne boucle (générer, valider, corriger).
-4. **Les tests.** Il y a des fixtures partagées entre JS et Python (`tests/fixtures/*.json`), donc les deux portages refusent les mêmes requêtes et produisent le même SQL. Les tests e2e tournent sur trois navigateurs et incluent des tableaux de bord hostiles. Le niveau est rare pour un projet à un mainteneur.
-5. **Zéro framework, zéro build côté utilisateur.** Une balise `<script>` suffit, et cela marche dans React, Vue, Svelte, Streamlit et dans une page statique. Le coût d'essai est très faible.
-6. **Du soin sur les détails.** Les requêtes d'un rendu partent en un seul POST (`http-api.js`), un seul `run_queries` par rendu en MCP. L'état est dans l'URL, `describeView` dit au modèle ce qui est affiché, et l'export Excel est écrit par le Host et non par la frame. Le CHANGELOG explique la migration à chaque version.
-7. **MCP Apps traité tôt et bien.** Le dashboard ne s'exécute jamais dans l'interface MCP. Il tourne dans une frame imbriquée, et la frame ne voit que ce que le serveur a vérifié. C'est le bon réflexe.
+1. **un moteur de métriques à elle** : des définitions métier, des calendriers et périodes comparables propres, un routage entre plusieurs backends (entrepôt, DuckDB, cache), des règles de droits ;
+2. **des applications à elle** : Streamlit, React, des applications métier, des portails ;
+3. **des utilisateurs qui ne sont pas des analystes** et n'ont ni compte sur l'entrepôt, ni compte BI, ni compte d'assistant IA ;
+4. **l'envie de leur donner une interface conversationnelle** : « montre-moi mon magasin contre la période comparable, par famille de produits ».
 
-### 2.2 Le mauvais
+Elle a alors besoin de **trois choses** qu'aucun produit du marché ne lui vend séparément :
 
-1. **Une grammaire qui grossit et se complique.** La promesse est « une douzaine de balises et une poignée d'attributs ». La réalité, c'est une vingtaine de balises, une trentaine d'attributs partagés et **des mini-langages cachés dans des chaînes d'attributs** : `format="margin_rate:pct:bad<0.1:warn<0.2:good>=0.3"`, `format="M2:line:right"`, `axis="0..150000, right 0..1"`, `annotations="2026-03-01..2026-03-15:Sale, 2026-06-12:Launch"`. Chacun est une syntaxe de plus que le modèle peut mal écrire et que le validateur doit analyser. Le budget de la référence est passé de 12 000 à **20 000 caractères** (16 849 aujourd'hui) : il a été relevé plutôt que tenu. Chaque fonctionnalité ajoutée dégrade un peu la promesse centrale.
-2. **Un bundle monolithique de 448 Ko gzip.** ECharts est embarqué en entier pour afficher trois cartes et un graphique en barres. C'est acceptable dans une iframe mise en cache, mais rédhibitoire pour un SaaS soucieux de ses Core Web Vitals, et c'est la première chose qu'un développeur front regardera (bundlephobia).
-3. **Un seul dialecte SQL, DuckDB.** Le compilateur (`sql_compiler.js` / `sql.py`) et les règles de sécurité sont écrits pour DuckDB. Pour BigQuery, Snowflake ou Postgres, la doc renvoie à `sqlglot.transpile`. Or c'est justement là que sont les données des entreprises qui ont un vrai besoin.
-4. **Pas de connecteur vers les couches sémantiques existantes.** Ni Cube, ni dbt Semantic Layer / MetricFlow, ni Snowflake Semantic Views, ni LookML, ni Malloy. Le « mode sémantique » demande à chaque équipe d'écrire son propre `resolveQuery`. Le fichier de mesures maison (#34) ajoute **un format de plus** dans un monde qui en a déjà trop, au lieu de lire ceux qui existent.
-5. **Une seule devise nommée : `eur`** (`src/format.js`). Un développeur américain qui essaie la bibliothèque voit des euros partout, et le format `usd` n'existe pas. C'est un détail, mais un détail qui signale « projet local ».
-6. **Une hygiène de release fragile.** `package.json` dit 1.5.0, le CHANGELOG annonce une 1.6.0 « Not released yet », et le guide MCP Apps épingle `bi-components@1.6.0` alors que cette version n'existe pas sur npm. Le guide Python dit `pip install bi-components` alors que PyPI répond 404. L'index de la feuille de route (`docs/todo/index.md`) présente encore comme « prochains développements » dix chantiers déjà livrés (#34 à #47).
-7. **Une logique de sécurité dupliquée dans deux langages.** `host-bridge.js` est porté dans `spec.py`, et `sql_compiler.js` dans `sql.py`, avec un module `_js.py` qui émule les espaces, la longueur UTF-16 et la « truthiness » de JavaScript. Les fixtures partagées limitent le risque, mais chaque règle de sécurité doit être écrite et maintenue deux fois. Une divergence entre les deux, c'est une faille.
-8. **Une documentation volumineuse et au style déroutant.** Elle est exhaustive, mais écrite dans un anglais simplifié très particulier (« a page of your own », « the period of the page », « Host » avec majuscule) qui se lit comme une traduction. Pour un projet qui doit inspirer confiance à des développeurs anglophones, la forme compte. Les trois modes, présentés à égalité dès la première page, diluent le message.
-9. **Un playground qui n'est pas branché sur un modèle.** C'est la démo phare, et elle rejoue des conversations enregistrées. Pour un projet dont la promesse est « un LLM écrit ça correctement », c'est précisément ce qu'il faudrait montrer en direct.
-10. **Accessibilité et i18n minimales.** Pas d'alternative textuelle aux graphiques, et l'interface (presets, libellés) est en anglais. Dans un produit B2B européen ou public, cela finit par bloquer.
-
-### 2.3 Le très mauvais
-
-1. **La promesse centrale n'est pas mesurée.** « A grammar a model gets right » est l'argument numéro un, et il n'existe aucun benchmark : pas de jeu de questions, pas de taux de succès par modèle (Claude, GPT, Gemini, modèles ouverts), pas de comparaison avec la génération libre de HTML/React ou avec un format JSON. Sans ces chiffres, l'argument est une opinion. Avec eux, ce serait le meilleur outil marketing du projet (« 97 % de dashboards valides du premier coup avec Haiku, contre 71 % en React libre »).
-2. **Construire dans le vide.** 50 commits en 4 jours, sept pages de comparaison, dix chantiers livrés, et aucun utilisateur externe visible pour dire lesquels comptaient. La feuille de route est **dérivée des listes de fonctionnalités des concurrents**, pas des demandes d'utilisateurs. C'est un tapis roulant : face à Lightdash, qui sort plusieurs versions par jour, ou à Evidence, qui a une équipe financée, on ne rattrape jamais l'écart sur leur terrain. Et maintenant que ces fonctionnalités s'écrivent en quelques jours avec un agent, **elles ne protègent plus de rien**.
-3. **Une promesse « safe to embed » sans audit externe.** Le slogan engage beaucoup. Derrière, il y a un assainisseur HTML/SVG écrit maison pour l'impression, une validation SQL à base d'expressions régulières (`checkExpression`, une liste de mots interdits plus une liste de fonctions sûres) et des défenses JavaScript contre WebRTC que la doc qualifie elle-même de « défense en profondeur, pas une garantie ». La doc est honnête sur ce point, mais la surface d'attaque grandit à chaque fonctionnalité (téléchargements, liens, impression, Excel). Les tests de sécurité ne sont faits que sur Chromium. **Un seul contournement publié suffirait à détruire la seule proposition de valeur différenciante.** C'est le risque majeur du projet.
-4. **Un positionnement qui parle à tout le monde, donc à personne.** Le mode 1 (page statique) affronte Evidence, Observable Framework et Quarto, où il perd. Le mode 2 (votre backend) affronte Metabase embarqué, Embeddable et Luzmo, où il perd en fonctionnalités. Le mode 3 (bac à sable pour du code généré) est **le seul où il gagne**, mais c'est le plus difficile à expliquer et il est présenté en dernier.
-
----
-
-## 3. Le paysage, fin 2026
-
-Il faut placer BI Components par rapport à **cinq familles**, pas seulement par rapport aux outils BI des pages de comparaison.
-
-### 3.1 Les assistants généralistes qui deviennent des outils data
-
-- **Claude.** Les artifacts appellent les connecteurs MCP au chargement (été 2026). **Claude Dashboards** est sorti en bêta le 8 octobre, puis en GA le 10 novembre dans **Claude Data**, avec requêtes certifiées, partage de résultats en direct, historique de versions et design systems. Pour un analyste ou un manager qui veut « un dashboard sur nos ventes », c'est désormais une phrase dans Claude, sans rien intégrer.
-- **ChatGPT, Gemini, Copilot** suivent la même trajectoire, via les Apps SDK, MCP Apps et A2UI pour Gemini.
-
-**Conséquence.** Le cas « dashboard interne généré par chat » est **pris par les plateformes**. Personne ne va intégrer une bibliothèque pour faire ce que Claude fait seul. Ces plateformes génèrent du HTML/React libre, sans grammaire contrainte, et pour un usage interne entre collègues de confiance, c'est suffisant.
-
-**Ce qu'elles ne font pas** (et ne feront pas, parce que ce n'est pas leur modèle) :
-
-- s'afficher **dans le produit d'un éditeur**, devant **ses** clients, avec **son** authentification et **ses** droits par locataire ;
-- garantir qu'un dashboard créé par l'auteur A et vu par le viewer B ne fait voir à B que ce que B a le droit de voir, et n'exfiltre rien vers A ;
-- garantir qu'un fournisseur de données affiche ses données **de la même façon** dans Claude, ChatGPT et Copilot.
-
-C'est l'espace qui reste. Il est réel, mais étroit.
-
-### 3.2 Les agents d'analyse conversationnelle dédiés
-
-Hex (Threads), Databricks Genie / AI/BI, Snowflake Intelligence / Cortex Analyst, Looker Conversational Analytics, ThoughtSpot Spotter, Omni, Julius, nao (open source), WisdomAI (qui vise le « plug & play » dans les applications SaaS). Ces outils sont **à plein temps** sur le sujet : ils ont la couche de contexte (sémantique, dbt, règles métier), les évaluations, le chat, Slack et la gouvernance.
-
-**BI Components ne doit pas les concurrencer.** Il n'a ni agent, ni couche de contexte, ni données. En revanche, il peut leur **servir de format de sortie**. La page de comparaison avec nao le constate : nao a reconstruit le même bac à sable pour ses dashboards les plus ambitieux. C'est un signal : la brique est utile, et chacun la refait.
-
-### 3.3 La BI « as code » (les pages de comparaison actuelles)
-
-Evidence, Rill, Lightdash, dbt Charts, Observable Framework. Ces outils sont destinés aux équipes data, versionnés dans Git et conçus pour qu'un agent de code puisse les écrire. **Ce sont des applications.** BI Components y est une alternative plus pauvre, sauf sur le bac à sable, qui ne leur sert à rien puisque l'auteur y est de confiance.
-
-### 3.4 L'analytique embarquée pour SaaS
-
-Luzmo (et Luzmo IQ), Embeddable, Cube (et son agent), Metabase embedded, Explo, GoodData, Sigma, Qrvey, Toucan. Ce marché paie : les éditeurs SaaS achètent pour ne pas construire, et tous ajoutent de l'IA. Mais ce sont des plateformes, avec éditeur visuel, multi-locataire, SLA et support.
-
-**C'est là que se trouve l'acheteur naturel du mode 3** : un éditeur SaaS qui veut que **son** copilote réponde par un dashboard, dans **son** produit, sur **ses** données, avec **ses** droits. Aujourd'hui, il prend une plateforme, ou il bricole du HTML généré sans garde-fou.
-
-### 3.5 Les protocoles de « generative UI »
-
-- **A2UI** (Google) : JSON déclaratif, catalogue de composants approuvés, rendu natif, transport sur A2A ou AG-UI, version 1.0 en novembre 2026. **C'est la même philosophie que BI Components, en généraliste et portée par Google.**
-- **MCP Apps** (extension MCP : Claude, ChatGPT, Copilot, Goose) : HTML dans une iframe isolée.
-- Les Apps SDK d'OpenAI, AG-UI (CopilotKit), MCP-UI, Thesys C1, json-render, l'AI SDK de Vercel.
-
-**Conséquence.** La couche « composants génériques que l'agent assemble » va se standardiser autour de A2UI et MCP Apps. BI Components ne gagnera pas comme format générique. Il peut gagner comme **le catalogue analytique de référence pour ces protocoles** : les composants data (requête décrite et non embarquée, filtres croisés, droits du viewer) que A2UI ne fournit pas.
-
-### 3.6 Les outils verticaux
-
-Des acteurs résolvent le même problème dans un métier précis : finance (Pigment, Mosaic, Abacum), e-commerce (Triple Whale, Polar), marketing (Funnel, Supermetrics), RH, santé, collectivités. Ils vendent **la réponse métier** (les bons KPI, les bonnes définitions, les bons connecteurs), pas des composants. La valeur se capte là : un dashboard générique n'a pas de valeur, un dashboard de marge e-commerce juste dès la première fois en a.
-
----
-
-## 4. Le positionnement actuel est-il bon ?
-
-**Partiellement.** Le slogan « AI-generated dashboards, safe to embed » est **juste** : il nomme le seul endroit où le projet est fort. Mais le reste contredit le slogan :
-
-| Signal | Ce qu'il dit au visiteur |
+| Besoin | Ce que fournit BI Components |
 |---|---|
-| Trois modes présentés à égalité, le statique en premier | « C'est une alternative à Evidence » (et moins bonne) |
-| Feuille de route issue des comparaisons BI | « Nous voulons être une BI » |
-| Playground sans modèle | « La partie IA est une promesse » |
-| Pas de connecteur vers une couche sémantique ou un entrepôt | « Ce n'est pas pour mes vraies données » |
-| Pas de benchmark | « Croyez-nous sur parole » |
+| Un **langage de sortie** pour le LLM : court, déclaratif, qui ne contient ni SQL ni données | Les balises, la référence pour le modèle, le validateur et ses messages de correction |
+| Un **rendu** interactif dans n'importe quelle application | Les Web Components : filtres croisés, comparaisons, tableaux, pivots, export ; dans Streamlit, React, une page ou MCP Apps |
+| Un **contrat** entre le rendu et le moteur | Le format QuerySpec → `{ rows, meta }`, qui reste indépendant du moteur, de son langage et de son backend |
 
-**Recommandation.** Garder le slogan et aligner tout le reste dessus. Le mode « bac à sable + droits du viewer » devient **le** produit. Les modes 1 et 2 restent comme rampes d'accès (on essaie en statique, on passe en production en mode 3), mais ne sont plus mis en avant.
+**Le point clé, c'est le contrat.** Le dashboard ne contient que des noms (`revenue`, `store`, `compare="year"`). Tout ce qui fait la spécificité de l'entreprise reste dans **son** moteur, qu'il s'agisse de la façon de calculer une période comparable ou de choisir Snowflake ou DuckDB. Le LLM n'a jamais besoin de connaître ces règles : il ne peut donc ni les contourner, ni mal les réécrire.
 
-Formulation suggérée pour le haut du README :
+C'est aussi ce qui distingue BI Components de l'approche dominante du « chat avec ses données », où **le LLM écrit du SQL ou du Python exécuté côté serveur**. Dans BI Components :
 
-> **The safe rendering layer for AI analytics.** Your agent answers with a dashboard; BI Components renders it in your product, in Claude or in ChatGPT, checks every query, and answers it with the viewer's rights, never the author's.
+- **aucun code généré ne s'exécute sur le serveur**. Le serveur reçoit des noms et des valeurs, pas du code ;
+- **le code généré s'exécute dans le navigateur, isolé**, sans accès à l'application ni au réseau ;
+- **les calculs restent ceux du moteur**, et le LLM ne réinvente pas la définition de la marge.
 
----
-
-## 5. Ce repo peut-il devenir un outil de référence ?
-
-**En l'état : non**, et pour des raisons qui ne tiennent pas au code.
-
-1. **Le cas visible a été pris par les plateformes.** Il ne reste que le cas « intégré et gouverné ». C'est un marché de développeurs B2B, plus étroit, plus lent, et qui demande de la confiance.
-2. **La confiance ne s'écrit pas en quatre jours.** Une bibliothèque de sécurité adoptée par des éditeurs SaaS doit montrer un audit, des utilisateurs de référence, une maintenance durable et une organisation derrière. Un seul mainteneur et 13 étoiles ne suffisent pas, quelle que soit la qualité du code.
-3. **Le terrain des standards est occupé par des géants.** A2UI (Google) et MCP Apps (Anthropic, OpenAI et d'autres) définissent la couche générique. Un format HTML propriétaire en plus ne s'impose pas tout seul.
-4. **Les fonctionnalités ne sont plus un avantage.** Ce qu'il a fallu quatre jours à des agents pour écrire, un concurrent le réécrira en quatre jours.
-
-**Mais le scénario favorable existe**, et il est précis. BI Components peut devenir la **brique de référence « analytics » de la generative UI**, l'équivalent de ce qu'a été ECharts pour la visualisation : la bibliothèque que les autres utilisent sans y penser. Pour cela, il faut :
-
-- **être là où se trouvent les agents** : un catalogue A2UI, un serveur MCP Apps clé en main, un paquet pour l'AI SDK de Vercel et pour CopilotKit ;
-- **être le meilleur sur un chiffre public** : le taux de dashboards valides et justes générés par un LLM ;
-- **se brancher sans effort sur les données existantes** : Cube, dbt SL, Snowflake/BigQuery, Postgres ;
-- **avoir un ou deux utilisateurs visibles** : un projet open source connu (nao en est un candidat naturel, puisqu'il a refait la même chose) ou un SaaS qui le cite.
-
-Même dans ce scénario, il faut rester lucide : une brique d'infrastructure open source attire beaucoup d'usage et peu de revenus. La valeur se capte ailleurs (§6, option C).
+Pour une entreprise qui a investi des années dans ses définitions métier, cet argument pèse plus lourd que n'importe quelle fonctionnalité de graphique.
 
 ---
 
-## 6. Faut-il investir davantage ? Les options
+## 3. Le paysage, vu depuis ce problème
 
-| Option | Description | Pour | Contre | Avis |
+### 3.1 Les assistants (Claude Dashboards, ChatGPT, Gemini)
+
+Claude Data et Claude Dashboards (fin 2026) permettent de construire des tableaux de bord en direct à partir de connecteurs MCP, avec des requêtes certifiées et du partage.
+
+- **Aujourd'hui, ce n'est pas une alternative pour ce cas.** Les utilisateurs en magasin n'ont pas de compte, le moteur n'est pas exposé en MCP, et les tableaux de bord vivent dans Claude, pas dans les applications de l'entreprise.
+- **Demain, c'est un risque partiel.** Si l'entreprise équipe ses collaborateurs du siège d'un assistant et expose son moteur en MCP, une partie des usages du siège pourrait y migrer. Les usages en magasin, intégrés aux outils du quotidien, resteront dans les applications.
+- **La bonne réponse est de ne pas choisir.** Avec MCP Apps, **les mêmes balises, sur le même moteur**, peuvent s'afficher dans Streamlit, dans une application métier **et** dans Claude ou ChatGPT. Le moteur et la grammaire restent ceux de l'entreprise, et seule la surface change. Le projet l'a déjà prototypé, et c'est un atout stratégique fort.
+
+### 3.2 Les « data agents » des plateformes (Snowflake Intelligence, Databricks Genie, nao, Hex…)
+
+Ils supposent **leur** couche sémantique, **leur** exécution et souvent **des comptes** pour chaque utilisateur. Un moteur multi-backend sur mesure n'y entre pas. Ce ne sont pas des concurrents pour ce cas. Ce sont des produits pour les entreprises qui n'ont **pas** de moteur maison.
+
+### 3.3 La BI embarquée (Luzmo, Embeddable, Metabase, Cube…)
+
+Elles imposent leur moteur ou leur couche sémantique, leur modèle de données et leur facturation par utilisateur ou par volume. Pour des milliers d'utilisateurs en magasin, le coût et la double définition des métriques sont rédhibitoires. Ce n'est pas le même marché.
+
+### 3.4 Les briques de « generative UI » (A2UI, MCP Apps, CopilotKit, Vercel AI SDK, Thesys…)
+
+Ce sont les voisins les plus proches. Ils savent faire produire une interface à un LLM, mais **ils n'ont pas de composants data** : pas de requête décrite plutôt qu'embarquée, pas de filtres croisés, pas de période comparable, pas de pivot. Avec eux, il faut encore écrire toute la partie analytique.
+
+**Ce sont des partenaires, pas des concurrents.** BI Components peut être **le catalogue analytique** qu'un agent A2UI ou CopilotKit utilise. À moyen terme, il vaut la peine d'exposer un catalogue A2UI.
+
+### 3.5 Le LLM génère du Vega-Lite, Plotly ou ECharts avec les données dedans
+
+C'est un schéma courant : un outil interroge le moteur, puis le LLM produit une spécification de graphique avec les données incluses.
+
+- **Avantages** : rien à adopter.
+- **Inconvénients** : un graphique par réponse, pas de tableau de bord, pas de filtre croisé, les données passent par le LLM (coût, fuites, chiffres « recopiés » avec des erreurs) et rien n'est rejouable.
+
+BI Components fait mieux sur chacun de ces points, mais c'est **l'alternative par défaut** à battre dans le discours.
+
+### 3.6 Le développement maison
+
+C'est **le vrai concurrent**, et il gagne du terrain. Avec un agent de code, une équipe peut produire en quelques semaines quelques composants ECharts, un endpoint et un prompt. Ce qu'elle sous-estime :
+
+- les filtres croisés, l'état dans l'URL, les comparaisons, les pivots avec des totaux justes, les exports ;
+- l'isolation du code généré ;
+- le validateur et la boucle de correction ;
+- **la maintenance** quand dix applications en dépendent.
+
+C'est l'argument « bibliothèque contre fait maison », classique et solide, **à condition** que la bibliothèque soit visiblement maintenue, versionnée et stable. C'est aujourd'hui le point faible (§6).
+
+### 3.7 Conclusion sur le paysage
+
+| Catégorie | Apporte son moteur ? | S'intègre à vos applications ? | Fait du tableau de bord généré ? | Pour ce cas |
 |---|---|---|---|---|
-| **A. Continuer la feuille de route actuelle** | Cartes, sélections, drill-down, auto-refresh… pour rattraper les BI | Facile, visible | Tapis roulant perdu d'avance, ne crée pas d'adoption | **Non** |
-| **B. Couche de rendu gouvernée pour agents** | Centrer sur le mode 3 : SaaS qui intègrent un agent, fournisseurs de données sur MCP Apps, interopérabilité A2UI | Le seul espace où le projet est unique ; la tendance pousse dans ce sens | Marché étroit, confiance longue à construire, monétisation indirecte | **Oui, en priorité, avec critères d'arrêt** |
-| **C. Moteur interne de produits verticaux Unytics** | Utiliser la bibliothèque comme infrastructure de 1 ou 2 offres métier (ex. pilotage e-commerce, finance PME, collectivités) livrées dans Claude ou ChatGPT via MCP Apps, ou dans un produit Unytics | C'est là que se capte la valeur ; la bibliothèque sert, sans avoir besoin d'adoption | Demande un choix de verticale et du go-to-market | **Oui, en parallèle : c'est le plan de monétisation** |
-| **D. Maintenance seule** | Corriger, publier, ne plus ajouter | Coût nul | Le projet s'éteint doucement | Repli si B échoue à 90 jours |
+| Assistants (Claude Dashboards…) | Non, mais impose son interface et des comptes | Non | Oui | Surface complémentaire (via MCP Apps) |
+| Data agents (Snowflake, nao…) | **Oui, le leur** | Partiellement | Oui | Hors sujet |
+| BI embarquée | **Oui, le leur** | Oui | De plus en plus | Hors sujet |
+| Generative UI (A2UI…) | Non | Oui | Oui, sans composants data | Partenaire |
+| Vega-Lite généré | Non | Oui | Un graphique, pas un tableau de bord | Alternative minimale |
+| Maison | Non | Oui | Ce qu'on construit | **Le vrai concurrent** |
+| **BI Components** | **Non, c'est le vôtre** | **Oui** | **Oui** | |
 
-**Recommandation : B + C.** B donne à la bibliothèque une raison d'exister publiquement. C donne à Unytics une raison économique de la maintenir. Les deux se renforcent : chaque déploiement vertical est un cas d'usage public pour B.
-
----
-
-## 7. Quoi changer, concrètement
-
-### 7.1 Arrêter (tout de suite)
-
-- **Arrêter d'ajouter des fonctionnalités de BI** tirées des pages de comparaison (cartes, drill-down, auto-refresh, sélections au pinceau…). Les mettre en attente jusqu'à ce qu'un utilisateur réel les demande.
-- **Arrêter d'élargir la grammaire.** Geler la référence à son niveau actuel (~17 000 caractères) et viser à la **réduire**. Toute nouvelle balise ou tout nouvel attribut doit en retirer un autre ou montrer, benchmark à l'appui, qu'il améliore le taux de succès.
-- **Arrêter les mini-langages dans les attributs.** Pas de nouvelle syntaxe du type `a:b:c<0.1`.
-
-### 7.2 Réparer (sous 2 semaines)
-
-1. **Hygiène de release** : publier 1.6.0 sur npm, publier le paquet Python sur PyPI (ou retirer `pip install bi-components` de la doc), mettre à jour `docs/todo/index.md` (les dix chantiers sont livrés), aligner `package.json`, le CHANGELOG et les versions épinglées dans la doc.
-2. **Devises** : ajouter `usd`, `gbp`, `chf`… ou un `currency` générique (`format="currency:USD"`) qui suit la locale.
-3. **README** : un seul message (§4), le mode 3 en premier, le statique comme « essayez en 30 secondes ».
-4. **Playground branché sur un vrai modèle** (Haiku, avec une clé côté serveur et une limite de débit), à côté des conversations enregistrées.
-
-### 7.3 Prouver (sous 6 semaines)
-
-1. **Un benchmark public de génération.** 100 à 200 questions métier sur 2 ou 3 jeux de données, plusieurs modèles (Claude Haiku/Sonnet/Opus, GPT, Gemini, un modèle ouvert), trois sorties comparées (BI Components HTML, JSON A2UI, React/ECharts libre). Mesurer le taux de validité, la justesse des chiffres (par rapport à un SQL de référence), les tokens et la latence. Le publier, le rejouer en CI et en faire **le critère d'acceptation de toute évolution de la grammaire**.
-2. **Un audit de sécurité externe** du mode bac à sable (frame, CSP, protocole de messages, assainisseur d'impression, validation SQL), plus une page « Hall of fame » dans `SECURITY.md`. Étendre les tests de sécurité e2e à Firefox et WebKit.
-3. **Remplacer la validation SQL par regex par une validation sur l'arbre syntaxique** : sqlglot en Python, un parseur, `json_serialize_sql` de DuckDB ou une liste blanche de nœuds côté JS. Une liste blanche d'AST est plus sûre et devient portable entre dialectes.
-
-### 7.4 Se brancher (sous 3 mois)
-
-1. **Connecteurs de couche sémantique**, qui font de `resolveQuery` une ligne : **Cube** (le plus utilisé en embarqué), **dbt Semantic Layer**, **Snowflake Semantic Views / Cortex Analyst**, **BigQuery** (avec la RLS native). Lire ces formats plutôt que de pousser le fichier de mesures maison, qui doit devenir un adaptateur parmi d'autres.
-2. **Dialectes** : produire le SQL avec sqlglot (Python) pour Postgres, BigQuery et Snowflake, testé sur les mêmes fixtures.
-3. **Un format JSON équivalent au HTML**, et un **catalogue A2UI** des composants. Le HTML reste pour les humains et MCP Apps, le JSON sert aux agents A2A/AG-UI. Un même validateur couvre les deux.
-4. **Un serveur MCP Apps clé en main** : `npx bi-components serve --duckdb data.parquet` ou `--postgres $URL --rls rules.yaml`. Il doit apparaître dans les annuaires MCP. C'est la démo et le canal de distribution les plus directs aujourd'hui.
-5. **Des paquets d'intégration agent** : un outil prêt pour l'AI SDK de Vercel, LangGraph, CopilotKit et le Claude Agent SDK (le prompt système, le validateur, la boucle de correction et le rendu).
-
-### 7.5 Améliorer la technique (en continu)
-
-- **Bundle modulaire** : un import ECharts par type de graphique (tree-shaking via `echarts/core`), un chargement paresseux des composants, l'objectif étant moins de 200 Ko gzip pour un dashboard standard.
-- **Une seule implémentation des règles de sécurité.** Générer les règles (listes de mots, schémas) depuis un fichier commun lu par JS et Python, ou ne garder la logique de sécurité qu'en un seul endroit (le Host JS, ou un service).
-- **Rendu progressif** : afficher les composants pendant que le modèle stream sa réponse (A2UI le fait, et c'est attendu dans un chat).
-- **Cache des réponses et déduplication** des requêtes identiques entre composants.
-- **Accessibilité** : une alternative textuelle pour chaque graphique (`describeView` en fait déjà la moitié), navigation au clavier dans les tableaux.
-- **i18n** des libellés de l'interface (presets, « Total », boutons).
-- **Composants de mise en page** (onglets, sections) pour que le modèle n'écrive plus de classes Tailwind, ce qui retire du prompt système toute la partie CSS.
-
-### 7.6 Distribuer
-
-- Contacter **nao** (et 2 ou 3 autres agents analytics open source) pour proposer BI Components comme format de sortie. Un seul projet connu qui l'utilise vaut plus que dix fonctionnalités.
-- Publier le benchmark, un article technique sur le modèle de sécurité (« comment afficher un dashboard écrit par un LLM sans lui donner vos données ») et une démo MCP Apps dans Claude et ChatGPT.
-- Réécrire la doc dans un anglais naturel (relecture native) et la raccourcir de moitié.
+**La place existe, et elle est claire.** C'est la seule case du tableau qui combine les trois. Elle n'est pas immense : elle concerne les organisations qui ont un moteur maison et des applications à elles. Mais ces organisations sont nombreuses (grande distribution, banque, assurance, industrie, secteur public, éditeurs), elles ont du budget, et elles ont **toutes** le même problème en ce moment.
 
 ---
 
-## 8. Plan à 90 jours et critères de décision
+## 4. Ce qu'il faut changer dans le site et les messages
 
-| Semaine | Livrable |
+### 4.1 Le message principal
+
+**Aujourd'hui :** *« AI-generated dashboards, safe to embed »*, puis trois modes à égalité, en commençant par une page statique sur un CSV.
+
+Ce message pose deux problèmes :
+
+- « AI-generated dashboards » place le projet dans la catégorie « BI générative », face à Claude, Snowflake et nao ;
+- « safe to embed » fait de la sécurité l'argument principal et promet plus que ce que le navigateur peut garantir (§5).
+
+**Proposition** (à affiner, mais l'idée est celle-ci) :
+
+> # Dashboards on *your* metrics engine
+> **BI Components** are HTML tags (`<score-card>`, `<bar-chart>`, `<data-table>`) that your apps, your developers and your LLM write. Each tag asks a question; **your engine answers it**, with your definitions, your backends and the rights of the person looking. Nothing to migrate, no accounts to create, no metrics to define twice.
+
+Avec trois sous-messages, dans cet ordre :
+
+1. **Bring your own engine.** Vos définitions, vos calendriers, vos backends (Snowflake, DuckDB, les deux). Un seul endpoint à écrire, un contrat documenté.
+2. **Made for LLMs.** Un vocabulaire court que le modèle écrit bien, un validateur dont les erreurs se renvoient au modèle, et aucun SQL ni aucune donnée dans ce que le modèle produit.
+3. **In the apps you already have.** Streamlit, React, Vue, une page HTML ou Claude et ChatGPT via MCP Apps : les mêmes balises partout.
+
+La sécurité arrive en quatrième position, comme une **propriété** : « le code généré tourne isolé dans le navigateur ; votre serveur décide de ce qui est répondu ».
+
+### 4.2 La structure de la page d'accueil
+
+| Aujourd'hui | Proposition |
 |---|---|
-| 1–2 | Hygiène de release, devises, README recentré, playground branché sur un modèle |
-| 3–6 | Benchmark public v1, validation SQL sur AST, demande d'audit lancée |
-| 6–10 | Serveur MCP Apps clé en main (DuckDB + Postgres), connecteur Cube, catalogue A2UI / format JSON |
-| 10–12 | Une première verticale Unytics livrée avec la bibliothèque (option C), un article, des contacts avec les agents open source |
+| Une démo live sur un CSV (`sum(revenue)`, `date_trunc`) | Une démo en **mode moteur** : des noms de mesures (`revenue`, `compare="year"`), avec à côté la réponse JSON du moteur. On montre le contrat, pas le SQL. |
+| « Three ways to use it » : statique, backend, sandbox | « **How it fits** » : un schéma *LLM → balises → vos applications → votre moteur → Snowflake / DuckDB / …*. Le mode statique devient « Try it in 30 seconds », en bas. |
+| « Made for generated dashboards » (6 cartes, dont 3 sur la sécurité) | « **Why not build it yourself?** » : filtres croisés, comparaisons, pivots, exports, validateur, isolation, maintenance. C'est l'argument contre le vrai concurrent. |
+| Rien sur l'usage réel | Un encart **« In production »** : des milliers d'utilisateurs en magasin et au siège, dans Streamlit, sur un moteur multi-backend. Avec le nom du client s'il l'accepte, anonymisé sinon. C'est la preuve la plus forte dont dispose le projet. |
+| Le playground (conversations enregistrées) | Le garder, mais en le présentant comme « ce que vos utilisateurs verront », et ajouter si possible une version branchée sur un modèle. |
 
-**Critères à 90 jours** (pour décider de continuer B ou de passer en D) :
+### 4.3 Les pages de comparaison
 
-- au moins **1 intégration externe en production** pour le cas agent + droits du viewer (SaaS, fournisseur de données ou projet open source) ;
-- au moins **3 issues ou PR de personnes extérieures** ;
-- un benchmark qui montre un **avantage net** (validité ou justesse) face à la génération libre sur des modèles « small » (Haiku ou équivalent). **Si ce n'est pas le cas, l'argument « grammaire pour LLM » tombe**, et il faut le savoir ;
-- l'audit de sécurité passé sans faille critique non corrigée.
+Sept pages comparent BI Components à des outils de BI : Evidence, Rill, Lightdash, dbt Charts, Mosaic, nao et Streamlit. Même nuancées, **leur existence affirme que ce sont des concurrents**. C'est l'inverse du positionnement voulu.
 
-Si ces critères ne sont pas atteints, la bibliothèque passe en maintenance publique et continue à vivre comme **infrastructure des offres verticales Unytics**. Ce n'est pas un échec : c'est l'endroit où elle crée de la valeur.
+- **Les retirer du menu principal** et les regrouper sous une page « **When to use something else** » : « si vous n'avez pas de moteur, prenez Rill ou Lightdash ; si vous voulez un agent clé en main, prenez nao ». Cela renforce la crédibilité et clarifie la cible.
+- **Garder la page Streamlit, mais la réécrire en « BI Components *in* Streamlit »** : c'est le cas d'origine, pas une comparaison.
+- **Ajouter les pages qui manquent** :
+  - « *vs building it yourself* » ;
+  - « *vs letting the LLM write Vega-Lite / Plotly* » ;
+  - « *with A2UI / CopilotKit / Vercel AI SDK* » ;
+  - « *with Claude and ChatGPT (MCP Apps)* ».
+
+### 4.4 Les guides
+
+- **Un guide « Your metrics engine » en tête** : le contrat (QuerySpec, `{ rows, meta }`, erreurs), ce que le moteur doit garantir (droits, limites, noms connus), un exemple en Python et un en Node, et un exemple **multi-backend** (une mesure sur Snowflake, une autre sur DuckDB, routées par le moteur).
+- **Un guide « Conversational interface in Streamlit »** qui part du cas d'origine : prompt, dictionnaire, boucle de validation, rendu, retour d'erreurs.
+- **Le mode « SQL expressions » (`table=`) comme option secondaire.** Il est utile pour les fichiers et les prototypes, mais il ne correspond pas au cœur du message. Dans le mode moteur, le LLM n'écrit pas de SQL.
+- **Le fichier de mesures (`measures.yaml`) présenté pour ce qu'il est** : un **moteur de démarrage** pour ceux qui n'ont pas de moteur, pas « le » format de métriques du projet. Sinon, il donne l'impression que BI Components veut devenir une couche sémantique, ce qui le replace face aux outils de BI.
+
+---
+
+## 5. La sécurité : une promesse à reformuler
+
+Vous avez raison : **vérifier les requêtes relève du serveur**. Un contrôle dans le navigateur ne protège de rien face à quelqu'un qui ouvre les outils de développement. Le site le dit d'ailleurs dans ses pages détaillées (« your server checks again »), mais le message principal (« safe to embed », « every query is checked ») laisse croire l'inverse.
+
+**Ce que la bibliothèque garantit vraiment, et qu'il faut dire clairement :**
+
+1. **Isolation du code généré dans le navigateur.** L'iframe `sandbox`, sans origine, a une CSP sans réseau. Le code écrit par le LLM ne peut ni lire l'application (cookies, jetons, DOM), ni envoyer de données ailleurs, ni naviguer. C'est une vraie propriété, testée, et c'est le cœur de la valeur « sécurité ».
+2. **Aucun code généré ne s'exécute côté serveur.** Le serveur reçoit des noms, des valeurs et un format strict. C'est la différence majeure avec les approches où le LLM écrit du SQL ou du Python exécuté sur le serveur.
+3. **Un format de requête étroit**, qui rend la vérification côté serveur **simple** : des listes de noms connus et des valeurs. Le serveur n'a pas à analyser du SQL arbitraire.
+
+**Ce qui est de la responsabilité du serveur (le moteur), et qu'il faut dire tout aussi clairement :**
+
+- les noms autorisés, les droits de l'utilisateur, les limites et quotas ;
+- en mode expressions SQL, la validation **sur le serveur**. Le paquet Python fournit justement ces contrôles **pour le serveur**, et c'est là qu'ils ont du sens.
+
+**Ce que deviennent les contrôles côté navigateur :** **une première ligne utile**. Ils donnent un retour immédiat au modèle, refusent tôt les requêtes absurdes et défendent en profondeur. Ce n'est pas une garantie. Il faut l'écrire tel quel.
+
+**Changements concrets :**
+
+| Endroit | Aujourd'hui | Proposition |
+|---|---|---|
+| Hero, `mkdocs.yml`, README, `package.json` | « safe to embed » | Retirer ce slogan. Garder dans le corps du texte : « Generated code runs isolated in the browser. Your server decides what is answered. » |
+| Accueil, carte « The viewer's rights, always » | « Every query is validated and answered by your application » | « Every query goes to **your engine**, which answers with the viewer's rights. » |
+| `security.md`, section « Every query is checked » | Présentée comme une protection | La renommer « **What the browser checks (first line)** », avec un encadré en tête : « These checks give early, model-friendly errors. They are not a security boundary: your engine must check every query. » Puis une section « **What your engine must check** » placée **avant**. |
+| README, mode 3 | « Every query it makes is checked (…), then answered by your `resolveQuery` » | Même inversion : le serveur décide, le navigateur pré-filtre. |
+
+Le niveau de détail de la page de sécurité (téléchargements, liens, impression) reste une qualité. Mais il faut **réduire la surface** qu'on maintient : chaque nouvelle possibilité du bac à sable est une promesse de plus.
+
+---
+
+## 6. Ce qui ne va pas, et qui reste vrai
+
+Ces points étaient dans la v1 et restent valables. Certains sont plus importants maintenant que la cible est claire.
+
+### 6.1 Prioritaires (ils touchent l'argument « plutôt que de le faire soi-même »)
+
+1. **La stabilité visible.** Une équipe interne qui développe des applications métier n'adoptera une bibliothèque que si elle est **versionnée, stable et publiée**. Aujourd'hui :
+   - `package.json` dit 1.5.0 alors que le CHANGELOG annonce une 1.6.0 « non publiée » ;
+   - la doc MCP épingle une 1.6.0 qui n'existe pas sur npm ;
+   - le paquet Python est documenté avec `pip install`, mais n'est **pas sur PyPI** ;
+   - l'index de la To Do présente comme « à faire » dix chantiers déjà livrés.
+
+   **Il faut publier une 2.0 avec un contrat gelé**, et s'engager sur la compatibilité ensuite.
+2. **Le contrat du moteur n'est pas un objet de premier rang.** Il est dispersé entre `query-engine.md`, `backend.md` et `sandbox.md`. Il faut :
+   - un **schéma JSON versionné** de QuerySpec et de la réponse ;
+   - une **suite de conformité** (`npx bi-components test-engine http://…`) qui vérifie qu'un moteur répond correctement : formats, erreurs, comparaisons, filtres, droits ;
+   - la liste explicite de ce que le moteur peut personnaliser : périodes comparables, calendriers propres via `params`, `variables`, options.
+
+   C'est **le produit**. Il doit se lire comme tel.
+3. **La promesse « un LLM écrit cette grammaire correctement » n'est pas mesurée.** Il n'existe aucun benchmark. Le cas d'origine offre une ressource que personne d'autre n'a : **les vraies questions des utilisateurs en magasin**. Il faut :
+   - constituer un jeu d'évaluation à partir des journaux (anonymisés) ;
+   - mesurer la validité et la justesse par modèle ;
+   - rejouer ces mesures en CI à chaque changement de grammaire.
+
+   Cela sert à la fois le produit (choisir le modèle, mesurer les régressions) et le message public.
+4. **La grammaire gonfle.** La référence pour le modèle est passée d'un budget de 12 000 à 20 000 caractères. Des mini-langages se cachent dans des attributs (`format="M:pct:bad<0.1:good>=0.3"`, `axis="0..1, right 0..1"`). Chaque ajout coûte en tokens et en erreurs du modèle. Il faut **geler, puis réduire**, l'évaluation servant d'arbitre.
+
+### 6.2 Importants
+
+5. **Le bundle : 448 Ko gzip** (ECharts complet). Dans Streamlit, c'est acceptable. Dans des applications métier sur des réseaux de magasins, cela compte. Il faut un build modulaire.
+6. **Une seule devise nommée (`eur`).** C'est sans conséquence pour le cas d'origine, mais bloquant pour l'open source. Il faut un `currency:XXX` qui suit la locale.
+7. **i18n et accessibilité.** Les libellés de l'interface (presets, « Total ») sont en anglais, alors que les utilisateurs en magasin travaillent en français. C'est probablement déjà contourné, mais cela doit devenir natif : traductions et texte alternatif des graphiques.
+8. **La logique de contrôle existe deux fois (JS et Python).** Puisque la vérification qui compte est côté serveur, **la version Python devient la référence pour les serveurs Python**. Les fixtures partagées sont une bonne pratique à garder, et il faut éviter d'en ajouter une troisième copie.
+9. **Le style de la documentation.** Elle est exhaustive, mais écrite dans un anglais très particulier, qui se lit comme une traduction. Elle gagnerait à une relecture par un anglophone natif et à être raccourcie de moitié.
+
+### 6.3 Ce qui est bon, et qu'il faut préserver
+
+- **Le choix du déclaratif sans SQL** pour la sortie du LLM, et le contrat indépendant du moteur. C'est la bonne architecture.
+- **Les Web Components sans framework.** C'est ce qui permet de servir Streamlit **et** les applications des autres équipes avec la même bibliothèque.
+- **Le validateur et ses erreurs à renvoyer au modèle.**
+- **L'isolation du code généré**, solide et testée sur trois navigateurs.
+- **Le support MCP Apps**, qui fait du projet un pont entre les applications de l'entreprise et les assistants.
+- **Les tests** (885 tests unitaires, des tests e2e multi-navigateurs, des fixtures partagées).
+
+---
+
+## 7. La stratégie, en trois cercles
+
+### Cercle 1 : le cas d'origine (maintenant, en continu)
+
+C'est le client, le banc d'essai et la preuve à la fois. Objectif : qu'il soit **exemplaire**.
+
+- **Observabilité** : journaliser les questions, les dashboards générés, les erreurs du validateur, les requêtes refusées par le moteur et les corrections. C'est la matière première des évaluations.
+- **Évaluations** : un jeu de 100 à 300 questions réelles, avec les réponses attendues, rejoué à chaque changement de modèle, de prompt ou de grammaire.
+- **Retour utilisateur** dans l'interface (« ce tableau de bord répond-il à ma question ? »).
+- **Mesure de la valeur** : nombre d'utilisateurs actifs, questions par semaine, taux de dashboards sans erreur, temps gagné. **Ce sont les chiffres qui justifient l'investissement**, en interne comme en externe.
+
+### Cercle 2 : les équipes internes qui développent les applications métier (3 à 6 mois)
+
+C'est l'étape qui transforme une intégration en **plateforme interne**. Il faut un kit :
+
+- **un endpoint standard du moteur de métriques** au contrat BI Components, que toutes les applications appellent ;
+- **un thème** aux couleurs de l'entreprise (variables CSS, palette, typographie) ;
+- **des wrappers** pour les frameworks des équipes (React et Vue sont déjà documentés, à empaqueter) et le composant Streamlit ;
+- **un composant de conversation réutilisable**, et pas seulement le rendu. Chaque équipe ne doit pas réécrire la boucle prompt → validation → rendu → correction ;
+- **une gouvernance** : qui ajoute une mesure au dictionnaire, comment une mesure devient visible pour le modèle, qui valide ;
+- **un support** : une page interne, un canal, une version épinglée par application.
+
+**Critère de succès** : deux ou trois applications d'autres équipes en production, sans intervention de l'équipe data dans leur code.
+
+### Cercle 3 : l'open source (en parallèle, à petit budget)
+
+Objectif réaliste : **devenir la réponse évidente pour les équipes qui ont un moteur maison**. Pas l'outil de référence de la BI. Cela demande peu de fonctionnalités nouvelles et surtout du **message** :
+
+1. **Réécrire le site** selon le §4 et le §5. C'est le chantier le plus rentable.
+2. **Publier une 2.0** : contrat gelé, schéma JSON, suite de conformité, npm et PyPI à jour.
+3. **Publier une étude de cas** sur le cas d'origine, avec l'accord du client : architecture, nombre d'utilisateurs, ce que le moteur multi-backend apporte.
+4. **Un ou deux articles techniques** :
+   - « Why your LLM should not write SQL for your store managers » ;
+   - « One metrics engine, every surface: Streamlit, your apps, Claude ».
+5. **Des ponts vers les voisins** : un catalogue A2UI, un exemple CopilotKit ou Vercel AI SDK, et le serveur MCP Apps empaqueté. On ne cherche pas à concurrencer ces outils, mais à être **le composant data qu'ils n'ont pas**.
+
+**Ce qu'il ne faut pas faire :**
+
+- poursuivre la parité de fonctionnalités avec les outils de BI : cartes, drill-down, rafraîchissement automatique… seulement si le cercle 1 ou 2 les demande ;
+- faire du fichier de mesures une couche sémantique concurrente ;
+- ajouter des possibilités au bac à sable sans demande réelle ;
+- viser la notoriété (étoiles) plutôt que l'adoption par des équipes qui ont le même problème.
+
+---
+
+## 8. Faut-il investir, et combien ?
+
+**Oui.** La justification n'est pas l'open source. **C'est d'abord le cas d'origine**, qui suffit : une interface utilisée par des milliers de personnes, qui ne peut être remplacée par aucun produit du marché parce que le moteur est sur mesure. Ensuite, le cercle 2 multiplie la valeur à coût marginal faible, car chaque application métier évite de réécrire ce code.
+
+**Le budget open source doit rester modeste** : site, release, étude de cas, articles et quelques ponts. La plupart du travail technique (évaluations, observabilité, kit interne, contrat formalisé) **sert les trois cercles à la fois**. C'est ce qui rend la stratégie peu risquée.
+
+**Les signaux à suivre** :
+
+| Cercle | Signal | Horizon |
+|---|---|---|
+| 1 | Taux de dashboards valides du premier coup, utilisateurs actifs, satisfaction | En continu |
+| 2 | Nombre d'applications d'autres équipes en production | 6 mois |
+| 3 | Équipes externes qui écrivent un moteur au contrat (issues, PR, mentions) | 12 mois |
+
+Si le cercle 3 ne prend pas au bout d'un an, ce n'est pas grave : la bibliothèque reste l'infrastructure des cercles 1 et 2, et cela suffit à la justifier.
+
+**Le risque principal à surveiller** est la généralisation des assistants d'entreprise. Si, dans deux ans, chaque collaborateur a un assistant branché en MCP sur le moteur de métriques, une partie des usages du siège peut se déplacer vers l'assistant. La parade est déjà dans le projet : **les mêmes balises dans MCP Apps**. Le moteur et la grammaire restent ceux de l'entreprise, quelle que soit la surface. Il faut continuer à investir sur ce point, sans en faire le centre.
 
 ---
 
@@ -248,25 +337,10 @@ Si ces critères ne sont pas atteints, la bibliothèque passe en maintenance pub
 
 | | |
 |---|---|
-| **Le bon** | Un vrai bon code : déclaratif, testé, sans framework. Un modèle de sécurité réfléchi et documenté honnêtement. La bonne intuition (une sortie IA qui est une donnée et non du code), arrivée tôt. |
-| **Le mauvais** | Une grammaire qui gonfle, des mini-langages dans les attributs, un bundle de 448 Ko, DuckDB seulement, pas de couche sémantique, uniquement l'euro, des releases et une doc désynchronisées, un playground sans modèle. |
-| **Le très mauvais** | Une promesse centrale jamais mesurée. Des fonctionnalités construites sans utilisateurs, sur une feuille de route copiée des concurrents. « Safe to embed » sans audit, alors que c'est la seule différence. Un message dilué sur trois publics. |
-| **Le marché** | Le dashboard interne par chat est pris par Claude Dashboards et ses équivalents. Les agents analytics dédiés possèdent le contexte. Les standards de generative UI (A2UI, MCP Apps) se fixent. Il reste un créneau réel et étroit : **le rendu gouverné, dans le produit d'un tiers ou dans les assistants, avec les droits du viewer**. |
-| **La décision** | Investir peu et de façon ciblée sur ce créneau (option B), avec des preuves, des connecteurs, l'interopérabilité et de la distribution. Capter la valeur via des offres verticales (option C). Juger à 90 jours sur des critères d'adoption externe, pas sur le nombre de fonctionnalités livrées. |
-
----
-
-### Sources consultées pour le paysage
-
-- [What are Claude Dashboards? (Tabular Editor)](https://tabulareditor.com/blog/what-are-claude-dashboards)
-- [Claude Live Artifacts: What They Are Now (Fastero)](https://fastero.com/blog/claude-live-artifacts)
-- [Claude Code Artifacts can now pull live data through MCP connectors (Simon Carter)](https://simoncarter.ai/posts/claude-code-artifacts-can-now-pull-live-data-through-mcp-connectors-every-time-s/)
-- [Claude Code Artifacts Can Go Public Now. Live Dashboards Still Can't. (Claude Camp)](https://claudecamp.ai/blog/claude-code-artifacts-public-links-live-data)
-- [A2UI 1.0 (Google Developers Blog)](https://developers.googleblog.com/en/a2ui-1-0-generative-ui)
-- [Introducing A2UI (Google Developers Blog)](https://developers.googleblog.com/en/introducing-a2ui-an-open-project-for-agent-driven-interfaces/)
-- [WisdomAI brings plug-and-play conversational AI analytics to SaaS applications (SiliconANGLE)](https://siliconangle.com/2026/05/27/wisdomai-brings-plug-play-conversational-ai-analytics-capabilities-saas-applications/)
-- [Embedded Analytics for SaaS: A Practitioner Guide 2026 (Holistics)](https://holistics.io/blog/embedded-analytics-for-saas/)
-- [AI BI tools for SaaS products (Embeddable)](https://embeddable.com/blog/ai-bi-tools-for-saas-products)
-- Les sept pages `docs/compare/*.md` du dépôt, pour Evidence, Rill, Lightdash, dbt Charts, Mosaic, nao et Streamlit.
-
-*Plusieurs informations sur Claude Dashboards viennent de blogs tiers, pas de la documentation officielle d'Anthropic : à vérifier avant de les citer publiquement.*
+| **Positionnement** | Pas une BI. Un **frontend headless pour votre moteur de métriques**, écrit par vos développeurs ou par un LLM, dans vos applications. |
+| **Place dans le paysage** | Réelle et peu occupée : la seule option qui combine *votre moteur* + *vos applications* + *tableau de bord généré*. Le vrai concurrent est le développement maison. |
+| **Message** | Retirer « safe to embed » et « AI-generated dashboards » comme titre. Mettre en avant « Bring your own metrics engine », le contrat et l'usage en production. Retirer les comparaisons avec la BI du menu. |
+| **Sécurité** | Garantir ce que le navigateur garantit (isolation du code généré, aucun code exécuté sur le serveur). Dire clairement que la vérification des requêtes appartient au serveur, et que les contrôles du navigateur sont une première ligne. |
+| **Technique** | Formaliser le contrat (schéma, conformité, 2.0), évaluer la grammaire sur des questions réelles, geler puis réduire la grammaire, construire un bundle modulaire, assurer l'i18n et une hygiène de release. |
+| **Stratégie** | Trois cercles : le cas d'origine exemplaire, puis un kit pour les équipes internes, puis l'open source à petit budget avec un message net. |
+| **Investir ?** | Oui. Le cas d'origine suffit à le justifier, l'interne le multiplie, et l'externe est une option à faible coût. |
