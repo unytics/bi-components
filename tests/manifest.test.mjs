@@ -131,8 +131,9 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
   assert.deepEqual(missing, []);
 });
 
-// The size of the reference for a model, in characters (about 4 per token)
-const REFERENCE_BUDGET = 20000;
+// The size of the reference for a model, in characters (about 4 per token). The grammar is frozen (CONTRIBUTING.md):
+// this is about the size of 1.7.0 with the clarifications of 1.8.0, and it only goes down.
+const REFERENCE_BUDGET = 17400;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });
