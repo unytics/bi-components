@@ -24,7 +24,7 @@ from bi_components.streamlit import dashboard
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "playground"))  # the engine is shared with the playground
 
-from core.semantic_engine import SemanticEngine  # noqa: E402
+from core.semantic_engine import semantic_engine  # noqa: E402
 
 EXAMPLES = HERE.parent
 st.set_page_config(page_title="BI Components in Streamlit", layout="wide")
@@ -66,8 +66,9 @@ PROFILES = {
 
 
 @st.cache_resource
-def semantic_engine() -> SemanticEngine:
-    return SemanticEngine(EXAMPLES / "data" / "orders.csv")
+def orders_engine():
+    """The measures of playground/core/measures.yaml, on the orders of the documentation."""
+    return semantic_engine(EXAMPLES / "data" / "orders.csv")
 
 
 @st.cache_resource
@@ -76,7 +77,7 @@ def dashboard_html() -> str:
     return f"<style>{(EXAMPLES / 'examples.css').read_text(encoding='utf-8')}</style>\n{DASHBOARD}"
 
 
-engine = semantic_engine()
+engine = orders_engine()
 
 # ------------------------------------------------------------------ native widgets
 st.title("Sales")
@@ -92,14 +93,9 @@ dark = right.toggle("Dark dashboard")
 
 def resolve_query(spec) -> dict:
     """One query of the dashboard. The engine validates it, applies the rights of the viewer and runs it;
-    what it refuses (a ValueError) is shown where the chart would be."""
-    if not isinstance(spec, dict):
-        raise ValueError("Invalid query")
-    # The toggle of the dashboard is an option of the page: it comes next to the query, and becomes a param of the engine
-    options = spec.get("options")
-    exclude_discounts = isinstance(options, dict) and options.get("exclude_discounts") is True
-    query = {key: value for key, value in spec.items() if key != "options"}
-    return engine.query({**query, "params": {"exclude_discounts": True} if exclude_discounts else {}}, PROFILES[profile])
+    what it refuses (a ValueError) is shown where the chart would be. The toggle of the dashboard is an
+    option of the page: it comes next to the query, and the engine applies it as the param of the same name."""
+    return engine.query(spec, PROFILES[profile])
 
 
 # ------------------------------------------------------------------ the dashboard, one element among others

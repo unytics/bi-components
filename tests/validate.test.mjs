@@ -323,6 +323,21 @@ test('unknown-measure and unknown-dimension: with a dictionary, without table', 
   assert.equal(only('<score-card measure="profit"></score-card>', { dictionary: many }).message, '"profit" is not a measure the server knows.');
 });
 
+test('unknown-measure: a synonym of the dictionary suggests its name, before the closest spelling', () => {
+  const dictionary = { ...DICTIONARY, synonyms: { turnover: 'revenue', sales: 'revenue', area: 'region', town: 'city', size: 'margin' } };
+  assert.equal(only('<score-card measure="turnover"></score-card>', { dictionary }).message, '"turnover" is not a measure the server knows. Did you mean "revenue"? The measures are: revenue, orders.');
+  assert.match(only('<bar-chart measure="revenue" by="area"></bar-chart>', { dictionary }).message, /Did you mean "region"\?/);
+  assert.match(only('<data-table by="region" attributes="town" measure="revenue"></data-table>', { dictionary }).message, /Did you mean "city"\?/);
+  assert.match(only('<data-table by="region" measure="revenue" sort-by="sales"></data-table>', { dictionary }).message, /Did you mean "revenue"\?/);
+  // A synonym of a name of another kind, or of no name, is not suggested
+  assert.doesNotMatch(only('<bar-chart measure="area"></bar-chart>', { dictionary }).message, /Did you mean/);
+  assert.doesNotMatch(only('<bar-chart measure="size"></bar-chart>', { dictionary }).message, /Did you mean/);
+  assert.match(only('<bar-chart measure="revenu"></bar-chart>', { dictionary }).message, /Did you mean "revenue"\?/);
+  for (const synonyms of [['turnover'], 'turnover', { turnover: ['revenue'] }]) {
+    assert.throws(() => validateDashboard('<p></p>', { dictionary: { ...DICTIONARY, synonyms } }), /synonyms: \{ word: name \}/, JSON.stringify(synonyms));
+  }
+});
+
 test('invalid-table-query: the checks of a Host, or the tables given', () => {
   const error = only('<p></p>\n<score-card table="sales" measure="(select count(*) from secrets)"></score-card>');
   assert.deepEqual([error.code, error.line, error.tag], ['invalid-table-query', 2, 'score-card']);
@@ -463,6 +478,33 @@ test('bi-components validate: a JSON file of another shape is a wrong usage, not
     const right = run(['validate', '-', '--dictionary', file('right.json', '{"metrics": ["revenue"], "dimensions": []}')], html);
     assert.equal(right.status, 1);
     assert.match(right.stdout, /^<stdin>:1  error  unknown-measure  "nope" is not a measure the server knows\. The measures are: revenue\.\n1 error, 0 warnings\n$/);
+  }
+  finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+test('bi-components validate --measures: the names and synonyms of a file of measures, in JSON', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'bi-components-'));
+  try {
+    const file = (name, content) => {
+      writeFileSync(path.join(folder, name), content);
+      return path.join(folder, name);
+    };
+    const measures = file('measures.json', JSON.stringify({ version: 1, table: 'orders', dimensions: [{ name: 'country' }], measures: [{ name: 'revenue', sql: 'sum(revenue)', synonyms: ['turnover'] }] }));
+    const wrong = run(['validate', '-', '--measures', measures], '<bar-chart measure="turnover" by="country"></bar-chart>');
+    assert.equal(wrong.status, 1);
+    assert.match(wrong.stdout, /unknown-measure  "turnover" is not a measure the server knows\. Did you mean "revenue"\?/);
+    assert.equal(run(['validate', '-', '--measures', measures], '<bar-chart measure="revenue" by="country"></bar-chart>').status, 0);
+    for (const [args, message] of [
+      [['--measures', file('measures.yaml', 'version: 1')], /^--measures reads JSON\. Write it with: python -m bi_components measures/],
+      [['--measures', file('dictionary.json', '{"metrics": ["revenue"]}')], /^--measures is the JSON of a file of measures/],
+      [['--measures', measures, '--dictionary', measures], /^--dictionary or --measures: one of the two/],
+    ]) {
+      const { status, stderr } = run(['validate', '-', ...args], '<p></p>');
+      assert.equal(status, 2, args.join(' '));
+      assert.match(stderr, message);
+    }
   }
   finally {
     rmSync(folder, { recursive: true });

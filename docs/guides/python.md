@@ -78,6 +78,8 @@ A page runs in the browser of a visitor: anyone can send your endpoint any query
 
 Other arguments of `validate_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_metric` (a metric to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](query-engine.md#your-own-parameters) and returns those to keep. Without it they are dropped.
 
+For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file.
+
 The package also exports `check_table_spec`, `validate_table_spec`, `validate_expression`, `check_expression` and `applicable_filters`, the parts of the two functions above.
 
 ## Another database than DuckDB
@@ -98,7 +100,7 @@ One difference matters. A named query (`dashboard.query('category_mix')`) arrive
 
 ## Four examples, one engine
 
-All four run on the same DuckDB engine, [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py), which answers named measures: it calls `validate_spec` and `restrict_filters`, then looks the names up in its own dictionary.
+All four run on the same [file of measures](measures.md), [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml), and the engine of the package: `load_measures(...).duckdb(connection)` calls `validate_spec` and `restrict_filters`, then looks the names up in the file. [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) only loads the data and declares a named query.
 
 | | What it is | Source |
 |---|---|---|

@@ -213,4 +213,4 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 
 In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks).
 
-The engine of the playground adds its dictionary of measures to them, in 200 lines of Python on DuckDB: [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py). The [backend guide](backend.md#2-the-endpoint) has a shorter one to start from.
+For named measures, the package also has an engine: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
