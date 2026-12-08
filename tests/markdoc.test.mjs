@@ -1,6 +1,6 @@
 // BI Components as Markdoc tags (packages/markdoc): written from the manifest, rendered by Markdoc as the elements
 // of the library, checked by Markdoc and by the validator of the library, each problem with its line in the text.
-// In a browser: tests/e2e/run.mjs ("markdoc").
+// In a browser: tests/e2e/run.mjs ("conversation · Markdoc").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -132,8 +132,14 @@ test('the validator of the library: a measure not in the dictionary, what a sand
   assert.deepEqual(sandbox.errors.map((error) => [error.line, error.code, error.tag]), [[3, 'not-allowed-in-sandbox', 'source-table'], [7, 'unknown-measure', 'score-card']]);
 });
 
-test('the example of the repository: its page validates, the refused one gives the problems it shows', () => {
-  assert.deepEqual(validateMarkdoc(read('docs/examples/markdoc/dashboard.mdoc'), { measures, setup: 'page' }).errors, []);
-  const refused = validateMarkdoc(read('docs/examples/markdoc/dashboard-wrong-attribute.mdoc'), { measures, setup: 'page' });
-  assert.deepEqual(refused.errors.map((error) => [error.line, error.code]), [[5, 'unknown-measure'], [7, 'attribute-undefined'], [7, 'attribute-type-invalid']]);
+test('the conversation of the site (docs/examples/generative-ui): every answer validates, the refused one gives its line', () => {
+  // The tag of the application the conversation uses next to those of BI Components: a button that asks the agent
+  const askAgent = { render: 'button', attributes: { question: { type: String, required: true } } };
+  const config = { tags: { ...markdocConfig().tags, 'ask-agent': askAgent } };
+  const { turns } = JSON.parse(read('docs/examples/generative-ui/markdoc-conversation.json'));
+  for (const [index, turn] of turns.entries()) {
+    assert.deepEqual(validateMarkdoc(turn.replies.at(-1), { measures, setup: 'page', config }).errors, [], `turn ${index + 1}`);
+  }
+  const refused = validateMarkdoc(turns[2].replies[0], { measures, setup: 'page', config });
+  assert.deepEqual(refused.errors.map((error) => [error.line, error.code]), [[3, 'unknown-measure']]);
 });

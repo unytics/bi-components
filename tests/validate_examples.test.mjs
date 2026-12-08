@@ -17,8 +17,6 @@ const NOT_DASHBOARDS = {
   // A server: it names <source-api> in a comment
   'docs/examples/playground/servers/fastapi/main.py': true,
   // Applications on A2UI, json-render and Markdoc: they name the tags in comments, and write them from the props or the text
-  'docs/examples/a2ui/app.js': true,
-  'docs/examples/json-render/app.js': true,
   'docs/examples/generative-ui/a2ui.js': true,
   'docs/examples/generative-ui/json-render.js': true,
   'docs/examples/generative-ui/markdoc.js': true,
