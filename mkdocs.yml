@@ -47,6 +47,7 @@ nav:
       - Measures and SQL: guides/measures-and-sql.md
       - A file of measures: guides/measures.md
       - MetricFlow (dbt): guides/metricflow.md
+      - dbt Semantic Layer: guides/dbt-semantic-layer.md
       - Cube: guides/cube.md
       - Write a connector for your engine: guides/engines.md
     - Generative AI:
