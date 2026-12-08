@@ -31,42 +31,48 @@ nav:
       - 1 · Static page: guides/static-page.md
       - 2 · Your backend: guides/backend.md
       - 3 · Sandbox: guides/sandbox.md
-    - Generative AI: guides/generative-ai.md
-    - The conversation loop: guides/conversation.md
-    - Go further:
+    - Your metrics engine:
       - Your metrics engine: guides/query-engine.md
       - The contract: guides/contract.md
       - Test your engine: guides/conformance.md
       - Measures and SQL: guides/measures-and-sql.md
       - A file of measures: guides/measures.md
       - MetricFlow (dbt): guides/metricflow.md
-      - Charts in your docs: guides/docs-pages.md
-      - Custom charts and scripts: guides/custom-charts.md
-      - Theme, formats, language: guides/customization.md
-      - React, Vue, Svelte: guides/frameworks.md
-      - A2UI and json-render catalogs: guides/generative-ui-catalogs.md
-      - Many apps, one engine: guides/platform.md
-      - Python, FastAPI, Streamlit: guides/python.md
-      - Observability: guides/observability.md
+    - Generative AI:
+      - Generative AI: guides/generative-ai.md
+      - The conversation loop: guides/conversation.md
       - Evaluations: guides/evals.md
+      - A2UI and json-render catalogs: guides/generative-ui-catalogs.md
       - MCP Apps, in Claude or ChatGPT: guides/mcp-apps.md
+    - In your apps:
+      - React, Vue, Svelte: guides/frameworks.md
+      - Python, FastAPI, Streamlit: guides/python.md
+      - Theme, formats, language: guides/customization.md
+      - Custom charts and scripts: guides/custom-charts.md
+      - Charts in your docs: guides/docs-pages.md
+      - Many apps, one engine: guides/platform.md
+    - Run it:
       - Install and versions: guides/install.md
-    - Reference:
       - Security model: guides/security.md
+      - Observability: guides/observability.md
       - JavaScript API: guides/api.md
   - Compare:
     - When to use something else: compare/index.md
-    - Building it yourself: compare/build-it-yourself.md
-    - A chart written by the model: compare/llm-charts.md
-    - Claude and ChatGPT: compare/assistants.md
-    - A2UI, json-render, CopilotKit, AI SDK: compare/generative-ui.md
-    - Streamlit: compare/streamlit.md
-    - nao: compare/nao.md
-    - Lightdash: compare/lightdash.md
-    - Evidence: compare/evidence.md
-    - Rill: compare/rill.md
-    - dbt Charts: compare/dbt-charts.md
-    - Mosaic: compare/mosaic.md
+    - Another way to build it:
+      - Building it yourself: compare/build-it-yourself.md
+      - A chart written by the model: compare/llm-charts.md
+    - AI assistants and generative UI:
+      - Claude and ChatGPT: compare/assistants.md
+      - A2UI, json-render, CopilotKit, AI SDK: compare/generative-ui.md
+      - nao: compare/nao.md
+    - BI tools and data apps:
+      - Lightdash: compare/lightdash.md
+      - Evidence: compare/evidence.md
+      - Rill: compare/rill.md
+      - dbt Charts: compare/dbt-charts.md
+      - Streamlit: compare/streamlit.md
+    - Visualization libraries:
+      - Mosaic: compare/mosaic.md
 theme:
   name: material
   custom_dir: docs/site_theme_overrides
@@ -79,14 +85,12 @@ theme:
     - tabs
     - content.tabs.link
     - content.code.copy
-    - toc.integrate
     - navigation.instant
     - navigation.instant.progress
     - navigation.tabs
     - navigation.tabs.sticky
     - navigation.tracking
     - navigation.prune
-    - navigation.sections
 markdown_extensions:
   - attr_list
   - md_in_html
