@@ -1349,7 +1349,7 @@
 <tr>
 <td><code>filters</code></td>
 <td>The values selected in the page</td>
-<td><code>{ dimension: value }</code> or <code>{ dimension: [values] }</code>, or <code>null</code>.</td>
+<td><code>{ dimension: value }</code>, <code>{ dimension: [values] }</code>, or a condition: <code>{ dimension: { "between": [10, 100] } }</code> (both ends included; one end may be <code>null</code>; two numbers or two <code>YYYY-MM-DD</code> days) or <code>{ dimension: { "contains": "dup" } }</code> (ignoring case). Or <code>null</code>.</td>
 </tr>
 <tr>
 <td><code>period_comparison_method</code></td>
@@ -1487,7 +1487,7 @@
 </ul>
 <p>So a card sends up to three queries: its value, the comparison and the sparkline. They leave together: one request with <code>&lt;source-api&gt;</code>. An error on the comparison or on the sparkline leaves the value in place, without that part.</p>
 <h3 id="the-values-of-a-dimension">The values of a dimension<a class="headerlink" href="#the-values-of-a-dimension" title="Permanent link">¶</a></h3>
-<p><code>&lt;value-filter dimension="channel"&gt;</code> without <code>choices</code> asks which values exist: <code>metrics: []</code>, <code>dimensions: ["channel"]</code>, no filter and no period. Answer one row per value, <code>[{ "channel": "Web" }, { "channel": "Store" }]</code>, limited to what the viewer may see.</p>
+<p><code>&lt;value-filter dimension="channel"&gt;</code> without <code>choices</code> asks which values exist: <code>metrics: []</code>, <code>dimensions: ["channel"]</code>, no filter and no period (with <code>depends-on</code>, the filters it depends on). Answer one row per value, <code>[{ "channel": "Web" }, { "channel": "Store" }]</code>, limited to what the viewer may see.</p>
 <h2 id="three-kinds-of-queries">Three kinds of queries<a class="headerlink" href="#three-kinds-of-queries" title="Permanent link">¶</a></h2>
 <p><code>mode</code> says how the query names data. The examples above are <code>"semantic"</code>: named measures. An endpoint, or a <code>resolveQuery</code>, can also accept the two others, and refuses what it does not want.</p>
 <p><strong><code>"table"</code>: SQL expressions.</strong> A tag written with <code>table="orders"</code> sends expressions instead of names:</p>
@@ -1538,6 +1538,7 @@
 <li><strong>Rebuild each query from lists you own.</strong> Measures, dimensions, granularities and comparisons are looked up in your dictionary; an unknown name or an unexpected field is refused.</li>
 <li><strong>Check SQL expressions word by word</strong> before they enter a query: a table you expose, its columns, safe functions, one expression each. <code>compileSQL(spec, { tables })</code> does it, as <code>compile_sql(spec, tables=...)</code> in Python; with no such check, refuse <code>mode: "table"</code>. No other text of a query ever becomes SQL.</li>
 <li><strong>Pass values as query parameters</strong>: filter values, dates, limits.</li>
+<li><strong>Refuse a filter you do not handle.</strong> A filter is a value, a list, or a condition (<code>between</code>, <code>contains</code>). A server that does not handle a condition refuses the query: ignoring it would return rows the viewer did not ask for. <code>restrictFilters</code> and <code>restrict_filters</code> turn a condition on a dimension the viewer is limited on into the list of allowed values that pass it.</li>
 <li><strong>Bound everything</strong>: the number of rows, of names, of filter values, the length of a text.</li>
 <li><strong>Apply the rights of the session to every query.</strong> Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".</li>
 <li><strong>Say why you refuse, in words safe to display.</strong> <code>Unknown metrics: margin</code> helps the author, and a model; a stack trace does not.</li>

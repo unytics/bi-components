@@ -1,7 +1,9 @@
 // Global filter components, plugged on `window.dashboard.filters`.
-import { followDashboard, watchAttributes, escapeHtml, t } from './base_chart.js';
-import { splitList } from '../query_spec.js';
+import { followDashboard, watchAttributes, escapeHtml, formatValue, t } from './base_chart.js';
+import { MAX_CONDITION_TEXT, isCondition, selectedValues, splitList } from '../query_spec.js';
+import { requirementOf } from '../dashboard.js';
 import { layoutAttributes } from '../print.js';
+import { presetRange } from '../periods.js';
 
 const CSS = `
   :host { display: inline-flex; align-items: center; gap: .4em; color: var(--bic-fg, inherit); font-size: .9em; vertical-align: middle; }
@@ -17,15 +19,75 @@ const CSS = `
   button[aria-pressed="true"] { background: var(--bic-primary, #00bdd6); border-color: var(--bic-primary, #00bdd6); color: #fff; }
   input[type="checkbox"] { min-height: 0; width: 1.1em; height: 1.1em; accent-color: var(--bic-primary, #00bdd6); }
   .problem { color: var(--bic-error, #b91c1c); font-size: .9em; }
+  /* searchable: a text field with the matching values under it, and the selected ones as chips (multiple) */
+  .combo { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3em; }
+  .chip { min-height: 0; padding: .15em .5em; border-radius: 1em; cursor: pointer; font-size: .9em; }
+  .chip span { opacity: .6; margin-left: .3em; }
+  [role="listbox"] {
+    position: absolute; top: calc(100% + .2em); left: 0; z-index: 10; min-width: 100%; max-height: 16em; overflow: auto;
+    margin: 0; padding: .2em 0; list-style: none; box-sizing: border-box; background: var(--bic-bg, #fff);
+    border: 1px solid var(--bic-border, #d1d5db); border-radius: .4em; box-shadow: 0 4px 12px rgb(0 0 0 / .12);
+  }
+  [role="listbox"][hidden] { display: none; }
+  [role="option"] { padding: .3em .6em; cursor: pointer; white-space: nowrap; }
+  [role="option"].active { background: color-mix(in srgb, var(--bic-primary, #00bdd6) 18%, transparent); }
+  [role="option"][aria-selected="true"] { font-weight: 600; }
+  [role="option"][aria-selected="true"]::after { content: " ✓"; color: var(--bic-primary, #00bdd6); }
+  .more { padding: .3em .6em; opacity: .6; font-size: .9em; }
+  /* type="range": two numbers over a slider with two thumbs (two range inputs stacked) */
+  .range { display: inline-flex; align-items: center; gap: .4em; flex-wrap: wrap; }
+  .range input[type="number"] { width: 6.5em; }
+  .range output { opacity: .75; font-size: .9em; white-space: nowrap; }
+  .slider { position: relative; display: inline-block; width: 10em; height: 1.4em; }
+  .slider::before, .fill { content: ""; position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
+  .slider::before { left: 0; right: 0; background: var(--bic-border, #d1d5db); }
+  .fill { background: var(--bic-primary, #00bdd6); }
+  .slider input[type="range"] {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; min-height: 0;
+    background: none; pointer-events: none; -webkit-appearance: none; appearance: none;
+  }
+  .slider input[type="range"]::-webkit-slider-runnable-track { background: none; }
+  .slider input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; pointer-events: auto; width: 1.1em; height: 1.1em; border-radius: 50%; cursor: pointer;
+    background: var(--bic-primary, #00bdd6); border: 2px solid var(--bic-bg, #fff);
+  }
+  .slider input[type="range"]::-moz-range-track { background: none; }
+  .slider input[type="range"]::-moz-range-thumb {
+    pointer-events: auto; width: 1em; height: 1em; border-radius: 50%; cursor: pointer;
+    background: var(--bic-primary, #00bdd6); border: 2px solid var(--bic-bg, #fff);
+  }
+  /* type="text": a text field with a clear button inside */
+  .text-field { position: relative; display: inline-flex; align-items: center; }
+  .text-field input { padding-right: 2em; }
+  .text-field .clear { position: absolute; right: .2em; border: 0; background: none; min-height: 0; padding: .1em .4em; cursor: pointer; opacity: .6; }
+  .text-field .clear[hidden] { display: none; }
   /* Print: the filter as a line of text, "Region: North, South", not as a control */
   .bic-print-text { display: none; }
   @media print {
-    label, select, input, button, .segments, .problem { display: none !important; }
+    label, select, input, button, output, .segments, .combo, [role="listbox"], .range, .text-field, .problem { display: none !important; }
     .bic-print-text { display: inline; }
   }
 `;
 
+// At most this many values are drawn in the list of a searchable filter: the first that match
+const MAX_MATCHES = 200;
+
+// The id of an entry of the list: an index of the values, or -1 for "All"
+const choiceId = (index) => (index < 0 ? 'choice-all' : `choice-${index}`);
+
+// A label as it is searched: lower case, without accents ("Évry" is found with "evry")
+const searchable = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 const iso = (date) => date.toISOString().slice(0, 10);
+
+// A condition as text, on paper: "10 – 100", "≥ 10", "contains “dup”"
+function conditionText(value, format) {
+  if ('contains' in value) {
+    return `${t('contient', 'contains')} “${value.contains}”`;
+  }
+  const [from, to] = value.between.map((end) => (end === null ? null : formatValue(end, format)));
+  return from === null ? `≤ ${to}` : to === null ? `≥ ${from}` : `${from} – ${to}`;
+}
 
 class FilterElement extends HTMLElement {
 
@@ -39,6 +101,7 @@ class FilterElement extends HTMLElement {
         return;
       }
       this.dashboard = dashboard;
+      this.register_requirement();
       // `default="..."`: the value at start, when the dashboard has none yet (each page with a <source-api>
       // gets a new dashboard, so each page starts from its defaults)
       const text = this.getAttribute('default');
@@ -50,18 +113,36 @@ class FilterElement extends HTMLElement {
       }
       this.unsubscribe?.();
       this.unsubscribe = dashboard.subscribe((change) => {
-        if (this.watched_changes.includes(change.type)) {
-          this.update();
-        }
-        else if (this.reloads_on?.(change)) {
+        if (this.reloads_on?.(change)) {
           this.reload();
+        }
+        // Not before the control is built: reload() calls update() once it is
+        else if (this.watched_changes.includes(change.type) && this.built) {
+          this.update();
         }
       });
       this.reload();
     });
     // An attribute changed by a script or a framework: the control is built again (its values too)
     this.stop_watching?.();
-    this.stop_watching = watchAttributes(this, () => this.dashboard && this.reload());
+    this.stop_watching = watchAttributes(this, () => {
+      if (this.dashboard) {
+        this.register_requirement();
+        this.reload();
+      }
+    });
+  }
+
+  // required: while this filter has no value, the components of the page wait (see filters.require in
+  // dashboard.js). installDashboard registers the filters of the page; this one is registered again when it
+  // is connected later, and released when it leaves.
+  register_requirement() {
+    this.release_requirement?.();
+    this.release_requirement = undefined;
+    const requirement = this.hasAttribute('required') ? requirementOf(this) : null;
+    if (requirement) {
+      this.release_requirement = this.dashboard.filters.require(requirement.key, requirement.label, this);
+    }
   }
 
   // (Re)builds the control. The latest call wins when several overlap.
@@ -69,6 +150,7 @@ class FilterElement extends HTMLElement {
     const token = this.reload_token = (this.reload_token || 0) + 1;
     await this.init();
     if (token === this.reload_token) {
+      this.built = true;
       this.update();
     }
   }
@@ -77,6 +159,8 @@ class FilterElement extends HTMLElement {
     this.stop_watching?.();
     this.stop_following?.();
     this.unsubscribe?.();
+    this.release_requirement?.();
+    this.release_requirement = undefined;
   }
 
   // ---- Print ----
@@ -134,44 +218,62 @@ class PeriodFilter extends FilterElement {
     return this.range_of(text);
   }
 
-  static get presets() {
-    return {
+  // The label of a preset, in the language of the page
+  static label(preset) {
+    const labels = {
       all: t('Toute la période', 'All Time'),
-      '7d': t('7 derniers jours', 'Last 7 days'),
-      '30d': t('30 derniers jours', 'Last 30 days'),
-      '90d': t('90 derniers jours', 'Last 90 days'),
-      '365d': t('365 derniers jours', 'Last 365 days'),
+      today: t("Aujourd'hui", 'Today'),
+      yesterday: t('Hier', 'Yesterday'),
+      wtd: t('Semaine en cours', 'Week to date'),
+      last_week: t('Semaine dernière', 'Last week'),
       mtd: t('Mois en cours', 'Month To Date'),
+      this_month: t('Mois en cours', 'Month To Date'),
+      last_month: t('Mois dernier', 'Last month'),
+      qtd: t('Trimestre en cours', 'Quarter to date'),
+      this_quarter: t('Trimestre en cours', 'Quarter to date'),
+      last_quarter: t('Trimestre dernier', 'Last quarter'),
       ytd: t('Année en cours', 'Year To Date'),
+      this_year: t('Année en cours', 'Year To Date'),
+      last_year: t('Année dernière', 'Last year'),
     };
+    const count = /^(\d+)([dm])$/.exec(preset);
+    if (count) {
+      return count[2] === 'd' ? t(`${count[1]} derniers jours`, `Last ${count[1]} days`) : t(`${count[1]} derniers mois`, `Last ${count[1]} months`);
+    }
+    return labels[preset];
   }
 
-  // preset -> ["YYYY-MM-DD", "YYYY-MM-DD"] | null
+  // The day the presets end on: `max`, or today (in UTC, as the dates of the period)
+  get today() {
+    return this.getAttribute('max') || iso(new Date());
+  }
+
+  // preset -> ["YYYY-MM-DD", "YYYY-MM-DD"] | null (all) | undefined (not a preset)
   range_of(preset) {
-    const end = this.getAttribute('max') ? new Date(`${this.getAttribute('max')}T00:00:00Z`) : new Date();
-    const start = new Date(end);
-    const days = preset.match(/^(\d+)d$/);
-    if (days) {
-      start.setUTCDate(end.getUTCDate() - parseInt(days[1], 10) + 1);
+    return presetRange(preset, this.today);
+  }
+
+  // presets="last_month:Previous month, ytd": the presets offered, with their label. A word that is not a
+  // preset is left out, with a warning.
+  get preset_choices() {
+    const presets = [];
+    for (const item of splitList(this.getAttribute('presets') || 'all,7d,30d,90d,365d,mtd,ytd')) {
+      const [preset, ...label] = item.split(':');
+      const value = preset.trim();
+      if (presetRange(value, '2026-01-01') === undefined) {
+        console.warn(`<${this.localName}>: "${value}" is not a preset. The presets are all, today, yesterday, <N>d, <N>m, wtd, last_week, mtd, last_month, qtd, last_quarter, ytd, last_year.`);
+        continue;
+      }
+      presets.push({ value, label: label.join(':').trim() || PeriodFilter.label(value) || value });
     }
-    else if (preset === 'mtd') {
-      start.setUTCDate(1);
-    }
-    else if (preset === 'ytd') {
-      start.setUTCMonth(0, 1);
-    }
-    else {
-      return null;
-    }
-    return [iso(start), iso(end)];
+    return presets;
   }
 
   init() {
-    const presets = splitList(this.getAttribute('presets') || 'all,7d,30d,90d,365d,mtd,ytd');
     this.shadowRoot.innerHTML = `
       <style>${CSS}</style>
       <select aria-label="${t('Période', 'Period')}">
-        ${presets.map((preset) => `<option value="${escapeHtml(preset)}">${escapeHtml(PeriodFilter.presets[preset] || preset)}</option>`).join('')}
+        ${this.preset_choices.map(({ value, label }) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('')}
         <option value="custom">${t('Personnalisée', 'Custom')}</option>
       </select>
       <input type="date" name="start" aria-label="${t('Début', 'Start')}">
@@ -180,7 +282,7 @@ class PeriodFilter extends FilterElement {
     [this.select, this.start, this.end] = this.shadowRoot.querySelectorAll('select, input');
     this.select.addEventListener('change', () => {
       if (this.select.value !== 'custom') {
-        this.dashboard.filters.setDateRange(this.range_of(this.select.value));
+        this.dashboard.filters.setDateRange(this.range_of(this.select.value) ?? null);
       }
     });
     for (const input of [this.start, this.end]) {
@@ -207,7 +309,7 @@ class PeriodFilter extends FilterElement {
 
   get print_value() {
     const range = this.dashboard.filters.getDateRange();
-    return range ? `${longDate(range[0])} – ${longDate(range[1])}` : PeriodFilter.presets.all;
+    return range ? `${longDate(range[0])} – ${longDate(range[1])}` : PeriodFilter.label('all');
   }
 
 }
@@ -234,9 +336,26 @@ class ChoiceFilter extends FilterElement {
 
   // Values read from the data are read again when the data is reloaded or when the Host changes
   // the variables (another user profile means other allowed values).
+  // With depends-on, they are also read again when the filters they depend on change.
   reloads_on(change) {
     const from_data = this.getAttribute('type') !== 'toggle' && !this.hasAttribute('choices');
+    if (from_data && this.hasAttribute('depends-on') && ['filters', 'dateRange'].includes(change.type)) {
+      return JSON.stringify(this.narrowing) !== this.narrowed_with;
+    }
     return from_data && (change.type === 'variables' || (change.type === 'sourcesReady' && change.reload));
+  }
+
+  // depends-on="country, brand": the values offered are those left by the filters on these dimensions, as they
+  // are (a value, a list or a condition). depends-on="*": by every other filter, and by the period.
+  get narrowing() {
+    const names = splitList(this.getAttribute('depends-on'));
+    const every = names.includes('*');
+    const filters = Object.entries(this.dashboard.filters.getAll())
+      .filter(([dimension]) => dimension !== this.dimension && (every || names.includes(dimension)));
+    return {
+      filters: filters.length ? Object.fromEntries(filters) : null,
+      date_range: every ? this.dashboard.filters.getDateRange() : null,
+    };
   }
 
   get value() {
@@ -291,12 +410,13 @@ class ChoiceFilter extends FilterElement {
     if (!this.dimension) {
       return [];
     }
+    const narrowing = this.narrowing;
+    this.narrowed_with = JSON.stringify(narrowing);
     const spec = {
       ...(table ? { table } : {}),  // no `table` key at all in semantic mode
       metrics: measure ? [measure] : [],
       dimensions: [this.dimension],
-      filters: null,
-      date_range: null,
+      ...narrowing,
       sort_by: this.dimension,
       sort_ascending: true,
     };
@@ -310,6 +430,7 @@ class ChoiceFilter extends FilterElement {
     const label = this.getAttribute('label') ?? this.dimension ?? this.option;
     const id = 'control';
     this.error = undefined;
+    this.load_failed = false;
     let control;
     if (this.type === 'toggle') {
       control = `<input type="checkbox" id="${id}">`;
@@ -323,6 +444,7 @@ class ChoiceFilter extends FilterElement {
         console.warn(`<${this.localName}>: could not load the values of ${this.dimension}`, error);
         this.choices = [];
         this.error = error?.message || String(error);
+        this.load_failed = true;
       }
       if (!this.choices.length && !this.error) {
         this.error = t('Aucune valeur disponible', 'No value available');
@@ -330,6 +452,16 @@ class ChoiceFilter extends FilterElement {
       const choices = this.choices.map((choice, index) => ({ ...choice, index, label: escapeHtml(choice.label) }));
       if (this.type === 'segmented') {
         control = `<span class="segments" role="group" id="${id}">${choices.map((choice) => `<button type="button" data-index="${choice.index}">${choice.label}</button>`).join('')}</span>`;
+      }
+      else if (this.is_searchable) {
+        // The list is drawn while typing, from this.choices: a list of thousands of values is never in the page
+        control = `
+          <span class="combo">
+            <span class="chips"></span>
+            <input id="${id}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="choices"
+              autocomplete="off" spellcheck="false" placeholder="${this.hasAttribute('multiple') ? t('Rechercher', 'Search') : t('Tous', 'All')}">
+            <ul id="choices" role="listbox" ${this.hasAttribute('multiple') ? 'aria-multiselectable="true"' : ''} aria-label="${escapeHtml(label || '')}" hidden></ul>
+          </span>`;
       }
       else {
         control = `
@@ -361,16 +493,218 @@ class ChoiceFilter extends FilterElement {
         }
       });
     }
+    else if (this.is_searchable) {
+      this.init_search();
+    }
     else {
       this.control.addEventListener('change', () => {
         const values = [...this.control.selectedOptions].filter((option) => option.value !== '').map((option) => this.choices[option.value].value);
         this.value = values.length > 1 ? values : (values[0] ?? null);
       });
     }
+    this.drop_values_not_offered();
+  }
+
+  // depends-on: a selected value the new list no longer offers is removed, once, after the values are loaded
+  // (a city of another country). A condition (a range, a text) is kept: it is not a value of the list.
+  drop_values_not_offered() {
+    if (!this.dimension || !this.hasAttribute('depends-on') || this.load_failed) {
+      return;
+    }
+    const offered = new Set(this.choices.map((choice) => JSON.stringify(choice.value)));
+    const selected = selectedValues(this.value);
+    const kept = selected.filter((value) => offered.has(JSON.stringify(value)));
+    if (kept.length !== selected.length) {
+      this.value = kept.length > 1 ? kept : (kept[0] ?? null);
+    }
+  }
+
+  get is_searchable() {
+    return this.hasAttribute('searchable') && this.getAttribute('searchable') !== 'false' && this.type === 'select';
+  }
+
+  // searchable: a combobox. Typing filters the list on the labels, ignoring case and accents; the arrows move,
+  // Enter selects, Escape closes. With multiple, the selected values are chips, removed by a click or Backspace.
+  init_search() {
+    const input = this.control;
+    const list = this.shadowRoot.getElementById('choices');
+    const multiple = this.hasAttribute('multiple');
+    this.search = { input, list, chips: this.shadowRoot.querySelector('.chips'), matches: [], active: -1 };
+    const open = (state) => {
+      list.hidden = !state;
+      input.setAttribute('aria-expanded', String(state));
+      if (state) {
+        this.draw_matches();
+      }
+      else {
+        input.removeAttribute('aria-activedescendant');
+        this.update();  // the field shows the selection again
+      }
+    };
+    const move = (step) => {
+      const { matches } = this.search;
+      if (matches.length) {
+        this.search.active = (this.search.active + step + matches.length) % matches.length;
+        this.draw_active();
+      }
+    };
+    input.addEventListener('input', () => {
+      this.search.active = 0;
+      open(true);
+    });
+    input.addEventListener('click', () => open(list.hidden));
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (list.hidden) {
+          this.search.active = 0;
+          open(true);
+        }
+        else {
+          move(event.key === 'ArrowDown' ? 1 : -1);
+        }
+      }
+      else if (event.key === 'Enter') {
+        event.preventDefault();
+        const index = this.search.matches[this.search.active];
+        if (!list.hidden && index !== undefined) {
+          this.pick(index);
+          if (!multiple) {
+            open(false);
+          }
+        }
+        else if (!multiple && !input.value.trim()) {
+          this.value = null;  // an empty field, the list closed: every value
+        }
+      }
+      else if (event.key === 'Escape') {
+        if (!list.hidden) {
+          event.preventDefault();
+          open(false);
+        }
+      }
+      else if (event.key === 'Backspace' && multiple && !input.value) {
+        const selected = selectedValues(this.value);
+        if (selected.length) {
+          this.unpick(selected.at(-1));
+        }
+      }
+    });
+    input.addEventListener('blur', () => {
+      if (!multiple && !input.value.trim() && selectedValues(this.value).length) {
+        this.value = null;
+      }
+      open(false);
+    });
+    // A click in the list must not take the focus from the field
+    list.addEventListener('mousedown', (event) => event.preventDefault());
+    list.addEventListener('click', (event) => {
+      const item = event.target.closest('[role="option"]');
+      if (item) {
+        this.pick(Number(item.dataset.index));
+        if (!multiple) {
+          open(false);
+        }
+      }
+    });
+    this.search.chips.addEventListener('click', (event) => {
+      const chip = event.target.closest('.chip');
+      if (chip) {
+        this.unpick(selectedValues(this.value)[chip.dataset.position]);
+        input.focus();
+      }
+    });
+  }
+
+  // The values whose label contains the text typed, the first MAX_MATCHES of them (indexes in this.choices)
+  draw_matches() {
+    const { input, list } = this.search;
+    // A single value shows its label in the field: the whole list is offered until something else is typed
+    const selected = selectedValues(this.value);
+    const shown = !this.hasAttribute('multiple') && this.choices.some((choice) => choice.label === input.value && selected.includes(choice.value));
+    const text = shown ? '' : searchable(input.value.trim());
+    const matches = [];
+    let count = 0;
+    this.choices.forEach((choice, index) => {
+      if (searchable(choice.label).includes(text)) {
+        count += 1;
+        if (matches.length < MAX_MATCHES) {
+          matches.push(index);
+        }
+      }
+    });
+    // A single value: "All" first, until something is typed
+    if (!this.hasAttribute('multiple') && !text) {
+      matches.unshift(-1);
+    }
+    this.search.matches = matches;
+    this.search.active = Math.min(Math.max(this.search.active, 0), matches.length - 1);
+    list.innerHTML = matches.map((index) => (index < 0
+      ? `<li role="option" id="${choiceId(index)}" data-index="-1" aria-selected="${selected.length === 0}">${t('Tous', 'All')}</li>`
+      : `<li role="option" id="${choiceId(index)}" data-index="${index}" aria-selected="${selected.includes(this.choices[index].value)}">${escapeHtml(this.choices[index].label)}</li>`)).join('')
+      + (count > matches.length ? `<li class="more" aria-hidden="true">${t(`${count - matches.length} autres : précisez la recherche`, `${count - matches.length} more: type to narrow`)}</li>` : '')
+      + (count === 0 ? `<li class="more" aria-hidden="true">${t('Aucune valeur', 'No match')}</li>` : '');
+    this.draw_active();
+  }
+
+  draw_active() {
+    const { input, list, matches, active } = this.search;
+    list.querySelectorAll('.active').forEach((item) => item.classList.remove('active'));
+    const item = matches[active] === undefined ? null : list.querySelector(`#${choiceId(matches[active])}`);
+    if (item) {
+      item.classList.add('active');
+      item.scrollIntoView?.({ block: 'nearest' });
+      input.setAttribute('aria-activedescendant', item.id);
+    }
+    else {
+      input.removeAttribute('aria-activedescendant');
+    }
+  }
+
+  // A value chosen in the list: the value (single), or added to / removed from the selection (multiple)
+  pick(index) {
+    const value = index < 0 ? null : this.choices[index].value;
+    if (!this.hasAttribute('multiple')) {
+      this.value = value;
+      return;
+    }
+    const selected = selectedValues(this.value);
+    if (selected.includes(value)) {
+      this.unpick(value);
+      return;
+    }
+    const next = [...selected, value];
+    this.value = next.length > 1 ? next : next[0];
+    this.search.input.value = '';
+    this.draw_matches();
+  }
+
+  // A value removed from the selection (a chip)
+  unpick(value) {
+    const next = selectedValues(this.value).filter((one) => one !== value);
+    this.value = next.length > 1 ? next : (next[0] ?? null);
+  }
+
+  update_search(selected) {
+    const { input, list, chips } = this.search;
+    const label = (value) => {
+      const choice = this.choices.find((one) => one.value === value);
+      return choice ? choice.label : String(value);
+    };
+    if (this.hasAttribute('multiple')) {
+      chips.innerHTML = selected.map((value, position) => `<button type="button" class="chip" data-position="${position}" aria-label="${escapeHtml(t(`Retirer ${label(value)}`, `Remove ${label(value)}`))}">${escapeHtml(label(value))}<span aria-hidden="true">×</span></button>`).join('');
+    }
+    else if (this.shadowRoot.activeElement !== input || list.hidden) {
+      input.value = selected.length ? label(selected[0]) : '';
+    }
+    if (!list.hidden) {
+      this.draw_matches();
+    }
   }
 
   update() {
-    const selected = [].concat(this.value ?? []);
+    // Only values: a condition ({ between }, { contains }) set by another control selects nothing here
+    const selected = selectedValues(this.value);
     if (this.type === 'toggle') {
       this.control.checked = this.dimension ? selected.includes(this.getAttribute('value')) : this.value === true;
     }
@@ -378,6 +712,9 @@ class ChoiceFilter extends FilterElement {
       this.control.querySelectorAll('button').forEach((button) => {
         button.setAttribute('aria-pressed', String(selected.includes(this.choices[button.dataset.index].value)));
       });
+    }
+    else if (this.is_searchable) {
+      this.update_search(selected);
     }
     else {
       for (const option of this.control.options) {
@@ -396,6 +733,9 @@ class ChoiceFilter extends FilterElement {
     if (this.type === 'toggle' && !this.dimension) {
       return value === true ? t('Oui', 'Yes') : t('Non', 'No');
     }
+    if (isCondition(value)) {
+      return conditionText(value, this.getAttribute('format'));
+    }
     const selected = [].concat(value ?? []);
     if (!selected.length) {
       return t('Tous', 'All');
@@ -408,10 +748,209 @@ class ChoiceFilter extends FilterElement {
 
 
 // <value-filter dimension="region">: a filter on the values of a dimension
+// <value-filter dimension="amount" type="range" table="orders" step="10" format="eur">: from and to, a condition
+//   { between: [from, to] }; an end left at its bound is null
+// <value-filter dimension="customer_name" type="text">: { contains: text }
 class ValueFilter extends ChoiceFilter {
 
   get drives() {
     return { dimension: this.getAttribute('dimension'), option: null };
+  }
+
+  get condition_type() {
+    const type = this.getAttribute('type');
+    return type === 'range' || type === 'text' ? type : null;
+  }
+
+  // A range or a text reads no list: only a range without min and max reads its bounds again, as a list
+  // reads its values
+  reloads_on(change) {
+    if (this.condition_type === 'range' && !(this.hasAttribute('min') && this.hasAttribute('max'))) {
+      return change.type === 'variables' || (change.type === 'sourcesReady' && change.reload);
+    }
+    return this.condition_type ? false : super.reloads_on(change);
+  }
+
+  // default="10, 100" (a range; an end may be empty: "10,"), default="dup" (a text)
+  parse_default(text) {
+    if (this.condition_type === 'text') {
+      return text ? { contains: text } : null;
+    }
+    if (this.condition_type === 'range') {
+      const ends = text.split(',').map((end) => (end.trim() === '' ? null : Number(end.trim())));
+      return ends.length === 2 && ends.every((end) => end === null || Number.isFinite(end)) && ends.some((end) => end !== null) ? { between: ends } : null;
+    }
+    return super.parse_default(text);
+  }
+
+  async init() {
+    if (!this.condition_type) {
+      return super.init();
+    }
+    ({ dimension: this.dimension, option: this.option } = this.drives);
+    this.type = this.condition_type;
+    const label = this.getAttribute('label') ?? this.dimension;
+    this.error = undefined;
+    const control = this.type === 'range' ? await this.range_control() : `
+      <span class="text-field">
+        <input id="control" type="text" maxlength="${MAX_CONDITION_TEXT}" autocomplete="off" placeholder="${t('Contient…', 'Contains…')}">
+        <button type="button" class="clear" aria-label="${t('Effacer', 'Clear')}" hidden>×</button>
+      </span>`;
+    const problem = this.error ? `<span class="problem" role="alert">${escapeHtml(this.error)}</span>` : '';
+    this.shadowRoot.innerHTML = `<style>${CSS}</style>${label ? `<label for="control">${escapeHtml(label)}</label>` : ''}${control}${problem}`;
+    this.dataset.state = this.error ? 'error' : 'ready';
+    this.control = this.shadowRoot.getElementById('control');
+    if (this.type === 'text') {
+      this.init_text();
+    }
+    else if (!this.error) {
+      this.init_range();
+    }
+  }
+
+  // The bounds of a range: min and max, or read from the data with table (one query, min and max of the
+  // dimension). Without table, min and max are needed.
+  async range_bounds() {
+    const written = ['min', 'max'].map((name) => (this.hasAttribute(name) ? Number(this.getAttribute(name)) : undefined));
+    if (written.every((end) => end !== undefined)) {
+      return written;
+    }
+    const table = this.getAttribute('table');
+    if (!table) {
+      throw new Error(t('type="range" demande min et max, ou table pour les lire dans les données', 'type="range" needs min and max, or table to read them from the data'));
+    }
+    const metrics = [`min(${this.dimension})`, `max(${this.dimension})`];
+    const { rows } = await this.dashboard.query({ table, metrics, dimensions: [], filters: null, date_range: null });
+    return metrics.map((metric, index) => written[index] ?? Number(rows[0]?.[metric]));
+  }
+
+  async range_control() {
+    try {
+      this.bounds = await this.range_bounds();
+      if (!this.bounds.every(Number.isFinite) || this.bounds[0] > this.bounds[1]) {
+        throw new Error(t(`Bornes invalides : ${this.bounds.join(', ')}`, `Invalid bounds: ${this.bounds.join(', ')}`));
+      }
+    }
+    catch (error) {
+      console.warn(`<${this.localName}>: no range for ${this.dimension}`, error);
+      this.error = error?.message || String(error);
+      return '';
+    }
+    const [min, max] = this.bounds;
+    const step = escapeHtml(this.getAttribute('step') || 'any');
+    const limits = `min="${min}" max="${max}" step="${step}"`;
+    return `
+      <span class="range" role="group">
+        <input id="control" type="number" name="from" ${limits} aria-label="${t('De', 'From')}">
+        <span class="slider"><span class="fill"></span>
+          <input type="range" name="low" ${limits} aria-label="${t('De', 'From')}">
+          <input type="range" name="high" ${limits} aria-label="${t('À', 'To')}">
+        </span>
+        <input type="number" name="to" ${limits} aria-label="${t('À', 'To')}">
+        <output aria-live="polite"></output>
+      </span>`;
+  }
+
+  // Two number fields over a slider with two thumbs. Moving a thumb shows the values; the filter is set on
+  // `change` only (the thumb released, Enter, leaving a field), never on each move.
+  init_range() {
+    const [from, low, high, to] = this.shadowRoot.querySelectorAll('.range input');
+    const [min, max] = this.bounds;
+    this.range = { from, low, high, to };
+    const clamp = (value, fallback) => (value === '' || !Number.isFinite(Number(value)) ? fallback : Math.min(max, Math.max(min, Number(value))));
+    low.addEventListener('input', () => {
+      if (Number(low.value) > Number(high.value)) {
+        low.value = high.value;
+      }
+      this.show_range(Number(low.value), Number(high.value));
+    });
+    high.addEventListener('input', () => {
+      if (Number(high.value) < Number(low.value)) {
+        high.value = low.value;
+      }
+      this.show_range(Number(low.value), Number(high.value));
+    });
+    const commit = (start, end) => {
+      const ends = [start <= min ? null : start, end >= max ? null : end];
+      this.value = ends.every((one) => one === null) ? null : { between: ends };
+      this.show_range(start, end);
+    };
+    for (const slider of [low, high]) {
+      slider.addEventListener('change', () => commit(Number(low.value), Number(high.value)));
+    }
+    for (const field of [from, to]) {
+      field.addEventListener('change', () => {
+        let start = clamp(from.value, min);
+        let end = clamp(to.value, max);
+        if (start > end) {
+          [start, end] = [end, start];
+        }
+        commit(start, end);
+      });
+    }
+  }
+
+  show_range(start, end) {
+    const { from, low, high, to } = this.range;
+    const [min, max] = this.bounds;
+    [from.value, low.value, high.value, to.value] = [start, start, end, end].map(String);
+    const format = this.getAttribute('format');
+    this.shadowRoot.querySelector('.range output').textContent = `${formatValue(start, format)} – ${formatValue(end, format)}`;
+    const share = (value) => (max > min ? ((value - min) / (max - min)) * 100 : 0);
+    const fill = this.shadowRoot.querySelector('.fill');
+    fill.style.left = `${share(start)}%`;
+    fill.style.right = `${100 - share(end)}%`;
+  }
+
+  // A text field: the filter is set 400 ms after the last key, or on Enter. An empty text removes it.
+  init_text() {
+    const input = this.control;
+    const clear = this.shadowRoot.querySelector('.clear');
+    const commit = () => {
+      clearTimeout(this.typing);
+      const text = input.value.trim();
+      clear.hidden = !input.value;
+      const value = text ? { contains: text } : null;
+      if (JSON.stringify(value) !== JSON.stringify(this.value ?? null)) {
+        this.value = value;
+      }
+    };
+    input.addEventListener('input', () => {
+      clear.hidden = !input.value;
+      clearTimeout(this.typing);
+      this.typing = setTimeout(commit, 400);
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        commit();
+      }
+    });
+    clear.addEventListener('click', () => {
+      input.value = '';
+      commit();
+      input.focus();
+    });
+  }
+
+  update() {
+    if (!this.condition_type) {
+      return super.update();
+    }
+    const value = this.value;
+    if (this.type === 'text') {
+      const text = isCondition(value) && 'contains' in value ? value.contains : '';
+      if (this.shadowRoot.activeElement !== this.control) {
+        this.control.value = text;
+      }
+      this.shadowRoot.querySelector('.clear').hidden = !this.control.value;
+    }
+    else if (this.range) {
+      const [min, max] = this.bounds;
+      const numbers = isCondition(value) && 'between' in value && value.between.every((end) => end === null || typeof end === 'number');
+      const [start, end] = numbers ? value.between : [null, null];
+      this.show_range(Math.max(min, start ?? min), Math.min(max, end ?? max));
+    }
+    this.update_print_text();
   }
 
 }

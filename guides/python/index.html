@@ -1374,7 +1374,7 @@
 </tr>
 <tr>
 <td><code>restrict_filters(filters, {"region": [...]})</code></td>
-<td>Row-level security. The values asked are intersected with the allowed ones, so a click on an allowed value still narrows the result. Refused: only values outside the allowed ones, or a user allowed nothing (an empty list never means "no restriction").</td>
+<td>Row-level security. The values asked are intersected with the allowed ones, so a click on an allowed value still narrows the result. A condition (<code>{"between": [a, b]}</code>, <code>{"contains": "text"}</code>) on a limited dimension becomes the allowed values that pass it. Refused: only values outside the allowed ones, or a user allowed nothing (an empty list never means "no restriction").</td>
 <td>Who the user is, and what they may see.</td>
 </tr>
 <tr>

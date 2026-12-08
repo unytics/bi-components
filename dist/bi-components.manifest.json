@@ -11,7 +11,8 @@
       "example": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
       "requires": [
         [
-          "measure"
+          "measure",
+          "measure-option"
         ]
       ],
       "attributes": {
@@ -99,6 +100,14 @@
           "only": "semantic",
           "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
         },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
         "download": {
           "type": "text",
           "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
@@ -145,6 +154,10 @@
         "repeat-by": {
           "type": "dimension",
           "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
+        },
+        "breakdown-by-option": {
+          "type": "text",
+          "description": "Like measure-option, for breakdown-by."
         },
         "labels": {
           "type": "enum",
@@ -182,7 +195,8 @@
       "example": "<line-chart measure=\"revenue\" time=\"month\" compare=\"year\" reference=\"100000:Target\"></line-chart>",
       "requires": [
         [
-          "measure"
+          "measure",
+          "measure-option"
         ]
       ],
       "attributes": {
@@ -270,6 +284,14 @@
           "only": "semantic",
           "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
         },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
         "download": {
           "type": "text",
           "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
@@ -316,6 +338,10 @@
         "repeat-by": {
           "type": "dimension",
           "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
+        },
+        "breakdown-by-option": {
+          "type": "text",
+          "description": "Like measure-option, for breakdown-by."
         },
         "labels": {
           "type": "enum",
@@ -349,7 +375,8 @@
       "example": "<area-chart measure=\"revenue\" time=\"month\" breakdown-by=\"channel\" stacked=\"percent\"></area-chart>",
       "requires": [
         [
-          "measure"
+          "measure",
+          "measure-option"
         ]
       ],
       "attributes": {
@@ -437,6 +464,14 @@
           "only": "semantic",
           "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
         },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
         "download": {
           "type": "text",
           "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
@@ -484,6 +519,10 @@
           "type": "dimension",
           "description": "Small multiples: one small chart per value (12 at most), with the same axes; height is then the height of one (200px). With one measure, without breakdown-by."
         },
+        "breakdown-by-option": {
+          "type": "text",
+          "description": "Like measure-option, for breakdown-by."
+        },
         "labels": {
           "type": "enum",
           "values": [
@@ -516,7 +555,8 @@
       "example": "<pie-chart measure=\"revenue\" by=\"channel\"></pie-chart>",
       "requires": [
         [
-          "measure"
+          "measure",
+          "measure-option"
         ]
       ],
       "attributes": {
@@ -600,6 +640,14 @@
           ],
           "only": "semantic",
           "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
+        },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
         },
         "download": {
           "type": "text",
@@ -648,7 +696,8 @@
       "example": "<doughnut-chart measure=\"revenue\" by=\"channel\"></doughnut-chart>",
       "requires": [
         [
-          "measure"
+          "measure",
+          "measure-option"
         ]
       ],
       "attributes": {
@@ -733,6 +782,14 @@
           "only": "semantic",
           "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
         },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
         "download": {
           "type": "text",
           "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
@@ -780,7 +837,8 @@
       "example": "<score-card measure=\"revenue\" compare=\"year\" compare-label=\"vs last year\" sparkline=\"month\" target=\"1200000:Budget\"></score-card>",
       "requires": [
         [
-          "measure"
+          "measure",
+          "measure-option"
         ]
       ],
       "attributes": {
@@ -830,6 +888,14 @@
           "type": "sql",
           "only": "table",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
+        },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
         },
         "download": {
           "type": "text",
@@ -886,7 +952,8 @@
       "example": "<inline-value measure=\"revenue\" format=\"eur\"></inline-value>",
       "requires": [
         [
-          "measure"
+          "measure",
+          "measure-option"
         ]
       ],
       "attributes": {
@@ -937,6 +1004,14 @@
           "only": "table",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
         "download": {
           "type": "text",
           "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
@@ -951,7 +1026,9 @@
         [
           "measure",
           "by",
-          "attributes"
+          "attributes",
+          "measure-option",
+          "by-option"
         ]
       ],
       "attributes": {
@@ -1028,6 +1105,14 @@
           "only": "semantic",
           "description": "A comparison with the period a year before, a month before, or just before. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
         },
+        "measure-option": {
+          "type": "text",
+          "description": "The name of an option of the page whose value replaces measure (by-option: by; breakdown-by-option: breakdown-by), so an <option-filter> switches it."
+        },
+        "by-option": {
+          "type": "text",
+          "description": "Like measure-option, for by."
+        },
         "download": {
           "type": "text",
           "description": "A download button on the component: download alone offers every format it has (csv, xlsx, and png for a chart), download=\"csv\" that one only."
@@ -1073,7 +1158,7 @@
       "attributes": {
         "presets": {
           "type": "text",
-          "description": "Among all, 7d, 30d, 90d, 365d (any number of days), mtd and ytd."
+          "description": "Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets=\"last_month:Previous month, ytd\"."
         },
         "max": {
           "type": "text",
@@ -1082,6 +1167,10 @@
         "default": {
           "type": "text",
           "description": "The period at start: a preset, or two dates separated by a comma."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "The components wait for a period: a message asks for one."
         }
       }
     },
@@ -1104,17 +1193,24 @@
           "values": [
             "select",
             "segmented",
-            "toggle"
+            "toggle",
+            "range",
+            "text"
           ],
-          "description": "A list (default), buttons or a checkbox."
+          "description": "A list (default), buttons, a checkbox, from and to over a slider (numbers), or a text the values contain."
         },
         "choices": {
           "type": "text",
+          "types": [
+            "select",
+            "segmented",
+            "toggle"
+          ],
           "description": "The values to offer: choices=\"Web, Store\", or with labels choices=\"web:Online, store:In store\". Without it, the values are read from the data."
         },
         "table": {
           "type": "table",
-          "description": "Where to read the values, with SQL expressions."
+          "description": "Where to read the values (or the bounds of a range), with SQL expressions."
         },
         "measure": {
           "type": "measure",
@@ -1127,15 +1223,75 @@
         },
         "multiple": {
           "type": "boolean",
+          "types": [
+            "select",
+            "segmented",
+            "toggle"
+          ],
           "description": "A list that takes several values."
+        },
+        "searchable": {
+          "type": "boolean",
+          "types": [
+            "select",
+            "segmented",
+            "toggle"
+          ],
+          "description": "A list with a search field, for many values: type, then arrows and Enter."
+        },
+        "depends-on": {
+          "type": "dimensions",
+          "types": [
+            "select",
+            "segmented",
+            "toggle"
+          ],
+          "description": "The values offered follow the filters on these dimensions: depends-on=\"country\". \"*\": every other filter and the period."
         },
         "value": {
           "type": "text",
+          "types": [
+            "select",
+            "segmented",
+            "toggle"
+          ],
           "description": "For a toggle: the value it filters on."
+        },
+        "min": {
+          "type": "text",
+          "types": [
+            "range"
+          ],
+          "description": "type=\"range\": the bounds (min, max) and step of the slider. Without table, min and max are needed."
+        },
+        "max": {
+          "type": "text",
+          "types": [
+            "range"
+          ],
+          "description": "type=\"range\": the highest value."
+        },
+        "step": {
+          "type": "text",
+          "types": [
+            "range"
+          ],
+          "description": "type=\"range\": the step."
+        },
+        "format": {
+          "type": "format",
+          "description": "eur, pct, int or dec for every measure, or a format per measure or column, followed by how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts draw line (over bars) and right (a second axis); tables bar, heatmap and delta (cells). Key figures take one format, or a spreadsheet pattern such as #,##0.",
+          "types": [
+            "range"
+          ]
+        },
+        "required": {
+          "type": "boolean",
+          "description": "The components wait for a value: a message asks for one. Not an access rule."
         },
         "default": {
           "type": "text",
-          "description": "The selection at start: default=\"Web\", default=\"Web, Store\"."
+          "description": "The selection at start: default=\"Web\", default=\"Web, Store\"; a range default=\"10, 100\", a text default=\"dup\"."
         }
       }
     },

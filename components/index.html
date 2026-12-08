@@ -1430,10 +1430,10 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <div class="tabbed-set tabbed-alternate" data-tabs="22:2"><input checked="checked" id="__tabbed_22_1" name="__tabbed_22" type="radio" /><input id="__tabbed_22_2" name="__tabbed_22" type="radio" /><div class="tabbed-labels"><label for="__tabbed_22_1">Result</label><label for="__tabbed_22_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p><period-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></period-filter></p>
+<p><period-filter presets="all, last_month, this_quarter, last_quarter, ytd, last_year, 90d" max="2026-11-30"></period-filter></p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"all,30d,90d,365d,ytd"</span> <span class="na">max</span><span class="o">=</span><span class="s">"2026-11-30"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"all, last_month, this_quarter, last_quarter, ytd, last_year, 90d"</span> <span class="na">max</span><span class="o">=</span><span class="s">"2026-11-30"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
 </div>
@@ -1450,7 +1450,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <tbody>
 <tr>
 <td><code>presets</code></td>
-<td>Among <code>all</code>, <code>7d</code>, <code>30d</code>, <code>90d</code>, <code>365d</code> (any number of days), <code>mtd</code> and <code>ytd</code>.</td>
+<td>The presets of the list, separated by commas (default: <code>all,7d,30d,90d,365d,mtd,ytd</code>). A label after a colon replaces the one of the component: <code>presets="last_month:Previous month, ytd"</code>.</td>
 </tr>
 <tr>
 <td><code>max</code></td>
@@ -1458,13 +1458,52 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 <tr>
 <td><code>default</code></td>
-<td>The period at start: a preset (<code>default="90d"</code>) or two dates (<code>default="2026-06-01, 2026-11-29"</code>).</td>
+<td>The period at start: a preset (<code>default="last_month"</code>) or two dates (<code>default="2026-06-01, 2026-11-29"</code>).</td>
+</tr>
+<tr>
+<td><code>required</code></td>
+<td>The components wait for a period other than <code>all</code>. See <a href="#a-filter-to-choose-first">A filter to choose first</a>.</td>
 </tr>
 </tbody>
 </table>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Period</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>all</code></td>
+<td>No period.</td>
+</tr>
+<tr>
+<td><code>today</code>, <code>yesterday</code></td>
+<td>One day.</td>
+</tr>
+<tr>
+<td><code>7d</code>, <code>30d</code>...</td>
+<td>The last N days, today included.</td>
+</tr>
+<tr>
+<td><code>3m</code>, <code>12m</code>...</td>
+<td>The last N months, ending today.</td>
+</tr>
+<tr>
+<td><code>wtd</code>, <code>mtd</code>, <code>qtd</code>, <code>ytd</code></td>
+<td>From the start of the week (a Monday), month, quarter or year to today. Also written <code>this_month</code>, <code>this_quarter</code>, <code>this_year</code>.</td>
+</tr>
+<tr>
+<td><code>last_week</code>, <code>last_month</code>, <code>last_quarter</code>, <code>last_year</code></td>
+<td>The previous one, whole: on 31 March, <code>last_month</code> is 1 to 28 February.</td>
+</tr>
+</tbody>
+</table>
+<p>Dates are days in UTC, from <code>max</code> or from today. A word that is not a preset is left out of the list, with a warning in the console.</p>
 </details>
 <h3 id="dimension-filter">Dimension filter<a class="headerlink" href="#dimension-filter" title="Permanent link">¶</a></h3>
-<p><code>&lt;value-filter&gt;</code> filters one dimension: buttons (<code>type="segmented"</code>), a list (<code>type="select"</code>, with <code>multiple</code> for several values) or a checkbox (<code>type="toggle"</code>).</p>
+<p><code>&lt;value-filter&gt;</code> filters one dimension: buttons (<code>type="segmented"</code>), a list (<code>type="select"</code>, with <code>multiple</code> for several values) or a checkbox (<code>type="toggle"</code>); a number between two bounds (<code>type="range"</code>) or a text the values contain (<code>type="text"</code>). A long list takes <code>searchable</code>, and a list can follow another filter with <code>depends-on</code>.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="23:2"><input checked="checked" id="__tabbed_23_1" name="__tabbed_23" type="radio" /><input id="__tabbed_23_2" name="__tabbed_23" type="radio" /><div class="tabbed-labels"><label for="__tabbed_23_1">Result</label><label for="__tabbed_23_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -1478,6 +1517,20 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"category"</span> <span class="na">type</span><span class="o">=</span><span class="s">"select"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Category"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"country"</span> <span class="na">type</span><span class="o">=</span><span class="s">"select"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Countries"</span> <span class="na">multiple</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"customer_type"</span> <span class="na">value</span><span class="o">=</span><span class="s">"Returning"</span> <span class="na">type</span><span class="o">=</span><span class="s">"toggle"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Returning customers only"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>searchable</code> replaces the list by a search field: type a few letters (case and accents do not matter), move with the arrows, choose with Enter, close with Escape. With <code>multiple</code>, the chosen values are chips, removed by a click or by Backspace. The list draws the first 200 matches. <code>depends-on="country"</code> reads the values with the filters on <code>country</code> (a list of cities in the selected countries), and again when they change; a selected value that is no longer offered is removed. <code>depends-on="*"</code> follows every other filter and the period.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="24:2"><input checked="checked" id="__tabbed_24_1" name="__tabbed_24" type="radio" /><input id="__tabbed_24_2" name="__tabbed_24" type="radio" /><div class="tabbed-labels"><label for="__tabbed_24_1">Result</label><label for="__tabbed_24_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><value-filter dimension="country" type="select" table="orders" label="Country" searchable></value-filter></p>
+<p><value-filter dimension="category" type="select" table="orders" label="Categories sold there" depends-on="country" searchable multiple></value-filter></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"country"</span> <span class="na">type</span><span class="o">=</span><span class="s">"select"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Country"</span> <span class="na">searchable</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"category"</span> <span class="na">type</span><span class="o">=</span><span class="s">"select"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Categories sold there"</span> <span class="na">depends-on</span><span class="o">=</span><span class="s">"country"</span> <span class="na">searchable</span> <span class="na">multiple</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
 </div>
@@ -1498,7 +1551,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 <tr>
 <td><code>type</code></td>
-<td><code>select</code> (default), <code>segmented</code> (buttons) or <code>toggle</code> (a checkbox).</td>
+<td><code>select</code> (default), <code>segmented</code> (buttons), <code>toggle</code> (a checkbox), <code>range</code> (from and to over a slider) or <code>text</code> (a search field).</td>
 </tr>
 <tr>
 <td><code>choices</code></td>
@@ -1506,7 +1559,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 <tr>
 <td><code>table</code></td>
-<td>Where to read the values, with SQL expressions.</td>
+<td>Where to read the values, or the bounds of a range, with SQL expressions.</td>
 </tr>
 <tr>
 <td><code>label</code></td>
@@ -1517,16 +1570,55 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <td>A select that takes several values.</td>
 </tr>
 <tr>
+<td><code>searchable</code></td>
+<td>A search field with the matching values under it, for a long list.</td>
+</tr>
+<tr>
+<td><code>depends-on</code></td>
+<td>The values offered follow the filters on these dimensions: <code>depends-on="country"</code>, or <code>depends-on="*"</code> for every other filter and the period.</td>
+</tr>
+<tr>
 <td><code>value</code></td>
 <td>For a toggle: the value it filters on.</td>
 </tr>
 <tr>
+<td><code>min</code>, <code>max</code>, <code>step</code></td>
+<td>A range: its bounds and step. Without them, the bounds are read from <code>table</code>.</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td>A range: the format of the values shown, such as <code>eur</code>.</td>
+</tr>
+<tr>
+<td><code>required</code></td>
+<td>The components wait for a value. See <a href="#a-filter-to-choose-first">A filter to choose first</a>.</td>
+</tr>
+<tr>
 <td><code>default</code></td>
-<td>The selection at start: <code>default="Web"</code>, <code>default="Web, Store"</code>.</td>
+<td>The selection at start: <code>default="Web"</code>, <code>default="Web, Store"</code>; a range <code>default="10, 100"</code>, a text <code>default="dup"</code>.</td>
 </tr>
 </tbody>
 </table>
 </details>
+<p><code>type="range"</code> filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. <code>type="text"</code> keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: <code>{"between": [10, 100]}</code> (<code>null</code> for an open end) and <code>{"contains": "dup"}</code>. A server receives them in its filters: see <a href="../guides/query-engine/#what-your-server-must-check">What your server must check</a>.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="25:2"><input checked="checked" id="__tabbed_25_1" name="__tabbed_25" type="radio" /><input id="__tabbed_25_2" name="__tabbed_25" type="radio" /><div class="tabbed-labels"><label for="__tabbed_25_1">Result</label><label for="__tabbed_25_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter></p>
+<p><value-filter dimension="country" type="text" label="Country contains"></value-filter></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">type</span><span class="o">=</span><span class="s">"range"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">step</span><span class="o">=</span><span class="s">"10"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Revenue of the order"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"country"</span> <span class="na">type</span><span class="o">=</span><span class="s">"text"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Country contains"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="a-filter-to-choose-first">A filter to choose first<a class="headerlink" href="#a-filter-to-choose-first" title="Permanent link">¶</a></h3>
+<p>With <code>required</code>, on a <code>&lt;value-filter&gt;</code> or a <code>&lt;period-filter&gt;</code>, the components of the page wait for a value: they show "Choose Country to see the data" and send no query. Use it when the data without that filter is too large or means nothing. A chart broken down by that dimension does not wait. A link that carries the selection (see <a href="#selection-in-the-address">Selection in the address</a>) shows the data at once.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"country"</span> <span class="na">type</span><span class="o">=</span><span class="s">"select"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Country"</span> <span class="na">searchable</span> <span class="na">required</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
+</code></pre></div>
+<p><code>required</code> is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use <code>restrictFilters</code> in your Host or server: see <a href="../guides/backend/#who-is-looking">Who is looking</a>.</p>
 <h3 id="option-of-the-page">Option of the page<a class="headerlink" href="#option-of-the-page" title="Permanent link">¶</a></h3>
 <p><code>&lt;option-filter&gt;</code> sets an option of the page rather than a filter. It takes <code>option</code>, <code>type</code>, <code>choices</code>, <code>label</code> and <code>default</code>, as a dimension filter does; a toggle needs no <code>choices</code>: it sets <code>true</code> or <code>false</code>. Two options are known to the components, and you can add your own:</p>
 <div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- Drives every component written with `time` (or `sparkline`) and no value --&gt;</span>
@@ -1544,6 +1636,25 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <span class="p">&lt;</span><span class="nt">option-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"exclude_discounts"</span> <span class="na">type</span><span class="o">=</span><span class="s">"toggle"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Exclude discounted orders"</span><span class="p">&gt;&lt;/</span><span class="nt">option-filter</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>How your server reads an option of your own: <a href="../guides/query-engine/#your-own-parameters">Your own parameters</a>.</p>
+<p>An option can also choose what a component shows. <code>measure-option="metric"</code> takes the measure from the option <code>metric</code>; <code>by-option</code> and <code>breakdown-by-option</code> do the same for <code>by</code> and <code>breakdown-by</code>. While the option has no value, the component uses its own <code>measure</code> (or <code>by</code>), or waits.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="26:2"><input checked="checked" id="__tabbed_26_1" name="__tabbed_26" type="radio" /><input id="__tabbed_26_2" name="__tabbed_26" type="radio" /><div class="tabbed-labels"><label for="__tabbed_26_1">Result</label><label for="__tabbed_26_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><option-filter option="metric" type="segmented" choices="sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders" default="sum(revenue) as Revenue" label=""></option-filter></p>
+<p><line-chart table="orders" measure-option="metric" time="month" height="300px"></line-chart></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">option-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"metric"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="na">choices</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue:Revenue, count(*) as Orders:Orders"</span> <span class="na">default</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue"</span> <span class="na">label</span><span class="o">=</span><span class="s">""</span><span class="p">&gt;&lt;/</span><span class="nt">option-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure-option</span><span class="o">=</span><span class="s">"metric"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+
+<span class="cm">&lt;!-- With named measures --&gt;</span>
+<span class="p">&lt;</span><span class="nt">option-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"metric"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="na">choices</span><span class="o">=</span><span class="s">"revenue:Revenue, orders:Orders, margin_rate:Margin"</span> <span class="na">default</span><span class="o">=</span><span class="s">"revenue"</span><span class="p">&gt;&lt;/</span><span class="nt">option-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure-option</span><span class="o">=</span><span class="s">"metric"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>The option holds one measure: <code>choices="revenue, orders"</code> is two choices. With <code>table</code>, it holds an SQL expression, checked as any other.</p>
 <h3 id="selection-in-the-address">Selection in the address<a class="headerlink" href="#selection-in-the-address" title="Permanent link">¶</a></h3>
 <p>With <code>&lt;url-state&gt;</code>, the filters, the period and the options live in the address of the page. A viewer filters, copies the address and sends it: the link opens the same view. A reload keeps the view too. It changes the address, so it is not live on this page.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">url-state</span><span class="p">&gt;&lt;/</span><span class="nt">url-state</span><span class="p">&gt;</span>
@@ -1572,7 +1683,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </table>
 <ul>
 <li>A filter is <code>f.&lt;dimension&gt;=&lt;value&gt;</code>, repeated for several values. The period is <code>from</code> and <code>to</code>. An option is <code>o.&lt;name&gt;=&lt;value&gt;</code>.</li>
-<li>A value is a text. A number or a boolean is written <code>json:2026</code>, <code>json:true</code>.</li>
+<li>A value is a text. A number or a boolean is written <code>json:2026</code>, <code>json:true</code>. A range or a text search is one parameter: <code>f.revenue=json:{"between":[100,500]}</code>, <code>f.country=json:{"contains":"an"}</code>.</li>
 <li>The element shows nothing, and its place in the page does not matter: the dashboard reads the address when it starts, before the filters and the first queries. The address wins over the <code>default</code> of a filter. A filter that has a <code>default</code> and is not in the address starts from its default: a link cannot say "no filter" for it.</li>
 <li>Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.</li>
 <li>The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".</li>
@@ -1661,7 +1772,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>Three components to look at a dataset before building its dashboard.</p>
 <h3 id="bar-chart-grid">Bar chart grid<a class="headerlink" href="#bar-chart-grid" title="Permanent link">¶</a></h3>
 <p>One small chart per dimension, all filtering each other. Without <code>by</code>, every text column of the table gets its chart. <code>time</code> adds line charts above the bars, one per grain: <code>time="month"</code>, or <code>time="week, month"</code>. With SQL expressions, on the date column of the grid or of its <code>&lt;source-table&gt;</code>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="24:2"><input checked="checked" id="__tabbed_24_1" name="__tabbed_24" type="radio" /><input id="__tabbed_24_2" name="__tabbed_24" type="radio" /><div class="tabbed-labels"><label for="__tabbed_24_1">Result</label><label for="__tabbed_24_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="27:2"><input checked="checked" id="__tabbed_27_1" name="__tabbed_27" type="radio" /><input id="__tabbed_27_2" name="__tabbed_27" type="radio" /><div class="tabbed-labels"><label for="__tabbed_27_1">Result</label><label for="__tabbed_27_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><bar-chart-grid
@@ -1689,7 +1800,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>With SQL expressions, each chart shows shares of the total, and the tool at its top right breaks the other charts down by its dimension.</p>
 <h3 id="tables-and-columns">Tables and columns<a class="headerlink" href="#tables-and-columns" title="Permanent link">¶</a></h3>
 <p>In a static page, <code>&lt;tables-list&gt;</code> lists the tables of the page and <code>&lt;table-columns&gt;</code> the columns of one:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="25:2"><input checked="checked" id="__tabbed_25_1" name="__tabbed_25" type="radio" /><input id="__tabbed_25_2" name="__tabbed_25" type="radio" /><div class="tabbed-labels"><label for="__tabbed_25_1">Result</label><label for="__tabbed_25_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="28:2"><input checked="checked" id="__tabbed_28_1" name="__tabbed_28" type="radio" /><input id="__tabbed_28_2" name="__tabbed_28" type="radio" /><div class="tabbed-labels"><label for="__tabbed_28_1">Result</label><label for="__tabbed_28_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><tables-list></tables-list></p>
@@ -1738,6 +1849,12 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <tr>
 <td><code>breakdown-by</code></td>
 <td>A second dimension: one series per value.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>measure-option</code>, <code>by-option</code>, <code>breakdown-by-option</code></td>
+<td>The name of an option of the page whose value replaces <code>measure</code>, <code>by</code> or <code>breakdown-by</code>: see <a href="#option-of-the-page">Option of the page</a>.</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 </tr>
@@ -1820,7 +1937,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </details>
 <h3 id="download">Download<a class="headerlink" href="#download" title="Permanent link">¶</a></h3>
 <p><code>download</code> adds a small button at the top right of a chart, a key figure or a table, shown when the pointer is over it. <code>download</code> alone offers every format the component has; <code>download="csv"</code> that one only, <code>download="csv, xlsx"</code> those two.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="26:2"><input checked="checked" id="__tabbed_26_1" name="__tabbed_26" type="radio" /><input id="__tabbed_26_2" name="__tabbed_26" type="radio" /><div class="tabbed-labels"><label for="__tabbed_26_1">Result</label><label for="__tabbed_26_2">HTML</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="29:2"><input checked="checked" id="__tabbed_29_1" name="__tabbed_29" type="radio" /><input id="__tabbed_29_2" name="__tabbed_29" type="radio" /><div class="tabbed-labels"><label for="__tabbed_29_1">Result</label><label for="__tabbed_29_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="grid" markdown>
