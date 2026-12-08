@@ -150,8 +150,8 @@ Give the model `dashboardJsonSchema({ descriptions: false })` as the input of a 
 
 Two examples draw a dashboard as the result of a tool, in a React app:
 
-- [**Vercel AI SDK**](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
-- [**CopilotKit**](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
+- [**Vercel AI SDK**](../examples/ai-sdk.md): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
+- [**CopilotKit**](../examples/copilotkit.md): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
 
 In a chat interface you run rather than build, [**Open WebUI**](../examples/open-webui.md), the tool is on a server of yours, in Python: it checks the HTML with `validate_dashboard`, and its answer is the page shown in the conversation.
 

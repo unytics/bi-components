@@ -76,11 +76,26 @@ jobs:
           docker build -f docs/examples/cube/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
-      # Same image and service accounts for the three services: SERVER chooses what runs (see the Dockerfile)
+      # Same image and service accounts for the three services: SERVER chooses what runs (see the Dockerfile).
+      # The dbt Semantic Layer of the playground's "Metrics engine" choice is on only when the repository has the
+      # secrets DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID (DBT_SL_HOST outside the US): without them, the playground
+      # shows the choice disabled, and the deploy goes on. --set-env-vars replaces every variable, so a secret
+      # removed from the repository is removed from the services too.
       - name: Deploy to Cloud Run
+        env:
+          DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
+          DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
+          DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
         run: |
-          deploy() {  # service, SERVER, path under unytics.io, extra flags
-            service=$1; server=$2; base=$3; shift 3
+          dbt_sl=""
+          if [ -n "$DBT_SL_TOKEN" ] && [ -n "$DBT_SL_ENVIRONMENT_ID" ]; then
+            dbt_sl="|DBT_SL_TOKEN=$DBT_SL_TOKEN|DBT_SL_ENVIRONMENT_ID=$DBT_SL_ENVIRONMENT_ID${DBT_SL_HOST:+|DBT_SL_HOST=$DBT_SL_HOST}"
+            echo "The dbt Semantic Layer is on in the playground"
+          else
+            echo "No DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID secrets: the dbt Semantic Layer is off in the playground"
+          fi
+          deploy() {  # service, SERVER, path under unytics.io, more variables ("|NAME=value..."), extra flags
+            service=$1; server=$2; base=$3; more=$4; shift 4
             gcloud run deploy "$service" \
               --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA" \
               --project "$PROJECT_ID" \
@@ -89,14 +104,14 @@ jobs:
               --allow-unauthenticated \
               --cpu 1 --memory 1Gi \
               --min-instances 0 \
-              --set-env-vars "SERVER=$server,BASE_URL_PATH=$base,CONTACT_URL=$CONTACT_URL,CONTACT_LABEL=$CONTACT_LABEL" \
+              --set-env-vars "^|^SERVER=$server|BASE_URL_PATH=$base|CONTACT_URL=$CONTACT_URL|CONTACT_LABEL=$CONTACT_LABEL$more" \
               --quiet "$@"
           }
           # FastAPI keeps nothing between two requests: any instance can answer
-          deploy "$PLAYGROUND_SERVICE" fastapi bi-components/examples/playground --max-instances 3 --timeout 60
+          deploy "$PLAYGROUND_SERVICE" fastapi bi-components/examples/playground "$dbt_sl" --max-instances 3 --timeout 60
           # Streamlit keeps each visitor's session in memory, over a WebSocket: one instance
-          deploy "$PLAYGROUND_STREAMLIT_SERVICE" streamlit bi-components/examples/playground-streamlit --max-instances 1 --timeout 3600 --session-affinity
-          deploy "$STREAMLIT_BASIC_SERVICE" streamlit-basic bi-components/examples/streamlit-basic --max-instances 1 --timeout 3600 --session-affinity
+          deploy "$PLAYGROUND_STREAMLIT_SERVICE" streamlit bi-components/examples/playground-streamlit "$dbt_sl" --max-instances 1 --timeout 3600 --session-affinity
+          deploy "$STREAMLIT_BASIC_SERVICE" streamlit-basic bi-components/examples/streamlit-basic "" --max-instances 1 --timeout 3600 --session-affinity
 
       # Cube on the public sample orders. Its secret signs the tokens Cube accepts. The page examples/cube/ embeds a
       # long-lived token signed with the example's public secret (dev-secret-for-the-example): that is acceptable

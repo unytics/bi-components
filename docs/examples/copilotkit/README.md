@@ -2,6 +2,8 @@
 
 A chat in Next.js on [CopilotKit](https://copilotkit.ai). Ask "revenue by country and by channel this year": the agent calls the frontend tool `show_dashboard` with the HTML of a dashboard, the handler of the tool checks it, and its render draws it with `embedDashboard`. A dashboard with errors goes back to the model, which corrects it.
 
+**On the site:** <https://unytics.io/bi-components/examples/copilotkit/>, with a screenshot and its code.
+
 | File | |
 |---|---|
 | `lib/dashboard.mjs` | The tool without CopilotKit: its name and description, the instructions of the agent (the components reference and the measures), and `checkDashboard`, which checks the HTML with `validateDashboard`. The tests of the repository call it. |
@@ -10,7 +12,7 @@ A chat in Next.js on [CopilotKit](https://copilotkit.ai). Ask "revenue by countr
 | `components/Dashboard.tsx` | `embedDashboard(element, { html, resolveQuery })`: the dashboard in a sandboxed frame. |
 | `lib/queries.mjs` | `resolveQuery`: the queries of one render in one `POST`. |
 | `app/api/queries/route.ts`, `lib/engine.mjs` | The engine: the [file of measures](../data/measures.json) of the examples on [`orders.csv`](../data/orders.csv), in DuckDB. Yours replaces it. |
-| `app/bi-components.js/route.ts`, `app/layout.css/route.ts` | Serve the `dist/bi-components.js` and `dist/layout.css` of the repository, which each frame loads. |
+| `app/bi-components/[file]/route.ts` | Serves the `dist/` of the repository: `bi-components.js`, which each frame loads, and `layout.css`, `echarts.js` and `ssf.js` next to it, with the CORS header a frame needs. |
 
 The model sees the names of the measures only: `measure="revenue"`, never SQL. Every query of a dashboard is checked by `sanitizeSpec`, then by the file of measures.
 

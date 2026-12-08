@@ -54,7 +54,7 @@ Who sees what is the job of the engine: the server forwards the queries with the
 
 ## Run the example
 
-[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. Its README says how to run it and connect it to Claude and to ChatGPT.
+[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. [Its page](../examples/mcp-app.md) shows its code and says how to run it and connect it to Claude and to ChatGPT.
 
 The parts that come from the library:
 

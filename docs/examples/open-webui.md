@@ -1,12 +1,16 @@
 # A dashboard in Open WebUI
 
+<span class="setup__tag">3 · Sandbox</span>
+
+[Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui) · [Guide](../guides/generative-ai.md)
+
 [Open WebUI](https://openwebui.com) is an open-source chat interface that you run on your own server, with any model: Ollama, or an OpenAI-compatible endpoint. Give it one tool server, and "show me revenue by country and by channel" answers with a live dashboard in the conversation. The charts filter each other, and a file of measures answers them within the rights of the user.
 
 ![A dashboard in Open WebUI 0.14.0: three key figures, revenue by country and by channel, and the trend by month, under the question of the user](../assets/open-webui.png)
 
 *Open WebUI 0.14.0, with a recorded model ([`fake_model.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/open-webui/fake_model.py)). The tool server, the frames and the queries are real. The user sees four countries: Belgium, which is in the data, is filtered out by the server.*
 
-It needs a model and an account, so it is not deployed: [run it locally](#run-it-locally). Source: [`docs/examples/open-webui`](https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui).
+It needs a model and an account, so it is not deployed on this site: [run it locally](#run-it-locally).
 
 ## How it works
 

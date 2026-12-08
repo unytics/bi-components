@@ -172,7 +172,7 @@ function create(root, data, send, ask) {
       versions: {},                   // conversation id -> version on screen (the last one by default)
       view: "preview",
       profile: data.profiles[0].id,   // who is looking: sent with every batch, applied by Python
-      engine: engineOf(opened) || data.engines?.[0]?.id,  // which engine answers: the file of measures, MetricFlow, or Cube
+      engine: engineOf(opened) || data.engines?.[0]?.id,  // which engine answers: the file of measures, MetricFlow, Cube, or the dbt Semantic Layer
       theme: "light",
     },
   };
@@ -240,6 +240,9 @@ function create(root, data, send, ask) {
       <span class="pg-account-text"><b>${escapeHtml(profile().name)}</b><small>${escapeHtml(profile().description)}</small></span>${icon("chevrons")}`;
   }
 
+  // What answered the last batch, in the note at the bottom of the menu
+  const BATCH_ENGINES = { "MetricFlow": "MetricFlow and DuckDB", "dbt Semantic Layer": "the dbt Semantic Layer" };
+
   function renderMenu() {
     const batch = inst.data.last_batch;
     slot("menu").innerHTML = `<div class="pg-menu-label">Viewing as</div>
@@ -247,8 +250,8 @@ function create(root, data, send, ask) {
         <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}
       <div class="pg-menu-note">Dashboards run with the rights of the person looking at them. Row-level security is applied on the server.</div>
       <hr>${(inst.data.engines || []).length > 1 ? `<div class="pg-menu-label">Metrics engine</div>
-      ${inst.data.engines.map((item) => `<button class="pg-menu-item" role="menuitemradio" data-action="engine" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === inst.ui.engine}">
-        <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}
+      ${inst.data.engines.map((item) => `<button class="pg-menu-item" role="menuitemradio" data-action="engine" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === inst.ui.engine}"${item.disabled ? ` disabled aria-disabled="true"` : ""}>
+        <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.disabled || item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}
       <div class="pg-menu-note">The same names, the same rows: the dashboards do not change.${cube() ? " With Cube, the rules of each viewer are Cube's, carried by their token." : ""}</div>
       <hr>` : ""}
       <div class="pg-menu-row">Dashboard theme
@@ -258,7 +261,7 @@ function create(root, data, send, ask) {
       <div class="pg-menu-note">${viaCube()
         ? "Each query of the dashboard is checked by this page, then sent to Cube with the token of the viewer: the dashboard never sees it."
         : batch
-        ? `Last batch: ${batch.total} ${batch.total === 1 ? "query" : "queries"} answered in one round trip, ${batch.engine_ms} ms in ${escapeHtml(batch.engine === "MetricFlow" ? "MetricFlow and DuckDB" : "DuckDB")}.`
+        ? `Last batch: ${batch.total} ${batch.total === 1 ? "query" : "queries"} answered in one round trip, ${batch.engine_ms} ms in ${escapeHtml(BATCH_ENGINES[batch.engine] || "DuckDB")}.`
         : "No query yet."}</div>`;
   }
 
@@ -440,6 +443,7 @@ function create(root, data, send, ask) {
       renderMenu();
     },
     engine(target) {
+      if (target.disabled) return;  // an engine the server does not have: its reason is shown, nothing to choose
       if (target.dataset.id !== inst.ui.engine) {
         // Another engine: the dashboard asks again (a variable changed), and the server, or Cube from this page, answers
         inst.ui.engine = target.dataset.id;

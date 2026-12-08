@@ -68,6 +68,8 @@
 .pg-menu-item small { font-size: 12px; color: var(--muted); }
 .pg-menu-item svg { color: var(--clay); visibility: hidden; }
 .pg-menu-item[aria-checked="true"] svg { visibility: visible; }
+.pg-menu-item:disabled { cursor: default; opacity: .55; }
+.pg-menu-item:disabled:hover { background: none; }
 .pg-menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px -6px; }
 .pg-menu-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; font-size: 13.5px; }
 .pg-menu-note { padding: 4px 8px 6px; font-size: 12px; line-height: 1.45; color: var(--muted); }

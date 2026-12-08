@@ -137,6 +137,8 @@ The workflow reads six secrets in all; they appear as `***` in the run logs.
 
 **5. Contact button (optional).** The "New chat" dialog of the playground has a contact button. It leads to `CONTACT_URL` (label: `CONTACT_LABEL`), two values set at the top of the workflow and passed to the Cloud Run services; when `CONTACT_URL` is empty, the button leads to the issues of the repository.
 
+**6. The dbt Semantic Layer (optional).** The "Metrics engine" choice of the playground offers the dbt Semantic Layer when the repository has the secrets `DBT_SL_TOKEN` (a service token with the "Semantic Layer Only" and "Metadata Only" permissions) and `DBT_SL_ENVIRONMENT_ID`, and `DBT_SL_HOST` for an account outside the US (`emea`, `au`, or its host). The dbt project of that environment must be `docs/examples/metricflow`, or have its names. The workflow passes them to the two playground services; without them, the choice is shown disabled and the deploy goes on. Each metric queried is billed by dbt. See [the guide](../../docs/guides/dbt-semantic-layer.md).
+
 ### If your organisation restricts public services
 
 The service is deployed with `--allow-unauthenticated`. If the organisation policy "Domain restricted sharing" is enforced, that step is refused and an administrator has to allow public access for this project.
