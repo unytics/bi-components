@@ -9,17 +9,32 @@ import { presetRange } from '../periods.js';
 const CSS = `
   /* Safari on iOS enlarges text in a shadow root even where the page turns that off: keep the sizes written here */
   :host, * { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  /* Controls of 44px, text of 16px, a visible edge; hover, focus and pressed states */
+  /* Controls of one height, a visible edge; hover, focus and pressed states */
   :host {
     display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25em .5em; max-width: 100%;
     color: var(--bic-fg, inherit); font-family: var(--bic-font, inherit); font-size: 1em; vertical-align: middle;
   }
   label { font-size: .8125em; font-weight: 500; color: var(--bic-muted, inherit); }
+  /* One height (not a min-height) and no native look: Safari on iOS gives a select, a date and a button their own */
   select, input, button {
     font: inherit; font-size: .875em; line-height: 1.25; color: inherit; background-color: var(--bic-bg, #fff);
     border: 1px solid color-mix(in srgb, var(--bic-fg, currentColor) 28%, transparent);
-    border-radius: var(--bic-radius, .25rem); padding: .3em .65em; min-height: 2.25em; max-width: 100%; box-sizing: border-box;
+    border-radius: var(--bic-radius, .25rem); padding: 0 .65em; height: 2.5em; margin: 0; max-width: 100%; box-sizing: border-box;
+    vertical-align: middle; -webkit-appearance: none; appearance: none;
   }
+  select {
+    padding-right: 1.9em;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 1em center, right .7em center; background-size: .3em .3em; background-repeat: no-repeat;
+  }
+  select[multiple] { height: auto; padding: .3em .65em; background-image: none; }
+  /* An empty date keeps its size (Safari on iOS shows nothing in it) */
+  input[type="date"] { min-width: 8.75em; text-align: left; }
+  input[type="date"]::-webkit-date-and-time-value { text-align: left; min-height: 1.25em; margin: 0; }
+  input[type="date"]::-webkit-datetime-edit { padding: 0; }
+  /* The two dates: on the line of the preset, or together on the next one, half of it each */
+  .dates { display: inline-flex; gap: .5em; flex: 1 1 auto; max-width: 100%; }
+  .dates input { flex: 1 1 0; width: auto; }
   select, button { cursor: pointer; }
   select:hover, input:hover, button:hover { border-color: color-mix(in srgb, var(--bic-fg, currentColor) 55%, transparent); }
   select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--bic-primary, #1240e0); outline-offset: 1px; position: relative; z-index: 1; }
@@ -29,11 +44,11 @@ const CSS = `
   .segments button:first-child { border-radius: var(--bic-radius, .25rem) 0 0 var(--bic-radius, .25rem); margin-left: 0; }
   .segments button:last-child { border-radius: 0 var(--bic-radius, .25rem) var(--bic-radius, .25rem) 0; }
   button[aria-pressed="true"] { background: var(--bic-primary, #1240e0); border-color: var(--bic-primary, #1240e0); color: var(--bic-bg, #fff); position: relative; }
-  input[type="checkbox"] { min-height: 0; width: 1.1em; height: 1.1em; accent-color: var(--bic-primary, #1240e0); }
+  input[type="checkbox"] { height: 1.1em; width: 1.1em; padding: 0; -webkit-appearance: checkbox; appearance: auto; accent-color: var(--bic-primary, #1240e0); }
   .problem { color: var(--bic-error, #c62a1f); font-size: .8125em; }
   /* searchable: a text field with the matching values under it, and the selected ones as chips (multiple) */
   .combo { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3em; }
-  .chip { min-height: 2em; padding: .15em .6em; border-radius: var(--bic-radius, .25rem); cursor: pointer; font-size: .8125em; }
+  .chip { height: auto; min-height: 2em; padding: .15em .6em; border-radius: var(--bic-radius, .25rem); cursor: pointer; font-size: .8125em; }
   .chip span { opacity: .6; margin-left: .3em; }
   [role="listbox"] {
     position: absolute; top: calc(100% + .2em); left: 0; z-index: 10; min-width: 100%; max-height: 16em; overflow: auto;
@@ -50,7 +65,7 @@ const CSS = `
   .range { display: inline-flex; align-items: center; gap: .4em; flex-wrap: wrap; }
   .range input[type="number"] { width: 6.5em; }
   .range output { color: var(--bic-muted, inherit); font-size: .8125em; white-space: nowrap; }
-  .slider { position: relative; display: inline-block; width: 10em; height: 2.25em; }
+  .slider { position: relative; display: inline-block; width: 10em; height: 2.5em; }
   .slider::before, .fill { content: ""; position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
   .slider::before { left: 0; right: 0; background: var(--bic-border, #d8dce6); }
   .fill { background: var(--bic-primary, #1240e0); }
@@ -70,13 +85,13 @@ const CSS = `
   }
   /* type="text": a text field with a clear button inside */
   .text-field { position: relative; display: inline-flex; align-items: center; }
-  .text-field input { padding-right: 2.25em; }
-  .text-field .clear { position: absolute; z-index: 1; right: 0; border: 0; background: none; min-height: 2.25em; min-width: 2.25em; padding: 0; cursor: pointer; color: var(--bic-muted, inherit); }
+  .text-field input { padding-right: 2.5em; }
+  .text-field .clear { position: absolute; z-index: 1; right: 0; border: 0; background: none; height: 2.5em; min-width: 2.5em; padding: 0; cursor: pointer; color: var(--bic-muted, inherit); }
   .text-field .clear[hidden] { display: none; }
   /* Print: the filter as a line of text, "Region: North, South", not as a control */
   .bic-print-text { display: none; }
   @media print {
-    label, select, input, button, output, .segments, .combo, [role="listbox"], .range, .text-field, .problem { display: none !important; }
+    label, select, input, button, output, .segments, .combo, [role="listbox"], .range, .text-field, .dates, .problem { display: none !important; }
     .bic-print-text { display: inline; }
   }
 `;
@@ -302,8 +317,10 @@ class PeriodFilter extends FilterElement {
         ${this.preset_choices.map(({ value, label }) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('')}
         <option value="custom">${escapeHtml(this.msg('period.custom'))}</option>
       </select>
-      <input type="date" name="start" aria-label="${escapeHtml(this.msg('period.start'))}">
-      <input type="date" name="end" aria-label="${escapeHtml(this.msg('period.end'))}">
+      <span class="dates">
+        <input type="date" name="start" aria-label="${escapeHtml(this.msg('period.start'))}">
+        <input type="date" name="end" aria-label="${escapeHtml(this.msg('period.end'))}">
+      </span>
     `;
     [this.select, this.start, this.end] = this.shadowRoot.querySelectorAll('select, input');
     this.select.addEventListener('change', () => {
