@@ -65,8 +65,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Build the Python package
         run: |
-          # PyYAML: the tests read the measures.yaml of the playground (the package itself needs nothing)
-          uv run --isolated --no-project --python 3.13 --with pyyaml python -m unittest discover python/tests
+          # PyYAML: the tests read the measures.yaml of the playground; sqlglot: the tests of check="ast" and dialect=
+          # (the package itself needs nothing)
+          uv run --isolated --no-project --python 3.13 --with pyyaml --with sqlglot python -m unittest discover python/tests
           uv build python --out-dir python/dist
           test -f "python/dist/bi_components-${{ inputs.version }}-py3-none-any.whl" || { echo "The wheel is not at ${{ inputs.version }}"; exit 1; }
       - name: Publish on PyPI
