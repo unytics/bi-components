@@ -54,6 +54,8 @@ The two Streamlit services keep the names they were created with, so that no orp
 
 It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare), which forwards each of these addresses to its service (WebSockets included) and redirects the addresses that moved: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), and the examples that were renamed or removed. Other pages under `/bi-components/examples/` pass through to the static site.
 
+Cloudflare keeps nothing these services answer: the Worker asks the cache to bypass every request it forwards (a zone cache rule would otherwise keep, for instance, the playground's `api/config` for 2 hours after a deploy, whatever the service says), and the answers of APIs (`api/` of the playground, `_stcore/` of Streamlit, the whole of `cube-api/`) are sent with `Cache-Control: no-store`. The static site keeps the cache rules of the zone. After the deploy, the workflow purges the four applications from the Cloudflare cache, under `unytics.io` and under the address of each service (a `fetch()` from a Worker is cached under the address it fetches). It uses the same `CLOUDFLARE_API_TOKEN` as `publish-docs.yml`, with the **Cache Purge** permission; without it, the step only warns.
+
 GitHub authenticates to Google Cloud with **Workload Identity Federation**: no key is stored in GitHub, and only workflows of this repository running on `main` can deploy.
 
 ### One-time setup
