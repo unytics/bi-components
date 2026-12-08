@@ -9,7 +9,6 @@ import base64
 import json
 import os
 import re
-import shutil
 import sys
 import tempfile
 import unittest
@@ -475,8 +474,8 @@ def built() -> bool:
     try:
         from bi_components.validate import built_file
 
-        built_file("bi-components-host.js")
-        return shutil.which("node") is not None
+        built_file("bi-components.manifest.json")
+        return True
     except RuntimeError:
         return False
 
@@ -508,7 +507,7 @@ class ModelTest(unittest.TestCase):
             self.assertEqual(playground.language_model(), (json.dumps, "json:dumps"))
             self.assertEqual(playground.static_data(server="X")["model"], "json:dumps")
 
-    @unittest.skipUnless(built(), "needs Node.js and the built files (npm run build)")
+    @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_a_question_gets_a_checked_dashboard(self):
         wrong = '<h1 class="text-2xl font-semibold">Turnover</h1>\n<score-card measure="turnover"></score-card>'
         right = '<h1 class="text-2xl font-semibold">Revenue</h1>\n<score-card measure="revenue"></score-card>'
@@ -522,7 +521,7 @@ class ModelTest(unittest.TestCase):
         self.assertIn('Did you mean "revenue"?', self.calls[1]["messages"][-1]["content"])
         self.assertEqual([message["content"] for message in answer["history"]], ["Hello", "Hi", "Turnover?", f"Here is revenue.\n\n{block(right)}"])
 
-    @unittest.skipUnless(built(), "needs Node.js and the built files (npm run build)")
+    @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_a_dashboard_still_wrong_is_not_sent(self):
         wrong = '<score-card measure="profit"></score-card>'
         with self.connect([block(wrong)] * 3):
@@ -539,7 +538,7 @@ class ModelTest(unittest.TestCase):
                     playground.ask(question, history)
         self.assertEqual(self.calls, [])
 
-    @unittest.skipUnless(built(), "needs Node.js and the built files (npm run build)")
+    @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_the_recorded_dashboards_pass_the_validator(self):
         """What a model following system_prompt.md writes, checked as the loop checks it. The conversation about an
         invented measure is the one the validator stops."""
@@ -553,6 +552,18 @@ class ModelTest(unittest.TestCase):
                         codes = {problem["code"] for problem in result["errors"] + result["warnings"] if problem["code"] in ("unknown-tag", "unknown-attribute")}
                         invented = "profit_margin" in message["dashboard"]["html"]
                         self.assertEqual(result["ok"] and not codes, not invented, result)
+
+    @unittest.skipUnless((bundler.REPO_ROOT / "tests" / "fixtures" / "validate_dashboard.json").is_file(), "needs the repository (not in the image)")
+    def test_the_recorded_dashboards_are_cases_of_the_validator(self):
+        """tests/fixtures/validate_dashboard.json holds them, with what the JavaScript validator says of them: the
+        Python one must say the same (python/tests/test_validate.py)."""
+        fixture = json.loads((bundler.REPO_ROOT / "tests" / "fixtures" / "validate_dashboard.json").read_text(encoding="utf-8"))
+        cases = {case["html"] for case in fixture["cases"] if case.get("options") == "playground"}
+        self.assertEqual(fixture["options"]["playground"], {"setup": "sandbox", "dictionary": MODEL.dictionary})
+        for conversation in CONVERSATIONS:
+            for message in conversation["messages"]:
+                if "dashboard" in message:
+                    self.assertIn(message["dashboard"]["html"], cases, f"{conversation['id']}: add it to tests/fixtures/validate_dashboard.json, then node scripts/validate-fixture.mjs")
 
     def test_fastapi_asks_the_model(self):
         try:
