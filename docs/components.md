@@ -497,6 +497,7 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
     | `presets` | The presets of the list, separated by commas (default: `all,7d,30d,90d,365d,mtd,ytd`). A label after a colon replaces the one of the component: `presets="last_month:Previous month, ytd"`. |
     | `max` | The last day of the presets, when it is not today: the last day of your data. |
     | `default` | The period at start: a preset (`default="last_month"`) or two dates (`default="2026-06-01, 2026-11-29"`). |
+    | `required` | The components wait for a period other than `all`. See [A filter to choose first](#a-filter-to-choose-first). |
 
     | Preset | Period |
     |---|---|
@@ -511,7 +512,7 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
 
 ### Dimension filter
 
-`<value-filter>` filters one dimension: buttons (`type="segmented"`), a list (`type="select"`, with `multiple` for several values) or a checkbox (`type="toggle"`). A long list takes `searchable`, and a list can follow another filter with `depends-on`.
+`<value-filter>` filters one dimension: buttons (`type="segmented"`), a list (`type="select"`, with `multiple` for several values) or a checkbox (`type="toggle"`); a number between two bounds (`type="range"`) or a text the values contain (`type="text"`). A long list takes `searchable`, and a list can follow another filter with `depends-on`.
 
 === "Result"
     <value-filter dimension="channel" type="segmented" choices="Web:Online, Store:In store, Marketplace" label="Channel"></value-filter>
@@ -547,15 +548,41 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
     | Attribute | |
     |---|---|
     | `dimension` | The dimension to filter on. |
-    | `type` | `select` (default), `segmented` (buttons) or `toggle` (a checkbox). |
+    | `type` | `select` (default), `segmented` (buttons), `toggle` (a checkbox), `range` (from and to over a slider) or `text` (a search field). |
     | `choices` | The values to offer: `choices="Web, Store"`, or with labels `choices="web:Online, store:In store"`. Without it, the values are read from the data: from `table`, or asked to your server. |
-    | `table` | Where to read the values, with SQL expressions. |
+    | `table` | Where to read the values, or the bounds of a range, with SQL expressions. |
     | `label` | The text before the control. `label=""` for none. |
     | `multiple` | A select that takes several values. |
     | `searchable` | A search field with the matching values under it, for a long list. |
     | `depends-on` | The values offered follow the filters on these dimensions: `depends-on="country"`, or `depends-on="*"` for every other filter and the period. |
     | `value` | For a toggle: the value it filters on. |
-    | `default` | The selection at start: `default="Web"`, `default="Web, Store"`. |
+    | `min`, `max`, `step` | A range: its bounds and step. Without them, the bounds are read from `table`. |
+    | `format` | A range: the format of the values shown, such as `eur`. |
+    | `required` | The components wait for a value. See [A filter to choose first](#a-filter-to-choose-first). |
+    | `default` | The selection at start: `default="Web"`, `default="Web, Store"`; a range `default="10, 100"`, a text `default="dup"`. |
+
+`type="range"` filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. `type="text"` keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: `{"between": [10, 100]}` (`null` for an open end) and `{"contains": "dup"}`. A server receives them in its filters: see [What your server must check](guides/query-engine.md#what-your-server-must-check).
+
+=== "Result"
+    <value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter>
+
+    <value-filter dimension="country" type="text" label="Country contains"></value-filter>
+
+=== "HTML"
+    ``` html
+    <value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter>
+    <value-filter dimension="country" type="text" label="Country contains"></value-filter>
+    ```
+
+### A filter to choose first
+
+With `required`, on a `<value-filter>` or a `<period-filter>`, the components of the page wait for a value: they show "Choose Country to see the data" and send no query. Use it when the data without that filter is too large or means nothing. A chart broken down by that dimension does not wait. A link that carries the selection (see [Selection in the address](#selection-in-the-address)) shows the data at once.
+
+``` html
+<value-filter dimension="country" type="select" table="orders" label="Country" searchable required></value-filter>
+```
+
+`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](guides/backend.md#who-is-looking).
 
 ### Option of the page
 

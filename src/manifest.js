@@ -18,6 +18,8 @@
 // - list: an `enum` that takes several values, separated by commas
 // - draws: for `formats`, the words that say how a measure or a column is drawn (format="revenue:eur:bar")
 // - only: 'table' (works with `table="..."`: SQL expressions) or 'semantic' (works without: named measures)
+// - types: the values of the `type` attribute of the tag this attribute works with (min with type="range");
+//   the validator reports it with another type. Never shown in the generated texts.
 // - internal: read by the components, not meant to be written in a dashboard. Never shown either.
 // - mistakes: names a model often writes instead, which no component reads. The validator (src/validate.js)
 //   suggests the attribute. Never shown either.
@@ -110,7 +112,11 @@ const PERIOD_FILTER = {
   presets: { type: 'text', description: 'Among all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, mtd, qtd, ytd (to date), last_week, last_month, last_quarter, last_year; a label after a colon: presets="last_month:Previous month, ytd".' },
   max: { type: 'text', description: 'The last day of the presets, when it is not today: YYYY-MM-DD.' },
   default: { type: 'text', description: 'The period at start: a preset, or two dates separated by a comma.' },
+  required: { type: 'boolean', description: 'The components wait for a period: a message asks for one.' },
 };
+
+// The types of <value-filter> that offer values (not a range or a text)
+const LIST_TYPES = ['select', 'segmented', 'toggle'];
 
 // The attributes <value-filter> and <option-filter> share
 const filterType = { type: 'enum', values: ['select', 'segmented', 'toggle'], description: 'A list (default), buttons or a checkbox.' };
@@ -201,16 +207,21 @@ export const MANIFEST = {
       requires: [['dimension']],
       attributes: {
         dimension: { type: 'dimension', description: 'The dimension to filter on.' },
-        type: filterType,
-        choices: { type: 'text', description: 'The values to offer: choices="Web, Store", or with labels choices="web:Online, store:In store". Without it, the values are read from the data.' },
-        table: { type: 'table', description: 'Where to read the values, with SQL expressions.' },
+        type: { type: 'enum', values: ['select', 'segmented', 'toggle', 'range', 'text'], description: 'A list (default), buttons, a checkbox, from and to over a slider (numbers), or a text the values contain.' },
+        choices: { type: 'text', types: LIST_TYPES, description: 'The values to offer: choices="Web, Store", or with labels choices="web:Online, store:In store". Without it, the values are read from the data.' },
+        table: { type: 'table', description: 'Where to read the values (or the bounds of a range), with SQL expressions.' },
         measure: { type: 'measure', internal: true, description: 'A measure for servers that cannot list the values of a dimension without one.' },
         label: filterLabel,
-        multiple: { type: 'boolean', description: 'A list that takes several values.' },
-        searchable: { type: 'boolean', description: 'A list with a search field, for many values: type, then arrows and Enter.' },
-        'depends-on': { type: 'dimensions', description: 'The values offered follow the filters on these dimensions: depends-on="country". "*": every other filter and the period.' },
-        value: { type: 'text', description: 'For a toggle: the value it filters on.' },
-        default: { type: 'text', description: 'The selection at start: default="Web", default="Web, Store".' },
+        multiple: { type: 'boolean', types: LIST_TYPES, description: 'A list that takes several values.' },
+        searchable: { type: 'boolean', types: LIST_TYPES, description: 'A list with a search field, for many values: type, then arrows and Enter.' },
+        'depends-on': { type: 'dimensions', types: LIST_TYPES, description: 'The values offered follow the filters on these dimensions: depends-on="country". "*": every other filter and the period.' },
+        value: { type: 'text', types: LIST_TYPES, description: 'For a toggle: the value it filters on.' },
+        min: { type: 'text', types: ['range'], description: 'type="range": the bounds (min, max) and step of the slider. Without table, min and max are needed.' },
+        max: { type: 'text', types: ['range'], description: 'type="range": the highest value.' },
+        step: { type: 'text', types: ['range'], description: 'type="range": the step.' },
+        format: { ...valueFormat, types: ['range'] },
+        required: { type: 'boolean', description: 'The components wait for a value: a message asks for one. Not an access rule.' },
+        default: { type: 'text', description: 'The selection at start: default="Web", default="Web, Store"; a range default="10, 100", a text default="dup".' },
       },
     },
     'option-filter': {

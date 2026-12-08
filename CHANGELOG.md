@@ -68,6 +68,9 @@ Not released yet.
 - A measure or a dimension chosen by the viewer: `measure-option="metric"` on a chart, a key figure or a table takes its measure from the option `metric` of the page, set by an `<option-filter>`; `by-option` and `breakdown-by-option` do the same for `by` and `breakdown-by`. While the option has no value, the attribute itself is used, or the component waits without a query. A click on a chart filters the dimension it shows.
 - `searchable` on `<value-filter>`: a search field with the matching values under it (roles `combobox` and `listbox`), filtered on the labels without case or accents, used with the arrows, Enter and Escape; with `multiple`, the chosen values are chips. The list draws the first 200 matches.
 - `depends-on` on `<value-filter>`: `depends-on="country"` reads the values with the filters on `country` as they are, and again when they change; a selected value no longer offered is removed. `depends-on="*"` follows every other filter and the period. The query of the values carries these filters instead of `filters: null`.
+- `type="range"` on `<value-filter>`: two sliders, from and to, over a number; the bounds come from `min` and `max`, or are read from `table` (`min(...)` and `max(...)`); `step` and `format` set the step and the values shown. It sends `{ "between": [from, to] }`; an end moved back to its bound is left open.
+- `type="text"` on `<value-filter>`: a search field that sends `{ "contains": "text" }` once you stop typing.
+- `required` on `<value-filter>` and `<period-filter>`: the components wait for a value, show "Choose Country to see the data" and send no query; a chart broken down by that dimension does not wait. It is not an access rule: a query can still be sent without it. The validator warns of an attribute its type ignores (`ignored-attribute`, such as `min` on a list) and of a range with neither `table` nor `min` and `max`.
 
 ### Fixed
 

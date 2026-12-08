@@ -63,6 +63,27 @@ test('a condition is a filter; an empty one is no filter; a click replaces it', 
   assert.equal(dashboard.filters.get('amount'), 20);
 });
 
+test('required: missing() lists the filters with no value; each owner counts once; release stops it', () => {
+  const { dashboard, changes } = setup();
+  const a = {}, b = {};
+  const releaseA = dashboard.filters.require('country', 'Country', a);
+  const releaseB = dashboard.filters.require('country', 'Pays', b);
+  dashboard.filters.require('period', null, {});
+  assert.deepEqual(dashboard.filters.missing(), [{ key: 'country', label: 'Country' }, { key: 'period', label: null }]);
+  assert.deepEqual(changes, ['filters', 'filters'], 'the second owner of country changes nothing');
+  dashboard.filters.set('country', 'France');
+  dashboard.filters.setDateRange(['2026-01-01', '2026-01-31']);
+  assert.deepEqual(dashboard.filters.missing(), []);
+  dashboard.filters.clear('country');
+  releaseA();
+  releaseA();
+  assert.deepEqual(dashboard.filters.missing(), [{ key: 'country', label: 'Pays' }]);
+  changes.length = 0;
+  releaseB();
+  assert.deepEqual(dashboard.filters.missing(), []);
+  assert.deepEqual(changes, ['filters']);
+});
+
 test('set / clear / date range / options notify subscribers and the connector', () => {
   const { dashboard, sent, changes } = setup();
   dashboard.filters.set('channel', 'Web');

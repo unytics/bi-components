@@ -80,7 +80,7 @@ const BASE_CSS = `
   .bic-body { position: relative; min-height: 2.4em; }
   .bic-content { transition: opacity .15s; }
   :host([data-state="loading"]) .bic-content { opacity: .45; }
-  :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content, :host([data-blank="true"]) .bic-content { visibility: hidden; }
+  :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content, :host([data-state="waiting"]) .bic-content, :host([data-blank="true"]) .bic-content { visibility: hidden; }
   .bic-overlay {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     text-align: center; font-size: .85em; pointer-events: none; overflow: hidden;
@@ -92,7 +92,7 @@ const BASE_CSS = `
       color-mix(in srgb, currentColor 6%, transparent);
     background-size: 200% 100%; animation: bic-shimmer 1.2s linear infinite;
   }
-  .bic-empty { opacity: .6; }
+  .bic-empty, .bic-waiting { opacity: .6; }
   .bic-error {
     color: var(--bic-error, #b91c1c); padding: .5em .75em; border-radius: .4em; pointer-events: auto;
     border: 1px solid color-mix(in srgb, currentColor 40%, transparent); max-height: 100%; overflow: auto;
@@ -497,7 +497,8 @@ class ChartElement extends HTMLElement {
     return this.contentElement.innerHTML;
   }
 
-  // states: loading (skeleton on first load, dimmed content afterwards) | ready | empty | error
+  // states: loading (skeleton on first load, dimmed content afterwards) | ready | empty | error | waiting (a
+  // required filter has no value: the message says which)
   set_state(state, message = '') {
     this.state = state;
     this.dataset.state = state;
@@ -508,10 +509,11 @@ class ChartElement extends HTMLElement {
     }
     const first_load = state === 'loading' && !this.shows_content;
     this.dataset.blank = String(first_load);
-    this.overlayElement.hidden = !(first_load || state === 'empty' || state === 'error');
+    this.overlayElement.hidden = !(first_load || ['empty', 'error', 'waiting'].includes(state));
     this.overlayElement.innerHTML = (
       first_load ? '<div class="bic-skeleton"></div>' :
       state === 'empty' ? `<div class="bic-empty">${t('Aucune donnée', 'No data')}</div>` :
+      state === 'waiting' ? `<div class="bic-waiting">${escapeHtml(message)}</div>` :
       state === 'error' ? `<div class="bic-error" role="alert">${escapeHtml(message)}</div>` :
       ''
     );
@@ -530,6 +532,18 @@ class ChartElement extends HTMLElement {
     }
     const token = ++this.render_token;
     try {
+      // A required filter without a value: no query, a message instead. A component that shows the dimension
+      // of that filter is one way to choose a value: it is not held back.
+      const missing = (this.dashboard.filters.missing?.() || []).filter(({ key }) => key !== this.by);
+      if (missing.length) {
+        const { key, label } = missing[0];
+        this.last_result = undefined;
+        this.set_state('waiting', key === 'period' && !label
+          ? t('Choisissez une période pour voir les données', 'Choose a period to see the data')
+          : t(`Choisissez ${label} pour voir les données`, `Choose ${label} to see the data`));
+        this.done_first_render();
+        return;
+      }
       // measure-option="metric" and no value for that option yet: nothing to ask
       if (waitingOption(this.attributes_map, this.dashboard.filters.getOptions())) {
         this.set_state('loading');

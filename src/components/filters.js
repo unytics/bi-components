@@ -1,7 +1,8 @@
 // Global filter components, plugged on `window.dashboard.filters`.
-import { followDashboard, watchAttributes, escapeHtml, t } from './base_chart.js';
+import { followDashboard, watchAttributes, escapeHtml, formatValue, t } from './base_chart.js';
+import { MAX_CONDITION_TEXT, isCondition, selectedValues, splitList } from '../query_spec.js';
+import { requirementOf } from '../dashboard.js';
 import { layoutAttributes } from '../print.js';
-import { selectedValues, splitList } from '../query_spec.js';
 import { presetRange } from '../periods.js';
 
 const CSS = `
@@ -33,10 +34,37 @@ const CSS = `
   [role="option"][aria-selected="true"] { font-weight: 600; }
   [role="option"][aria-selected="true"]::after { content: " ✓"; color: var(--bic-primary, #00bdd6); }
   .more { padding: .3em .6em; opacity: .6; font-size: .9em; }
+  /* type="range": two numbers over a slider with two thumbs (two range inputs stacked) */
+  .range { display: inline-flex; align-items: center; gap: .4em; flex-wrap: wrap; }
+  .range input[type="number"] { width: 6.5em; }
+  .range output { opacity: .75; font-size: .9em; white-space: nowrap; }
+  .slider { position: relative; display: inline-block; width: 10em; height: 1.4em; }
+  .slider::before, .fill { content: ""; position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
+  .slider::before { left: 0; right: 0; background: var(--bic-border, #d1d5db); }
+  .fill { background: var(--bic-primary, #00bdd6); }
+  .slider input[type="range"] {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; min-height: 0;
+    background: none; pointer-events: none; -webkit-appearance: none; appearance: none;
+  }
+  .slider input[type="range"]::-webkit-slider-runnable-track { background: none; }
+  .slider input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; pointer-events: auto; width: 1.1em; height: 1.1em; border-radius: 50%; cursor: pointer;
+    background: var(--bic-primary, #00bdd6); border: 2px solid var(--bic-bg, #fff);
+  }
+  .slider input[type="range"]::-moz-range-track { background: none; }
+  .slider input[type="range"]::-moz-range-thumb {
+    pointer-events: auto; width: 1em; height: 1em; border-radius: 50%; cursor: pointer;
+    background: var(--bic-primary, #00bdd6); border: 2px solid var(--bic-bg, #fff);
+  }
+  /* type="text": a text field with a clear button inside */
+  .text-field { position: relative; display: inline-flex; align-items: center; }
+  .text-field input { padding-right: 2em; }
+  .text-field .clear { position: absolute; right: .2em; border: 0; background: none; min-height: 0; padding: .1em .4em; cursor: pointer; opacity: .6; }
+  .text-field .clear[hidden] { display: none; }
   /* Print: the filter as a line of text, "Region: North, South", not as a control */
   .bic-print-text { display: none; }
   @media print {
-    label, select, input, button, .segments, .combo, [role="listbox"], .problem { display: none !important; }
+    label, select, input, button, output, .segments, .combo, [role="listbox"], .range, .text-field, .problem { display: none !important; }
     .bic-print-text { display: inline; }
   }
 `;
@@ -52,6 +80,15 @@ const searchable = (text) => String(text).normalize('NFD').replace(/[\u0300-\u03
 
 const iso = (date) => date.toISOString().slice(0, 10);
 
+// A condition as text, on paper: "10 – 100", "≥ 10", "contains “dup”"
+function conditionText(value, format) {
+  if ('contains' in value) {
+    return `${t('contient', 'contains')} “${value.contains}”`;
+  }
+  const [from, to] = value.between.map((end) => (end === null ? null : formatValue(end, format)));
+  return from === null ? `≤ ${to}` : to === null ? `≥ ${from}` : `${from} – ${to}`;
+}
+
 class FilterElement extends HTMLElement {
 
   connectedCallback() {
@@ -64,6 +101,7 @@ class FilterElement extends HTMLElement {
         return;
       }
       this.dashboard = dashboard;
+      this.register_requirement();
       // `default="..."`: the value at start, when the dashboard has none yet (each page with a <source-api>
       // gets a new dashboard, so each page starts from its defaults)
       const text = this.getAttribute('default');
@@ -87,7 +125,24 @@ class FilterElement extends HTMLElement {
     });
     // An attribute changed by a script or a framework: the control is built again (its values too)
     this.stop_watching?.();
-    this.stop_watching = watchAttributes(this, () => this.dashboard && this.reload());
+    this.stop_watching = watchAttributes(this, () => {
+      if (this.dashboard) {
+        this.register_requirement();
+        this.reload();
+      }
+    });
+  }
+
+  // required: while this filter has no value, the components of the page wait (see filters.require in
+  // dashboard.js). installDashboard registers the filters of the page; this one is registered again when it
+  // is connected later, and released when it leaves.
+  register_requirement() {
+    this.release_requirement?.();
+    this.release_requirement = undefined;
+    const requirement = this.hasAttribute('required') ? requirementOf(this) : null;
+    if (requirement) {
+      this.release_requirement = this.dashboard.filters.require(requirement.key, requirement.label, this);
+    }
   }
 
   // (Re)builds the control. The latest call wins when several overlap.
@@ -104,6 +159,8 @@ class FilterElement extends HTMLElement {
     this.stop_watching?.();
     this.stop_following?.();
     this.unsubscribe?.();
+    this.release_requirement?.();
+    this.release_requirement = undefined;
   }
 
   // ---- Print ----
@@ -252,7 +309,7 @@ class PeriodFilter extends FilterElement {
 
   get print_value() {
     const range = this.dashboard.filters.getDateRange();
-    return range ? `${longDate(range[0])} – ${longDate(range[1])}` : PeriodFilter.presets.all;
+    return range ? `${longDate(range[0])} – ${longDate(range[1])}` : PeriodFilter.label('all');
   }
 
 }
@@ -676,6 +733,9 @@ class ChoiceFilter extends FilterElement {
     if (this.type === 'toggle' && !this.dimension) {
       return value === true ? t('Oui', 'Yes') : t('Non', 'No');
     }
+    if (isCondition(value)) {
+      return conditionText(value, this.getAttribute('format'));
+    }
     const selected = [].concat(value ?? []);
     if (!selected.length) {
       return t('Tous', 'All');
@@ -688,10 +748,209 @@ class ChoiceFilter extends FilterElement {
 
 
 // <value-filter dimension="region">: a filter on the values of a dimension
+// <value-filter dimension="amount" type="range" table="orders" step="10" format="eur">: from and to, a condition
+//   { between: [from, to] }; an end left at its bound is null
+// <value-filter dimension="customer_name" type="text">: { contains: text }
 class ValueFilter extends ChoiceFilter {
 
   get drives() {
     return { dimension: this.getAttribute('dimension'), option: null };
+  }
+
+  get condition_type() {
+    const type = this.getAttribute('type');
+    return type === 'range' || type === 'text' ? type : null;
+  }
+
+  // A range or a text reads no list: only a range without min and max reads its bounds again, as a list
+  // reads its values
+  reloads_on(change) {
+    if (this.condition_type === 'range' && !(this.hasAttribute('min') && this.hasAttribute('max'))) {
+      return change.type === 'variables' || (change.type === 'sourcesReady' && change.reload);
+    }
+    return this.condition_type ? false : super.reloads_on(change);
+  }
+
+  // default="10, 100" (a range; an end may be empty: "10,"), default="dup" (a text)
+  parse_default(text) {
+    if (this.condition_type === 'text') {
+      return text ? { contains: text } : null;
+    }
+    if (this.condition_type === 'range') {
+      const ends = text.split(',').map((end) => (end.trim() === '' ? null : Number(end.trim())));
+      return ends.length === 2 && ends.every((end) => end === null || Number.isFinite(end)) && ends.some((end) => end !== null) ? { between: ends } : null;
+    }
+    return super.parse_default(text);
+  }
+
+  async init() {
+    if (!this.condition_type) {
+      return super.init();
+    }
+    ({ dimension: this.dimension, option: this.option } = this.drives);
+    this.type = this.condition_type;
+    const label = this.getAttribute('label') ?? this.dimension;
+    this.error = undefined;
+    const control = this.type === 'range' ? await this.range_control() : `
+      <span class="text-field">
+        <input id="control" type="text" maxlength="${MAX_CONDITION_TEXT}" autocomplete="off" placeholder="${t('Contient…', 'Contains…')}">
+        <button type="button" class="clear" aria-label="${t('Effacer', 'Clear')}" hidden>×</button>
+      </span>`;
+    const problem = this.error ? `<span class="problem" role="alert">${escapeHtml(this.error)}</span>` : '';
+    this.shadowRoot.innerHTML = `<style>${CSS}</style>${label ? `<label for="control">${escapeHtml(label)}</label>` : ''}${control}${problem}`;
+    this.dataset.state = this.error ? 'error' : 'ready';
+    this.control = this.shadowRoot.getElementById('control');
+    if (this.type === 'text') {
+      this.init_text();
+    }
+    else if (!this.error) {
+      this.init_range();
+    }
+  }
+
+  // The bounds of a range: min and max, or read from the data with table (one query, min and max of the
+  // dimension). Without table, min and max are needed.
+  async range_bounds() {
+    const written = ['min', 'max'].map((name) => (this.hasAttribute(name) ? Number(this.getAttribute(name)) : undefined));
+    if (written.every((end) => end !== undefined)) {
+      return written;
+    }
+    const table = this.getAttribute('table');
+    if (!table) {
+      throw new Error(t('type="range" demande min et max, ou table pour les lire dans les données', 'type="range" needs min and max, or table to read them from the data'));
+    }
+    const metrics = [`min(${this.dimension})`, `max(${this.dimension})`];
+    const { rows } = await this.dashboard.query({ table, metrics, dimensions: [], filters: null, date_range: null });
+    return metrics.map((metric, index) => written[index] ?? Number(rows[0]?.[metric]));
+  }
+
+  async range_control() {
+    try {
+      this.bounds = await this.range_bounds();
+      if (!this.bounds.every(Number.isFinite) || this.bounds[0] > this.bounds[1]) {
+        throw new Error(t(`Bornes invalides : ${this.bounds.join(', ')}`, `Invalid bounds: ${this.bounds.join(', ')}`));
+      }
+    }
+    catch (error) {
+      console.warn(`<${this.localName}>: no range for ${this.dimension}`, error);
+      this.error = error?.message || String(error);
+      return '';
+    }
+    const [min, max] = this.bounds;
+    const step = escapeHtml(this.getAttribute('step') || 'any');
+    const limits = `min="${min}" max="${max}" step="${step}"`;
+    return `
+      <span class="range" role="group">
+        <input id="control" type="number" name="from" ${limits} aria-label="${t('De', 'From')}">
+        <span class="slider"><span class="fill"></span>
+          <input type="range" name="low" ${limits} aria-label="${t('De', 'From')}">
+          <input type="range" name="high" ${limits} aria-label="${t('À', 'To')}">
+        </span>
+        <input type="number" name="to" ${limits} aria-label="${t('À', 'To')}">
+        <output aria-live="polite"></output>
+      </span>`;
+  }
+
+  // Two number fields over a slider with two thumbs. Moving a thumb shows the values; the filter is set on
+  // `change` only (the thumb released, Enter, leaving a field), never on each move.
+  init_range() {
+    const [from, low, high, to] = this.shadowRoot.querySelectorAll('.range input');
+    const [min, max] = this.bounds;
+    this.range = { from, low, high, to };
+    const clamp = (value, fallback) => (value === '' || !Number.isFinite(Number(value)) ? fallback : Math.min(max, Math.max(min, Number(value))));
+    low.addEventListener('input', () => {
+      if (Number(low.value) > Number(high.value)) {
+        low.value = high.value;
+      }
+      this.show_range(Number(low.value), Number(high.value));
+    });
+    high.addEventListener('input', () => {
+      if (Number(high.value) < Number(low.value)) {
+        high.value = low.value;
+      }
+      this.show_range(Number(low.value), Number(high.value));
+    });
+    const commit = (start, end) => {
+      const ends = [start <= min ? null : start, end >= max ? null : end];
+      this.value = ends.every((one) => one === null) ? null : { between: ends };
+      this.show_range(start, end);
+    };
+    for (const slider of [low, high]) {
+      slider.addEventListener('change', () => commit(Number(low.value), Number(high.value)));
+    }
+    for (const field of [from, to]) {
+      field.addEventListener('change', () => {
+        let start = clamp(from.value, min);
+        let end = clamp(to.value, max);
+        if (start > end) {
+          [start, end] = [end, start];
+        }
+        commit(start, end);
+      });
+    }
+  }
+
+  show_range(start, end) {
+    const { from, low, high, to } = this.range;
+    const [min, max] = this.bounds;
+    [from.value, low.value, high.value, to.value] = [start, start, end, end].map(String);
+    const format = this.getAttribute('format');
+    this.shadowRoot.querySelector('.range output').textContent = `${formatValue(start, format)} – ${formatValue(end, format)}`;
+    const share = (value) => (max > min ? ((value - min) / (max - min)) * 100 : 0);
+    const fill = this.shadowRoot.querySelector('.fill');
+    fill.style.left = `${share(start)}%`;
+    fill.style.right = `${100 - share(end)}%`;
+  }
+
+  // A text field: the filter is set 400 ms after the last key, or on Enter. An empty text removes it.
+  init_text() {
+    const input = this.control;
+    const clear = this.shadowRoot.querySelector('.clear');
+    const commit = () => {
+      clearTimeout(this.typing);
+      const text = input.value.trim();
+      clear.hidden = !input.value;
+      const value = text ? { contains: text } : null;
+      if (JSON.stringify(value) !== JSON.stringify(this.value ?? null)) {
+        this.value = value;
+      }
+    };
+    input.addEventListener('input', () => {
+      clear.hidden = !input.value;
+      clearTimeout(this.typing);
+      this.typing = setTimeout(commit, 400);
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        commit();
+      }
+    });
+    clear.addEventListener('click', () => {
+      input.value = '';
+      commit();
+      input.focus();
+    });
+  }
+
+  update() {
+    if (!this.condition_type) {
+      return super.update();
+    }
+    const value = this.value;
+    if (this.type === 'text') {
+      const text = isCondition(value) && 'contains' in value ? value.contains : '';
+      if (this.shadowRoot.activeElement !== this.control) {
+        this.control.value = text;
+      }
+      this.shadowRoot.querySelector('.clear').hidden = !this.control.value;
+    }
+    else if (this.range) {
+      const [min, max] = this.bounds;
+      const numbers = isCondition(value) && 'between' in value && value.between.every((end) => end === null || typeof end === 'number');
+      const [start, end] = numbers ? value.between : [null, null];
+      this.show_range(Math.max(min, start ?? min), Math.min(max, end ?? max));
+    }
+    this.update_print_text();
   }
 
 }

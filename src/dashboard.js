@@ -68,6 +68,8 @@ export function createDashboard(engine, initialState = {}) {
     ...clone(initialState),
   };
   const listeners = new Set();
+  // required="...": key (a dimension, or "period") -> Map(owner -> label)
+  const required = new Map();
 
   if (doc?.head && !doc.getElementById('bic-theme')) {
     const style = doc.createElement('style');
@@ -132,6 +134,35 @@ export function createDashboard(engine, initialState = {}) {
     setDateRange(range) {
       state.dateRange = range ? [String(range[0]), String(range[1])] : null;
       changed('dateRange');
+    },
+    // required: the components of the page wait while this filter has no value. `key` is a dimension, or
+    // "period"; `owner` is who asks (a filter element), so that it is counted once. Returns a function that
+    // stops it. Not an access rule: a server must not rely on it.
+    require(key, label = key, owner = Symbol(key)) {
+      const before = filters.missing().length;
+      const owners = required.get(key) || required.set(key, new Map()).get(key);
+      owners.set(owner, label);
+      if (filters.missing().length !== before) {
+        emit('filters');
+      }
+      return () => {
+        if (owners.get(owner) === undefined) {
+          return;
+        }
+        const missingBefore = filters.missing().length;
+        owners.delete(owner);
+        if (!owners.size) {
+          required.delete(key);
+        }
+        if (filters.missing().length !== missingBefore) {
+          emit('filters');
+        }
+      };
+    },
+    // The required filters that have no value yet: [{ key, label }]
+    missing() {
+      return [...required].filter(([key]) => (key === 'period' ? !state.dateRange : isEmpty(state.filters[key])))
+        .map(([key, owners]) => ({ key, label: owners.values().next().value }));
     },
     getOptions: () => clone(state.options),
     setOption(key, value) {
@@ -225,16 +256,38 @@ export function createDashboard(engine, initialState = {}) {
 // in the page, which it is when a connector installs a dashboard (the page is parsed, or a page inserted
 // without reloading is in the document before its elements are connected). `address: false` (the sandboxed
 // frame) leaves the address to the Host.
+//
+// The required filters of the page are read here too, before any component queries: a component that comes
+// first in the page waits all the same.
 export function installDashboard(dashboard, win = globalThis.window, { address = true } = {}) {
   const element = address ? win.document?.querySelector?.('url-state') : null;
   if (element) {
     applyAddress(dashboard, readUrlState({ ...urlStateSettings(element), window: win }));
+  }
+  for (const filter of win.document?.querySelectorAll?.('value-filter[required], period-filter[required]') || []) {
+    const requirement = requirementOf(filter);
+    if (requirement) {
+      dashboard.filters.require(requirement.key, requirement.label, filter);
+    }
   }
   win.dashboard = dashboard;
   win.document?.dispatchEvent(new CustomEvent('dashboard-ready'));
   return dashboard;
 }
 
+
+// What a filter element with `required` asks for: { key, label }, or null. Read from its attributes: it may not
+// be defined yet. The key is its dimension, or "period"; the label is its `label`.
+export function requirementOf(element) {
+  if (!element.hasAttribute('required') || element.getAttribute('required') === 'false') {
+    return null;
+  }
+  if (element.localName === 'value-filter') {
+    const dimension = element.getAttribute('dimension');
+    return dimension ? { key: dimension, label: element.getAttribute('label') || dimension } : null;
+  }
+  return element.localName === 'period-filter' ? { key: 'period', label: null } : null;
+}
 
 // The settings of a <url-state> element, read from its attributes: it may not be defined yet (as its
 // `settings` in components/url_state.js)

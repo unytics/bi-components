@@ -341,6 +341,14 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   await settle(frame);
   assert.deepEqual(await frame.evaluate(() => window.bic.find('bar-chart', 1).chart.getOption().xAxis[0].data), ['Île-de-France']);
 
+  step('regional profile: a condition never reaches a region outside the profile');
+  // "bre" (Bretagne) passes no region of the profile: refused, not widened; "france" passes Île-de-France
+  const regionsOf = (filter) => frame.evaluate((region) => window.dashboard.query({ metrics: ['revenue'], dimensions: ['region'], filters: { region } })
+    .then(({ rows }) => rows.map((row) => row.region).join(', '), (error) => `refused: ${error.message || error}`), filter);
+  assert.match(await regionsOf({ contains: 'bre' }), /^refused: .*Access denied/);
+  assert.match(await regionsOf({ between: ['A', 'Z'] }), /^refused/);
+  assert.equal(await regionsOf({ contains: 'FRANCE' }), 'Île-de-France');
+
   step('table mode on');
   // ALLOW_TABLE_MODE on: plain aggregations pass, the injection is still refused
   await frame.evaluate(() => { document.getElementById('attempts').dataset.done = ''; });
@@ -373,6 +381,16 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
   await clickChart(page, frame, 'bar-chart', 'Italy');
   assert.match(await text(frame, 'score-card', 1), /Orders 587/);
   assert.match(await page.textContent('#log'), /where country = 'Italy'/);
+
+  step('conditions through the Host: a range and a text');
+  await frame.evaluate(() => window.dashboard.filters.set('revenue', { between: [100, null] }));
+  await settle(frame);
+  assert.match(await page.textContent('#log'), /revenue >= 100/);
+  await frame.evaluate(() => window.dashboard.filters.set('category', { contains: 'GLASS' }));
+  await settle(frame);
+  assert.match(await page.textContent('#log'), /contains\(lower\(cast\(category as varchar\)\), lower\('GLASS'\)\)/);
+  await frame.evaluate(() => { window.dashboard.filters.clear('revenue'); window.dashboard.filters.clear('category'); });
+  await settle(frame);
   await page.check('#dark');
   await settle(frame);
   assert.equal(await frame.evaluate(() => document.documentElement.dataset.theme), 'dark');
@@ -2747,6 +2765,64 @@ await check('filters · searchable with the keyboard alone, and a list that depe
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), undefined);
   assert.deepEqual(page.problems, []);
   await page.close();
+});
+
+await check('filters · a range, a text, a filter to choose first', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/filters_conditions.html`);
+  await page.evaluate(HELPERS);
+  await page.waitForFunction(() => window.bic.settled() && window.bic.find('#revenue')?.dataset.state === 'ready' && window.bic.find('#channel')?.dataset.state === 'ready');
+  const filters = () => page.evaluate(() => window.dashboard.filters.getAll());
+  const totals = () => page.evaluate(() => window.queries.filter((query) => query.metrics?.[0] === 'count(*) as Orders' && !query.dimensions.length).map((query) => query.filters));
+
+  step('required: the card waits and asks, with no query; the chart by channel does not wait');
+  assert.equal(await page.evaluate(() => window.bic.find('#total').dataset.state), 'waiting');
+  assert.match(await page.evaluate(() => window.bic.find('#total').shadowRoot.querySelector('.bic-overlay').textContent), /Choose Channel to see the data/);
+  assert.deepEqual(await totals(), []);
+  assert.equal(await page.evaluate(() => window.bic.find('#by-channel').dataset.state), 'ready');
+
+  step('a range with its bounds and a default: an open end');
+  assert.deepEqual((await filters()).quantity, { between: [2, null] });
+  assert.equal(await page.locator('#quantity input[name="from"]').inputValue(), '2');
+  assert.equal(await page.locator('#quantity input[name="to"]').inputValue(), '10');
+
+  step('a channel: the card shows its data, with the conditions');
+  await page.evaluate(() => { const select = window.bic.find('#channel').shadowRoot.querySelector('select'); select.value = [...select.options].find((option) => option.textContent.trim() === 'Web').value; select.dispatchEvent(new Event('change')); });
+  await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
+  assert.deepEqual((await totals()).at(-1), { channel: 'Web', quantity: { between: [2, null] } });
+
+  step('a range read from the data: one query of its bounds, a value typed in a field');
+  const bounds = await page.evaluate(() => window.queries.filter((query) => query.metrics?.[0] === 'min(revenue)'));
+  assert.equal(bounds.length, 1);
+  const from = page.locator('#revenue input[name="from"]');
+  await from.fill('100');
+  await from.press('Enter');
+  await page.waitForFunction(() => window.dashboard.filters.get('revenue')?.between?.[0] === 100);
+  assert.deepEqual((await filters()).revenue, { between: [100, null] });
+  assert.match(await page.evaluate(() => window.bic.find('#revenue').shadowRoot.querySelector('output').textContent), /100/);
+  assert.equal(await page.evaluate(() => window.bic.find('#quantity').print_text), 'Quantity: ≥ 2');  // on paper
+  await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
+  assert.deepEqual((await totals()).at(-1).revenue, { between: [100, null] });
+
+  step('a text: set once the typing stops, whatever the case');
+  await page.locator('#name input').fill('GERM');
+  await page.waitForFunction(() => window.dashboard.filters.get('country')?.contains === 'GERM');
+  await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
+  const sql = await page.evaluate(() => window.dashboard.query({ table: 'orders', metrics: ['count(*) as n'], dimensions: [], filters: { channel: 'Web', country: 'Germany', quantity: { between: [2, null] }, revenue: { between: [100, null] } }, date_range: null }));
+  assert.equal((await page.evaluate(() => window.bic.text('#total'))).replace(/\D/g, ''), String(Object.values(sql.rows[0])[0]));
+  await page.locator('#name button.clear').click();
+  assert.equal((await filters()).country, undefined);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a link with the selection: no wait');
+  const linked = await open(context, `${url}/tests/e2e/pages/filters_conditions.html?f.channel=Store&f.revenue=${encodeURIComponent('json:{"between":[50,500]}')}`);
+  await linked.evaluate(HELPERS);
+  await linked.waitForFunction(() => window.bic.find('#total')?.dataset.state === 'ready' && window.bic.find('#revenue')?.dataset.state === 'ready');
+  assert.deepEqual(await linked.evaluate(() => window.dashboard.filters.missing()), []);
+  assert.equal(await linked.locator('#revenue input[name="from"]').inputValue(), '50');
+  assert.equal(await linked.locator('#revenue input[name="to"]').inputValue(), '500');
+  assert.deepEqual(linked.problems, []);
+  await linked.close();
 });
 
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);

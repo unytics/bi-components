@@ -445,6 +445,11 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
         // The Host refuses it (sanitizeSpec in src/connectors/host-bridge.js): free SQL from an untrusted page
         error('not-allowed-in-sandbox', at, name, attribute, `"where" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end).`);
       }
+      // min on a list, choices on a range: read by another type only
+      const type = (attrs.type || 'select').trim();
+      if (definition.types && !definition.types.includes(type)) {
+        warning('ignored-attribute', at, name, attribute, `"${attribute}" does nothing with type="${type}" on <${name}>: remove it.`);
+      }
       if (definition.only === 'table' && !hasTable) {
         error('wrong-mode', at, name, attribute, `"${attribute}" only works with table="...", where measure and by are SQL expressions. Remove it, or add table.`);
       }
@@ -491,6 +496,11 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       else if (measures.length > 1) {
         error('conflicting-attributes', offsets['repeat-by'], name, 'repeat-by', `repeat-by takes one measure: write one <${name}> per measure, or measure="${measures[0]}".`);
       }
+    }
+
+    // type="range": its bounds are min and max, or read from the table
+    if ((attrs.type || '').trim() === 'range' && tag.attributes.min && !hasTable && !(present.has('min') && present.has('max'))) {
+      error('missing-attribute', offset, name, 'min', `<${name} type="range"> needs min and max, or table to read them from the data: min="0" max="1000".`);
     }
 
     for (const group of tag.requires || []) {
