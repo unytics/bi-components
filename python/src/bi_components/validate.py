@@ -128,6 +128,26 @@ V1_ATTRIBUTES = {
     "date_column": 'date-column="..."',
     "style_value": None,
 }
+# What 1.8.0 removed to shorten the grammar (docs/todo/grammar-reduction.md), as REMOVED_VALUES and
+# REMOVED_ATTRIBUTES of src/validate.js. A value of an attribute: attribute -> value -> what to write instead.
+REMOVED_VALUES = {
+    "time": {"auto": "time alone, which follows the date_granularity option of the page"},
+    "compare": {"auto": "compare alone, which follows the period_comparison_method option of the page"},
+    "sparkline": {"auto": "sparkline alone, which follows the date_granularity option of the page"},
+}
+# An attribute some tags had: tag -> attribute -> (level, what to do instead). An attribute that did nothing on its
+# tag is a warning; one that did something is an error.
+_NO_AXIS = ("warning", "a pie has no axis, so it did nothing. Remove it")
+REMOVED_ATTRIBUTES = {
+    "pie-chart": {"hide-axis-names": _NO_AXIS},
+    "doughnut-chart": {"hide-axis-names": _NO_AXIS},
+}
+
+
+def _removed_attribute(tag: str, attribute: str) -> tuple[str, str] | None:
+    return REMOVED_ATTRIBUTES.get(tag, {}).get(attribute)
+
+
 # The attribute an old name stands for: written, it counts as present
 STANDS_FOR = {"measures": "measure", "value": "measure"}
 
@@ -764,6 +784,11 @@ def validate_dashboard(
                 check_param(name, attribute, at)
                 continue
             if attribute not in known:
+                removed = _removed_attribute(name, attribute)
+                if removed:
+                    level, instead = removed
+                    (warning if level == "warning" else error)("ignored-attribute" if level == "warning" else "renamed", at, name, attribute, f'"{attribute}" was removed from <{name}> in 1.8.0: {instead}.')
+                    continue
                 if _old_attribute(attribute):
                     error("renamed", at, name, attribute, _old_attribute(attribute))
                     if attribute in STANDS_FOR:
@@ -790,7 +815,9 @@ def validate_dashboard(
             if definition.get("type") == "enum" and trimmed:
                 words = A.split_list(trimmed) if definition.get("list") else [trimmed]
                 wrong = next((word for word in words if word not in definition["values"]), None)
-            if wrong:
+            if wrong and wrong in REMOVED_VALUES.get(current, {}):
+                error("renamed", at, name, attribute, f'{attribute}="{wrong}" was removed in 1.8.0: write {REMOVED_VALUES[current][wrong]}.')
+            elif wrong:
                 suggestion = _closest(wrong, definition["values"])
                 mean = f'Did you mean "{suggestion}"? ' if suggestion else ""
                 error("invalid-value", at, name, attribute, f'{attribute}="{value}" is not a value of "{attribute}" on <{name}>. {mean}The values are: {", ".join(definition["values"])}.')

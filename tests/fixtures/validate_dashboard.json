@@ -3509,6 +3509,50 @@
    "warnings": []
   },
   {
+   "name": "removed in 1.8.0: time, compare and sparkline \"auto\"",
+   "html": "<line-chart measure=\"revenue\" time=\"auto\" compare=\"auto\"></line-chart>\n<score-card measure=\"revenue\" sparkline=\"auto\"></score-card>",
+   "options": "dictionary",
+   "errors": [
+    {
+     "code": "renamed",
+     "line": 1,
+     "tag": "line-chart",
+     "attribute": "time",
+     "message": "time=\"auto\" was removed in 1.8.0: write time alone, which follows the date_granularity option of the page."
+    },
+    {
+     "code": "renamed",
+     "line": 1,
+     "tag": "line-chart",
+     "attribute": "compare",
+     "message": "compare=\"auto\" was removed in 1.8.0: write compare alone, which follows the period_comparison_method option of the page."
+    },
+    {
+     "code": "renamed",
+     "line": 2,
+     "tag": "score-card",
+     "attribute": "sparkline",
+     "message": "sparkline=\"auto\" was removed in 1.8.0: write sparkline alone, which follows the date_granularity option of the page."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "removed in 1.8.0: hide-axis-names on a pie",
+   "html": "<pie-chart measure=\"revenue\" by=\"region\" hide-axis-names></pie-chart>",
+   "options": "dictionary",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "ignored-attribute",
+     "line": 1,
+     "tag": "pie-chart",
+     "attribute": "hide-axis-names",
+     "message": "\"hide-axis-names\" was removed from <pie-chart> in 1.8.0: a pie has no axis, so it did nothing. Remove it."
+    }
+   ]
+  },
+  {
    "name": "where on a page",
    "html": "<bar-chart table=\"sales\" measure=\"sum(revenue)\" by=\"region\" where=\"revenue > 0\"></bar-chart>",
    "options": "page",
