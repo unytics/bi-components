@@ -19,6 +19,8 @@ const NOT_DASHBOARDS = {
   // Applications on A2UI and json-render: they name the tags in comments, and write them from the props
   'docs/examples/a2ui/app.js': true,
   'docs/examples/json-render/app.js': true,
+  'docs/examples/generative-ui/a2ui.js': true,
+  'docs/examples/generative-ui/json-render.js': true,
   // A text about the components, where tags are named without their attributes. Its HTML blocks are checked.
   'docs/examples/playground/core/system_prompt.md': 'blocks',
   'docs/examples/README.md': 'blocks',
@@ -40,7 +42,7 @@ function files(folder) {
     .filter((entry) => entry.isFile() && /\.(html|md|js|py)$/.test(entry.name))
     .map((entry) => path.relative(fileURLToPath(ROOT), path.join(entry.parentPath || entry.path, entry.name)).split(path.sep).join('/'))
     .filter((file) => !/(^|\/)(node_modules|\.next)\//.test(file))  // what npm install and next build write in an example
-    .filter((file) => !file.endsWith('.bundle.js'))  // what esbuild writes in an example
+    .filter((file) => !file.endsWith('.bundle.js') && !file.includes('/build/'))  // what esbuild writes in an example
     .sort();
 }
 

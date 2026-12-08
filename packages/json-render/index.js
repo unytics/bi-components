@@ -21,7 +21,7 @@
 import { z } from 'zod';
 import { MANIFEST } from '../../src/manifest.js';
 import {
-  DASHBOARD, PARAMS_PROP, RULES, SPAN_PROP, catalogComponents, catalogReference, dataOf, problemsText, treeToDashboardJson, validateTree,
+  DASHBOARD, PARAMS_PROP, RULES, SPAN_PROP, TEXT_OR_NUMBER, catalogComponents, catalogReference, dataOf, problemsText, treeToDashboardJson, validateTree,
 } from '../catalog_core.js';
 
 export { problemsText, DASHBOARD };
@@ -45,6 +45,9 @@ function propSchema(prop, names) {
   else if (definition.type === 'enum' && !definition.list) {
     // true: the attribute written alone (stacked, labels, compare: their default)
     schema = z.union([z.enum(definition.values), z.literal(true)]);
+  }
+  else if (TEXT_OR_NUMBER.has(definition.type) && !definition.list) {
+    schema = z.union([z.string(), z.number()]);
   }
   else {
     const one = names?.[definition.type] ?? z.string();

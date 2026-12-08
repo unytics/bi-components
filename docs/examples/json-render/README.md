@@ -9,7 +9,7 @@ From the root of the repository:
 
 ```bash
 npm ci && npm run build
-npx esbuild docs/examples/json-render/app.js --bundle --format=esm --outfile=docs/examples/json-render/app.bundle.js --define:process.env.NODE_ENV='"production"'
+npm run build:examples
 python3 -m http.server 8000
 ```
 

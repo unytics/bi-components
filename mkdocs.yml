@@ -24,6 +24,9 @@ nav:
       - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit-basic/
       - Host with a semantic layer: examples/sandbox-semantic-layer/host.html
       - Host with direct queries: examples/sandbox-direct-queries/host.html
+    - Generative UI:
+      - A conversation in A2UI: examples/generative-ui/a2ui.html
+      - A conversation in json-render: examples/generative-ui/json-render.html
   - Components: components.md
   - Guides:
     - Get started: guides/index.md

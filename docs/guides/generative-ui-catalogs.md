@@ -191,6 +191,20 @@ When the viewer filters, the `Dashboard` writes `{ filters, dateRange, options }
 
 ## The examples
 
+### Live conversations
+
+Two pages of this site, with no agent and no key: [a conversation in A2UI](../examples/generative-ui/a2ui.html) and [the same in json-render](../examples/generative-ui/json-render.html). Five recorded turns, each drawn by the real renderer (the Lit renderer of A2UI, the React renderer of json-render) and answered by DuckDB-WASM in the page:
+
+1. key figures with a comparison, and a line chart against last year, in a `Card` with a `Text`;
+2. a horizontal bar chart with a breakdown, a doughnut, a stacked area over time, and a `Button` that sends an action;
+3. a scatter chart and a histogram. The first reply names an unknown measure: the validator refuses it, the problem goes back to the agent with the id of its component, and the corrected reply is drawn;
+4. a period filter, a value filter and a table: the filters drive every answer of the page;
+5. the action a filter sends to the agent, shown in the transcript, and the agent's recorded answer to it.
+
+Open "What the agent sent" under each answer to read the A2UI messages (`createSurface`, `updateComponents`) or the json-render spec. Source: [`docs/examples/generative-ui`](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui). Locally: `npm run build && npm run build:examples`, then serve the repository root and open `docs/examples/generative-ui/a2ui.html`.
+
+### One recorded message
+
 Two pages with no agent and no key: a recorded message (A2UI) or spec (json-render) of an agent, checked, drawn, and answered by DuckDB-WASM in the page, on the orders of the examples. Each has a second recorded answer, with an unknown measure, that the validator refuses.
 
 - [`docs/examples/a2ui`](https://github.com/unytics/bi-components/tree/main/docs/examples/a2ui): the Lit renderer of A2UI, a `Text` of the basic catalog among the components, and the A2UI actions in a panel.
@@ -199,9 +213,7 @@ Two pages with no agent and no key: a recorded message (A2UI) or spec (json-rend
 From the root of the repository:
 
 ``` bash
-npm ci && npm run build
-npx esbuild docs/examples/a2ui/app.js --bundle --format=esm --outfile=docs/examples/a2ui/app.bundle.js
-npx esbuild docs/examples/json-render/app.js --bundle --format=esm --outfile=docs/examples/json-render/app.bundle.js --define:process.env.NODE_ENV='"production"'
+npm ci && npm run build && npm run build:examples
 python3 -m http.server 8000
 ```
 

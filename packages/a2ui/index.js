@@ -17,7 +17,7 @@
 //   { "id": "by_country", "component": "BarChart", "measure": "revenue", "by": "country" }
 import { MANIFEST } from '../../src/manifest.js';
 import {
-  DASHBOARD, PARAMS_PROP, RULES, SPAN_PROP, catalogComponents, catalogReference, dataOf, problemsText, treeToDashboardJson, validateTree,
+  DASHBOARD, PARAMS_PROP, RULES, SPAN_PROP, TEXT_OR_NUMBER, catalogComponents, catalogReference, dataOf, problemsText, treeToDashboardJson, validateTree,
 } from '../catalog_core.js';
 
 export { problemsText };
@@ -46,6 +46,9 @@ function propSchema(definition, names) {
   if (definition.type === 'enum' && !definition.list) {
     // true: the attribute written alone (stacked, labels, compare: their default)
     return described({ enum: [...definition.values, true] });
+  }
+  if (TEXT_OR_NUMBER.has(definition.type) && !definition.list) {
+    return described({ anyOf: [{ type: 'string' }, { type: 'number' }] });
   }
   const one = names && NAMES[definition.type] ? { $ref: `#/$defs/${NAMES[definition.type]}` } : { type: 'string' };
   if (LISTS.has(definition.type) || definition.list) {
