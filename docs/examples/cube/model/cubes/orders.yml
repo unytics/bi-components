@@ -1,0 +1,149 @@
+# The orders of the examples, described to Cube. Each measure and dimension has the name it has in
+# docs/examples/data/measures.json, docs/examples/playground/core/measures.yaml and the dbt project
+# docs/examples/metricflow, and the same meaning: the dashboards of the examples work unchanged.
+#
+# What Cube has no field for goes in `meta`, which bi_components.cube reads from /meta:
+# `format` (eur, pct, int, dec or a pattern), `synonyms`, and `ratio` for a measure that is a ratio of two
+# additive ones (a comparison by week, or a histogram, adds them up again).
+cubes:
+  - name: orders
+    description: One row per order.
+    # The orders of docs/examples/data/orders.csv, with the discount column the other examples derive
+    # (docs/examples/metricflow/models/orders.sql). The path is read by DuckDB from the folder Cube runs in
+    # (docs/examples/cube, or /cube/conf in Docker).
+    #
+    # Amounts are exact decimals here. The other examples compute the discount on doubles, and how DuckDB
+    # rounds a double such as 877.55 * 0.10 changed between DuckDB 1 (Cube 1.8 has 1.5) and DuckDB 2: with
+    # decimals, every version gives the same rows. A few half cents are rounded up where the other examples
+    # round them down: their net revenue is 0.17 lower. python/tests/test_cube.py reads this SQL.
+    sql: >
+      select *, round(revenue * case
+          when channel = 'Marketplace' then 0.05
+          when channel = 'Web' and customer_type = 'Returning' then 0.10
+          else 0 end, 2) as discount
+      from (select * replace (cast(revenue as decimal(18, 2)) as revenue)
+            from read_csv('../data/orders.csv', header = true))
+
+    dimensions:
+      - name: order_date
+        sql: "{CUBE}.date"
+        type: time
+        title: Date
+      - name: country
+        sql: country
+        type: string
+        title: Country
+        description: Country of the customer.
+        meta:
+          synonyms: [market]
+      - name: channel
+        sql: channel
+        type: string
+        title: Channel
+        description: "Where the order was placed: Web, Store or Marketplace."
+        meta:
+          synonyms: [sales_channel]
+      - name: category
+        sql: category
+        type: string
+        title: Category
+        description: "Product category: Glasses, Sunglasses, Lenses or Accessories."
+        meta:
+          synonyms: [product_category]
+      - name: customer_type
+        sql: customer_type
+        type: string
+        title: Customer type
+        description: New or Returning.
+      - name: order_amount
+        sql: revenue
+        type: number
+        title: Order amount
+        description: "The revenue of one order, a number: for a histogram, with bin-width."
+      # For the param exclude_discounts of the playground
+      - name: has_discount
+        sql: "discount <> 0"
+        type: boolean
+        title: Has a discount
+        description: Whether the order got a discount (true or false).
+
+    measures:
+      - name: revenue
+        sql: revenue
+        type: sum
+        title: Revenue
+        description: Revenue of the orders, before discounts.
+        meta:
+          format: eur
+          synonyms: [sales, turnover]
+      - name: net_revenue
+        sql: revenue - discount
+        type: sum
+        title: Net revenue
+        description: Revenue minus discounts.
+        meta:
+          format: eur
+      - name: discounts
+        sql: discount
+        type: sum
+        title: Discounts
+        description: Discounts given on the orders.
+        meta:
+          format: eur
+      - name: orders
+        type: count
+        title: Orders
+        description: Number of orders.
+        meta:
+          format: int
+          synonyms: [order_count]
+      - name: units
+        sql: quantity
+        type: sum
+        title: Units
+        description: Number of items sold.
+        meta:
+          format: int
+          synonyms: [quantity]
+      # A distinct count cannot be added up again: a histogram or a comparison by week of it is refused
+      - name: countries
+        sql: country
+        type: count_distinct
+        title: Countries
+        description: Number of countries with an order.
+        meta:
+          format: int
+      - name: avg_order_value
+        sql: "{CUBE.revenue} / NULLIF({CUBE.orders}, 0)"
+        type: number
+        title: Average order value
+        description: Revenue divided by orders, computed on the whole group.
+        meta:
+          format: eur
+          synonyms: [aov, basket]
+          ratio: [revenue, orders]
+      - name: discount_rate
+        sql: "{CUBE.discounts} / NULLIF({CUBE.revenue}, 0)"
+        type: number
+        title: Discount rate
+        description: Discounts as a share of revenue.
+        meta:
+          format: pct
+          ratio: [discounts, revenue]
+      - name: web_revenue
+        sql: revenue
+        type: sum
+        title: Web revenue
+        description: Revenue of the orders placed on the Web.
+        filters:
+          - sql: "{CUBE}.channel = 'Web'"
+        meta:
+          format: eur
+      - name: web_share
+        sql: "{CUBE.web_revenue} / NULLIF({CUBE.revenue}, 0)"
+        type: number
+        title: Web share
+        description: Share of the revenue made on the Web.
+        meta:
+          format: pct
+          ratio: [web_revenue, revenue]

@@ -1,0 +1,16 @@
+# A Cube server on the orders of the examples: docker compose up, then http://localhost:4000/cubejs-api/v1/meta
+# (with a token: see README.md). The same server runs without Docker: npm install && npm start.
+services:
+  cube:
+    image: cubejs/cube:v1.8.37
+    ports:
+      - "4000:4000"
+    environment:
+      # The example's secret: set your own anywhere else
+      CUBEJS_API_SECRET: ${CUBEJS_API_SECRET:-dev-secret-for-the-example}
+    volumes:
+      # The configuration (cube.js) and the data model (model/), in the folder Cube runs in
+      - ./cube.js:/cube/conf/cube.js:ro
+      - ./model:/cube/conf/model:ro
+      # The orders: the model reads ../data/orders.csv from /cube/conf
+      - ../data:/cube/data:ro

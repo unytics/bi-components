@@ -1,0 +1,164 @@
+# Cube
+
+Your metrics are defined in [Cube](https://cube.dev), the semantic layer. The components ask for them by name, and the Python package answers through Cube's REST API:
+
+``` python
+from bi_components import answer_batch
+from bi_components.cube import cube_engine
+
+engine = cube_engine("http://localhost:4000", api_secret=os.environ["CUBEJS_API_SECRET"])
+
+@app.post("/api/queries")
+def queries(body: dict, user = Depends(current_user)):
+    return answer_batch(body, lambda spec: engine.query(spec, row_level_filters={"country": user.countries}))
+```
+
+A page then writes `<score-card measure="revenue" compare="year">` or `<bar-chart measure="avg_order_value" by="country">`, and Cube computes `revenue` and `avg_order_value` as its data model defines them. The definitions stay in Cube.
+
+The engine has the same arguments and the same answers as the [measures engine](measures.md) and the [MetricFlow engine](metricflow.md). An application can switch from one to the other without changing a dashboard.
+
+## Set it up
+
+Nothing to install: the module calls Cube with the standard library of Python (`urllib`). It needs a Cube server, version 1 or later, with its REST API.
+
+`cube_engine(url, **options)` reads Cube's `/meta` at the first query, then sends each query to `/load`.
+
+| Argument | |
+|---|---|
+| `url` | The Cube server (`http://localhost:4000`), or its REST API (`.../cubejs-api/v1`). |
+| `api_secret` | The `CUBEJS_API_SECRET` of the server. The engine signs a token for each request (HS256, valid five minutes). |
+| `token` | Or a token you signed yourself, sent as it is. |
+| `security_context` | The claims of every token: what Cube's `query_rewrite` and access policies read. |
+| `time_dimension` | The Cube time dimension of time series and periods (`orders.order_date`). By default the only one of `/meta`; name it when there are several. |
+| `time_column` | The name of the time column for the components: `"date"` by default. |
+| `cubes` | The cubes and views to offer (all by default). |
+| `measures`, `dimensions` | `{name: Cube member}`, to choose the names yourself. |
+| `params` | The [`param-*`](query-engine.md#your-own-parameters) the engine reads: `{name: {type, filters, label, description}}`. `filters` are Cube filters; `"{value}"` in their `values` is the value of the param. |
+| `named_queries` | `{name: semantic query}`, as for the measures engine. |
+| `max_limit` | The biggest `limit` accepted (10,000). |
+| `row_limit` | The most rows asked from Cube for one query (50,000, Cube's default maximum). A query that reaches it is refused, never cut. |
+| `timeout`, `transport` | Seconds to wait for Cube (30); a function to call Cube another way. |
+
+`engine.query(spec, row_level_filters=None, options=None, security_context=None)` returns `{"rows", "meta"}`. `engine.capabilities` is the answer to `{"mode": "capabilities"}` (see [The contract](contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads. `engine.refresh()` reads `/meta` again after a change of the model.
+
+## The example
+
+[`docs/examples/cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the [FastAPI example](../examples/fastapi-direct.md) on top of it. The data model defines the measures of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json), of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml) and of the [dbt project](metricflow.md#the-example), under the same names:
+
+``` yaml
+# model/cubes/orders.yml (extract)
+cubes:
+  - name: orders
+    sql: select ... from read_csv('../data/orders.csv', header = true)
+    dimensions:
+      - name: order_date
+        sql: "{CUBE}.date"
+        type: time
+      - name: country
+        sql: country
+        type: string
+        title: Country
+        meta:
+          synonyms: [market]
+    measures:
+      - name: revenue
+        sql: revenue
+        type: sum
+        meta:
+          format: eur
+      - name: orders
+        type: count
+      - name: avg_order_value
+        sql: "{CUBE.revenue} / NULLIF({CUBE.orders}, 0)"
+        type: number
+        title: Average order value
+        meta:
+          format: eur
+          ratio: [revenue, orders]
+```
+
+Run Cube from that folder, with Node or with Docker:
+
+``` bash
+cd docs/examples/cube
+npm install && npm start     # or: docker compose up
+```
+
+Then the page, from the root of the repository:
+
+``` bash
+pip install fastapi uvicorn
+uvicorn app:app --app-dir docs/examples/cube --port 8000
+npx bi-components test-engine http://127.0.0.1:8000/api/queries
+```
+
+With Cube 1.8.37 and its DuckDB driver, the [conformance suite](conformance.md) passes its 11 cases. The parity tests ([`python/tests/test_cube.py`](https://github.com/unytics/bi-components/blob/main/python/tests/test_cube.py)) send the same queries to the measures engine and to Cube: totals, groups, time series at every granularity, filters, row-level security, params, the three comparisons, histograms. The rows are the same, within rounding. Without a Cube server, the tests read what Cube answered from a recording; with one, `CUBE_URL=http://localhost:4000` runs them against it. The Docker file uses the image of the same version and was not run.
+
+## Names
+
+| Cube | The components |
+|---|---|
+| A measure, `orders.revenue` | A measure, `measure="revenue"`: its short name when no other member has it, else `orders__revenue`. Its `shortTitle` is the label, its `description` the description. |
+| `meta.format`, `meta.synonyms` of a member | Its format (`eur`, `pct`, `int`, `dec` or a pattern) and synonyms. |
+| `meta.ratio` of a `number` measure | The two additive measures it divides: see below. |
+| A dimension, `orders.country` | A dimension, `by="country"`. |
+| The time dimension, by `month` | `time="month"`, in the column `date` (`time_column`). |
+| A Cube filter | The filters of the page and the rights of the viewer, written by the engine. The `filters` of a param. |
+
+Members hidden in Cube (`public: false`) are not offered. Segments, hierarchies and other time dimensions are not offered to the components.
+
+## What it answers
+
+- Measures and dimensions, by their names.
+- Time series by day, week, month, quarter or year, on the time dimension (`granularity` of Cube; weeks start on Monday).
+- A period (`date_range`): Cube's `dateRange`, day by day.
+- Filters: values and lists (`equals`), `{"between": [a, b]}` (`gte`, `lte`), `{"contains": "text"}` (`contains`). Row-level security with `restrict_filters`.
+- `sort_by`, `sort_ascending`, `limit`, in the order of the measures engine.
+- The values of a dimension (a `<value-filter>` asks with no measure).
+- Comparisons: `yoy`, `mom`, `prev_period`. See below.
+- Histograms (`bins`). See below.
+- Params, and options of the page named in `params`.
+- Named queries, and `{"mode": "capabilities"}`.
+
+### Comparisons and histograms
+
+A comparison is a second query to Cube on the period before, joined in Python on the columns of the query, as the MetricFlow engine does. `revenue_prev` and `revenue_variation` are added to each row. Cube has `compareDateRange`, which returns the rows of several periods, but it does not move one period onto the other: the engine does that itself.
+
+When the periods of the period before are periods of the current one (a month a year before is a month), Cube groups both queries the same way, and any measure works. When they are not (a week a year before does not start on a Monday), Cube answers the period before by day, and the engine adds the days up again. A histogram is added up the same way, from each value of its dimension.
+
+Adding up again works for measures of type `sum`, `count`, `min` and `max`, and for a `number` measure that divides two of them, declared in its `meta`: `ratio: [revenue, orders]`. `/meta` says how a measure aggregates, not what a `number` measure computes: without `meta.ratio`, the engine cannot know. A `count_distinct`, an `avg`, a rolling window or a `number` measure without `meta.ratio` cannot be added up: such a query is refused.
+
+| Query | Any measure | Additive measures and declared ratios only |
+|---|---|---|
+| `compare="year"` | by day, month, quarter, year, or no time | by week |
+| `compare="month"` | by day, month, or no time | by week, quarter, year |
+| `compare="previous"` | by day, by week when the period is whole weeks, or no time | by month, quarter, year |
+| `bin-width` | | always |
+
+## What it refuses
+
+Each refusal is a `QueryError`, shown where the chart would be:
+
+- table mode (`table="orders"` and SQL expressions): the REST API of Cube takes names, not SQL. `Only semantic queries are accepted`.
+- attributes (`attribute_of`): `Unknown attributes: store_name (Cube has no attributes: ask for a dimension)`.
+- names that are not in `/meta`, fields that are not in the contract, a raw `where`.
+- a comparison or a histogram that would add up a measure that cannot be.
+- a query whose rows reach `row_limit`: `More than 50000 rows`.
+- what Cube itself refuses: `Cube cannot answer this query: ...`, with its message.
+
+## Security
+
+The page never writes SQL, nor a Cube query. Names are looked up in `/meta`. Filter values go to Cube as the `values` of its filters, which Cube binds as parameters of the SQL it writes.
+
+There are two places for the rights of the viewer, and you can use both:
+
+- **In the engine**: `row_level_filters`, as with the other engines of the package. Your endpoint knows the user; the filters are added to every query.
+- **In Cube**: `security_context` goes into the token of each query, signed with `api_secret`. Cube's `query_rewrite` or access policies read it and apply rules of their own. Keep `api_secret` on the server: whoever holds it can sign any context.
+
+The data model is trusted: its SQL is yours. `params` are yours too: their filters are written by you, and only their value comes from the page.
+
+The checks are those of the measures engine: see [What your server must check](query-engine.md#what-your-server-must-check).
+
+## Cube or another engine
+
+Cube is one of the engines BI Components can sit on. Use it when your measures are already in Cube, or when you want its caching, pre-aggregations and access policies behind your dashboards. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/cube.md).

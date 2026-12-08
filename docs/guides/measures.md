@@ -9,7 +9,7 @@ The components ask for named measures (`measure="revenue"`). Your engine says wh
 
 Adding a measure is one entry in the file.
 
-It is a starter engine, not a replacement for yours. If your company already has a metrics engine, a semantic layer or dbt metrics, keep it: the components only need [one endpoint](query-engine.md) in front of it. For dbt metrics, the package has that endpoint: [MetricFlow](metricflow.md) answers the same queries as the engine of this file, with the same names. The file is for a team that has none, for a prototype, or for the pages of your documentation.
+It is a starter engine, not a replacement for yours. If your company already has a metrics engine, a semantic layer or dbt metrics, keep it: the components only need [one endpoint](query-engine.md) in front of it. For dbt metrics, the package has that endpoint: [MetricFlow](metricflow.md) answers the same queries as the engine of this file, with the same names. So does [Cube](cube.md). The file is for a team that has none, for a prototype, or for the pages of your documentation.
 
 ## The file
 

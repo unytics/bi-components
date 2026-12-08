@@ -11,6 +11,7 @@ Many products on these pages are better choices when what you need is a whole pr
 | A BI tool for analysts: explore, save, schedule, govern | [Lightdash](lightdash.md), [Rill](rill.md) | Not a replacement. Dashboards inside your own apps can call the same metrics. |
 | An analytics agent for your company, ready to use | [nao](nao.md) | Not an agent. It is what an agent you build into your product answers with. |
 | People with accounts asking new questions in an assistant | [Claude and ChatGPT](assistants.md) | The same tags in an assistant through [MCP Apps](../guides/mcp-apps.md), on your engine. |
+| Customer-facing analytics as a product: an editor, hosted queries, a token per viewer | [Luzmo](luzmo.md), [Embeddable](embeddable.md), [Metabase embedded](metabase.md), [Cube Cloud](cube.md) | Your pages and your engine instead of theirs. Cube can be the engine: BI Components [sits on it](../guides/cube.md). |
 | A data app in Python | [Streamlit](streamlit.md) | Used inside Streamlit, for dashboards written by a model or a user. |
 | A report as code, versioned in Git | [Evidence](evidence.md), [dbt Charts](dbt-charts.md) | Close. BI Components adds the sandbox, your engine, and dashboards written at run time. |
 | Interactive charts on millions of rows, in the browser | [Mosaic](mosaic.md) | The same architecture; Mosaic for research-grade visualisation, BI Components for business dashboards. |

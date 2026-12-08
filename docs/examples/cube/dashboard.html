@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales, answered by Cube</title>
+  <!-- The dashboard of docs/examples/fastapi-direct.md: the same tags, another engine behind /api/queries -->
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1.5rem auto; max-width: 72rem; padding: 0 1rem; color: #1f2933; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 1rem 0; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr)); margin: 1rem 0; }
+    .kpis { --min: 11rem; }
+    .charts { --min: 20rem; }
+    .card { border: 1px solid #e4e7eb; border-radius: .5rem; padding: .75rem 1rem; }
+    .card h2 { font-size: .95rem; margin: 0 0 .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Sales, answered by Cube</h1>
+  <p>Each component names a measure of the Cube data model. The server turns its query into a query of Cube's REST API, with the rights of the viewer.</p>
+
+  <source-api url="/api/queries" body='{"profile": "global_hq"}'></source-api>
+
+  <div class="toolbar">
+    <label>Viewing as
+      <select id="profile">
+        <option value="global_hq">Global HQ: every country</option>
+        <option value="western_europe">Western Europe: France, Germany, Spain</option>
+        <option value="unprovisioned">Unprovisioned: no country, refused</option>
+      </select>
+    </label>
+    <period-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></period-filter>
+    <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+    <value-filter dimension="country" type="select" label="Country"></value-filter>
+    <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year"></option-filter>
+    <option-filter option="exclude_discounts" type="toggle" label="Without discounts"></option-filter>
+  </div>
+
+  <div class="grid kpis">
+    <div class="card"><score-card title="Revenue" measure="revenue" compare></score-card></div>
+    <div class="card"><score-card title="Orders" measure="orders" compare></score-card></div>
+    <div class="card"><score-card title="Average order value" measure="avg_order_value" compare></score-card></div>
+    <div class="card"><score-card title="Discount rate" measure="discount_rate" compare></score-card></div>
+  </div>
+
+  <div class="grid charts">
+    <div class="card"><h2>Revenue by country</h2><bar-chart measure="revenue" by="country" sort-by="revenue desc" height="280px"></bar-chart></div>
+    <div class="card"><h2>Revenue by week</h2><line-chart measure="revenue" time="week" compare height="280px"></line-chart></div>
+    <div class="card"><h2>Orders by category</h2><pie-chart measure="orders" by="category" height="280px"></pie-chart></div>
+    <div class="card"><h2>Order amounts</h2><histogram-chart measure="orders" by="order_amount" bin-width="100" height="280px"></histogram-chart></div>
+  </div>
+
+  <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
+
+  <script type="module" src="/src/bi-components.js"></script>
+  <script>
+    // Who is looking: every component asks again
+    document.getElementById('profile').addEventListener('change', (event) => {
+      document.querySelector('source-api').body = { profile: event.target.value };
+    });
+  </script>
+</body>
+</html>

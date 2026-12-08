@@ -66,6 +66,32 @@ jobs:
         run: dbt build --profiles-dir .
       - run: python -m unittest -v python/tests/test_metricflow.py
 
+  # The Cube example (docs/examples/cube): a Cube server from npm, on DuckDB, and the parity tests against it.
+  # Without it, python/tests/test_cube.py reads the answers Cube gave before (python/tests/fixtures/cube_answers.json).
+  cube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Start Cube
+        working-directory: docs/examples/cube
+        run: |
+          npm install --no-audit --no-fund
+          npm start > cube.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:4000/readyz && break; sleep 2; done
+          curl -sf http://localhost:4000/readyz || (cat cube.log; exit 1)
+      - run: pip install duckdb pyyaml jsonschema
+      # The parity tests and the conformance suite (Node), against the Cube server
+      - run: python -m unittest -v python/tests/test_cube.py
+        env:
+          CUBE_URL: http://localhost:4000
+
   browsers:
     runs-on: ubuntu-latest
     # The image of Playwright has the browsers and their system libraries: no apt, which took from 30 seconds
