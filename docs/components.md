@@ -380,29 +380,31 @@ The share of each value of a dimension. A doughnut is a pie with a hole.
 
 ### Scatter chart
 
-One point per value of `by`, placed by two measures: `measure="x, y"`. `size` is a third measure, the area of each point. `color` is a column that describes `by` (the region of a store, the weekday of a date): one color per value, with a legend. A click on a point filters on its value of `by`.
+One point per value of `by`, placed by two measures: `measure="x, y"`. `size` is a third measure, the area of each point. `color` is a column that describes `by` (the region of a store, the category of a product): one color per value, with a legend. A click on a point filters on its value of `by`.
+
+Below, one point per country and category: how many orders (X), what an order brings on average (Y), and the revenue (the size of the point). The categories make bands of price; within each band, a country with more orders stands further right.
 
 === "Result"
     <scatter-chart
       table="orders"
-      by="date"
-      measure="count(*) as orders, sum(revenue) as revenue"
-      size="sum(quantity) as units"
-      color="strftime(date, '%a') as weekday"
-      format="revenue:eur"
-      height="320px">
+      by="country || ' · ' || category as segment"
+      measure="count(*) as orders, avg(revenue) as average_order"
+      size="sum(revenue) as revenue"
+      color="category"
+      format="average_order:eur, revenue:eur"
+      height="340px">
     </scatter-chart>
 
 === "HTML"
     ``` html
     <scatter-chart
       table="orders"
-      by="date"
-      measure="count(*) as orders, sum(revenue) as revenue"
-      size="sum(quantity) as units"
-      color="strftime(date, '%a') as weekday"
-      format="revenue:eur"
-      height="320px">
+      by="country || ' · ' || category as segment"
+      measure="count(*) as orders, avg(revenue) as average_order"
+      size="sum(revenue) as revenue"
+      color="category"
+      format="average_order:eur, revenue:eur"
+      height="340px">
     </scatter-chart>
     ```
 
