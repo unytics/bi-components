@@ -3349,7 +3349,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 
 In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks).
 
-For named measures, the package also has an engine to start from: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with `<source-table measures-file>`. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. If your metrics are defined in dbt, [MetricFlow](metricflow.md) answers these queries with the same checks: `metricflow_engine(dbt_project, connection)`. If they are in Cube, [`cube_engine(url)`](cube.md) does, through Cube's REST API. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
+For named measures, the package also has an engine to start from: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with `<source-table measures-file>`. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. If your metrics are defined in dbt, [MetricFlow](metricflow.md) answers these queries with the same checks: `metricflow_engine(dbt_project, connection)`. If they are in Cube, [`cube_engine(url)`](cube.md) does, through Cube's REST API. If they are served by dbt Cloud, [`dbt_semantic_layer_engine(...)`](dbt-semantic-layer.md) does, through the API of the dbt Semantic Layer. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
 
 `npx bi-components test-engine <url>` checks part of it, from outside: an unknown name refused with a message, a limit kept, a failing query that does not fail the others. See [Test your engine](conformance.md).
 
@@ -3504,7 +3504,7 @@ The tags carry names and values; what they mean is the engine's. Without any cha
 
 ## Comparison methods
 
-Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>`, the Cube engine and the MetricFlow engine of the package use them, through [the layer of the engines](engines.md); your engine may too.
+Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>`, the Cube, MetricFlow and dbt Semantic Layer engines of the package use them, through [the layer of the engines](engines.md); your engine may too.
 
 | Method | `compare` | The period compared with | 1-30 November 2026 compares with |
 |---|---|---|---|
@@ -3959,6 +3959,9 @@ Address: https://unytics.io/bi-components/guides/metricflow/
 
 # MetricFlow, the semantic layer of dbt
 
+!!! note "Your project runs in dbt Cloud?"
+    This page runs MetricFlow in your server, on a semantic manifest. When dbt serves the metrics (the dbt Semantic Layer), use [the dbt Semantic Layer engine](dbt-semantic-layer.md): same arguments, same answers.
+
 Your metrics are defined in dbt, with [MetricFlow](https://docs.getdbt.com/docs/build/about-metricflow). The components ask for them by name, and the Python package answers with MetricFlow:
 
 ``` python
@@ -4122,6 +4125,143 @@ The page never writes SQL, nor a filter of MetricFlow. Names are looked up in th
 The manifest is trusted: its SQL is that of your dbt project. `params` are yours too: their `where` is written by you, and only their value comes from the page, as a literal.
 
 The checks are those of the measures engine: see [What your server must check](query-engine.md#what-your-server-must-check).
+
+---
+
+Page: dbt Semantic Layer
+Address: https://unytics.io/bi-components/guides/dbt-semantic-layer/
+
+# The dbt Semantic Layer
+
+Your metrics are defined in dbt, and dbt serves them: the [dbt Semantic Layer](https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl) of your dbt account. The components ask for them by name, and the Python package answers from it, through the Python client of dbt Labs:
+
+``` python
+import os
+from bi_components import answer_batch
+from bi_components.dbt_semantic_layer import dbt_semantic_layer_engine
+
+engine = dbt_semantic_layer_engine(
+    environment_id=os.environ["DBT_SL_ENVIRONMENT_ID"],
+    token=os.environ["DBT_SL_TOKEN"],
+    metrics=["revenue", "orders", "avg_order_value"],   # what a page may ask
+)
+
+@app.post("/api/queries")
+def queries(body: dict, user = Depends(current_user)):
+    return answer_batch(body, lambda spec: engine.query(spec, row_level_filters={"country": user.countries}))
+```
+
+A page then writes `<score-card measure="revenue" compare="year">` or `<bar-chart measure="avg_order_value" by="country">`, and dbt computes `revenue` and `avg_order_value` on your warehouse, as your project defines them.
+
+The engine has the same arguments and the same answers as the [measures engine](measures.md), the [MetricFlow engine](metricflow.md) and the [Cube engine](cube.md). An application can switch from one to the other without changing a dashboard.
+
+## Which one
+
+| | The dbt Semantic Layer | [MetricFlow](metricflow.md) in your server | [Cube](cube.md) |
+|---|---|---|---|
+| Where the metrics are defined | Your dbt project | Your dbt project | Cube's data model |
+| Who computes them | dbt's servers, on your warehouse | Your server: MetricFlow writes the SQL, your connection runs it | Your Cube server |
+| What you run | Nothing more: a dbt account with the Semantic Layer | `dbt parse` once, then the package and a database connection | A Cube server |
+| Cost | Each metric queried is billed by dbt | Your warehouse | Your warehouse, and Cube Cloud if you use it |
+| Rights per viewer | None in dbt: your server adds them | Your server | Your server, or Cube's `access_policy` through `security_context` |
+| Choose it when | Your project already runs in dbt Cloud, with its credentials and caching | You want no dependency on a hosted service, or DuckDB | Your measures are already in Cube |
+
+## Set it up
+
+``` bash
+pip install "bi-components[dbt]"
+```
+
+It installs [`dbt-sl-sdk`](https://github.com/dbt-labs/semantic-layer-sdk-python), the Python client of dbt Labs (Apache-2.0), version 0.13. It supports Python 3.9 to 3.13. The engine uses its GraphQL client.
+
+In dbt, [create a service token](https://docs.getdbt.com/docs/use-dbt-semantic-layer/setup-sl) with the "Semantic Layer Only" and "Metadata Only" permissions, and note the id of the environment. Keep both on your server, as secrets.
+
+| Argument | |
+|---|---|
+| `environment_id` | The id of the dbt environment. `DBT_SL_ENVIRONMENT_ID` when not given. |
+| `token` | A service token, or a personal access token. `DBT_SL_TOKEN` when not given. |
+| `host` | `us` (`semantic-layer.cloud.getdbt.com`, the default), `emea`, `au`, or the host of your account (single tenant, multi-cell). `DBT_SL_HOST` when not given. |
+| `metrics` | The metrics a page may ask: a list of names, or `{name: {label, format, description, synonyms, parts}}`. `None`: every metric of the project. |
+| `dimensions` | `{name: dbt name}` to choose the names of the dimensions yourself: `{"country": "order__country"}`. |
+| `time_column` | The name of the time column for the components: `"date"`. dbt calls it `metric_time`. |
+| `params` | The [`param-*`](query-engine.md#your-own-parameters) the engine reads: `{name: {type, where, label, description}}`. `where` is a filter of dbt, `"{{ Dimension('order__customer_type') }} = 'Returning'"`, written by you. |
+| `named_queries` | `{name: semantic query}`, as for the measures engine. The saved queries of the project are named queries too (`saved_queries=False` to leave them out). |
+| `dialect` | The SQL of the warehouse, for the literals of the filters. By default, what dbt says (`environmentInfo`). |
+| `row_limit` | The most rows asked for one query (50,000). A query that reaches it is refused rather than cut. |
+| `timeout` | Seconds a query may run (60). |
+
+`engine.query(spec, row_level_filters=None, options=None)` returns `{"rows", "meta"}`. `engine.capabilities` is the answer to `{"mode": "capabilities"}` (see [The contract](contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads. The metadata is read at the first query; `engine.refresh()` reads it again after a change of the project.
+
+## The allowlist of metrics
+
+dbt bills the metrics queried. A dashboard asks one query per component, and the [layer of the engines](engines.md) asks a second one for a comparison. Give `metrics=` the metrics your dashboards need: a page that asks for another one is refused before any query (`Unknown metrics: margin`).
+
+The metadata of dbt says the type of a metric and the aggregations of its measures. It does not say formats, synonyms, or which measure of a ratio is the numerator. Add them in `metrics=`:
+
+``` python
+metrics = {
+    "revenue": {"format": "eur", "synonyms": ["sales"]},
+    "orders": {"format": "int"},
+    "avg_order_value": {"format": "eur", "parts": {"ratio": ["revenue", "orders"]}},
+}
+```
+
+`parts` says how a metric is added up again from days, for the comparisons and histograms below. A simple metric of a sum, count, minimum or maximum has it already. A ratio has it when you declare its two parts, which must be metrics of `metrics=` that add up. If a simple metric has a non-additive dimension (a balance at the end of the month), write `"parts": None`: dbt's metadata does not show it.
+
+## Names
+
+| dbt | The components |
+|---|---|
+| A metric, `revenue` | A measure, `measure="revenue"`. Its `label` and `description` are those of the metric. |
+| A categorical dimension, `order__country` | A dimension, `by="country"`: its own name when no other dimension of the metrics has it, else its name with its entity. `dimensions=` chooses the names. |
+| `metric_time` by `month` | `time="month"`, in the column `date` (`time_column`). |
+| A saved query of metrics, categorical dimensions and `metric_time` | A named query, `query="category_mix"`. Its `where` is sent as it is. Saved queries of entities or other time dimensions are left out. |
+| `queryable_time_granularities` | The grains a metric can be asked by; `capabilities["granularities"]`, the grains of every metric. |
+
+Column names are compared in lower case: Snowflake writes `METRIC_TIME__MONTH`.
+
+## What it answers
+
+The same as the [MetricFlow engine](metricflow.md#what-it-answers): measures and dimensions, time series by day, week, month, quarter or year, a period day by day, filters (values, lists, `between`, `contains`), row-level security, `sort_by`, `limit`, the values of a dimension, comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`), histograms, params, named queries and `{"mode": "capabilities"}`.
+
+A query is `createQuery`, then `query` until dbt says `SUCCESSFUL` (or `FAILED`: its error is the message of the refusal), then each page of 1,024 rows. A comparison is a second query, on the period before, with a shifted filter on `metric_time`: dbt has no offset at query time. When the periods do not match (the weeks a year before), the period before is asked by day and added up again from `parts`; a metric without `parts` is refused, before any query. See [the layer of the engines](engines.md).
+
+## Security
+
+The dbt Semantic Layer has no rights per viewer. A service token runs every query with one warehouse credential: ["all access policies set in the data platform for this credential will be respected"](https://docs.getdbt.com/docs/use-dbt-semantic-layer/setup-sl), and nothing else. A personal access token runs them with the credential of one person. The `where` of a query is SQL with Jinja, written by the caller. So the engine on your server is the security boundary:
+
+``` text
+browser  ── names, filters ──▶  your backend  ── createQuery ──▶  dbt Semantic Layer  ──▶  warehouse
+                                 holds the token
+                                 checks the names, the allowlist
+                                 adds the filters of the viewer
+                                 writes every where
+```
+
+- **The token stays on the server.** It is not in an answer, a message, a log or the `repr` of the engine. A refused token is answered `The dbt Semantic Layer refused the token of the server`.
+- **Names are looked up** in the metadata of dbt and in `metrics=`. An unknown metric, dimension, filter, param or field is refused before any query.
+- **Every `where` is written by the engine**, from the structured filters of the query: `{{ Dimension('order__country') }}`, a name from the metadata, then a literal. Quotes are doubled, backslashes too on the warehouses that read them as escapes (from `environmentInfo`; refused when the dialect is not known), a NUL character is refused, and every `{` closes the literal, so that no `{{`, `{%` or `{#` reaches the Jinja that dbt runs on its filters. `"{{ Dimension('x') }}"` is a value like any other: nothing is found.
+- **The rights of the viewer** (`row_level_filters`) are added to the filters of every query, the comparison's too, by `restrict_filters`. An empty list means no access: refused, never sent without the filter. A right on a dimension the engine does not know is refused too.
+- **What is trusted**: your dbt project (its SQL, the `where` of its saved queries) and your `params` (their `where` is yours; only their value comes from the page, as a literal).
+
+The rules are those of the other engines: see [What your server must check](query-engine.md#what-your-server-must-check).
+
+### Why there is no connector for the browser
+
+`<source-cube>` lets a page call Cube with a short token signed by your server, because Cube applies its rules to the security context that token carries. Nothing like it exists in dbt:
+
+- **No security per viewer.** Every query runs with the credential of the token. A token in a page would give every reader the rows of that credential.
+- **Long-lived tokens.** A [service token](https://docs.getdbt.com/docs/dbt-apis/service-tokens) has no expiry by default, and 7 days at the shortest. There is no short token to sign per viewer, and a token copied from a page works until someone deletes it.
+- **Filters written by the client.** The `where` of the API is SQL from the caller. A page that can call it chooses its own filters.
+- **The cache.** With [declarative caching](https://docs.getdbt.com/docs/use-dbt-semantic-layer/sl-cache), "if metrics are pulled from the cache, we don't have the security context applied to those tables at query time": warehouse policies may not apply to cached rows.
+
+So the token stays on your server, and the engine of the package decides what each viewer may ask.
+
+## Try it
+
+The tests ([`python/tests/test_dbt_semantic_layer.py`](https://github.com/unytics/bi-components/blob/main/python/tests/test_dbt_semantic_layer.py)) run without a dbt account: the client of dbt Labs talks to a fake GraphQL API that answers the metadata of [`tests/fixtures/dbt_semantic_layer.json`](https://github.com/unytics/bi-components/blob/main/python/tests/fixtures/dbt_semantic_layer.json) (written by hand from the documented schema, for the dbt project [`docs/examples/metricflow`](https://github.com/unytics/bi-components/tree/main/docs/examples/metricflow)), and computes each query with MetricFlow, the engine dbt runs, on DuckDB. Their rows are those of the measures engine, and the [conformance suite](conformance.md) passes. With `DBT_SL_TOKEN` and `DBT_SL_ENVIRONMENT_ID` set, a last test runs against your account.
+
+In the [playground](https://unytics.io/bi-components/examples/playground/), the **Metrics engine** choice of the account menu offers the dbt Semantic Layer when the server has `DBT_SL_TOKEN` and `DBT_SL_ENVIRONMENT_ID` (and `DBT_SL_HOST`) in its environment, on a dbt project with the names of `docs/examples/metricflow`. Without them, the choice is shown, disabled, with the reason.
 
 ---
 
@@ -4380,7 +4520,7 @@ Address: https://unytics.io/bi-components/guides/engines/
 
 # Write a connector for your engine
 
-Your metrics are in a semantic layer that BI Components does not know yet. A connector translates *simple* queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, `meta`. The Cube connector and the MetricFlow engine are written this way.
+Your metrics are in a semantic layer that BI Components does not know yet. A connector translates *simple* queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, `meta`. The Cube connector, the MetricFlow engine and the [dbt Semantic Layer engine](dbt-semantic-layer.md) are written this way.
 
 In Python:
 
@@ -4469,7 +4609,7 @@ What the layer needs to know, in a dict (Python) or an object (JavaScript, in ca
 | `measures` | `{name: {parts, label, format}}`. `parts` says how a measure is added up again from smaller groups: `{"add": "sum"}` (sums and counts), `{"add": "min"}`, `{"add": "max"}`, or `{"ratio": [numerator, denominator]}`, two measures added up first. `null` when it cannot be: distinct counts, averages, percentiles, cumulative measures. |
 | `dimensions` | `{name: {label}}`. |
 | `row_limit` | The most rows of one query the layer adds up again (`null`: no limit). A query that reaches it is refused, never cut. |
-| `ratio_hint` | Text added to the refusal, where your engine says how to declare a ratio: `" (meta.ratio)"` for Cube. |
+| `ratio_hint` | Text added to the refusal, where your engine says how to declare a ratio: `" (meta.ratio)"` for Cube, `" (parts in metrics=)"` for the dbt Semantic Layer. |
 | `native` | What your engine does itself. `{"comparisons": ["retail_445"]}`: those comparisons are sent in the simple query (`period_comparison_method`), and its rows give `<measure>_prev`; the layer adds `<measure>_variation` when it is missing. `{"bins": true}`: `bins` is sent, and the rows hold the start of each bin. |
 | `values_measure` | For an engine that cannot group without a measure: the measure asked for the values of a dimension, then dropped. |
 
@@ -5964,7 +6104,7 @@ Other arguments of `validate_spec`: `comparisons` (the values of `compare` you k
 
 `answer_batch(body, resolve, capabilities=...)` also answers `{"mode": "capabilities"}` with what your engine accepts, built by `bi_components.capabilities(modes=[...], comparisons=[...], dictionary=...)`: see [The contract](contract.md#capabilities). The two JSON Schemas of the contract are in the package: `bi_components.contract.schema("query-spec")` and `schema("answer")`.
 
-For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file. When the measures are dbt metrics, `bi_components.metricflow.metricflow_engine(dbt_project, connection)` makes the same checks and lets [MetricFlow](metricflow.md) compute them: `pip install "bi-components[metricflow]"`. When they are in Cube, `bi_components.cube.cube_engine(url, api_secret=...)` makes the same checks and sends each query to [Cube](cube.md). For another semantic layer, [write a connector](engines.md): it translates simple queries, and `bi_components.engine_layer` answers the rest.
+For named measures, `load_measures("measures.yaml")` reads a [file of measures](measures.md), and its `.duckdb(connection)` is an engine that makes all these checks and looks the names up in the file. When the measures are dbt metrics, `bi_components.metricflow.metricflow_engine(dbt_project, connection)` makes the same checks and lets [MetricFlow](metricflow.md) compute them: `pip install "bi-components[metricflow]"`. When they are in Cube, `bi_components.cube.cube_engine(url, api_secret=...)` makes the same checks and sends each query to [Cube](cube.md). When they are in dbt Cloud, `bi_components.dbt_semantic_layer.dbt_semantic_layer_engine(environment_id=..., token=...)` makes the same checks and sends each query to the [dbt Semantic Layer](dbt-semantic-layer.md): `pip install "bi-components[dbt]"`. For another semantic layer, [write a connector](engines.md): it translates simple queries, and `bi_components.engine_layer` answers the rest.
 
 The package also exports `check_table_spec`, `validate_table_spec`, `validate_expression`, `check_expression`, `validate_expression_tree` and `applicable_filters`, the parts of the two functions above.
 
@@ -9511,7 +9651,7 @@ This page was written in December 2026, from the source of dbt Charts (version 0
 | Key figures | KPI: a value and a support row (a variation computed in SQL) | Score card: value, comparison with a period, sparkline, target |
 | Filters | 13 inputs: select, multiselect, text, number, slider, date, date range with calendar presets, checkbox, radio... Each query says which variables it follows | Period, select, buttons, toggle. Every component follows every filter |
 | Click on a chart to filter the page | When the chart has a `link: "?variable={{ x }}"`, and queries use that variable | Yes, on every chart and table |
-| Named measures | A source can carry a MetricFlow bundle: queries write `AGG(revenue)`, compiled to SQL | Any [semantic layer](../guides/sandbox.md#4-named-measures-sql-expressions-named-queries) your server has: the page only sends names |
+| Named measures | A source can carry a MetricFlow bundle: queries write `AGG(revenue)`, compiled to SQL | Any [semantic layer](../guides/sandbox.md#4-named-measures-sql-expressions-named-queries) your server has, the [dbt Semantic Layer](../guides/dbt-semantic-layer.md) or [MetricFlow](../guides/metricflow.md) included: the page only sends names |
 | Data | Warehouses through dbt adapters (BigQuery, Snowflake, Databricks, Redshift, Postgres, Trino...), DuckDB, CSV, Parquet, JSON | Files in the browser (CSV, Parquet, JSON), or whatever your backend can query |
 | Export | A board or a chart as PDF, PNG, SVG, HTML; the rows as JSON. No scheduled e-mails | A chart, a key figure or a table as CSV, a chart as PNG |
 | Sign-in and rights | `dct serve`: none. dbtCharts.com: organizations, roles, access per folder and per board, links for people outside | Those of your application |
@@ -9533,7 +9673,7 @@ This page was written in December 2026, from the source of dbt Charts (version 0
 
 **Your colleagues need a place to read the boards, with access per team.** Use dbtCharts.com: Git sync, roles, access per folder, comments, an agent that edits boards. With BI Components you would build that site yourself.
 
-**You want charts inside your product, for your customers.** Use BI Components. The tags go in your pages, next to your interface, with your styles, and each query goes to your API with the session of your user. dbt Charts shows boards on its own server, `dct serve` or dbtCharts.com, or as files rendered in advance. Its queries run with one credential for the whole project, so every reader of a board sees the same rows; I found no row-level security per reader in its documentation.
+**You want charts inside your product, for your customers.** Use BI Components. The tags go in your pages, next to your interface, with your styles, and each query goes to your API with the session of your user. dbt Charts shows boards on its own server, `dct serve` or dbtCharts.com, or as files rendered in advance. Its queries run with one credential for the whole project, so every reader of a board sees the same rows; I found no row-level security per reader in its documentation. If your metrics are in the dbt Semantic Layer, the [engine of the Python package](../guides/dbt-semantic-layer.md) answers the components from it, with the rights of each user added on your server.
 
 **Your users ask questions in a chat, and a model answers with a dashboard.** Use BI Components. A dbt Charts board holds SQL, which `dct` runs with the credential of the source: its author must be trusted with that credential, which suits a data team and its agent, not a customer. A BI Components dashboard holds no statement: it runs in a [sandbox](../guides/security.md), and can only ask for what your server allows this user to see.
 

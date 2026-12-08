@@ -43,6 +43,7 @@
 - [Measures and SQL](https://unytics.io/bi-components/guides/measures-and-sql/)
 - [A file of measures](https://unytics.io/bi-components/guides/measures/)
 - [MetricFlow (dbt)](https://unytics.io/bi-components/guides/metricflow/)
+- [dbt Semantic Layer](https://unytics.io/bi-components/guides/dbt-semantic-layer/)
 - [Cube](https://unytics.io/bi-components/guides/cube/)
 - [Write a connector for your engine](https://unytics.io/bi-components/guides/engines/)
 

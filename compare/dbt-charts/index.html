@@ -1569,6 +1569,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guides/dbt-semantic-layer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/cube/" class="md-nav__link">
         
   
@@ -3442,7 +3470,7 @@
 <tr>
 <td>Named measures</td>
 <td>A source can carry a MetricFlow bundle: queries write <code>AGG(revenue)</code>, compiled to SQL</td>
-<td>Any <a href="../../guides/sandbox/#4-named-measures-sql-expressions-named-queries">semantic layer</a> your server has: the page only sends names</td>
+<td>Any <a href="../../guides/sandbox/#4-named-measures-sql-expressions-named-queries">semantic layer</a> your server has, the <a href="../../guides/dbt-semantic-layer/">dbt Semantic Layer</a> or <a href="../../guides/metricflow/">MetricFlow</a> included: the page only sends names</td>
 </tr>
 <tr>
 <td>Data</td>
@@ -3492,7 +3520,7 @@
 <p><strong>You want reports as files: a PDF, an image in a document, a chart in a README.</strong> Use dbt Charts. Its render engine draws the same board as HTML, PDF, PNG or SVG, on the server. BI Components draws in a browser, and exports one chart at a time, from a button.</p>
 <p><strong>You need maps, scatter plots, heatmaps, funnels, small multiples, pivots.</strong> Use dbt Charts. Its charts are many more: see <a href="#what-dbt-charts-has-that-bi-components-does-not">what dbt Charts has that BI Components does not</a>.</p>
 <p><strong>Your colleagues need a place to read the boards, with access per team.</strong> Use dbtCharts.com: Git sync, roles, access per folder, comments, an agent that edits boards. With BI Components you would build that site yourself.</p>
-<p><strong>You want charts inside your product, for your customers.</strong> Use BI Components. The tags go in your pages, next to your interface, with your styles, and each query goes to your API with the session of your user. dbt Charts shows boards on its own server, <code>dct serve</code> or dbtCharts.com, or as files rendered in advance. Its queries run with one credential for the whole project, so every reader of a board sees the same rows; I found no row-level security per reader in its documentation.</p>
+<p><strong>You want charts inside your product, for your customers.</strong> Use BI Components. The tags go in your pages, next to your interface, with your styles, and each query goes to your API with the session of your user. dbt Charts shows boards on its own server, <code>dct serve</code> or dbtCharts.com, or as files rendered in advance. Its queries run with one credential for the whole project, so every reader of a board sees the same rows; I found no row-level security per reader in its documentation. If your metrics are in the dbt Semantic Layer, the <a href="../../guides/dbt-semantic-layer/">engine of the Python package</a> answers the components from it, with the rights of each user added on your server.</p>
 <p><strong>Your users ask questions in a chat, and a model answers with a dashboard.</strong> Use BI Components. A dbt Charts board holds SQL, which <code>dct</code> runs with the credential of the source: its author must be trusted with that credential, which suits a data team and its agent, not a customer. A BI Components dashboard holds no statement: it runs in a <a href="../../guides/security/">sandbox</a>, and can only ask for what your server allows this user to see.</p>
 <p><strong>You have a CSV or Parquet file and no server.</strong> Use BI Components: a <a href="../../guides/static-page/">static page</a> queries the file in the browser. dbt Charts reads such files too, but in <code>dct</code>, a Python process; without it you get files rendered in advance.</p>
 <p>The two work together. The models and the MetricFlow measures a dbt project defines can answer the queries of BI Components, behind your endpoint. dbt Charts for the internal boards of the data team, BI Components for what customers see in the product.</p>

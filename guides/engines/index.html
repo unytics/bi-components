@@ -1576,6 +1576,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../dbt-semantic-layer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../cube/" class="md-nav__link">
         
   
@@ -3261,7 +3289,7 @@
 
 
 <h1 id="write-a-connector-for-your-engine">Write a connector for your engine<a class="headerlink" href="#write-a-connector-for-your-engine" title="Permanent link">¶</a></h1>
-<p>Your metrics are in a semantic layer that BI Components does not know yet. A connector translates <em>simple</em> queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, <code>meta</code>. The Cube connector and the MetricFlow engine are written this way.</p>
+<p>Your metrics are in a semantic layer that BI Components does not know yet. A connector translates <em>simple</em> queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, <code>meta</code>. The Cube connector, the MetricFlow engine and the <a href="../dbt-semantic-layer/">dbt Semantic Layer engine</a> are written this way.</p>
 <p>In Python:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.engine_layer</span><span class="w"> </span><span class="kn">import</span> <span class="n">answer_query</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">restrict_filters</span><span class="p">,</span> <span class="n">validate_spec</span>
@@ -3388,7 +3416,7 @@
 </tr>
 <tr>
 <td><code>ratio_hint</code></td>
-<td>Text added to the refusal, where your engine says how to declare a ratio: <code>" (meta.ratio)"</code> for Cube.</td>
+<td>Text added to the refusal, where your engine says how to declare a ratio: <code>" (meta.ratio)"</code> for Cube, <code>" (parts in metrics=)"</code> for the dbt Semantic Layer.</td>
 </tr>
 <tr>
 <td><code>native</code></td>
