@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build, transform } from 'esbuild';
 import { MANIFEST, componentsReference } from '../src/manifest.js';
+import { wrapperTypes } from './wrapper_types.mjs';
 import { LIBRARIES } from '../src/libraries.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -98,6 +99,8 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   // (.txt, not .md: the site publishes dist/, and mkdocs would take a Markdown file for one of its pages)
   writeFileSync(path.join(outdir, 'bi-components.manifest.json'), `${JSON.stringify({ name: 'bi-components', version, ...MANIFEST }, null, 2)}\n`);
   writeFileSync(path.join(outdir, 'components-reference.txt'), componentsReference(MANIFEST, { version }));
+  // The attributes of the tags for the types of the React and Vue wrappers (packages/), kept in the repository
+  writeFileSync(path.join(ROOT, 'packages', 'attributes.d.ts'), wrapperTypes(MANIFEST));
   await writeLibraries(outdir);
   return outdir;
 }
@@ -137,7 +140,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [name, { bytes, gzip }] of Object.entries(sizes)) {
     console.log(`${path.relative(ROOT, outdir)}/${name}: ${(bytes / 1000).toFixed(1)} kB, ${(gzip / 1000).toFixed(1)} kB compressed`);
   }
-  console.log('Also built bi-components.manifest.json and components-reference.txt');
+  console.log('Also built bi-components.manifest.json, components-reference.txt and packages/attributes.d.ts');
   if (process.argv.includes('--sizes')) {
     writeFileSync(SIZES_FILE, `${JSON.stringify(sizes, null, 2)}\n`);
     console.log(`Recorded in ${path.relative(ROOT, SIZES_FILE)}`);

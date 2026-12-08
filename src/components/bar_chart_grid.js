@@ -37,7 +37,7 @@ class BarChartGrid extends ChartElement {
     return `
       .container {
         display: grid;
-        grid-gap: .4rem;
+        grid-gap: var(--bic-gap, .4rem);
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
         margin: 1em 0;
       }

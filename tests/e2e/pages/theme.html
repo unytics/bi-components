@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A theme file: colors, palette, font and corners of every component and chart</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+  <!-- After the components: the theme file still wins over their defaults -->
+  <link rel="stylesheet" href="theme_brand.css">
+</head>
+<body>
+  <value-filter dimension="country" type="segmented"></value-filter>
+  <bar-chart id="channels" measure="revenue" by="country" breakdown-by="channel"></bar-chart>
+  <bar-chart id="colored" measure="revenue" by="country" breakdown-by="channel" colors="Web:#ff0000"></bar-chart>
+  <bar-chart id="multiples" measure="revenue" by="channel" repeat-by="country" height="150px"></bar-chart>
+  <source-api url="/fake-api/queries"></source-api>
+</body>
+</html>

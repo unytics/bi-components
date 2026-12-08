@@ -10,7 +10,7 @@ import { sharedBounds, splitPanels } from './series.js';
 // The style of the chart with repeat-by: `height` is the height of one panel.
 export function panelsCss(height) {
   return `
-    .bic-panels { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+    .bic-panels { display: grid; gap: var(--bic-gap, .6rem); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
     .bic-panel { width: 100%; height: ${height}; min-width: 0; }
     .bic-panels-cut { font-size: .8em; opacity: .7; margin-top: .3em; }
     .bic-panels-cut:empty { display: none; }

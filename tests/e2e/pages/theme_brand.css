@@ -1,0 +1,12 @@
+/* A theme file, as a team would write it from src/theme.css: tests/e2e/run.mjs ("theme file") */
+:root {
+  --bic-primary: #4f46e5;
+  --bic-palette: #4f46e5, rgb(245, 158, 11), not-a-color, var(--brand-green);
+  --brand-green: #10b981;
+  --bic-font: Georgia, serif;
+  --bic-radius: 3px;
+  --bic-gap: 20px;
+}
+:root[data-theme="dark"] {
+  --bic-palette: #a5b4fc, #fcd34d;
+}
