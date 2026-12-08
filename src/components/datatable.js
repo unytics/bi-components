@@ -92,7 +92,7 @@ class DataTable extends ChartElement {
       td.bic-none { text-align: center; color: var(--bic-muted, inherit); }
       .bic-tools { margin-bottom: .5em; }
       .bic-search {
-        box-sizing: border-box; width: 100%; max-width: 20em; min-height: 2.75rem; padding: .5em .75em; font: inherit; font-size: 1rem;
+        box-sizing: border-box; width: 100%; max-width: 20em; min-height: 2.25em; padding: .3em .65em; font: inherit; font-size: .875em;
         color: inherit; background: var(--bic-bg, transparent); border: 1px solid color-mix(in srgb, var(--bic-fg, currentColor) 30%, transparent); border-radius: var(--bic-radius, .25rem);
       }
       .bic-search:focus-visible { outline: 2px solid var(--bic-primary, #1240e0); outline-offset: -1px; }
@@ -100,7 +100,7 @@ class DataTable extends ChartElement {
       .bic-note { color: var(--bic-muted, inherit); }
       .bic-pager { display: flex; align-items: center; gap: .6em; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
       .bic-pager button {
-        min-width: 2.75rem; min-height: 2.75rem; padding: 0 .9em; font: inherit; line-height: 1; color: inherit; background: var(--bic-bg, transparent);
+        min-width: 2.25em; min-height: 2.25em; padding: 0 .75em; font: inherit; line-height: 1; color: inherit; background: var(--bic-bg, transparent);
         border: 1px solid var(--bic-border, #d8dce6); border-radius: var(--bic-radius, .25rem); cursor: pointer;
       }
       .bic-pager button:hover:not(:disabled) { color: var(--bic-primary, #1240e0); border-color: currentColor; }

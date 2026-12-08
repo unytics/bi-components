@@ -14,9 +14,9 @@ const CSS = `
   }
   label { font-size: .8125em; font-weight: 500; color: var(--bic-muted, inherit); }
   select, input, button {
-    font: inherit; font-size: 1rem; line-height: 1.25; color: inherit; background-color: var(--bic-bg, #fff);
+    font: inherit; font-size: .875em; line-height: 1.25; color: inherit; background-color: var(--bic-bg, #fff);
     border: 1px solid color-mix(in srgb, var(--bic-fg, currentColor) 28%, transparent);
-    border-radius: var(--bic-radius, .25rem); padding: .4em .75em; min-height: 2.75rem; max-width: 100%; box-sizing: border-box;
+    border-radius: var(--bic-radius, .25rem); padding: .3em .65em; min-height: 2.25em; max-width: 100%; box-sizing: border-box;
   }
   select, button { cursor: pointer; }
   select:hover, input:hover, button:hover { border-color: color-mix(in srgb, var(--bic-fg, currentColor) 55%, transparent); }
@@ -31,7 +31,7 @@ const CSS = `
   .problem { color: var(--bic-error, #c62a1f); font-size: .8125em; }
   /* searchable: a text field with the matching values under it, and the selected ones as chips (multiple) */
   .combo { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3em; }
-  .chip { min-height: 2rem; padding: .15em .6em; border-radius: var(--bic-radius, .25rem); cursor: pointer; font-size: .8125rem; }
+  .chip { min-height: 2em; padding: .15em .6em; border-radius: var(--bic-radius, .25rem); cursor: pointer; font-size: .8125em; }
   .chip span { opacity: .6; margin-left: .3em; }
   [role="listbox"] {
     position: absolute; top: calc(100% + .2em); left: 0; z-index: 10; min-width: 100%; max-height: 16em; overflow: auto;
@@ -48,7 +48,7 @@ const CSS = `
   .range { display: inline-flex; align-items: center; gap: .4em; flex-wrap: wrap; }
   .range input[type="number"] { width: 6.5em; }
   .range output { color: var(--bic-muted, inherit); font-size: .8125em; white-space: nowrap; }
-  .slider { position: relative; display: inline-block; width: 10em; height: 2.75rem; }
+  .slider { position: relative; display: inline-block; width: 10em; height: 2.25em; }
   .slider::before, .fill { content: ""; position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
   .slider::before { left: 0; right: 0; background: var(--bic-border, #d8dce6); }
   .fill { background: var(--bic-primary, #1240e0); }
@@ -68,8 +68,8 @@ const CSS = `
   }
   /* type="text": a text field with a clear button inside */
   .text-field { position: relative; display: inline-flex; align-items: center; }
-  .text-field input { padding-right: 2.75rem; }
-  .text-field .clear { position: absolute; z-index: 1; right: 0; border: 0; background: none; min-height: 2.75rem; min-width: 2.75rem; padding: 0; cursor: pointer; color: var(--bic-muted, inherit); }
+  .text-field input { padding-right: 2.25em; }
+  .text-field .clear { position: absolute; z-index: 1; right: 0; border: 0; background: none; min-height: 2.25em; min-width: 2.25em; padding: 0; cursor: pointer; color: var(--bic-muted, inherit); }
   .text-field .clear[hidden] { display: none; }
   /* Print: the filter as a line of text, "Region: North, South", not as a control */
   .bic-print-text { display: none; }

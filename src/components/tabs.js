@@ -48,7 +48,7 @@ const CSS = `
   }
   [role="tablist"]:empty { display: none; }
   [role="tab"] {
-    flex: none; min-height: 2.75rem; padding: 0 1rem; margin: 0 0 -1px; cursor: pointer; white-space: nowrap;
+    flex: none; min-height: 2.5em; padding: 0 1em; margin: 0 0 -1px; cursor: pointer; white-space: nowrap;
     font: inherit; font-family: inherit; color: var(--bic-muted, inherit); background: none;
     border: 0; border-bottom: 2px solid transparent; border-radius: 0;
   }
