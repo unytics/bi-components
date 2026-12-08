@@ -1024,6 +1024,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/open-webui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In Open WebUI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3605,11 +3633,12 @@
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"store"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>The server <a href="../../guides/generative-ai/#check-before-you-show">checks the HTML</a> before it is shown, and answers the queries of the dashboard with your engine and the rights of the user of the MCP session. The dashboard runs in a sandboxed frame inside the frame of the client, with no network: a click on a bar filters the page, and the model is told what is selected. <a href="../../examples/mcp-app/">The example</a> is such a server, in Node.</p>
-<p>So one dashboard, written once, can be shown in three places:</p>
+<p>So one dashboard, written once, can be shown in four places:</p>
 <ul>
 <li>in a <strong>Streamlit app</strong>, with the <a href="../../guides/python/#streamlit">Streamlit component</a> of the Python package;</li>
 <li>in <strong>your other apps</strong>, with <a href="../../guides/backend/"><code>&lt;source-api&gt;</code></a> or <a href="../../guides/sandbox/"><code>embedDashboard</code></a>;</li>
-<li>in <strong>Claude or ChatGPT</strong>, with <a href="../../guides/mcp-apps/">MCP Apps</a>.</li>
+<li>in <strong>Claude or ChatGPT</strong>, with <a href="../../guides/mcp-apps/">MCP Apps</a>;</li>
+<li>in <strong>Open WebUI</strong>, the open-source chat interface you run with your own models, with a <a href="../../examples/open-webui/">tool server</a>.</li>
 </ul>
 <p>One engine, one grammar, every surface. The founding use case of BI Components was the first two: a conversational interface inside an existing Streamlit app, used by thousands of people in the stores and at the headquarters of a large retail network, who have no account on the warehouse, on a custom engine that runs some queries on Snowflake and some on DuckDB. The third lets the analysts of the same company see the same figures in their assistant.</p>
 <p><strong>Be careful with one thing.</strong> The MCP Apps support is tested against the specification, its SDK and a browser page with the policy the specification asks for. It is <a href="../../guides/mcp-apps/#what-was-tested">not yet tested in Claude nor in ChatGPT</a>: ChatGPT says it blocks nested frames by default, and BI Components uses one. Check the page for what is known.</p>
