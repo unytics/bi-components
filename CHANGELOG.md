@@ -42,6 +42,7 @@ Not released yet.
   The query does not change: `compare="year"` still sends `period_comparison_method: "yoy"`, and the option `period_comparison_method` of the page takes `year`, `month` and `previous` as well as `yoy`, `mom` and `prev_period`. A name in `format` must be a measure of the component: a measure written as an expression gets an alias (`measure="sum(revenue) as revenue" format="revenue:eur"`). A name of version 1 gets its own message: `"order_by" is a name of version 1, removed in 1.6.0: write sort-by="revenue desc".` The manifest has no `aliases` and no `deprecated` tag any more, and the `deprecated` warning of the validator is gone.
 
 - `download` alone offers Excel too: `csv` and `xlsx` on a table or a key figure, and `png` as well on a chart. Write `download="csv"` to keep one format. `saveFile` of `src/export.js` now returns a promise.
+- The reference for a model (`dist/components-reference.txt`) prints a list of shared attributes once: a tag with the same list as a tag before it says `Shared attributes: as <bar-chart>.` It is about 400 characters shorter.
 
 ### Added
 

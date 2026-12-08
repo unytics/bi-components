@@ -347,6 +347,8 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
     ...shared.map(([attribute, { name }]) => describe(name, attribute)),
     ...Object.entries(manifest.patterns || {}).map(([name, description]) => `- ${name}: ${description}`),
   ];
+  // A list of shared attributes already printed for another tag is named after that tag: "as <bar-chart>"
+  const printed = new Map();
   for (const [kind, heading] of KINDS) {
     const group = tags.filter(([, tag]) => tag.kind === kind);
     if (!group.length) {
@@ -359,7 +361,11 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
       const common = Object.entries(tag.attributes).filter((entry) => shown(entry[1]) && isShared(entry)).map(([attribute]) => attribute);
       lines.push('', tag.example, `<${name}>: ${tag.summary}`);
       if (common.length) {
-        lines.push(`Shared attributes: ${common.join(', ')}.`);
+        const list = common.join(', ');
+        lines.push(`Shared attributes: ${printed.has(list) ? `as <${printed.get(list)}>` : list}.`);
+        if (!printed.has(list)) {
+          printed.set(list, name);
+        }
       }
       lines.push(...own.map(([attribute, definition]) => describe(attribute, definition)));
     }

@@ -161,6 +161,14 @@ test('the reference says each thing once: one format line, no attribute that rep
   }
 });
 
+test('the reference prints a list of shared attributes once, then names the tag it was printed for', () => {
+  const reference = componentsReference(MANIFEST);
+  const lists = reference.split('\n').filter((line) => line.startsWith('Shared attributes: ') && !line.includes(' as <'));
+  assert.equal(new Set(lists).size, lists.length, 'a list printed twice');
+  assert.match(reference, /<line-chart>: .*\nShared attributes: as <bar-chart>\.\n/);
+  assert.match(reference, /<doughnut-chart>: .*\nShared attributes: as <pie-chart>\.\n/);
+});
+
 test('the reference is the same from the published JSON manifest', () => {
   const published = JSON.parse(JSON.stringify(MANIFEST));
   assert.equal(componentsReference(published), componentsReference(MANIFEST));
