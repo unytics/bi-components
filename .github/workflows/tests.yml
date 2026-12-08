@@ -200,3 +200,5 @@ jobs:
         run: npm ci && npm run build && npm run build:examples
       - run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
       - run: mkdocs build --strict
+      # The pages load the library from a versioned address, never from src/ or dist/ (scripts/versioned_library.py)
+      - run: python3 scripts/versioned_library.py site
