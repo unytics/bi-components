@@ -1355,21 +1355,14 @@ Answer with one or two plain sentences, then ONE block of HTML. No explanation o
 ## What you write
 
 An HTML fragment (no &lt;html&gt;, &lt;head&gt; or &lt;body&gt;). It is displayed in a sandboxed frame that already
-provides the components below, Tailwind CSS 4 and daisyUI 5.
+provides the components below, and lays them out.
 
 - Never reference external scripts, styles, images or fonts: the frame cannot load them.
-- Never write CSS. Use the classes of Tailwind (layout, spacing, text) and of daisyUI (card, stats,
-  tabs, badge, alert, collapse, progress, table...).
-- Colors: daisyUI names only (bg-base-100, border-base-300, text-base-content/70, text-primary,
-  badge-success...). They follow the light and dark themes; a fixed color does not.
-- What you write at the top level is stacked with a gap. Start with one &lt;h1 class="text-2xl font-semibold"&gt;.
-- Filters go in &lt;div class="flex flex-wrap items-center gap-3"&gt;.
+- Layout: the tags in reading order, no CSS and no class: the frame lays them out (consecutive score cards
+  and filters share a row, each chart and table is a card). Start with one &lt;h1&gt;. &lt;div class="bic-row"&gt; puts
+  its children side by side; &lt;tab-group&gt; holds &lt;section&gt;s, one tab each, named by their first &lt;h2&gt;.
 - On paper: class="page-break" starts a new sheet, "print-only" shows an element on paper only,
   "no-print" hides it there.
-- Key figures and charts go in grids ("grid gap-4 sm:grid-cols-3", "grid gap-4 md:grid-cols-2") of cards:
-  &lt;div class="card card-border bg-base-100"&gt;&lt;div class="card-body"&gt;
-    &lt;h2 class="card-title text-base"&gt;Title&lt;/h2&gt; ...
-  &lt;/div&gt;&lt;/div&gt;
 - Use ONLY the names of the data dictionary: its measures, dimensions and params (the params are options). Any other name is refused.
 
 ## Components
@@ -1403,7 +1396,7 @@ Business switch       &lt;option-filter option="exclude_discounts" type="toggle"
   &lt;select onchange="document.querySelector('#trend').setAttribute('measure', this.value)"&gt;&lt;option value="M1"&gt;Label 1&lt;/option&gt;&lt;option value="M2"&gt;Label 2&lt;/option&gt;&lt;/select&gt;
   &lt;line-chart id="trend" measure="M1" time="month"&gt;&lt;/line-chart&gt; (by the same way; or one chart per dimension).
 - time: day | week | month | quarter | year.   compare: year | month | previous.
-- Optional on charts: height="300px", title="...".
+- Optional on charts: height="300px", title="..." (the finding, in sentence case).
 - Values on the marks: labels (each value), labels="total" (stacked bars), labels="last" (name at the end of each line).
 - Bounds of the value axis: axis="0..100000", axis="log"; for the right axis: axis="0..150000, right 0..1".
 - A band: reference="80000..100000:Target zone". Events on the time axis: annotations="2026-03-01..2026-03-15:Sale, 2026-06-12:Launch".
@@ -1458,7 +1451,7 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 <p>Things that work well in practice:</p>
 <ul>
 <li><strong>Give labels and units</strong> with each measure (<code>avg_order_value: Average order value (eur)</code>), so the model picks the right one from a business question.</li>
-<li><strong>Give the frame a CSS framework, and forbid CSS.</strong> The playground gives every dashboard <a href="../sandbox/#a-css-framework-for-generated-dashboards">daisyUI and Tailwind</a>, which models already know: the prompt names them and a few patterns (a card, a grid), and the model writes class names only. To make generated pages look like your product instead, give the frame your own stylesheet and describe its classes.</li>
+<li><strong>Forbid CSS, and let the frame lay the page out.</strong> A Host gives every dashboard <a href="../layout/"><code>layout.css</code></a>: the model writes the tags in reading order, with <code>&lt;div class="bic-row"&gt;</code> for charts side by side and <code>&lt;tab-group&gt;</code> for tabs, and one line of the prompt says so. A <a href="../sandbox/#a-css-framework-for-generated-dashboards">CSS framework</a> the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.</li>
 <li><strong>Feed errors back.</strong> When a component shows "Unknown metrics: profit_margin", send that text to the model: it corrects the page in one turn. The playground has a recorded example of this.</li>
 <li><strong>Keep charts to one or two measures.</strong> A bar, line or area chart takes several (<code>measure="revenue, margin_rate"</code>), and a second axis for a rate; more than two makes generated charts hard to read.</li>
 </ul>

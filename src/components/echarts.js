@@ -15,15 +15,16 @@ import { localeOf } from '../i18n.js';
 
 
 // ---------------------------------------------------------------------------
-// ECharts theme "app": follows `window.dashboard.theme` (light / dark + palette), the --bic-* variables of the
-// page (src/theme.css lists them: --bic-palette and --bic-font are read here, as a canvas has no CSS) and the
-// DaisyUI CSS variables when present. Custom charts can use it too:
+// ECharts theme "app": follows `window.dashboard.theme` (light / dark + palette) and the --bic-* variables of the
+// page (src/theme.css lists them: colours, --bic-palette and --bic-font are read here, as a canvas has no CSS).
+// Fine rules, few gridlines, labels of 13px in the muted colour, the reference lines in the accent. Custom charts
+// can use it too:
 //
 //   const chart = window.echarts.init(element, 'app');
 // ---------------------------------------------------------------------------
 
-// Resolves a CSS variable to a plain `rgba(...)` string ECharts can manipulate
-// (DaisyUI colors are written in oklch).
+// Resolves a CSS variable to a plain `rgba(...)` string ECharts can manipulate (a variable may hold oklch(),
+// light-dark(), another var(): the page resolves it, in its own light or dark mode).
 let colorContext;  // one canvas for every conversion
 
 export function cssColor(variable, fallback) {
@@ -74,9 +75,14 @@ export function splitColors(text) {
 // change with the mode). A word that is not a color is left out, so a typo never paints a series black.
 let paletteCache = { key: null, colors: null };
 
+// Which side of light-dark() the page is on now: data-theme, a color-scheme of the page, or the system's
+function schemeKey() {
+  return rgba('light-dark(#000, #fff)');
+}
+
 export function cssPalette() {
   const text = rootProperty('--bic-palette');
-  const key = `${text}|${document.documentElement.dataset.theme || ''}`;
+  const key = `${text}|${document.documentElement.dataset.theme || ''}|${schemeKey()}`;
   if (key !== paletteCache.key) {
     const colors = splitColors(text).filter((color) => color.startsWith('var(') || CSS.supports('color', color)).map(rgba);
     paletteCache = { key, colors: colors.length ? colors : null };
@@ -97,9 +103,9 @@ export function themePalette(theme = {}) {
 }
 
 // --bic-font of the theme file: the font of the components is CSS, that of a chart is drawn on a canvas and
-// must be given to ECharts. null when not set: ECharts keeps its own font, as before the theme file.
+// must be given to ECharts. Without it, the font of the page, as the other components; null without a page.
 export function cssFont() {
-  return rootProperty('--bic-font') || null;
+  return rootProperty('--bic-font') || (document.body && getComputedStyle(document.body).fontFamily) || null;
 }
 
 let registeredTheme;
@@ -112,47 +118,54 @@ export function registerAppTheme(theme = {}) {
   if (!echarts) {
     return;
   }
-  const font = cssFont();
-  const signature = JSON.stringify([theme, document.documentElement.dataset.theme, rootProperty('--bic-palette'), font]);
+  const dark = theme.mode === 'dark';
+  const colors = {
+    text: cssColor('--bic-fg', dark ? '#e9ecf5' : '#0b1020'),
+    muted: cssColor('--bic-muted', dark ? '#a2aac0' : '#535b6e'),
+    line: cssColor('--bic-border', dark ? '#2a3250' : '#d8dce6'),
+    background: cssColor('--bic-bg', dark ? '#11162a' : '#ffffff'),
+    palette: themePalette(theme),
+    font: cssFont(),
+  };
+  const signature = JSON.stringify([theme, colors]);
   if (signature === registeredTheme) {
     return;
   }
   registeredTheme = signature;
-  const dark = theme.mode === 'dark';
-  echarts.registerTheme('app', appTheme({
-    text: cssColor('--bic-fg', dark ? '#e5e7eb' : '#1f2937'),
-    line: cssColor('--bic-border', dark ? '#374151' : '#e5e7eb'),
-    background: cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff'),
-    palette: themePalette(theme),
-    font,
-  }));
+  echarts.registerTheme('app', appTheme(colors));
 }
 
 // The colours of a printed chart: those of a light page, whatever the theme of the screen
-const PRINT_COLORS = { text: '#1f2937', line: '#e5e7eb', background: '#ffffff' };
+const PRINT_COLORS = { text: '#0b1020', muted: '#535b6e', line: '#d8dce6', background: '#ffffff', accent: '#e63e0c' };
 
-function appTheme({ text, line, background, palette, font }) {
-  const muted = echarts.color.modifyAlpha(text, 0.65);
+function appTheme({ text, muted = echarts.color.modifyAlpha(text, 0.7), line, background, palette, font }) {
+  const label = { color: muted, fontSize: 13 };
   const axis = {
-    axisLine: { lineStyle: { color: line } },
-    axisTick: { lineStyle: { color: line } },
-    axisLabel: { color: muted },
+    axisLine: { show: false, lineStyle: { color: line } },
+    axisTick: { show: false, lineStyle: { color: line } },
+    axisLabel: label,
     splitLine: { lineStyle: { color: line } },
-    nameTextStyle: { color: muted },
+    nameTextStyle: { color: muted, fontSize: 13 },
   };
   return {
     color: palette?.length ? palette : DEFAULT_PALETTE,
     backgroundColor: 'transparent',
-    textStyle: font ? { color: text, fontFamily: font } : { color: text },
+    textStyle: font ? { color: text, fontFamily: font, fontSize: 13 } : { color: text, fontSize: 13 },
     title: { textStyle: { color: text }, subtextStyle: { color: muted } },
-    legend: { textStyle: { color: text }, pageTextStyle: { color: muted }, pageIconColor: muted, itemGap: 10 },
+    legend: { textStyle: { color: text, fontSize: 13 }, pageTextStyle: { color: muted }, pageIconColor: muted, itemGap: 16, itemWidth: 12, itemHeight: 12, icon: 'roundRect' },
     // Sizes kept from ECharts 5, so that charts look the same in ECharts 6
-    line: { symbolSize: 4 },
-    pie: { labelLine: { length2: 15 } },
-    tooltip: { backgroundColor: background, borderColor: line, textStyle: { color: text } },
-    categoryAxis: { ...axis, splitLine: { show: false } },
+    line: { symbolSize: 4, lineStyle: { width: 2 } },
+    bar: { barMaxWidth: 56 },
+    pie: { labelLine: { length2: 15 }, itemStyle: { borderColor: background, borderWidth: 1 } },
+    tooltip: {
+      backgroundColor: background, borderColor: line, borderWidth: 1, padding: [8, 12],
+      textStyle: { color: text, fontSize: 13 },
+      extraCssText: 'box-shadow: 0 2px 6px rgb(0 0 0 / .08); border-radius: 4px; font-variant-numeric: tabular-nums;',
+    },
+    // The axis of the labels keeps its line, the baseline; the value axis has its gridlines only
+    categoryAxis: { ...axis, axisLine: { show: true, lineStyle: { color: muted } }, splitLine: { show: false } },
     valueAxis: axis,
-    timeAxis: axis,
+    timeAxis: { ...axis, axisLine: { show: true, lineStyle: { color: muted } }, splitLine: { show: false } },
     logAxis: axis,
     radar: { axisName: { color: muted }, splitLine: { lineStyle: { color: line } }, axisLine: { lineStyle: { color: line } }, splitArea: { show: false } },
     toolbox: { iconStyle: { borderColor: muted } },
@@ -187,6 +200,17 @@ if (withModule.init || libraryOn(window, 'echarts')) {
   adopt(libraryOn(window, 'echarts') || withModule);
 }
 let unsubscribeTheme;
+// The charts of the page: drawn again when the system goes light or dark (a page whose colours follow it, as
+// layout.css does: its variables change without any change of the dashboard)
+const CHARTS = new Set();
+let schemeMedia;
+if (typeof window.matchMedia === 'function') {
+  schemeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+  schemeMedia.addEventListener?.('change', () => {
+    registerAppTheme(lastTheme);
+    CHARTS.forEach((chart) => chart.dashboard && chart.on_theme_change());
+  });
+}
 followDashboard((dashboard) => {
   registerAppTheme(dashboard.theme);
   unsubscribeTheme?.();
@@ -238,12 +262,14 @@ class Chart extends ChartElement {
 
   connectedCallback() {
     super.connectedCallback();
+    CHARTS.add(this);
     this.resize_observer = this.resize_observer || new ResizeObserver(() => this.charts.forEach((chart) => chart.resize()));
     this.resize_observer.observe(this.contentElement);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    CHARTS.delete(this);
     this.resize_observer?.disconnect();
     this.dispose_charts();
   }
@@ -281,7 +307,7 @@ class Chart extends ChartElement {
   // theme, or it would be unreadable once pasted in a dark slide.
   export_png() {
     const dark = this.dashboard.theme.mode === 'dark';
-    const options = { type: 'png', pixelRatio: 2, backgroundColor: cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff') };
+    const options = { type: 'png', pixelRatio: 2, backgroundColor: cssColor('--bic-bg', dark ? '#11162a' : '#ffffff') };
     // repeat-by: every panel, in one image
     return this.panels ? this.chart.getConnectedDataURL(options) : this.chart.getDataURL(options);
   }
@@ -345,7 +371,12 @@ class Chart extends ChartElement {
 
   // The colour of the text of the theme (a printed chart: the one of a light page)
   text_color() {
-    return this.printing ? PRINT_COLORS.text : cssColor('--bic-fg', this.dashboard.theme.mode === 'dark' ? '#e5e7eb' : '#1f2937');
+    return this.printing ? PRINT_COLORS.text : cssColor('--bic-fg', this.dashboard.theme.mode === 'dark' ? '#e9ecf5' : '#0b1020');
+  }
+
+  // The accent: what matters, drawn over the series (reference lines, targets)
+  accent_color() {
+    return this.printing ? PRINT_COLORS.accent : cssColor('--bic-accent', this.dashboard.theme.mode === 'dark' ? '#ff7a4d' : '#e63e0c');
   }
 
   // Label of the element under the mouse: `name` on a category axis, one item of `value` on a time axis
@@ -738,14 +769,14 @@ class Chart extends ChartElement {
     }
     // (no series, when the chart has no measure: nothing to carry the lines)
     if ((lines.length || bands.length) && first_on(0)) {
-      // Drawn with the first series of the first axis, in the color of the text: it belongs to no series
-      const text = this.text_color();
+      // Drawn with the first series of the first axis, in the accent: it belongs to no series
+      const text = this.accent_color();
       const carrier = series[drawn.indexOf(first_on(0))];
       carrier.markLine = lines.length ? {
         silent: true,
         symbol: 'none',
         animation: false,
-        lineStyle: { color: text, type: 'dashed', width: 1.5, opacity: 0.75 },
+        lineStyle: { color: text, type: 'dashed', width: 1.5, opacity: 0.9 },
         // Above a vertical line, where a horizontal chart is empty; along it when the second axis is there
         label: { color: text, position: !horizontal || has_right_axis ? 'insideEndTop' : 'start' },
         data: lines,
@@ -753,7 +784,7 @@ class Chart extends ChartElement {
       carrier.markArea = bands.length ? {
         silent: true,
         animation: false,
-        itemStyle: { color: text, opacity: 0.1 },
+        itemStyle: { color: text, opacity: 0.08 },
         label: { color: text },
         data: bands,
       } : undefined;

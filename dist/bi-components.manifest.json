@@ -1664,6 +1664,13 @@
         }
       }
     },
+    "tab-group": {
+      "kind": "layout",
+      "summary": "Tabs: one <section> at a time, named by its first heading. Elsewhere, tags in reading order, no CSS: the page lays them out; <div class=\"bic-row\"> puts its children side by side.",
+      "example": "<tab-group><section><h2>Sales</h2><bar-chart measure=\"revenue\" by=\"region\"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>",
+      "content": "sections",
+      "attributes": {}
+    },
     "url-state": {
       "kind": "filter",
       "summary": "A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.",

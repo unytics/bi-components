@@ -7,42 +7,51 @@ import { layoutAttributes } from '../print.js';
 import { presetRange } from '../periods.js';
 
 const CSS = `
-  :host { display: inline-flex; align-items: center; gap: .4em; color: var(--bic-fg, inherit); font-family: var(--bic-font, inherit); font-size: .9em; vertical-align: middle; }
-  label { opacity: .75; }
-  select, input, button {
-    font: inherit; color: inherit; background: var(--bic-bg, #fff); border: 1px solid var(--bic-border, #d1d5db);
-    border-radius: var(--bic-radius, .4em); padding: .35em .6em; min-height: 2.2em; box-sizing: border-box;
+  /* Controls of 44px, text of 16px, a visible edge; hover, focus and pressed states */
+  :host {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25em .5em; max-width: 100%;
+    color: var(--bic-fg, inherit); font-family: var(--bic-font, inherit); font-size: 1em; vertical-align: middle;
   }
-  .segments { display: inline-flex; }
-  .segments button { border-radius: 0; margin-left: -1px; cursor: pointer; }
-  .segments button:first-child { border-radius: var(--bic-radius, .4em) 0 0 var(--bic-radius, .4em); margin-left: 0; }
-  .segments button:last-child { border-radius: 0 var(--bic-radius, .4em) var(--bic-radius, .4em) 0; }
-  button[aria-pressed="true"] { background: var(--bic-primary, #00bdd6); border-color: var(--bic-primary, #00bdd6); color: #fff; }
-  input[type="checkbox"] { min-height: 0; width: 1.1em; height: 1.1em; accent-color: var(--bic-primary, #00bdd6); }
-  .problem { color: var(--bic-error, #b91c1c); font-size: .9em; }
+  label { font-size: .8125em; font-weight: 500; color: var(--bic-muted, inherit); }
+  select, input, button {
+    font: inherit; font-size: 1rem; line-height: 1.25; color: inherit; background-color: var(--bic-bg, #fff);
+    border: 1px solid color-mix(in srgb, var(--bic-fg, currentColor) 28%, transparent);
+    border-radius: var(--bic-radius, .25rem); padding: .4em .75em; min-height: 2.75rem; max-width: 100%; box-sizing: border-box;
+  }
+  select, button { cursor: pointer; }
+  select:hover, input:hover, button:hover { border-color: color-mix(in srgb, var(--bic-fg, currentColor) 55%, transparent); }
+  select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--bic-primary, #1240e0); outline-offset: 1px; position: relative; z-index: 1; }
+  button:active { background-color: color-mix(in srgb, var(--bic-primary, #1240e0) 10%, var(--bic-bg, #fff)); }
+  .segments { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
+  .segments button { border-radius: 0; margin-left: -1px; }
+  .segments button:first-child { border-radius: var(--bic-radius, .25rem) 0 0 var(--bic-radius, .25rem); margin-left: 0; }
+  .segments button:last-child { border-radius: 0 var(--bic-radius, .25rem) var(--bic-radius, .25rem) 0; }
+  button[aria-pressed="true"] { background: var(--bic-primary, #1240e0); border-color: var(--bic-primary, #1240e0); color: var(--bic-bg, #fff); position: relative; }
+  input[type="checkbox"] { min-height: 0; width: 1.1em; height: 1.1em; accent-color: var(--bic-primary, #1240e0); }
+  .problem { color: var(--bic-error, #c62a1f); font-size: .8125em; }
   /* searchable: a text field with the matching values under it, and the selected ones as chips (multiple) */
   .combo { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3em; }
-  .chip { min-height: 0; padding: .15em .5em; border-radius: 1em; cursor: pointer; font-size: .9em; }
+  .chip { min-height: 2rem; padding: .15em .6em; border-radius: var(--bic-radius, .25rem); cursor: pointer; font-size: .8125rem; }
   .chip span { opacity: .6; margin-left: .3em; }
   [role="listbox"] {
     position: absolute; top: calc(100% + .2em); left: 0; z-index: 10; min-width: 100%; max-height: 16em; overflow: auto;
     margin: 0; padding: .2em 0; list-style: none; box-sizing: border-box; background: var(--bic-bg, #fff);
-    border: 1px solid var(--bic-border, #d1d5db); border-radius: var(--bic-radius, .4em); box-shadow: 0 4px 12px rgb(0 0 0 / .12);
+    border: 1px solid var(--bic-border, #d8dce6); border-radius: var(--bic-radius, .25rem); box-shadow: 0 2px 6px rgb(0 0 0 / .08);
   }
   [role="listbox"][hidden] { display: none; }
-  [role="option"] { padding: .3em .6em; cursor: pointer; white-space: nowrap; }
-  [role="option"].active { background: color-mix(in srgb, var(--bic-primary, #00bdd6) 18%, transparent); }
+  [role="option"] { padding: .55em .75em; cursor: pointer; white-space: nowrap; }
+  [role="option"].active { background: color-mix(in srgb, var(--bic-primary, #1240e0) 18%, transparent); }
   [role="option"][aria-selected="true"] { font-weight: 600; }
-  [role="option"][aria-selected="true"]::after { content: " ✓"; color: var(--bic-primary, #00bdd6); }
-  .more { padding: .3em .6em; opacity: .6; font-size: .9em; }
+  [role="option"][aria-selected="true"]::after { content: " ✓"; color: var(--bic-primary, #1240e0); }
+  .more { padding: .4em .75em; color: var(--bic-muted, inherit); font-size: .8125em; }
   /* type="range": two numbers over a slider with two thumbs (two range inputs stacked) */
   .range { display: inline-flex; align-items: center; gap: .4em; flex-wrap: wrap; }
   .range input[type="number"] { width: 6.5em; }
-  .range output { opacity: .75; font-size: .9em; white-space: nowrap; }
-  .slider { position: relative; display: inline-block; width: 10em; height: 1.4em; }
+  .range output { color: var(--bic-muted, inherit); font-size: .8125em; white-space: nowrap; }
+  .slider { position: relative; display: inline-block; width: 10em; height: 2.75rem; }
   .slider::before, .fill { content: ""; position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
-  .slider::before { left: 0; right: 0; background: var(--bic-border, #d1d5db); }
-  .fill { background: var(--bic-primary, #00bdd6); }
+  .slider::before { left: 0; right: 0; background: var(--bic-border, #d8dce6); }
+  .fill { background: var(--bic-primary, #1240e0); }
   .slider input[type="range"] {
     position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; min-height: 0;
     background: none; pointer-events: none; -webkit-appearance: none; appearance: none;
@@ -50,17 +59,17 @@ const CSS = `
   .slider input[type="range"]::-webkit-slider-runnable-track { background: none; }
   .slider input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none; pointer-events: auto; width: 1.1em; height: 1.1em; border-radius: 50%; cursor: pointer;
-    background: var(--bic-primary, #00bdd6); border: 2px solid var(--bic-bg, #fff);
+    background: var(--bic-primary, #1240e0); border: 2px solid var(--bic-bg, #fff);
   }
   .slider input[type="range"]::-moz-range-track { background: none; }
   .slider input[type="range"]::-moz-range-thumb {
     pointer-events: auto; width: 1em; height: 1em; border-radius: 50%; cursor: pointer;
-    background: var(--bic-primary, #00bdd6); border: 2px solid var(--bic-bg, #fff);
+    background: var(--bic-primary, #1240e0); border: 2px solid var(--bic-bg, #fff);
   }
   /* type="text": a text field with a clear button inside */
   .text-field { position: relative; display: inline-flex; align-items: center; }
-  .text-field input { padding-right: 2em; }
-  .text-field .clear { position: absolute; right: .2em; border: 0; background: none; min-height: 0; padding: .1em .4em; cursor: pointer; opacity: .6; }
+  .text-field input { padding-right: 2.75rem; }
+  .text-field .clear { position: absolute; z-index: 1; right: 0; border: 0; background: none; min-height: 2.75rem; min-width: 2.75rem; padding: 0; cursor: pointer; color: var(--bic-muted, inherit); }
   .text-field .clear[hidden] { display: none; }
   /* Print: the filter as a line of text, "Region: North, South", not as a control */
   .bic-print-text { display: none; }

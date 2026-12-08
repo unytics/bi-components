@@ -852,6 +852,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../custom-charts/" class="md-nav__link">
         
   
@@ -1486,11 +1514,12 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <td><code>embedDashboard(container, { resources: ['.../bi-components-theme.css'] })</code>, or the <code>resources</code> prop of <code>SandboxedDashboard</code></td>
 </tr>
 <tr>
-<td>A page that uses DaisyUI</td>
-<td>Nothing for the colors: the components follow its theme. The file still sets the palette and the font.</td>
+<td>A page that uses daisyUI</td>
+<td>The five lines that map its colours to the <code>--bic-*</code> variables: see <a href="../customization/#colors">Colors</a>.</td>
 </tr>
 </tbody>
 </table>
+<p>The page around the components (the grid, the card of each chart) is <code>layout.css</code>, which a Host gives every frame unless <code>layout: false</code>. An app with its own design system overrides its rules or leaves it out: see <a href="../layout/#make-it-yours">Layout</a>.</p>
 <p>A sandboxed frame loads only the files listed in <code>resources</code>, and the server of the file must send <code>Access-Control-Allow-Origin</code>. Every variable is listed in <a href="../customization/#the-theme-file">Theme, formats, language</a>.</p>
 <p>A change to the file reaches every app at its next load, with no release. To try a change on one app first, publish it under a new name and point that app to it.</p>
 <h2 id="versions">Versions<a class="headerlink" href="#versions" title="Permanent link">¶</a></h2>

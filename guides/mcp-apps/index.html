@@ -1319,9 +1319,9 @@
 <span class="nx">mcpAppResource</span><span class="p">({</span>
 <span class="w">  </span><span class="nx">uri</span><span class="o">:</span><span class="w"> </span><span class="s1">'ui://bi-components/dashboard.html'</span><span class="p">,</span>
 <span class="w">  </span><span class="nx">script</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js'</span><span class="p">,</span><span class="w">  </span><span class="c1">// pin a version</span>
-<span class="w">  </span><span class="nx">resources</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'</span><span class="p">],</span><span class="w">                  </span><span class="c1">// what every dashboard gets</span>
+<span class="w">  </span><span class="nx">resources</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'https://example.com/brand/bi-components-theme.css'</span><span class="p">],</span><span class="w">                      </span><span class="c1">// what every dashboard gets, after layout.css</span>
 <span class="p">});</span>
-<span class="c1">// -&gt; { uri, mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains: ['https://cdn.jsdelivr.net'] } } } }</span>
+<span class="c1">// -&gt; { uri, mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains: ['https://cdn.jsdelivr.net', 'https://example.com'] } } } }</span>
 </code></pre></div>
 <p><code>run_queries</code> runs, for each query: <code>sanitizeSpec</code>, <code>validateTableSpec</code> against your tables, <code>restrictFilters</code> with the rights of the user of the MCP session, then <code>compileSQL</code>. A query outside the tables or the rights is refused, whatever the dashboard sends.</p>
 <h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">¶</a></h2>

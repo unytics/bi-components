@@ -16,7 +16,7 @@
         <link rel="prev" href="../python/">
       
       
-        <link rel="next" href="../custom-charts/">
+        <link rel="next" href="../layout/">
       
       
         
@@ -928,6 +928,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#parts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#light-and-dark" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -997,6 +1008,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1275,6 +1314,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#parts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#light-and-dark" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1371,39 +1421,44 @@
 </code></pre></div>
 <p>The same file gives the same look to a page of your own and to a dashboard written by a model. A team that ships several apps keeps it in one place, next to its design system: see <a href="../platform/#one-theme">Many apps, one engine</a>.</p>
 <div class="highlight"><span class="filename">bi-components-theme.css</span><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nv">--bic-primary</span><span class="p">:</span><span class="w"> </span><span class="mh">#4f46e5</span><span class="p">;</span>
-<span class="w">  </span><span class="nv">--bic-palette</span><span class="p">:</span><span class="w"> </span><span class="mh">#4f46e5</span><span class="p">,</span><span class="w"> </span><span class="mh">#f59e0b</span><span class="p">,</span><span class="w"> </span><span class="mh">#10b981</span><span class="p">,</span><span class="w"> </span><span class="mh">#ef4444</span><span class="p">,</span><span class="w"> </span><span class="mh">#8b5cf6</span><span class="p">,</span><span class="w"> </span><span class="mh">#06b6d4</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--bic-primary</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#4f46e5</span><span class="p">,</span><span class="w"> </span><span class="mh">#a5b4fc</span><span class="p">);</span>
+<span class="w">  </span><span class="nv">--bic-palette</span><span class="p">:</span><span class="w"> </span><span class="mh">#4f46e5</span><span class="p">,</span><span class="w"> </span><span class="mh">#94a3b8</span><span class="p">,</span><span class="w"> </span><span class="mh">#10b981</span><span class="p">,</span><span class="w"> </span><span class="mh">#f59e0b</span><span class="p">,</span><span class="w"> </span><span class="mh">#ef4444</span><span class="p">,</span><span class="w"> </span><span class="mh">#8b5cf6</span><span class="p">;</span>
 <span class="w">  </span><span class="nv">--bic-font</span><span class="p">:</span><span class="w"> </span><span class="n">Inter</span><span class="p">,</span><span class="w"> </span><span class="n">system-ui</span><span class="p">,</span><span class="w"> </span><span class="kc">sans-serif</span><span class="p">;</span>
-<span class="w">  </span><span class="nv">--bic-radius</span><span class="p">:</span><span class="w"> </span><span class="mf">.25</span><span class="kt">em</span><span class="p">;</span>
-<span class="p">}</span>
-<span class="p">:</span><span class="nd">root</span><span class="o">[</span><span class="nt">data-theme</span><span class="o">=</span><span class="s2">"dark"</span><span class="o">]</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nv">--bic-bg</span><span class="p">:</span><span class="w"> </span><span class="mh">#111827</span><span class="p">;</span>
-<span class="w">  </span><span class="nv">--bic-fg</span><span class="p">:</span><span class="w"> </span><span class="mh">#f3f4f6</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--bic-radius</span><span class="p">:</span><span class="w"> </span><span class="mf">.5</span><span class="kt">rem</span><span class="p">;</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>A variable you leave out keeps its default. The file can come before or after <code>bi-components.js</code>.</p>
+<p>A variable you leave out keeps its default. The file can come before or after <code>bi-components.js</code>. The defaults are in the cascade layer <code>bic</code>, so any rule of yours wins, whatever its order or specificity.</p>
+<p>The look of each component (text, colours, tables, score cards, filters, the colours of the charts) is in the component itself, and reads these variables. The page around the components (the grid, the card around each chart) is in an optional file, <code>layout.css</code>: see <a href="../layout/">Layout</a>.</p>
 <h2 id="colors">Colors<a class="headerlink" href="#colors" title="Permanent link">¶</a></h2>
-<p>Components read seven CSS variables. Define them on <code>:root</code> (or on any parent element) to match your product:</p>
+<p>Components read these CSS variables. Define them on <code>:root</code> (or on any parent element) to match your product:</p>
 <div class="highlight"><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nv">--bic-bg</span><span class="p">:</span><span class="w"> </span><span class="mh">#ffffff</span><span class="p">;</span><span class="w">       </span><span class="c">/* background of cards, tables and tooltips */</span>
-<span class="w">  </span><span class="nv">--bic-fg</span><span class="p">:</span><span class="w"> </span><span class="mh">#1f2937</span><span class="p">;</span><span class="w">       </span><span class="c">/* text and axes */</span>
-<span class="w">  </span><span class="nv">--bic-border</span><span class="p">:</span><span class="w"> </span><span class="mh">#e5e7eb</span><span class="p">;</span><span class="w">   </span><span class="c">/* borders and grid lines */</span>
-<span class="w">  </span><span class="nv">--bic-primary</span><span class="p">:</span><span class="w"> </span><span class="mh">#00bdd6</span><span class="p">;</span><span class="w">  </span><span class="c">/* selection, links, active filter */</span>
-<span class="w">  </span><span class="nv">--bic-success</span><span class="p">:</span><span class="w"> </span><span class="mh">#15803d</span><span class="p">;</span><span class="w">  </span><span class="c">/* positive change of a score card */</span>
-<span class="w">  </span><span class="nv">--bic-error</span><span class="p">:</span><span class="w"> </span><span class="mh">#b91c1c</span><span class="p">;</span><span class="w">    </span><span class="c">/* negative change, error messages */</span>
-<span class="w">  </span><span class="nv">--bic-warning</span><span class="p">:</span><span class="w"> </span><span class="mh">#b45309</span><span class="p">;</span><span class="w">  </span><span class="c">/* the warn rules of a table or a score card */</span>
+<span class="w">  </span><span class="nv">--bic-bg</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#ffffff</span><span class="p">,</span><span class="w"> </span><span class="mh">#11162a</span><span class="p">);</span><span class="w">       </span><span class="c">/* surface: cards, tables, tooltips, lists */</span>
+<span class="w">  </span><span class="nv">--bic-fg</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#0b1020</span><span class="p">,</span><span class="w"> </span><span class="mh">#e9ecf5</span><span class="p">);</span><span class="w">       </span><span class="c">/* text */</span>
+<span class="w">  </span><span class="nv">--bic-muted</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#535b6e</span><span class="p">,</span><span class="w"> </span><span class="mh">#a2aac0</span><span class="p">);</span><span class="w">    </span><span class="c">/* labels, axes, notes */</span>
+<span class="w">  </span><span class="nv">--bic-border</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#d8dce6</span><span class="p">,</span><span class="w"> </span><span class="mh">#2a3250</span><span class="p">);</span><span class="w">   </span><span class="c">/* fine rules: borders and grid lines */</span>
+<span class="w">  </span><span class="nv">--bic-ground</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#ffffff</span><span class="p">,</span><span class="w"> </span><span class="mh">#0a0d18</span><span class="p">);</span><span class="w">   </span><span class="c">/* the page around the cards (layout.css) */</span>
+<span class="w">  </span><span class="nv">--bic-primary</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#1240e0</span><span class="p">,</span><span class="w"> </span><span class="mh">#7b97ff</span><span class="p">);</span><span class="w">  </span><span class="c">/* selection, links, active filter and tab */</span>
+<span class="w">  </span><span class="nv">--bic-accent</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#e63e0c</span><span class="p">,</span><span class="w"> </span><span class="mh">#ff7a4d</span><span class="p">);</span><span class="w">   </span><span class="c">/* what matters: reference lines and targets */</span>
+<span class="w">  </span><span class="nv">--bic-success</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#0b7a3e</span><span class="p">,</span><span class="w"> </span><span class="mh">#4fd08a</span><span class="p">);</span><span class="w">  </span><span class="c">/* a rise of a score card, good rules */</span>
+<span class="w">  </span><span class="nv">--bic-error</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#c62a1f</span><span class="p">,</span><span class="w"> </span><span class="mh">#ff7b6e</span><span class="p">);</span><span class="w">    </span><span class="c">/* a fall, bad rules, error messages */</span>
+<span class="w">  </span><span class="nv">--bic-warning</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#9a5b00</span><span class="p">,</span><span class="w"> </span><span class="mh">#f2b347</span><span class="p">);</span><span class="w">  </span><span class="c">/* the warn rules of a table or a score card */</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>If your page uses <a href="https://daisyui.com/">DaisyUI</a>, there is nothing to do: the variables default to the DaisyUI ones (<code>--color-base-100</code>, <code>--color-base-content</code>, <code>--color-base-300</code>, <code>--color-primary</code>, <code>--color-success</code>, <code>--color-error</code>, <code>--color-warning</code>).</p>
+<p>These are the defaults. <code>light-dark(light, dark)</code> gives the first value on a light page and the second on a dark one. A plain colour is the same in both modes.</p>
+<p>The variables do not fall back to the ones of a CSS framework. With <a href="https://daisyui.com/">daisyUI</a>, map its theme once:</p>
+<div class="highlight"><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--bic-bg</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--color-base-</span><span class="mi">100</span><span class="p">);</span><span class="w"> </span><span class="nv">--bic-fg</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--color-base-content</span><span class="p">);</span><span class="w"> </span><span class="nv">--bic-border</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--color-base-</span><span class="mi">300</span><span class="p">);</span>
+<span class="w">        </span><span class="nv">--bic-ground</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--color-base-</span><span class="mi">200</span><span class="p">);</span><span class="w"> </span><span class="nv">--bic-primary</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--color-primary</span><span class="p">);</span><span class="w"> </span><span class="nv">--bic-success</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--color-success</span><span class="p">);</span>
+<span class="w">        </span><span class="nv">--bic-error</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--color-error</span><span class="p">);</span><span class="w"> </span><span class="nv">--bic-warning</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--color-warning</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
 <h2 id="chart-palette">Chart palette<a class="headerlink" href="#chart-palette" title="Permanent link">¶</a></h2>
 <p>The colors of the series are a list, in CSS:</p>
 <div class="highlight"><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nv">--bic-palette</span><span class="p">:</span><span class="w"> </span><span class="mh">#0891b2</span><span class="p">,</span><span class="w"> </span><span class="mh">#f59e0b</span><span class="p">,</span><span class="w"> </span><span class="mh">#10b981</span><span class="p">,</span><span class="w"> </span><span class="mh">#ef4444</span><span class="p">,</span><span class="w"> </span><span class="mh">#8b5cf6</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--bic-palette</span><span class="p">:</span><span class="w"> </span><span class="mh">#0891b2</span><span class="p">,</span><span class="w"> </span><span class="mh">#94a3b8</span><span class="p">,</span><span class="w"> </span><span class="mh">#10b981</span><span class="p">,</span><span class="w"> </span><span class="mh">#f59e0b</span><span class="p">,</span><span class="w"> </span><span class="mh">#ef4444</span><span class="p">;</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Any CSS color works, <code>var(--brand-blue)</code> too. A word that is not a color is left out. Charts read it when they are drawn, so a palette under <code>:root[data-theme="dark"]</code> follows the mode.</p>
+<p>Any CSS color works, <code>var(--brand-blue)</code> and <code>light-dark()</code> too. A word that is not a color is left out. Charts read it when they are drawn, so the palette follows the mode. The default palette leads with one strong colour and a quiet second one, for a comparison.</p>
 <p>Or in JavaScript, in one line:</p>
-<div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">palette</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'#0891b2'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#f59e0b'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#10b981'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#ef4444'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#8b5cf6'</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">palette</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'#0891b2'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#94a3b8'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#10b981'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#f59e0b'</span><span class="p">,</span><span class="w"> </span><span class="s1">'#ef4444'</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
 <p>Charts already on screen are redrawn. Run this in a <code>&lt;script type="module"&gt;</code>, which runs after <code>bi-components.js</code>. A palette given in JavaScript (or in the <code>state</code> of a Host) wins over <code>--bic-palette</code>.</p>
 <h2 id="font-and-spacing">Font and spacing<a class="headerlink" href="#font-and-spacing" title="Permanent link">¶</a></h2>
@@ -1419,26 +1474,54 @@
 <tr>
 <td><code>--bic-font</code></td>
 <td>The font of the page</td>
-<td>The font of the components and of the text of the charts. ECharts draws on a canvas, which does not inherit fonts: without <code>--bic-font</code>, charts keep the font of ECharts.</td>
+<td>The font of the components and of the text of the charts. Without it, charts take the font of the page too.</td>
 </tr>
 <tr>
 <td><code>--bic-radius</code></td>
-<td><code>.4em</code></td>
-<td>The corners of buttons, inputs, lists, loading placeholders and error boxes.</td>
+<td><code>.25rem</code></td>
+<td>The corners of cards, buttons, inputs, lists, loading placeholders and error boxes.</td>
 </tr>
 <tr>
 <td><code>--bic-gap</code></td>
-<td><code>.6rem</code></td>
-<td>The space between the small charts of <code>repeat-by</code> (and <code>.4rem</code> in <code>&lt;bar-chart-grid&gt;</code>).</td>
+<td><code>1rem</code></td>
+<td>The space between the cards of <code>layout.css</code>, and between the small charts of <code>repeat-by</code> and <code>&lt;bar-chart-grid&gt;</code>.</td>
 </tr>
 </tbody>
 </table>
-<p>The size of the text is the one of the page: components are sized in <code>em</code>. Set <code>font-size</code> on a parent element to make them larger.</p>
+<p>The size of the text is the one of the page: components are sized in <code>em</code>. Set <code>font-size</code> on a parent element to make them larger. Numbers use tabular figures, so they line up in columns.</p>
+<h2 id="parts">Parts<a class="headerlink" href="#parts" title="Permanent link">¶</a></h2>
+<p>Each component shows some of its inner elements as parts, for the rules the variables do not cover:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">bar-chart</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">title</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">text-transform</span><span class="p">:</span><span class="w"> </span><span class="kc">uppercase</span><span class="p">;</span><span class="w"> </span><span class="k">letter-spacing</span><span class="p">:</span><span class="w"> </span><span class="mf">.04</span><span class="kt">em</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="nt">score-card</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">value</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">font-weight</span><span class="p">:</span><span class="w"> </span><span class="mi">700</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="nt">tab-group</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">tab</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">font-size</span><span class="p">:</span><span class="w"> </span><span class="mf">.875</span><span class="kt">rem</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Parts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Charts and tables</td>
+<td><code>title</code>, <code>body</code>, <code>content</code>, <code>overlay</code>, <code>download-button</code></td>
+</tr>
+<tr>
+<td><code>&lt;score-card&gt;</code></td>
+<td><code>card</code>, <code>label</code>, <code>value</code>, <code>sparkline</code></td>
+</tr>
+<tr>
+<td><code>&lt;tab-group&gt;</code></td>
+<td><code>tablist</code>, <code>tab</code></td>
+</tr>
+</tbody>
+</table>
 <h2 id="light-and-dark">Light and dark<a class="headerlink" href="#light-and-dark" title="Permanent link">¶</a></h2>
-<p><code>data-theme="dark"</code> on <code>&lt;html&gt;</code> starts the page in dark mode. To switch while the page is open:</p>
+<p><code>data-theme="dark"</code> on <code>&lt;html&gt;</code> starts the page in dark mode, and <code>data-theme="light"</code> keeps it light. Without it, a page with <code>layout.css</code> follows the system. A page that sets its own <code>color-scheme</code> gets the colours of that scheme. To switch while the page is open:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// or 'light'</span>
 </code></pre></div>
-<p>Nothing is reloaded and no query is sent again.</p>
+<p>Nothing is reloaded and no query is sent again. A print is always light.</p>
 <h2 id="number-formats">Number formats<a class="headerlink" href="#number-formats" title="Permanent link">¶</a></h2>
 <p><code>format</code> (charts, score cards) and <code>formats</code> (tables, charts with several measures) accept four names and the currencies:</p>
 <table>
@@ -1581,6 +1664,11 @@
 <td>Locale of numbers</td>
 <td><code>window.dashboard.sync({ variables: { locale } })</code></td>
 <td><code>state: { variables: { locale } }</code></td>
+</tr>
+<tr>
+<td>The page around the components</td>
+<td><code>&lt;link rel="stylesheet" href=".../layout.css"&gt;</code></td>
+<td>Included by default; <code>layout: false</code> leaves it out</td>
 </tr>
 <tr>
 <td>A CSS framework</td>

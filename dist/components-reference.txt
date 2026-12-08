@@ -154,6 +154,11 @@ Shared attributes: format.
 - prefix: For several dashboards in one page: prefix="sales" gives ?sales.f.region=North.
 - mode (query | hash): query (default: ?f.region=North) or hash (#f.region=North), for a server that refuses parameters it does not know.
 
+## Layout
+
+<tab-group><section><h2>Sales</h2><bar-chart measure="revenue" by="region"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>
+<tab-group>: Tabs: one <section> at a time, named by its first heading. Elsewhere, tags in reading order, no CSS: the page lays them out; <div class="bic-row"> puts its children side by side.
+
 ## Data sources
 
 <source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>

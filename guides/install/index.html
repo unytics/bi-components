@@ -1247,6 +1247,11 @@
 <td>Never: <code>bi-components.js</code> does</td>
 <td>SSF, which writes the spreadsheet formats (<code>format='#,##0.0,"k"'</code>), loaded when a score card needs it.</td>
 </tr>
+<tr>
+<td><code>layout.css</code></td>
+<td><code>&lt;link rel="stylesheet" href="..."&gt;</code>, if you want it; a Host adds it to each frame</td>
+<td>The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see <a href="../layout/">Layout</a>.</td>
+</tr>
 </tbody>
 </table>
 <p>Their weight, in version 1.8.0:</p>
@@ -1304,12 +1309,14 @@
 <p>A page with a strict policy or no Internet access gives the folder (2) and serves the files itself. To keep jsDelivr on purpose, without the message: <code>content="jsdelivr"</code>. <code>BIComponents.librariesFolder()</code> with no argument returns the folder in use (<code>null</code> for jsDelivr).</p>
 <h2 id="from-a-cdn">From a CDN<a class="headerlink" href="#from-a-cdn" title="Permanent link">¶</a></h2>
 <p><strong>The latest version</strong>, served by this site:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/layout.css"</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
 </code></pre></div>
 <p><strong>A fixed version</strong>, from npm through jsDelivr, for a page that must keep working as it is:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/layout.css"</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js'</span><span class="p">;</span>
 </code></pre></div>
@@ -1335,6 +1342,10 @@
 <tr>
 <td><code>bi-components/theme.css</code></td>
 <td>The <a href="../customization/#the-theme-file">theme file</a>, to copy and change.</td>
+</tr>
+<tr>
+<td><code>bi-components/layout.css</code></td>
+<td>The <a href="../layout/">layout</a> of the page around the components, for a page of your own.</td>
 </tr>
 <tr>
 <td><code>bi-components/manifest</code>, <code>bi-components/validate</code></td>

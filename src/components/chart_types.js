@@ -72,7 +72,7 @@ class ShapeChart extends Chart {
 
   // The background of the page: white on a printed sheet
   get background_color() {
-    return this.printing ? '#ffffff' : cssColor('--bic-bg', this.dashboard.theme.mode === 'dark' ? '#1d232a' : '#ffffff');
+    return this.printing ? '#ffffff' : cssColor('--bic-bg', this.dashboard.theme.mode === 'dark' ? '#11162a' : '#ffffff');
   }
 
 }
@@ -308,7 +308,7 @@ class HeatmapChart extends ShapeChart {
     const selection = this.selection;
     const labels = meta.labels || {};
     const format = this.format_of(measure, meta);
-    const primary = cssColor('--bic-primary', '#00bdd6');
+    const primary = cssColor('--bic-primary', '#1240e0');
     const background = this.background_color;
     const name = (column) => (labels[column] || displayName(column));
     const axis = (data, column) => ({ type: 'category', data, name: name(column), nameLocation: 'middle', nameGap: 28, splitArea: { show: false } });
@@ -458,10 +458,10 @@ class WaterfallChart extends ShapeChart {
     const selection = this.selection;
     const format_of = (index) => this.format_of(by ? metrics[0] : metrics[Math.min(index, metrics.length - 1)], meta) ?? this.format_of(metrics[0], meta);
     const colors = {
-      up: cssColor('--bic-success', '#16a34a'),
-      down: cssColor('--bic-error', '#dc2626'),
-      start: cssColor('--bic-primary', '#00bdd6'),
-      total: cssColor('--bic-primary', '#00bdd6'),
+      up: cssColor('--bic-success', '#0b7a3e'),
+      down: cssColor('--bic-error', '#c62a1f'),
+      start: cssColor('--bic-primary', '#1240e0'),
+      total: cssColor('--bic-primary', '#1240e0'),
     };
     const muted = echarts.color.modifyAlpha(this.text_color(), 0.8);
     const signed = (step, index) => {

@@ -53,6 +53,7 @@
 - [React, Vue, Svelte](https://unytics.io/bi-components/guides/frameworks/)
 - [Python, FastAPI, Streamlit](https://unytics.io/bi-components/guides/python/)
 - [Theme, formats, language](https://unytics.io/bi-components/guides/customization/)
+- [Layout](https://unytics.io/bi-components/guides/layout/)
 - [Custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/)
 - [Charts in your docs](https://unytics.io/bi-components/guides/docs-pages/)
 - [Many apps, one engine](https://unytics.io/bi-components/guides/platform/)

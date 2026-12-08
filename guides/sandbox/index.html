@@ -1422,14 +1422,11 @@
 </ul>
 <p>The option is off by default: without it the frame is never asked, and <code>print()</code> is refused.</p>
 <h2 id="6-give-dashboards-a-look">6. Give dashboards a look<a class="headerlink" href="#6-give-dashboards-a-look" title="Permanent link">¶</a></h2>
-<p>A frame starts empty: it gets the components, and what you add for every dashboard.</p>
+<p>A frame starts with the components, and with <code>layout.css</code>, from the same folder as <code>bi-components.js</code>: it lays out the page around them. The tags of a dashboard stand in reading order, consecutive score cards and filters share a row, and each chart and table gets a card. The model writes no CSS and no class but <code>bic-row</code>. See <a href="../layout/">Layout</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span>
-<span class="w">  </span><span class="nx">resources</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="w">                                   </span><span class="c1">// stylesheets and scripts every dashboard gets</span>
-<span class="w">    </span><span class="s1">'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'</span><span class="p">,</span>
-<span class="w">    </span><span class="s1">'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js'</span><span class="p">,</span>
-<span class="w">  </span><span class="p">],</span>
-<span class="w">  </span><span class="nx">css</span><span class="o">:</span><span class="w"> </span><span class="s1">':root { --color-primary: #4f46e5; }'</span><span class="p">,</span><span class="w">    </span><span class="c1">// your own rules, after the stylesheets</span>
+<span class="w">  </span><span class="nx">resources</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'/brand/bi-components-theme.css'</span><span class="p">],</span><span class="w">   </span><span class="c1">// stylesheets and scripts every dashboard gets</span>
+<span class="w">  </span><span class="nx">css</span><span class="o">:</span><span class="w"> </span><span class="s1">':root { --bic-primary: #4f46e5; }'</span><span class="p">,</span><span class="w">        </span><span class="c1">// your own rules, after the stylesheets</span>
 <span class="w">  </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="s1">'dark'</span><span class="p">,</span>
 <span class="w">  </span><span class="nx">lang</span><span class="o">:</span><span class="w"> </span><span class="s1">'en'</span><span class="p">,</span>
 <span class="p">});</span>
@@ -1442,6 +1439,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>layout</code></td>
+<td><code>true</code> by default: the frame loads <code>layout.css</code>. <code>false</code> for a Host that lays out dashboards with its own stylesheet, given in <code>resources</code>.</td>
+</tr>
 <tr>
 <td><code>resources</code></td>
 <td>A list of addresses: stylesheets (<code>.css</code>) and classic scripts (<code>.js</code>). The frame may download these files and no other. They must be served with <code>Access-Control-Allow-Origin</code>, as jsDelivr and GitHub Pages do.</td>
@@ -1465,16 +1466,28 @@
 </tbody>
 </table>
 <p>The rule behind every option: <strong>the Host decides, the dashboard never does.</strong> The list of files is in your code, and the policy of the frame is fixed before the first line of the dashboard is read. A dashboard cannot import a library by its address: one you want every dashboard to have goes in <code>resources</code>.</p>
+<h3 id="your-look-in-three-levels">Your look, in three levels<a class="headerlink" href="#your-look-in-three-levels" title="Permanent link">¶</a></h3>
+<ol>
+<li><strong>Set variables</strong>: the <a href="../customization/#the-theme-file">theme file</a> in <code>resources</code>, or a few in <code>css</code>. The components, the charts and <code>layout.css</code> follow.</li>
+<li><strong>Override rules of <code>layout.css</code></strong>: its rules have no specificity and sit in the cascade layer <code>bic</code>, so any rule of yours wins. For instance <code>css: ':where(body) { max-width: 1200px; margin: auto; }'</code>.</li>
+<li><strong>Leave it out</strong>: <code>layout: false</code>, and your own stylesheet in <code>resources</code>. Describe its classes in the prompt.</li>
+</ol>
 <h3 id="a-css-framework-for-generated-dashboards">A CSS framework for generated dashboards<a class="headerlink" href="#a-css-framework-for-generated-dashboards" title="Permanent link">¶</a></h3>
-<p>Without a stylesheet, a model has to write CSS, or you have to describe your own classes in the prompt. A framework the model already knows removes both: it writes class names only.</p>
-<p>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> gives its frames <a href="https://daisyui.com/">daisyUI</a> (cards, tabs, badges) and the <a href="https://tailwindcss.com/docs/installation/play-cdn">Tailwind browser runtime</a> (layout classes), as in the code above.</p>
+<p>A framework the model already knows is an option too: it writes class names only. A Host can give its frames <a href="https://daisyui.com/">daisyUI</a> and the <a href="https://tailwindcss.com/docs/installation/play-cdn">Tailwind browser runtime</a>, with <code>layout: false</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">layout</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">resources</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s1">'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'</span><span class="p">,</span>
+<span class="w">    </span><span class="s1">'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js'</span><span class="p">,</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nx">css</span><span class="o">:</span><span class="w"> </span><span class="s1">':root { --bic-bg: var(--color-base-100); --bic-fg: var(--color-base-content); --bic-border: var(--color-base-300); --bic-primary: var(--color-primary); }'</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></div>
 <ul>
 <li>Both are a single file with no dependency, and work in the sandbox as they are.</li>
-<li>The components read the daisyUI colors (<code>--color-base-100</code>, <code>--color-primary</code>...), so charts follow the theme. Set your own colors on <code>:root</code> in <code>css</code>.</li>
-<li>The frame switches theme with <code>data-theme</code>, which is also how daisyUI does it.</li>
-<li>Tell the model which framework it has, and to never write CSS: see <a href="../generative-ai/#the-system-prompt">the system prompt</a>.</li>
+<li>Map the daisyUI colours to the <code>--bic-*</code> variables once, as above: see <a href="../customization/#colors">Colors</a>.</li>
+<li>The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see <a href="../generative-ai/#the-system-prompt">the system prompt</a>. It costs more characters than the one line on <code>layout.css</code>, and the Tailwind runtime is a script that compiles classes in each frame.</li>
 </ul>
-<p>To make generated dashboards look like your product instead, give the frame your own stylesheet and describe its classes in the prompt.</p>
 <h2 id="what-a-dashboard-can-and-cannot-do">What a dashboard can and cannot do<a class="headerlink" href="#what-a-dashboard-can-and-cannot-do" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -1504,7 +1517,7 @@
 </table>
 <p>What the sandbox guarantees, the attacks it was tested against, and what remains your application's job: <a href="../security/">Security model</a>.</p>
 <h2 id="the-files">The files<a class="headerlink" href="#the-files" title="Permanent link">¶</a></h2>
-<p>A Host uses four files, in one folder, and loads only the first itself:</p>
+<p>A Host uses five files, in one folder, and loads only the first itself:</p>
 <table>
 <thead>
 <tr>
@@ -1525,6 +1538,11 @@
 <td>68 kB, downloaded once for every frame</td>
 </tr>
 <tr>
+<td><code>layout.css</code></td>
+<td>In each frame, unless <code>layout: false</code>: the page around the components</td>
+<td>3 kB, once</td>
+</tr>
+<tr>
 <td><code>echarts.js</code></td>
 <td>In a frame that draws a chart, or whose scripts use <code>echarts</code></td>
 <td>369 kB, once</td>
@@ -1536,7 +1554,7 @@
 </tr>
 </tbody>
 </table>
-<p>Each frame loads the <code>bi-components.js</code> found next to <code>bi-components-host.js</code>, and may load <code>echarts.js</code> and <code>ssf.js</code> from the same folder: its policy names these three files, and your application lists none of them. When your application serves them elsewhere, for instance with npm and a bundler, copy the folder and give the address of <code>bi-components.js</code> with the <code>components</code> option: see <a href="../install/#a-host-with-npm">Install and versions</a>.</p>
+<p>Each frame loads the <code>bi-components.js</code> and <code>layout.css</code> found next to <code>bi-components-host.js</code>, and may load <code>echarts.js</code> and <code>ssf.js</code> from the same folder: its policy names these files, and your application lists none of them. When your application serves them elsewhere, for instance with npm and a bundler, copy the folder and give the address of <code>bi-components.js</code> with the <code>components</code> option: see <a href="../install/#a-host-with-npm">Install and versions</a>.</p>
 <h2 id="go-further">Go further<a class="headerlink" href="#go-further" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../generative-ai/">Generative AI</a>: the system prompt and the loop that make a model write the HTML.</li>
@@ -1546,7 +1564,7 @@
 </ul>
 <p>Examples of this setup:</p>
 <ul>
-<li><a href="https://unytics.io/bi-components/examples/playground/">Playground</a>: a chat product, with dashboards given daisyUI and Tailwind, viewer profiles, and a hostile dashboard being stopped.</li>
+<li><a href="https://unytics.io/bi-components/examples/playground/">Playground</a>: a chat product, with dashboards laid out by <code>layout.css</code>, viewer profiles, and a hostile dashboard being stopped.</li>
 <li><a href="../../examples/sandbox-semantic-layer/host.html">A Host with a semantic layer</a>: a static page with a live view of the messages between the frame and the Host.</li>
 <li><a href="../../examples/sandbox-direct-queries/host.html">A Host with direct queries</a>: SQL expressions from the frame, checked then run by the Host.</li>
 <li><a href="https://unytics.io/bi-components/examples/streamlit-basic/">In a Streamlit app</a>: a sandboxed dashboard among native widgets.</li>
