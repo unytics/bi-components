@@ -9,8 +9,8 @@ import { escapeHtml, formatValue, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
 import { checkSeriesOptions, namesMeasure } from './series.js';
 import {
-  HISTOGRAM_BINS, binWidth, boundsQuery, chartQuery, checkChartAttributes, funnelSteps, heatmapCells, histogramBars, measureName, pointSize,
-  readBounds, scatterPoints, waterfallSteps,
+  HISTOGRAM_BINS, binFilter, binWidth, boundsQuery, chartQuery, checkChartAttributes, funnelSteps, heatmapCells, histogramBars, measureName, pointSize,
+  readBounds, scatterPoints, selectedBin, waterfallSteps,
 } from './chart_shapes.js';
 
 
@@ -181,6 +181,19 @@ class HistogramChart extends ShapeChart {
     return false;
   }
 
+  // A click on a bar filters `by` on its bin, { between: [start, end] }; a click on the selected bar clears it.
+  // (The click of Chart filters on a value: a bin is a range.)
+  init_chart(element) {
+    const chart = super.init_chart(element);
+    chart.on('click', (params) => {
+      const bar = this.bars?.[params.dataIndex];
+      if (bar && this.by) {
+        this.dashboard.filters.set(this.by, binFilter(bar, this.dashboard.filters.get(this.by)));
+      }
+    });
+    return chart;
+  }
+
   // bins="20" with table: the width is read from the bounds of `by` first, with the filters of the chart
   async get_data(spec) {
     if (spec.bins || spec.mode !== 'table' || this.hasAttribute('bin-width')) {
@@ -210,9 +223,11 @@ class HistogramChart extends ShapeChart {
       this.mount_chart();
     }
     const bars = histogramBars(rows, { by, measure, width });
-    // A click filters nothing yet: a bin is a range, and filtering on one needs the `between` filter of
-    // roadmap item 2. Until then the click is inert (no label has a value to filter on).
+    this.bars = bars;
+    // No value to filter on: init_chart filters on the bin
     this.label_values = new Map();
+    // The filter on by is left out of the query: every bin is drawn, the selected one highlighted
+    const selected = selectedBin(bars, this.dashboard.filters.get(this.by));
     const labels = meta.labels || {};
     const format = this.format_of(measure, meta);
     const color = this.dashboard.theme.palette[0];
@@ -251,10 +266,11 @@ class HistogramChart extends ShapeChart {
         renderItem: (params, api) => {
           const [x0, y0] = api.coord([api.value(0), api.value(2)]);
           const [x1, y1] = api.coord([api.value(1), 0]);
+          const faded = selected !== -1 && params.dataIndex !== selected;
           return {
             type: 'rect',
             shape: { x: x0, y: Math.min(y0, y1), width: x1 - x0, height: Math.abs(y1 - y0) },
-            style: { fill: color, stroke: background, lineWidth: 1 },
+            style: { fill: color, stroke: background, lineWidth: 1, opacity: faded ? 0.3 : 1 },
           };
         },
         encode: { x: [0, 1], y: 2, tooltip: 2 },

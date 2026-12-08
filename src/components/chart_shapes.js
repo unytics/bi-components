@@ -4,7 +4,7 @@
 // Each tag also has its checks here (`checkChartAttributes`): what it cannot draw, said to the author of the
 // dashboard before any query. The component and the validator (src/validate.js) call the same function.
 
-import { displayName, splitAlias, splitList } from '../query_spec.js';
+import { displayName, isCondition, splitAlias, splitList } from '../query_spec.js';
 
 
 // An error of the author, with the code the validator reports it under
@@ -214,6 +214,21 @@ export function histogramBars(rows, { by, measure, width }) {
       return { start, end: Number((start + width).toPrecision(12)), value: isNumber(row[measure]) ? Number(row[measure]) : null };
     })
     .sort((a, b) => a.start - b.start);
+}
+
+// The bar a filter selects: the one whose bin is exactly the `between` of the filter, else -1
+export function selectedBin(bars, filter) {
+  if (!isCondition(filter) || !('between' in filter)) {
+    return -1;
+  }
+  const [from, to] = filter.between;
+  return bars.findIndex((bar) => bar.start === from && bar.end === to);
+}
+
+// The filter a click on a bar sets on `by`: its bin, { between: [start, end] }, both ends included as for every
+// `between`; null (no filter) when that bin is already the filter
+export function binFilter(bar, current) {
+  return selectedBin([bar], current) === 0 ? null : { between: [bar.start, bar.end] };
 }
 
 
