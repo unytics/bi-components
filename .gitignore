@@ -5,8 +5,5 @@ tests/e2e/.vendor/
 docs/examples/playground/.vendor_cache/
 __pycache__/
 dist/
-docs/examples/a2ui/app.bundle.js
-docs/examples/json-render/app.bundle.js
-docs/examples/markdoc/app.bundle.js
 docs/examples/generative-ui/build/
 .scratch/

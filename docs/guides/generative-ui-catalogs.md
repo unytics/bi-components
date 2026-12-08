@@ -229,7 +229,19 @@ const result = validateMarkdoc(source, { measures, setup: 'page' });
 // result.errors: [{ code, line, tag, message }], the line in the Markdoc text
 ```
 
-Markdoc checks the attributes first, with the types and choices of the manifest: an attribute no tag has, a wrong type, a value that is not a choice, a missing `measure`. Then the [validator](generative-ai.md#check-before-you-show) of the library reads the HTML: a measure not in your dictionary, what a sandbox refuses. Each problem has its line in the Markdoc text:
+Markdoc checks the attributes first, with the types and choices of the manifest: an attribute no tag has, a wrong type, a value that is not a choice, a missing `measure`. Then the [validator](generative-ai.md#check-before-you-show) of the library reads the HTML: a measure not in your dictionary, what a sandbox refuses. Each problem has its line in the Markdoc text. This page:
+
+``` markdown
+# Sales
+
+{% source-table name="orders" url="orders.csv" date-column="date" measures-file="measures.json" /%}
+
+{% score-card measure="gross_margin" /%}
+
+{% bar-chart measure="revenue" group-by="country" horizontal="yes" /%}
+```
+
+gives, with the [file of measures](measures.md) of the examples:
 
 ``` text
 line 5: "gross_margin" is not a measure the server knows. The measures are: revenue, orders, units, avg_order_value, web_revenue, web_share.
@@ -243,39 +255,9 @@ The config is written from the [manifest](generative-ai.md#the-system-prompt), a
 
 ## The examples
 
-### Live conversations
+Three pages of this site, with no agent and no key, ask the same questions in each format: [a conversation in A2UI](../examples/generative-ui/a2ui.html), [the same in json-render](../examples/generative-ui/json-render.html) and [the same questions in Markdoc](../examples/generative-ui/markdoc.html). Each reply is checked as above, drawn by the real renderer and answered by DuckDB-WASM in the page. One reply is refused and corrected; a filter and a button send their action to the agent. Open "What the agent sent" under each answer to read the A2UI messages, the json-render spec or the Markdoc text.
 
-Three pages of this site, with no agent and no key: [a conversation in A2UI](../examples/generative-ui/a2ui.html), [the same in json-render](../examples/generative-ui/json-render.html) and [the same questions in Markdoc](../examples/generative-ui/markdoc.html). In A2UI and json-render, five recorded turns, each drawn by the real renderer (the Lit renderer of A2UI, the React renderer of json-render) and answered by DuckDB-WASM in the page:
-
-1. key figures with a comparison, and a line chart against last year, in a `Card` with a `Text`;
-2. a horizontal bar chart with a breakdown, a doughnut, a stacked area over time, and a `Button` that sends an action;
-3. a scatter chart and a histogram. The first reply names an unknown measure: the validator refuses it, the problem goes back to the agent with the id of its component, and the corrected reply is drawn;
-4. a period filter, a value filter and a table: the filters drive every answer of the page;
-5. the action a filter sends to the agent, shown in the transcript, and the agent's recorded answer to it.
-
-In Markdoc, the same turns are text: sentences around the tags, figures inside the sentences (`{% inline-value %}`), a tag of the application for the button (`{% ask-agent %}`), the refused reply sent back with its line in the text.
-
-Open "What the agent sent" under each answer to read the A2UI messages (`createSurface`, `updateComponents`), the json-render spec or the Markdoc text. Source: [`docs/examples/generative-ui`](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui). Locally: `npm run build && npm run build:examples`, then serve the repository root and open `docs/examples/generative-ui/a2ui.html`.
-
-### One recorded message
-
-Two pages with no agent and no key: a recorded message (A2UI) or spec (json-render) of an agent, checked, drawn, and answered by DuckDB-WASM in the page, on the orders of the examples. Each has a second recorded answer, with an unknown measure, that the validator refuses.
-
-- [`docs/examples/a2ui`](https://github.com/unytics/bi-components/tree/main/docs/examples/a2ui): the Lit renderer of A2UI, a `Text` of the basic catalog among the components, and the A2UI actions in a panel.
-- [`docs/examples/json-render`](https://github.com/unytics/bi-components/tree/main/docs/examples/json-render): the React renderer of json-render, and an action of the catalog that tells the agent.
-
-From the root of the repository:
-
-``` bash
-npm ci && npm run build && npm run build:examples
-python3 -m http.server 8000
-```
-
-Then open <http://localhost:8000/docs/examples/a2ui/> and <http://localhost:8000/docs/examples/json-render/>. The browser tests run both.
-
-### A Markdoc page
-
-[`docs/examples/markdoc`](https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc): a page in Markdoc, with its source, filters, key figures, a chart and a tab group, checked with `validateMarkdoc`, rendered by Markdoc and answered by DuckDB-WASM. A second page has a measure that does not exist, a misspelled attribute and a value of the wrong type: the check refuses it, each problem with its line. Same commands, then open <http://localhost:8000/docs/examples/markdoc/>. A conversation in Markdoc is [live on this site](../examples/generative-ui/markdoc.html), next to the ones in A2UI and json-render.
+[What each turn shows, the files, and how to run them locally](../examples/generative-ui/README.md).
 
 ## Limits
 

@@ -1,6 +1,6 @@
 // The catalogs of generative UI frameworks (packages/a2ui, packages/json-render): written from the manifest,
 // accepted by the packages of A2UI and json-render, and checked by the validator of the library, each problem
-// with the id of the component the agent gave. In a browser: tests/e2e/run.mjs ("a2ui", "json-render").
+// with the id of the component the agent gave. In a browser: tests/e2e/run.mjs ("conversation · ...").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,11 +16,20 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
 const json = (file) => JSON.parse(read(file));
 const measures = json('docs/examples/data/measures.json');
-const A2UI_MESSAGE = json('docs/examples/a2ui/agent-message.json');
-const A2UI_REFUSED = json('docs/examples/a2ui/agent-message-unknown-measure.json');
-const SPEC = json('docs/examples/json-render/agent-spec.json');
-const SPEC_REFUSED = json('docs/examples/json-render/agent-spec-unknown-measure.json');
-const EXAMPLE_CATALOG = 'https://unytics.io/bi-components/examples/a2ui/catalog.json';
+// The recorded conversations of the site (docs/examples/generative-ui): every reply passes, but the first reply of
+// the third turn, which names a measure the file does not have
+const A2UI_TURNS = json('docs/examples/generative-ui/a2ui-conversation.json').turns;
+const SPEC_TURNS = json('docs/examples/generative-ui/json-render-conversation.json').turns;
+const A2UI_REFUSED = A2UI_TURNS[2].replies[0];
+const SPEC = SPEC_TURNS[0].replies[0];
+const SPEC_REFUSED = SPEC_TURNS[2].replies[0];
+const EXAMPLE_CATALOG = 'https://unytics.io/bi-components/examples/generative-ui/catalog.json';
+// A message with two problems, the second with a suggestion
+const A2UI_TWO_PROBLEMS = [{ version: '1.0', createSurface: { surfaceId: 'margin', catalogId: EXAMPLE_CATALOG, components: [
+  { id: 'root', component: 'Dashboard', children: ['margin_card', 'by_country'] },
+  { id: 'margin_card', component: 'ScoreCard', title: 'Gross margin', measure: 'gross_margin', compare: 'year' },
+  { id: 'by_country', component: 'BarChart', measure: 'revenue', by: 'contry' },
+] } }];
 
 test('the components of the catalogs: the tags an agent places, with named measures only', () => {
   const components = catalogComponents();
@@ -78,21 +87,27 @@ test('A2UI: @a2ui/web_core loads the catalog, and its schemas accept what the ag
   assert.ok(!bar.safeParse({ measure: 'gross_margin', by: 'country' }).success, 'a measure out of the dictionary');
 });
 
-test('A2UI: the recorded message of the example passes, and gives the tags', () => {
-  const result = validateA2ui(A2UI_MESSAGE, { catalogId: EXAMPLE_CATALOG, measures });
-  assert.deepEqual(result.errors, []);
-  assert.ok(result.ok);
-  const html = dashboardToHtml(a2uiToDashboardJson(A2UI_MESSAGE));
-  assert.match(html, /^<div class="grid grid-cols-2 gap-4">/);
-  assert.match(html, /<h2>Sales this year<\/h2>/);
-  assert.match(html, /<p>Revenue is up on last year/);
-  assert.match(html, /<bar-chart title="Revenue by country" measure="revenue" by="country" horizontal><\/bar-chart>/);
-  assert.match(html, /<data-table measure="revenue, orders, web_share" by="category" totals class="col-span-2"><\/data-table>/);
+test('A2UI: the recorded conversation passes, turn by turn, and gives the tags', () => {
+  // The page checks each reply with the messages it accepted before: the last turn updates a surface of the fourth
+  const accepted = [];
+  for (const [index, turn] of A2UI_TURNS.entries()) {
+    const reply = turn.replies.at(-1);
+    accepted.push(...reply);
+    assert.deepEqual(validateA2ui(accepted, { catalogId: EXAMPLE_CATALOG, measures }).errors, [], `turn ${index + 1}`);
+  }
+  const html = dashboardToHtml(a2uiToDashboardJson(A2UI_TURNS[1].replies[0]));
+  assert.match(html, /<div class="grid grid-cols-2 gap-4">/);
+  assert.match(html, /<bar-chart title="Revenue by country and channel" measure="revenue" by="country" breakdown-by="channel" stacked horizontal><\/bar-chart>/);
+  assert.match(html, /<p>Click a bar to filter every answer on a country.<\/p>/, 'a Text of the basic catalog');
+  assert.match(dashboardToHtml(a2uiToDashboardJson(A2UI_TURNS[3].replies[0])), /<data-table title="By category" measure="revenue, orders, web_share" by="category" totals class="col-span-2"><\/data-table>/);
 });
 
 test('A2UI: problems go back with the id of their component, in the words of the catalog', () => {
-  const result = validateA2ui(A2UI_REFUSED, { catalogId: EXAMPLE_CATALOG, measures });
-  assert.equal(result.ok, false);
+  const refused = validateA2ui(A2UI_REFUSED, { catalogId: EXAMPLE_CATALOG, measures });
+  assert.equal(refused.ok, false);
+  assert.deepEqual(refused.errors.map((error) => [error.surfaceId, error.componentId, error.code, error.prop]), [['baskets', 'countries', 'unknown-measure', 'measure']]);
+
+  const result = validateA2ui(A2UI_TWO_PROBLEMS, { catalogId: EXAMPLE_CATALOG, measures });
   assert.deepEqual(result.errors.map((error) => [error.surfaceId, error.componentId, error.code, error.prop]), [
     ['margin', 'margin_card', 'unknown-measure', 'measure'],
     ['margin', 'by_country', 'unknown-dimension', 'by'],
@@ -150,7 +165,7 @@ test('json-render: the definitions, the catalog of @json-render/core and its pro
   const { defineCatalog } = await import('@json-render/core');
   const { schema } = await import('@json-render/react/schema');
   const catalog = defineCatalog(schema, { components: definitions });
-  assert.ok(catalog.validate(SPEC).success);
+  assert.ok(catalog.validate(SPEC_TURNS[2].replies[1]).success, 'a spec of the components of BI Components only');
   const prompt = catalog.prompt({ customRules: biRules({ measures }) });
   assert.match(prompt, /- BarChart: \{ measure\?: "revenue" \| "orders"/);
   assert.match(prompt, /never write a figure/);
@@ -158,12 +173,13 @@ test('json-render: the definitions, the catalog of @json-render/core and its pro
   assert.match(biRules({ reference: true }).join('\n'), /breakdownBy \(a text\): A second dimension/);
 });
 
-test('json-render: the recorded spec of the example passes; problems come back with the key of their element', () => {
-  const result = validateSpec(SPEC, { measures });
-  assert.deepEqual(result.errors, []);
+test('json-render: the recorded conversation passes; problems come back with the key of their element', () => {
+  for (const [index, turn] of SPEC_TURNS.entries()) {
+    assert.deepEqual(validateSpec(turn.replies.at(-1), { measures }).errors, [], `turn ${index + 1}`);
+  }
   assert.match(dashboardToHtml(specToDashboardJson(SPEC)), /<score-card title="Revenue" measure="revenue" compare="year"><\/score-card>/);
   const refused = validateSpec(SPEC_REFUSED, { measures });
-  assert.deepEqual(refused.errors.map((error) => [error.componentId, error.code]), [['margin_card', 'unknown-measure'], ['by_country', 'unknown-dimension']]);
+  assert.deepEqual(refused.errors.map((error) => [error.componentId, error.code]), [['countries', 'unknown-measure']]);
   assert.deepEqual(validateSpec({ elements: {} }).errors.map((error) => error.message), ['a spec is { root, elements }']);
   // An element of another catalog (a Card of shadcn): left to it, what it holds is checked
   const mixed = validateSpec({ root: 'card', elements: {

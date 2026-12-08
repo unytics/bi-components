@@ -186,7 +186,7 @@ const { ok, errors } = validateMarkdoc(source, { measures });    // errors: [{ l
 const html = Markdoc.renderers.html(Markdoc.transform(Markdoc.parse(source), markdocConfig()));
 ```
 
-The config is written from the manifest of the library, as the catalogs are. See [Markdoc](../guides/generative-ui-catalogs.md#markdoc), the [example](https://github.com/unytics/bi-components/tree/main/docs/examples/markdoc), and [a conversation in Markdoc](../examples/generative-ui/markdoc.html): the answers of an agent as text, with the figures in the sentences and the charts between them.
+The config is written from the manifest of the library, as the catalogs are. See [Markdoc](../guides/generative-ui-catalogs.md#markdoc) and [a conversation in Markdoc](../examples/generative-ui/markdoc.html): the answers of an agent as text, with the figures in the sentences and the charts between them.
 
 ## Catalog or sandbox
 
