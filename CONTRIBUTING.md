@@ -32,6 +32,14 @@ npm run build && pip install mkdocs-material mkdocs-redirects && mkdocs build --
 
 The pages of the site load `src/bi-components.js`: `mkdocs serve` keeps it, so an edit of `src/` shows at once. `mkdocs build` publishes the built files of `dist/` in `assets/bi-components/<hash>/` and points the pages there instead, so that a browser never keeps an old library after a deploy ([`scripts/versioned_library.py`](scripts/versioned_library.py)). A page of the site loads the library with that one script, not with modules of `src/components/`.
 
+The React and Vue apps of the examples are built with Vite, each with its own `package.json`, and published with the site at `examples/react/` and `examples/vue/` (`--apps`: the check requires them). Their browser tests need the FastAPI server of the playground:
+
+```bash
+npm run build && npm run build:apps && mkdocs build --strict && python3 scripts/versioned_library.py site --apps
+uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001 &
+API_URL=http://127.0.0.1:8001 node tests/apps.e2e.mjs
+```
+
 ```bash
 npm run build && npx bi-components eval evals/public --answers evals/answers/reference-run --baseline evals/results/reference-run.json
 ```

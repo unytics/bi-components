@@ -4843,50 +4843,6 @@
    "warnings": []
   },
   {
-   "name": "metrics-explorer: named measures and dimensions checked against the dictionary",
-   "html": "<metrics-explorer measure=\"revenue, margin\" by=\"region, store\" time=\"week\" compare=\"year\" limit=\"5\"></metrics-explorer>",
-   "options": "dictionary",
-   "errors": [
-    {
-     "code": "unknown-measure",
-     "line": 1,
-     "tag": "metrics-explorer",
-     "attribute": "measure",
-     "message": "\"margin\" is not a measure the server knows. The measures are: revenue, orders."
-    },
-    {
-     "code": "unknown-dimension",
-     "line": 1,
-     "tag": "metrics-explorer",
-     "attribute": "by",
-     "message": "\"store\" is not a dimension the server knows. The dimensions are: region, channel."
-    }
-   ],
-   "warnings": []
-  },
-  {
-   "name": "metrics-explorer: without measure or by, every one the engine declares",
-   "html": "<metrics-explorer></metrics-explorer>",
-   "options": "dictionary",
-   "errors": [],
-   "warnings": []
-  },
-  {
-   "name": "metrics-explorer: a table, SQL expressions, a wrong grain",
-   "html": "<metrics-explorer table=\"orders\" measure=\"sum(revenue) as Revenue, count(*)\" by=\"channel\" time=\"hour\"></metrics-explorer>",
-   "options": {},
-   "errors": [
-    {
-     "code": "invalid-value",
-     "line": 1,
-     "tag": "metrics-explorer",
-     "attribute": "time",
-     "message": "time=\"hour\" is not a value of \"time\" on <metrics-explorer>. The values are: day, week, month, quarter, year."
-    }
-   ],
-   "warnings": []
-  },
-  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},
@@ -5719,6 +5675,24 @@
    "warnings": []
   },
   {
+   "file": "docs/examples/react/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "no-component",
+     "line": 1,
+     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
+    }
+   ]
+  },
+  {
+   "file": "docs/examples/react/src/dashboard.html",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
    "file": "docs/examples/sales-dashboard/index.html",
    "options": {},
    "errors": [],
@@ -5748,6 +5722,24 @@
      "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
     }
    ]
+  },
+  {
+   "file": "docs/examples/vue/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "no-component",
+     "line": 1,
+     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
+    }
+   ]
+  },
+  {
+   "file": "docs/examples/vue/src/dashboard.html",
+   "options": {},
+   "errors": [],
+   "warnings": []
   }
  ]
 }

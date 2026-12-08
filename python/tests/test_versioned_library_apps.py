@@ -1,0 +1,60 @@
+"""scripts/versioned_library.py and the React and Vue apps of the examples: in the site, an app names the versioned
+folder of the library, and its own copy of dist/ goes."""
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import versioned_library  # noqa: E402
+
+INDEX = """<!doctype html>
+<html><head>
+  <meta name="bi-components-libraries" content="./bi-components/">
+  <script type="module" crossorigin src="./assets/index-abc.js"></script>
+</head><body><div id="root"></div></body></html>
+"""
+
+
+class AppsTest(unittest.TestCase):
+    def site(self, tmp: str) -> Path:
+        site = Path(tmp)
+        folder = site / versioned_library.FOLDER / "0123456789ab"
+        folder.mkdir(parents=True)
+        (folder / "bi-components.js").write_text("")
+        app = site / "examples/react"
+        (app / "bi-components").mkdir(parents=True)
+        (app / "bi-components/bi-components.js").write_text("")
+        (app / "index.html").write_text(INDEX)
+        return site
+
+    def test_the_app_names_the_versioned_folder_and_loses_its_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = self.site(tmp)
+            self.assertNotEqual(versioned_library.check_apps(site), [])
+            self.assertTrue(versioned_library.publish_app(site, "examples/react", f"{versioned_library.FOLDER}/0123456789ab"))
+            html = (site / "examples/react/index.html").read_text()
+            self.assertIn('content="../../assets/bi-components/0123456789ab/"', html)
+            self.assertFalse((site / "examples/react/bi-components").exists())
+            self.assertEqual(versioned_library.check_apps(site), [])
+
+    def test_a_missing_app_is_a_problem_only_when_required(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            self.assertFalse(versioned_library.publish_app(site, "examples/vue", "assets/bi-components/x"))
+            self.assertEqual(versioned_library.check_apps(site), [])
+            self.assertEqual(len(versioned_library.check_apps(site, required=True)), len(versioned_library.APPS))
+
+    def test_an_app_without_the_meta_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = self.site(tmp)
+            (site / "examples/react/index.html").write_text("<html><head></head></html>")
+            with self.assertRaises(ValueError):
+                versioned_library.publish_app(site, "examples/react", "assets/bi-components/0123456789ab")
+
+
+if __name__ == "__main__":
+    unittest.main()
