@@ -1661,3 +1661,18 @@ test('links: configure turns them on and off, and the frame is told at once', as
   assert.throws(() => dashboard.configure({ links: 'https://shop.example.com/' }), /links must be a list/);
   assert.throws(() => embed(fakePage().container, { html: 'x', links: ['data:,x'], resolveQuery: async () => ({ rows: [] }) }), /links/);
 });
+
+// date-column on a component in a sandbox: the Host must keep it, or the period and the time series of the
+// component apply to the date column of the table (or to none), silently.
+test('sanitizeSpec keeps date_column: the period and the time series use it, checked against the columns', async () => {
+  const { compileSQL } = await import('../src/connectors/sql_compiler.js');
+  const tables = { orders: ['ordered_at', 'shipped_at', 'revenue'] };
+  const spec = sanitizeSpec({ mode: 'table', table: 'orders', metrics: ['sum(revenue)'], date_column: 'shipped_at', date_range: ['2026-01-01', '2026-01-31'], date_granularity: 'month' });
+  assert.equal(spec.date_column, 'shipped_at');
+  const sql = compileSQL(spec, { tables, dateColumns: { orders: 'ordered_at' } });
+  assert.match(sql, /cast\(shipped_at as date\) between date '2026-01-01' and date '2026-01-31'/);
+  assert.match(sql, /date_trunc\('month', shipped_at\)/);
+  assert.doesNotMatch(sql, /ordered_at/);
+  const unknown = sanitizeSpec({ mode: 'table', table: 'orders', metrics: ['sum(revenue)'], date_column: 'salary', date_range: ['2026-01-01', '2026-01-31'] });
+  assert.throws(() => compileSQL(unknown, { tables }), /salary/);
+});

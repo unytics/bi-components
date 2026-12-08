@@ -19,6 +19,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 ### Fixed
 
 - `<score-card>` on a phone: three cards side by side no longer run into each other ("€1,121,103" over "3,836" in the conversations of the site). A card is never wider than its cell, and its figure gets smaller with the card, then wraps as a last resort.
+- In a sandboxed dashboard, `date-column` on a table-mode component is kept: `sanitizeSpec` (Python: `validate_spec`) dropped it, so the period, time series, comparisons and sparklines used the date column of the table, or none. It must be a column name; the validators report an expression in a sandbox (`not-allowed-in-sandbox`).
 
 ### Fixed
 
