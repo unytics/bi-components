@@ -5,6 +5,8 @@
 //
 //   const bytes = await toXlsx({ columns: [{ key: 'revenue', label: 'Revenue', format: 'eur' }], rows });
 
+import { currencyOf } from './format.js';
+
 // Excel's limits: a sheet has 1,048,576 rows (one is the header) and 16,384 columns, a cell 32,767 characters
 export const MAX_ROWS = 1048575;
 export const MAX_COLUMNS = 16384;
@@ -17,6 +19,18 @@ const NAMED = {
   int: '#,##0',
   dec: '#,##0.00',
 };
+// A currency (usd, currency:GBP): its symbol when it says one currency only, else its code, and its digits
+const SYMBOLS = { EUR: '€', USD: '$', GBP: '£', JPY: '¥', CHF: 'CHF' };
+function currencyPattern(code) {
+  let digits = 2;
+  try {
+    digits = new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits;
+  }
+  catch {
+    // (a runtime without the data of this currency: two digits)
+  }
+  return `#,##0${digits ? `.${'0'.repeat(digits)}` : ''} "${SYMBOLS[code] || code}"`;
+}
 const DATE_FORMAT = 'yyyy-mm-dd';
 const DATE_TIME_FORMAT = 'yyyy-mm-dd hh:mm:ss';
 
@@ -28,6 +42,10 @@ export function numberFormat(format) {
   }
   if (Object.hasOwn(NAMED, format)) {
     return NAMED[format];
+  }
+  const currency = currencyOf(format);
+  if (currency) {
+    return currencyPattern(currency);
   }
   const ok = format.length <= 100 && /[0#?]/.test(format) && (format.match(/"/g) || []).length % 2 === 0
     && !/[\u0000-\u001f\u007f]/.test(format);

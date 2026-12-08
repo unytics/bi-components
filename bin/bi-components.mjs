@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The command of BI Components. One command for now:
 //
-//   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--json]
+//   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
 //
 // It checks the HTML of a dashboard (src/validate.js) and prints one line per problem, or JSON with --json.
 // Exit code: 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
@@ -23,6 +23,9 @@ Options:
   --date-columns orders=date,returns=day
                                  The date column of the tables the page does not declare, or a JSON file
                                  { "table": "column" } (for a date column written with a comma)
+  --capabilities file.json       What the engine answered to { "mode": "capabilities" }, or that answer: the modes,
+                                 comparisons and params it accepts are checked, and its dictionary and tables are
+                                 used when --dictionary, --measures and --tables are not given
   --json                         Print { ok, errors, warnings } as JSON
 `;
 
@@ -91,6 +94,10 @@ function parse(args) {
     else if (name === '--tables') {
       options.tables = readJson(value(), name);
     }
+    else if (name === '--capabilities') {
+      const json = readJson(value(), name);
+      options.capabilities = json && typeof json === 'object' && 'capabilities' in json ? json.capabilities : json;  // the answer, or what it holds
+    }
     else if (name === '--date-columns') {
       options.dateColumns = dateColumns(value());
     }
@@ -121,7 +128,7 @@ function validate(args) {
     result = validateDashboard(html, options);
   }
   catch (error) {
-    if (error instanceof TypeError && /^(dictionary|tables|dateColumns) is /.test(error.message)) {
+    if (error instanceof TypeError && /^(dictionary|tables|dateColumns|capabilities)( is |: )/.test(error.message)) {
       throw new UsageError(`--${error.message.replace(/^dateColumns/, 'date-columns')}`);  // a JSON file of another shape
     }
     throw error;

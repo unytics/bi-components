@@ -1,9 +1,50 @@
 // Value formatting helpers shared by the components. Pure functions (browser + Node).
 
-// Numbers follow `variables.locale`, else the language of the page (<html lang>), else English
-const locale = () => globalThis.dashboard?.variables?.locale || globalThis.document?.documentElement?.lang || 'en-US';
+// Numbers follow `variables.locale`, else the language of the page (<html lang>), else English. A component
+// gives its own (the language of the element: i18n.js, localeOf) with the `locale` option.
+const pageLocale = () => globalThis.dashboard?.variables?.locale || globalThis.document?.documentElement?.lang || 'en-US';
 
 export const NAMED_FORMATS = ['eur', 'pct', 'int', 'dec'];
+
+// The currencies of ISO 4217 a format may name: format="usd", format="revenue:gbp", or format="currency:USD".
+// Written here rather than read from Intl.supportedValuesOf, which old browsers lack and which differs between
+// them: a format valid in one browser is valid in all, and in the Python package (python/src/bi_components/measures.py,
+// the same list, checked by tests/format.test.mjs).
+export const CURRENCIES = new Set((
+  'AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF ' +
+  'CLP CNY COP CRC CUC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL ' +
+  'HRK HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD ' +
+  'MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR ' +
+  'RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SLL SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD ' +
+  'TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XDR XOF XPF XSU YER ZAR ZMW ZWG ZWL'
+).split(' '));
+
+// "currency:USD" (any case, spaces allowed around the colon): the explicit form of a currency
+const EXPLICIT_CURRENCY = /^currency\s*:\s*([A-Za-z]+)$/i;
+
+// The currency a format names, as its ISO code: "usd", "USD", "currency:usd" -> "USD". null for any other format,
+// and for "currency:XYZ" when XYZ is not a currency (the validator reports it: currencyProblem).
+export function currencyOf(format) {
+  const text = String(format ?? '').trim();
+  const code = (EXPLICIT_CURRENCY.exec(text)?.[1] ?? text).toUpperCase();
+  return /^[A-Z]{3}$/.test(code) && CURRENCIES.has(code) ? code : null;
+}
+
+// What is wrong with a format that tries to name a currency, or null: "currency:XYZ", "currency:".
+export function currencyProblem(format) {
+  const text = String(format ?? '').trim();
+  const explicit = /^currency\s*(:\s*(.*))?$/i.exec(text);
+  if (!explicit || currencyOf(text)) {
+    return null;
+  }
+  const code = (explicit[2] ?? '').trim();
+  return code ? `"${code}" is not a currency code of ISO 4217 (USD, EUR, GBP, JPY...)` : 'currency needs its code: currency:USD';
+}
+
+// A number format: one of NAMED_FORMATS, or a currency
+export function isNumberFormat(format, named = NAMED_FORMATS) {
+  return named.includes(format) || currencyOf(format) !== null;
+}
 
 // How a <data-table> draws the cells of a column, after its number format: format="revenue:eur:bar".
 // sparkline adds a column after the measure, with its line over time: it goes with one of the others.
@@ -76,7 +117,8 @@ export function parseFormat(raw) {
   const entries = [];
   let shared = null;
   for (const part of String(raw ?? '').split(',')) {
-    if (!part.includes(':')) {
+    // "currency:USD" alone is the format of every measure, not the column "currency"
+    if (!part.includes(':') || EXPLICIT_CURRENCY.test(part.trim())) {
       shared = part.trim() || shared;
       continue;
     }
@@ -102,6 +144,10 @@ export function parseFormat(raw) {
         draw.push(lower);
         words.pop();
       }
+      else if (format === null && words.length > 2 && /^currency$/i.test(words[words.length - 2])) {
+        format = `currency:${last}`;  // revenue:currency:USD
+        words.splice(-2);
+      }
       else if (format === null) {
         format = last;
         words.pop();
@@ -125,10 +171,14 @@ export function parseFormats(raw) {
 }
 
 function numberOptions(format, value, compact) {
-  const extra = compact ? { notation: 'compact', maximumFractionDigits: 1 } : {};
+  const extra = compact ? { notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 } : {};
+  const currency = currencyOf(format);
+  if (currency) {
+    // No cents from 1,000 on: €1,234 rather than €1,234.00. Below, the digits of the currency (none for JPY).
+    const digits = Math.abs(value) >= 1000 ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
+    return { style: 'currency', currency, ...digits, ...extra };
+  }
   switch (format) {
-    case 'eur':
-      return { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : 2, ...extra };
     case 'pct':
       return { style: 'percent', maximumFractionDigits: 1 };
     case 'int':
@@ -140,8 +190,9 @@ function numberOptions(format, value, compact) {
   }
 }
 
-// Formats a value for display. `format` is one of eur | pct | int | dec (or empty).
-export function formatValue(value, format, { compact = false } = {}) {
+// Formats a value for display. `format` is one of eur | pct | int | dec, a currency (usd, currency:USD), or empty.
+// `locale`: the one of the component (its language), else the one of the page.
+export function formatValue(value, format, { compact = false, locale } = {}) {
   if (value === null || value === undefined || value === '') {
     return '—';
   }
@@ -155,11 +206,7 @@ export function formatValue(value, format, { compact = false } = {}) {
     if (!Number.isFinite(value)) {
       return '—';
     }
-    if (!format && !compact && Number.isInteger(value)) {
-      // Historical v1 rendering of raw integers: 1,234,567
-      return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    }
-    return new Intl.NumberFormat(locale(), numberOptions(format, value, compact)).format(value);
+    return numberFormat(locale || pageLocale(), numberOptions(format, value, compact)).format(value);
   }
   if (typeof value === 'object') {
     return JSON.stringify(value);
@@ -167,9 +214,27 @@ export function formatValue(value, format, { compact = false } = {}) {
   return String(value);
 }
 
+// An Intl.NumberFormat per locale and options: making one is slow, a table draws thousands of cells. A locale
+// the browser does not know (lang="xx-invalid!") falls back to English rather than breaking the component.
+const formatters = new Map();
+function numberFormat(locale, options) {
+  const key = JSON.stringify([locale, options]);
+  if (!formatters.has(key)) {
+    let formatter;
+    try {
+      formatter = new Intl.NumberFormat(locale, options);
+    }
+    catch {
+      formatter = new Intl.NumberFormat('en-US', options);
+    }
+    formatters.set(key, formatter);
+  }
+  return formatters.get(key);
+}
+
 // 0.042 -> "+4,2 %"
-export function formatDelta(ratio) {
-  return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(ratio);
+export function formatDelta(ratio, { locale } = {}) {
+  return numberFormat(locale || pageLocale(), { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(ratio);
 }
 
 export function escapeHtml(value) {

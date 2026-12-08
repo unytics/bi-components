@@ -18,6 +18,7 @@ from decimal import Decimal
 from typing import Any, Callable
 
 from ._js import QueryError
+from .contract import is_capabilities_query
 
 __all__ = ["answer_batch", "describe_query", "plain"]
 
@@ -122,6 +123,8 @@ def _answer(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[s
         log.exception("A query failed")
         _emit(on_event, "query_refused", described, started, refused_by="engine", error="Query failed", exception=type(error).__name__)
         return {"error": "Query failed"}
+    if isinstance(result, dict) and "capabilities" in result:  # the answer to {"mode": "capabilities"}
+        return {"capabilities": plain(result["capabilities"])}
     if isinstance(result, dict):
         rows, meta = result.get("rows"), result.get("meta")
     else:
@@ -143,6 +146,7 @@ def answer_batch(
     *,
     max_queries: int = 100,
     on_event: Callable[[dict[str, Any]], Any] | None = None,
+    capabilities: Any = None,
 ) -> dict[str, Any]:
     """Answers the queries of one request of `<source-api>`.
 
@@ -154,6 +158,9 @@ def answer_batch(
       "dimensions", "row_count", "duration_ms", ...}`, or `{"type": "query_refused", ..., "refused_by": "engine",
       "error"}` (and `"exception"`, the class name, for an error that is not a `ValueError`). Never a row, never
       a value of a filter. What it raises is logged, and the batch goes on. See the guide "Observability".
+    - `capabilities`: what your engine accepts (`bi_components.capabilities(...)`, or a function returning it), the
+      answer to `{"mode": "capabilities"}`. Without it, that query goes to `resolve` like the others: an engine of
+      the package answers it, and a `resolve` that refuses it is an engine that accepts everything.
 
     Returns `{"answers": {id: {"rows", "meta"} or {"error"}}}`, ready for `json.dumps`. One query that fails
     does not fail the others. A `QueryError`, or any `ValueError`, raised by `resolve` is the answer of that
@@ -169,4 +176,11 @@ def answer_batch(
         raise QueryError('A batch is { "queries": { id: query } }')
     if len(queries) > max_queries:
         raise QueryError(f"A batch is at most {max_queries} queries")
+    if capabilities is not None:
+        answer_engine = resolve
+
+        def resolve(spec: Any) -> Any:
+            if is_capabilities_query(spec):
+                return {"capabilities": capabilities() if callable(capabilities) else capabilities}
+            return answer_engine(spec)
     return {"answers": {str(query_id): _answer(spec, resolve, on_event) for query_id, spec in queries.items()}}

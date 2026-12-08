@@ -97,7 +97,7 @@ test('large batches are split into several requests', async () => {
 
 test('a query with no answer times out', async () => {
   const { dashboard } = setup({ reply: () => new Promise(() => {}) });
-  await assert.rejects(dashboard.query(card('revenue'), { timeoutMs: 20 }), { message: 'Query timeout after 20 ms' });
+  await assert.rejects(dashboard.query(card('revenue'), { timeoutMs: 20 }), { message: 'No answer after 0.02 s' });
   await sleep(1);
 });
 

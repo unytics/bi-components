@@ -11,12 +11,12 @@
 // The file is trusted: its SQL goes into the queries as written. What comes from a page never does: names are
 // looked up in the file, and values are written as SQL literals, quoted.
 import { sanitizeSpec, restrictFilters } from './host-bridge.js';
-import { measuresDictionary } from '../measures.js';
+import { measuresDictionary, measuresCapabilities } from '../measures.js';
+import { isNumberFormat } from '../format.js';
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/;
 const TABLE = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*){0,2}$/;
 const REFERENCE = /\{([^{}]*)\}/g;
-const NAMED_FORMATS = ['eur', 'pct', 'int', 'dec'];
 const PARAM_TYPES = ['boolean', 'string', 'number'];
 const KEYS = {
   file: ['version', 'table', 'sql', 'time_column', 'dimensions', 'measures', 'params'],
@@ -185,8 +185,8 @@ export function loadMeasures(data, { source = 'The file of measures', defaults =
       return;
     }
     const format = item.format;
-    if (format !== undefined && format !== null && !(typeof format === 'string' && (NAMED_FORMATS.includes(format) || format.includes('0') || format.includes('#')))) {
-      errors.push(`${where}: format ${json(format)} is not eur, pct, int, dec or a spreadsheet pattern such as #,##0.00`);
+    if (format !== undefined && format !== null && !(typeof format === 'string' && (isNumberFormat(format) || format.includes('0') || format.includes('#')))) {
+      errors.push(`${where}: format ${json(format)} is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00`);
     }
     measures[name] = item;
   });
@@ -539,7 +539,11 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
 }
 
 // Checks, applies the rights of the viewer, runs. `run(sql)` returns the rows (a promise or not).
+// `{ mode: 'capabilities' }` is answered with what the engine accepts (measuresCapabilities), and runs nothing.
 export async function queryMeasures(model, payload, run, { rowLevelFilters = null, options = {}, maxLimit, namedQueries } = {}) {
+  if (isObject(payload) && payload.mode === 'capabilities') {
+    return { capabilities: measuresCapabilities(model.data, { named: Object.keys(namedQueries || {}).length > 0 }) };
+  }
   const spec = checkMeasuresQuery(model, payload, { options, maxLimit, namedQueries });
   let compiled = compileMeasuresQuery(model, spec, { rowLevelFilters });
   if (compiled.needsBounds) {

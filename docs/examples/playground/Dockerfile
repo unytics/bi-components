@@ -36,9 +36,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # The Python package of BI Components is installed from the repository (./python in the requirements):
-# its build reads the version in package.json and copies dist/
+# its build reads the version in package.json and copies dist/ and the schemas of the contract
 COPY package.json package.json
 COPY --from=build /repo/dist/ dist/
+COPY schema/ schema/
 COPY python/ python/
 
 # An application needs only one of the two servers; the image carries both, and httpx for the tests

@@ -41,7 +41,7 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `filters.clear()` | Removes every dimension filter. |
 | `filters.getDateRange()` / `filters.setDateRange([start, end] \| null)` | The period (`"YYYY-MM-DD"` strings), kept apart from dimension filters. |
 | `filters.getOptions()` / `filters.setOption(key, value)` | Options of the page (`period_comparison_method`, `date_granularity`, or any key of your own). |
-| `variables` | Read-only values given by the Host, such as `locale`. |
+| `variables` | Read-only values given by the Host, such as `locale`, or `messages`: texts of the [dictionary](customization.md#the-dictionary). |
 | `theme` | `{ mode: "light" \| "dark", palette: string[] }`. |
 | `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads or prints). Returns `unsubscribe()`. |
 | `sync({ theme, variables, filters, dateRange, options })` | Pushes a state from outside: how a page of your own switches to dark mode, and what a Host's `setState` does in a frame. |
@@ -178,8 +178,8 @@ const dashboard = embedDashboard(container, options);
 | `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
 | `theme` | `'light'` or `'dark'` at start. |
-| `lang` | The language of the document (`'en'`). |
-| `title` | The title of the iframe, read by screen readers (`'Dashboard'`). |
+| `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](customization.md#language). |
+| `title` | The title of the iframe, read by screen readers (`'Dashboard'`, `'Tableau de bord'` with `lang: 'fr'`). |
 | `sanitizeParams(params)` | Returns the `params` you accept, or throws. Without it, `params` are dropped. |
 | `valuesMetric` | The metric to add to a query that asks for the values of a dimension (from `<value-filter>`), for engines that need one. |
 | `timeColumn` | The name of the time column of your time series (`'date'`), which a query may sort on. |
@@ -313,8 +313,9 @@ const { ok, errors, warnings } = validateDashboard(html, {
 | `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. `synonyms`, `{ turnover: "revenue" }`, is optional: a word of it gets its name suggested (`Did you mean "revenue"?`) before the closest spelling. `measuresDictionary(model)` of `src/measures.js` builds the whole dictionary from a [file of measures](measures.md). |
 | `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. So is a date column that comes from a `<source-table>` or from `dateColumns`. |
 | `dateColumns` | `{ table: column }`, as `compileSQL` takes it: the date column of the tables the page does not declare (a Host, a backend). |
+| `capabilities` | What the engine answered to `{ mode: 'capabilities' }`, from [`fetchCapabilities`](contract.md#reading-it): the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when `dictionary` and `tables` are not given. `null` (an engine that does not answer): nothing more is checked. |
 
-Every option is optional: the checks that need one are skipped without it. A `dictionary`, `tables` or `dateColumns` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
+Every option is optional: the checks that need one are skipped without it. A `dictionary`, `tables`, `dateColumns` or `capabilities` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
 
 ``` json
 {
@@ -336,7 +337,10 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare` on a chart) with `table`. |
 | `renamed` | A tag or an attribute of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`... The message gives the name to write. |
-| `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
+| `unknown-measure`, `unknown-dimension` | With `dictionary`, or the dictionary of `capabilities`: a name that is not in it. |
+| `mode-not-accepted` | With `capabilities`: a tag with `table` for an engine that does not accept SQL expressions, or a measure (or a `<value-filter>` without `choices`) for one that does not accept named measures. |
+| `comparison-not-accepted` | With `capabilities`: a `compare`, or a choice of `<option-filter option="period_comparison_method">`, that is not one of its comparisons. |
+| `unknown-param` | With `capabilities`: a `param-*` attribute it does not read. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
 | `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-view>`, `<source-api>`. |
 | `missing-date-column` | With `table`: `time` on a chart or a `<bar-chart-grid>`, `sparkline` or `compare` on a `<score-card>`, or a `sparkline` column in the `format` of a `<data-table>`, on a table with no date column. The date column is the `date-column` of the component, else of the `<source-table>` or `<source-view>` of that name, else of `dateColumns`. A table the page does not declare is checked only with `dateColumns`. |
@@ -355,7 +359,7 @@ The rules come from the [manifest](generative-ai.md#the-system-prompt) of the li
 npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json --tables tables.json --json
 ```
 
-`--date-columns orders=date,returns=day` gives `dateColumns`, or a JSON file of it (`--date-columns dates.json`) for a date column written with a comma. `--measures measures.json` takes the dictionary from a [file of measures](measures.md) in JSON, instead of `--dictionary`. `-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
+`--date-columns orders=date,returns=day` gives `dateColumns`, or a JSON file of it (`--date-columns dates.json`) for a date column written with a comma. `--measures measures.json` takes the dictionary from a [file of measures](measures.md) in JSON, instead of `--dictionary`. `--capabilities capabilities.json` gives the [capabilities](contract.md#capabilities) of the engine (its answer, or what it holds). `-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
 
 ## Messages between a frame and its Host
 

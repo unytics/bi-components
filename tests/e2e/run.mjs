@@ -811,6 +811,16 @@ await check('named measures on a file: <source-table measures-file>, the same ta
 
   step('a name the file does not know is refused, with a message to show');
   await assert.rejects(ask({ mode: 'semantic', metrics: ['salary'] }), /Unknown metrics: salary/);
+
+  step('capabilities: the three modes, in the dialect of DuckDB, with the names of the file and the columns of the table');
+  const { capabilities } = await ask({ mode: 'capabilities' });
+  assert.deepEqual(capabilities.modes, ['semantic', 'table', 'named']);
+  assert.equal(capabilities.dialect, 'duckdb');
+  assert.deepEqual(capabilities.comparisons.map((comparison) => comparison.name), ['yoy', 'mom', 'prev_period']);
+  assert.ok(capabilities.dictionary.measures.some((measure) => measure.name === 'revenue' && measure.format === 'eur'));
+  assert.ok(capabilities.dictionary.measures.every((measure) => !('sql' in measure)));
+  assert.ok(capabilities.tables.orders.includes('revenue'));
+  assert.ok('returning_only' in capabilities.params);
   assert.deepEqual(page.problems, []);
   await page.close();
 });
@@ -1176,9 +1186,10 @@ await check('data table · totals: one row computed by the engine, in the three 
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('plain').contentElement).overflow), 'auto');
   // The markup of main, to the character: one row is `<tr data-index data-value class>` and its cells, with no style
   const plain = await page.evaluate(() => document.getElementById('plain').contentElement.innerHTML);
-  assert.ok(plain.startsWith('<table><thead><tr>\n      <th class="" data-column="country">country</th>\n    \n      <th class="number" data-column="sum(revenue) as Revenue">Revenue ▼</th>\n    </tr></thead><tbody>\n      <tr data-index="0" data-value="" class="">\n        <td class="">France</td><td class="number">'), plain.slice(0, 400));
+  // (a header that sorts is a button, reached from the keyboard; aria-sort says the order)
+  assert.ok(plain.startsWith('<table><thead><tr><th class="" data-column="country"><button type="button" class="bic-sort">country</button></th><th class="number" data-column="sum(revenue) as Revenue" aria-sort="descending"><button type="button" class="bic-sort">Revenue<span aria-hidden="true"> ▼</span></button></th></tr></thead><tbody>\n      <tr data-index="0" data-value="" class="">\n        <td class="">France</td><td class="number">'), plain.slice(0, 400));
   assert.ok(plain.endsWith('</td>\n      </tr>\n    </tbody></table>'), plain.slice(-100));
-  assert.doesNotMatch(plain, /style=|<tfoot|bic-/);
+  assert.doesNotMatch(plain.replaceAll(' class="bic-sort"', ''), /style=|<tfoot|bic-/);
 
   step('static page: the total covers the rows cut by limit, and a rate is the rate of the whole');
   const total = await totalRow(page, '#full');
@@ -2986,7 +2997,7 @@ await check('download in a page: the CSV and the Excel file of a table, the CSV 
   step('which components have a button');
   assert.deepEqual(await button('table'), { hidden: false, label: 'Download', menu: ['CSV', 'XLSX'] });
   assert.deepEqual(await button('chart'), { hidden: false, label: 'Download', menu: ['CSV', 'PNG'] });
-  assert.deepEqual(await button('chart-csv'), { hidden: false, label: 'Download', menu: [] });
+  assert.deepEqual(await button('chart-csv'), { hidden: false, label: 'Download as CSV', menu: [] });
   assert.deepEqual(await button('card'), { hidden: false, label: 'Download', menu: ['CSV', 'XLSX'] });
   assert.equal(await button('table-empty').then((found) => found.hidden), true, 'no button on an empty component');
   assert.equal(await button('table-none'), null, 'no button for a format the component does not have');
@@ -3442,7 +3453,7 @@ await check('filters · calendar presets, two filters with a default, the measur
   const period = () => page.evaluate(() => window.dashboard.filters.getDateRange());
   assert.deepEqual(await period(), ['2026-10-01', '2026-10-31']);
   const presets = await page.evaluate(() => [...window.bic.find('#period').shadowRoot.querySelectorAll('option')].map((option) => `${option.value}:${option.textContent.trim()}`));
-  assert.deepEqual(presets, ['all:All Time', 'last_month:Last month', 'this_quarter:Quarter to date', 'last_quarter:Last quarter', 'ytd:Year To Date', 'last_year:Last year', '3m:Three months', 'custom:Custom']);
+  assert.deepEqual(presets, ['all:All time', 'last_month:Last month', 'this_quarter:Quarter to date', 'last_quarter:Last quarter', 'ytd:Year to date', 'last_year:Last year', '3m:Three months', 'custom:Custom']);
   assert.equal(await page.evaluate(() => window.bic.find('#period').shadowRoot.querySelector('select').value), 'last_month');
   const warnings = await page.evaluate(() => window.warnings);
   assert.ok(warnings.some((warning) => warning.includes('"nope" is not a preset')), warnings.join('\n'));
@@ -3826,6 +3837,106 @@ await check('data table · links from a sandboxed dashboard: only with links, op
     context.off('page', record);
     await Promise.all(opened.map((tab) => tab.close().catch(() => {})));
   }
+});
+
+await check('languages · a page in French: no English left in presets, tables, filters and labels; currencies; charts read by a screen reader', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/languages.html`);
+  await settle(page);
+  assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+
+  // Every text a viewer or a screen reader meets in a component: its text, its labels, placeholders and titles
+  const textsOf = (selector) => page.evaluate((s) => {
+    const found = [];
+    const walk = (root) => {
+      for (const node of root.querySelectorAll('*')) {
+        for (const name of ['aria-label', 'placeholder', 'title']) {
+          if (node.getAttribute(name)) {
+            found.push(node.getAttribute(name));
+          }
+        }
+        if (node.shadowRoot) {
+          walk(node.shadowRoot);
+        }
+      }
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent.trim();
+        if (text && walker.currentNode.parentElement?.localName !== 'style') {
+          found.push(text);
+        }
+      }
+    };
+    for (const element of document.querySelectorAll(s)) {
+      walk(element.shadowRoot);
+    }
+    return found;
+  }, selector);
+  // The English of the dictionary, where French says it otherwise: each piece between {parameters}, as a word
+  const english = await page.evaluate(() => {
+    const { en, fr } = window.BIComponents.messages;
+    return Object.keys(en).filter((key) => en[key] !== fr[key]).flatMap((key) => en[key].split(/\{\w+\}/)).map((piece) => piece.trim()).filter((piece) => piece.length >= 2);
+  });
+  const englishIn = (texts) => english.filter((piece) => {
+    const word = new RegExp(`(^|[^\\p{L}])${piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'u');
+    return texts.some((text) => word.test(text));
+  });
+  const french = 'body > :not(div):not(source-table)';
+
+  step('the presets, the table, the filters: in French');
+  const presets = await page.evaluate(() => [...window.bic.find('#period').shadowRoot.querySelectorAll('option')].map((option) => option.textContent.trim()));
+  assert.deepEqual(presets, ['Toute la période', '7 derniers jours', '30 derniers jours', '90 derniers jours', '365 derniers jours', 'Mois en cours', 'Année en cours', 'Personnalisée']);
+  const table = await page.evaluate(() => {
+    const root = window.bic.find('#table').shadowRoot;
+    return { search: root.querySelector('.bic-search').placeholder, range: root.querySelector('.bic-range').textContent, previous: root.querySelector('.bic-previous').getAttribute('aria-label'), total: root.querySelector('tfoot td').textContent };
+  });
+  assert.deepEqual(table, { search: 'Rechercher', range: '1–3 sur 5', previous: 'Page précédente', total: 'Total' });
+  assert.deepEqual(englishIn(await textsOf(french)), []);
+
+  step('numbers and currencies the French way');
+  assert.match((await text(page, '#card')).replace(/[\u202f\u00a0]/g, ' '), /^Chiffre d'affaires [\d ]+ \$US/);
+  assert.match(await page.evaluate(() => window.bic.find('#table').shadowRoot.querySelector('tbody td.number').textContent.replace(/[\u202f\u00a0]/g, ' ')), /^[\d ]+ £GB$/);
+  assert.match(await page.evaluate(() => window.bic.find('#card').shadowRoot.querySelector('.delta').getAttribute('aria-label')), /par rapport à la période précédente$/);
+
+  step('a chart is an image for a screen reader, described from its answer');
+  const label = (selector) => page.evaluate((s) => {
+    const content = window.bic.find(s).shadowRoot.querySelector('.bic-content');
+    return `${content.getAttribute('role')} ${content.getAttribute('aria-label')}`.replace(/[\u202f\u00a0]/g, ' ');
+  }, selector);
+  assert.match(await label('#chart'), /^img Graphique en barres : Chiffre d'affaires par pays, revenue par country\. 5 points\. revenue : minimum [\d ]+ € \(\w+\), maximum [\d ]+ € \(\w+\), total [\d ]+ €\.$/);
+  assert.match(await label('#months'), /^img Graphique en courbes, orders par \w+\. \d+ points\. orders : premier [\d ]+ \(\d{4}-\d{2}-\d{2}\), dernier/);
+
+  step('a part of the page with lang="en": in English, its numbers too');
+  assert.match(await label('#english'), /^img Bar chart, revenue by channel\. 3 points\. revenue: lowest \$[\d,]+ \(\w+\), highest \$[\d,]+ \(\w+\), total \$[\d,]+\.$/);
+  assert.equal(await page.evaluate(() => window.bic.find('#english-table').shadowRoot.querySelector('.bic-search').placeholder), 'Search');
+
+  step('the sort of a table from the keyboard: a button in each header, Enter then Space');
+  const sorted = () => page.evaluate(() => window.bic.find('#table').shadowRoot.querySelector('th[data-column="count(*) as orders"]').getAttribute('aria-sort'));
+  await page.locator('#table th[data-column="count(*) as orders"] button').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.bic.find('#table').shadowRoot.querySelector('th[data-column="count(*) as orders"]')?.getAttribute('aria-sort') === 'descending');
+  await settle(page);
+  await page.locator('#table th[data-column="count(*) as orders"] button').focus();
+  await page.keyboard.press(' ');
+  await page.waitForFunction(() => window.bic.find('#table').shadowRoot.querySelector('th[data-column="count(*) as orders"]')?.getAttribute('aria-sort') === 'ascending');
+  assert.equal(await sorted(), 'ascending');
+
+  step('no data, and texts the app gives: still no English');
+  await page.evaluate(() => window.dashboard.filters.set('channel', 'Nowhere'));
+  await settle(page);
+  assert.equal(await text(page, '#chart'), 'Aucune donnée');
+  assert.equal(await page.evaluate(() => window.bic.find('#chart').shadowRoot.querySelector('.bic-content').getAttribute('role')), null);
+  assert.deepEqual(englishIn(await textsOf(french)), []);
+  await page.evaluate(() => window.BIComponents.setMessages('fr', { 'state.empty': 'Rien à montrer', 'table.search': 'Chercher' }));
+  await page.waitForFunction(() => window.bic.text('#chart') === 'Rien à montrer');
+  await page.evaluate(() => window.dashboard.filters.set('channel', null));
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.bic.find('#table').shadowRoot.querySelector('.bic-search').placeholder), 'Chercher');
+  // From a Host: variables.messages
+  await page.evaluate(() => window.dashboard.sync({ variables: { messages: { fr: { 'table.search': 'Filtrer les lignes' } } } }));
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.bic.find('#table').shadowRoot.querySelector('.bic-search').placeholder), 'Filtrer les lignes');
+  assert.deepEqual(page.problems, []);
+  await page.close();
 });
 
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);

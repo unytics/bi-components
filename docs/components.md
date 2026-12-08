@@ -1083,7 +1083,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     | `measure-option`, `by-option`, `breakdown-by-option` | The name of an option of the page whose value replaces `measure`, `by` or `breakdown-by`: see [Option of the page](#option-of-the-page). | ✓ | ✓ |
     | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. | ✓ | ✓ |
     | `limit` | The number of rows. | ✓ | ✓ |
-    | `format` | `eur`, `pct`, `int` or `dec`: see [number formats](guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:eur, margin_rate:pct"`). With named measures, your server can give it. | ✓ | ✓ |
+    | `format` | `eur`, `pct`, `int`, `dec`, or a currency: `usd`, `gbp`, any code of ISO 4217, or `currency:USD`. See [number formats](guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:usd, margin_rate:pct"`). Numbers are written in the language of the page. With named measures, your server can give it. | ✓ | ✓ |
     | `title` | A title above the component. | ✓ | ✓ |
     | `download` | A download button on the component: see [Download](#download). | ✓ | ✓ |
     | `where` | A SQL condition for this component only. Static page only. | ✓ | |
@@ -1155,14 +1155,44 @@ Three classes place the rest of the page:
 
 A layout of its own for paper (landscape, margins) goes in your CSS, with `@page` and `@media print`. A [custom chart](guides/custom-charts.md) prints as its canvas. A sandboxed dashboard prints from a button of its Host: see [Print a dashboard](guides/sandbox.md#print-a-dashboard).
 
+## Language
+
+The components speak the language of the page, or of the element around them: `lang="fr"` on a `<div>` puts this part of the page in French. Numbers, dates and currencies follow.
+
+=== "Result"
+    <div lang="fr" class="grid" markdown>
+
+    <period-filter presets="all, 30d, 90d, ytd"></period-filter>
+
+    <score-card title="Chiffre d'affaires" table="orders" measure="sum(revenue)" format="usd"></score-card>
+
+    <bar-chart title="Chiffre d'affaires par pays" table="orders" measure="sum(revenue) as CA" by="country" format="eur" height="260px" download></bar-chart>
+
+    <data-table title="Commandes par catégorie" table="orders" by="category" measure="count(*) as Commandes, sum(revenue) as CA" format="CA:eur" totals search page-size="3"></data-table>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <div lang="fr">
+      <period-filter presets="all, 30d, 90d, ytd"></period-filter>
+      <score-card title="Chiffre d'affaires" table="orders" measure="sum(revenue)" format="usd"></score-card>
+      <bar-chart title="Chiffre d'affaires par pays" table="orders" measure="sum(revenue) as CA" by="country" format="eur" height="260px" download></bar-chart>
+      <data-table title="Commandes par catégorie" table="orders" by="category" measure="count(*) as Commandes, sum(revenue) as CA" format="CA:eur" totals search page-size="3"></data-table>
+    </div>
+    ```
+
+English and French are shipped; an app changes some texts or adds a language with `BIComponents.setMessages`. See [Language](guides/customization.md#language) and [the dictionary](guides/customization.md#the-dictionary).
+
 ## What every component does
 
 - **It waits.** A grey placeholder is shown until the first answer, and the content is dimmed while a new one loads.
-- **It says when there is nothing**: "No data" for an empty answer.
+- **It says when there is nothing**: "No data" for an empty answer, in the [language](#language) of the page.
 - **It shows its error**: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.
 - **It filters the page**: a click on a value of its `by` dimension selects it, `Ctrl` / `Cmd` + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.
 - **Its legend filters too**, when it lists values of a dimension (a chart with `breakdown-by`, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with `breakdown-by` keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.
 - **It follows the theme** of the page: see [Theme, formats, language](guides/customization.md).
+- **It is read by screen readers**: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See [Accessibility](guides/customization.md#accessibility).
 
 When no component fits, write the chart yourself: [Custom charts and scripts](guides/custom-charts.md).
 

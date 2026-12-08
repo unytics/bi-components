@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import { loadMeasures, queryMeasures, modelFor, MeasuresError, expandMeasure } from '../src/connectors/measures_engine.js';
+import { assertAnswer, assertValid } from './contract_schema.mjs';
 
 const require = createRequire(import.meta.url);
 // DuckDB-WASM is a dev dependency (npm ci): without it, the tests that run SQL are skipped, the others run.
@@ -76,7 +77,19 @@ async function connect() {
 
 const engine = duckdb ? await connect() : null;
 const model = loadMeasures(MODEL);
-const query = (spec, options = {}) => queryMeasures(model, spec, engine.run, options);
+// Every answer of these tests, and every refusal as <source-api> sends it, follows the contract (schema/answer.schema.json)
+async function query(spec, options = {}) {
+  let answer;
+  try {
+    answer = await queryMeasures(model, spec, engine.run, options);
+  }
+  catch (error) {
+    assertAnswer({ error: error.message }, JSON.stringify(spec));
+    throw error;
+  }
+  assertAnswer({ rows: answer.rows, meta: answer.meta }, JSON.stringify(spec));
+  return answer;
+}
 const rows = async (spec, options) => (await query(spec, options)).rows;
 const refused = async (spec, message, options) => assert.rejects(query(spec, options), (error) => {
   assert.equal(error.message, message);
@@ -102,7 +115,7 @@ test('a file of measures is checked as in Python: every problem, in one error', 
   assert.deepEqual(errors([]), ['the file is an object with version, table or sql, dimensions, measures and params']);
   assert.ok(errors({ version: 1, table: 't', measures: [] }).includes('file: measures is a list of one measure or more'));
   assert.ok(errors({ ...base, table: 't; drop' }).includes('file: table is the name of a table (schema.table is fine). Write a select in sql instead'));
-  assert.deepEqual(errors({ ...base, measures: [{ name: 'n', sql: 'sum(x)', format: 2 }] }), ['measure n: format 2 is not eur, pct, int, dec or a spreadsheet pattern such as #,##0.00']);
+  assert.deepEqual(errors({ ...base, measures: [{ name: 'n', sql: 'sum(x)', format: 2 }] }), ['measure n: format 2 is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00']);
   assert.deepEqual(errors({ ...base, measures: [{ name: 'n', sql: '{n} + 1' }] }), ['measure n: a cycle, n -> n']);
   assert.deepEqual(errors({ ...base, measures: [{ name: 'n', sql: '{x}' }] }), ['measure n: {x} is no measure of the file']);
   assert.deepEqual(errors({ ...base, measures: [{ name: 'r', sql: 'sum(a) / sum(b)', filter: 'a > 0' }] }), ['measure r: with a filter, sql is one aggregate, such as sum(revenue)']);
@@ -223,6 +236,20 @@ test('refusals', needsDuckDB, async () => {
   ]) {
     await refused(spec, message);
   }
+});
+
+test('capabilities: what the engine accepts, with nothing run', async () => {
+  const ran = [];
+  const answer = await queryMeasures(model, { mode: 'capabilities' }, (sql) => ran.push(sql));
+  assertValid('answer', answer);
+  assert.deepEqual(ran, []);
+  const { capabilities } = answer;
+  assert.deepEqual(capabilities.modes, ['semantic']);
+  assert.deepEqual(capabilities.comparisons.map((comparison) => comparison.name), ['yoy', 'mom', 'prev_period']);
+  assert.deepEqual(capabilities.dictionary.dimensions.find((item) => item.name === 'store'), { name: 'store' });  // never its SQL
+  assert.deepEqual(capabilities.params.min_amount, { type: 'number' });  // never its where
+  const named = await queryMeasures(model, { mode: 'capabilities' }, () => [], { namedQueries: { by_store: { metrics: ['revenue'] } } });
+  assert.deepEqual(named.capabilities.modes, ['semantic', 'named']);
 });
 
 test('named queries', needsDuckDB, async () => {

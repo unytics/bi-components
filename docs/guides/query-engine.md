@@ -11,6 +11,8 @@ BI Components draws; **your engine answers**. This page is the contract between 
 
 A **query** is a JSON description of what a component shows: names and values, never SQL unless your engine accepts SQL expressions. An **answer** is `{ rows, meta }`. What happens in between is yours.
 
+The same contract is in two JSON Schemas, to test an engine against, and an engine may say what it accepts: see [The contract](contract.md).
+
 ## What stays in your engine
 
 The tags never say how a figure is computed. That is the point: your rules stay where they are, and neither a developer nor a model can rewrite them in a dashboard.

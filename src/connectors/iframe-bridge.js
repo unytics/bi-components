@@ -14,6 +14,8 @@
 
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { snapshotHtml, whenSettled } from '../print.js';
+import { formatValue } from '../format.js';
+import { msg } from '../i18n.js';
 
 // Subscribers are all notified in the same tick: a few milliseconds are enough to gather the score cards.
 const BATCH_WINDOW_MS = 4;
@@ -95,7 +97,7 @@ export function createIframeBridge(win = window) {
 
   function send(spec, callers, timeoutMs) {
     const reqId = `q${++sequence}`;
-    const timer = win.setTimeout(() => settle(reqId, { error: `Query timeout after ${timeoutMs} ms` }), timeoutMs);
+    const timer = win.setTimeout(() => settle(reqId, { error: msg('error.timeout', { seconds: formatValue(timeoutMs / 1000) }) }), timeoutMs);
     pending.set(reqId, { callers, timer });
     post({ type: 'QUERY_REQ', reqId, spec, batched: callers.length });
   }

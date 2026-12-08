@@ -3,5 +3,6 @@ src/bi_components/frontend/bi-components.js
 src/bi_components/frontend/bi-components-host.js
 src/bi_components/frontend/echarts.js
 src/bi_components/frontend/ssf.js
+src/bi_components/schema/
 build/
 *.egg-info/

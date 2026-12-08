@@ -19,6 +19,7 @@ import { CSV, PNG, XLSX, EXTENSIONS, fileName, pngBytes, sanitizeCsv, saveFile }
 import { MAX_CELL_TEXT, MAX_COLUMNS, MAX_ROWS } from '../xlsx.js';
 import { sanitizeSnapshot } from '../snapshot.js';
 import { LIBRARIES, LIBRARY_FILES } from '../libraries.js';
+import { msg } from '../i18n.js';
 import { clock, describeQuery, emitEvent, since } from '../events.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
@@ -1071,7 +1072,9 @@ export function embedDashboard(container, options = {}) {
   if (typeof options.resolveQuery !== 'function') {
     fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
   }
-  const { components, html, resources = [], css = '', theme, lang = 'en', title = 'Dashboard', base, ...bridgeOptions } = options;
+  const { components, html, resources = [], css = '', theme, lang = 'en', base, ...bridgeOptions } = options;
+  // The title of the frame, read by screen readers: in the language of the dashboard unless given
+  const title = options.title ?? msg('dashboard.title', {}, lang);
   // Checked now, not when the first dashboard is shown, and resolved once: a page whose address changes
   // (a route of a single-page app) still gives every dashboard the same files.
   const script = componentsFile(components, base);

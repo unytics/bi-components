@@ -25,6 +25,7 @@ from typing import Any, Iterable
 
 from ._js import QueryError, fail
 from .batch import plain
+from .contract import COMPARISON_LABELS, CONTRACT, is_capabilities_query
 from .spec import restrict_filters, validate_spec
 
 __all__ = ["MeasuresError", "Model", "DuckDBEngine", "load_measures", "combine_engines"]
@@ -33,7 +34,32 @@ NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,99}")
 TABLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*){0,2}")
 REFERENCE = re.compile(r"\{([^{}]*)\}")
 NAMED_FORMATS = ("eur", "pct", "int", "dec")
+# The currencies of ISO 4217 a format may name: "usd", "currency:USD". The list of src/format.js (CURRENCIES).
+CURRENCIES = frozenset(
+    """
+    AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF
+    CHF CLP CNY COP CRC CUC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD
+    HKD HNL HRK HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD
+    LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP
+    PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SLL SOS SRD SSP STN SVC SYP SZL THB TJS TMT
+    TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XDR XOF XPF XSU YER ZAR ZMW ZWG ZWL
+    """.split()
+)
+EXPLICIT_CURRENCY = re.compile(r"currency\s*:\s*([A-Za-z]+)", re.IGNORECASE)
 PARAM_TYPES = ("boolean", "string", "number")
+
+
+def currency_of(fmt):
+    """The currency a format names, as its ISO code ("usd", "currency:usd" -> "USD"), else None (as currencyOf)."""
+    text = str(fmt or "").strip()
+    match = EXPLICIT_CURRENCY.fullmatch(text)
+    code = (match.group(1) if match else text).upper()
+    return code if len(code) == 3 and code in CURRENCIES else None
+
+
+def is_number_format(fmt):
+    """One of eur, pct, int, dec, or a currency (as isNumberFormat)."""
+    return fmt in NAMED_FORMATS or currency_of(fmt) is not None
 KEYS = {
     "file": ("version", "table", "sql", "time_column", "dimensions", "measures", "params"),
     "dimension": ("name", "sql", "label", "description", "synonyms", "attribute_of"),
@@ -197,8 +223,8 @@ class Model:
                 errors.append(f"{where}: sql is required: an aggregate, such as sum(revenue), or references to other measures, such as {{revenue}} / {{orders}}")
                 continue
             fmt = item.get("format")
-            if fmt is not None and not (isinstance(fmt, str) and (fmt in NAMED_FORMATS or ("0" in fmt or "#" in fmt))):
-                errors.append(f"{where}: format {json.dumps(fmt)} is not eur, pct, int, dec or a spreadsheet pattern such as #,##0.00")
+            if fmt is not None and not (isinstance(fmt, str) and (is_number_format(fmt) or ("0" in fmt or "#" in fmt))):
+                errors.append(f"{where}: format {json.dumps(fmt)} is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00")
             self.measures[name] = item
 
         for name, item in self.measures.items():
@@ -286,6 +312,27 @@ class Model:
             "dimensions": [name for name, item in self.dimensions.items() if not item.get("attribute_of")],
             "attributes": [name for name, item in self.dimensions.items() if item.get("attribute_of")],
             "synonyms": dict(self.synonyms),
+        }
+
+    def capabilities(self, *, named: bool = False) -> dict[str, Any]:
+        """What an engine on this file answers to `{"mode": "capabilities"}`: semantic queries, and named ones
+        when it has some (`named`); the three comparisons when the file has a time column; the names of the file
+        with their labels, formats, descriptions and synonyms, never their SQL; its params, without their where.
+        `measuresCapabilities` of `src/measures.js` writes the same."""
+
+        def pick(item: dict, keys: tuple[str, ...]) -> dict:
+            return {key: item[key] for key in keys if item.get(key) is not None}
+
+        data = self.data
+        return {
+            "contract": CONTRACT,
+            "modes": ["semantic", "named"] if named else ["semantic"],
+            "comparisons": [{"name": name, "label": label} for name, label in COMPARISON_LABELS.items()] if data.get("time_column") else [],
+            "dictionary": {
+                "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in data.get("measures") or []],
+                "dimensions": [pick(item, ("name", "label", "description", "synonyms", "attribute_of")) for item in data.get("dimensions") or []],
+            },
+            "params": {name: pick(item, ("type", "label", "description")) for name, item in (data.get("params") or {}).items()},
         }
 
     def to_json(self) -> dict:
@@ -410,6 +457,11 @@ class DuckDBEngine:
     def dictionary(self) -> dict[str, Any]:
         return self.model.dictionary
 
+    @property
+    def capabilities(self) -> dict[str, Any]:
+        """What this engine answers to `{"mode": "capabilities"}` (see `Model.capabilities`)."""
+        return self.model.capabilities(named=bool(self.named_queries))
+
     def resolve(self, payload: Any) -> Any:
         """A named query (`{"mode": "named", "name": id, ...}`) becomes the query stored on the server,
         with the filters, period and params sent next to its name."""
@@ -480,7 +532,11 @@ class DuckDBEngine:
 
         - `row_level_filters`: `{dimension: allowed values}`, as `restrict_filters` takes it.
         - `options`: the options of the page (`<option-filter>`). Those named in `params` of the file are
-          applied as params; the others are ignored. An `options` key of the query is read the same way."""
+          applied as params; the others are ignored. An `options` key of the query is read the same way.
+
+        `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts."""
+        if is_capabilities_query(payload):
+            return {"capabilities": self.capabilities}
         model = self.model
         spec = self.check(payload, options)
         filters = restrict_filters(spec["filters"], row_level_filters)
@@ -604,7 +660,29 @@ class _Engines:
             merged["synonyms"] = {**dictionary["synonyms"], **merged["synonyms"]}
         return merged
 
+    @property
+    def capabilities(self) -> dict[str, Any]:
+        """What the engines accept together: the names of every file (the first one wins), the comparisons of a
+        file with a time column, named queries when one has some."""
+        each = [engine.capabilities for engine in self.engines]
+
+        def unique(items: list[dict]) -> list[dict]:
+            first: dict[str, dict] = {}
+            for item in items:
+                first.setdefault(item["name"], item)
+            return list(first.values())
+
+        return {
+            "contract": CONTRACT,
+            "modes": ["semantic", "named"] if any("named" in one["modes"] for one in each) else ["semantic"],
+            "comparisons": next((one["comparisons"] for one in each if one["comparisons"]), []),
+            "dictionary": {key: unique([item for one in each for item in one["dictionary"][key]]) for key in ("measures", "dimensions")},
+            "params": {name: item for one in reversed(each) for name, item in one["params"].items()},
+        }
+
     def query(self, payload: Any, row_level_filters: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+        if is_capabilities_query(payload):
+            return {"capabilities": self.capabilities}
         named = payload if isinstance(payload, str) else payload.get("name") if isinstance(payload, dict) and payload.get("mode") == "named" else None
         if named is not None:
             engine = next((engine for engine in self.engines if named in engine.named_queries), self.engines[0])
