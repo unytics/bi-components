@@ -11,6 +11,8 @@ Only the pages of the navigation: a page that no menu links to is not listed her
 import re
 from pathlib import Path
 
+from mkdocs.structure.toc import TableOfContents
+
 _markdown: dict[str, str] = {}
 _sections: list[tuple[str, list]] = []
 
@@ -55,6 +57,15 @@ def _with_includes(markdown, root):
 def on_page_markdown(markdown, page, config, files):
     _markdown[page.file.src_uri] = _with_includes(markdown, Path(config["config_file_path"]).parent)
     return markdown
+
+
+def on_page_context(context, page, config, nav):
+    # The sections of the examples page repeat the Examples menu, and the theme shows the table of contents inside
+    # the menu (toc.integrate, which ignores `hide: toc`): the page gets none. Done here and not in front matter,
+    # because the page is also the README of its folder on GitHub.
+    if page.file.src_uri == "examples/README.md":
+        page.toc = TableOfContents([])
+    return context
 
 
 def on_post_build(config):
