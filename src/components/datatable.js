@@ -92,7 +92,7 @@ class DataTable extends ChartElement {
       td.bic-none { text-align: center; color: var(--bic-muted, inherit); }
       .bic-tools { margin-bottom: .5em; }
       .bic-search {
-        box-sizing: border-box; width: 100%; max-width: 20em; min-height: 2.25em; padding: .3em .65em; font: inherit; font-size: .875em;
+        box-sizing: border-box; width: 100%; max-width: 20em; height: 2.5em; margin: 0; padding: 0 .65em; font: inherit; font-size: .875em; line-height: 1.25; -webkit-appearance: none; appearance: none;
         color: inherit; background: var(--bic-bg, transparent); border: 1px solid color-mix(in srgb, var(--bic-fg, currentColor) 30%, transparent); border-radius: var(--bic-radius, .25rem);
       }
       .bic-search:focus-visible { outline: 2px solid var(--bic-primary, #1240e0); outline-offset: -1px; }

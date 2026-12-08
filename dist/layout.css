@@ -174,11 +174,21 @@
   :where(body, .bic-dashboard) :where(th, td) { text-align: left; vertical-align: top; padding: .5em .75em .5em 0; border-bottom: 1px solid var(--bic-border, currentColor); }
   :where(body, .bic-dashboard) :where(th) { font-size: .8125rem; font-weight: 600; color: var(--bic-muted, inherit); }
   /* Buttons and fields written by the page: the targets and states of the components' own */
-  :where(body, .bic-dashboard) :where(button, select, input:not([type="checkbox"], [type="radio"], [type="range"])) {
-    font: inherit; font-size: .875em; min-height: 2.25em; padding: .3em .65em; box-sizing: border-box; color: inherit;
-    background: var(--bic-bg, Canvas); border: 1px solid color-mix(in srgb, var(--bic-fg, CanvasText) 28%, transparent);
+  /* One height, and no native look: Safari on iOS draws a select, a date and a button each with its own height */
+  :where(body, .bic-dashboard) :where(button, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])) {
+    font: inherit; font-size: .875em; line-height: 1.25; height: 2.5em; padding: 0 .65em; margin: 0; box-sizing: border-box; color: inherit;
+    vertical-align: middle; -webkit-appearance: none; appearance: none;
+    background-color: var(--bic-bg, Canvas); border: 1px solid color-mix(in srgb, var(--bic-fg, CanvasText) 28%, transparent);
     border-radius: var(--bic-radius, .25rem);
   }
+  :where(body, .bic-dashboard) :where(select) {
+    padding-right: 1.9em;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 1em center, right .7em center; background-size: .3em .3em; background-repeat: no-repeat;
+  }
+  :where(body, .bic-dashboard) :where(select[multiple], select[size]) { height: auto; padding-right: .65em; background-image: none; }
+  :where(body, .bic-dashboard) :where(input[type="date"], input[type="datetime-local"], input[type="month"], input[type="time"]) { min-width: 8.75em; text-align: left; }
+  :where(body, .bic-dashboard) :where(input)::-webkit-date-and-time-value { text-align: left; min-height: 1.25em; margin: 0; }
   :where(body, .bic-dashboard) :where(button) { cursor: pointer; }
   :where(body, .bic-dashboard) :where(button:hover) { border-color: color-mix(in srgb, var(--bic-fg, CanvasText) 55%, transparent); }
   :where(body, .bic-dashboard) :where(button[aria-pressed="true"]) { background: var(--bic-primary, Highlight); border-color: var(--bic-primary, Highlight); color: var(--bic-bg, Canvas); }
