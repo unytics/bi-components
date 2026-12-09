@@ -7,9 +7,9 @@ robots: noindex, nofollow
 
 # Feuille de route : trois paris, puis le reste
 
-Cette liste découle de la [stratégie du 9 décembre 2026, après 1.11.0](strategy.md). Elle suit ses trois paris : **(1) le modèle lit les chiffres, puis les dessine** ; **(2) de vraies questions et de vrais modèles** ; **(3) un deuxième utilisateur**. Le reste sert à ne pas ralentir ces trois-là. Les [listes précédentes](done/index.md) sont livrées.
+Cette liste découle de la [stratégie du 9 décembre 2026, après 1.11.0](strategy.md). Elle suit ses trois paris : **(1) le modèle lit les chiffres, puis les dessine** ; **(2) de vraies questions et de vrais modèles, mesurés aussi contre Claude Data** ; **(3) un deuxième utilisateur**. Le reste sert à ne pas ralentir ces trois-là. Les [listes précédentes](done/index.md) sont livrées.
 
-Règles : une version par mois au plus ; aucune intégration, aucun exemple, aucune page sans demande nommée ; [ce qui est gelé](strategy.md#7-le-gel-ce-qui-est-gele-ce-qui-ne-lest-pas) ne reçoit que des corrections. Tailles : S, environ une journée d'agent avec une relecture ; M, deux à trois jours ; L, une semaine ou plus. Aucune page du site ne renvoie ici.
+Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ; [ce qui est gelé](strategy.md#5-le-gel-ce-qui-est-gele-ce-qui-ne-lest-pas) ne reçoit que des corrections. Tailles : S, environ une journée d'agent avec une relecture ; M, deux à trois jours ; L, une semaine ou plus. Aucune page du site ne renvoie ici.
 
 ## Ordre de priorité
 
@@ -33,13 +33,14 @@ Règles : une version par mois au plus ; aucune intégration, aucun exemple, auc
 
 ### 1 · Le modèle lit les chiffres : décisions et brief
 
-- **Pourquoi** : le modèle ne voit jamais les données ; il ne peut ni interpréter ni raconter. Voir le [pari 1](strategy.md#pari-1-le-modele-lit-les-chiffres-puis-les-dessine).
-- **Quoi** : le mainteneur tranche cinq questions, puis un agent écrit le brief (`docs/todo/model-reads-data.md`), qui reprend le cœur de [frozen-dashboards.md](frozen-dashboards.md) (§3.2 la clé canonique, §3.4 le connecteur de rejeu, §3.8 les droits).
+- **Pourquoi** : le modèle ne voit jamais les données ; il ne peut ni interpréter ni raconter. Claude Data et le Data agent de ChatGPT le font déjà : le faire évite d'être en retard, ce qui est à nous, ce sont les droits portés par l'application, les lecteurs sans compte et n'importe quel moteur. Voir le [pari 1](strategy.md#pari-1-le-modele-lit-les-chiffres-puis-les-dessine).
+- **Quoi** : le mainteneur tranche six questions, puis un agent écrit le brief (`docs/todo/model-reads-data.md`), qui reprend le cœur de [frozen-dashboards.md](frozen-dashboards.md) (§3.2 la clé canonique, §3.4 le connecteur de rejeu, §3.8 les droits) et le format des requêtes certifiées de Claude Data.
     1. Vivant ou figé par défaut quand le modèle a commenté les chiffres (proposition : figé, daté, avec « actualiser »).
     2. Où vivent les résultats et combien de temps (proposition : le serveur du Host ; 24 h pour une conversation).
     3. Ce que voit le modèle (proposition : agrégats seulement, 200 lignes ou 20 ko par appel, 5 appels par tour).
     4. La grammaire : un attribut (`result="…"`) ou une requête `named` dont le nom est l'identifiant, sans attribut.
     5. L'opt-in : une entrée de `capabilities` ; d'abord avec Open WebUI et un modèle auto-hébergé, ou dans le périmètre contractuel du premier client.
+    6. Aligner les requêtes nommées sur le format des requêtes certifiées de Claude Data (appel exact, paramètres `{{nom}}` bornés par JSON Schema, *hints*, badge, versionnage) (proposition : oui, pour le mode `named` et la signature).
 - **Fait quand** : le brief est fusionné, avec les décisions, le découpage en PR et un premier jeu de vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? »).
 
 ### 2 · Le modèle lit les chiffres : les premières PR
@@ -47,7 +48,7 @@ Règles : une version par mois au plus ; aucune intégration, aucun exemple, auc
 Dans cet ordre, chacune fusionnable seule, aucune balise nouvelle avant la PR e :
 
 - **a. La clé canonique** (S) : `frozenKey(spec, options)` en JavaScript et `frozen_key` en Python, sur des cas communs (`tests/fixtures/frozen_keys.json`). Phase 1 de [frozen-dashboards.md](frozen-dashboards.md#9-recommandation-et-plan).
-- **b. Le magasin de résultats signé, en Python** (S) : `ResultStore`, sur le modèle de `ViewRegistry` : identifiant HMAC lié à la clé canonique et au périmètre de droits, durée de vie, plafonds de ce qui est rendu au modèle (lignes, octets), résumé (nombre de lignes, totaux, extrêmes). En mémoire ; une table ensuite.
+- **b. Le magasin de résultats signé, en Python** (S) : `ResultStore`, sur le modèle de `ViewRegistry` et au format décidé à l'item 1 (question 6) : identifiant HMAC lié à la clé canonique et au périmètre de droits, durée de vie, plafonds de ce qui est rendu au modèle (lignes, octets), résumé (nombre de lignes, totaux, extrêmes). En mémoire ; une table ensuite.
 - **c. L'outil `query_data`** (M) : dans le serveur MCP (visible du modèle) et dans `Conversation` (JavaScript et Python), qui gagne une boucle d'outils. La requête passe par le même chemin que celles des balises, avec les droits de la personne qui converse. Un test prouve qu'un lecteur limité à un magasin ne lit pas les chiffres d'un autre par cet outil.
 - **d. Le rejeu figé** (S) : le connecteur de rejeu (`createBatchConnector`) et `embedDashboard({ results })` : le frame reçoit les résultats du Host, jamais du HTML ; état « pas dans les résultats » en anglais et en français ; date visible.
 - **e. Les balises renvoient à un résultat** (M) : la forme décidée à l'item 1 ; validateur, référence, un cas d'évaluation ; mode vivant (requête relancée avec les droits du lecteur) et figé.
@@ -56,9 +57,9 @@ Dans cet ordre, chacune fusionnable seule, aucune balise nouvelle avant la PR e 
 
 ### 3 · Évaluations avec de vrais modèles et de vraies questions
 
-- **Pourquoi** : la promesse « faite pour les LLM » n'est pas mesurée ; le pari 1 a besoin d'un point de comparaison.
-- **Quoi** : `npx bi-components eval` avec deux ou trois modèles actuels (`--command`) sur le jeu public et sur un jeu de vraies questions anonymisées du premier client (privé si besoin, scores publiés). Valide, juste, corrections nécessaires, temps de réponse.
-- **Fait quand** : `docs/guides/evals.md` publie un tableau daté de scores par modèle, avec la commande pour le reproduire, avant le 15 janvier 2027.
+- **Pourquoi** : la promesse « faite pour les LLM » n'est pas mesurée ; le pari 1 a besoin d'un point de comparaison ; et la vraie comparaison est Claude Data, pas BI Components contre lui-même.
+- **Quoi** : `npx bi-components eval` avec deux ou trois modèles actuels (`--command`) sur le jeu public et sur un jeu de vraies questions anonymisées du premier client (privé si besoin, scores publiés). Valide, juste, corrections nécessaires, temps de réponse. **Se mesurer contre Claude Data** : les mêmes questions, posées à Claude Data branché sur le moteur du premier client (s'il est exposé par MCP) ou sur un dbt ou un Cube équivalent.
+- **Fait quand** : `docs/guides/evals.md` publie un tableau daté de scores par modèle, avec la commande pour le reproduire et la ligne de référence Claude Data, avant le 15 janvier 2027.
 
 ### 4 · Un deuxième utilisateur
 
@@ -72,7 +73,7 @@ Dans cet ordre, chacune fusionnable seule, aucune balise nouvelle avant la PR e 
 
 ### 5 · Des tests stables, des publications sans accroc
 
-- **Pourquoi** : chaque fusion attend des relances ; 8 publications sur 14 ont échoué depuis le 8 décembre.
+- **Pourquoi** : des tests instables demandent des relances, et la publication ne marche que dans un ordre précis.
 - **Quoi** :
     - tests instables : « render loop » dans Firefox et WebKit ; le tableau de bord de ventes dans Chromium ; un 403 passager du job `apps` sur `fastapi-direct`. Corriger la cause (attente, port, ordre de démarrage), pas ajouter des relances ;
     - publication : lancer la release **juste après** la PR de version, pendant que les fichiers des workflows du tag sont ceux de main (`GITHUB_TOKEN` ne peut pas pousser un tag dont les workflows diffèrent de main ; 1.11.0 a marché ainsi). L'écrire dans `CONTRIBUTING.md`.
@@ -146,13 +147,13 @@ Gelé. Pivot par glisser-déposer, choix des mesures, sélection de période à 
 
 ## Fait
 
-Depuis la [stratégie du matin du 9 décembre](strategy.md) :
+Depuis la stratégie du matin du 9 décembre :
 
 - **1.10.0** publiée sur npm et PyPI (#110) ; CHANGELOG complet. La release GitHub `v1.10.0` manque (item 6).
 - **Un rendu qui lève une exception ne boucle plus** (#114).
 - **Les composants marchent quand Babel recompile `dist/` en mode *loose*** (#119), avec un test.
 - **La démo Supabase en ligne**, sur un vrai projet, vérifiée chaque semaine (#115).
-- **Le plan de [simplification](simplification.md)**, lignes 1 à 14 (#117 à #132) : exemples 24 → 19, deux sources testées par exemple, menu des exemples par axes, comparaisons 16 → 7, guides 30 → 21, CopilotKit retiré, services Cloud Run déployés 8 → 5. La ligne 15 (écrire le gel sur le site et dans `CONTRIBUTING.md`) est annulée (#133, revenu par #135) : le gel est écrit dans la [stratégie](strategy.md#7-le-gel-ce-qui-est-gele-ce-qui-ne-lest-pas) seulement.
+- **Le plan de [simplification](simplification.md)**, lignes 1 à 14 (#117 à #132) : exemples 24 → 19, deux sources testées par exemple, menu des exemples par axes, comparaisons 16 → 7, guides 30 → 21, CopilotKit retiré, services Cloud Run déployés 8 → 5. La ligne 15 (écrire le gel sur le site et dans `CONTRIBUTING.md`) est annulée : le gel est écrit dans la [stratégie](strategy.md#5-le-gel-ce-qui-est-gele-ce-qui-ne-lest-pas) seulement.
 - **Le gel et l'ancien item 7** : tranchés dans la stratégie. Gelés : `<metrics-explorer>`, les catalogues A2UI et json-render. Gardés et non gelés : `<source-supabase>`, Open WebUI, Docusaurus, Svelte.
 - **1.11.0** publiée sur npm, PyPI et GitHub (#134).
 
