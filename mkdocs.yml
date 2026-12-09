@@ -20,15 +20,13 @@ nav:
       - Metrics explorer: https://unytics.io/bi-components/examples/metrics-explorer/
       - GitHub stars: examples/github-stars.md
       - Conference proposals: examples/conference-proposals.md
-      - Cube from the browser: examples/cube.md
+      - "Cube: from the browser, or through your backend": examples/cube.md
       - Supabase from the browser: https://unytics.io/bi-components/examples/supabase/
       - Metrics documentation in Docusaurus: examples/docusaurus-site.md
     - 2 · Your backend:
       - Dashboard on a FastAPI backend: examples/fastapi-direct.md
-      - Dashboard on Cube, through your backend: examples/cube-backend.md
     - 3 · Sandbox:
       - Playground: https://unytics.io/bi-components/examples/playground/
-      - Playground, on Streamlit: https://unytics.io/bi-components/examples/playground-streamlit/
       - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit-basic/
       - Host with a semantic layer: examples/sandbox-semantic-layer/host.html
       - Host with direct queries: examples/sandbox-direct-queries/host.html
@@ -150,6 +148,8 @@ plugins:
         bi_components.md: components.md
         # Removed examples: their page leads to the closest one
         examples/copilotkit.md: examples/ai-sdk.md
+        # Merged examples: their page leads to the page that holds them
+        examples/cube-backend.md: examples/cube.md#through-your-backend
 extra_css:
   - stylesheets/extra.css
 extra:

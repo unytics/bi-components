@@ -1,7 +1,7 @@
 # One image for the Python examples, for Cloud Run (or any container platform). SERVER chooses what runs:
 #
 #   fastapi (default)   the playground, served by FastAPI     docs/examples/playground/servers/fastapi
-#   streamlit           the playground, served by Streamlit   docs/examples/playground/servers/streamlit
+#   streamlit           the playground, served by Streamlit   docs/examples/playground/servers/streamlit (not online)
 #   streamlit-basic     a dashboard among Streamlit widgets   docs/examples/streamlit-basic
 #
 # Build from the root of the repository, which holds the example data:

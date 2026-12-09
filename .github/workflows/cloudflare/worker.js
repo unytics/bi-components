@@ -1,13 +1,14 @@
 // Cloudflare Worker in front of unytics.io (routes in wrangler.toml):
 // - the Python examples, the Cube of the Cube example and the example applications (the chat of the AI SDK, the MCP
-//   server, the FastAPI app in front of Cube) are forwarded to their Cloud Run service (see
-//   APPS), WebSockets included.
+//   server) are forwarded to their Cloud Run service (see APPS), WebSockets included.
 //   The path is kept as is: each application is served under its path (BASE_URL_PATH).
 // - addresses from before the project was renamed and its site reorganized are redirected for good:
 //     /static_bi/...                        -> /bi-components/...
 //     /bi-components/docs/...               -> /bi-components/...        (pages used to live under /docs)
 //     examples that were renamed            -> their new name
 //     the CopilotKit chat, removed          -> the AI SDK chat
+//     the Streamlit playground, offline     -> the playground
+//     Cube through your backend, offline    -> the page of the Cube example
 // Other pages under /bi-components/examples are passed through to the static site untouched.
 //
 // Cloudflare never keeps what a Cloud Run service answers. A fetch() from a Worker reads through the cache of the
@@ -21,7 +22,6 @@ const SITE = '/bi-components';
 // Path of each application -> name of the variable holding the URL of its Cloud Run service
 const APPS = [
   [`${SITE}/examples/playground`, 'PLAYGROUND_ORIGIN'],                      // served by FastAPI
-  [`${SITE}/examples/playground-streamlit`, 'PLAYGROUND_STREAMLIT_ORIGIN'],  // the same, served by Streamlit
   [`${SITE}/examples/streamlit-basic`, 'STREAMLIT_BASIC_ORIGIN'],
   // the REST API of Cube (docs/examples/cube), which the page examples/cube/ calls from the browser
   [`${SITE}/examples/cube-api`, 'CUBE_ORIGIN'],
@@ -29,16 +29,14 @@ const APPS = [
   // stays on the static site: examples/ai-sdk/ is the page, examples/ai-sdk/live/ the app
   [`${SITE}/examples/ai-sdk/live`, 'AI_SDK_ORIGIN'],
   [`${SITE}/examples/mcp-app/mcp`, 'MCP_APP_ORIGIN'],          // the MCP endpoint, for Claude or another client
-  [`${SITE}/examples/cube-backend/app`, 'CUBE_BACKEND_ORIGIN'],
 ];
 // Never kept at the edge, whatever the cache rules of the zone say (a negative TTL means "do not cache"; it takes
 // precedence over cache rules since compatibility date 2025-04-02, see wrangler.toml)
 export const NO_EDGE_CACHE = { cacheEverything: false, cacheTtlByStatus: { '100-599': -1 } };
 // Paths, under an application, whose answers change at every deploy or every call: the API of the playground, the
 // internal endpoints of Streamlit (health, host configuration, its WebSocket), the whole of Cube's REST API, and of
-// the example applications: the routes of the chats and of the Cube app (api/), the tokens of the Cube app
-// (cube-token, signed for 15 minutes) and the MCP endpoint. Browsers must not keep them either.
-const API_PATHS = ['/api', '/_stcore', '/cube-token'];
+// the example applications: the routes of the chat (api/) and the MCP endpoint. Browsers must not keep them either.
+const API_PATHS = ['/api', '/_stcore'];
 const API_APPS = [`${SITE}/examples/cube-api`, `${SITE}/examples/mcp-app/mcp`];
 const MOVED = [
   ['/static_bi', SITE],
@@ -55,6 +53,12 @@ const MOVED = [
   // the CopilotKit chat was removed (in the history, see CHANGELOG.md): its app leads to the same chat on the AI SDK.
   // Its page, examples/copilotkit/, is redirected by mkdocs-redirects (mkdocs.yml).
   [`${SITE}/examples/copilotkit/live`, `${SITE}/examples/ai-sdk/live`],
+  // Two services that showed an example a second time are no longer online (their code stays in the repository):
+  // the playground served by Streamlit leads to the playground, and Cube through your backend, page and app, to the
+  // page of the Cube example, which describes it (mkdocs-redirects also redirects the page, for other hosts).
+  [`${SITE}/examples/playground-streamlit`, `${SITE}/examples/playground`],
+  [`${SITE}/examples/cube-backend/app`, `${SITE}/examples/cube`],
+  [`${SITE}/examples/cube-backend`, `${SITE}/examples/cube`],
 ];
 
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);

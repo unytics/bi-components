@@ -42,19 +42,18 @@ It uses the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets described
 
 ## `deploy-playground.yml`: the Python examples on Cloud Run
 
-Builds one image from [`docs/examples/playground`](../../docs/examples/playground) (the interface prepared at build time, tests run during the build; BI Components is imported from the site, except in the basic Streamlit example, which shows the build carried by the Python package) and deploys it as three Cloud Run services, on every push to `main` that touches the examples or the Python package (`python/`), which the image installs. It can also be started by hand from the Actions tab, on `main`.
+Builds one image from [`docs/examples/playground`](../../docs/examples/playground) (the interface prepared at build time, tests run during the build; BI Components is imported from the site, except in the basic Streamlit example, which shows the build carried by the Python package) and deploys it as two Cloud Run services, on every push to `main` that touches the examples or the Python package (`python/`), which the image installs. It can also be started by hand from the Actions tab, on `main`.
 
 | Service | Runs (`SERVER`) | Address on `unytics.io` |
 |---|---|---|
 | `bi-components-playground` | the playground served by FastAPI | `/bi-components/examples/playground/` |
-| `bi-components-streamlit` | the same playground served by Streamlit | `/bi-components/examples/playground-streamlit/` |
 | `bi-components-streamlit-example` | the basic Streamlit example | `/bi-components/examples/streamlit-basic/` |
 
-The two Streamlit services keep the names they were created with, so that no orphan service is left behind. All three use the same two service accounts.
+The Streamlit service keeps the name it was created with, so that no orphan service is left behind. Both use the same two service accounts. The image can also serve the playground with Streamlit (`SERVER=streamlit`, [`servers/streamlit`](../../docs/examples/playground/servers/streamlit)): it is tested in the job `python` of `tests.yml`, and no longer deployed, since it was the same playground a second time. Its former address, `/bi-components/examples/playground-streamlit/`, redirects to the playground.
 
 It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare) (with `cloudflare/deploy.sh`, which `deploy-example-apps.yml` runs too), which forwards each of these addresses, and those of the example applications below, to its service (WebSockets included) and redirects the addresses that moved: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), and the examples that were renamed or removed. Other pages under `/bi-components/examples/` pass through to the static site.
 
-Cloudflare keeps nothing these services answer: the Worker asks the cache to bypass every request it forwards (a zone cache rule would otherwise keep, for instance, the playground's `api/config` for 2 hours after a deploy, whatever the service says), and the answers of APIs (`api/` of the playground, `_stcore/` of Streamlit, the whole of `cube-api/`) are sent with `Cache-Control: no-store`. The static site keeps the cache rules of the zone. After the deploy, the workflow purges the four applications from the Cloudflare cache, under `unytics.io` and under the address of each service (a `fetch()` from a Worker is cached under the address it fetches). It uses the same `CLOUDFLARE_API_TOKEN` as `publish-docs.yml`, with the **Cache Purge** permission; without it, the step only warns.
+Cloudflare keeps nothing these services answer: the Worker asks the cache to bypass every request it forwards (a zone cache rule would otherwise keep, for instance, the playground's `api/config` for 2 hours after a deploy, whatever the service says), and the answers of APIs (`api/` of the playground, `_stcore/` of Streamlit, the whole of `cube-api/`) are sent with `Cache-Control: no-store`. The static site keeps the cache rules of the zone. After the deploy, the workflow purges the three applications (the playground, the Streamlit example, Cube) from the Cloudflare cache, under `unytics.io` and under the address of each service (a `fetch()` from a Worker is cached under the address it fetches). It uses the same `CLOUDFLARE_API_TOKEN` as `publish-docs.yml`, with the **Cache Purge** permission; without it, the step only warns.
 
 GitHub authenticates to Google Cloud with **Workload Identity Federation**: no key is stored in GitHub, and only workflows of this repository running on `main` can deploy.
 
@@ -141,7 +140,7 @@ The workflow reads six secrets in all; they appear as `***` in the run logs.
 
 **5. Contact button (optional).** The "New chat" dialog of the playground has a contact button. It leads to `CONTACT_URL` (label: `CONTACT_LABEL`), two values set at the top of the workflow and passed to the Cloud Run services; when `CONTACT_URL` is empty, the button leads to the issues of the repository.
 
-**6. The dbt Semantic Layer (optional).** The "Metrics engine" choice of the playground offers the dbt Semantic Layer when the repository has the secrets `DBT_SL_TOKEN` (a service token with the "Semantic Layer Only" and "Metadata Only" permissions) and `DBT_SL_ENVIRONMENT_ID`, and `DBT_SL_HOST` for an account outside the US (`emea`, `au`, or its host). The dbt project of that environment must be `docs/examples/metricflow`, or have its names. The workflow passes them to the two playground services; without them, the choice is shown disabled and the deploy goes on. Each metric queried is billed by dbt. See [the guide](../../docs/guides/dbt-semantic-layer.md).
+**6. The dbt Semantic Layer (optional).** The "Metrics engine" choice of the playground offers the dbt Semantic Layer when the repository has the secrets `DBT_SL_TOKEN` (a service token with the "Semantic Layer Only" and "Metadata Only" permissions) and `DBT_SL_ENVIRONMENT_ID`, and `DBT_SL_HOST` for an account outside the US (`emea`, `au`, or its host). The dbt project of that environment must be `docs/examples/metricflow`, or have its names. The workflow passes them to the playground service; without them, the choice is shown disabled and the deploy goes on. Each metric queried is billed by dbt. See [the guide](../../docs/guides/dbt-semantic-layer.md).
 
 ### If your organisation restricts public services
 
@@ -149,20 +148,19 @@ The service is deployed with `--allow-unauthenticated`. If the organisation poli
 
 ## `deploy-example-apps.yml`: the example applications on Cloud Run
 
-Builds one image per application, from the root of the repository, and deploys it as its own Cloud Run service, on every push to `main` that touches these examples, the library (`src/`, which the chat bundles), the Python package (which the Cube app imports) or the example data. It can also be started by hand from the Actions tab, on `main`.
+Builds one image per application, from the root of the repository, and deploys it as its own Cloud Run service, on every push to `main` that touches these examples, the library (`src/`, which the chat bundles) or the example data. It can also be started by hand from the Actions tab, on `main`.
 
 | Service | Image | Address on `unytics.io` |
 |---|---|---|
 | `bi-components-ai-sdk` | [`docs/examples/ai-sdk/Dockerfile`](../../docs/examples/ai-sdk/Dockerfile) | `/bi-components/examples/ai-sdk/live` |
 | `bi-components-mcp-app` | [`docs/examples/mcp-app/Dockerfile`](../../docs/examples/mcp-app/Dockerfile) | `/bi-components/examples/mcp-app/mcp` (the MCP endpoint) |
-| `bi-components-cube-backend` | [`docs/examples/cube/Dockerfile.app`](../../docs/examples/cube/Dockerfile.app) | `/bi-components/examples/cube-backend/app/` |
 
 Each address is under the page of its example, which stays on the static site: `examples/ai-sdk/` is the page, `examples/ai-sdk/live` the app.
 
 - The chat is a Next.js server (`output: 'standalone'`, with `basePath` set at build time), with `dist/` of the repository built in the image. It runs in recorded mode: no `MODEL` and no key are deployed, and a recorded model answers the suggested questions (`lib/recorded.mjs` of the example).
 - The MCP server answers over streamable HTTP, statelessly, with read-only tools on the public sample orders.
-- The Cube app is `app.py` of the Cube example, in front of the `bi-components-cube` service of `deploy-playground.yml` (it is skipped, with a warning, while that service does not exist). It uses the same secret: `CUBE_API_SECRET` if the repository has one, else the public one of the example.
+Both use `--min-instances 0` (no cost without visitors; the first request after a while waits for an instance to start) and `--max-instances 2`. The workflow then checks each service at its Cloud Run address (with retries, while a new revision starts), deploys the Worker, and runs [`tests/example_apps.live.mjs`](../../tests/example_apps.live.mjs) against `unytics.io` in Chromium: a recorded question draws a dashboard whose queries are answered, the MCP server lists and calls its tools.
 
-All three use `--min-instances 0` (no cost without visitors; the first request after a while waits for an instance to start) and `--max-instances 2`. The workflow then checks each service at its Cloud Run address (with retries, while a new revision starts), deploys the Worker, and runs [`tests/example_apps.live.mjs`](../../tests/example_apps.live.mjs) against `unytics.io` in Chromium: a recorded question draws a dashboard whose queries are answered, the MCP server lists and calls its tools, the Cube app draws its two pages.
+It uses the same Google Cloud project, service accounts and secrets as `deploy-playground.yml`: nothing more to set up. The images are pushed to the same Artifact Registry repository (`ai-sdk`, `mcp-app`). The test job `example-apps` of `tests.yml` builds the images of the two Node applications on every pull request and runs the same checks against them.
 
-It uses the same Google Cloud project, service accounts and secrets as `deploy-playground.yml`: nothing more to set up. The images are pushed to the same Artifact Registry repository (`ai-sdk`, `mcp-app`, `cube-backend`). The test job `example-apps` of `tests.yml` builds the images of the two Node applications on every pull request and runs the same checks against them; the job `cube` does it for the Cube app.
+The FastAPI app of the Cube example ([`docs/examples/cube/Dockerfile.app`](../../docs/examples/cube/Dockerfile.app)) is no longer deployed: the page of the Cube example queries Cube from the browser, and describes the version through a backend. The job `cube` of `tests.yml` still builds its image and checks its two pages in Chromium, in front of a real Cube. Its former addresses, `/bi-components/examples/cube-backend/` and `/bi-components/examples/cube-backend/app/`, redirect to `/bi-components/examples/cube/`.

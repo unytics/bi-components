@@ -125,14 +125,14 @@ jobs:
           node tests/cube.live.mjs
       # The playground with Cube: the Host asks Cube for its sandboxed frame. The browser test answers it from
       # tests/fixtures/cube_playground.json; here it asks this Cube, and the recording must not change.
-      # The image of the app on Cloud Run (Dockerfile.app), under its path on the site, in front of this Cube
-      - name: The Cube app of the site (Dockerfile.app) in a browser
+      # The image of the app (Dockerfile.app), served under a path as behind a proxy, in front of this Cube
+      - name: The image of the Cube app (Dockerfile.app) in a browser
         run: |
           docker build -f docs/examples/cube/Dockerfile.app -t bi-components-cube-backend .
-          docker run -d --name cube-backend --network host -e PORT=8001 -e CUBE_URL=http://localhost:4000 \
+          docker run -d --name cube-backend --network host -e PORT=8001 -e BASE_URL_PATH=cube/app -e CUBE_URL=http://localhost:4000 \
             -e CUBE_PUBLIC_URL=http://localhost:4000/cubejs-api/v1 bi-components-cube-backend
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8001/bi-components/examples/cube-backend/app/ >/dev/null && break; sleep 1; done
-          CUBE_BACKEND_URL=http://127.0.0.1:8001/bi-components/examples/cube-backend/app/ CI=1 node tests/example_apps.live.mjs \
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8001/cube/app/ >/dev/null && break; sleep 1; done
+          CUBE_BACKEND_URL=http://127.0.0.1:8001/cube/app/ CI=1 node tests/example_apps.live.mjs \
             || (docker logs cube-backend; exit 1)
       - name: The answers of the playground with Cube
         run: |

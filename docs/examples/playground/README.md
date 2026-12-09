@@ -13,7 +13,7 @@ The interface and the logic are shared. Only the server differs, and **you only 
 | Server | Choose it when | Run it (from the root of the repository) |
 |---|---|---|
 | **[FastAPI](servers/fastapi)** | Your application is a web page with an HTTP backend. This is the one behind the live address. | `npm ci && npm run build`, `pip install -r docs/examples/playground/servers/fastapi/requirements.txt` then `uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000` |
-| **[Streamlit](servers/streamlit)** | Your team already builds with Streamlit. [Live](https://unytics.io/bi-components/examples/playground-streamlit/) | `npm ci && npm run build`, `pip install -r docs/examples/playground/servers/streamlit/requirements.txt` then `streamlit run docs/examples/playground/servers/streamlit/app.py` |
+| **[Streamlit](servers/streamlit)** | Your team already builds with Streamlit. Not online: run it on your machine. | `npm ci && npm run build`, `pip install -r docs/examples/playground/servers/streamlit/requirements.txt` then `streamlit run docs/examples/playground/servers/streamlit/app.py` |
 
 Both serve the same page and give the same answers (a test checks it). The page says which one served it, under the reply box.
 
@@ -139,7 +139,7 @@ To try it with no key, the toy model of the Streamlit example: `BIC_MODEL=toy_mo
 
 ## Deployment: Cloud Run behind Cloudflare
 
-One image serves three Cloud Run services; the `SERVER` environment variable chooses what runs (`fastapi`, `streamlit`, or `streamlit-basic` for the [smaller Streamlit example](../streamlit-basic)).
+One image, three things it can run: the `SERVER` environment variable chooses (`fastapi`, `streamlit`, or `streamlit-basic` for the [smaller Streamlit example](../streamlit-basic)). The site runs two of them as Cloud Run services, `fastapi` and `streamlit-basic`; the Streamlit playground is not online.
 
 ```bash
 docker build -f docs/examples/playground/Dockerfile -t bi-components-playground .
