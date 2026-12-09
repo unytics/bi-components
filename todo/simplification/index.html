@@ -3493,6 +3493,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#decisions-du-mainteneur-et-pourquoi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Décisions du mainteneur, et pourquoi
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pour-lagent-qui-fait-une-pr-de-ce-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pour l'agent qui fait une PR de ce plan
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1-en-dix-lignes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3582,6 +3604,30 @@
 <p><em>9 décembre 2026. Proposition, pas encore décidée. Elle applique l'axe 4 « Réduire » de la <a href="../strategy/">stratégie</a> et l'item 10 de la <a href="../">feuille de route</a>. Faite sur <code>origin/main</code> (e6efe05), en lecture seule. Le mainteneur décide ; un agent appliquera ensuite, PR par PR (§5).</em></p>
 <p>Positionnement servi : <em>la couche d'affichage, écrite par un LLM, des moteurs de métriques que les entreprises possèdent déjà ; votre moteur répond, avec les droits de la personne qui regarde</em>. Cas central : une conversation sur ses chiffres, dans une app existante, avec un moteur maison. Tout ce qui suit est jugé contre ce cas.</p>
 <hr />
+<h2 id="decisions-du-mainteneur-et-pourquoi">Décisions du mainteneur, et pourquoi<a class="headerlink" href="#decisions-du-mainteneur-et-pourquoi" title="Permanent link">¶</a></h2>
+<p>Prises le 9 décembre 2026, après relecture de cette proposition. Elles priment sur toute autre ligne du document. <strong>Une PR ne retire ni ne réduit rien de ce qui suit.</strong></p>
+<ul>
+<li><strong>Les requêtes SQL directes sont une force du projet</strong>, pas un mode de second rang : interroger les données sans avoir prédéfini de mesures. L'exemple « A model-written dashboard, with direct SQL » reste en ligne et dans le menu, à égalité avec la version sur mesures nommées. Les guides ne présentent pas le SQL direct comme une exception.</li>
+<li><strong>Supabase reste</strong> : sa démo en ligne est vérifiée sur un vrai projet (#115), contrôlée chaque semaine, et il fait venir du monde.</li>
+<li><strong>Docusaurus reste</strong>, pour la même raison, sans lockfile pour limiter son coût.</li>
+<li><strong>Open WebUI reste</strong> : un grand réseau de distribution en a besoin (chat auto-hébergé, modèle au choix). L'exemple MCP App ne le remplace pas.</li>
+<li><strong>Svelte reste</strong> : de plus en plus utilisé, et il montre que les balises marchent sans enveloppe.</li>
+<li><strong>GitHub stars et Conference proposals deviennent « Data from any API »</strong>, au lieu d'être retirés : ce sont les seuls exemples sur n'importe quelle API JSON, sans moteur ni backend.</li>
+<li><strong>Un exemple, une façon de faire, un dossier copiable seul</strong> (§3.0) : une seule version en ligne, deux sources liées (statique, bac à sable), toutes testées en CI. Les deux exemples de bac à sable (mesures nommées, SQL direct) restent deux apps, pas deux onglets.</li>
+<li><strong>« Host » sort des titres d'exemples</strong> (jargon) ; il reste dans les guides, pour le rôle technique.</li>
+</ul>
+<h2 id="pour-lagent-qui-fait-une-pr-de-ce-plan">Pour l'agent qui fait une PR de ce plan<a class="headerlink" href="#pour-lagent-qui-fait-une-pr-de-ce-plan" title="Permanent link">¶</a></h2>
+<ol>
+<li>Lire <code>docs/todo/strategy.md</code>, puis <strong>tout</strong> ce document, en commençant par les décisions ci-dessus et le §3.0.</li>
+<li>Faire <strong>une seule ligne du plan</strong> (§5), sans toucher à ce qui relève d'une autre. Un défaut trouvé ailleurs va dans le rapport, pas dans la PR.</li>
+<li><strong>Aucune adresse publiée ne casse</strong> : chaque page ou app retirée, renommée ou fusionnée a sa redirection (<code>mkdocs-redirects</code> pour les pages Markdown, liste <code>MOVED</code> du Worker et <code>tests/router_worker.test.mjs</code> pour les apps), vérifiée après la publication.</li>
+<li><strong>Avant et après</strong> : captures (Playwright, <code>deviceScaleFactor</code> 1) des pages touchées, dans le rapport.</li>
+<li>Garder ce que dit chaque page fusionnée ou raccourcie quand c'est vrai et utile ; couper les doublons, pas l'information. Les exemples restent copiables seuls.</li>
+<li>Tout passe : <code>npm test</code>, <code>npm run build</code>, <code>mkdocs build --strict</code>, les tests Python, les tests e2e touchés (Chromium en local, trois navigateurs en CI).</li>
+<li>Ajouter sa ligne au <code>## Unreleased</code> de <code>CHANGELOG.md</code> (section Documentation, §5), et cocher la ligne du plan dans ce document.</li>
+<li>Ne jamais nommer le premier client : écrire « un grand réseau de distribution ». Aucun nom de modèle dans les commits ni les PR.</li>
+<li>Ouvrir la PR ; <strong>ne la fusionner qu'avec l'accord du mainteneur</strong>.</li>
+</ol>
 <h2 id="1-en-dix-lignes">1. En dix lignes<a class="headerlink" href="#1-en-dix-lignes" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -4435,7 +4481,7 @@ Compare
 <p><strong>Comment le site redirige aujourd'hui.</strong> Deux mécanismes, déjà en place :</p>
 <ul>
 <li><strong><code>mkdocs-redirects</code></strong> (<code>plugins.redirects.redirect_maps</code> de <code>mkdocs.yml</code>, sept entrées) : une page retirée devient une page HTML qui renvoie vers la nouvelle. Il ne marche que pour les pages Markdown. Il sait viser une ancre (<code>old.md: new.md#section</code>) depuis la version 1.2 (à vérifier dans la première PR qui s'en sert).</li>
-<li><strong>Le Worker Cloudflare</strong> (<code>.github/workflows/cloudflare/worker.js</code>, liste <code>MOVED</code>, réponse 301) : seulement sous <code>unytics.io/bi-components/examples*</code> (routes de <code>wrangler.toml</code>). C'est lui qui doit rediriger les apps et services retirés (<code>examples/svelte/</code>, <code>examples/copilotkit/live</code>, <code>examples/playground-streamlit</code>, <code>examples/cube-backend/app</code>), parce que ce ne sont pas des pages Markdown. Ajouter chaque entrée à <code>tests/router_worker.test.mjs</code>.</li>
+<li><strong>Le Worker Cloudflare</strong> (<code>.github/workflows/cloudflare/worker.js</code>, liste <code>MOVED</code>, réponse 301) : seulement sous <code>unytics.io/bi-components/examples*</code> (routes de <code>wrangler.toml</code>). C'est lui qui doit rediriger les apps et services retirés (<code>examples/copilotkit/live</code>, <code>examples/playground-streamlit</code>, <code>examples/cube-backend/app</code>), parce que ce ne sont pas des pages Markdown. Ajouter chaque entrée à <code>tests/router_worker.test.mjs</code>.</li>
 </ul>
 <p>À ajouter dès la PR 1 : <code>validation: { anchors: warn }</code> dans <code>mkdocs.yml</code>, pour que <code>--strict</code> attrape aussi les ancres cassées par les fusions.</p>
 <table>
@@ -4458,90 +4504,97 @@ Compare
 </tr>
 <tr>
 <td>2</td>
-<td>Fusionner les deux exemples sur API externe en « Data from any API »</td>
-<td><code>conference-proposals.md</code> devient la page (titre, phrase « sans moteur »), <code>github-stars.md</code> y devient un encart, liens mis à jour (<code>static-page.md</code>, <code>examples/README.md</code>)</td>
-<td><code>mkdocs-redirects</code> : <code>github-stars.md</code> → la page fusionnée ; Worker : <code>github_stars</code> pointe vers elle</td>
-<td>S</td>
-</tr>
-<tr>
-<td>3</td>
-<td>Décomposer React, Vue et Svelte en deux sources chacune (§3.0) ; Docusaurus sans lockfile</td>
-<td><code>APPS</code> de <code>scripts/build_apps.mjs</code> et de <code>versioned_library.py</code> (une app de plus par framework, une seule publiée), un test e2e par source, le test des <code>dashboard.html</code> identiques, job <code>apps</code>, <code>exclude_docs</code> ; liens « Source : statique · bac à sable » sur les trois pages ; Docusaurus : <code>package-lock.json</code> supprimé, versions bornées, <code>install</code> sans <code>npm ci</code>, build limité à ses chemins, à la publication et à un contrôle hebdomadaire</td>
-<td>Worker : l'adresse de la version qui n'est plus publiée (React statique, Vue et Svelte bac à sable) vers celle qui l'est</td>
-<td>M</td>
-</tr>
-<tr>
-<td>3 bis</td>
-<td>Deux sources pour Sales dashboard, Supabase, Cube et FastAPI (§3.0)</td>
-<td>Pour chacun, un dossier bac à sable à côté de la version publiée, son test e2e, les liens sur la page ; Cube : la version bac à sable vient de l'actuel <code>dashboard.html</code></td>
-<td>Aucune</td>
-<td>M</td>
-</tr>
-<tr>
-<td>3 ter</td>
-<td>Un test CI de la librairie recompilée par Babel en mode « loose »</td>
-<td>Recompiler <code>dist/bi-components.js</code> comme le font Docusaurus, Create React App ou un vieux Webpack, et vérifier qu'une page simple s'affiche ; puis rendre le code compatible (pas de <code>[...map]</code> ni de <code>[...set]</code>)</td>
-<td>Aucune</td>
-<td>S</td>
-</tr>
-<tr>
-<td>4</td>
 <td>Retirer CopilotKit</td>
 <td>Dossier, page, image et service de <code>deploy-example-apps.yml</code>, job <code>example-apps</code>, <code>APPS</code> du Worker, <code>deploy.sh</code></td>
 <td><code>mkdocs-redirects</code> : <code>copilotkit.md</code> → <code>examples/ai-sdk.md</code> ; Worker : <code>examples/copilotkit/live</code> → <code>examples/ai-sdk/live</code></td>
 <td>M</td>
 </tr>
 <tr>
-<td>5</td>
+<td>3</td>
 <td>Retirer deux services en double</td>
 <td><code>playground-streamlit</code> et <code>cube-backend</code> : déploiement, Worker, <code>deploy.sh</code>, purge ; fusion de <code>cube-backend.md</code> dans <code>cube.md</code> ; le job <code>cube</code> garde le test local de <code>Dockerfile.app</code> ou le retire</td>
 <td>Worker : <code>examples/playground-streamlit</code> → <code>examples/playground</code>, <code>examples/cube-backend</code> → <code>examples/cube</code> ; <code>mkdocs-redirects</code> : <code>cube-backend.md</code> → <code>cube.md</code></td>
 <td>S, puis suppression des services par le mainteneur</td>
 </tr>
 <tr>
+<td>4</td>
+<td>Fusionner les deux exemples sur API externe en « Data from any API »</td>
+<td><code>conference-proposals.md</code> devient la page (titre, phrase « sans moteur »), <code>github-stars.md</code> y devient un encart, liens mis à jour (<code>static-page.md</code>, <code>examples/README.md</code>)</td>
+<td><code>mkdocs-redirects</code> : <code>github-stars.md</code> → la page fusionnée ; Worker : <code>github_stars</code> pointe vers elle</td>
+<td>S</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Docusaurus sans lockfile</td>
+<td><code>package-lock.json</code> supprimé ; versions bornées dans <code>package.json</code> (<code>~</code> sur Docusaurus) ; <code>npm install</code> au lieu de <code>npm ci</code> pour cette app ; son build ne tourne que si son dossier, <code>src/</code> ou <code>dist/</code> change, à la publication et dans un contrôle hebdomadaire (<code>schedule</code>)</td>
+<td>Aucune</td>
+<td>S</td>
+</tr>
+<tr>
 <td>6</td>
+<td>Décomposer React, Vue et Svelte en deux sources chacune (§3.0)</td>
+<td><code>APPS</code> de <code>scripts/build_apps.mjs</code> et de <code>versioned_library.py</code> (une app de plus par framework, une seule publiée : React en bac à sable, Vue et Svelte en statique), un test e2e par source, le test des <code>dashboard.html</code> identiques, job <code>apps</code>, <code>exclude_docs</code> ; liens « Source : statique · bac à sable » sur les trois pages</td>
+<td>Worker : l'adresse de la version qui n'est plus publiée (React statique, Vue et Svelte bac à sable) vers celle qui l'est</td>
+<td>L</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Deux sources pour Sales dashboard et FastAPI (§3.0)</td>
+<td>Pour chacun, un dossier bac à sable à côté de la version publiée, son test e2e, le test des <code>dashboard.html</code> identiques, les liens sur la page</td>
+<td>Aucune</td>
+<td>M</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Deux sources pour Cube et Supabase (§3.0)</td>
+<td>Idem ; Cube : la version bac à sable vient de l'actuel <code>dashboard.html</code> (après la PR 3, qui a fusionné la page backend) ; Supabase : le Host appelle <code>bi.bi_query</code> avec le jeton de l'utilisateur connecté, le cadre n'a pas de réseau</td>
+<td>Aucune</td>
+<td>M</td>
+</tr>
+<tr>
+<td>9</td>
 <td>Menu des exemples et <code>examples/README.md</code></td>
 <td>Menu à plat (§2), une entrée pour les conversations, les deux exemples de bac à sable renommés (« A model-written dashboard, on named measures / with direct SQL »), <code>host.html</code> → <code>index.html</code>, un lien de l'un vers l'autre, page MCP App fusionnée dans le guide</td>
 <td><code>examples/mcp-app.md</code> → <code>guides/mcp-apps.md#run-the-example</code> ; Worker : <code>sandbox-semantic-layer/host.html</code> et <code>sandbox-direct-queries/host.html</code> → l'<code>index.html</code> de leur dossier</td>
 <td>S</td>
 </tr>
 <tr>
-<td>7</td>
+<td>10</td>
 <td>Comparaisons : 16 → 7</td>
 <td>Les cinq pages fusionnées, la page Streamlit dans le guide Python, <code>compare/index.md</code> en un tableau</td>
 <td>Onze entrées <code>mkdocs-redirects</code> (par ex. <code>compare/rill.md</code> → <code>compare/bi-tools.md</code>)</td>
 <td>M</td>
 </tr>
 <tr>
-<td>8</td>
+<td>11</td>
 <td>Guides du moteur</td>
 <td>Your metrics engine + contract + conformance ; Measures and SQL + measures ; Cube + MetricFlow + dbt SL</td>
 <td>Cinq entrées, avec ancres (<code>guides/contract.md</code> → <code>guides/query-engine.md#the-contract</code>…)</td>
 <td>M</td>
 </tr>
 <tr>
-<td>9</td>
+<td>12</td>
 <td>Guides de l'IA</td>
 <td>Generative AI + conversation ; Evaluations + observability</td>
 <td>Deux entrées</td>
 <td>M</td>
 </tr>
 <tr>
-<td>10</td>
+<td>13</td>
 <td>Guides des apps</td>
 <td>Customization + layout ; docs-pages dans Static page ; section 6 de Sandbox réduite à un lien ; connecteur d'api.md dans engines ; versions de platform dans install</td>
 <td>Deux entrées</td>
 <td>M</td>
 </tr>
 <tr>
-<td>11</td>
+<td>14</td>
 <td>Raccourcir le reste, accueil et README</td>
 <td>Les cibles de mots de §3 ; dédoublonner l'accueil et le README</td>
 <td>Aucune</td>
 <td>M</td>
 </tr>
 <tr>
-<td>12</td>
+<td>15</td>
 <td>Écrire le gel</td>
 <td>Bandeau « gelé : corrections seulement » sur Metrics explorer, A2UI et json-render ; règle dans <code>CONTRIBUTING.md</code> (feuille de route, item 7)</td>
 <td>Aucune</td>
@@ -4549,14 +4602,23 @@ Compare
 </tr>
 </tbody>
 </table>
-<p>Ordre : 1 d'abord (sans risque) ; 2 à 5 ensuite, parce qu'elles réduisent la CI et les services, donc la charge de toutes les PR suivantes ; 6 à 11 enfin. 7 à 10 sont indépendantes entre elles.</p>
-<p><strong>Au CHANGELOG</strong>, dans « Unreleased », une section <strong>Documentation</strong> (aucun changement de la bibliothèque, aucune balise touchée) :</p>
+<p><strong>Hors de ce plan, côté bibliothèque</strong> (une PR à part, qui touche <code>src/</code>, avec sa ligne CHANGELOG sous « Fixed ») : un test CI de la librairie recompilée par Babel en mode « loose », comme le font Docusaurus, Create React App ou un vieux Webpack (une page simple doit s'afficher), puis le code rendu compatible (pas de <code>[...map]</code> ni de <code>[...set]</code>). Elle peut passer à tout moment ; la PR 5 en profite.</p>
+<p><strong>Ordre et parallélisme.</strong></p>
+<ol>
+<li><strong>PR 1</strong> d'abord : sans risque, elle ne retire rien.</li>
+<li><strong>Retraits, PR 2 et 3</strong> : ils réduisent la CI et les services avant que les PR suivantes en ajoutent. Le mainteneur supprime ensuite les services Cloud Run arrêtés (<code>gcloud run services delete</code>).</li>
+<li><strong>Exemples, PR 4 à 8</strong>, l'une après l'autre : elles touchent toutes <code>mkdocs.yml</code>, <code>examples/README.md</code>, <code>scripts/build_apps.mjs</code> ou le Worker. La PR 8 suit la PR 3 (page Cube).</li>
+<li><strong>Menu des exemples, PR 9</strong>, en dernier dans ce groupe : elle réécrit le menu et <code>examples/README.md</code> une fois les exemples stables.</li>
+<li><strong>Guides et comparaisons, PR 10 à 13</strong>, en parallèle entre elles (fichiers distincts ; chacune ajoute ses entrées à <code>redirect_maps</code> : en cas de conflit sur ce bloc, garder les deux). Puis <strong>PR 14</strong> (raccourcir le reste) et <strong>PR 15</strong> (gel).</li>
+</ol>
+<p><strong>Au CHANGELOG</strong>, dans « Unreleased », une section <strong>Documentation</strong> (aucun changement de la bibliothèque, aucune balise touchée ; la PR Babel a sa propre ligne sous « Fixed ») :</p>
 <ul>
 <li>Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".</li>
 <li>Renamed: the examples Host with a semantic layer and Host with direct queries, now "A model-written dashboard, on named measures" and "A model-written dashboard, with direct SQL". Their old addresses redirect.</li>
 <li>Changed: each example runs one version on the site and links to two sources, static and sandbox. The React, Vue and Svelte apps are split in two.</li>
-<li>Removed: the example CopilotKit chat. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
+<li>Removed: the example CopilotKit chat. It is in the history of the repository, at tag <code>v1.10.0</code>. Its addresses redirect to the AI SDK chat.</li>
 <li>Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.</li>
+<li>Changed: the Docusaurus example installs the latest compatible versions (no lockfile) and builds only when it or the library changes, and weekly.</li>
 <li>Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.</li>
 <li>Fixed: the sizes in <em>Install and versions</em>, the browsers in <em>Security model</em>, <code>&lt;scatter-chart&gt;</code> in <em>Generative AI</em>.</li>
 </ul>
@@ -4567,7 +4629,7 @@ Compare
 <li><strong>« Geler » veut-il dire « encore testé en CI » ?</strong> La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.</li>
 <li><strong>L'app Vue</strong> : réglé. Gardée, en ligne en statique, avec ses deux sources ; React est en ligne en bac à sable.</li>
 <li><strong>Le serveur MCP en ligne</strong> : le garder jusqu'à 2.0.0 en attendant la vérification dans un client, ou le couper maintenant et ne garder que <code>npx bi-components mcp</code> ?</li>
-<li><strong>Cube</strong> : garder en ligne le Cube interrogé depuis le navigateur (proposé), ou plutôt la version derrière un backend, plus proche de « le moteur est la frontière » ?</li>
+<li><strong>Cube</strong> : réglé. En ligne, la version interrogée depuis le navigateur ; deux sources (statique, bac à sable) ; la version derrière un backend est décrite dans la même page, sans service en ligne.</li>
 <li><strong>Supabase</strong> : réglé. La démo en ligne est vérifiée sur un vrai projet (#115), le connecteur reste dans le menu.</li>
 <li><strong>A2UI et json-render</strong> : garder les deux conversations, ou seulement Markdoc, la plus naturelle (stratégie §7) ?</li>
 <li><strong>Ordre des onglets</strong> : Guides avant Examples (proposé), ou garder Examples en premier pour montrer avant d'expliquer ?</li>
