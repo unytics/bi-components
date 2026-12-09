@@ -30,7 +30,8 @@
 </head>
 <body>
   <h1>Two stores, one dashboard: row-level security in Supabase, from the browser</h1>
-  <p>This page talks to a Supabase project directly. No server of ours sits in between. Pick an account: the page signs in, and the same dashboard shows the sales of that account's store only. Postgres filters the rows with the claim <code>app_metadata.store</code> of the user's JWT. The page asks for measures by name (<code>revenue</code>, <code>orders</code>); it never sends SQL.</p>
+  <p>This page talks to a Supabase project directly. No server of ours sits in between. Pick an account: the page signs in, and the same dashboard shows the sales of that account's store only. Postgres filters the rows with the claim <code>app_metadata.store</code> of the user's JWT. The page asks for measures by name (<code>revenue</code>, <code>orders</code>); it never sends SQL.
+    <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase-sandbox">sandbox</a> · <a href="../../guides/supabase/">Guide</a></p>
 
   <div class="accounts" role="group" aria-label="Demo account">
     <span>Signed in as</span>
@@ -40,6 +41,7 @@
   <p id="status" role="status">Loading…</p>
 
   <div id="demo" hidden>
+    <!-- The dashboard. The sandbox source (../supabase-sandbox) shows the same tags in a frame: its dashboard.html -->
     <div class="toolbar">
       <period-filter presets="30d,90d,365d,ytd" default="90d"></period-filter>
       <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
@@ -60,6 +62,7 @@
     </div>
 
     <data-table by="category" measure="revenue, orders, units, avg_order_value, web_share" sort-by="revenue desc"></data-table>
+    <!-- End of the dashboard -->
   </div>
 
   <details>
@@ -70,7 +73,7 @@
       <li><code>&lt;source-supabase&gt;</code> sends each query of the components to <code>POST /rest/v1/rpc/bi_query</code> with this JWT: names of measures and dimensions, a period, filters. Never SQL.</li>
       <li>PostgREST runs <code>bi.bi_query</code> as the user (role <code>authenticated</code>). The function looks the names up in <code>bi.measures</code>. Postgres then applies the policy of the table: <code>store = (select auth.jwt() -&gt; 'app_metadata' -&gt;&gt; 'store')</code>.</li>
     </ol>
-    <p>The source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">docs/examples/supabase</a>. The guide: <a href="../../guides/supabase/">Supabase</a>.</p>
+    <p>The sandbox source shows the same dashboard in a frame with no network: its page signs in as this one does, and answers each query of the frame by calling <code>bi.bi_query</code> with the JWT of the signed-in user.</p>
   </details>
 
   <script type="module" src="../../assets/bi-components/f05dba3be8e4/bi-components.js"></script>
