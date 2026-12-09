@@ -3595,7 +3595,7 @@
 <tr>
 <td>Exemples</td>
 <td>24 (23 dans le menu, plus Supabase)</td>
-<td>15 (Supabase compris, s'il a sa démo vérifiée)</td>
+<td>16 (Supabase et Open WebUI compris)</td>
 </tr>
 <tr>
 <td>Services Cloud Run</td>
@@ -3620,7 +3620,7 @@
 <tr>
 <td>Frameworks d'exemple à suivre</td>
 <td>17 (Next.js, AI SDK, CopilotKit, SDK MCP, Cube, React/Vite, Vue, SvelteKit, Docusaurus, Open WebUI, Streamlit, FastAPI, dbt/MetricFlow, PostgREST, A2UI/Lit, json-render, Markdoc)</td>
-<td>13 (sans CopilotKit, SvelteKit, Docusaurus, Open WebUI) ; 20 000 lignes de fichiers de verrouillage en moins</td>
+<td>14 (sans CopilotKit, SvelteKit, Docusaurus) ; 20 000 lignes de fichiers de verrouillage en moins</td>
 </tr>
 <tr>
 <td>CI, <code>tests.yml</code></td>
@@ -3648,7 +3648,7 @@ Guides
     Your metrics engine                          + The contract + Test your engine (fusion)
     Measures and SQL                             + A file of measures (fusion)
     Cube, MetricFlow, dbt Semantic Layer         3 pages en une
-    Supabase                                     seulement si la démo en ligne est vérifiée ; sinon hors menu, gelé
+    Supabase                                     démo en ligne vérifiée sur un vrai projet, contrôlée chaque semaine
     Write a connector for your engine            + « Another engine » de api.md
   Generative AI
     Generative AI                                + The conversation loop (fusion)
@@ -3677,6 +3677,7 @@ Examples
   A Host: named measures or direct SQL          sandbox-semantic-layer + sandbox-direct-queries (une app, deux onglets)
   In a Streamlit app                             (lien absolu)
   A chat on the Vercel AI SDK
+  A dashboard in Open WebUI
   An app in React or Vue                         react-app.md + vue-app.md
   Conversations in A2UI, json-render, Markdoc    generative-ui/README.md (une entrée au lieu de quatre)
 Compare
@@ -3811,10 +3812,10 @@ Compare
 </tr>
 <tr>
 <td>Open WebUI</td>
-<td><strong>Retirer</strong> (exemple, test du job <code>python</code>, vidéo de 1,5 Mo)</td>
-<td>Docker local seulement, jamais essayé avec un vrai modèle ; une intégration de chat de plus sans demande</td>
-<td>La vidéo et la recette du serveur d'outils ; une ligne du guide Generative AI le dit</td>
-<td>S</td>
+<td><strong>Garder</strong> (pas de service en ligne : Docker en local)</td>
+<td>Un besoin d'un grand réseau de distribution : un chat auto-hébergé, avec le modèle de son choix, sur ses propres chiffres, soit le cas central. L'exemple MCP App ne le remplace pas : Open WebUI 0.14 affiche les MCP Apps, mais demande une confirmation à chaque appel d'outil, donc à chaque requête du tableau de bord ; le serveur d'outils OpenAPI de l'exemple n'en demande pas. Reste à l'essayer avec un vrai modèle (feuille de route, item 3)</td>
+<td>—</td>
+<td>—</td>
 </tr>
 <tr>
 <td>React app, Vue app</td>
@@ -3846,8 +3847,8 @@ Compare
 </tr>
 <tr>
 <td>Supabase</td>
-<td><strong>Dépend de la démo</strong> : en ligne et vérifiée sur un vrai projet, <strong>garder</strong> (gelée) ; sinon <strong>geler</strong> hors menu</td>
-<td>Pas d'utilisateur ; une couche de définitions en SQL qui frôle la limite (stratégie §2)</td>
+<td><strong>Garder</strong>, dans le menu</td>
+<td>Démo en ligne vérifiée le 9 décembre 2026 sur un vrai projet (#115) : deux comptes, sécurité par ligne selon le JWT, refus des visiteurs anonymes, des mesures inconnues et des injections, audit et conformité au vert ; <code>supabase-demo.yml</code> refait ce contrôle chaque semaine. Pas d'utilisateur à ce jour : pas de nouvelle fonction sans demande. Reste ouvert : <code>check-supabase</code> ne se connecte pas au pooler de sessions avec les pilotes Node</td>
 <td>—</td>
 <td>—</td>
 </tr>
@@ -3976,7 +3977,7 @@ Compare
 </tr>
 <tr>
 <td>Supabase</td>
-<td><strong>Garder</strong> et geler si démo ; sinon hors menu (1 996 → 1 200)</td>
+<td><strong>Garder</strong>, raccourcir (1 996 → 1 200) en gardant les sections « The keys » et « The live demo »</td>
 <td>Voir l'exemple</td>
 <td>—</td>
 <td>S</td>
@@ -4411,9 +4412,9 @@ Compare
 </tr>
 <tr>
 <td>4</td>
-<td>Retirer CopilotKit et Open WebUI</td>
-<td>Dossiers, page, vidéo et poster, image et service de <code>deploy-example-apps.yml</code>, job <code>example-apps</code>, test du job <code>python</code>, <code>APPS</code> du Worker, <code>deploy.sh</code></td>
-<td><code>mkdocs-redirects</code> : <code>copilotkit.md</code> → <code>examples/ai-sdk.md</code>, <code>open-webui.md</code> → <code>guides/generative-ai.md</code> ; Worker : <code>examples/copilotkit/live</code> → <code>examples/ai-sdk/live</code></td>
+<td>Retirer CopilotKit</td>
+<td>Dossier, page, image et service de <code>deploy-example-apps.yml</code>, job <code>example-apps</code>, <code>APPS</code> du Worker, <code>deploy.sh</code></td>
+<td><code>mkdocs-redirects</code> : <code>copilotkit.md</code> → <code>examples/ai-sdk.md</code> ; Worker : <code>examples/copilotkit/live</code> → <code>examples/ai-sdk/live</code></td>
 <td>M</td>
 </tr>
 <tr>
@@ -4468,7 +4469,7 @@ Compare
 <tr>
 <td>12</td>
 <td>Écrire le gel</td>
-<td>Bandeau « gelé : corrections seulement » sur Supabase, Metrics explorer, A2UI et json-render ; règle dans <code>CONTRIBUTING.md</code> (feuille de route, item 7)</td>
+<td>Bandeau « gelé : corrections seulement » sur Metrics explorer, A2UI et json-render ; règle dans <code>CONTRIBUTING.md</code> (feuille de route, item 7)</td>
 <td>Aucune</td>
 <td>S</td>
 </tr>
@@ -4479,7 +4480,7 @@ Compare
 <ul>
 <li>Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".</li>
 <li>Merged: the Host with a semantic layer and the Host with direct queries, now one app with two tabs (named measures, direct SQL).</li>
-<li>Removed: the examples SvelteKit app, Docusaurus site, CopilotKit chat and Open WebUI. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
+<li>Removed: the examples SvelteKit app, Docusaurus site and CopilotKit chat. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
 <li>Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.</li>
 <li>Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.</li>
 <li>Fixed: the sizes in <em>Install and versions</em>, the browsers in <em>Security model</em>, <code>&lt;scatter-chart&gt;</code> in <em>Generative AI</em>.</li>
@@ -4488,11 +4489,11 @@ Compare
 <h2 id="6-questions-pour-le-mainteneur">6. Questions pour le mainteneur<a class="headerlink" href="#6-questions-pour-le-mainteneur" title="Permanent link">¶</a></h2>
 <ol>
 <li><strong>Quel Streamlit en ligne ?</strong> Je garde <code>streamlit-basic</code> et retire le playground Streamlit. Autre choix : ajouter à <code>streamlit-basic</code> une conversation enregistrée (<code>conversation</code> de Python), ce qui en ferait la démo exacte du cas d'origine. C'est une démo nouvelle, que la stratégie arrête ; mais c'est la seule qui sert l'axe 2.</li>
-<li><strong>« Geler » veut-il dire « encore testé en CI » ?</strong> La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour SvelteKit, Docusaurus, Open WebUI et CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.</li>
+<li><strong>« Geler » veut-il dire « encore testé en CI » ?</strong> La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour SvelteKit, Docusaurus et CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.</li>
 <li><strong>L'app Vue</strong> : la garder (l'enveloppe <code>bi-components/vue</code> est publiée), ou ne garder que React et un extrait Vue dans le guide ?</li>
 <li><strong>Le serveur MCP en ligne</strong> : le garder jusqu'à 2.0.0 en attendant la vérification dans un client, ou le couper maintenant et ne garder que <code>npx bi-components mcp</code> ?</li>
 <li><strong>Cube</strong> : garder en ligne le Cube interrogé depuis le navigateur (proposé), ou plutôt la version derrière un backend, plus proche de « le moteur est la frontière » ?</li>
-<li><strong>Supabase</strong> : si la démo en ligne n'est pas vérifiée sur un vrai projet, la page sort-elle du menu ?</li>
+<li><strong>Supabase</strong> : réglé. La démo en ligne est vérifiée sur un vrai projet (#115), le connecteur reste dans le menu.</li>
 <li><strong>A2UI et json-render</strong> : garder les deux conversations, ou seulement Markdoc, la plus naturelle (stratégie §7) ?</li>
 <li><strong>Ordre des onglets</strong> : Guides avant Examples (proposé), ou garder Examples en premier pour montrer avant d'expliquer ?</li>
 </ol>
