@@ -17,7 +17,7 @@ Positionnement servi : *la couche d'affichage, écrite par un LLM, des moteurs d
 
 | | Aujourd'hui | Proposé |
 |---|---|---|
-| Exemples | 24 (23 dans le menu, plus Supabase) | 18 (Supabase, Open WebUI, Svelte et Docusaurus compris) |
+| Exemples | 24 (23 dans le menu, plus Supabase) | 19 (Supabase, Open WebUI, Svelte, Docusaurus et les deux exemples de bac à sable compris) |
 | Services Cloud Run | **8**, pas 4 comme le dit la stratégie (`deploy-playground.yml` : 4, `deploy-example-apps.yml` : 4) | 5 |
 | Guides | 30 pages, environ 60 000 mots | 21 pages, environ 30 000 mots |
 | Comparaisons | 16 pages, environ 33 000 mots | 7 pages, environ 9 000 mots |
@@ -70,7 +70,8 @@ Examples
   Data from any API                              conference-proposals.md + github-stars.md (fusion)
   A dashboard on a FastAPI backend
   Cube: from the browser, or through your backend   cube.md + cube-backend.md
-  A Host: named measures or direct SQL          sandbox-semantic-layer + sandbox-direct-queries (une app, deux onglets)
+  A model-written dashboard, on named measures   sandbox-semantic-layer (lien absolu ; était « Host with a semantic layer »)
+  A model-written dashboard, with direct SQL     sandbox-direct-queries (lien absolu ; était « Host with direct queries »)
   In a Streamlit app                             (lien absolu)
   A chat on the Vercel AI SDK
   A dashboard in Open WebUI
@@ -118,7 +119,7 @@ Où l'appliquer, et quelle version tourne sur le site :
 | Cube | statique (depuis le navigateur) | statique ; bac à sable (l'actuel `dashboard.html`) |
 | Dashboard on a FastAPI backend | statique | statique ; bac à sable (le Host transmet au même serveur) |
 
-Pas de deuxième version pour le playground (son but est de générer des tableaux de bord), les bibliothèques d'agents et les conversations (toujours en bac à sable), Open WebUI et Streamlit (leur propre façon d'afficher), le Host (déjà en bac à sable) et Data from any API.
+Pas de deuxième version pour le playground (son but est de générer des tableaux de bord), les bibliothèques d'agents et les conversations (toujours en bac à sable), Open WebUI et Streamlit (leur propre façon d'afficher), les deux exemples « A model-written dashboard » (déjà en bac à sable) et Data from any API.
 
 ### 3.1 Exemples
 
@@ -134,8 +135,8 @@ Pas de deuxième version pour le playground (son but est de générer des tablea
 | Cube from the browser | **Garder**, en ligne en statique, deux sources (§3.0) ; y fusionner Cube through your backend | Cube est la couche sémantique la plus répandue ; un seul exemple Cube suffit. La source bac à sable vient de l'actuel `dashboard.html` | — | M |
 | Cube through your backend | **Fusionner** dans la page Cube ; **retirer le service** `cube-backend` | Même tableau de bord que `fastapi-direct`, répondu par Cube ; un deuxième service Cube | La version en ligne ; reste lançable en local et testé dans le job `cube` | S |
 | A dashboard on a FastAPI backend | **Garder**, en ligne en statique, deux sources (§3.0) | Le setup 2, sur le serveur du playground, sans coût propre ; la source bac à sable transmet les requêtes du cadre au même serveur | — | S |
-| Host with a semantic layer | **Fusionner** avec Host with direct queries : une app, deux onglets | Le plus petit Host à lire, statique. Les deux exemples ont le même Host et les mêmes données ; côte à côte, ils montrent le choix à faire | Une adresse (redirigée) | S |
-| Host with direct queries | **Fusionner**, onglet « Direct SQL » de la même app, **dans le menu** | Une des forces du projet : interroger les données en SQL sans avoir prédéfini de mesures. Il reste visible. L'onglet dit en une phrase ce qui change : le modèle écrit des expressions SQL, vérifiées par le Host, au lieu de choisir des mesures nommées | Une adresse (redirigée) | S |
+| Host with a semantic layer | **Garder**, renommer « A model-written dashboard, on named measures », en ligne et dans le menu | Le plus petit exemple de bac à sable à lire, statique, sans coût. « Host » est du jargon (repris des MCP Apps) : il dit un rôle technique, pas ce qu'on voit ; le mot reste dans les guides. `host.html` devient `index.html` (lien absolu dans le menu) | Rien (ancienne adresse redirigée) | S |
+| Host with direct queries | **Garder**, renommer « A model-written dashboard, with direct SQL », en ligne et dans le menu | Une des forces du projet : interroger les données en SQL sans avoir prédéfini de mesures. Une app à part, et non un onglet de la précédente : celui qui copie un exemple n'emporte qu'une façon d'interroger (§3.0). Chaque page renvoie vers l'autre en une phrase | Rien (ancienne adresse redirigée) | S |
 | Chat on the Vercel AI SDK | **Garder** (service en ligne) | Le pont le plus répandu vers un chat ; mode enregistré, sans clé | — | — |
 | Chat on CopilotKit | **Retirer** (code, service, image, job) | Même app Next.js que l'AI SDK, à un framework près ; CopilotKit 1.91 et Next.js 16 à suivre | La démo CopilotKit ; dix lignes dans le guide Generative AI montrent l'outil `show_dashboard` | M |
 | MCP App | **Garder** le service jusqu'à la vérification dans un vrai client (feuille de route, item 3) ; **fusionner** sa page dans le guide MCP Apps | Probable mais non prouvé ; deux pages disent la même chose | Une page d'exemple séparée | S |
@@ -280,7 +281,7 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 | 3 ter | Un test CI de la librairie recompilée par Babel en mode « loose » | Recompiler `dist/bi-components.js` comme le font Docusaurus, Create React App ou un vieux Webpack, et vérifier qu'une page simple s'affiche ; puis rendre le code compatible (pas de `[...map]` ni de `[...set]`) | Aucune | S |
 | 4 | Retirer CopilotKit | Dossier, page, image et service de `deploy-example-apps.yml`, job `example-apps`, `APPS` du Worker, `deploy.sh` | `mkdocs-redirects` : `copilotkit.md` → `examples/ai-sdk.md` ; Worker : `examples/copilotkit/live` → `examples/ai-sdk/live` | M |
 | 5 | Retirer deux services en double | `playground-streamlit` et `cube-backend` : déploiement, Worker, `deploy.sh`, purge ; fusion de `cube-backend.md` dans `cube.md` ; le job `cube` garde le test local de `Dockerfile.app` ou le retire | Worker : `examples/playground-streamlit` → `examples/playground`, `examples/cube-backend` → `examples/cube` ; `mkdocs-redirects` : `cube-backend.md` → `cube.md` | S, puis suppression des services par le mainteneur |
-| 6 | Menu des exemples et `examples/README.md` | Menu à plat (§2), une entrée pour les conversations, les deux Hosts (mesures nommées, SQL direct) en une app à deux onglets, page MCP App fusionnée dans le guide | `examples/mcp-app.md` → `guides/mcp-apps.md#run-the-example` ; Worker : les adresses des deux Hosts → la nouvelle app, avec l'onglet qui correspond | S |
+| 6 | Menu des exemples et `examples/README.md` | Menu à plat (§2), une entrée pour les conversations, les deux exemples de bac à sable renommés (« A model-written dashboard, on named measures / with direct SQL »), `host.html` → `index.html`, un lien de l'un vers l'autre, page MCP App fusionnée dans le guide | `examples/mcp-app.md` → `guides/mcp-apps.md#run-the-example` ; Worker : `sandbox-semantic-layer/host.html` et `sandbox-direct-queries/host.html` → l'`index.html` de leur dossier | S |
 | 7 | Comparaisons : 16 → 7 | Les cinq pages fusionnées, la page Streamlit dans le guide Python, `compare/index.md` en un tableau | Onze entrées `mkdocs-redirects` (par ex. `compare/rill.md` → `compare/bi-tools.md`) | M |
 | 8 | Guides du moteur | Your metrics engine + contract + conformance ; Measures and SQL + measures ; Cube + MetricFlow + dbt SL | Cinq entrées, avec ancres (`guides/contract.md` → `guides/query-engine.md#the-contract`…) | M |
 | 9 | Guides de l'IA | Generative AI + conversation ; Evaluations + observability | Deux entrées | M |
@@ -293,7 +294,7 @@ Ordre : 1 d'abord (sans risque) ; 2 à 5 ensuite, parce qu'elles réduisent la C
 **Au CHANGELOG**, dans « Unreleased », une section **Documentation** (aucun changement de la bibliothèque, aucune balise touchée) :
 
 - Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".
-- Merged: the Host with a semantic layer and the Host with direct queries, now one app with two tabs (named measures, direct SQL).
+- Renamed: the examples Host with a semantic layer and Host with direct queries, now "A model-written dashboard, on named measures" and "A model-written dashboard, with direct SQL". Their old addresses redirect.
 - Changed: each example runs one version on the site and links to two sources, static and sandbox. The React, Vue and Svelte apps are split in two.
 - Removed: the example CopilotKit chat. They are in the history of the repository, at tag `v1.10.0`. Their addresses redirect to the closest page.
 - Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.
