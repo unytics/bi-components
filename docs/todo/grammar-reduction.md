@@ -20,7 +20,7 @@ Item 5 of the [roadmap](index.md). Every tag and attribute is text in the prompt
 
 It finds tags with a regular expression and runs nothing. The validator (`validateDashboard`) runs on each dashboard: the examples of the docs as a page, the answers with the dictionary and the capabilities of the public set, the playground in a sandbox.
 
-**Validator errors: none**, in any of the four. The docs are tested, and both runs of the evaluations are 100 % valid. So the corpora say what is written and what is not; they cannot say what is written wrong. What models get wrong is in the `mistakes` of `src/manifest.js` (`metric`, `group-by`, `x` instead of `measure` and `by`), which the validator already turns into suggestions, and will come from the events of real use ([observability](../guides/observability.md)).
+**Validator errors: none**, in any of the four. The docs are tested, and both runs of the evaluations are 100 % valid. So the corpora say what is written and what is not; they cannot say what is written wrong. What models get wrong is in the `mistakes` of `src/manifest.js` (`metric`, `group-by`, `x` instead of `measure` and `by`), which the validator already turns into suggestions, and will come from the events of real use ([observability](../guides/evals.md#observability)).
 
 ## Tags
 
