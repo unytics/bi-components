@@ -1576,62 +1576,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../measures-and-sql/" class="md-nav__link">
         
   
@@ -1660,98 +1604,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../measures/" class="md-nav__link">
+      <a href="../semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2825,7 +2685,7 @@
 
 
 <h1 id="write-a-connector-for-your-engine">Write a connector for your engine<a class="headerlink" href="#write-a-connector-for-your-engine" title="Permanent link">¶</a></h1>
-<p>Your metrics are in a semantic layer that BI Components does not know yet. A connector translates <em>simple</em> queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, <code>meta</code>. The Cube connector, the <a href="../supabase/">Supabase connector</a>, the MetricFlow engine and the <a href="../dbt-semantic-layer/">dbt Semantic Layer engine</a> are written this way.</p>
+<p>Your metrics are in a semantic layer that BI Components does not know yet. A connector translates <em>simple</em> queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, <code>meta</code>. The Cube connector, the <a href="../supabase/">Supabase connector</a>, the MetricFlow engine and the <a href="../semantic-layers/#dbt-semantic-layer">dbt Semantic Layer engine</a> are written this way.</p>
 <p>In Python:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.engine_layer</span><span class="w"> </span><span class="kn">import</span> <span class="n">answer_query</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">restrict_filters</span><span class="p">,</span> <span class="n">validate_spec</span>
@@ -2861,9 +2721,9 @@
 
 <span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">answerQuery</span><span class="p">(</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'My engine'</span><span class="p">,</span><span class="w"> </span><span class="nx">timeColumn</span><span class="o">:</span><span class="w"> </span><span class="s1">'date'</span><span class="p">,</span><span class="w"> </span><span class="nx">measures</span><span class="p">,</span><span class="w"> </span><span class="nx">dimensions</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">simple</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">rowsOf</span><span class="p">(</span><span class="nx">simple</span><span class="p">));</span>
 </code></pre></div>
-<p><code>answer_query</code> asks <code>run</code> one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns <code>{"rows", "meta"}</code>, the answer of <a href="../contract/">the contract</a>. Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.</p>
+<p><code>answer_query</code> asks <code>run</code> one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns <code>{"rows", "meta"}</code>, the answer of <a href="../query-engine/#the-contract">the contract</a>. Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.</p>
 <h2 id="a-simple-query">A simple query<a class="headerlink" href="#a-simple-query" title="Permanent link">¶</a></h2>
-<p>What <code>run</code> gets. A subset of the <a href="../contract/">QuerySpec</a>, with the sort written out:</p>
+<p>What <code>run</code> gets. A subset of the <a href="../query-engine/#the-contract">QuerySpec</a>, with the sort written out:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"rows"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"revenue"</span><span class="p">,</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">],</span>
@@ -2967,12 +2827,12 @@
 <p><code>label</code> and <code>format</code> go to <code>meta.labels</code> and <code>meta.formats</code>.</p>
 <h2 id="what-the-layer-does">What the layer does<a class="headerlink" href="#what-the-layer-does" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>A comparison</strong> (<code>compare="year"</code>): a second query on the period compared with, as the <a href="../contract/#comparison-methods">comparison methods</a> define it (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, <code>yoy_364</code>). Its rows are moved onto the current period and joined on the columns: <code>revenue_prev</code>, <code>revenue_variation</code>.</li>
+<li><strong>A comparison</strong> (<code>compare="year"</code>): a second query on the period compared with, as the <a href="../query-engine/#comparison-methods">comparison methods</a> define it (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, <code>yoy_364</code>). Its rows are moved onto the current period and joined on the columns: <code>revenue_prev</code>, <code>revenue_variation</code>.</li>
 <li><strong>A comparison whose periods do not match</strong>: a week a year before does not start on a Monday, a month before a quarter is not a quarter. The period compared with is asked by day, and its days are added up again into the periods of the query, from <code>parts</code>. A measure without <code>parts</code> is refused, before any query.</li>
 <li><strong>Several days compared with one day</strong>: by day, <code>mom</code> moves 30 and 31 March both onto 30 April, and <code>yoy</code> moves 28 and 29 February 2024 both onto 28 February 2025. The rows of those days are added up again from <code>parts</code>, as the measures engine does: their sum, their minimum or maximum, a ratio of their summed parts. A measure without <code>parts</code> (a distinct count) cannot be added up: the layer asks it again for those days together, one more <code>compared</code> query for each such day (no <code>date_granularity</code>, a <code>date_range</code> of two to four days), and gives that value. It is the number the measures engine computes: 4 customers over 30 and 31 March, not 2 + 3 when one customer bought on both days. The value of one of the days, or of the last one, would be a number no engine gives; an empty value would hide a day the engine can answer. Mom by day finds about five such days a year, yoy one each leap year; beyond 31 in one query, the query is refused, before any query: ask for a shorter period.</li>
 <li><strong>A comparison without a period</strong>: the first and last days of the data first (with the filters), then the whole data and the period before it.</li>
 <li><strong>A histogram</strong> (<code>bins</code>): the values of the dimension, cut into bins and added up again.</li>
-<li><strong>The order</strong> of the <a href="../measures/">measures engine</a>: by <code>sort_by</code>, else the time, else the first dimension, then by the other columns, missing values last. Then the limit.</li>
+<li><strong>The order</strong> of the <a href="../measures-and-sql/#a-file-of-measures">measures engine</a>: by <code>sort_by</code>, else the time, else the first dimension, then by the other columns, missing values last. Then the limit.</li>
 <li><strong><code>meta</code></strong>: formats, labels, <code>time_col</code>, <code>comparisons</code>, <code>bins</code>.</li>
 </ul>
 <p>Why not the comparison of the engine itself, such as Cube's <code>compareDateRange</code>? It gives the rows of two periods in one request, but by day where the periods do not match, and with the order and the limit of the first period applied to both. Two plain queries give the answer of the measures engine.</p>
@@ -2994,7 +2854,7 @@
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/score_cards.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="test-it">Test it<a class="headerlink" href="#test-it" title="Permanent link">¶</a></h2>
-<p>Serve your engine behind a <a href="../query-engine/"><code>&lt;source-api&gt;</code></a> endpoint (<code>answer_batch</code> in Python), then run <a href="../conformance/">the conformance suite</a>:</p>
+<p>Serve your engine behind a <a href="../query-engine/"><code>&lt;source-api&gt;</code></a> endpoint (<code>answer_batch</code> in Python), then run <a href="../query-engine/#test-your-engine">the conformance suite</a>:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span class="w"> </span>http://localhost:8000/api/queries
 </code></pre></div>
 

@@ -1574,62 +1574,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../measures-and-sql/" class="md-nav__link">
         
   
@@ -1658,98 +1602,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../measures/" class="md-nav__link">
+      <a href="../semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -3003,8 +2863,8 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 </table>
 <p>So adding a measure is one change in the engine. No app is deployed again:</p>
 <ol>
-<li>Add it to the engine. With a <a href="../measures/">file of measures</a>, one entry: its <code>sql</code>, <code>label</code>, <code>format</code>, <code>description</code> and <code>synonyms</code>.</li>
-<li>The engine answers it in <code>{ "mode": "capabilities" }</code> (the engines of the Python package do it from the file). See <a href="../contract/#capabilities">Capabilities</a>.</li>
+<li>Add it to the engine. With a <a href="../measures-and-sql/#a-file-of-measures">file of measures</a>, one entry: its <code>sql</code>, <code>label</code>, <code>format</code>, <code>description</code> and <code>synonyms</code>.</li>
+<li>The engine answers it in <code>{ "mode": "capabilities" }</code> (the engines of the Python package do it from the file). See <a href="../query-engine/#capabilities">Capabilities</a>.</li>
 <li>Apps that ask the capabilities at start, or in their CI, know it. A model that gets them in its prompt can use it the same day.</li>
 </ol>
 <p>Publish the list for people too. <code>model.prompt_text()</code> (Python) or <code>measuresText(model)</code> (JavaScript) writes it from the file of measures: put it in the README of the shared engine.</p>
@@ -3060,7 +2920,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 </code></pre></div>
 </li>
 <li>
-<p>Run the <a href="../conformance/">conformance suite</a> against the engine: <code>npx bi-components@1.10.0 test-engine https://metrics.example.com/api/queries</code>. It sends the queries the components send and checks each answer against the <a href="../contract/">contract</a>.</p>
+<p>Run the <a href="../query-engine/#test-your-engine">conformance suite</a> against the engine: <code>npx bi-components@1.10.0 test-engine https://metrics.example.com/api/queries</code>. It sends the queries the components send and checks each answer against the <a href="../query-engine/#the-contract">contract</a>.</p>
 </li>
 <li>Publish the new version in the README of the engine, with what apps must change.</li>
 </ol>
@@ -3076,12 +2936,12 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 </thead>
 <tbody>
 <tr>
-<td><a href="../conformance/">The conformance suite</a>: <code>npx bi-components test-engine &lt;address&gt;</code></td>
+<td><a href="../query-engine/#test-your-engine">The conformance suite</a>: <code>npx bi-components test-engine &lt;address&gt;</code></td>
 <td>Your team, in the CI of the engine</td>
 <td>An answer of the wrong shape, a sort or a limit not applied, a comparison not named, a batch that fails as a whole</td>
 </tr>
 <tr>
-<td><a href="../contract/#capabilities">Capabilities</a></td>
+<td><a href="../query-engine/#capabilities">Capabilities</a></td>
 <td>The engine answers, every app reads</td>
 <td>A mode, a comparison or a param the engine refuses, before a viewer sees it</td>
 </tr>

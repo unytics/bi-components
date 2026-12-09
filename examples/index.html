@@ -1577,62 +1577,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../guides/contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../guides/measures-and-sql/" class="md-nav__link">
         
   
@@ -1661,98 +1605,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guides/measures/" class="md-nav__link">
+      <a href="../guides/semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2637,7 +2497,7 @@
 
 
 <h1 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">¶</a></h1>
-<p>Working pages, each with its source in the repository. Most show the same dashboard on the same data: 3,836 sample orders of a shop that sells glasses in stores and on the web (<code>data/orders.csv</code>), and one <a href="../guides/measures/">file of measures</a> (<code>data/measures.json</code>: <code>revenue</code>, <code>orders</code>, <code>avg_order_value</code>...). So a dashboard gives the same figures whatever engine answers it.</p>
+<p>Working pages, each with its source in the repository. Most show the same dashboard on the same data: 3,836 sample orders of a shop that sells glasses in stores and on the web (<code>data/orders.csv</code>), and one <a href="../guides/measures-and-sql/#a-file-of-measures">file of measures</a> (<code>data/measures.json</code>: <code>revenue</code>, <code>orders</code>, <code>avg_order_value</code>...). So a dashboard gives the same figures whatever engine answers it.</p>
 <p>Each example answers three questions: where the dashboard renders, who writes it (you: static; a model: sandbox), and who answers its queries. Changing one answer changes one piece of code: <a href="assemble/">Assemble yours</a> shows each piece.</p>
 <h2 id="where-to-start">Where to start<a class="headerlink" href="#where-to-start" title="Permanent link">¶</a></h2>
 <table>
@@ -2690,7 +2550,7 @@
 <tbody>
 <tr>
 <td><a href="https://unytics.io/bi-components/examples/playground/">Playground</a></td>
-<td>Recorded conversations on the left, the dashboards they produced on the right, with their HTML and the system prompt. No model; everything after it is real: the sandboxed frame, queries answered on the server by a file of measures, <a href="../guides/metricflow/">MetricFlow</a>, the <a href="../guides/dbt-semantic-layer/">dbt Semantic Layer</a>, views written by the model, or <a href="../guides/cube/">Cube</a>, row-level security for the viewer, and a hostile dashboard being stopped. Served by FastAPI; the same playground runs on Streamlit on your machine (<a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit"><code>servers/streamlit</code></a>).</td>
+<td>Recorded conversations on the left, the dashboards they produced on the right, with their HTML and the system prompt. No model; everything after it is real: the sandboxed frame, queries answered on the server by a file of measures, <a href="../guides/semantic-layers/#metricflow">MetricFlow</a>, the <a href="../guides/semantic-layers/#dbt-semantic-layer">dbt Semantic Layer</a>, views written by the model, or <a href="../guides/semantic-layers/#cube">Cube</a>, row-level security for the viewer, and a hostile dashboard being stopped. Served by FastAPI; the same playground runs on Streamlit on your machine (<a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit"><code>servers/streamlit</code></a>).</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground">GitHub</a></td>
 </tr>
 <tr>

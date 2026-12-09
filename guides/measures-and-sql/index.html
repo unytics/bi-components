@@ -13,10 +13,10 @@
         <link rel="canonical" href="https://unytics.io/bi-components/guides/measures-and-sql/">
       
       
-        <link rel="prev" href="../conformance/">
+        <link rel="prev" href="../query-engine/">
       
       
-        <link rel="next" href="../measures/">
+        <link rel="next" href="../semantic-layers/">
       
       
         
@@ -1573,62 +1573,6 @@
                 
   
   
-  
-  
-    <li class="md-nav__item">
-      <a href="../contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
     
   
   
@@ -1692,32 +1636,32 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#named-measures-on-a-file" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Named measures on a file
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#sql-expressions-on-your-api" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        SQL expressions on your API
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#which-one-when" class="md-nav__link">
     <span class="md-ellipsis">
       
         Which one, when
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-file-of-measures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A file of measures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#direct-sql" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Direct SQL
       
     </span>
   </a>
@@ -1740,98 +1684,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../measures/" class="md-nav__link">
+      <a href="../semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2706,32 +2566,32 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#named-measures-on-a-file" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Named measures on a file
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#sql-expressions-on-your-api" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        SQL expressions on your API
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#which-one-when" class="md-nav__link">
     <span class="md-ellipsis">
       
         Which one, when
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-file-of-measures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A file of measures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#direct-sql" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Direct SQL
       
     </span>
   </a>
@@ -2759,13 +2619,13 @@
 
 
 <h1 id="measures-and-sql">Measures and SQL<a class="headerlink" href="#measures-and-sql" title="Permanent link">¶</a></h1>
-<p>A component asks for data in one of two languages, and both work everywhere: on a file in the browser, and on your API.</p>
+<p>A component asks for data in one of two languages. Both work everywhere, on a file in the browser and on your API, and both mix in one page.</p>
 <table>
 <thead>
 <tr>
 <th></th>
 <th><strong>Named measures</strong></th>
-<th><strong>SQL expressions</strong></th>
+<th><strong>Direct SQL</strong></th>
 </tr>
 </thead>
 <tbody>
@@ -2776,8 +2636,8 @@
 </tr>
 <tr>
 <td>What it brings</td>
-<td>Governance: one definition of each figure, its label and its format</td>
-<td>Flexibility: a question the dictionary did not plan, a prototype, an exploration</td>
+<td>One definition of each figure, with its label and format, the same in every dashboard</td>
+<td>Any question on the data, with no measure defined first: a new cut, an exploration, a prototype</td>
 </tr>
 <tr>
 <td>On a file (static page)</td>
@@ -2787,61 +2647,209 @@
 <tr>
 <td>On your API (<code>&lt;source-api&gt;</code>, sandbox, MCP Apps)</td>
 <td>Your engine looks the names up</td>
-<td>Your engine checks each expression, if it accepts them</td>
+<td>Your engine checks each expression</td>
 </tr>
 <tr>
 <td>What a model writes</td>
 <td>Names, from the list you give it</td>
-<td>One expression per attribute, never a whole query</td>
+<td>One SQL expression per attribute, on the columns you list, never a whole query</td>
+</tr>
+<tr>
+<td>Example</td>
+<td><a href="https://unytics.io/bi-components/examples/sandbox-semantic-layer/">A model-written dashboard, on named measures</a></td>
+<td><a href="https://unytics.io/bi-components/examples/sandbox-direct-queries/">A model-written dashboard, with direct SQL</a></td>
 </tr>
 </tbody>
 </table>
-<p>Named measures are the default: they are what a model handles best, and what keeps one definition of each figure. SQL expressions are an opening your engine grants, or not.</p>
-<h2 id="named-measures-on-a-file">Named measures on a file<a class="headerlink" href="#named-measures-on-a-file" title="Permanent link">¶</a></h2>
-<p>A <a href="../measures/">file of measures</a> defines each measure once, in SQL, with its label, format and description. Put it next to the data, and name it on the source:</p>
+<p>The two share the filters of the page: a click on a chart of named measures filters a chart of SQL expressions on the same table, and back. A third kind, a query by its name (<code>dashboard.query('category_mix')</code> in a script), keeps a whole query on your side: see <a href="../query-engine/#three-kinds-of-queries">three kinds of queries</a>.</p>
+<h2 id="which-one-when">Which one, when<a class="headerlink" href="#which-one-when" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>Figures that must mean the same everywhere</strong>, for many viewers: named measures. <code>revenue</code> is computed one way, labeled and formatted once.</li>
+<li><strong>A question nobody planned</strong>: direct SQL. <code>sum(revenue) / sum(quantity)</code> by <code>strftime(date, '%A')</code>, the price of an item by weekday, written in the page by your team, or by a model asked a new question in a conversation. No one has to add a measure first.</li>
+<li><strong>A prototype</strong>: either, on a file. Write SQL expressions, then move the ones that last into the file of measures.</li>
+</ul>
+<p>Both are safe on the server for the same reason: what the page sends is checked against lists you own (names in your dictionary, columns of the tables you expose, safe functions), and the rights of the viewer are added as filters whatever was asked.</p>
+<h2 id="a-file-of-measures">A file of measures<a class="headerlink" href="#a-file-of-measures" title="Permanent link">¶</a></h2>
+<p>When you have no engine yet, a file of measures says what each name means, in one place, for four readers:</p>
+<ul>
+<li>the <strong>engine</strong> of the Python package, which answers the queries of the components on DuckDB;</li>
+<li>the <strong>engine in the browser</strong>, which answers them on a CSV or Parquet file;</li>
+<li>the <strong>validator</strong> of dashboards, which knows the names and their synonyms;</li>
+<li>a <strong>model</strong> writing dashboards, which reads what each measure means.</li>
+</ul>
+<p>It is a starter engine, not a replacement for yours. If your company already has a metrics engine or a semantic layer, keep it: the components only need <a href="../query-engine/">one endpoint</a> in front of it. For <a href="../semantic-layers/">MetricFlow, the dbt Semantic Layer and Cube</a>, the package has that endpoint, with the same answers as the engine of this file.</p>
+<h3 id="the-file">The file<a class="headerlink" href="#the-file" title="Permanent link">¶</a></h3>
+<p>YAML or JSON, with the same structure. One file is one model: one table, its dimensions, its measures and its params.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># measures.yaml</span>
+<span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="nt">table</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orders</span><span class="w">              </span><span class="c1"># or sql: select ... from ... (joins go there)</span>
+<span class="nt">time_column</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">date</span>
+<span class="nt">dimensions</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">country</span>
+<span class="w">    </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Country</span>
+<span class="w">    </span><span class="nt">synonyms</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">nation</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">market</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">channel</span>
+<span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">"Where</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">order</span><span class="nv"> </span><span class="s">was</span><span class="nv"> </span><span class="s">placed:</span><span class="nv"> </span><span class="s">Web,</span><span class="nv"> </span><span class="s">Store</span><span class="nv"> </span><span class="s">or</span><span class="nv"> </span><span class="s">Marketplace."</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">store</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">city</span>
+<span class="w">    </span><span class="nt">attribute_of</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">store</span><span class="w">    </span><span class="c1"># an attribute: shown next to a store, not grouped by alone</span>
+<span class="nt">measures</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">revenue</span>
+<span class="w">    </span><span class="nt">sql</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sum(revenue)</span>
+<span class="w">    </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Revenue</span>
+<span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eur</span>
+<span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Revenue of the orders, tax included, before discounts.</span>
+<span class="w">    </span><span class="nt">synonyms</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">sales</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turnover</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">web_revenue</span>
+<span class="w">    </span><span class="nt">sql</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sum(revenue)</span>
+<span class="w">    </span><span class="nt">filter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">channel = 'Web'</span>
+<span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eur</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orders</span>
+<span class="w">    </span><span class="nt">sql</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">count(*)</span>
+<span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">int</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">avg_order_value</span>
+<span class="w">    </span><span class="nt">sql</span><span class="p">:</span><span class="w"> </span><span class="s">"{revenue}</span><span class="nv"> </span><span class="s">/</span><span class="nv"> </span><span class="s">nullif({orders},</span><span class="nv"> </span><span class="s">0)"</span>
+<span class="w">    </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Average order value</span>
+<span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eur</span>
+<span class="nt">params</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">exclude_discounts</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">boolean</span>
+<span class="w">    </span><span class="nt">where</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">discount = 0</span>
+</code></pre></div>
+<p>In YAML, quote a text holding <code>:</code> or starting with <code>{</code>, as above.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td><code>1</code>.</td>
+</tr>
+<tr>
+<td><code>table</code> or <code>sql</code></td>
+<td>The name of a table (<code>schema.table</code> is fine), or a <code>select</code>. One of the two.</td>
+</tr>
+<tr>
+<td><code>time_column</code></td>
+<td>The date column: the period of the page, time series and comparisons use it. Without it, a query with a period is refused.</td>
+</tr>
+<tr>
+<td><code>dimensions</code></td>
+<td>What to group and filter by: <code>name</code>, <code>sql</code> (by default the column of that name), <code>label</code>, <code>description</code>, <code>synonyms</code>, <code>attribute_of</code>.</td>
+</tr>
+<tr>
+<td><code>measures</code></td>
+<td><code>name</code>, <code>sql</code>, <code>filter</code>, <code>label</code>, <code>format</code>, <code>description</code>, <code>synonyms</code>.</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>The <code>param-*</code> and options a server understands: <code>{ name: { type, where, label, description } }</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>A measure</strong> is an aggregate (<code>sum(revenue)</code>), or a formula on other measures of the file (<code>{revenue} / nullif({orders}, 0)</code>). A formula is written in place: <code>(sum(revenue)) / nullif((count(*)), 0)</code>, so a ratio is computed on the whole group, never added up. <code>filter</code> is a condition on the rows of one aggregate: <code>sum(revenue) filter (where channel = 'Web')</code>. A formula has no filter: put it on the measures it uses. <code>format</code> is <code>eur</code>, <code>pct</code>, <code>int</code>, <code>dec</code>, a currency (<code>usd</code>, <code>gbp</code>, any code of ISO 4217, or <code>currency:USD</code>), or a spreadsheet pattern such as <code>#,##0.00</code>.</p>
+<p><strong>An attribute</strong> (<code>attribute_of</code>) describes a dimension: the city of a store. A query shows it next to its dimension (<code>&lt;data-table by="store" attributes="city"&gt;</code>), and refuses it alone.</p>
+<p><strong>A param</strong> has a <code>type</code>: <code>boolean</code>, <code>string</code>, <code>number</code>, or a list of values. Its <code>where</code> is added to the query when it is set: a boolean when it is true, the others with <code>{value}</code>, which becomes a query parameter (<code>where: amount &gt;= {value}</code>). A param with no <code>where</code> is accepted and changes nothing in the SQL: your own code reads it.</p>
+<p>Names are letters, digits and <code>_</code>. Measures, dimensions, params and the time column share one list of names, as the columns of an answer do. Synonyms are names too, each of one measure or dimension.</p>
+<p><strong>The file is trusted.</strong> Its SQL goes into the queries as written: keep it with your code, not where a page or a viewer can change it. What comes from a page never becomes SQL: names are looked up in the file, values are query parameters.</p>
+<p><code>load_measures</code> refuses a file with every problem at once: unknown keys, a name used twice, a reference to no measure, a cycle, a <code>filter</code> on a formula, a param of an unknown type, a format it does not know.</p>
+<div class="highlight"><pre><span></span><code>measures.yaml is refused:
+- measure ratio: {margin} is no measure of the file
+- measure a: a cycle, a -&gt; b -&gt; a
+- dimension city: attribute_of names no dimension (shop)
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>bi_components<span class="w"> </span>measures<span class="w"> </span>measures.yaml<span class="w">          </span><span class="c1"># the text a model reads, or the problems</span>
+python<span class="w"> </span>-m<span class="w"> </span>bi_components<span class="w"> </span>measures<span class="w"> </span>measures.yaml<span class="w"> </span>--json<span class="w">   </span><span class="c1"># the file as JSON, for JavaScript</span>
+</code></pre></div>
+<h3 id="in-the-browser">In the browser<a class="headerlink" href="#in-the-browser" title="Permanent link">¶</a></h3>
+<p>Put the file next to the data, as JSON, and name it on the source:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span> <span class="na">measures-file</span><span class="o">=</span><span class="s">"measures.json"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, orders, avg_order_value"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"country"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Country"</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"channel"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Channel"</span><span class="w"> </span><span class="p">}</span>
-<span class="w">  </span><span class="p">],</span>
-<span class="w">  </span><span class="nt">"measures"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"revenue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sql"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sum(revenue)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Revenue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eur"</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sql"</span><span class="p">:</span><span class="w"> </span><span class="s2">"count(*)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"int"</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"avg_order_value"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sql"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{revenue} / nullif({orders}, 0)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Average order"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eur"</span><span class="w"> </span><span class="p">}</span>
-<span class="w">  </span><span class="p">],</span>
-<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">"returning_only"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"boolean"</span><span class="p">,</span><span class="w"> </span><span class="nt">"where"</span><span class="p">:</span><span class="w"> </span><span class="s2">"customer_type = 'Returning'"</span><span class="w"> </span><span class="p">}</span>
-<span class="w">  </span><span class="p">}</span>
-<span class="p">}</span>
-</code></pre></div>
 <ul>
 <li>The file needs no <code>table</code>: it is the table of the <code>&lt;source-table&gt;</code>. Without <code>time_column</code>, it takes <code>date-column</code>.</li>
-<li>A measure can use others (<code>{revenue} / nullif({orders}, 0)</code>), computed on each group, never a sum of ratios; a <code>filter</code> keeps some rows for one measure.</li>
-<li><code>compare="year"</code>, <code>time="month"</code>, attributes, histograms and the values of a filter work as with a backend.</li>
-<li>An <code>&lt;option-filter option="returning_only" type="toggle"&gt;</code> switches a param of the file.</li>
-<li>The browser reads JSON only. A file written in YAML for the Python engine becomes JSON with <code>python -m bi_components measures measures.yaml --json</code>.</li>
+<li><code>compare="year"</code>, <code>time="month"</code>, attributes, histograms and the values of a filter work as with a backend. An <code>&lt;option-filter option="exclude_discounts" type="toggle"&gt;</code> switches a param of the file.</li>
 <li>Several sources can each have their file: a component goes to the one that has all the names it asks for.</li>
 </ul>
-<p>The engine in the browser is the same as the <a href="../measures/#a-server-in-a-few-lines">Python engine</a>: the same checks, the same SQL, the same answers, tested on the same cases. A dashboard written on a file therefore moves to a server without a change.</p>
-<p>In a page, whoever opens it can download the file and the data: serve them as you would the page. See <a href="../static-page/#data-for-each-viewer">Data for each viewer</a>.</p>
-<h2 id="sql-expressions-on-your-api">SQL expressions on your API<a class="headerlink" href="#sql-expressions-on-your-api" title="Permanent link">¶</a></h2>
-<p>A tag written with <code>table="orders"</code> sends expressions, and your engine decides whether it accepts them:</p>
+<p>The engine in the browser is the same as the Python engine: the same checks, the same SQL, the same answers, tested on the same cases. A dashboard written on a file moves to a server without a change. In a page, whoever opens it can download the file and the data: serve them as you would the page. See <a href="../static-page/#data-for-each-viewer">Data for each viewer</a>.</p>
+<h3 id="a-server-in-a-few-lines">A server in a few lines<a class="headerlink" href="#a-server-in-a-few-lines" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"bi-components[yaml]"</span><span class="w"> </span>duckdb<span class="w">    </span><span class="c1"># JSON files need no extra</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">answer_batch</span><span class="p">,</span> <span class="n">load_measures</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">load_measures</span><span class="p">(</span><span class="s2">"measures.yaml"</span><span class="p">)</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">duckdb</span><span class="p">(</span><span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"shop.duckdb"</span><span class="p">))</span>  <span class="c1"># any DuckDB connection with the table</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/queries"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">queries</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+    <span class="n">rights</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"country"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"France"</span><span class="p">,</span> <span class="s2">"Spain"</span><span class="p">]}</span>  <span class="c1"># what the signed-in viewer may see</span>
+    <span class="k">return</span> <span class="n">answer_batch</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">spec</span><span class="p">:</span> <span class="n">engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rights</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"options"</span><span class="p">)))</span>
+</code></pre></div>
+<p><code>engine.query(spec, row_level_filters=None, *, options=None)</code> answers every semantic query of <a href="../query-engine/">Your metrics engine</a>: a key figure, rows by dimensions, <code>breakdown-by</code>, attributes, a time series, a comparison (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, with <code>&lt;metric&gt;_prev</code> and <code>&lt;metric&gt;_variation</code>), sort and limit, the values of a dimension, the total row of a table. It checks the query with <code>validate_spec</code>, looks each name up in the file (<code>Unknown metrics: salary</code>), applies the rights of the viewer with <code>restrict_filters</code>, failing closed, and writes DuckDB SQL where every value is a query parameter.</p>
+<p><code>meta.formats</code> and <code>meta.labels</code> come from the file, for dimensions too. <code>options</code> are the options of the page: those named in <code>params</code> are applied, the others are ignored. In Streamlit, <code>bi_components.streamlit.dashboard</code> puts them in the query. <code>model.duckdb(connection, named_queries={"category_mix": {...}})</code> also answers named queries, whose definition stays on the server.</p>
+<p>A server may load several files, one per table. <code>combine_engines(engine_a, engine_b)</code> sends each query to the file that has all its names, and refuses a query that mixes them: <code>revenue and sessions come from two models</code>.</p>
+<p>For another database than DuckDB, write your engine with the model: <code>model.measures</code>, <code>model.dimensions</code>, <code>model.params</code>, and <code>model.expand(name)</code> for the SQL of a measure with its formula and filter written in place.</p>
+<h3 id="the-validator">The validator<a class="headerlink" href="#the-validator" title="Permanent link">¶</a></h3>
+<p><code>model.dictionary</code> is <code>{ metrics, dimensions, attributes, synonyms }</code>, what <code>validateDashboard</code> takes. A name of the file under another word gets its name suggested:</p>
+<div class="highlight"><pre><span></span><code>"turnover" is not a measure the server knows. Did you mean "revenue"? The measures are: revenue, web_revenue, orders, avg_order_value.
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>bi_components<span class="w"> </span>measures<span class="w"> </span>measures.yaml<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>measures.json
+npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--measures<span class="w"> </span>measures.json
+</code></pre></div>
+<p>In JavaScript, <code>measuresDictionary(model)</code> of <code>src/measures.js</code> builds the dictionary from the parsed JSON: <code>validateDashboard(html, { dictionary: measuresDictionary(model) })</code>.</p>
+<h3 id="the-text-for-a-model">The text for a model<a class="headerlink" href="#the-text-for-a-model" title="Permanent link">¶</a></h3>
+<p><code>model.prompt_text()</code> in Python, and <code>measuresText(model)</code> in JavaScript, write the same text: one line per measure, dimension, attribute and param, with its label, format, description and synonyms.</p>
+<div class="highlight"><pre><span></span><code>Measures:
+- revenue: Revenue, eur. Revenue of the orders, tax included, before discounts. Also: sales, turnover.
+- web_revenue: eur.
+- orders: int.
+- avg_order_value: Average order value, eur.
+
+Dimensions:
+- country: Country. Also: nation, market.
+- channel. Where the order was placed: Web, Store or Marketplace.
+- store.
+
+Attributes, shown next to their dimension:
+- city: describes store.
+
+Time column: date.
+
+Params:
+- exclude_discounts: true or false.
+</code></pre></div>
+<p>Put it in the system prompt, where the dictionary goes. The <a href="../generative-ai/">playground</a> does so: its prompt has one placeholder, <code>{{dictionary}}</code>, filled from <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml">its file of measures</a>.</p>
+<h2 id="direct-sql">Direct SQL<a class="headerlink" href="#direct-sql" title="Permanent link">¶</a></h2>
+<p>A tag written with <code>table="orders"</code> names a table and writes SQL expressions on its columns: <code>measure="sum(revenue)"</code>, <code>by="strftime(date, '%Y')"</code>, <code>measure="sum(revenue) / sum(quantity) as item_price"</code>. Each attribute holds one expression, never a statement.</p>
+<h3 id="in-the-browser_1">In the browser<a class="headerlink" href="#in-the-browser_1" title="Permanent link">¶</a></h3>
+<p>On a static page, the expressions run on DuckDB-WASM, on the file of the <code>&lt;source-table&gt;</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(quantity) as items"</span> <span class="na">by</span><span class="o">=</span><span class="s">"strftime(date, '%A')"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+<p><code>compare</code>, <code>time</code>, <code>sparkline</code> and histograms work on expressions too: see <a href="../query-engine/#a-comparison">Your metrics engine</a>. In a sandbox, the Host runs them the same way, after <code>validateTableSpec(spec, tables)</code> has refused any table, column or function outside the list: the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox">sandbox source of the sales dashboard</a> and the <a href="https://unytics.io/bi-components/examples/sandbox-direct-queries/">model-written dashboard with direct SQL</a> do it.</p>
+<h3 id="on-your-api">On your API<a class="headerlink" href="#on-your-api" title="Permanent link">¶</a></h3>
+<p>The tag sends the expressions, and your engine checks them:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"table"</span><span class="p">,</span><span class="w"> </span><span class="nt">"table"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"sum(revenue)"</span><span class="p">],</span><span class="w"> </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"country"</span><span class="p">],</span><span class="w"> </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"channel"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Web"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
-<p>What your engine does with one:</p>
 <ol>
-<li><strong>Grant it, or refuse it.</strong> Accept <code>mode: "table"</code> only on the tables you expose, and only for the users you choose. A profile that may explore gets the expressions; the others get the measures.</li>
-<li><strong>Check each expression on the server.</strong> A table you expose, its columns, safe functions, one expression each, no statement or sub-query. <code>compileSQL(spec, { tables })</code> in JavaScript, <code>compile_sql(spec, tables=...)</code> in Python, check them and write the SQL. In Python, <code>check="ast"</code> also checks each expression on its syntax tree (below).</li>
+<li><strong>Choose who gets it.</strong> Accept <code>mode: "table"</code> on the tables you expose, for the users you choose: a profile that explores gets the expressions, another gets the measures only. An engine says it accepts them in its <a href="../query-engine/#capabilities">capabilities</a>, with the tables and their columns.</li>
+<li><strong>Check each expression on the server.</strong> A table you expose, its columns, safe functions, one expression each, no statement or sub-query. <code>compileSQL(spec, { tables })</code> in JavaScript and <code>compile_sql(spec, tables=...)</code> in Python check them and write the SQL. In Python, <code>check="ast"</code> also checks each expression on its syntax tree (below).</li>
 <li><strong>Apply the rights</strong> as for any query: they are filters your engine adds, whatever the expression.</li>
-<li><strong>Mind the dialect.</strong> The expressions of the library are written for DuckDB. An engine that runs them on Snowflake or BigQuery writes the SQL in that dialect (<code>dialect="snowflake"</code>, below), or tells the model which dialect to write in its prompt.</li>
+<li><strong>Mind the dialect.</strong> The expressions are written for DuckDB. An engine that runs them on Snowflake or BigQuery writes the SQL in that dialect (<code>dialect="snowflake"</code>, below), or tells the model which dialect to write in its prompt.</li>
 </ol>
+<p>The browser checks expressions before they leave a sandboxed frame: no statement, no sub-query, no unsafe function. That check gives a quick error to the author or the model; your engine is the security boundary. See <a href="../query-engine/#what-your-server-must-check">What your server must check</a>.</p>
 <h3 id="the-check-on-the-syntax-tree">The check on the syntax tree<a class="headerlink" href="#the-check-on-the-syntax-tree" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_sql</span>
 
@@ -2850,7 +2858,7 @@
 <span class="n">sql</span> <span class="o">=</span> <span class="n">compile_sql</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">TABLES</span><span class="p">,</span> <span class="n">date_columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"orders"</span><span class="p">:</span> <span class="s2">"date"</span><span class="p">},</span> <span class="n">check</span><span class="o">=</span><span class="s2">"ast"</span><span class="p">)</span>
 <span class="n">sql</span> <span class="o">=</span> <span class="n">compile_sql</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">TABLES</span><span class="p">,</span> <span class="n">date_columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"orders"</span><span class="p">:</span> <span class="s2">"date"</span><span class="p">},</span> <span class="n">check</span><span class="o">=</span><span class="s2">"ast"</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="s2">"snowflake"</span><span class="p">)</span>
 </code></pre></div>
-<p><code>pip install "bi-components[sqlglot]"</code> first: the check uses <a href="https://github.com/tobymao/sqlglot">sqlglot</a>. Without it, <code>compile_sql</code> checks words as before, and <code>check="ast"</code> raises an <code>ImportError</code> that says what to install.</p>
+<p><code>pip install "bi-components[sqlglot]"</code> first: the check uses <a href="https://github.com/tobymao/sqlglot">sqlglot</a>. Without it, <code>compile_sql</code> checks words, and <code>check="ast"</code> raises an <code>ImportError</code> that says what to install.</p>
 <p>The word check reads an expression as a list of words: each must be a column of the table or a safe word. The check on the syntax tree reads it as the database does, and allows only:</p>
 <ul>
 <li>the columns of the table of the query, with no table before them (<code>revenue</code>, <code>"revenue"</code>; not <code>other.revenue</code>);</li>
@@ -2893,8 +2901,7 @@
 </tbody>
 </table>
 <p>The messages are written for the author of the dashboard: a model that gets one back corrects its expression.</p>
-<p><code>compile_sql</code> runs the check on the syntax tree after the word check, never instead of it: a query passes both. The two read the text in different ways, so an expression one of them misreads is refused by the other. Then <code>compile_sql</code> reads the whole statement again, and refuses it if it reads another table than the one of the query.</p>
-<p><code>validate_expression_tree(expression, columns)</code> checks one expression on its tree alone, for an engine that builds its SQL itself.</p>
+<p><code>compile_sql</code> runs the check on the syntax tree after the word check, never instead of it: a query passes both. The two read the text in different ways, so an expression one of them misreads is refused by the other. Then <code>compile_sql</code> reads the whole statement again, and refuses it if it reads another table than the one of the query. <code>validate_expression_tree(expression, columns)</code> checks one expression on its tree alone, for an engine that builds its SQL itself.</p>
 <h3 id="another-dialect">Another dialect<a class="headerlink" href="#another-dialect" title="Permanent link">¶</a></h3>
 <p><code>dialect="snowflake"</code> (or <code>"bigquery"</code>, <code>"postgres"</code>, any dialect of sqlglot) writes the statement for that database. The expressions are still read as DuckDB, the language of the library, so a dashboard does not change with the database:</p>
 <div class="highlight"><pre><span></span><code><span class="n">compile_sql</span><span class="p">(</span>
@@ -2904,14 +2911,6 @@
 <span class="c1"># SELECT FORMAT_DATE('%Y', date) AS `strftime(date, '%Y')`, SUM(revenue) AS `sum(revenue)` FROM orders GROUP BY 1</span>
 </code></pre></div>
 <p>With <code>check="ast"</code>, the SQL your database runs is written from the tree that was checked. An engine that runs on several databases keeps one set of dashboards.</p>
-<p>The browser checks expressions before they leave a sandboxed frame: no statement, no sub-query, no unsafe function. That check gives a quick error to the author or the model. It is not the security boundary: your engine is. See <a href="../query-engine/#what-your-server-must-check">What your server must check</a>.</p>
-<h2 id="which-one-when">Which one, when<a class="headerlink" href="#which-one-when" title="Permanent link">¶</a></h2>
-<ul>
-<li><strong>A dashboard for many people, or written by a model</strong>: named measures. The model picks names from a list, the figures mean the same everywhere, and nothing it writes reaches your database as SQL.</li>
-<li><strong>A question the measures do not cover</strong>: an SQL expression, in a page your team writes, or for the users your engine lets explore.</li>
-<li><strong>A prototype</strong>: either, on a file. Start with SQL expressions, then move the ones that last into the file of measures.</li>
-</ul>
-<p>The two mix in one page, and share its filters: a click on a chart of named measures filters a chart of SQL expressions on the same table, and back.</p>
 
 
 

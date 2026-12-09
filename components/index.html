@@ -1738,62 +1738,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../guides/contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../guides/measures-and-sql/" class="md-nav__link">
         
   
@@ -1822,98 +1766,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guides/measures/" class="md-nav__link">
+      <a href="../guides/semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -4238,7 +4098,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 <tr>
 <td><code>measures-file</code></td>
-<td>A <a href="../guides/measures/">file of measures</a> in JSON, for this table. Components without <code>table</code> then ask for its measures and dimensions by name: <code>&lt;bar-chart measure="revenue" by="country"&gt;</code>, as they would a backend. The file needs no <code>table</code>: it is the table of this element. Without <code>time_column</code>, it takes <code>date-column</code>.</td>
+<td>A <a href="../guides/measures-and-sql/#a-file-of-measures">file of measures</a> in JSON, for this table. Components without <code>table</code> then ask for its measures and dimensions by name: <code>&lt;bar-chart measure="revenue" by="country"&gt;</code>, as they would a backend. The file needs no <code>table</code>: it is the table of this element. Without <code>time_column</code>, it takes <code>date-column</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -4281,7 +4141,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>Its <code>headers</code> and <code>body</code> properties take an object or a function: see <a href="../guides/backend/#who-is-looking">Who is looking</a>.</p>
 </details>
 <h3 id="source-cube">Source Cube<a class="headerlink" href="#source-cube" title="Permanent link">¶</a></h3>
-<p>Sends the queries of the page to the REST API of <a href="../guides/cube/">Cube</a>, from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.</p>
+<p>Sends the queries of the page to the REST API of <a href="../guides/semantic-layers/#cube">Cube</a>, from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-cube</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://cube.example.com/cubejs-api/v1"</span> <span class="na">token-url</span><span class="o">=</span><span class="s">"/cube-token"</span><span class="p">&gt;&lt;/</span><span class="nt">source-cube</span><span class="p">&gt;</span>
 </code></pre></div>
 <details class="info">
@@ -4312,7 +4172,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 </tbody>
 </table>
-<p>Its <code>headers</code> property takes an object or a function, for an app that already holds a token: <code>element.headers = () =&gt; ({ authorization: token })</code>. Its <code>params</code> property gives the <a href="../guides/query-engine/#your-own-parameters"><code>param-*</code></a> as Cube filters. See <a href="../guides/cube/#from-the-browser">Cube from the browser</a>.</p>
+<p>Its <code>headers</code> property takes an object or a function, for an app that already holds a token: <code>element.headers = () =&gt; ({ authorization: token })</code>. Its <code>params</code> property gives the <a href="../guides/query-engine/#your-own-parameters"><code>param-*</code></a> as Cube filters. See <a href="../guides/semantic-layers/#from-the-browser">Cube from the browser</a>.</p>
 </details>
 <h3 id="source-supabase">Source Supabase<a class="headerlink" href="#source-supabase" title="Permanent link">¶</a></h3>
 <p>Sends the queries of the page to a <a href="../guides/supabase/">Supabase</a> project, from the browser, with the session of the signed-in user. Postgres answers them with <code>bi.bi_query</code>, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.</p>

@@ -142,7 +142,7 @@ metrics:
         synonyms: [quantity]
 
   # Only in MetricFlow: a distinct count cannot be added up again, so a histogram or a comparison by week
-  # of it is refused (see docs/guides/metricflow.md)
+  # of it is refused (see docs/guides/semantic-layers.md)
   - name: countries
     type: simple
     label: Countries

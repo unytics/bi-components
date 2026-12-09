@@ -1711,62 +1711,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../guides/measures-and-sql/" class="md-nav__link">
         
   
@@ -1795,98 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/measures/" class="md-nav__link">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2981,7 +2841,7 @@
 </code></pre></div>
 <p>It tells Open WebUI its height with the message Open WebUI listens for, <code>{ type: 'iframe:height', height }</code>, and follows the light or dark preference of the browser.</p>
 <h2 id="the-queries">The queries<a class="headerlink" href="#the-queries" title="Permanent link">¶</a></h2>
-<p><code>POST /queries</code> takes the token and the queries of one render. The <a href="../../guides/measures/#a-server-in-a-few-lines">engine of the file of measures</a> checks each query again, looks each name up in the file, and applies the rights in the token with <code>restrict_filters</code>. One refused query does not refuse the others:</p>
+<p><code>POST /queries</code> takes the token and the queries of one render. The <a href="../../guides/measures-and-sql/#a-server-in-a-few-lines">engine of the file of measures</a> checks each query again, looks each name up in the file, and applies the rights in the token with <code>restrict_filters</code>. One refused query does not refuse the others:</p>
 <div class="highlight"><pre><span></span><code><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/queries"</span><span class="p">,</span> <span class="n">include_in_schema</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">queries</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The queries of a dashboard on screen, from the page in the conversation: `{token, queries, options}`.</span>

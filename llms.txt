@@ -44,13 +44,8 @@
 ## Guides · Your metrics engine
 
 - [Your metrics engine](https://unytics.io/bi-components/guides/query-engine/)
-- [The contract](https://unytics.io/bi-components/guides/contract/)
-- [Test your engine](https://unytics.io/bi-components/guides/conformance/)
 - [Measures and SQL](https://unytics.io/bi-components/guides/measures-and-sql/)
-- [A file of measures](https://unytics.io/bi-components/guides/measures/)
-- [MetricFlow (dbt)](https://unytics.io/bi-components/guides/metricflow/)
-- [dbt Semantic Layer](https://unytics.io/bi-components/guides/dbt-semantic-layer/)
-- [Cube](https://unytics.io/bi-components/guides/cube/)
+- [Cube, MetricFlow, dbt Semantic Layer](https://unytics.io/bi-components/guides/semantic-layers/)
 - [Supabase](https://unytics.io/bi-components/guides/supabase/)
 - [Write a connector for your engine](https://unytics.io/bi-components/guides/engines/)
 

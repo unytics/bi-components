@@ -1574,62 +1574,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../measures-and-sql/" class="md-nav__link">
         
   
@@ -1658,98 +1602,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../measures/" class="md-nav__link">
+      <a href="../semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2982,8 +2842,8 @@
 </tbody>
 </table>
 <p>Other arguments of <code>validate_spec</code>: <code>comparisons</code> (the values of <code>compare</code> you know), <code>time_column</code> (the name of the time column of a time series, <code>"date"</code>), <code>values_metric</code> (a metric to add when a filter asks for the values of a dimension), and <code>sanitize_params</code>, a function that gets the <a href="../query-engine/#your-own-parameters"><code>param-*</code> attributes</a> and returns those to keep. Without it they are dropped.</p>
-<p><code>answer_batch(body, resolve, capabilities=...)</code> also answers <code>{"mode": "capabilities"}</code> with what your engine accepts, built by <code>bi_components.capabilities(modes=[...], comparisons=[...], dictionary=...)</code>: see <a href="../contract/#capabilities">The contract</a>. The two JSON Schemas of the contract are in the package: <code>bi_components.contract.schema("query-spec")</code> and <code>schema("answer")</code>.</p>
-<p>For named measures, <code>load_measures("measures.yaml")</code> reads a <a href="../measures/">file of measures</a>, and its <code>.duckdb(connection)</code> is an engine that makes all these checks and looks the names up in the file. When the measures are dbt metrics, <code>bi_components.metricflow.metricflow_engine(dbt_project, connection)</code> makes the same checks and lets <a href="../metricflow/">MetricFlow</a> compute them: <code>pip install "bi-components[metricflow]"</code>. When they are in Cube, <code>bi_components.cube.cube_engine(url, api_secret=...)</code> makes the same checks and sends each query to <a href="../cube/">Cube</a>. When they are in dbt Cloud, <code>bi_components.dbt_semantic_layer.dbt_semantic_layer_engine(environment_id=..., token=...)</code> makes the same checks and sends each query to the <a href="../dbt-semantic-layer/">dbt Semantic Layer</a>: <code>pip install "bi-components[dbt]"</code>. For another semantic layer, <a href="../engines/">write a connector</a>: it translates simple queries, and <code>bi_components.engine_layer</code> answers the rest.</p>
+<p><code>answer_batch(body, resolve, capabilities=...)</code> also answers <code>{"mode": "capabilities"}</code> with what your engine accepts, built by <code>bi_components.capabilities(modes=[...], comparisons=[...], dictionary=...)</code>: see <a href="../query-engine/#capabilities">The contract</a>. The two JSON Schemas of the contract are in the package: <code>bi_components.contract.schema("query-spec")</code> and <code>schema("answer")</code>.</p>
+<p>For named measures, <code>load_measures("measures.yaml")</code> reads a <a href="../measures-and-sql/#a-file-of-measures">file of measures</a>, and its <code>.duckdb(connection)</code> is an engine that makes all these checks and looks the names up in the file. When the measures are dbt metrics, <code>bi_components.metricflow.metricflow_engine(dbt_project, connection)</code> makes the same checks and lets <a href="../semantic-layers/#metricflow">MetricFlow</a> compute them: <code>pip install "bi-components[metricflow]"</code>. When they are in Cube, <code>bi_components.cube.cube_engine(url, api_secret=...)</code> makes the same checks and sends each query to <a href="../semantic-layers/#cube">Cube</a>. When they are in dbt Cloud, <code>bi_components.dbt_semantic_layer.dbt_semantic_layer_engine(environment_id=..., token=...)</code> makes the same checks and sends each query to the <a href="../semantic-layers/#dbt-semantic-layer">dbt Semantic Layer</a>: <code>pip install "bi-components[dbt]"</code>. For another semantic layer, <a href="../engines/">write a connector</a>: it translates simple queries, and <code>bi_components.engine_layer</code> answers the rest.</p>
 <p>The package also exports <code>check_table_spec</code>, <code>validate_table_spec</code>, <code>validate_expression</code>, <code>check_expression</code>, <code>validate_expression_tree</code> and <code>applicable_filters</code>, the parts of the two functions above.</p>
 <p><code>bi_components.views</code> checks and runs the <a href="../sandbox/#views-written-by-the-model">views a model writes</a> (<code>&lt;source-view&gt;</code>, opt-in): <code>ViewRegistry(tables, secret=..., dialect="duckdb", describe=duckdb_describe(connection))</code> checks them on their syntax tree and signs them, <code>views_engine(engine, connection, registry)</code> answers <code>table="name"</code> with them and sends every other query to your engine, <code>extract_views(html)</code> takes them out of a dashboard, and <code>check_view(sql, tables=...)</code> checks one. A refused view raises <code>ViewError</code>, whose <code>code</code> is the one of the validator (<code>view-not-select</code>, <code>view-table</code>...). It needs sqlglot.</p>
 <p><code>check="ast"</code> and <code>dialect</code> need <a href="https://github.com/tobymao/sqlglot">sqlglot</a>: <code>pip install "bi-components[sqlglot]"</code>. Without it the word check works as before, and either option raises an <code>ImportError</code> that says what to install. Use <code>check="ast"</code> whenever your engine runs SQL expressions sent by a page.</p>
@@ -3048,7 +2908,7 @@
 </tr>
 <tr>
 <td><code>measures</code></td>
-<td>A <a href="../measures/">file of measures</a>: a <code>Model</code>, its JSON or its path. Gives the names, the capabilities and the checks of its engine.</td>
+<td>A <a href="../measures-and-sql/#a-file-of-measures">file of measures</a>: a <code>Model</code>, its JSON or its path. Gives the names, the capabilities and the checks of its engine.</td>
 </tr>
 <tr>
 <td><code>dictionary</code></td>
@@ -3082,7 +2942,7 @@
 <p><code>validate_spec</code>, <code>restrict_filters</code>, <code>compile_sql</code> and <code>validate_dashboard</code> are ports of <code>sanitizeSpec</code>, <code>restrictFilters</code>, <code>compileSQL</code> and <code>validateDashboard</code>, which a JavaScript Host or a Node server uses. The test cases are data, in <a href="https://github.com/unytics/bi-components/tree/main/tests/fixtures"><code>tests/fixtures/</code></a>, read by both test suites: the same query gives the same SQL, or is refused with the same message, and the same dashboard gets the same errors.</p>
 <p>One difference matters. A named query (<code>dashboard.query('category_mix')</code>) arrives with the filters and the period of the page. In JavaScript the Host replaces them with the selection it holds; a server holds none, so <code>validate_spec</code> checks and keeps the ones it received. They only narrow a result: the rights of the user are yours to add, as for any query.</p>
 <h2 id="four-examples-one-engine">Four examples, one engine<a class="headerlink" href="#four-examples-one-engine" title="Permanent link">¶</a></h2>
-<p>All four run on the same <a href="../measures/">file of measures</a>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml"><code>measures.yaml</code></a>, and the engine of the package: <code>load_measures(...).duckdb(connection)</code> calls <code>validate_spec</code> and <code>restrict_filters</code>, then looks the names up in the file. <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py"><code>semantic_engine.py</code></a> only loads the data and declares a named query. The playground can also answer with <a href="../metricflow/">MetricFlow</a>, on a dbt project with the same names: a choice of its account menu.</p>
+<p>All four run on the same <a href="../measures-and-sql/#a-file-of-measures">file of measures</a>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml"><code>measures.yaml</code></a>, and the engine of the package: <code>load_measures(...).duckdb(connection)</code> calls <code>validate_spec</code> and <code>restrict_filters</code>, then looks the names up in the file. <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py"><code>semantic_engine.py</code></a> only loads the data and declares a named query. The playground can also answer with <a href="../semantic-layers/#metricflow">MetricFlow</a>, on a dbt project with the same names: a choice of its account menu.</p>
 <table>
 <thead>
 <tr>

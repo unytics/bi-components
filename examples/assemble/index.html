@@ -1654,62 +1654,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../guides/measures-and-sql/" class="md-nav__link">
         
   
@@ -1738,98 +1682,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/measures/" class="md-nav__link">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2889,9 +2749,9 @@
 </div>
 <p>In a chat, Streamlit or an MCP App, the dashboard is always in a sandbox.</p>
 <h2 id="3-who-answers">3. Who answers?<a class="headerlink" href="#3-who-answers" title="Permanent link">¶</a></h2>
-<p>In a static page, a source tag tells the components where to send their queries. In a sandbox, the <code>resolveQuery</code> of the Host does. The rest of the page does not change.</p>
+<p>In a static page, a source tag tells the components where to send their queries. In a sandbox, the <code>resolveQuery</code> of the Host does. The rest of the page does not change. The four engines side by side, in one table, with the contract they answer: <a href="../../guides/query-engine/#engines-and-modes">Engines and modes</a>.</p>
 <h3 id="duckdb-wasm-in-the-browser">DuckDB-WASM, in the browser<a class="headerlink" href="#duckdb-wasm-in-the-browser" title="Permanent link">¶</a></h3>
-<p>A CSV, Parquet or JSON file loaded into DuckDB in the page. No server: SQL expressions on the columns of the file, or the named measures of a <a href="../../guides/measures/">file of measures</a>. Closest examples: the <a href="https://unytics.io/bi-components/examples/sales-dashboard/">sales dashboard</a>, <a href="../conference-proposals/">data from any API</a>, <a href="https://unytics.io/bi-components/examples/sandbox-direct-queries/">a model-written dashboard, with direct SQL</a>, and the Vue and Svelte apps.</p>
+<p>A CSV, Parquet or JSON file loaded into DuckDB in the page. No server: SQL expressions on the columns of the file, or the named measures of a <a href="../../guides/measures-and-sql/#a-file-of-measures">file of measures</a>. Closest examples: the <a href="https://unytics.io/bi-components/examples/sales-dashboard/">sales dashboard</a>, <a href="../conference-proposals/">data from any API</a>, <a href="https://unytics.io/bi-components/examples/sandbox-direct-queries/">a model-written dashboard, with direct SQL</a>, and the Vue and Svelte apps.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Static</label><label for="__tabbed_3_2">Sandbox</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -2915,7 +2775,7 @@
 </div>
 </div>
 <h3 id="your-backend">Your backend<a class="headerlink" href="#your-backend" title="Permanent link">¶</a></h3>
-<p>One endpoint of yours, one <code>POST</code> per render. Behind it, any engine: a file of measures, <a href="../../guides/metricflow/">MetricFlow, the dbt Semantic Layer</a>, or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: <a href="../fastapi-direct/">FastAPI, your backend</a>, the React app in its sandbox, the chats. <a href="../../guides/backend/">Guide</a></p>
+<p>One endpoint of yours, one <code>POST</code> per render. Behind it, any engine: a file of measures, <a href="../../guides/semantic-layers/">MetricFlow, the dbt Semantic Layer</a>, or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: <a href="../fastapi-direct/">FastAPI, your backend</a>, the React app in its sandbox, the chats. <a href="../../guides/backend/">Guide</a></p>
 <div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Static</label><label for="__tabbed_4_2">Sandbox</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -2937,7 +2797,7 @@
 </div>
 </div>
 <h3 id="cube">Cube<a class="headerlink" href="#cube" title="Permanent link">¶</a></h3>
-<p>Named measures answered by <a href="https://cube.dev">Cube</a>, with a token per viewer: Cube applies their rights. Closest example: <a href="../cube/">Cube</a>. <a href="../../guides/cube/">Guide</a></p>
+<p>Named measures answered by <a href="https://cube.dev">Cube</a>, with a token per viewer: Cube applies their rights. Closest example: <a href="../cube/">Cube</a>. <a href="../../guides/semantic-layers/#cube">Guide</a></p>
 <div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Static</label><label for="__tabbed_5_2">Sandbox</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">

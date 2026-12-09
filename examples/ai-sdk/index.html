@@ -1678,62 +1678,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../guides/measures-and-sql/" class="md-nav__link">
         
   
@@ -1762,98 +1706,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/measures/" class="md-nav__link">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2805,7 +2665,7 @@
 <h1 id="a-chat-on-the-vercel-ai-sdk">A chat on the Vercel AI SDK<a class="headerlink" href="#a-chat-on-the-vercel-ai-sdk" title="Permanent link">¶</a></h1>
 <p><span class="setup__tag">3 · Sandbox</span></p>
 <p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk">Source on GitHub</a> · <a href="../../guides/generative-ai/#json-instead-of-html">Guide</a></p>
-<p>A chat in Next.js on the <a href="https://ai-sdk.dev">AI SDK</a>. Ask "revenue by country and by channel": the model calls the tool <code>showDashboard</code> with a dashboard in the <a href="../../guides/generative-ai/#json-instead-of-html">JSON form of the tags</a>. The tool checks it. A dashboard with errors goes back to the model, which corrects it; a dashboard that passed is drawn by the page with <code>embedDashboard</code>, in a sandboxed frame. Its queries go to a route of the app, answered by the <a href="../../guides/measures/">file of measures</a> of the examples on DuckDB.</p>
+<p>A chat in Next.js on the <a href="https://ai-sdk.dev">AI SDK</a>. Ask "revenue by country and by channel": the model calls the tool <code>showDashboard</code> with a dashboard in the <a href="../../guides/generative-ai/#json-instead-of-html">JSON form of the tags</a>. The tool checks it. A dashboard with errors goes back to the model, which corrects it; a dashboard that passed is drawn by the page with <code>embedDashboard</code>, in a sandboxed frame. Its queries go to a route of the app, answered by the <a href="../../guides/measures-and-sql/#a-file-of-measures">file of measures</a> of the examples on DuckDB.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/ai-sdk/live">Try it online</a></p>
 <p>Online, no model runs: the chat replays the recorded answers of a model to three suggested questions. Everything after the model is live: the tool checks each dashboard (the first one is refused, then corrected), the frame draws it, and its queries are answered by DuckDB on the server. To ask your own questions, <a href="#run-it">run it</a> from a clone of the repository with the key of a model provider.</p>
 <p><img alt="The chat of the example: a question, a first dashboard refused by the validator, the corrected dashboard with score cards, a bar chart and a pie chart, and the answer of the model" src="../../assets/examples/ai-sdk.webp" /></p>

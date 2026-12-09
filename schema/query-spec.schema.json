@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://unytics.io/bi-components/schema/query-spec.schema.json",
   "title": "A query of BI Components, contract 1",
-  "description": "What the components send to an engine: one query (a semantic, table, named or capabilities query), or a batch of <source-api>. The engine answers with answer.schema.json. Described in https://unytics.io/bi-components/guides/contract/",
+  "description": "What the components send to an engine: one query (a semantic, table, named or capabilities query), or a batch of <source-api>. The engine answers with answer.schema.json. Described in https://unytics.io/bi-components/guides/query-engine/#the-contract",
   "$ref": "#/$defs/query",
   "$defs": {
     "contract": {

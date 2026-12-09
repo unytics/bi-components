@@ -1711,62 +1711,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../measures-and-sql/" class="md-nav__link">
         
   
@@ -1795,98 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../measures/" class="md-nav__link">
+      <a href="../semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -3003,7 +2863,7 @@
 <li><strong>The viewer's rights are added to every query</strong>, whatever it asked. A filter of the page is a value, a list, or a condition (<code>{"between": [10, 100]}</code>, <code>{"contains": "dup"}</code>); a condition on <code>country</code> is added to the rights, never in their place.</li>
 <li><strong><code>meta</code> saves attributes in the page</strong>: the format and the label of each measure, and the name of the time column of a time series.</li>
 </ul>
-<p>It leaves out comparisons with a previous period (<code>compare="year"</code>), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. <a href="../query-engine/">Your metrics engine</a> describes every field of a query and of an answer, in any language; in Python, <a href="../measures/">a file of measures</a> and the engine of the package answer all of it on DuckDB, as the <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py">server of the playground</a> does.</p>
+<p>It leaves out comparisons with a previous period (<code>compare="year"</code>), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. <a href="../query-engine/">Your metrics engine</a> describes every field of a query and of an answer, in any language; in Python, <a href="../measures-and-sql/#a-file-of-measures">a file of measures</a> and the engine of the package answer all of it on DuckDB, as the <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py">server of the playground</a> does.</p>
 <h2 id="3-sql-expressions-and-named-queries">3. SQL expressions and named queries<a class="headerlink" href="#3-sql-expressions-and-named-queries" title="Permanent link">¶</a></h2>
 <p><code>mode</code> says which kind of query arrives. One endpoint can take all three: rename <code>answer</code> of step 2 to <code>measures</code>, and dispatch.</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">answer</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">countries</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>

@@ -1574,62 +1574,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../measures-and-sql/" class="md-nav__link">
         
   
@@ -1658,98 +1602,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../measures/" class="md-nav__link">
+      <a href="../semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2892,7 +2752,7 @@
 <li><strong>Iteration is cheap.</strong> "Compare with last year" changes one attribute. The whole page is small enough to be rewritten at each turn.</li>
 </ul>
 <h2 id="the-system-prompt">The system prompt<a class="headerlink" href="#the-system-prompt" title="Permanent link">¶</a></h2>
-<p>This is the prompt used by the playground. The placeholder at the end is filled with your own measures, dimensions and params: with a <a href="../measures/#the-text-for-a-model">file of measures</a>, <code>model.prompt_text()</code> writes it, with what each measure means and its synonyms.</p>
+<p>This is the prompt used by the playground. The placeholder at the end is filled with your own measures, dimensions and params: with a <a href="../measures-and-sql/#the-text-for-a-model">file of measures</a>, <code>model.prompt_text()</code> writes it, with what each measure means and its synonyms.</p>
 <div class="highlight"><pre><span></span><code>You build dashboards for a retail company. The person you talk to cannot code.
 
 Answer with one or two plain sentences, then ONE block of HTML. No explanation of the code.
@@ -3094,11 +2954,11 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 </tr>
 <tr>
 <td><code>measures</code></td>
-<td>The JSON of a <a href="../measures/">file of measures</a>: names, labels, descriptions and synonyms for the prompt and the validator.</td>
+<td>The JSON of a <a href="../measures-and-sql/#a-file-of-measures">file of measures</a>: names, labels, descriptions and synonyms for the prompt and the validator.</td>
 </tr>
 <tr>
 <td><code>capabilities</code></td>
-<td>Or what your engine answers to <code>{ "mode": "capabilities" }</code> (<a href="../contract/">the contract</a>). The reference in the prompt then leaves out what the engine refuses.</td>
+<td>Or what your engine answers to <code>{ "mode": "capabilities" }</code> (<a href="../query-engine/#capabilities">the contract</a>). The reference in the prompt then leaves out what the engine refuses.</td>
 </tr>
 <tr>
 <td><code>dictionary</code></td>
@@ -3204,7 +3064,7 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 <span class="kd">const</span><span class="w"> </span><span class="nx">problems</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[...</span><span class="nx">errors</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">warnings</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">warning</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="s1">'unknown-tag'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unknown-attribute'</span><span class="p">].</span><span class="nx">includes</span><span class="p">(</span><span class="nx">warning</span><span class="p">.</span><span class="nx">code</span><span class="p">))];</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">problems</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">problem</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`line </span><span class="si">${</span><span class="nx">problem</span><span class="p">.</span><span class="nx">line</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">problem</span><span class="p">.</span><span class="nx">message</span><span class="si">}</span><span class="sb">`</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">'\n'</span><span class="p">);</span><span class="w">   </span><span class="c1">// for the model</span>
 </code></pre></div>
-<p>An unknown element (<code>&lt;my-widget&gt;</code>) and an attribute that looks like one of the component (<code>group-by</code>) are warnings, not errors, since a page may have its own; any other attribute is accepted. The conversation loop treats both as problems. With <code>dictionary</code>, a measure or a dimension the server does not know is an error too, with the names it knows; with its <code>synonyms</code>, <code>measure="turnover"</code> gets <code>Did you mean "revenue"?</code>. A <a href="../measures/#the-validator">file of measures</a> gives this dictionary. With <code>setup: 'sandbox'</code>, so is what a sandboxed frame refuses: a <code>where</code> attribute, a <code>&lt;source-table&gt;</code>. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the <a href="../api/#validatedashboardhtml-options">JavaScript API</a>.</p>
+<p>An unknown element (<code>&lt;my-widget&gt;</code>) and an attribute that looks like one of the component (<code>group-by</code>) are warnings, not errors, since a page may have its own; any other attribute is accepted. The conversation loop treats both as problems. With <code>dictionary</code>, a measure or a dimension the server does not know is an error too, with the names it knows; with its <code>synonyms</code>, <code>measure="turnover"</code> gets <code>Did you mean "revenue"?</code>. A <a href="../measures-and-sql/#the-validator">file of measures</a> gives this dictionary. With <code>setup: 'sandbox'</code>, so is what a sandboxed frame refuses: a <code>where</code> attribute, a <code>&lt;source-table&gt;</code>. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the <a href="../api/#validatedashboardhtml-options">JavaScript API</a>.</p>
 <p>On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--dictionary<span class="w"> </span>dictionary.json
 npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--measures<span class="w"> </span>measures.json<span class="w">   </span><span class="c1"># a file of measures, in JSON</span>
@@ -3270,7 +3130,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <p>In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. One application can accept both, and also queries it holds by their names. The playground uses named measures; the <a href="../../examples/sandbox-direct-queries/">direct SQL example</a> shows the other way, with the SQL that was run. In code: <a href="../sandbox/#4-named-measures-sql-expressions-named-queries">Named measures, SQL expressions, named queries</a>.</p>
 <p>A generated dashboard runs with the rights of its <strong>viewer</strong>, not of its author: it can ask for what your engine allows and set filters, but never read your page, see more rows than the viewer may, or send data to another server. What remains your application's responsibility is in the <a href="../security/">security model</a>.</p>
 <h2 id="want-this-on-your-data">Want this on your data?<a class="headerlink" href="#want-this-on-your-data" title="Permanent link">¶</a></h2>
-<p>The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, <a href="../metricflow/">dbt metrics</a>, or plain SQL views) behind the Host, and connecting the model of your choice. <a href="https://www.linkedin.com/in/paul-marcombes">Contact me on LinkedIn</a> or <a href="https://github.com/unytics/bi-components/issues">open an issue</a>.</p>
+<p>The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, <a href="../semantic-layers/#metricflow">dbt metrics</a>, or plain SQL views) behind the Host, and connecting the model of your choice. <a href="https://www.linkedin.com/in/paul-marcombes">Contact me on LinkedIn</a> or <a href="https://github.com/unytics/bi-components/issues">open an issue</a>.</p>
 
 
 

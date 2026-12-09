@@ -1678,62 +1678,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../guides/measures-and-sql/" class="md-nav__link">
         
   
@@ -1762,98 +1706,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/measures/" class="md-nav__link">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2808,7 +2668,7 @@
 <p>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-static">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-sandbox">sandbox</a></p>
 <p>Two Svelte 5 apps on SvelteKit, prerendered with <code>adapter-static</code>, one for each way an app can use BI Components:</p>
 <ul>
-<li><strong>Static</strong> (<code>svelte-static</code>): the tags are written in a <code>.svelte</code> file, as any HTML element. Svelte needs no wrapper and no setting. The browser answers their queries: DuckDB-WASM loads the sample orders, and the <a href="../../guides/measures/">file of measures</a> says what <code>revenue</code> or <code>web_share</code> mean. No server.</li>
+<li><strong>Static</strong> (<code>svelte-static</code>): the tags are written in a <code>.svelte</code> file, as any HTML element. Svelte needs no wrapper and no setting. The browser answers their queries: DuckDB-WASM loads the sample orders, and the <a href="../../guides/measures-and-sql/#a-file-of-measures">file of measures</a> says what <code>revenue</code> or <code>web_share</code> mean. No server.</li>
 <li><strong>Sandbox</strong> (<code>svelte-sandbox</code>): a dashboard written by someone else (a model, another user) is shown in a sandboxed frame, with <code>embedDashboard</code>. The app is the Host: it sends every query of the frame to a FastAPI server, which checks it and applies the rights of the viewer.</li>
 </ul>
 <p>The site runs the static version: Svelte needs no wrapper, the tags are written as they are. Each folder is a complete app: copy the one you need.</p>

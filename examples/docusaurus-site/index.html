@@ -1689,62 +1689,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../guides/measures-and-sql/" class="md-nav__link">
         
   
@@ -1773,98 +1717,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/measures/" class="md-nav__link">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2833,7 +2693,7 @@
 <li><strong>Revenue</strong>: the definition of <code>revenue</code>, read from the file of measures, then score cards, a line chart compared with the year before, and two breakdowns. A filter of channel, and a click on a bar, filter every figure of the page.</li>
 <li><strong>By country</strong>: a period, a channel and a customer type, a table of four measures by country, and a chart.</li>
 </ul>
-<p>The figures are answered in the browser: DuckDB-WASM loads the sample orders, and the <a href="../../guides/measures/">file of measures</a> says what <code>revenue</code>, <code>avg_order_value</code> or <code>web_share</code> mean. No server. The same file gives the definitions printed on the pages, so a page cannot say one thing and show another.</p>
+<p>The figures are answered in the browser: DuckDB-WASM loads the sample orders, and the <a href="../../guides/measures-and-sql/#a-file-of-measures">file of measures</a> says what <code>revenue</code>, <code>avg_order_value</code> or <code>web_share</code> mean. No server. The same file gives the definitions printed on the pages, so a page cannot say one thing and show another.</p>
 <p>The switch of the navbar turns the site dark, and the figures with it. The guide: <a href="../../guides/static-page/#charts-in-your-docs">Charts in your docs</a>.</p>
 <h2 id="a-page">A page<a class="headerlink" href="#a-page" title="Permanent link">¶</a></h2>
 <p>An MDX page writes the components as JSX, inside <code>&lt;Metrics&gt;</code>, the dashboard of the page:</p>

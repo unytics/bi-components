@@ -16,7 +16,7 @@
         <link rel="prev" href="../sandbox/">
       
       
-        <link rel="next" href="../contract/">
+        <link rel="next" href="../measures-and-sql/">
       
       
         
@@ -1608,6 +1608,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#engines-and-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engines and modes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-stays-in-your-engine" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1684,66 +1695,54 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#capabilities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capabilities
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparison-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison methods
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-your-engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test your engine
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conformance/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test your engine
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -1784,98 +1783,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../measures/" class="md-nav__link">
+      <a href="../semantic-layers/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    A file of measures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../metricflow/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MetricFlow (dbt)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../dbt-semantic-layer/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../cube/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cube
+    Cube, MetricFlow, dbt Semantic Layer
   
 
     
@@ -2750,6 +2665,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#engines-and-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engines and modes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-stays-in-your-engine" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2826,6 +2752,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#capabilities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capabilities
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparison-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison methods
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-your-engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test your engine
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2847,49 +2817,126 @@
 
 
 <h1 id="your-metrics-engine">Your metrics engine<a class="headerlink" href="#your-metrics-engine" title="Permanent link">¶</a></h1>
-<p>BI Components draws; <strong>your engine answers</strong>. This page is the contract between the two: what a tag asks, and what your engine returns. It is the same wherever the tags run:</p>
+<p>BI Components draws; <strong>your engine answers</strong>. A component sends a <strong>query</strong>, a JSON description of what it shows: names and values, never SQL unless your engine accepts SQL expressions. Your engine returns an <strong>answer</strong>, <code>{ rows, meta }</code>. What happens in between is yours.</p>
+<p>This page is the contract between the two: the engines that answer it already, what a tag asks, what your engine returns, the JSON Schemas, and the command that tests an engine against it.</p>
+<h2 id="engines-and-modes">Engines and modes<a class="headerlink" href="#engines-and-modes" title="Permanent link">¶</a></h2>
+<p>Who answers does not depend on who writes the dashboard. In a static page, written by you, a source tag sends the queries. In a sandbox, where a model's dashboard runs in a frame with no network (<a href="../sandbox/">Sandbox</a>), the page around it, the Host, answers each query in its <code>resolveQuery</code>. The dashboard is the same in both.</p>
 <table>
 <thead>
 <tr>
-<th>Where the tags run</th>
-<th>Your engine is called by</th>
-<th>It receives</th>
+<th>Engine</th>
+<th>Static: a source tag</th>
+<th>Sandbox: the <code>resolveQuery</code> of the Host</th>
+<th>Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Your page, with <code>&lt;source-api url&gt;</code></td>
-<td>One <code>POST</code> per render</td>
-<td><code>{ "queries": { id: query } }</code>, and returns <code>{ "answers": { id: answer } }</code></td>
+<td><strong>DuckDB-WASM</strong>, in the browser</td>
+<td><code>&lt;source-table url="orders.csv"&gt;</code>, with <code>measures-file</code> for named measures</td>
+<td>DuckDB-WASM in the Host: <code>window.dashboard.query(spec)</code></td>
+<td><a href="https://unytics.io/bi-components/examples/sales-dashboard/">Sales dashboard</a></td>
 </tr>
 <tr>
-<td>A sandboxed frame (<code>embedDashboard</code>)</td>
-<td>Your <code>resolveQuery</code>, which usually calls your API</td>
-<td>One query, and returns one answer</td>
+<td><strong>Your backend</strong> (FastAPI here)</td>
+<td><code>&lt;source-api url="/api/queries"&gt;</code>: one <code>POST</code> per render</td>
+<td>The queries of a render, sent together to the same endpoint</td>
+<td><a href="../../examples/fastapi-direct/">FastAPI, your backend</a></td>
 </tr>
 <tr>
-<td>Claude or ChatGPT (<a href="../mcp-apps/">MCP Apps</a>)</td>
-<td>The <code>run_queries</code> tool of your MCP server</td>
-<td>A list of queries</td>
+<td><strong>Cube</strong></td>
+<td><code>&lt;source-cube url token-url&gt;</code>: Cube applies the rights of the token</td>
+<td><code>createCubeEngine({ url, token }).query(spec)</code></td>
+<td><a href="../../examples/cube/">Cube</a></td>
 </tr>
 <tr>
-<td>A static page</td>
-<td>DuckDB-WASM, in the browser, with a <a href="../measures-and-sql/">file of measures</a></td>
-<td>Nothing to write</td>
+<td><strong>Supabase</strong></td>
+<td><code>&lt;source-supabase url anon-key token&gt;</code>: row-level security reads the token</td>
+<td><code>createSupabaseEngine({ url, anonKey, token }).query(spec)</code></td>
+<td><a href="https://unytics.io/bi-components/examples/supabase/">Supabase</a></td>
 </tr>
 </tbody>
 </table>
-<p>A <strong>query</strong> is a JSON description of what a component shows: names and values, never SQL unless your engine accepts SQL expressions. An <strong>answer</strong> is <code>{ rows, meta }</code>. What happens in between is yours.</p>
-<p>The same contract is in two JSON Schemas, to test an engine against, and an engine may say what it accepts: see <a href="../contract/">The contract</a>.</p>
-<p>To check your engine against it, run <code>npx bi-components test-engine http://localhost:8000/api/queries</code>: one line per case, pass, fail or skip, with the reason. See <a href="../conformance/">Test your engine</a>.</p>
+<p>Behind your backend, any engine: a <a href="../measures-and-sql/#a-file-of-measures">file of measures</a>, <a href="../semantic-layers/">MetricFlow, the dbt Semantic Layer or Cube</a> with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the <code>run_queries</code> tool of your MCP server sends the same queries (<a href="../mcp-apps/">MCP Apps</a>). The pieces, from the examples the tests run:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">DuckDB-WASM</label><label for="__tabbed_1_2">Your backend</label><label for="__tabbed_1_3">Cube</label><label for="__tabbed_1_4">Supabase</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><span class="filename">sales-dashboard/index.html</span><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span>
+  <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">url</span><span class="o">=</span><span class="s">"../data/orders.csv"</span>
+  <span class="na">columns</span><span class="o">=</span><span class="s">"*, date_trunc('month', date) as month"</span>
+  <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">sales-dashboard-sandbox/index.html</span><pre><span></span><code><span class="c1">// Each query of the frame: any table, column or function outside the list is refused, then DuckDB runs it</span>
+<span class="k">async</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">validateTableSpec</span><span class="p">(</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="nx">tables</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rows</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="nx">spec</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">meta</span><span class="o">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">};</span>
+<span class="p">},</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><span class="filename">fastapi-direct.md</span><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"../playground/api/queries"</span> <span class="na">body</span><span class="o">=</span><span class="s">'{"profile": "global_hq"}'</span><span class="p">&gt;&lt;/</span><span class="nt">source-api</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">fastapi-sandbox/index.html</span><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">resolve</span><span class="p">,</span><span class="w"> </span><span class="nx">reject</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">pending</span><span class="p">.</span><span class="nx">push</span><span class="p">({</span><span class="w"> </span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="nx">resolve</span><span class="p">,</span><span class="w"> </span><span class="nx">reject</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">pending</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">setTimeout</span><span class="p">(</span><span class="nx">send</span><span class="p">,</span><span class="w"> </span><span class="mf">10</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><span class="filename">cube.md</span><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-cube</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/examples/cube-api/v1"</span> <span class="na">token</span><span class="o">=</span><span class="s">"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM"</span><span class="p">&gt;&lt;/</span><span class="nt">source-cube</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">cube-sandbox/index.html</span><pre><span></span><code><span class="c1">// One engine per token: each reads /meta once</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">engines</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="p">();</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">engineOf</span><span class="p">(</span><span class="nx">token</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">engines</span><span class="p">.</span><span class="nx">has</span><span class="p">(</span><span class="nx">token</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">engines</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="nx">createCubeEngine</span><span class="p">({</span><span class="w"> </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="nx">CUBE_URL</span><span class="p">,</span><span class="w"> </span><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="nx">params</span><span class="o">:</span><span class="w"> </span><span class="nx">PARAMS</span><span class="w"> </span><span class="p">}));</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">engines</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">token</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// Each query of the frame, checked by embedDashboard, then asked of Cube with the token of the viewer</span>
+<span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">engineOf</span><span class="p">(</span><span class="nx">TOKENS</span><span class="p">[</span><span class="nx">profile</span><span class="p">.</span><span class="nx">value</span><span class="p">]).</span><span class="nx">query</span><span class="p">(</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">options</span><span class="o">:</span><span class="w"> </span><span class="nx">embedded</span><span class="p">.</span><span class="nx">state</span><span class="p">.</span><span class="nx">options</span><span class="w"> </span><span class="p">}),</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><span class="filename">supabase/index.html</span><pre><span></span><code><span class="c1">// The token, given to &lt;source-supabase&gt;: a new token, and every component asks again</span>
+<span class="kd">let</span><span class="w"> </span><span class="nx">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'source-supabase'</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">source</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">createElement</span><span class="p">(</span><span class="s1">'source-supabase'</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">source</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s1">'url'</span><span class="p">,</span><span class="w"> </span><span class="nx">base</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">source</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s1">'anon-key'</span><span class="p">,</span><span class="w"> </span><span class="nx">SUPABASE_PUBLISHABLE_KEY</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">source</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s1">'token'</span><span class="p">,</span><span class="w"> </span><span class="nx">session</span><span class="p">.</span><span class="nx">access_token</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">demo</span><span class="p">.</span><span class="nx">prepend</span><span class="p">(</span><span class="nx">source</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">source</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s1">'token'</span><span class="p">,</span><span class="w"> </span><span class="nx">session</span><span class="p">.</span><span class="nx">access_token</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">supabase-sandbox/index.html</span><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSupabaseEngine</span><span class="p">({</span><span class="w"> </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="nx">base</span><span class="p">,</span><span class="w"> </span><span class="nx">anonKey</span><span class="o">:</span><span class="w"> </span><span class="nx">SUPABASE_PUBLISHABLE_KEY</span><span class="p">,</span><span class="w"> </span><span class="nx">token</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">token</span><span class="w"> </span><span class="p">});</span>
+
+<span class="c1">// Each query of the frame, checked by embedDashboard, then sent to bi.bi_query with the user's JWT</span>
+<span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">engine</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">options</span><span class="o">:</span><span class="w"> </span><span class="nx">embedded</span><span class="p">.</span><span class="nx">state</span><span class="p">.</span><span class="nx">options</span><span class="w"> </span><span class="p">}),</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>The four answer the same contract, below. To put another engine behind a tag or a Host: <a href="../engines/">write a connector</a>.</p>
 <h2 id="what-stays-in-your-engine">What stays in your engine<a class="headerlink" href="#what-stays-in-your-engine" title="Permanent link">¶</a></h2>
-<p>The tags never say how a figure is computed. That is the point: your rules stay where they are, and neither a developer nor a model can rewrite them in a dashboard.</p>
+<p>The tags never say how a figure is computed. Your rules stay where they are, and neither a developer nor a model can rewrite them in a dashboard.</p>
 <ul>
 <li><strong>Definitions.</strong> <code>revenue</code>, <code>margin_rate</code>, <code>like_for_like_sales</code>: one definition, yours. A tag asks for the name.</li>
-<li><strong>Calendars and comparisons.</strong> <code>compare="year"</code> arrives as <code>"period_comparison_method": "yoy"</code>. What the year before is (the same days, the same weekdays, the comparable stores, a retail calendar of 4-4-5 weeks) is for your engine to decide. Return the other period in the columns <code>meta.comparisons</code> names.</li>
-<li><strong>Backends.</strong> One query may run on Snowflake, the next on DuckDB, a cache or an API: the components do not know, and do not need to. Route by measure, by size, by freshness.</li>
+<li><strong>Calendars and comparisons.</strong> <code>compare="year"</code> arrives as <code>"period_comparison_method": "yoy"</code>. What the year before is (the same days, the same weekdays, the comparable stores, a retail calendar of 4-4-5 weeks) is for your engine to decide. It may answer methods of its own, declared in its <a href="#capabilities">capabilities</a> with a label: <code>&lt;option-filter option="period_comparison_method" choices="year:Last year, comparable_445:Comparable period"&gt;</code>, or <code>compare="comparable_445"</code> on a card.</li>
+<li><strong>Backends.</strong> One query may run on Snowflake, the next on DuckDB, a cache or an API: route by measure, by size, by freshness.</li>
 <li><strong>Rights.</strong> Your engine knows who is looking, from the session of your app. Apply their rights to every query.</li>
-<li><strong>Your own switches.</strong> <code>param-*</code> attributes and the options of the page reach your engine as <code>params</code> and <code>options</code>: see <a href="#your-own-parameters">Your own parameters</a>.</li>
+<li><strong>Your own switches.</strong> <code>param-*</code> attributes (<code>param-calendar="retail_445"</code>: weeks, fiscal years, the comparable stores) and the options of the page reach your engine as <code>params</code> and <code>options</code>: see <a href="#your-own-parameters">Your own parameters</a>. The Host of a sandbox also has <code>variables</code> (<code>embedDashboard(container, { state: { variables: { locale: 'fr', region: 'emea' } } })</code>): who is looking, and how. They never travel in a query; <code>resolveQuery</code> reads them from <code>dashboard.state.variables</code>.</li>
+<li><strong>Formats and labels.</strong> <code>meta.formats</code> and <code>meta.labels</code> of each answer, or <code>format</code> and <code>label</code> in the dictionary of the capabilities: the display follows your definitions.</li>
 </ul>
 <p>A small engine that routes by measure:</p>
 <div class="highlight"><pre><span></span><code><span class="n">ENGINES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"revenue"</span><span class="p">:</span> <span class="n">snowflake_engine</span><span class="p">,</span> <span class="s2">"orders"</span><span class="p">:</span> <span class="n">snowflake_engine</span><span class="p">,</span> <span class="s2">"footfall"</span><span class="p">:</span> <span class="n">duckdb_engine</span><span class="p">}</span>
@@ -2900,7 +2947,7 @@
         <span class="k">raise</span> <span class="n">QueryError</span><span class="p">(</span><span class="s2">"These measures come from two sources: ask for them in two components"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">engines</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">row_level_filters</span><span class="o">=</span><span class="n">rights_of</span><span class="p">(</span><span class="n">user</span><span class="p">))</span>
 </code></pre></div>
-<p>Each engine can be the one of the Python package (<code>load_measures(...).duckdb(connection)</code>), or your own code that writes SQL for its database. In the <a href="../python/">Python package</a>, <code>combine_engines</code> does the routing for several files of measures.</p>
+<p>Each engine can be one of the Python package (<code>load_measures(...).duckdb(connection)</code>), or your own code that writes SQL for its database. In the <a href="../python/">Python package</a>, <code>combine_engines</code> does the routing for several files of measures.</p>
 <h2 id="from-a-tag-to-a-query">From a tag to a query<a class="headerlink" href="#from-a-tag-to-a-query" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -2965,7 +3012,7 @@
 <tr>
 <td><code>period_comparison_method</code></td>
 <td><code>compare</code></td>
-<td><code>yoy</code>, <code>mom</code> or <code>prev_period</code> (for <code>year</code>, <code>month</code> and <code>previous</code>): a <a href="#a-comparison">comparison</a> is asked.</td>
+<td><code>yoy</code>, <code>mom</code> or <code>prev_period</code> (for <code>year</code>, <code>month</code> and <code>previous</code>), or a <a href="#comparison-methods">method of your engine</a>: a <a href="#a-comparison">comparison</a> is asked.</td>
 </tr>
 <tr>
 <td><code>sort_by</code>, <code>sort_ascending</code>, <code>limit</code></td>
@@ -3030,16 +3077,13 @@
 <p>To refuse a query, answer <code>{ "error": "Unknown metrics: margin" }</code> to <code>&lt;source-api&gt;</code>, or throw an <code>Error</code> in <code>resolveQuery</code>. The message is shown in the component that asked.</p>
 <h2 id="what-each-component-expects">What each component expects<a class="headerlink" href="#what-each-component-expects" title="Permanent link">¶</a></h2>
 <h3 id="a-key-figure">A key figure<a class="headerlink" href="#a-key-figure" title="Permanent link">¶</a></h3>
-<p><code>&lt;score-card measure="revenue"&gt;</code> sends <code>metrics: ["revenue"]</code> with no dimension, and reads the first row: <code>[{ "revenue": 592881.64 }]</code>.</p>
-<p>Several score cards of a page may arrive as one query with all their metrics (the sandbox groups them): answer one row holding every metric.</p>
+<p><code>&lt;score-card measure="revenue"&gt;</code> sends <code>metrics: ["revenue"]</code> with no dimension, and reads the first row: <code>[{ "revenue": 592881.64 }]</code>. Several score cards of a page may arrive as one query with all their metrics (the sandbox groups them): answer one row holding every metric.</p>
 <h3 id="a-chart-or-a-table-by-dimension">A chart or a table by dimension<a class="headerlink" href="#a-chart-or-a-table-by-dimension" title="Permanent link">¶</a></h3>
 <p>One row per value of the dimensions, in the order to display: <code>[{ "country": "France", "revenue": 417942.98 }, ...]</code>.</p>
-<p>With <code>breakdown-by</code>, <code>dimensions</code> holds two names and the rows are long: one row per pair, <code>{ "country": "France", "channel": "Web", "revenue": 120443.1 }</code>. The chart makes one series per value of the second dimension.</p>
-<p><code>repeat-by</code> (small multiples) asks the same query: your server receives one more dimension, as for <code>breakdown-by</code>, and the chart draws one small chart per value of it, 12 at most.</p>
+<p>With <code>breakdown-by</code>, <code>dimensions</code> holds two names and the rows are long: one row per pair, <code>{ "country": "France", "channel": "Web", "revenue": 120443.1 }</code>. The chart makes one series per value of the second dimension. <code>repeat-by</code> (small multiples) asks the same way, and the chart draws one small chart per value of the second dimension, 12 at most.</p>
 <p>A <code>&lt;data-table measure="revenue, orders" attributes="city"&gt;</code> asks for several metrics and attributes at once, and shows its columns in the order it declared them.</p>
 <h3 id="the-total-row-of-a-table">The total row of a table<a class="headerlink" href="#the-total-row-of-a-table" title="Permanent link">¶</a></h3>
-<p><code>&lt;data-table by="store" measure="revenue, margin_rate" totals&gt;</code> sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: <code>[{ "revenue": 592881.64, "margin_rate": 0.31 }]</code>. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.</p>
-<p>When this query fails, the table shows its rows without the total row.</p>
+<p><code>&lt;data-table by="store" measure="revenue, margin_rate" totals&gt;</code> sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure: <code>[{ "revenue": 592881.64, "margin_rate": 0.31 }]</code>. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up. When this query fails, the table shows its rows without the total row.</p>
 <h3 id="a-pivot-table">A pivot table<a class="headerlink" href="#a-pivot-table" title="Permanent link">¶</a></h3>
 <p><code>&lt;data-table by="country" breakdown-by="channel" measure="revenue, margin_rate" totals&gt;</code> puts the values of <code>channel</code> in columns. It sends ordinary queries, all in the same request, each with its own key:</p>
 <table>
@@ -3081,7 +3125,7 @@
 </code></pre></div>
 <p><code>time</code> written without a value follows the option <code>date_granularity</code> of the page, which an <code>&lt;option-filter option="date_granularity"&gt;</code> drives; the query always holds the resolved value.</p>
 <h3 id="a-comparison">A comparison<a class="headerlink" href="#a-comparison" title="Permanent link">¶</a></h3>
-<p><code>compare="year"</code> sends <code>period_comparison_method: "yoy"</code>: the same figure one year earlier. <code>compare="month"</code> sends <code>mom</code>: one month earlier. <code>compare="previous"</code> sends <code>prev_period</code>: the period of the same length just before. Add the comparison value to each row and name its column in <code>meta.comparisons</code>:</p>
+<p><code>compare="year"</code> sends <code>period_comparison_method: "yoy"</code>, <code>compare="month"</code> sends <code>mom</code>, <code>compare="previous"</code> sends <code>prev_period</code>: see <a href="#comparison-methods">Comparison methods</a>. Add the comparison value to each row and name its column in <code>meta.comparisons</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"rows"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"revenue"</span><span class="p">:</span><span class="w"> </span><span class="mf">592881.64</span><span class="p">,</span><span class="w"> </span><span class="nt">"revenue_prev"</span><span class="p">:</span><span class="w"> </span><span class="mf">548112.3</span><span class="w"> </span><span class="p">}],</span><span class="w"> </span><span class="nt">"meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"comparisons"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"revenue"</span><span class="p">:</span><span class="w"> </span><span class="s2">"revenue_prev"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series; a table adds a column named "Δ" next to each measure named in <code>meta.comparisons</code>. A column named <code>&lt;metric&gt;_variation</code>, holding a ratio (<code>0.082</code>), is used as the variation when present.</p>
@@ -3106,7 +3150,7 @@
 <h3 id="the-values-of-a-dimension">The values of a dimension<a class="headerlink" href="#the-values-of-a-dimension" title="Permanent link">¶</a></h3>
 <p><code>&lt;value-filter dimension="channel"&gt;</code> without <code>choices</code> asks which values exist: <code>metrics: []</code>, <code>dimensions: ["channel"]</code>, no filter and no period (with <code>depends-on</code>, the filters it depends on). Answer one row per value, <code>[{ "channel": "Web" }, { "channel": "Store" }]</code>, limited to what the viewer may see.</p>
 <h2 id="three-kinds-of-queries">Three kinds of queries<a class="headerlink" href="#three-kinds-of-queries" title="Permanent link">¶</a></h2>
-<p><code>mode</code> says how the query names data. The examples above are <code>"semantic"</code>: named measures. An endpoint, or a <code>resolveQuery</code>, can also accept the two others, and refuses what it does not want.</p>
+<p><code>mode</code> says how the query names data. The queries above are <code>"semantic"</code>: named measures. An endpoint, or a <code>resolveQuery</code>, can also accept the two others, and refuses what it does not want. When to use each, and how to check SQL expressions: <a href="../measures-and-sql/">Measures and SQL</a>.</p>
 <p><strong><code>"table"</code>: SQL expressions.</strong> A tag written with <code>table="orders"</code> sends expressions instead of names:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"table"</span><span class="p">,</span><span class="w"> </span><span class="nt">"table"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span>
@@ -3114,7 +3158,7 @@
 <span class="w">  </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nt">"date_range"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"sort_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sum(revenue)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sort_ascending"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Rows are keyed by the exact strings of the query: <code>row["sum(revenue)"]</code>. A tag with <code>time</code> adds <code>date_granularity</code>: the rows are then grouped by the first day of each period of the date column, in a column named after it, and sorted by it. Accept this mode once your server checks it: the table is one you expose, every word of every expression is one of its columns or a safe function, and the viewer's rights are added as filters. The library's <code>compileSQL(spec, { tables, dateColumns })</code>, in Python <code>compile_sql(spec, tables=..., date_columns=...)</code>, does all of it and writes the SQL: see <a href="../backend/#3-sql-expressions-and-named-queries">SQL expressions and named queries</a>. In the sandbox, <code>embedDashboard</code> has already refused statements, sub-queries and unsafe functions; a page with <code>&lt;source-api&gt;</code> sends the expressions as written, so your server is their only check.</p>
+<p>Rows are keyed by the exact strings of the query: <code>row["sum(revenue)"]</code>. A tag with <code>time</code> adds <code>date_granularity</code>: the rows are then grouped by the first day of each period of the date column, in a column named after it, and sorted by it. In the sandbox, <code>embedDashboard</code> has already refused statements, sub-queries and unsafe functions; a page with <code>&lt;source-api&gt;</code> sends the expressions as written, so your server is their only check: <code>compileSQL(spec, { tables, dateColumns })</code>, in Python <code>compile_sql(spec, tables=..., date_columns=...)</code>, checks them and writes the SQL.</p>
 <p><strong><code>"named"</code>: a query by its name.</strong> A script calls <code>dashboard.query('category_mix')</code>, and your code receives <code>{ "mode": "named", "name": "category_mix", "filters": ..., "date_range": ... }</code> with the selection of the page. The definition stays on your side; answer <code>{ rows, meta }</code> of any shape, and refuse a name you do not know.</p>
 <h2 id="your-own-parameters">Your own parameters<a class="headerlink" href="#your-own-parameters" title="Permanent link">¶</a></h2>
 <p>Anything the standard fields do not cover travels in <code>params</code>, from <code>param-*</code> attributes:</p>
@@ -3123,8 +3167,8 @@
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"semantic"</span><span class="p">,</span><span class="w"> </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"revenue"</span><span class="p">],</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"scope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"like_for_like"</span><span class="p">,</span><span class="w"> </span><span class="nt">"with_tax"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>The library carries them without reading them. In the sandbox they are <strong>dropped unless you accept them</strong>: give <code>embedDashboard</code> a <code>sanitizeParams: (params) =&gt; cleanParams</code> function, which returns what it allows or throws.</p>
-<p>A switch for the whole page is an <em>option</em>: <code>&lt;option-filter option="exclude_discounts" type="toggle"&gt;</code>. Options are not part of a query; read them where you send it, and every component asks again when one changes:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">JavaScript</label><label for="__tabbed_1_2">Python</label></div>
+<p>A switch for the whole page is an <em>option</em>: <code>&lt;option-filter option="exclude_discounts" type="toggle"&gt;</code>. Options are not part of a query; read them where you send it, and every component asks again when one changes. The engine of a file of measures applies those named in its <code>params</code>.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">JavaScript</label><label for="__tabbed_2_2">Python</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="c1">// Sandbox: the Host holds the state of the dashboard</span>
@@ -3160,10 +3204,355 @@
 <li><strong>Apply the rights of the session to every query.</strong> Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".</li>
 <li><strong>Say why you refuse, in words safe to display.</strong> <code>Unknown metrics: margin</code> helps the author, and a model; a stack trace does not.</li>
 </ul>
-<p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../python/#what-each-function-checks">Python, FastAPI, Streamlit</a>.</p>
-<p>For named measures, the package also has an engine to start from: write your measures in <a href="../measures/">a file of measures</a>, and <code>load_measures("measures.yaml").duckdb(connection)</code> answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with <code>&lt;source-table measures-file&gt;</code>. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. If your metrics are defined in dbt, <a href="../metricflow/">MetricFlow</a> answers these queries with the same checks: <code>metricflow_engine(dbt_project, connection)</code>. If they are in Cube, <a href="../cube/"><code>cube_engine(url)</code></a> does, through Cube's REST API. If they are served by dbt Cloud, <a href="../dbt-semantic-layer/"><code>dbt_semantic_layer_engine(...)</code></a> does, through the API of the dbt Semantic Layer. The <a href="../backend/#2-the-endpoint">backend guide</a> has a shorter engine to start from, in any language.</p>
-<p><code>npx bi-components test-engine &lt;url&gt;</code> checks part of it, from outside: an unknown name refused with a message, a limit kept, a failing query that does not fail the others. See <a href="../conformance/">Test your engine</a>.</p>
-<p>These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here.</p>
+<p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../python/#what-each-function-checks">Python, FastAPI, Streamlit</a>. Its engines make them all: the engine of a <a href="../measures-and-sql/#a-file-of-measures">file of measures</a>, which the playground runs on, and those of <a href="../semantic-layers/">MetricFlow, the dbt Semantic Layer and Cube</a>. When you have an engine of your own, keep it: the <a href="../backend/#2-the-endpoint">backend guide</a> has a short endpoint to start from, in any language.</p>
+<p>These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See <a href="../security/">Security model</a>.</p>
+<h2 id="the-contract">The contract<a class="headerlink" href="#the-contract" title="Permanent link">¶</a></h2>
+<p>The same contract is two files, <a href="https://json-schema.org/">JSON Schema</a> 2020-12:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it describes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://unytics.io/bi-components/schema/query-spec.schema.json"><code>query-spec.schema.json</code></a></td>
+<td>A query: the modes <code>semantic</code>, <code>table</code>, <code>named</code> and <code>capabilities</code>, filters and their conditions, the period, comparisons, bins, params, sort and limit. <code>#/$defs/batch</code> is the body of a request of <code>&lt;source-api&gt;</code>.</td>
+</tr>
+<tr>
+<td><a href="https://unytics.io/bi-components/schema/answer.schema.json"><code>answer.schema.json</code></a></td>
+<td>An answer: <code>rows</code> and <code>meta</code> (formats, labels, time column, comparisons, bins), an error, or the capabilities of the engine. <code>#/$defs/batch</code> is the answer to a request of <code>&lt;source-api&gt;</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>They are published with the packages too: <code>bi-components/schema/query-spec.schema.json</code> in npm, <code>bi_components.contract.schema("query-spec")</code> in Python.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label><label for="__tabbed_3_2">JavaScript</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">jsonschema</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.contract</span><span class="w"> </span><span class="kn">import</span> <span class="n">schema</span>
+
+<span class="n">answer</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">query</span><span class="p">({</span><span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"semantic"</span><span class="p">,</span> <span class="s2">"metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"revenue"</span><span class="p">],</span> <span class="s2">"dimensions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"country"</span><span class="p">]})</span>
+<span class="n">jsonschema</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">answer</span><span class="p">,</span> <span class="n">schema</span><span class="p">(</span><span class="s2">"answer"</span><span class="p">))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">Ajv2020</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'ajv/dist/2020.js'</span><span class="p">;</span><span class="w">  </span><span class="c1">// https://ajv.js.org/</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">querySchema</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/schema/query-spec.schema.json'</span><span class="w"> </span><span class="kd">with</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'json'</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">validQuery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Ajv2020</span><span class="p">().</span><span class="nx">compile</span><span class="p">(</span><span class="nx">querySchema</span><span class="p">);</span>
+<span class="nx">validQuery</span><span class="p">({</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'semantic'</span><span class="p">,</span><span class="w"> </span><span class="nx">metrics</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'revenue'</span><span class="p">],</span><span class="w"> </span><span class="nx">limit</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="p">});</span><span class="w">  </span><span class="c1">// false: a limit is 1 or more</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>The schemas say what is accepted <strong>as written</strong>. The checks of the library (<code>sanitizeSpec</code>, <code>validate_spec</code>) are more lenient: they repair what they can, such as a limit written as text, and drop unknown fields. A query that follows the schema is one they keep as it is. What a schema cannot say stays on this page: which names exist, what a comparison means, the rights of the viewer.</p>
+<p><strong>Versions.</strong> Both files follow contract <code>"1"</code>: <code>#/$defs/contract</code> holds it, and an engine says the one it follows in its capabilities. A new optional field keeps the version. A field removed or changed in a way an engine or a page would notice gives a new version, said in the changelog.</p>
+<p><strong>Not in the contract.</strong> The static page also uses two queries of its own, <code>{ "mode": "tables" }</code> and <code>{ "mode": "describe", "table": ... }</code>, which <code>&lt;tables-list&gt;</code>, <code>&lt;table-columns&gt;</code> and <code>&lt;bar-chart-grid&gt;</code> send to DuckDB in the browser. A server does not need to answer them.</p>
+<h2 id="capabilities">Capabilities<a class="headerlink" href="#capabilities" title="Permanent link">¶</a></h2>
+<p>An engine may answer one more query, <code>{ "mode": "capabilities" }</code>, with what it accepts:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"capabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"contract"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"modes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"semantic"</span><span class="p">,</span><span class="w"> </span><span class="s2">"named"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"comparisons"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="s2">"yoy"</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">"prev_period"</span><span class="p">,</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"comparable_445"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Comparable period (4-4-5 calendar)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Same weeks of the retail year before, comparable stores only"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"dialect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bigquery"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"dictionary"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"measures"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"revenue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Revenue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eur"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Tax included."</span><span class="p">,</span><span class="w"> </span><span class="nt">"synonyms"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"sales"</span><span class="p">,</span><span class="w"> </span><span class="s2">"turnover"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"like_for_like_sales"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Like-for-like sales"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eur"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"store"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Store"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"city"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"City"</span><span class="p">,</span><span class="w"> </span><span class="nt">"attribute_of"</span><span class="p">:</span><span class="w"> </span><span class="s2">"store"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"region"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Region"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"calendar"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"gregorian"</span><span class="p">,</span><span class="w"> </span><span class="s2">"retail_445"</span><span class="p">],</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Calendar"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"with_tax"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"boolean"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th></th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contract</code></td>
+<td><code>"1"</code></td>
+<td>Required.</td>
+</tr>
+<tr>
+<td><code>modes</code></td>
+<td>Some of <code>semantic</code>, <code>table</code>, <code>named</code></td>
+<td>Required. A tag that needs another mode is an error of the validator: no <code>table="..."</code> for an engine that refuses SQL expressions.</td>
+</tr>
+<tr>
+<td><code>comparisons</code></td>
+<td>Names, or <code>{ name, label, description }</code></td>
+<td>The values of <code>period_comparison_method</code> it knows: <code>compare="previous"</code> sends <code>prev_period</code>, and is an error if it is not in the list.</td>
+</tr>
+<tr>
+<td><code>dialect</code></td>
+<td><code>duckdb</code>, <code>bigquery</code>, <code>snowflake</code>...</td>
+<td>The SQL of the expressions of <code>table</code> mode.</td>
+</tr>
+<tr>
+<td><code>dictionary</code></td>
+<td><code>{ measures, dimensions }</code>, as in <a href="../measures-and-sql/#a-file-of-measures">a file of measures</a>, without SQL</td>
+<td>The names the validator checks, and suggests from synonyms.</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td><code>{ name: { type, label, description } }</code></td>
+<td>The <code>param-*</code> attributes it reads. Another one is an error.</td>
+</tr>
+<tr>
+<td><code>tables</code></td>
+<td><code>{ table: [columns] }</code></td>
+<td>The tables and columns of <code>table</code> mode, checked as <code>validateDashboard(html, { tables })</code> does.</td>
+</tr>
+</tbody>
+</table>
+<p>Everything but <code>contract</code> and <code>modes</code> can be left out, and what is left out is not checked. The query is optional: <strong>an engine that does not answer it keeps working</strong>. It refuses the mode as any unknown one, and nothing more is checked.</p>
+<h3 id="answering-it">Answering it<a class="headerlink" href="#answering-it" title="Permanent link">¶</a></h3>
+<p>The engines of the library answer it: <code>load_measures(...).duckdb(connection)</code> and <code>combine_engines</code> in Python, the <a href="../semantic-layers/">MetricFlow, dbt Semantic Layer and Cube</a> engines, and the engine in the browser with <code>&lt;source-table measures-file="..."&gt;</code> (which also accepts <code>table</code> and <code>named</code>, in the dialect of DuckDB). Their <code>dictionary</code> and <code>params</code> come from the file of measures or the semantic layer, never its SQL nor its <code>where</code>.</p>
+<p>For an engine of your own, give what it accepts to <code>answer_batch</code>. It answers <code>{"mode": "capabilities"}</code> and sends the other queries to <code>resolve</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">answer_batch</span><span class="p">,</span> <span class="n">capabilities</span>
+
+<span class="n">CAPABILITIES</span> <span class="o">=</span> <span class="n">capabilities</span><span class="p">(</span>
+    <span class="n">modes</span><span class="o">=</span><span class="p">[</span><span class="s2">"semantic"</span><span class="p">],</span>
+    <span class="n">comparisons</span><span class="o">=</span><span class="p">[</span><span class="s2">"yoy"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"comparable_445"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"Comparable period (4-4-5 calendar)"</span><span class="p">}],</span>
+    <span class="n">dictionary</span><span class="o">=</span><span class="p">{</span><span class="s2">"measures"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"revenue"</span><span class="p">,</span> <span class="s2">"format"</span><span class="p">:</span> <span class="s2">"eur"</span><span class="p">}],</span> <span class="s2">"dimensions"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"store"</span><span class="p">}]},</span>
+    <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"calendar"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"gregorian"</span><span class="p">,</span> <span class="s2">"retail_445"</span><span class="p">]}},</span>
+<span class="p">)</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/queries"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">queries</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">answer_batch</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">resolve</span><span class="p">,</span> <span class="n">capabilities</span><span class="o">=</span><span class="n">CAPABILITIES</span><span class="p">)</span>
+</code></pre></div>
+<p><code>capabilities(...)</code> checks the shape and adds <code>contract</code>. A <code>resolve</code> may also return <code>{"capabilities": ...}</code> itself. In a Host, <code>resolveQuery</code> returns the same object for <code>{ mode: 'capabilities' }</code>.</p>
+<h3 id="reading-it">Reading it<a class="headerlink" href="#reading-it" title="Permanent link">¶</a></h3>
+<p><code>fetchCapabilities</code> asks once, and gives <code>null</code> for an engine that does not answer (an error, an answer without capabilities, no answer in 10 seconds):</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">fetchCapabilities</span><span class="p">,</span><span class="w"> </span><span class="nx">validateDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">capabilities</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetchCapabilities</span><span class="p">(</span><span class="nx">resolveQuery</span><span class="p">);</span><span class="w">  </span><span class="c1">// or the address of a &lt;source-api&gt; endpoint:</span>
+<span class="c1">// await fetchCapabilities('/api/queries', { headers: { authorization: `Bearer ${token}` } });</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ok</span><span class="p">,</span><span class="w"> </span><span class="nx">errors</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">validateDashboard</span><span class="p">(</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">setup</span><span class="o">:</span><span class="w"> </span><span class="s1">'sandbox'</span><span class="p">,</span><span class="w"> </span><span class="nx">capabilities</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>With an address, it sends one request of <code>&lt;source-api&gt;</code>: <code>{ ...body, "queries": { "capabilities": { "mode": "capabilities" } } }</code>. Capabilities of a wrong shape throw a <code>TypeError</code>: that is a bug of the engine, not an old engine.</p>
+<p><code>validateDashboard</code> then reports, with the line and a fix:</p>
+<ul>
+<li><code>mode-not-accepted</code>: a tag with <code>table</code> for an engine without <code>table</code>, or a measure or a <code>&lt;value-filter&gt;</code> without <code>choices</code> for an engine without <code>semantic</code>;</li>
+<li><code>comparison-not-accepted</code>: a <code>compare</code> or a choice of <code>&lt;option-filter option="period_comparison_method"&gt;</code> the engine does not know;</li>
+<li><code>unknown-param</code>: a <code>param-*</code> the engine does not read;</li>
+<li><code>unknown-measure</code>, <code>unknown-dimension</code>: a name outside its dictionary, as with the <code>dictionary</code> option. A <code>dictionary</code> or <code>tables</code> given next to <code>capabilities</code> wins.</li>
+</ul>
+<p>Named queries come from scripts, which the validator does not read. From the command line, save the answer in a file: <code>npx bi-components validate dashboard.html --capabilities capabilities.json</code>.</p>
+<p>Give the same capabilities to the prompt of a model, so it is never told about a mode or a comparison the engine refuses: the dictionary with labels and descriptions is what <a href="../measures-and-sql/#the-text-for-a-model"><code>measuresText</code></a> writes for a file of measures.</p>
+<h2 id="comparison-methods">Comparison methods<a class="headerlink" href="#comparison-methods" title="Permanent link">¶</a></h2>
+<p>Four methods have one definition, in JavaScript (<a href="https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js"><code>src/connectors/comparisons.js</code></a>, <code>comparisonRange</code>) and in Python (<code>bi_components.comparisons.comparison_range</code>), checked on the same cases (<a href="https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json"><code>tests/fixtures/comparison_ranges.json</code></a>). <code>&lt;source-cube&gt;</code>, <code>&lt;source-supabase&gt;</code>, the Cube, MetricFlow and dbt Semantic Layer engines of the package use them, through <a href="../engines/">the layer of the engines</a>; your engine may too.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th><code>compare</code></th>
+<th>The period compared with</th>
+<th>1-30 November 2026 compares with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>yoy</code></td>
+<td><code>year</code></td>
+<td>The same dates a year before</td>
+<td>1-30 November 2025</td>
+</tr>
+<tr>
+<td><code>mom</code></td>
+<td><code>month</code></td>
+<td>The same dates a month before</td>
+<td>1-31 October 2026</td>
+</tr>
+<tr>
+<td><code>prev_period</code></td>
+<td><code>previous</code></td>
+<td>The same number of days, just before</td>
+<td>2-31 October 2026</td>
+</tr>
+<tr>
+<td><code>yoy_364</code></td>
+<td><code>yoy_364</code></td>
+<td>364 days before: the same weekdays, the retail convention</td>
+<td>2 November-1 December 2025</td>
+</tr>
+</tbody>
+</table>
+<p>A day the month before does not have is compared with its last day: 29 February 2024 with 28 February 2023, 31 March with 28 February. The period compared with goes from the day its start moves back to, to the day its end moves back to, and holds every day that moves into the period: November compares with the whole of October (31 October moves onto 30 November), February 2025 with the whole of February 2024, 29 February included.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.comparisons</span><span class="w"> </span><span class="kn">import</span> <span class="n">comparison_range</span>
+
+<span class="n">comparison_range</span><span class="p">(</span><span class="s2">"yoy_364"</span><span class="p">,</span> <span class="p">(</span><span class="s2">"2026-03-02"</span><span class="p">,</span> <span class="s2">"2026-03-08"</span><span class="p">))</span>   <span class="c1"># ("2025-03-03", "2025-03-09"): Monday to Sunday again</span>
+</code></pre></div>
+<p>A method of your own (<code>comparable_445</code>) is a name the components send as it is: your engine computes the period and answers <code>&lt;metric&gt;_prev</code> (and <code>&lt;metric&gt;_variation</code> if you compute it), named in <code>meta.comparisons</code>, as for the others.</p>
+<h2 id="test-your-engine">Test your engine<a class="headerlink" href="#test-your-engine" title="Permanent link">¶</a></h2>
+<p>Start your engine, then:</p>
+<div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span class="w"> </span>http://localhost:8000/api/queries
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>pass  capabilities            modes semantic; 6 measures, 5 dimensions
+pass  key-figure              revenue = 1121103.01
+pass  rows-by-dimension       5 values of country
+pass  time-series             18 months, 2025-06-01 to 2026-11-01
+pass  comparison              prev_period on 2026-10-01 to 2026-10-31: 5 variations checked
+FAIL  sort-and-limit          sorted descending, limit 3: 5 rows, more than the limit
+pass  dimension-values        5 values of country
+pass  totals                  revenue = 1121103.01, orders = 3836
+pass  filter                  country = "Belgium": revenue = 93248.52
+pass  unknown-name            "Unknown metrics: bic_conformance_unknown"
+pass  failing-query-in-batch  one answer with rows, one { "error" }
+http://localhost:8000/api/queries: 10 passed, 1 failed, 0 skipped
+</code></pre></div>
+<p>The command sends the queries the components send, to the address of your <code>&lt;source-api&gt;</code> endpoint, one <code>POST</code> per case: <code>{ "queries": { id: query } }</code>. It checks each answer against the schemas, and against what must hold on any data. It never expects a value: run it on your own data, in development or against a staging server. The exit code is 1 when a case fails: put it in your continuous integration. Node 18 or later, no install: <code>npx</code> takes the command from the npm package.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--header "Authorization: Bearer ..."</code></td>
+<td>A header of every request. Repeat it for several.</td>
+</tr>
+<tr>
+<td><code>--body '{"profile": "manager"}'</code></td>
+<td>Fields sent next to <code>queries</code>, as the <code>body</code> attribute of <code>&lt;source-api&gt;</code> does. JSON, or <code>@file.json</code>.</td>
+</tr>
+<tr>
+<td><code>--capabilities capabilities.json</code></td>
+<td>For an engine that does not answer <code>{ "mode": "capabilities" }</code>: what it accepts, written by hand.</td>
+</tr>
+<tr>
+<td><code>--measure margin</code>, <code>--dimension store</code></td>
+<td>The names of the cases, instead of the first measure and the first dimension of the capabilities.</td>
+</tr>
+<tr>
+<td><code>--comparison yoy</code></td>
+<td>The comparison of the case <code>comparison</code>, instead of <code>prev_period</code>, <code>yoy</code> or <code>mom</code>, in this order.</td>
+</tr>
+<tr>
+<td><code>--timeout 60</code></td>
+<td>Seconds to wait for each request (30).</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td><code>{ ok, url, capabilities, names, results: [{ id, title, status, reason }] }</code>, for a script.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Names.</strong> The first query asks for the <a href="#capabilities">capabilities</a>. The cases take their names from the answer: the first measure of <code>dictionary.measures</code>, a second one for the totals, the first dimension that is not an attribute. A measure whose sum makes sense and a dimension with a few values give the clearest results.</p>
+<p><strong>What is skipped.</strong> A case that needs what your engine does not claim is skipped, with the reason, and a skipped case is not a failure:</p>
+<ul>
+<li>no answer to the capabilities, and no <code>--capabilities</code>: every case, since none has a name to ask for;</li>
+<li>no <code>semantic</code> in <code>modes</code>: every case (they are semantic queries; <code>table</code> and <code>named</code> are not tested);</li>
+<li>no measure, or no dimension, in the dictionary: the cases that need one;</li>
+<li>no comparison in <code>comparisons</code>: the case <code>comparison</code>. The time series is still asked: if your engine refuses it, it is skipped; if it answers, it is checked.</li>
+</ul>
+<p><strong>What each case checks.</strong> Every answer must follow <code>answer.schema.json</code>, every batch must have one answer per id, and measures are numbers or <code>null</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Query</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>capabilities</code></td>
+<td><code>{ "mode": "capabilities" }</code></td>
+<td><code>{ "capabilities": { "contract": "1", "modes": [...] } }</code> of the right shape. Skipped when the engine answers <code>{ "error" }</code>: the query is optional.</td>
+</tr>
+<tr>
+<td><code>key-figure</code></td>
+<td><code>metrics: [m]</code></td>
+<td>One row, with <code>m</code>.</td>
+</tr>
+<tr>
+<td><code>rows-by-dimension</code></td>
+<td><code>metrics: [m], dimensions: [d]</code></td>
+<td>At least one row; each with <code>d</code> and <code>m</code>; one row per value of <code>d</code>.</td>
+</tr>
+<tr>
+<td><code>time-series</code></td>
+<td><code>metrics: [m], date_granularity: "month"</code></td>
+<td><code>meta.time_col</code> names the column of the periods; each holds the first day of a month (<code>"2026-03-01"</code>), once, in ascending order: a sparkline draws the rows in the order of the answer.</td>
+</tr>
+<tr>
+<td><code>comparison</code></td>
+<td><code>metrics: [m], dimensions: [d], date_range, period_comparison_method</code></td>
+<td><code>meta.comparisons[m]</code> names a column every row has (usually <code>m_prev</code>). <code>m</code> is the same as without the comparison. When <code>m_variation</code> is there, it is <code>(m - m_prev) / abs(m_prev)</code> (or divided by <code>m_prev</code>), and <code>null</code> when <code>m_prev</code> is <code>null</code> or 0. The period is the month before the last one of the time series.</td>
+</tr>
+<tr>
+<td><code>sort-and-limit</code></td>
+<td><code>sort_by: m</code>, descending then ascending, a <code>limit</code> smaller than the number of values</td>
+<td>At most <code>limit</code> rows, as many as the rows by dimension allow; sorted, nulls last; the largest (then the smallest) values of the rows by dimension.</td>
+</tr>
+<tr>
+<td><code>dimension-values</code></td>
+<td><code>metrics: [], dimensions: [d]</code>, as <code>&lt;value-filter&gt;</code> asks</td>
+<td>One row per value; every value of the rows by dimension is there.</td>
+</tr>
+<tr>
+<td><code>totals</code></td>
+<td><code>metrics: [m, m2]</code>, no dimension: the total row of <code>&lt;data-table totals&gt;</code></td>
+<td>One row, with every measure.</td>
+</tr>
+<tr>
+<td><code>filter</code></td>
+<td><code>metrics: [m], filters: { d: v }</code>, <code>v</code> a value of the rows by dimension</td>
+<td>One row, and <code>m</code> is the one of the row <code>v</code> in the rows by dimension.</td>
+</tr>
+<tr>
+<td><code>unknown-name</code></td>
+<td><code>metrics: ["bic_conformance_unknown"]</code></td>
+<td><code>{ "error": "..." }</code>: a message that names it, under 500 characters, not a stack trace. It is shown where the chart would be.</td>
+</tr>
+<tr>
+<td><code>failing-query-in-batch</code></td>
+<td>A key figure and a query on an unknown dimension, in one request</td>
+<td>The first has its rows, the second its <code>{ "error" }</code>. One query that fails must not fail the request.</td>
+</tr>
+</tbody>
+</table>
+<p>Numbers that two queries compute are compared with a tolerance of one in a million: a sum computed in another order may change its last digits.</p>
+<p><strong>Without the command line.</strong> The cases are a module with no dependency, <code>bi-components/src/conformance.js</code>, that runs in Node and in a page. Give it a function that answers a batch:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">testEngine</span><span class="p">,</span><span class="w"> </span><span class="nx">httpEngine</span><span class="p">,</span><span class="w"> </span><span class="nx">functionEngine</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/src/conformance.js'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">schema</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/schema/answer.schema.json'</span><span class="w"> </span><span class="kd">with</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'json'</span><span class="w"> </span><span class="p">};</span>
+
+<span class="c1">// An endpoint of &lt;source-api&gt;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">testEngine</span><span class="p">(</span><span class="nx">httpEngine</span><span class="p">(</span><span class="s1">'http://localhost:8000/api/queries'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">authorization</span><span class="o">:</span><span class="w"> </span><span class="s1">'Bearer ...'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}),</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">schema</span><span class="w"> </span><span class="p">});</span>
+
+<span class="c1">// A function of one query, such as the resolveQuery of embedDashboard: what it throws is the error</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">report2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">testEngine</span><span class="p">(</span><span class="nx">functionEngine</span><span class="p">(</span><span class="nx">resolveQuery</span><span class="p">),</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">schema</span><span class="w"> </span><span class="p">});</span>
+
+<span class="nx">report</span><span class="p">.</span><span class="nx">ok</span><span class="p">;</span><span class="w">       </span><span class="c1">// false when a case fails</span>
+<span class="nx">report</span><span class="p">.</span><span class="nx">results</span><span class="p">;</span><span class="w">  </span><span class="c1">// [{ id, title, status: 'pass' | 'fail' | 'skip', reason }]</span>
+</code></pre></div>
+<p>A connector built on <a href="../engines/">the layer of the engines</a> is tested the same way: serve it behind an endpoint, then run the command. The repository runs the same cases at each change on the Python engine of a file of measures (<code>python/tests/test_conformance.py</code>), on the engine of the browser, on DuckDB-WASM (<code>tests/e2e/run.mjs</code>), on the Cube and dbt Semantic Layer engines of the package, and on <code>&lt;source-cube&gt;</code> and <code>&lt;source-supabase&gt;</code>.</p>
 
 
 
