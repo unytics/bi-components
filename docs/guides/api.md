@@ -51,7 +51,7 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'`, `'image/png'` or the Excel type (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `content` is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, `{ columns: [{ key, label, format }], rows }`, from which the file is written. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
 | `ready()` | Called automatically when every component has rendered once: a Host gets `onReady`, a page of your own the `dashboard-rendered` event on `document`. |
 
-The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`. With `<source-api>`, it also dispatches `bic:event` for each query answered or refused, the first figure and the first render: see [Observability](observability.md#on-a-page-with-source-api).
+The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`. With `<source-api>`, it also dispatches `bic:event` for each query answered or refused, the first figure and the first render: see [Observability](evals.md#on-a-page-with-source-api).
 
 ## The query
 
@@ -196,7 +196,7 @@ const dashboard = embedDashboard(container, options);
 | `onStateChange(state)` | The viewer changed a filter, the period or an option. |
 | `onRuntimeError({ message, line, stack })` | A script of the dashboard failed. Text written by the dashboard: see the [security model](security.md#what-your-application-must-do). |
 | `onLog({ direction, message })` | Every message between the frame and the Host, for debugging. |
-| `onEvent(event)` | What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with `type`, `time` and `dashboard`, never a data row. An error it throws never reaches the dashboard. See [Observability](observability.md). |
+| `onEvent(event)` | What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with `type`, `time` and `dashboard`, never a data row. An error it throws never reaches the dashboard. See [Observability](evals.md#observability). |
 | `dashboardId` | Copied into each event as `dashboard`. Change it with `configure` before `load`. |
 
 An unknown option is refused, with the list of those that exist.
@@ -297,7 +297,7 @@ The page of that resource calls `showMcpDashboard(element, { resources, css, lan
 
 ## `createConversation(options)`
 
-The conversation loop: `createConversation({ model, measures }).ask(question)` sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns `{ ok, html, reply, problems, warnings, corrections, attempts, history, id }`. Also `import { createConversation } from 'bi-components/conversation'`. The options, the events and the Python and Streamlit versions are in [The conversation loop](conversation.md).
+The conversation loop: `createConversation({ model, measures }).ask(question)` sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns `{ ok, html, reply, problems, warnings, corrections, attempts, history, id }`. Also `import { createConversation } from 'bi-components/conversation'`. The options, the events and the Python and Streamlit versions are in [The conversation loop](generative-ai.md#the-conversation-loop).
 
 ## The JSON form
 
