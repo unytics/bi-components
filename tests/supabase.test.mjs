@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import {
-  biQuerySpec, checkSupabaseQuery, createSupabaseConnector, createSupabaseEngine, errorMessage, httpTransport, storageKeyOf,
+  biQuerySpec, checkSupabaseQuery, createSupabaseConnector, createSupabaseEngine, errorMessage, httpTransport, isSecretKey, storageKeyOf,
   storedSession, supabaseCapabilities, supabaseDictionary, supabaseModel, supabaseRestUrl,
 } from '../src/connectors/supabase.js';
 import { testEngine, functionEngine } from '../src/conformance.js';
@@ -326,6 +326,10 @@ test('bi_query: anon cannot call it, writes are impossible, the timeout is set',
   assert.equal((await db.query(`select count(*)::integer as n from public.orders where country = 'X'`)).rows[0].n, 0);
   // Through the API without a user: "sign in"
   await assert.rejects(createSupabaseEngine({ transport: pglite.postgrestTransport(db), anonKey: pglite.ANON_KEY }).query({ mode: 'semantic', metrics: ['revenue'] }), /Sign in to see this dashboard/);
+  // The same with a publishable key (sb_publishable_..., not a JWT): anon refused, the user's JWT answered
+  await assert.rejects(createSupabaseEngine({ transport: pglite.postgrestTransport(db), anonKey: pglite.PUBLISHABLE_KEY }).query({ mode: 'semantic', metrics: ['revenue'] }), /Sign in to see this dashboard/);
+  const withPublishable = createSupabaseEngine({ transport: pglite.postgrestTransport(db), anonKey: pglite.PUBLISHABLE_KEY, token: pglite.userToken({ countries: ['France'] }) });
+  assert.deepEqual((await withPublishable.query({ mode: 'semantic', metrics: ['orders'], dimensions: ['country'] })).rows.map((row) => row.country), ['France']);
 });
 
 test('bi_query: the capabilities, for the caller: the tables it can read', needsPostgres, async () => {
@@ -375,7 +379,8 @@ test('supabase: the request of a call, as PostgREST and Supabase take it', async
   assert.equal(calls[0].headers.authorization, 'Bearer user');
   assert.equal(supabaseRestUrl('https://abc.supabase.co/rest/v1'), 'https://abc.supabase.co/rest/v1');
   assert.equal(supabaseRestUrl('http://localhost:3000', ''), 'http://localhost:3000');
-  // The engine adds the schema and the keys; without a user, the anon key is the bearer
+  // The engine adds the schema and the key; without a user, no Authorization: the apikey alone gives anon (a
+  // publishable key, sb_publishable_..., is not a JWT, and Supabase refuses it as a Bearer token)
   const seen = [];
   const engine = createSupabaseEngine({
     anonKey: 'anon-key',
@@ -386,8 +391,20 @@ test('supabase: the request of a call, as PostgREST and Supabase take it', async
   });
   assert.deepEqual((await engine.query({ mode: 'semantic', metrics: ['revenue'] })).rows, [{ revenue: 5 }]);
   assert.deepEqual(seen.map((item) => item.name), ['bi_capabilities', 'bi_query']);
-  assert.deepEqual(seen[1].headers, { 'content-profile': 'bi', apikey: 'anon-key', authorization: 'Bearer anon-key' });
+  assert.deepEqual(seen[1].headers, { 'content-profile': 'bi', apikey: 'anon-key' });
   assert.deepEqual(seen[1].body, { spec: { role: 'rows', metrics: ['revenue'], dimensions: [], date_granularity: null, date_range: null, filters: {}, params: {}, order: [], limit: 50000 } });
+});
+
+test('supabase: the secret key is refused in a page, the publishable key and the legacy anon key are not', async () => {
+  assert.equal(isSecretKey('sb_secret_abc123'), true);
+  assert.equal(isSecretKey('sb_publishable_abc123'), false);
+  assert.equal(isSecretKey(null), false);
+  const jwt = (claims) => `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`;
+  assert.equal(isSecretKey(jwt({ role: 'service_role' })), true);
+  assert.equal(isSecretKey(jwt({ role: 'anon' })), false);
+  assert.throws(() => createSupabaseEngine({ url: 'https://abc.supabase.co', anonKey: 'sb_secret_abc123' }), /secret key of the project/);
+  const dashboard = createSupabaseConnector({ url: 'https://abc.supabase.co', anonKey: 'sb_secret_abc123' }, { win: fakeWindow() });
+  assert.throws(() => dashboard.supabase(), /secret key of the project/);
 });
 
 test('supabase: errors of Postgres and PostgREST, as the components show them', async () => {

@@ -58,6 +58,7 @@ Aucune page du site ne renvoie ici. Tailles : S, environ une journée pour un ag
 - **Quoi**, une liste à cocher, chacune avec ce qui a été corrigé :
     - **dbt Cloud** : chaînes de granularité, casse des colonnes, dialecte, requêtes sauvegardées.
     - **Supabase** : schéma exposé, passerelle, connexion supabase-js, `app_metadata` dans les politiques.
+      *Vérifié le 9 décembre 2026 sur un vrai projet (démo en ligne, `supabase-demo.yml` chaque semaine) : schéma `bi` exposé, clés `sb_publishable_`/`sb_secret_` (Authorization seulement avec le JWT de l'utilisateur), RLS par `app_metadata.store`, refus d'anon et des mesures inconnues, inscriptions fermées. Reste ouvert : `check-supabase` (pilotes Node `pg` et `postgres.js`) refusé par le pooler de session (28P01) là où psql passe ; connexion supabase-js non testée.*
     - **Open WebUI** avec un vrai modèle (pas l'enregistrement).
     - **MCP Apps** dans un vrai client (Claude ou ChatGPT) : ce qui marche, ce qui ne marche pas, dans le guide.
     - **Safari sur iPhone** : hauteur des contrôles.

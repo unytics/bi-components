@@ -19,6 +19,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 | Add dashboards to a chat built on the Vercel AI SDK or CopilotKit | the chat on the [AI SDK](ai-sdk.md) or on [CopilotKit](copilotkit.md): try them online, with recorded answers ([AI SDK](https://unytics.io/bi-components/examples/ai-sdk/live), [CopilotKit](https://unytics.io/bi-components/examples/copilotkit/live)), or run them with the key of a model provider |
 | Show dashboards in Claude or ChatGPT | [an MCP App](mcp-app.md): add `https://unytics.io/bi-components/examples/mcp-app/mcp` to your client, or run the server yourself |
 | Answer with dashboards in Open WebUI, the open-source chat interface | [in Open WebUI](open-webui.md) |
+| Show each user only their rows, with Supabase and no server | [Supabase from the browser](supabase/index.html): two accounts, row-level security by the JWT |
 | Answer the queries with Cube | [Cube from the browser](cube.md), or [Cube through your backend](cube-backend.md) ([try it online](https://unytics.io/bi-components/examples/cube-backend/app/)) |
 
 ## Playground
@@ -51,6 +52,7 @@ You write the dashboard, the browser answers: `<source-table>` loads a file into
 | [Conference proposals](conference-proposals.md) | A nested JSON answer made flat by a SQL view, and a grid of charts to explore it. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
 | [Metrics documentation in Docusaurus](docusaurus-site.md) ([open it](https://unytics.io/bi-components/examples/docusaurus/)) | A Docusaurus site whose MDX pages say what each metric of the shop means, and show it: score cards, a line chart compared with the year before, breakdowns, a table, filters for each page, and the light and dark mode of the site. `bi-components/react` in the browser only, on DuckDB-WASM and the file of measures, whose definitions the pages print. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus) |
 | [Cube from the browser](cube.md) | Named measures answered by [Cube](../guides/cube.md#from-the-browser), queried by the page itself with `<source-cube>`. Two viewer profiles, each a token: Cube applies its countries. Public tokens, on public sample data. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) |
+| [Supabase from the browser](supabase/index.html) | Two demo accounts, Store North and Store South, and one dashboard answered by a live Supabase project from the browser: switch accounts and the numbers change, because Postgres row-level security reads the store from the JWT. Named measures only (`bi.bi_query`), no server of ours. `sample.sql` starts a project of yours. [Guide](../guides/supabase.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase) |
 
 ## 2 · Your backend
 
@@ -113,7 +115,6 @@ These folders are not pages. The examples above run on them.
 |---|---|---|
 | [`data`](https://github.com/unytics/bi-components/tree/main/docs/examples/data) | The sample orders (`orders.csv`, written by `generate_orders.mjs`) and their file of measures (`measures.json`). | Every example, the tests and the [evaluations](../guides/evals.md) |
 | [`metricflow`](https://github.com/unytics/bi-components/tree/main/docs/examples/metricflow) | A dbt project on the orders, with the same measures, for [MetricFlow](../guides/metricflow.md). | The playground, as a second engine |
-| [`supabase`](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase) | The orders in a Supabase project, with row-level security and the same measures (`sample.sql`), and the dashboard of the Cube example answered by Postgres from the browser, with the session of the signed-in user (`index.html`). Needs a project of yours. [Guide](../guides/supabase.md) | |
 | [`cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) | A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. [Guide](../guides/cube.md) | [Cube from the browser](cube.md), [Cube through your backend](cube-backend.md), the playground |
 
 ## Run them locally

@@ -18,6 +18,7 @@ nav:
       - GitHub stars: examples/github-stars.md
       - Conference proposals: examples/conference-proposals.md
       - Cube from the browser: examples/cube.md
+      - Supabase from the browser: https://unytics.io/bi-components/examples/supabase/
       - Metrics documentation in Docusaurus: examples/docusaurus-site.md
     - 2 · Your backend:
       - Dashboard on a FastAPI backend: examples/fastapi-direct.md
@@ -173,7 +174,10 @@ exclude_docs: |
   /examples/ai-sdk/
   /examples/copilotkit/
   /examples/cube/
-  /examples/supabase/
+  # The live demo of Supabase is published (index.html, config.js written at publish time, accounts.js), not its
+  # README and SQL
+  /examples/supabase/README.md
+  /examples/supabase/*.sql
   /examples/react/
   /examples/vue/
   /examples/svelte/
