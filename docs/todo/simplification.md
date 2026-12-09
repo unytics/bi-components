@@ -36,7 +36,7 @@ Prises le 9 décembre 2026, après relecture de cette proposition. Elles priment
 6. Tout passe : `npm test`, `npm run build`, `mkdocs build --strict`, les tests Python, les tests e2e touchés (Chromium en local, trois navigateurs en CI).
 7. Ajouter sa ligne au `## Unreleased` de `CHANGELOG.md` (section Documentation, §5), et cocher la ligne du plan dans ce document.
 8. Ne jamais nommer le premier client : écrire « un grand réseau de distribution ». Aucun nom de modèle dans les commits ni les PR.
-9. Ouvrir la PR ; **ne la fusionner qu'avec l'accord du mainteneur**.
+9. Ouvrir la PR. **Le mainteneur a approuvé la fusion sur main de chaque PR de ce plan, dès que la CI est verte** ; ne jamais désactiver ni affaiblir un test pour y arriver.
 
 ## 1. En dix lignes
 
@@ -340,11 +340,11 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 
 ## 6. Questions pour le mainteneur
 
-1. **Quel Streamlit en ligne ?** Je garde `streamlit-basic` et retire le playground Streamlit. Autre choix : ajouter à `streamlit-basic` une conversation enregistrée (`conversation` de Python), ce qui en ferait la démo exacte du cas d'origine. C'est une démo nouvelle, que la stratégie arrête ; mais c'est la seule qui sert l'axe 2.
+1. **Quel Streamlit en ligne ?** Réglé : `streamlit-basic` reste tel quel pour l'instant ; le playground Streamlit est retiré.
 2. **« Geler » veut-il dire « encore testé en CI » ?** La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.
 3. **L'app Vue** : réglé. Gardée, en ligne en statique, avec ses deux sources ; React est en ligne en bac à sable.
-4. **Le serveur MCP en ligne** : le garder jusqu'à 2.0.0 en attendant la vérification dans un client, ou le couper maintenant et ne garder que `npx bi-components mcp` ?
+4. **Le serveur MCP en ligne** : réglé, il reste en ligne.
 5. **Cube** : réglé. En ligne, la version interrogée depuis le navigateur ; deux sources (statique, bac à sable) ; la version derrière un backend est décrite dans la même page, sans service en ligne.
 6. **Supabase** : réglé. La démo en ligne est vérifiée sur un vrai projet (#115), le connecteur reste dans le menu.
-7. **A2UI et json-render** : garder les deux conversations, ou seulement Markdoc, la plus naturelle (stratégie §7) ?
+7. **A2UI et json-render** : réglé, les trois conversations (A2UI, json-render, Markdoc) restent telles quelles.
 8. **Ordre des onglets** : Guides avant Examples (proposé), ou garder Examples en premier pour montrer avant d'expliquer ?
