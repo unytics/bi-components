@@ -3595,7 +3595,7 @@
 <tr>
 <td>Exemples</td>
 <td>24 (23 dans le menu, plus Supabase)</td>
-<td>16 (Supabase compris, s'il a sa démo vérifiée)</td>
+<td>15 (Supabase compris, s'il a sa démo vérifiée)</td>
 </tr>
 <tr>
 <td>Services Cloud Run</td>
@@ -3674,7 +3674,7 @@ Examples
   Data from any API                              conference-proposals.md + github-stars.md (fusion)
   A dashboard on a FastAPI backend
   Cube: from the browser, or through your backend   cube.md + cube-backend.md
-  A Host with a semantic layer
+  A Host: named measures or direct SQL          sandbox-semantic-layer + sandbox-direct-queries (une app, deux onglets)
   In a Streamlit app                             (lien absolu)
   A chat on the Vercel AI SDK
   An app in React or Vue                         react-app.md + vue-app.md
@@ -3688,7 +3688,7 @@ Compare
   Reports as code                                evidence + dbt-charts + mosaic
   Embedded analytics                             luzmo + embeddable + metabase + cube
 </code></pre></div>
-<p>Hors menu mais gardés et liés depuis leur guide : <code>sandbox-direct-queries/host.html</code> (depuis Sandbox), les pages <code>a2ui.html</code>, <code>json-render.html</code>, <code>markdoc.html</code> (depuis leur README).</p>
+<p>Hors menu mais gardés et liés depuis leur guide : les pages <code>a2ui.html</code>, <code>json-render.html</code>, <code>markdoc.html</code> (depuis leur README).</p>
 <hr />
 <h2 id="3-decisions-par-domaine">3. Décisions, par domaine<a class="headerlink" href="#3-decisions-par-domaine" title="Permanent link">¶</a></h2>
 <p>Effort : S, environ une demi-journée d'agent ; M, une à deux journées.</p>
@@ -3776,16 +3776,16 @@ Compare
 </tr>
 <tr>
 <td>Host with a semantic layer</td>
-<td><strong>Garder</strong></td>
-<td>Le plus petit Host à lire, statique</td>
-<td>—</td>
-<td>—</td>
+<td><strong>Fusionner</strong> avec Host with direct queries : une app, deux onglets</td>
+<td>Le plus petit Host à lire, statique. Les deux exemples ont le même Host et les mêmes données ; côte à côte, ils montrent le choix à faire</td>
+<td>Une adresse (redirigée)</td>
+<td>S</td>
 </tr>
 <tr>
 <td>Host with direct queries</td>
-<td><strong>Garder hors menu</strong></td>
-<td>Statique, sans coût, mais les expressions SQL ne sont pas le chemin par défaut</td>
-<td>Une entrée du menu</td>
+<td><strong>Fusionner</strong>, onglet « Direct SQL » de la même app, <strong>dans le menu</strong></td>
+<td>Une des forces du projet : interroger les données en SQL sans avoir prédéfini de mesures. Il reste visible. L'onglet dit en une phrase ce qui change : le modèle écrit des expressions SQL, vérifiées par le Host, au lieu de choisir des mesures nommées</td>
+<td>Une adresse (redirigée)</td>
 <td>S</td>
 </tr>
 <tr>
@@ -4426,8 +4426,8 @@ Compare
 <tr>
 <td>6</td>
 <td>Menu des exemples et <code>examples/README.md</code></td>
-<td>Menu à plat (§2), une entrée pour les conversations, <code>sandbox-direct-queries</code> hors menu, page MCP App fusionnée dans le guide</td>
-<td><code>examples/mcp-app.md</code> → <code>guides/mcp-apps.md#run-the-example</code></td>
+<td>Menu à plat (§2), une entrée pour les conversations, les deux Hosts (mesures nommées, SQL direct) en une app à deux onglets, page MCP App fusionnée dans le guide</td>
+<td><code>examples/mcp-app.md</code> → <code>guides/mcp-apps.md#run-the-example</code> ; Worker : les adresses des deux Hosts → la nouvelle app, avec l'onglet qui correspond</td>
 <td>S</td>
 </tr>
 <tr>
@@ -4478,6 +4478,7 @@ Compare
 <p><strong>Au CHANGELOG</strong>, dans « Unreleased », une section <strong>Documentation</strong> (aucun changement de la bibliothèque, aucune balise touchée) :</p>
 <ul>
 <li>Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".</li>
+<li>Merged: the Host with a semantic layer and the Host with direct queries, now one app with two tabs (named measures, direct SQL).</li>
 <li>Removed: the examples SvelteKit app, Docusaurus site, CopilotKit chat and Open WebUI. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
 <li>Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.</li>
 <li>Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.</li>
