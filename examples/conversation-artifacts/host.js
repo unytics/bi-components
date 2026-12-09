@@ -3,7 +3,8 @@
 // - the conversation (conversation.js): one frame for the whole thread, which keeps its figures in its state;
 // - the artifact panel (embedDashboard): one frame, loaded again for each artifact or version, with no state: it
 //   replays its queries, which the Host passes to the server: named measures with the period and the filters of the
-//   page, and, for a <source-view>, the definition the server signed when the artifact was saved.
+//   page, and, for a <source-view>, its definition read in the saved artifact, which the server checks again at
+//   each run.
 // The conversation is played one step at a time (scenarios.js): there is no model in this page.
 import { embedDashboard, extractViews, validateDashboard } from '../../assets/bi-components/4148a06e7580/bi-components-host.js';  // built by `npm run build`
 import { embedConversation, emptyConversation } from './conversation.js';
@@ -88,8 +89,7 @@ function highlight(source) {
 // What each Code view shows: the text the Host holds. It never reads the document of a frame.
 const code = {
   thread: () => conversation.text,
-  // The saved artifact: its tags of named measures and filters, its <source-view> with their SQL and signature, no
-  // row. Or what the frame received: the same page without the <source-view> (embedDashboard keeps them), with the
+  // The saved artifact: its tags of named measures and filters, its <source-view> with their SQL, no row. Or what the frame received: the same page without the <source-view> (embedDashboard keeps them), with the
   // bar the Host adds.
   panel: () => {
     if (!openArtifact) {
@@ -129,17 +129,17 @@ function copy(pane) {
 
 // ------------------------------ the artifacts ------------------------------
 
-// ref -> { title, versions: [html, ...] }: what the Host saves. Each version is the page the model wrote, with the
-// signature the server added to each <source-view>, and no row.
+// ref -> { title, versions: [html, ...] }: what the Host saves. Each version is the page the model wrote, once the
+// server has checked its <source-view>, and no row.
 let artifacts = {};
-let openArtifact = null;  // { ref, version, saved, loaded, views: { name: { sql, signature, dateColumn } }, refreshSeen }
+let openArtifact = null;  // { ref, version, saved, loaded, views: { name: { sql, dateColumn } }, refreshSeen }
 
-// The attributes of the <source-view> tags of a saved artifact that extractViews does not give: the signature, and
-// the date column the period of the page applies to
+// The attribute of the <source-view> tags of a saved artifact that extractViews does not give: the date column the
+// period of the page applies to
 function viewAttributes(html) {
   return Object.fromEntries([...html.matchAll(/<source-view\b([^>]*)>/gi)].map((match) => [
     match[1].match(/\bname="([^"]*)"/)?.[1],
-    { signature: match[1].match(/\bsignature="([^"]*)"/)?.[1], dateColumn: match[1].match(/\bdate-column="([^"]*)"/)?.[1] },
+    { dateColumn: match[1].match(/\bdate-column="([^"]*)"/)?.[1] },
   ]));
 }
 
@@ -191,8 +191,8 @@ const panel = embedDashboard($('panel'), {
   state: { theme: { mode: 'light' }, variables: { locale: 'en-GB' } },
   // A query of the artifact frame, never SQL: named measures (mode semantic), with the period and the filters of
   // the page, or table mode on the name of a view of the artifact, with expressions. For a view, the Host adds the
-  // signed definition it read in the saved artifact; the server checks the signature. The session of the viewer
-  // goes with each query (one viewer in this demo).
+  // definition it read in the saved artifact; the server checks its SQL again, at each run, and applies the rights
+  // of the viewer, whose session goes with each query (one viewer in this demo).
   async resolveQuery(spec) {
     const view = spec.mode === 'table' ? openArtifact?.views[spec.table] : null;
     if (spec.mode !== 'semantic' && !view) {
@@ -210,9 +210,20 @@ const panel = embedDashboard($('panel'), {
     }
     log({ direction: 'server', message: spec.mode === 'semantic'
       ? { type: 'measures', spec }
-      : { type: 'replay', spec, view: { name: spec.table, signature: view.signature } } });
+      : { type: 'replay', spec, note: '(the Host adds the SQL of the view; the server checks it again and applies the rights of the viewer)', view: { name: spec.table, sql: view.sql } } });
     await pause(120);  // simulated network
-    return spec.mode === 'semantic' ? server.query(spec) : server.replay(spec, view);
+    if (spec.mode === 'semantic') {
+      return server.query(spec);
+    }
+    try {
+      const answer = server.replay(spec, view);
+      log({ direction: 'server-in', message: { type: 'replay result', note: `${spec.table}: SQL checked again (one SELECT, allowed tables, no date), rights of the viewer applied (every store), filters of the page as names and values: ${answer.rows.length} row(s)` } });
+      return answer;
+    }
+    catch (error) {
+      log({ direction: 'server-in', message: { type: 'replay refused', note: error.message } }, true);
+      throw error;
+    }
   },
   onLog: ({ direction, message }) => log({ direction: direction === 'in' ? 'panel-in' : 'panel-out', message }),
   onRuntimeError: (message) => console.warn('artifact runtime error', message),
@@ -231,7 +242,7 @@ function openArtifactVersion({ ref, version }) {
   openArtifact = { ref, version, saved, loaded: withBar(saved), views: definitions, refreshSeen: panel.state.options.refresh };
   showPanelHead();
   const kept = Object.keys(definitions).length;
-  note(`load ${ref} v${version} in the panel frame: ${kept ? `${kept} signed definition(s) kept by the Host, not sent to the frame` : 'named measures only, nothing kept by the Host'}`);
+  note(`load ${ref} v${version} in the panel frame: ${kept ? `${kept} view definition(s) kept by the Host, not sent to the frame` : 'named measures only, nothing kept by the Host'}`);
   panel.load(openArtifact.loaded);
   showViews();
   return true;
@@ -334,7 +345,7 @@ async function agentAnswers(turn) {
   }
 
   // Only when the person asked for a dashboard: the page the model wrote, with the named measures of the engine
-  // (its capabilities), checked by the Host, then saved once the server has checked and signed its <source-view>,
+  // (its capabilities), checked by the Host, then saved once the server has checked its <source-view>,
   // if it has any. One dashboard in this conversation: a change is its next version.
   const cards = [];
   if (turn.artifact) {
@@ -350,14 +361,14 @@ async function agentAnswers(turn) {
     note(`validateDashboard with the capabilities of the engine: ${errors.length ? errors.map((error) => error.message).join('; ') : 'no error'}`, errors.length > 0);
     await pause(250);
     counts.server += 1;
-    log({ direction: 'server', message: { type: 'save_artifact', ref, note: names.length ? `check and sign ${names.length} source-view(s)` : 'no source-view to sign' } });
-    const { html: signedHtml, signed } = server.saveArtifact(written);
+    log({ direction: 'server', message: { type: 'save_artifact', ref, note: names.length ? `check ${names.length} source-view(s)` : 'no source-view to check' } });
+    const { html: savedHtml, checked } = server.saveArtifact(written);
     await pause(250);
-    log({ direction: 'server-in', message: { type: 'save_artifact result', ref, note: signed.length ? `signed: ${signed.map((view) => view.name).join(', ')}` : 'saved: named measures only, nothing to sign', signed } });
+    log({ direction: 'server-in', message: { type: 'save_artifact result', ref, note: checked.length ? `checked: ${checked.map((view) => `${view.name} (one SELECT, tables ${view.tables.join(', ')}, no date)`).join('; ')}` : 'checked: named measures only', checked } });
     artifacts[ref] = artifacts[ref] || { title: turn.artifact.title, versions: [] };
-    artifacts[ref].versions.push(signedHtml);
+    artifacts[ref].versions.push(savedHtml);
     const version = artifacts[ref].versions.length;
-    note(`artifact ${ref} version ${version} saved by the Host: ${signedHtml.length} characters, ${signed.length ? 'signed definitions, ' : ''}no row`);
+    note(`artifact ${ref} version ${version} saved by the Host: ${savedHtml.length} characters, ${checked.length ? 'the SQL of its views, checked again at each run, ' : ''}no row`);
     cards.push({ ref, version, title: turn.artifact.title });
     showPanelHead();  // "Version 1 of 2" when the first version is open
     showCounts();
