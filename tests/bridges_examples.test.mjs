@@ -1,14 +1,11 @@
-// The parts of the examples with the Vercel AI SDK and CopilotKit (docs/examples/ai-sdk, docs/examples/copilotkit)
-// that do not call a model: the tool definitions, the instructions, the check of what a model writes, the
-// batching of the queries, the engine, and the recorded model of the demos. Neither the SDKs nor a key are needed.
+// The parts of the example with the Vercel AI SDK (docs/examples/ai-sdk) that do not call a model: the tool definitions, the instructions, the check of what a model writes, the
+// batching of the queries, the engine, and the recorded model of the demo. Neither the SDK nor a key is needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import Ajv2020 from 'ajv/dist/2020.js';
 import * as aiSdk from '../docs/examples/ai-sdk/lib/dashboard.mjs';
-import * as copilotkit from '../docs/examples/copilotkit/lib/dashboard.mjs';
 import * as aiSdkRecorded from '../docs/examples/ai-sdk/lib/recorded.mjs';
-import * as copilotkitRecorded from '../docs/examples/copilotkit/lib/recorded.mjs';
 import { answerQueries } from '../docs/examples/ai-sdk/lib/engine.mjs';
 import { resolveQuery } from '../docs/examples/ai-sdk/lib/queries.mjs';
 import { dashboardFromHtml, dashboardToHtml } from '../src/dashboard_json.js';
@@ -58,20 +55,6 @@ test('AI SDK: the instructions, then the dashboard shown or its errors with thei
   assert.equal(aiSdk.showDashboard({}).shown, false);
 });
 
-test('CopilotKit: the handler of show_dashboard answers the model with "shown" or the errors', () => {
-  assert.equal(copilotkit.DASHBOARD_TOOL.name, 'show_dashboard');
-  assert.match(copilotkit.INSTRUCTIONS, /call show_dashboard with\nthe HTML of BI Components tags/);
-  assert.match(copilotkit.INSTRUCTIONS, /- web_share: Web share, pct\./);
-  assert.deepEqual(copilotkit.checkDashboard({ html: HTML }), { shown: true, text: 'The dashboard is shown under your message. Say in one sentence what it shows.' });
-  const wrong = copilotkit.checkDashboard({ html: '<bar-chart measure="profit" by="country"></bar-chart>\n<script src="https://evil.example/x.js"></script>' });
-  assert.equal(wrong.shown, false);
-  assert.match(wrong.text, /^The dashboard was not shown\. Fix these errors and call show_dashboard again:\nline 1: .*profit/);
-  assert.match(wrong.text, /evil\.example/);
-  for (const html of [undefined, '', 'x'.repeat(200001)]) {
-    assert.equal(copilotkit.checkDashboard({ html }).shown, false);
-  }
-});
-
 // The parts the recorded model streams, as the AI SDK reads them
 async function streamed(model, prompt) {
   const { stream } = await model.doStream({ prompt });
@@ -83,23 +66,13 @@ async function streamed(model, prompt) {
 }
 
 test('recorded mode: each recorded dashboard is refused or shown by the real check, as the recording says', () => {
-  for (const [name, recorded, check] of [
-    ['AI SDK', aiSdkRecorded.RECORDED, (step) => aiSdk.showDashboard(step).shown],
-    ['CopilotKit', copilotkitRecorded.RECORDED, (step) => copilotkit.checkDashboard(step).shown],
-  ]) {
-    assert.deepEqual(recorded.map(({ prompt }) => prompt), aiSdkRecorded.RECORDED.map(({ prompt }) => prompt), 'the same questions');
-    for (const { prompt, steps } of recorded) {
-      const results = steps.map((step) => (typeof step === 'string' ? 'text' : check(step)));
-      // The first question shows a correction: a dashboard refused, then the corrected one
-      const expected = prompt === recorded[0].prompt ? [false, true, 'text'] : [true, 'text'];
-      assert.deepEqual(results, expected, `${name}: ${prompt}`);
-    }
+  const recorded = aiSdkRecorded.RECORDED;
+  for (const { prompt, steps } of recorded) {
+    const results = steps.map((step) => (typeof step === 'string' ? 'text' : aiSdk.showDashboard(step).shown));
+    // The first question shows a correction: a dashboard refused, then the corrected one
+    const expected = prompt === recorded[0].prompt ? [false, true, 'text'] : [true, 'text'];
+    assert.deepEqual(results, expected, prompt);
   }
-  // The two forms say the same: the JSON form of the AI SDK is the HTML of CopilotKit
-  aiSdkRecorded.RECORDED.forEach(({ steps }, index) => steps.forEach((step, at) => {
-    const other = copilotkitRecorded.RECORDED[index].steps[at];
-    assert.equal(typeof step === 'string' ? step : dashboardToHtml(step.dashboard).replace(/\s+/g, ' '), typeof other === 'string' ? other : other.html.replace(/\s+/g, ' '));
-  }));
 });
 
 test('recorded mode: the model streams the next step of the question asked, or says it only knows the suggested ones', async () => {
@@ -129,10 +102,6 @@ test('recorded mode: the model streams the next step of the question asked, or s
   // Any other question: a text that says what this demo is
   parts = await streamed(model, [system, user('What is the profit in Spain?')]);
   assert.match(parts.filter((part) => part.type === 'text-delta').map((part) => part.delta).join(''), /No model runs here.*suggested questions/);
-  // CopilotKit: the same, with its tool
-  parts = await streamed(copilotkitRecorded.recordedModel({ delayMs: 0 }), [user('Revenue by country and by channel')]);
-  assert.equal(parts[1].toolName, 'show_dashboard');
-  assert.deepEqual(JSON.parse(parts[1].input), copilotkitRecorded.RECORDED[0].steps[0]);
 });
 
 test('resolveQuery of the examples: the queries of a render in one POST, each with its answer or its error', async () => {

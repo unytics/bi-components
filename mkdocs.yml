@@ -30,7 +30,6 @@ nav:
       - Host with a semantic layer: examples/sandbox-semantic-layer/host.html
       - Host with direct queries: examples/sandbox-direct-queries/host.html
       - A chat on the Vercel AI SDK: examples/ai-sdk.md
-      - A chat on CopilotKit: examples/copilotkit.md
       - An MCP App, in Claude or ChatGPT: examples/mcp-app.md
       - In Open WebUI: examples/open-webui.md
     - React, Vue and Svelte apps:
@@ -146,6 +145,8 @@ plugins:
         customization.md: guides/customization.md
         architecture.md: guides/api.md
         bi_components.md: components.md
+        # Removed examples: their page leads to the closest one
+        examples/copilotkit.md: examples/ai-sdk.md
 extra_css:
   - stylesheets/extra.css
 extra:
@@ -172,7 +173,6 @@ exclude_docs: |
   /examples/mcp-app/
   /examples/open-webui/
   /examples/ai-sdk/
-  /examples/copilotkit/
   /examples/cube/
   # The live demo of Supabase is published (index.html, config.js written at publish time, accounts.js), not its
   # README and SQL

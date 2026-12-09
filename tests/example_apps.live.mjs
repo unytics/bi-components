@@ -1,16 +1,15 @@
-// The example applications as they run on Cloud Run, in a real browser: the chats of the AI SDK and CopilotKit in
-// recorded mode, the MCP server over HTTP, and the FastAPI app in front of Cube. Each address given is checked;
+// The example applications as they run on Cloud Run, in a real browser: the chat of the AI SDK in recorded mode,
+// the MCP server over HTTP, and the FastAPI app in front of Cube. Each address given is checked;
 // the others are skipped.
 //
 //   AI_SDK_URL=http://localhost:8081/bi-components/examples/ai-sdk/live \
-//   COPILOTKIT_URL=http://localhost:8082/bi-components/examples/copilotkit/live \
-//   MCP_URL=http://localhost:8083/bi-components/examples/mcp-app/mcp \
-//   CUBE_BACKEND_URL=http://localhost:8084/bi-components/examples/cube-backend/app/ \
+//   MCP_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp \
+//   CUBE_BACKEND_URL=http://localhost:8083/bi-components/examples/cube-backend/app/ \
 //   node tests/example_apps.live.mjs
 //
 // The CI runs it against the images (job example-apps of tests.yml, and cube for the Cube app), and the deploy
 // against https://unytics.io (deploy-example-apps.yml). Checks:
-// - a chat: a recorded question draws the refused dashboard's errors, then a dashboard whose components are all
+// - the chat: a recorded question draws the refused dashboard's errors, then a dashboard whose components are all
 //   drawn with data from the server, with no console error;
 // - MCP: initialize, tools/list, then show_dashboard (one dashboard shown, one refused) and run_queries, whose rows
 //   stay within the rights of the session;
@@ -19,7 +18,7 @@
 import assert from 'node:assert/strict';
 import { loadPlaywright } from './e2e/harness.mjs';
 
-const { AI_SDK_URL, COPILOTKIT_URL, MCP_URL, CUBE_BACKEND_URL } = process.env;
+const { AI_SDK_URL, MCP_URL, CUBE_BACKEND_URL } = process.env;
 const TIMEOUT = Number(process.env.TIMEOUT_MS || 90000);
 
 let failed = false;
@@ -78,7 +77,7 @@ if (MCP_URL) {
 
 // --- the pages, in Chromium ---
 
-const pages = [AI_SDK_URL, COPILOTKIT_URL, CUBE_BACKEND_URL].some(Boolean);
+const pages = [AI_SDK_URL, CUBE_BACKEND_URL].some(Boolean);
 const playwright = pages ? await loadPlaywright() : null;
 if (pages && !playwright) {
   console.log('Playwright is not installed: the pages of the example applications are not checked.');
@@ -136,12 +135,6 @@ async function checkChat(url, ask) {
 if (AI_SDK_URL) {
   await check('AI SDK: a recorded question draws a dashboard answered by the server', () => checkChat(AI_SDK_URL, async (page, question) => {
     await page.getByRole('button', { name: question }).click();
-  }));
-}
-
-if (COPILOTKIT_URL) {
-  await check('CopilotKit: a recorded question draws a dashboard answered by the server', () => checkChat(COPILOTKIT_URL, async (page, question) => {
-    await page.getByText(question, { exact: true }).first().click();
   }));
 }
 

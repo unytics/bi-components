@@ -7,12 +7,11 @@ const STREAMLIT = 'https://bi-components-streamlit-123.europe-west1.run.app';
 const BASIC = 'https://bi-components-streamlit-example-123.europe-west1.run.app';
 const CUBE = 'https://bi-components-cube-123.europe-west1.run.app';
 const AI_SDK = 'https://bi-components-ai-sdk-123.europe-west1.run.app';
-const COPILOTKIT = 'https://bi-components-copilotkit-123.europe-west1.run.app';
 const MCP_APP = 'https://bi-components-mcp-app-123.europe-west1.run.app';
 const CUBE_BACKEND = 'https://bi-components-cube-backend-123.europe-west1.run.app';
 const ORIGINS = {
   PLAYGROUND_ORIGIN: ORIGIN, PLAYGROUND_STREAMLIT_ORIGIN: STREAMLIT, STREAMLIT_BASIC_ORIGIN: BASIC, CUBE_ORIGIN: CUBE,
-  AI_SDK_ORIGIN: AI_SDK, COPILOTKIT_ORIGIN: COPILOTKIT, MCP_APP_ORIGIN: MCP_APP, CUBE_BACKEND_ORIGIN: CUBE_BACKEND,
+  AI_SDK_ORIGIN: AI_SDK, MCP_APP_ORIGIN: MCP_APP, CUBE_BACKEND_ORIGIN: CUBE_BACKEND,
 };
 
 // What Cloudflare answered the Worker when a zone rule cached everything for 2 hours
@@ -60,6 +59,9 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/bi-components/examples/03-iframe-duckdb-host-worker/host.html', 'https://unytics.io/bi-components/examples/sandbox-direct-queries/host.html'],
     ['https://unytics.io/bi-components/examples/github_stars/', 'https://unytics.io/bi-components/examples/github-stars/'],
     ['https://unytics.io/bi-components/examples/conference_hall/forward_data_conference/', 'https://unytics.io/bi-components/examples/conference-proposals/'],
+    // the CopilotKit chat was removed: its app leads to the chat on the AI SDK (its page: mkdocs-redirects)
+    ['https://unytics.io/bi-components/examples/copilotkit/live', 'https://unytics.io/bi-components/examples/ai-sdk/live'],
+    ['https://unytics.io/bi-components/examples/copilotkit/live/?q=1', 'https://unytics.io/bi-components/examples/ai-sdk/live/?q=1'],
   ]) {
     const { response, forwarded } = await call(from);
     assert.equal(response.status, 301, from);
@@ -106,7 +108,6 @@ test('the example applications are forwarded to their service; the pages of thei
   for (const [url, origin] of [
     ['https://unytics.io/bi-components/examples/ai-sdk/live', AI_SDK],
     ['https://unytics.io/bi-components/examples/ai-sdk/live/api/chat', AI_SDK],
-    ['https://unytics.io/bi-components/examples/copilotkit/live/_next/static/chunks/a.js', COPILOTKIT],
     ['https://unytics.io/bi-components/examples/mcp-app/mcp', MCP_APP],
     ['https://unytics.io/bi-components/examples/cube-backend/app/cube-token?profile=global_hq', CUBE_BACKEND],
   ]) {
@@ -117,7 +118,7 @@ test('the example applications are forwarded to their service; the pages of thei
   }
   for (const url of [
     'https://unytics.io/bi-components/examples/ai-sdk/',
-    'https://unytics.io/bi-components/examples/copilotkit/',
+    'https://unytics.io/bi-components/examples/copilotkit/',   // the redirect page of mkdocs-redirects
     'https://unytics.io/bi-components/examples/mcp-app/',
     'https://unytics.io/bi-components/examples/cube-backend/',
     'https://unytics.io/bi-components/examples/ai-sdk/lively/',
@@ -175,8 +176,6 @@ test('the answers of APIs are never kept by browsers either', async () => {
     'https://unytics.io/bi-components/examples/cube-api/v1/load?query=%7B%7D',
     'https://unytics.io/bi-components/examples/cube-api/readyz',
     'https://unytics.io/bi-components/examples/ai-sdk/live/api/chat',
-    'https://unytics.io/bi-components/examples/copilotkit/live/api/copilotkit/info',
-    'https://unytics.io/bi-components/examples/copilotkit/live/api/queries',
     'https://unytics.io/bi-components/examples/mcp-app/mcp',
     'https://unytics.io/bi-components/examples/cube-backend/app/api/queries',
     'https://unytics.io/bi-components/examples/cube-backend/app/cube-token?profile=global_hq',

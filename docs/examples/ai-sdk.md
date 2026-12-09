@@ -98,4 +98,4 @@ In your own app, import the library from the package (`bi-components`) and serve
 
 `tests/bridges_examples.test.mjs`: the input schema of the tool (with Ajv), the instructions, a dashboard shown and one refused with the path of each error, the batching of the queries, the engine on `orders.csv`, and the recorded answers (each dashboard refused or shown as recorded, the steps the model streams). `tests/example_apps.live.mjs` runs the image of the online version in Chromium, in the continuous integration and after each deploy: a recorded question shows the errors of the refused dashboard, then a dashboard whose components are all drawn with data from the server. A real model was not called.
 
-See also: [the same chat on CopilotKit](copilotkit.md), which takes the HTML of the dashboard, and [BI Components with the AI SDK](../compare/generative-ui.md) for when to use what.
+See also: [the same tool on CopilotKit](../guides/generative-ai.md#json-instead-of-html), which takes the HTML of the dashboard, and [BI Components with the AI SDK](../compare/generative-ui.md) for when to use what.

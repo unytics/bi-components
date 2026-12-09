@@ -317,7 +317,7 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
 - The module of the Host is imported when the first sandbox is shown.
 - `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](install.md#a-host-with-npm).
 
-Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address, and ECharts and SSF next to it: copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it. See [A Host with npm](install.md#a-host-with-npm). The examples [on the Vercel AI SDK](../examples/ai-sdk.md) and [on CopilotKit](../examples/copilotkit.md) do this in Next.js.
+Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address, and ECharts and SSF next to it: copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it. See [A Host with npm](install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/ai-sdk.md) does this in Next.js.
 
 === "React"
 

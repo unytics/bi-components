@@ -63,7 +63,7 @@ See them live, with no key: a recorded conversation [in A2UI](../examples/genera
 
 **With the Vercel AI SDK**, a tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it with the validator and returns the errors to the model, or the dashboard, which a React component draws with [`embedDashboard`](../guides/sandbox.md). See the [example with the AI SDK](../examples/ai-sdk.md). An AI SDK app can also render json-render specs or A2UI surfaces, with the catalogs above.
 
-**With CopilotKit**, the same: a tool whose render draws the dashboard, as any tool UI of CopilotKit, in the [example with CopilotKit](../examples/copilotkit.md). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
+**With CopilotKit**, the same: a frontend tool whose handler checks the HTML and whose render draws the dashboard, as any tool UI of CopilotKit; see [the code in Generative AI](../guides/generative-ai.md#json-instead-of-html). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
 
 In every case your server stays the boundary: the checks in the browser and in the agent are a first line, your engine decides what is answered, with the rights of the viewer.
 

@@ -148,10 +148,27 @@ A tool takes JSON, and so do A2UI and structured outputs. The same dashboard has
 
 Give the model `dashboardJsonSchema({ descriptions: false })` as the input of a tool, and the [reference](#the-system-prompt) in its prompt. Check what it wrote with `validateDashboardJson`: each error has the path of its node (`dashboard[0].children[1]`), which the model finds more easily than a line. Show it with `embedDashboard(container, { json, resolveQuery })`. See the [JavaScript API](api.md#the-json-form).
 
-Two examples draw a dashboard as the result of a tool, in a React app:
+The [**Vercel AI SDK** example](../examples/ai-sdk.md) draws a dashboard as the result of a tool, in a React app: the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
 
-- [**Vercel AI SDK**](../examples/ai-sdk.md): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
-- [**CopilotKit**](../examples/copilotkit.md): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
+On **CopilotKit**, the same tool is a frontend tool that takes the HTML. Its handler answers the model with the errors, its render draws a dashboard that passed. `validateDashboard` comes from `bi-components/validate`, `capabilities` is what your engine answered to `{ mode: 'capabilities' }`, and `Dashboard` calls `embedDashboard`, as in the AI SDK example:
+
+``` tsx
+const check = (html) =>
+  validateDashboard(html, { setup: 'sandbox', capabilities });
+
+useFrontendTool({
+  name: 'show_dashboard',
+  description: 'Shows a dashboard. html: BI Components tags. Fix its errors.',
+  parameters: z.object({ html: z.string() }),
+  handler: async ({ html }) => {
+    const { ok, errors } = check(html);
+    if (ok) return 'Shown.';
+    return errors.map((e) => `line ${e.line}: ${e.message}`).join('\n');
+  },
+  render: ({ args, status }) =>
+    status === 'complete' && check(args.html).ok ? <Dashboard html={args.html} /> : null,
+});
+```
 
 In a chat interface you run rather than build, [**Open WebUI**](../examples/open-webui.md), the tool is on a server of yours, in Python: it checks the HTML with `validate_dashboard`, and its answer is the page shown in the conversation.
 

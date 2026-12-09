@@ -1,12 +1,13 @@
 // Cloudflare Worker in front of unytics.io (routes in wrangler.toml):
-// - the Python examples, the Cube of the Cube example and the example applications (the chats of the AI SDK and
-//   CopilotKit, the MCP server, the FastAPI app in front of Cube) are forwarded to their Cloud Run service (see
+// - the Python examples, the Cube of the Cube example and the example applications (the chat of the AI SDK, the MCP
+//   server, the FastAPI app in front of Cube) are forwarded to their Cloud Run service (see
 //   APPS), WebSockets included.
 //   The path is kept as is: each application is served under its path (BASE_URL_PATH).
 // - addresses from before the project was renamed and its site reorganized are redirected for good:
 //     /static_bi/...                        -> /bi-components/...
 //     /bi-components/docs/...               -> /bi-components/...        (pages used to live under /docs)
 //     examples that were renamed            -> their new name
+//     the CopilotKit chat, removed          -> the AI SDK chat
 // Other pages under /bi-components/examples are passed through to the static site untouched.
 //
 // Cloudflare never keeps what a Cloud Run service answers. A fetch() from a Worker reads through the cache of the
@@ -27,7 +28,6 @@ const APPS = [
   // The example applications (.github/workflows/deploy-example-apps.yml), under the page of their example, which
   // stays on the static site: examples/ai-sdk/ is the page, examples/ai-sdk/live/ the app
   [`${SITE}/examples/ai-sdk/live`, 'AI_SDK_ORIGIN'],
-  [`${SITE}/examples/copilotkit/live`, 'COPILOTKIT_ORIGIN'],
   [`${SITE}/examples/mcp-app/mcp`, 'MCP_APP_ORIGIN'],          // the MCP endpoint, for Claude or another client
   [`${SITE}/examples/cube-backend/app`, 'CUBE_BACKEND_ORIGIN'],
 ];
@@ -52,6 +52,9 @@ const MOVED = [
   [`${SITE}/examples/gcp-release-notes`, `${SITE}/examples`],
   [`${SITE}/examples/github_stars`, `${SITE}/examples/github-stars`],
   [`${SITE}/examples/conference_hall/forward_data_conference`, `${SITE}/examples/conference-proposals`],
+  // the CopilotKit chat was removed (in the history, see CHANGELOG.md): its app leads to the same chat on the AI SDK.
+  // Its page, examples/copilotkit/, is redirected by mkdocs-redirects (mkdocs.yml).
+  [`${SITE}/examples/copilotkit/live`, `${SITE}/examples/ai-sdk/live`],
 ];
 
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);

@@ -17,6 +17,10 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 - A component whose render throws no longer makes the page loop. Seen in a Docusaurus site whose Babel compiled `dist/bi-components.js` again: the score cards failed with "Cannot read properties of undefined (reading 'values')", and the page froze, drawing them again and again. The attributes a component writes on itself (`data-state`) were taken for changes made by the page. The component now shows its error once and renders again only when its attributes, the filters or its language change; a JavaScript error (a `TypeError`...) is logged once in the console; a component whose renders still fail 10 times in 2 s stops until a quiet moment. The other components keep working.
 
+### Documentation
+
+- Removed: the example CopilotKit chat and its online version. Its code is in the history of the repository, [at commit a3ae74e](https://github.com/unytics/bi-components/tree/a3ae74e01396863857332eb1ab08666f6255873b/docs/examples/copilotkit). Its addresses redirect to the chat on the AI SDK. The [Generative AI](https://unytics.io/bi-components/guides/generative-ai/#json-instead-of-html) guide shows the same tool on CopilotKit in ten lines.
+
 ## 1.10.0 (2026-12-09)
 
 Dashboards answered by more engines, and a look of our own. Cube from the browser and in Python, the dbt Semantic Layer, Supabase, and a layer that every connector shares; views written by a model, checked and run by your server, opt-in; `<metrics-explorer>`, `<tab-group>` and `layout.css`; the tags as Markdoc tags. No attribute published in 1.9.0 is removed, but read **Breaking** before you update: the default look changes, and a sandboxed frame gets `layout.css`. Answers of the MetricFlow engine change for some comparisons: see **Changed**.
