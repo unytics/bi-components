@@ -23,7 +23,7 @@
     
     
       
-        <title>Roadmap - BI Components</title>
+        <title>Feuille de route - BI Components</title>
       
     
     
@@ -65,14 +65,14 @@
   
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
-  <meta property="og:title" content="Roadmap · BI Components">
+  <meta property="og:title" content="Feuille de route · BI Components">
   <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/todo/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Roadmap · BI Components">
+  <meta name="twitter:title" content="Feuille de route · BI Components">
   <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
@@ -99,7 +99,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#roadmap-from-a-library-to-a-contract" class="md-skip">
+        <a href="#feuille-de-route-publier-prouver-reduire" class="md-skip">
           Skip to content
         </a>
       
@@ -134,7 +134,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Roadmap
+              Feuille de route
             
           </span>
         </div>
@@ -3465,10 +3465,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#how-the-order-was-decided" class="md-nav__link">
+  <a href="#ordre-de-priorite" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How the order was decided
+        Ordre de priorité
       
     </span>
   </a>
@@ -3476,10 +3476,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-list" class="md-nav__link">
+  <a href="#le-detail" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The list
+        Le détail
       
     </span>
   </a>
@@ -3487,10 +3487,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#why-each-one" class="md-nav__link">
+  <a href="#hors-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why each one
+        Hors code
       
     </span>
   </a>
@@ -3498,10 +3498,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#outside-the-code" class="md-nav__link">
+  <a href="#pas-prevu" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Outside the code
+        Pas prévu
       
     </span>
   </a>
@@ -3509,10 +3509,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#not-planned" class="md-nav__link">
+  <a href="#fait" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Not planned
+        Fait
       
     </span>
   </a>
@@ -3539,232 +3539,245 @@
   
 
 
-<h1 id="roadmap-from-a-library-to-a-contract">Roadmap: from a library to a contract<a class="headerlink" href="#roadmap-from-a-library-to-a-contract" title="Permanent link">¶</a></h1>
-<p>This list comes from the <a href="analyse-strategique-2026-12/">strategic analysis</a> of December 2026. It no longer comes from the comparison pages, as the two first lists did. The <a href="done/">twenty items before it</a> are done, and 1.7.0 shipped what the analysis asked of the site: the new positioning, the security wording, named measures on files and the new comparison pages.</p>
-<p>The goal changed with the positioning. BI Components does not try to catch up with BI tools. It aims to be <strong>the obvious answer for a team that has its own metrics engine</strong> and wants dashboards in its apps, written by its developers and by an LLM. What makes a team adopt it is now <strong>a stable contract, measured quality and a kit for the other apps</strong>, not new chart types.</p>
-<p>No page of the site links here. Each item says why it matters, what to build and what "done" means. An item that grows beyond a week gets its own brief before it starts, as the earlier items did.</p>
-<h2 id="how-the-order-was-decided">How the order was decided<a class="headerlink" href="#how-the-order-was-decided" title="Permanent link">¶</a></h2>
-<ol>
-<li><strong>Visible stability first.</strong> An internal team only adopts a library that is versioned, published and stable. A 1.7.0 not on npm, or a Python package not on PyPI, costs more than any missing feature.</li>
-<li><strong>Then the contract, as the product.</strong> The engine is yours, so the contract between the tags and the engine is what the library is. It must be a file that can be checked, not three pages of prose.</li>
-<li><strong>Then measure before changing the grammar.</strong> "A model writes these tags well" has no figures behind it yet. An evaluation on real questions decides what to freeze, what to cut and which model to use.</li>
-<li><strong>Then the kit for the other apps</strong>: the conversation loop, observability, a theme and the wrappers, so that a second and a third team can ship without the data team in their code.</li>
-<li><strong>Last, what widens the audience</strong>: weight, currencies and languages, and bridges to the neighbours (A2UI, CopilotKit, the AI SDK, MCP servers).</li>
-</ol>
-<h2 id="the-list">The list<a class="headerlink" href="#the-list" title="Permanent link">¶</a></h2>
+<h1 id="feuille-de-route-publier-prouver-reduire">Feuille de route : publier, prouver, réduire<a class="headerlink" href="#feuille-de-route-publier-prouver-reduire" title="Permanent link">¶</a></h1>
+<p>Cette liste découle de la <a href="strategy/">stratégie du 9 décembre 2026</a>, qui s'appuie elle-même sur l'<a href="analyse-strategique-2026-12/">analyse stratégique de décembre</a>. Les <a href="done/">trois listes précédentes</a> sont livrées.</p>
+<p>Le cap ne change pas : BI Components affiche, dans vos applications, les tableaux de bord qu'écrivent vos développeurs et votre LLM, et c'est votre moteur de métriques qui y répond. Ce qui change, c'est l'ordre : <strong>on arrête d'ajouter des intégrations</strong>. Il faut d'abord publier ce qui est fait, le vérifier sur de vrais comptes et le mesurer avec de vrais modèles. Ensuite viennent l'exploration gouvernée (les vues sur l'entrepôt) et une cure d'amaigrissement.</p>
+<p>Aucune page du site ne renvoie ici. Tailles : S, environ une journée pour un agent avec une relecture ; M, deux à trois jours ; L, une semaine ou plus. Un item qui dépasse une semaine reçoit son propre brief avant de commencer.</p>
+<h2 id="ordre-de-priorite">Ordre de priorité<a class="headerlink" href="#ordre-de-priorite" title="Permanent link">¶</a></h2>
 <table>
 <thead>
 <tr>
 <th>#</th>
-<th>Development</th>
-<th>Why now</th>
-<th>Size</th>
-<th>Needs</th>
+<th>Tâche</th>
+<th>Pourquoi maintenant</th>
+<th>Taille</th>
+<th>Axe</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1</td>
-<td>~~<a href="#1-release-170-and-the-python-package-on-pypi">Release 1.7.0, and the Python package on PyPI</a>~~ <strong>Done</strong></td>
-<td>Stability you can see</td>
+<td><a href="#1-completer-le-changelog-et-publier-1100">Compléter le CHANGELOG et publier 1.10.0</a></td>
+<td>Les guides en ligne décrivent des fonctions que npm et PyPI n'ont pas</td>
 <td>S</td>
-<td></td>
+<td>Publier</td>
 </tr>
 <tr>
 <td>2</td>
-<td>~~<a href="#2-the-contract-as-a-file-json-schema-capabilities">The contract as a file: JSON Schema, capabilities</a>~~ <strong>Done</strong></td>
-<td>The contract is the product</td>
-<td>M</td>
-<td></td>
+<td><a href="#2-un-rendu-qui-leve-une-exception-ne-boucle-plus">Un rendu qui lève une exception ne boucle plus</a></td>
+<td>Une page peut geler le navigateur</td>
+<td>S</td>
+<td>Publier</td>
 </tr>
 <tr>
 <td>3</td>
-<td>~~<a href="#3-a-conformance-suite-for-engines">A conformance suite for engines</a>~~ <strong>Done</strong></td>
-<td>"Is my engine right?" in one command</td>
+<td><a href="#3-verifications-sur-de-vrais-comptes">Vérifications sur de vrais comptes</a></td>
+<td>Des intégrations documentées n'ont jamais tourné hors simulation</td>
 <td>M</td>
-<td>2</td>
+<td>Prouver</td>
 </tr>
 <tr>
 <td>4</td>
-<td>~~<a href="#4-evaluations-on-real-questions">Evaluations on real questions</a>~~ <strong>Done</strong></td>
-<td>Measure the promise made to LLMs</td>
-<td>L</td>
-<td></td>
+<td><a href="#4-evaluations-avec-de-vrais-modeles-et-de-vraies-questions">Évaluations avec de vrais modèles et de vraies questions</a></td>
+<td>La promesse centrale n'est pas mesurée</td>
+<td>M</td>
+<td>Prouver</td>
 </tr>
 <tr>
 <td>5</td>
-<td>~~<a href="#5-freeze-the-grammar-then-reduce-it">Freeze the grammar, then reduce it</a>~~ <strong>Done</strong></td>
-<td>Every attribute costs tokens and mistakes</td>
+<td><a href="#5-un-coeur-plus-leger">Un cœur plus léger</a></td>
+<td>106 kB compressés au lieu de 68, plus une copie inutile dans chaque app Vite</td>
 <td>M</td>
-<td>4</td>
+<td>Réduire</td>
 </tr>
 <tr>
 <td>6</td>
-<td>~~<a href="#6-a-stronger-server-side-check-of-sql-expressions">A stronger server-side check of SQL expressions</a>~~ <strong>Done</strong></td>
-<td>The engine is the boundary: give it a better tool</td>
-<td>M</td>
-<td></td>
+<td><a href="#6-petits-defauts-connus">Petits défauts connus</a></td>
+<td>Visibles par les lecteurs ou gênants en CI</td>
+<td>S</td>
+<td>Publier</td>
 </tr>
 <tr>
 <td>7</td>
-<td>~~<a href="#7-the-conversation-loop-packaged">The conversation loop, packaged</a>~~ <strong>Done</strong></td>
-<td>Each app should not rewrite prompt, validate, render, correct</td>
-<td>L</td>
-<td>4</td>
+<td><a href="#7-ecrire-le-gel-et-geler-ce-qui-na-pas-dutilisateur">Écrire le gel et geler ce qui n'a pas d'utilisateur</a></td>
+<td>La grammaire a été dégelée un jour après avoir été gelée</td>
+<td>S</td>
+<td>Réduire</td>
 </tr>
 <tr>
 <td>8</td>
-<td>~~<a href="#8-observability">Observability</a>~~ <strong>Done</strong></td>
-<td>The raw material of evaluations and of the case for investing</td>
-<td>M</td>
-<td></td>
+<td><a href="#8-vues-phase-2-lentrepot-et-la-materialisation">Vues, phase 2 : l'entrepôt et la matérialisation</a></td>
+<td>Ce qui distingue le projet des data agents</td>
+<td>L</td>
+<td>Explorer</td>
 </tr>
 <tr>
 <td>9</td>
-<td>~~<a href="#9-a-kit-for-the-teams-that-build-business-apps">A kit for the teams that build business apps</a>~~ <strong>Done</strong></td>
-<td>Two or three apps of other teams, without help</td>
-<td>M</td>
-<td>1, 7</td>
+<td><a href="#9-les-apps-dexemple-dans-firefox-et-webkit">Les apps d'exemple dans Firefox et WebKit</a></td>
+<td>La bibliothèque l'est, ses exemples non</td>
+<td>S</td>
+<td>Publier</td>
 </tr>
 <tr>
 <td>10</td>
-<td>~~<a href="#10-a-lighter-bundle">A lighter bundle</a>~~ <strong>Done</strong></td>
-<td>450 kB on store networks</td>
-<td>L</td>
-<td></td>
+<td><a href="#10-une-documentation-deux-fois-plus-courte">Une documentation deux fois plus courte</a></td>
+<td>93 000 mots, seize pages de comparaison</td>
+<td>M</td>
+<td>Réduire</td>
 </tr>
 <tr>
 <td>11</td>
-<td>~~<a href="#11-currencies-languages-accessibility">Currencies, languages, accessibility</a>~~ <strong>Done</strong></td>
-<td>French-speaking stores, other currencies, screen readers</td>
-<td>M</td>
-<td>5</td>
+<td><a href="#11-le-cache-de-la-zone-cloudflare">Le cache de la zone Cloudflare</a></td>
+<td>Une règle de contournement tient lieu de réglage</td>
+<td>S</td>
+<td>Publier</td>
 </tr>
 <tr>
 <td>12</td>
-<td>~~<a href="#12-bridges-a2ui-copilotkit-ai-sdk-an-mcp-server">Bridges: A2UI, CopilotKit, AI SDK, an MCP server</a>~~ <strong>Done</strong></td>
-<td>Be the data component they do not have</td>
-<td>L</td>
-<td>2</td>
+<td><a href="#12-200-le-versionnage-semantique-comme-engagement">2.0.0 : le versionnage sémantique comme engagement</a></td>
+<td>Après 3 et 4, pas avant</td>
+<td>S</td>
+<td>Publier</td>
 </tr>
 </tbody>
 </table>
-<p>Sizes: S is about a day for an agent with a review, M two to three days, L a week.</p>
-<h2 id="why-each-one">Why each one<a class="headerlink" href="#why-each-one" title="Permanent link">¶</a></h2>
-<h3 id="1-release-170-and-the-python-package-on-pypi">1 · Release 1.7.0, and the Python package on PyPI<a class="headerlink" href="#1-release-170-and-the-python-package-on-pypi" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026.</strong> 1.7.0 is on <a href="https://www.npmjs.com/package/bi-components">npm</a> and <a href="https://pypi.org/project/bi-components/">PyPI</a>, with the GitHub release <code>v1.7.0</code>. <code>release.yml</code> publishes all three with one run (#54, #55, #56): npm with Trusted Publishing, PyPI built and published with uv and Trusted Publishing, and each step skips what is already published.</p>
+<p><strong>Plus tard</strong> (ne pas commencer sans demande) : <a href="#plus-tard-dashboards-figes">dashboards figés</a>, <a href="#plus-tard-metrics-explorer-et-rill">ce qui manque à <code>&lt;metrics-explorer&gt;</code> par rapport à Rill</a>.</p>
+<h2 id="le-detail">Le détail<a class="headerlink" href="#le-detail" title="Permanent link">¶</a></h2>
+<h3 id="1-completer-le-changelog-et-publier-1100">1 · Compléter le CHANGELOG et publier 1.10.0<a class="headerlink" href="#1-completer-le-changelog-et-publier-1100" title="Permanent link">¶</a></h3>
 <ul>
-<li><strong>1.7.0</strong>: bump <code>package.json</code> and the version pins (README, install guide, MCP Apps guide, comments of <code>src/</code>), date the changelog, and dispatch <code>release.yml</code>. Check that <code>npm view bi-components version</code> gives 1.7.0.</li>
-<li><strong>PyPI</strong>: the guides say <code>pip install bi-components</code>, but the package is not published. Add a workflow that builds and publishes <code>python/</code> with a trusted publisher, and the same version number as npm. Until then, the Python guide must say how to install from the repository.</li>
-<li><strong>Done when</strong> <code>npm install bi-components@1.7.0</code> and <code>pip install bi-components==1.7.0</code> both work, and the docs pin 1.7.0.</li>
+<li><strong>Pourquoi</strong> : depuis 1.9.0, l'essentiel du travail récent n'est pas publié. La section « Unreleased » oublie <code>&lt;source-cube&gt;</code> (#83), la couche moteur (#86), le site versionné (#87), le dbt Semantic Layer (#90), <code>&lt;source-supabase&gt;</code> (#105) et <code>&lt;source-view&gt;</code> dans le bac à sable (#107). Elle a aussi deux sections « Fixed ».</li>
+<li><strong>Quoi</strong> : reprendre les sections <code>## Changelog</code> des PR #83 à #108 ; regrouper Added / Changed / Breaking / Fixed. Écrire sous <strong>Breaking</strong> ce qui change des réponses : périodes de fin de mois (#83), jours fusionnés des comparaisons par jour (#92), filtres MetricFlow avec les droits du lecteur (#86). <code>embedDashboard({ connect })</code> n'a jamais été publié et n'a pas à y figurer. Version <strong>1.10.0</strong>, pas 2.0.0 (voir l'item 12). Avant de publier, configurer <code>BIC_VIEWS_SECRET</code> sur le playground déployé, pour que les jetons de vues ne dépendent pas d'un secret par défaut.</li>
+<li><strong>Taille</strong> : S.</li>
+<li><strong>Fait quand</strong> : <code>npm view bi-components version</code> et <code>pip index versions bi-components</code> donnent 1.10.0, la release GitHub <code>v1.10.0</code> existe, les versions épinglées des guides sont à jour, et chaque PR fusionnée depuis 1.9.0 a sa ligne dans le CHANGELOG.</li>
 </ul>
-<h3 id="2-the-contract-as-a-file-json-schema-capabilities">2 · The contract as a file: JSON Schema, capabilities<a class="headerlink" href="#2-the-contract-as-a-file-json-schema-capabilities" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026</strong> (#60). <code>schema/query-spec.schema.json</code> and <code>schema/answer.schema.json</code>, and <code>{"mode": "capabilities"}</code> answered by the engines of a file of measures, in Python and in the browser.</p>
-<p>The contract between the tags and the engine is spread over <a href="../guides/query-engine/">Your metrics engine</a>, <a href="../guides/backend/">Your backend</a> and <a href="../guides/sandbox/">Sandbox</a>. Make it a file.</p>
+<h3 id="2-un-rendu-qui-leve-une-exception-ne-boucle-plus">2 · Un rendu qui lève une exception ne boucle plus<a class="headerlink" href="#2-un-rendu-qui-leve-une-exception-ne-boucle-plus" title="Permanent link">¶</a></h3>
 <ul>
-<li><code>schema/query-spec.schema.json</code> and <code>schema/answer.schema.json</code>, versioned (<code>"contract": "1"</code>), published with the package and on the site. They cover the three modes, filters and their conditions, comparisons, bins, params and options, and <code>rows</code> with <code>meta</code> (formats, labels, time column, comparisons, bins, errors).</li>
-<li><strong>Capabilities</strong>: an engine may answer one optional query, <code>{"mode": "capabilities"}</code>, with what it accepts: the modes (semantic, table, named), the comparisons it knows (including its own, such as a comparable period of the retail calendar), its SQL dialect, its dictionary. The validator and the prompt read it, so a model is never told about a mode the engine refuses.</li>
-<li>List what an engine may customise: comparable periods, calendars through <code>params</code>, <code>variables</code>, options.</li>
-<li><strong>Done when</strong> the schemas are tested against the fixtures shared by JavaScript and Python, the guide links them, and <code>validateDashboard</code> can take the capabilities.</li>
+<li><strong>Pourquoi</strong> : dans Docusaurus, un composant dont le rendu lève une exception a été relancé sans fin. Pour un lecteur, la page gèle.</li>
+<li><strong>Quoi</strong> : une garde dans le cycle de rendu des composants : après une exception, afficher l'erreur dans le composant, ne pas relancer tant que ses attributs ou sa réponse n'ont pas changé, et compter les rendus pour couper une boucle.</li>
+<li><strong>Taille</strong> : S.</li>
+<li><strong>Fait quand</strong> : un test e2e avec un composant qui lève à chaque rendu montre une erreur lisible, un nombre de rendus borné, et une page qui répond.</li>
 </ul>
-<h3 id="3-a-conformance-suite-for-engines">3 · A conformance suite for engines<a class="headerlink" href="#3-a-conformance-suite-for-engines" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026</strong> (#63). <code>npx bi-components test-engine &lt;url&gt;</code> reads the capabilities and prints what passes, fails or is skipped, and why. CI runs it on the Python and the browser engines.</p>
-<p><code>npx bi-components test-engine http://localhost:8000/api/queries</code> sends a fixed set of queries and checks the answers against the schema and against expected shapes: a key figure, rows by dimension, a time series, a comparison with <code>&lt;m&gt;_prev</code> and <code>&lt;m&gt;_variation</code>, sort and limit, values of a dimension, totals, an unknown name refused with a readable error, a batch with one failing query.</p>
+<h3 id="3-verifications-sur-de-vrais-comptes">3 · Vérifications sur de vrais comptes<a class="headerlink" href="#3-verifications-sur-de-vrais-comptes" title="Permanent link">¶</a></h3>
 <ul>
-<li>The suite reads the capabilities (item 2) and skips what the engine does not claim.</li>
-<li>It runs against the Python engine and the engine in the browser in CI, so the three stay in line.</li>
-<li><strong>Done when</strong> a team can run it on its own engine and get a list of what passes and what fails, with the reason.</li>
+<li><strong>Pourquoi</strong> : les guides décrivent des intégrations qui n'ont tourné que contre des simulations ou des images locales. Le premier adopteur qui essaie sur son compte trouvera ce que les tests ne voient pas.</li>
+<li><strong>Quoi</strong>, une liste à cocher, chacune avec ce qui a été corrigé :<ul>
+<li><strong>dbt Cloud</strong> : chaînes de granularité, casse des colonnes, dialecte, requêtes sauvegardées.</li>
+<li><strong>Supabase</strong> : schéma exposé, passerelle, connexion supabase-js, <code>app_metadata</code> dans les politiques.</li>
+<li><strong>Open WebUI</strong> avec un vrai modèle (pas l'enregistrement).</li>
+<li><strong>MCP Apps</strong> dans un vrai client (Claude ou ChatGPT) : ce qui marche, ce qui ne marche pas, dans le guide.</li>
+<li><strong>Safari sur iPhone</strong> : hauteur des contrôles.</li>
 </ul>
-<h3 id="4-evaluations-on-real-questions">4 · Evaluations on real questions<a class="headerlink" href="#4-evaluations-on-real-questions" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026</strong> (#68). <code>npx bi-components eval</code>, a public set of 50 generated questions (35 English, 15 French; the private set was dropped: too few logged questions), two recorded runs replayed in CI. A blind run by an agent given only the prompt: 50/50 valid, 49/50 correct. No real model has been run yet.</p>
-<p>The promise "a model writes these tags correctly" is not measured. The first user of the library has what nobody else has: real questions from people in stores and at headquarters.</p>
-<ul>
-<li>A format for a case: the question, the dictionary given to the model, and what a right answer must contain (measures, dimensions, a comparison, a period). Expected answers are checked on the queries the dashboard sends, not on its HTML text.</li>
-<li>A runner: <code>npx bi-components eval cases/ --model ...</code> writes a dashboard per case, validates it, renders it headless, collects its queries and scores <strong>validity</strong> (no validator error), <strong>correctness</strong> (the expected queries are there) and <strong>cost</strong> (tokens).</li>
-<li>A public set of 50 cases on the sample data of the site, and a private set of 100 to 300 anonymised questions from production, which stays with its owner.</li>
-<li><strong>Done when</strong> the public set runs in CI on each change of the reference or the grammar, and gives one table per model.</li>
+</li>
+<li><strong>Taille</strong> : M (dépend de l'accès aux comptes ; à faire avec le mainteneur).</li>
+<li><strong>Fait quand</strong> : chaque guide concerné dit « vérifié le … avec … », ou dit ce qui ne marche pas.</li>
 </ul>
-<h3 id="5-freeze-the-grammar-then-reduce-it">5 · Freeze the grammar, then reduce it<a class="headerlink" href="#5-freeze-the-grammar-then-reduce-it" title="Permanent link">¶</a></h3>
-<p>Done in 1.9.0 (#72). The grammar was frozen, then the freeze was lifted by the maintainer on 8 December 2026. The full reference goes from 17,145 to 15,803 characters; the reference a model reads with a semantic engine in a sandbox goes to 12,966, under the 14,000 target, with the same scores on the recorded runs. What was removed, kept and why: <code>docs/todo/grammar-reduction.md</code>.</p>
-<p>The reference for a model grew from 12,000 to about 20,000 characters, and small languages hide in attributes (<code>format="m:pct:bad&lt;0.1:good&gt;=0.3"</code>, <code>axis="0..1, right 0..1"</code>).</p>
+<h3 id="4-evaluations-avec-de-vrais-modeles-et-de-vraies-questions">4 · Évaluations avec de vrais modèles et de vraies questions<a class="headerlink" href="#4-evaluations-avec-de-vrais-modeles-et-de-vraies-questions" title="Permanent link">¶</a></h3>
 <ul>
-<li>Freeze: no new attribute without a case of the evaluation that needs it.</li>
-<li>Reduce: list the attributes almost never written by a model or by the examples, and those that cause most validator errors. Remove or merge them, with the validator naming the new form, as in 1.6.0.</li>
-<li><strong>Done when</strong> the reference is back under a budget decided with item 4 (target 14,000 characters), with no loss of score.</li>
+<li><strong>Pourquoi</strong> : les 50 questions publiques sont générées, et les réponses de référence viennent d'un agent qui a écrit les cas. Aucun vrai modèle n'a été mesuré. C'est la promesse centrale du projet.</li>
+<li><strong>Quoi</strong> : faire tourner <code>npx bi-components eval</code> avec deux ou trois vrais modèles (<code>--command</code>) sur le jeu public et sur <code>evals/explore</code> ; ajouter un jeu de vraies questions anonymisées du cas d'origine (privé si besoin, avec seulement les scores publiés) ; ajouter des cas pour <code>&lt;metrics-explorer&gt;</code> et les vues, qui n'en ont pas tiré de vraies questions.</li>
+<li><strong>Taille</strong> : M.</li>
+<li><strong>Fait quand</strong> : <code>docs/guides/evals.md</code> publie un tableau de scores par modèle (valide, correct, corrections nécessaires), daté, avec la commande pour le reproduire.</li>
 </ul>
-<h3 id="6-a-stronger-server-side-check-of-sql-expressions">6 · A stronger server-side check of SQL expressions<a class="headerlink" href="#6-a-stronger-server-side-check-of-sql-expressions" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026</strong> (#58). <code>compile_sql(check="ast")</code> with sqlglot, and <code>dialect=</code> for other databases.</p>
-<p>The engine is the boundary. <code>compile_sql</code> checks words against a list of columns and safe functions. A check on the syntax tree is stronger.</p>
+<h3 id="5-un-coeur-plus-leger">5 · Un cœur plus léger<a class="headerlink" href="#5-un-coeur-plus-leger" title="Permanent link">¶</a></h3>
 <ul>
-<li>In the Python package, an optional <code>sqlglot</code> check: parse each expression, allow only column references of the exposed table, literals, operators and an allow-list of functions; refuse anything else, whatever its spelling.</li>
-<li>The same check writes the SQL in the dialect of the engine (<code>write="snowflake"</code>), which answers the question of dialects for engines that run on several backends.</li>
-<li><strong>Done when</strong> the shared fixtures of refused expressions all fail with it, the <a href="../guides/measures-and-sql/">Measures and SQL</a> guide shows it, and the <a href="../guides/security/">security model</a> recommends it.</li>
+<li><strong>Pourquoi</strong> : <code>bi-components.js</code> fait 106 kB compressés (68 kB en 1.8.0). <code>&lt;metrics-explorer&gt;</code> (environ 17 kB) et Supabase (environ 4 kB) sont payés par toutes les pages. Chaque app Vite ou SvelteKit embarque en plus une copie inutile d'environ 250 kB, à cause de l'adresse <code>components</code> par défaut dans le bundle du Host.</li>
+<li><strong>Quoi</strong> : charger à la demande <code>&lt;metrics-explorer&gt;</code>, les sources rares (<code>source-cube</code>, <code>source-supabase</code>) et l'export, comme <code>echarts.js</code> et <code>ssf.js</code> ; supprimer l'import statique qui fait embarquer <code>bi-components.js</code> aux apps ; publier dans le guide d'installation le poids d'une page « score cards + un graphique » (ECharts compris, 369 kB compressés aujourd'hui), pour que personne ne soit surpris.</li>
+<li><strong>Taille</strong> : M.</li>
+<li><strong>Fait quand</strong> : le cœur fait moins de 70 kB compressés, aucune balise ne change, et le build d'une app d'exemple ne contient plus de copie de <code>bi-components.js</code>.</li>
 </ul>
-<h3 id="7-the-conversation-loop-packaged">7 · The conversation loop, packaged<a class="headerlink" href="#7-the-conversation-loop-packaged" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026</strong> (#64, #71). <code>createConversation</code> in JavaScript, <code>Conversation</code> in Python and <code>bi_components.streamlit.conversation</code>. The Python validator is native (#71): no Node.js.</p>
-<p>Today the loop (prompt, generate, validate, give the errors back, render, correct) is written once in the playground and again in each app.</p>
+<h3 id="6-petits-defauts-connus">6 · Petits défauts connus<a class="headerlink" href="#6-petits-defauts-connus" title="Permanent link">¶</a></h3>
 <ul>
-<li>A small JavaScript module and a Python helper: <code>conversation.ask(question, history)</code> returns a dashboard that passes the validator, after at most N corrections, with the errors seen on the way. The model call is a function the app gives: no provider is built in.</li>
-<li>A Streamlit component <code>bi_components.streamlit.conversation</code>, which draws the history and the dashboards, built on <code>dashboard</code>.</li>
-<li><strong>Done when</strong> the playground and the Streamlit example use it, and an app adds a conversation in about twenty lines.</li>
+<li><strong>Pourquoi</strong> : visibles, ou gênants pour la CI.</li>
+<li><strong>Quoi</strong> :<ul>
+<li><code>formatDelta</code> affiche « -0% » ;</li>
+<li><code>layout.css</code> vers 720 pixels mélange filtres et score cards dans une même grille ;</li>
+<li><code>npm run build -- --sizes</code> écrit une entrée <code>layout.css</code> que les tests refusent.</li>
 </ul>
-<h3 id="8-observability">8 · Observability<a class="headerlink" href="#8-observability" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026</strong> (#59). <code>onEvent</code> / <code>bic:event</code> / <code>on_event</code>, and the guide Observability.</p>
-<p>The evaluations need examples, and the case for investing needs figures.</p>
-<ul>
-<li>Events from the Host and from <code>answer_batch</code>: a dashboard generated, a validator error, a query refused by the engine and why, a correction, the time to the first figure. One callback (<code>onEvent</code> in JavaScript, <code>on_event</code> in Python), with no data rows in the events.</li>
-<li>A page in the docs: what to log, how to anonymise a question before it becomes an evaluation case, and which figures show the value (active users, questions per week, share of dashboards with no error).</li>
-<li><strong>Done when</strong> the Streamlit example logs the events and a short script turns them into evaluation cases.</li>
+</li>
+<li><strong>Taille</strong> : S.</li>
+<li><strong>Fait quand</strong> : un test pour chacun, et les trois corrigés.</li>
 </ul>
-<h3 id="9-a-kit-for-the-teams-that-build-business-apps">9 · A kit for the teams that build business apps<a class="headerlink" href="#9-a-kit-for-the-teams-that-build-business-apps" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026</strong> (#66). <code>theme.css</code>, <code>bi-components/react</code> and <code>bi-components/vue</code>, and the guide Many apps, one engine.</p>
-<p>What a second team needs to ship without the data team in its code:</p>
+<h3 id="7-ecrire-le-gel-et-geler-ce-qui-na-pas-dutilisateur">7 · Écrire le gel et geler ce qui n'a pas d'utilisateur<a class="headerlink" href="#7-ecrire-le-gel-et-geler-ce-qui-na-pas-dutilisateur" title="Permanent link">¶</a></h3>
 <ul>
-<li><strong>A theme as a file</strong>: the CSS variables, a palette and fonts, loaded once, applied in the page and in sandboxed frames.</li>
-<li><strong>Wrappers as packages</strong>: the React and Vue examples of <a href="../guides/frameworks/">React, Vue, Svelte</a>, published (<code>bi-components/react</code>, <code>bi-components/vue</code>), with types.</li>
-<li><strong>A guide for the platform team</strong>: one endpoint of the metrics engine for all apps, how a measure becomes visible to the model, a version pinned per app, and how to upgrade.</li>
-<li><strong>Done when</strong> a new app shows a dashboard on the shared engine in less than a day, following the guide alone.</li>
+<li><strong>Pourquoi</strong> : la grammaire, gelée en 1.9.0, a été dégelée par #83 le lendemain. La surface (cinq sources, cinq moteurs, cinq paquets d'intégration, une vingtaine d'exemples) dépasse ce qu'une personne peut maintenir.</li>
+<li><strong>Quoi</strong> : dans <code>CONTRIBUTING.md</code>, une règle : aucune balise, aucun attribut, aucune intégration sans cas d'évaluation tiré d'une vraie question ou sans demande d'utilisateur. Marquer comme gelés (corrections de bugs seulement) : <code>&lt;source-supabase&gt;</code>, les exemples Open WebUI, Docusaurus et SvelteKit, la parité Rill de <code>&lt;metrics-explorer&gt;</code>. Dire dans chaque guide concerné ce que « gelé » veut dire.</li>
+<li><strong>Taille</strong> : S.</li>
+<li><strong>Fait quand</strong> : la règle est dans <code>CONTRIBUTING.md</code>, et chaque élément gelé l'indique dans son guide ou son README.</li>
 </ul>
-<h3 id="10-a-lighter-bundle">10 · A lighter bundle<a class="headerlink" href="#10-a-lighter-bundle" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026</strong> (#62, #70). <code>bi-components.js</code> is 68 kB compressed (454 kB before); <code>echarts.js</code> and <code>ssf.js</code> load on demand; the synchronous load was removed (#70).</p>
-<p><code>bi-components.js</code> weighs about 450 kB compressed, most of it the full ECharts.</p>
+<h3 id="8-vues-phase-2-lentrepot-et-la-materialisation">8 · Vues, phase 2 : l'entrepôt et la matérialisation<a class="headerlink" href="#8-vues-phase-2-lentrepot-et-la-materialisation" title="Permanent link">¶</a></h3>
 <ul>
-<li>Build ECharts with only the charts and components used, and load the rarer charts (heatmap, funnel, waterfall, small multiples) on demand.</li>
-<li>Keep DuckDB-WASM out of the bundle, as now, and load it only for a <code>&lt;source-table&gt;</code>.</li>
-<li>Publish the weight of each file in the install guide, and fail the build when it grows by more than 5%.</li>
-<li><strong>Done when</strong> a page with score cards, bars and lines loads under 250 kB compressed, with no change to the tags.</li>
+<li><strong>Pourquoi</strong> : les data agents écrivent déjà du SQL complet. Ce qui distingue BI Components, c'est de le faire dans le bon canal, à côté des chiffres certifiés et visiblement distinct d'eux. La phase 1 (#107) ne tourne que sur DuckDB. Voir <a href="source-view/">source-view.md</a>, §10 et §11.</li>
+<li><strong>Quoi</strong> :<ul>
+<li><strong>Matérialisation</strong> sur Snowflake (tables <code>TRANSIENT</code>, schéma dédié, <code>DATA_RETENTION_TIME_IN_DAYS = 0</code>, tâche de nettoyage), BigQuery (dataset avec expiration par défaut, <code>CREATE TABLE IF NOT EXISTS … AS SELECT</code>) et Postgres (<code>UNLOGGED</code>, verrou consultatif). Le nom de la table est un hash du SQL normalisé, du dialecte, du <strong>périmètre de droits du lecteur</strong>, de la version du registre et de l'époque de fraîcheur. Création paresseuse, dédupliquée, avec dry run et plafonds de coût ; schéma lisible par l'API seule ; <code>meta.computed_at</code> affiché par le badge.</li>
+<li><strong>Vues et <code>&lt;metrics-explorer&gt;</code></strong> : un explorateur sur une vue.</li>
+<li><strong>Un outil MCP <code>create_view</code></strong>, pour les clients qui créent la vue par un outil plutôt que dans le HTML.</li>
+<li><strong>Un exécuteur d'évaluations JavaScript pour les vues</strong>, comme celui de Python.</li>
+<li>Avant une mise en production : la revue de sécurité extérieure (voir « Hors code »).</li>
 </ul>
-<h3 id="11-currencies-languages-accessibility">11 · Currencies, languages, accessibility<a class="headerlink" href="#11-currencies-languages-accessibility" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026</strong> (#61). Currencies (ISO 4217), English and French, and accessibility.</p>
-<ul>
-<li><strong>Currencies</strong>: <code>eur</code> is the only named currency. Add <code>currency:USD</code> (any ISO code), formatted by the locale of the page.</li>
-<li><strong>Languages</strong>: the texts of the interface (period presets, "Total", "Previous period", empty states, errors shown to viewers) come from one dictionary, with English and French shipped, and a way for an app to give its own.</li>
-<li><strong>Accessibility</strong>: a text alternative for each chart, generated from its answer (title, measure, extremes), and tables reachable from the keyboard.</li>
-<li><strong>Done when</strong> a dashboard of the playground reads in French with no English left, and a screen reader announces each chart.</li>
+</li>
+<li><strong>Taille</strong> : L (deux semaines ; brief propre avant de commencer).</li>
+<li><strong>Fait quand</strong> : une même vue, ouverte par deux lecteurs de même périmètre, ne crée qu'une table ; deux périmètres différents en créent deux, et un test prouve qu'aucun ne lit la table de l'autre ; le guide « Views on your warehouse » décrit les trois entrepôts.</li>
 </ul>
-<h3 id="12-bridges-a2ui-copilotkit-ai-sdk-an-mcp-server">12 · Bridges: A2UI, CopilotKit, AI SDK, an MCP server<a class="headerlink" href="#12-bridges-a2ui-copilotkit-ai-sdk-an-mcp-server" title="Permanent link">¶</a></h3>
-<p><strong>Done on 8 December 2026</strong> (#67, #69, #74). The JSON form of the tags, <code>npx bi-components mcp</code>, AI SDK and CopilotKit examples (#67); catalogs for A2UI 1.0 and json-render (#69) and live conversations on the site (#74).</p>
-<p>BI Components should be the data component that generative UI frameworks do not have. See <a href="../compare/generative-ui/">A2UI, CopilotKit, AI SDK</a>.</p>
+<h3 id="9-les-apps-dexemple-dans-firefox-et-webkit">9 · Les apps d'exemple dans Firefox et WebKit<a class="headerlink" href="#9-les-apps-dexemple-dans-firefox-et-webkit" title="Permanent link">¶</a></h3>
 <ul>
-<li><strong>A JSON form of the tags</strong>, one to one with the HTML (<code>{"type": "bar-chart", "measure": "revenue", "by": "country"}</code>), and a renderer. It is what an A2UI catalog entry or a tool result needs.</li>
-<li><strong>Examples</strong>: a React app with the Vercel AI SDK, and one with CopilotKit, each drawing a dashboard as the result of a tool.</li>
-<li><strong>A packaged MCP server</strong>: <code>npx bi-components mcp --engine http://...</code> exposes a dashboard tool and its UI resource on any engine that follows the contract (item 2). Test it in Claude and ChatGPT, and update <a href="../guides/mcp-apps/">MCP Apps</a> with what works.</li>
-<li><strong>Done when</strong> each example runs from its README, and the MCP server shows a dashboard in at least one assistant.</li>
+<li><strong>Pourquoi</strong> : la bibliothèque est testée dans trois navigateurs, les apps React, Vue, SvelteKit et Docusaurus seulement dans Chromium.</li>
+<li><strong>Quoi</strong> : faire tourner leurs tests e2e dans les trois navigateurs en CI.</li>
+<li><strong>Taille</strong> : S.</li>
+<li><strong>Fait quand</strong> : la CI les lance dans les trois navigateurs, au vert.</li>
 </ul>
-<h2 id="outside-the-code">Outside the code<a class="headerlink" href="#outside-the-code" title="Permanent link">¶</a></h2>
+<h3 id="10-une-documentation-deux-fois-plus-courte">10 · Une documentation deux fois plus courte<a class="headerlink" href="#10-une-documentation-deux-fois-plus-courte" title="Permanent link">¶</a></h3>
 <ul>
-<li><strong>A security review</strong> of the sandbox and of the server checks by someone outside the project, with the report linked from <a href="https://github.com/unytics/bi-components/blob/main/SECURITY.md">SECURITY.md</a>.</li>
-<li><strong>A case study</strong>, with the agreement of the first user: the architecture, the number of users, what an engine on several backends brings.</li>
-<li><strong>Two articles</strong>: "Why your LLM should not write SQL for your store managers" and "One metrics engine, every surface: Streamlit, your apps, Claude".</li>
-<li><strong>A review of the documentation by a native English speaker</strong>, and pages half as long.</li>
+<li><strong>Pourquoi</strong> : environ 93 000 mots pour 30 guides et 16 pages de comparaison. Personne ne les lit en entier, et seize comparaisons ne se tiennent pas à jour.</li>
+<li><strong>Quoi</strong> : un guide « commencer avec votre moteur » qui suffit pour un premier tableau de bord ; guides raccourcis de moitié ; pages de comparaison regroupées en cinq ou six (BI embarquée, BI as code, outils de BI, assistants et data agents, generative UI, faire soi-même) ; une relecture par un anglophone natif.</li>
+<li><strong>Taille</strong> : M.</li>
+<li><strong>Fait quand</strong> : le nombre de mots des guides et des comparaisons a baissé de moitié, et <code>mkdocs build --strict</code> passe sans redirection cassée.</li>
 </ul>
-<h2 id="not-planned">Not planned<a class="headerlink" href="#not-planned" title="Permanent link">¶</a></h2>
-<p>What the analysis says not to do, unless the first user or the teams of item 9 ask for it:</p>
+<h3 id="11-le-cache-de-la-zone-cloudflare">11 · Le cache de la zone Cloudflare<a class="headerlink" href="#11-le-cache-de-la-zone-cloudflare" title="Permanent link">¶</a></h3>
 <ul>
-<li>feature parity with BI tools: maps, drill-down, automatic refresh, scheduled e-mails;</li>
-<li>making the file of measures a semantic layer that competes with the engines it sits in front of;</li>
-<li>new powers for the sandbox without a real need;</li>
-<li>chasing stars rather than adoption by teams that have the same problem.</li>
+<li><strong>Pourquoi</strong> : le site statique contourne le cache par une règle, faute de réglage propre de la zone.</li>
+<li><strong>Quoi</strong> : régler la zone (Browser TTL « respect existing headers », règles de cache par chemin), puis retirer la règle de contournement. Réglage manuel dans Cloudflare, par le mainteneur.</li>
+<li><strong>Taille</strong> : S.</li>
+<li><strong>Fait quand</strong> : après un déploiement, une nouvelle page charge la nouvelle bibliothèque sans rechargement forcé, et les fichiers versionnés sont servis depuis le cache.</li>
+</ul>
+<h3 id="12-200-le-versionnage-semantique-comme-engagement">12 · 2.0.0 : le versionnage sémantique comme engagement<a class="headerlink" href="#12-200-le-versionnage-semantique-comme-engagement" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Pourquoi</strong> : à partir de 2.0.0, seule une version majeure peut casser un tableau de bord. Il ne faut pas s'y engager avant d'avoir vérifié le contrat sur de vrais comptes.</li>
+<li><strong>Quoi</strong> : après les items 3 et 4, revoir le contrat et la grammaire une dernière fois, retirer ce qui n'a pas d'usage, publier 2.0.0.</li>
+<li><strong>Taille</strong> : S (si 3 et 4 sont faits).</li>
+<li><strong>Fait quand</strong> : 2.0.0 est publiée, et le CHANGELOG dit ce que couvre l'engagement (balises, attributs, contrat, schémas).</li>
+</ul>
+<h3 id="plus-tard-dashboards-figes">Plus tard : dashboards figés<a class="headerlink" href="#plus-tard-dashboards-figes" title="Permanent link">¶</a></h3>
+<p>Une page ou un rapport qui n'interroge plus le moteur : bonne analyse dans <a href="frozen-dashboards/">frozen-dashboards.md</a>. <strong>Pas maintenant</strong>, à la demande du mainteneur. Taille : L.</p>
+<h3 id="plus-tard-metrics-explorer-et-rill">Plus tard : <code>&lt;metrics-explorer&gt;</code> et Rill<a class="headerlink" href="#plus-tard-metrics-explorer-et-rill" title="Permanent link">¶</a></h3>
+<p>Ce qui n'est pas reproduit de Rill : pivot par glisser-déposer, choix des mesures et des dimensions, sélection de période à la souris, classements multi-mesures, seuils, couleurs « plus bas est mieux ». <strong>Pas prévu</strong> : l'explorateur reste un composant, pas un outil d'exploration. Un élément n'entre que s'il a un cas d'évaluation ou un utilisateur.</p>
+<h2 id="hors-code">Hors code<a class="headerlink" href="#hors-code" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>Une revue de sécurité extérieure</strong> du bac à sable, des vérifications serveur et des vues, avec le rapport lié depuis <a href="https://github.com/unytics/bi-components/blob/main/SECURITY.md">SECURITY.md</a>. Avant la matérialisation en production.</li>
+<li><strong>Une étude de cas</strong> avec l'accord du grand réseau de distribution : l'architecture, le nombre d'utilisateurs, ce qu'un moteur maison apporte, sans le nommer s'il le faut.</li>
+<li><strong>Un premier adopteur externe</strong>, accompagné : une équipe qui a Cube ou MetricFlow et une app à elle.</li>
+</ul>
+<h2 id="pas-prevu">Pas prévu<a class="headerlink" href="#pas-prevu" title="Permanent link">¶</a></h2>
+<ul>
+<li>La parité avec les outils de BI : cartes, drill-down, rafraîchissement automatique, envois planifiés, éditeur, sauvegarde.</li>
+<li>Faire du fichier de mesures (ou des tables <code>bi.*</code> de Supabase) une couche sémantique concurrente des moteurs.</li>
+<li>De nouvelles intégrations de framework, de chat, de site ou de base de données sans demande.</li>
+<li>De nouveaux types de graphiques.</li>
+<li>Courir après les étoiles plutôt qu'après des équipes qui ont le même problème.</li>
+</ul>
+<h2 id="fait">Fait<a class="headerlink" href="#fait" title="Permanent link">¶</a></h2>
+<p>Livré depuis la <a href="done/third-twelve/">troisième liste</a>, entre 1.9.0 et aujourd'hui, et à publier dans 1.10.0 (item 1) :</p>
+<ul>
+<li>Cube depuis le navigateur (<code>&lt;source-cube&gt;</code>, #83, #84) et dans le bac à sable via le Host (#88, #94) ;</li>
+<li>la couche moteur partagée (#86) ;</li>
+<li>le site qui charge une bibliothèque versionnée (#87) et le Worker Cloudflare sans cache pour Cloud Run (#98) ;</li>
+<li>le dbt Semantic Layer comme moteur Python et dans le playground (#90, #96) ;</li>
+<li>Markdoc : catalogue (#85) et conversation (#89) ;</li>
+<li><code>date-column</code> gardé dans le bac à sable (#91) ; jours fusionnés des comparaisons (#92) ;</li>
+<li>exemples dédoublonnés et visibles (#93, #95) ; apps React et Vue (#97), SvelteKit (#102), Docusaurus (#103), Open WebUI et sa vidéo (#100, #108) ; apps en ligne sur Cloud Run (#104, #106) ;</li>
+<li><code>&lt;metrics-explorer&gt;</code> (#99) ;</li>
+<li><code>&lt;source-supabase&gt;</code> (#105) ;</li>
+<li><code>&lt;source-view&gt;</code> dans le bac à sable, sur DuckDB (#107) ;</li>
+<li>les analyses <a href="frozen-dashboards/">dashboards figés</a> et <a href="source-view/">source-view</a> (#101).</li>
 </ul>
 
 
