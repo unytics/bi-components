@@ -116,6 +116,22 @@ jobs:
             console.log("pg parses the same user:", parsed.user === decodeURIComponent(m[1] || ""), "host:", parsed.host === m[3], "port:", String(parsed.port) === (m[4] || "5432"),
               "password:", parsed.password === decodeURIComponent(m[2] || ""), "query string:", url.includes("?"));
           '
+          # Which driver takes the password: pg (plain, then TLS) and postgres.js, `select 1` only
+          npm install --no-save --no-package-lock postgres@3 > /dev/null
+          node -e '
+            const url = process.env.SUPABASE_DB_URL;
+            const m = /^postgres(?:ql)?:\/\/[^:@\/]*:(.*)@/.exec(url) || [];
+            console.log("password is ASCII only:", /^[\x20-\x7e]*$/.test(decodeURIComponent(m[1] || "")));
+            const { Client } = require("pg");
+            const tryPg = async (label, extra) => { const c = new Client({ connectionString: url, ...extra });
+              try { await c.connect(); await c.query("select 1"); console.log(label, "ok"); } catch (e) { console.log(label, e.code, e.message); } finally { await c.end().catch(() => {}); } };
+            (async () => {
+              await tryPg("pg, no TLS:", {});
+              await tryPg("pg, TLS:", { ssl: { rejectUnauthorized: false } });
+              const sql = require("postgres")(url, { ssl: "prefer", max: 1 });
+              try { await sql`select 1`; console.log("postgres.js: ok"); } catch (e) { console.log("postgres.js:", e.code, e.message); } finally { await sql.end().catch(() => {}); }
+            })();
+          '
           node bin/bi-components.mjs check-supabase --db-url "$SUPABASE_DB_URL"
 
   live:

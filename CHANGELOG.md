@@ -16,7 +16,6 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 ### Fixed
 
 - A component whose render throws no longer makes the page loop. Seen in a Docusaurus site whose Babel compiled `dist/bi-components.js` again: the score cards failed with "Cannot read properties of undefined (reading 'values')", and the page froze, drawing them again and again. The attributes a component writes on itself (`data-state`) were taken for changes made by the page. The component now shows its error once and renders again only when its attributes, the filters or its language change; a JavaScript error (a `TypeError`...) is logged once in the console; a component whose renders still fail 10 times in 2 s stops until a quiet moment. The other components keep working.
-- `bi-components check-supabase` connects with TLS first, as `psql` does: Supabase's session pooler refused the password of a connection without TLS.
 
 ## 1.10.0 (2026-12-09)
 

@@ -62,23 +62,9 @@ async function pgClient(url) {
     throw new UsageError('check-supabase needs the Postgres driver: npm install pg. Or run sql/supabase/audit.sql in the SQL editor of the project');
   }
   const Client = pg.default?.Client || pg.Client;
-  // As psql does by default (sslmode=prefer): TLS first, without checking the certificate, then without TLS if the
-  // server has none. Supabase's pooler refused the password over a connection without TLS ("password
-  // authentication failed") that it accepted over TLS. An sslmode in the URL is applied as written.
-  const attempts = /[?&](sslmode|ssl)=/i.test(url) ? [{}] : [{ ssl: { rejectUnauthorized: false } }, {}];
-  for (const [index, extra] of attempts.entries()) {
-    const client = new Client({ connectionString: url, ...extra });
-    try {
-      await client.connect();
-      return client;
-    }
-    catch (error) {
-      if (index === attempts.length - 1 || !/does not support SSL/i.test(error?.message || '')) {
-        throw error;
-      }
-    }
-  }
-  throw new Error('unreachable');
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  return client;
 }
 
 // The rows of audit.sql, on a client that has `query(sql) -> { rows }`
