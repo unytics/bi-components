@@ -18,7 +18,7 @@ Aucune page du site ne renvoie ici. Tailles : S, environ une journée pour un ag
 | # | Tâche | Pourquoi maintenant | Taille | Axe |
 |---|---|---|---|---|
 | 1 | ~~[Compléter le CHANGELOG et publier 1.10.0](#1-completer-le-changelog-et-publier-1100)~~ **Fait** (reste `BIC_VIEWS_SECRET`, à faire par le mainteneur) | Les guides en ligne décrivent des fonctions que npm et PyPI n'ont pas | S | Publier |
-| 2 | [Un rendu qui lève une exception ne boucle plus](#2-un-rendu-qui-leve-une-exception-ne-boucle-plus) | Une page peut geler le navigateur | S | Publier |
+| 2 | ~~[Un rendu qui lève une exception ne boucle plus](#2-un-rendu-qui-leve-une-exception-ne-boucle-plus)~~ **Fait** | Une page peut geler le navigateur | S | Publier |
 | 3 | [Vérifications sur de vrais comptes](#3-verifications-sur-de-vrais-comptes) | Des intégrations documentées n'ont jamais tourné hors simulation | M | Prouver |
 | 4 | [Évaluations avec de vrais modèles et de vraies questions](#4-evaluations-avec-de-vrais-modeles-et-de-vraies-questions) | La promesse centrale n'est pas mesurée | M | Prouver |
 | 5 | [Un cœur plus léger](#5-un-coeur-plus-leger) | 106 kB compressés au lieu de 68, plus une copie inutile dans chaque app Vite | M | Réduire |
@@ -49,6 +49,8 @@ Aucune page du site ne renvoie ici. Tailles : S, environ une journée pour un ag
 - **Quoi** : une garde dans le cycle de rendu des composants : après une exception, afficher l'erreur dans le composant, ne pas relancer tant que ses attributs ou sa réponse n'ont pas changé, et compter les rendus pour couper une boucle.
 - **Taille** : S.
 - **Fait quand** : un test e2e avec un composant qui lève à chaque rendu montre une erreur lisible, un nombre de rendus borné, et une page qui répond.
+
+**Fait** le 9 décembre 2026. La cause : l'état d'erreur écrit `data-state` sur l'élément, et l'observateur d'attributs le prenait pour un changement de la page, parce que le Babel de Docusaurus (mode *loose*) avait changé `[...map]` en `[].concat(map)` et que les enregistrements ne se lisaient plus ; le composant se relançait, levait à nouveau, réécrivait `data-state`, sans jamais rendre la main. `watchAttributes` compare désormais les attributs eux-mêmes ; une garde (`src/components/render_guard.js`) garde l'erreur tant que les attributs, les filtres ou la langue ne changent pas, journalise une erreur JavaScript une fois, et arrête un composant après 10 échecs en 2 s. Test e2e « render loop », dans la page telle quelle et avec des enregistrements illisibles.
 
 ### 3 · Vérifications sur de vrais comptes
 
