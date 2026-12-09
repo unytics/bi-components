@@ -72,7 +72,7 @@ LIBRARIES_META = "bi-components-libraries"
 APPS = ("examples/react", "examples/vue", "examples/svelte", "examples/docusaurus")
 APP_LIBRARY = "bi-components"
 LIBRARIES_TAG = re.compile(r"""(<meta\s+name=(["'])bi-components-libraries\2\s+content=)(["'])([^"']*)\3""", re.IGNORECASE)
-EXPECTED = ("index.html", "examples/cube/index.html", "examples/github-stars/index.html", "examples/sales-dashboard/index.html")
+EXPECTED = ("index.html", "examples/cube/index.html", "examples/conference-proposals/index.html", "examples/sales-dashboard/index.html")
 
 
 def version(dist: Path) -> str:

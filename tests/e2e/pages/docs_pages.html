@@ -5,7 +5,7 @@
   <title>The markup of the docs pages, with one script per component file</title>
 </head>
 <body>
-  <!-- The markup of the example pages written in Markdown (docs/examples/github-stars.md, conference-proposals.md):
+  <!-- The markup of the example pages written in Markdown (docs/examples/conference-proposals.md, Data from any API):
        source views on source views, data given by a script, and one script per file of src/ instead of the bundle. -->
 
   <source-table
@@ -60,7 +60,7 @@
   <script type="module" src="../../../src/components/score_cards.js"></script>
   <script type="module" src="../../../src/components/filters.js"></script>
   <script type="module">
-    // docs/examples/github-stars.md: data fetched by a script then given to the source table
+    // docs/examples/conference-proposals.md, GitHub stars: data fetched by a script then given to the source table
     const source_table = document.querySelector('source-table[name="stars_history"]');
     window.load_stars = async (records) => {
       source_table.data = records;

@@ -48,7 +48,9 @@ const MOVED = [
   // examples that were removed lead to the list of examples
   [`${SITE}/examples/gcp_release_notes`, `${SITE}/examples`],
   [`${SITE}/examples/gcp-release-notes`, `${SITE}/examples`],
-  [`${SITE}/examples/github_stars`, `${SITE}/examples/github-stars`],
+  // GitHub stars is now a section of Data from any API, the page of Conference proposals. Its page,
+  // examples/github-stars/, is left to mkdocs-redirects (mkdocs.yml), which leads to the section itself.
+  [`${SITE}/examples/github_stars`, `${SITE}/examples/conference-proposals`],
   [`${SITE}/examples/conference_hall/forward_data_conference`, `${SITE}/examples/conference-proposals`],
   // the CopilotKit chat was removed (in the history, see CHANGELOG.md): its app leads to the same chat on the AI SDK.
   // Its page, examples/copilotkit/, is redirected by mkdocs-redirects (mkdocs.yml).

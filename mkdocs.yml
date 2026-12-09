@@ -18,8 +18,7 @@ nav:
       # (a full address: a page named index.html would be taken as the page of the group itself)
       - Sales dashboard: https://unytics.io/bi-components/examples/sales-dashboard/
       - Metrics explorer: https://unytics.io/bi-components/examples/metrics-explorer/
-      - GitHub stars: examples/github-stars.md
-      - Conference proposals: examples/conference-proposals.md
+      - Data from any API: examples/conference-proposals.md
       - "Cube: from the browser, or through your backend": examples/cube.md
       - Supabase from the browser: https://unytics.io/bi-components/examples/supabase/
       - Metrics documentation in Docusaurus: examples/docusaurus-site.md
@@ -150,6 +149,7 @@ plugins:
         examples/copilotkit.md: examples/ai-sdk.md
         # Merged examples: their page leads to the page that holds them
         examples/cube-backend.md: examples/cube.md#through-your-backend
+        examples/github-stars.md: examples/conference-proposals.md#github-stars
 extra_css:
   - stylesheets/extra.css
 extra:

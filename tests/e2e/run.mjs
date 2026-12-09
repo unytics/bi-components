@@ -198,7 +198,7 @@ await check('the markup of the docs pages: one script per file, source views, da
   assert.equal(await page.locator('#table tbody tr').count(), 10);
   assert.equal(await page.locator('tables-list tbody tr').count(), 4);
 
-  // docs/examples/github-stars.md: new data pushed in a source table refreshes the components
+  // docs/examples/conference-proposals.md, GitHub stars: new data pushed in a source table refreshes the components
   await page.evaluate(() => window.load_stars([{ date: '2025-01-01', nb_stars: 7 }, { date: '2025-02-01', nb_stars: 99 }]));
   await settle(page);
   assert.match(await text(page, '#stars'), /Nb Stars 99/);

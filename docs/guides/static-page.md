@@ -197,7 +197,6 @@ To keep a page working as it is, load a fixed version of the script rather than 
 Examples of this setup:
 
 - [Sales dashboard](https://unytics.io/bi-components/examples/sales-dashboard/): score cards, charts, a table, filters, a light and dark switch.
-- [GitHub stars](../examples/github-stars.md): data fetched from an API by a script.
-- [Conference proposals](../examples/conference-proposals.md): a nested JSON answer made flat by a SQL view.
+- [Data from any API](../examples/conference-proposals.md): a nested JSON answer made flat by a SQL view, and data fetched from an API by a script.
 
 <script type="module" src="../../src/bi-components.js"></script>

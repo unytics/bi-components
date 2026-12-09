@@ -78,7 +78,7 @@ test('every dashboard of docs/examples/ validates without error', () => {
   assert.deepEqual(found.filter((problem) => !REFUSED_ON_PURPOSE.some((refused) => refused.test(problem))), []);
   assert.equal(found.length, REFUSED_ON_PURPOSE.length, 'what is refused on purpose is reported');
   // The examples are found: a change of folder must not empty this test
-  for (const expected of ['docs/examples/sales-dashboard/index.html', 'docs/examples/sandbox-semantic-layer/presets.js', 'docs/examples/streamlit-basic/app.py', 'docs/examples/github-stars.md']) {
+  for (const expected of ['docs/examples/sales-dashboard/index.html', 'docs/examples/sandbox-semantic-layer/presets.js', 'docs/examples/streamlit-basic/app.py', 'docs/examples/conference-proposals.md']) {
     assert.ok(checked.includes(expected), expected);
   }
 });
