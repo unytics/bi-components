@@ -3764,7 +3764,7 @@
 <ol>
 <li>
 <p><strong>Install, at the version you publish.</strong></p>
-<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>--save-exact<span class="w"> </span>bi-components@1.9.0
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>--save-exact<span class="w"> </span>bi-components@1.10.0
 </code></pre></div>
 </li>
 <li>
@@ -3921,7 +3921,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 </tr>
 </tbody>
 </table>
-<p><strong>Pin the version in each app</strong>, exactly: <code>--save-exact</code> with npm, or the version in the address of a CDN (<code>https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js</code>). An app then changes only when its team decides. Until 2.0.0, a minor version may change the tags: see <a href="../install/#versions">Install and versions</a>.</p>
+<p><strong>Pin the version in each app</strong>, exactly: <code>--save-exact</code> with npm, or the version in the address of a CDN (<code>https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js</code>). An app then changes only when its team decides. Until 2.0.0, a minor version may change the tags: see <a href="../install/#versions">Install and versions</a>.</p>
 <p><strong>The engine follows the contract, not the library.</strong> Apps on 1.7.0 and on 1.8.0 talk to the same engine, as long as both use contract <code>"1"</code>. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps.</p>
 <p><strong>Publish the version you support</strong>, in the README of the shared engine: "BI Components 1.8.0, contract 1". A new app starts there.</p>
 <h2 id="upgrading">Upgrading<a class="headerlink" href="#upgrading" title="Permanent link">¶</a></h2>
@@ -3931,12 +3931,12 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <li>
 <p>Run the validator, at the new version, on the dashboards that apps saved (those written by a model, or by users). The removed and renamed attributes are reported with their new form:</p>
 <div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span>file<span class="w"> </span><span class="k">in</span><span class="w"> </span>saved-dashboards/*.html<span class="p">;</span><span class="w"> </span><span class="k">do</span>
-<span class="w">  </span>npx<span class="w"> </span>bi-components@1.9.0<span class="w"> </span>validate<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span><span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--capabilities<span class="w"> </span>capabilities.json<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span>
+<span class="w">  </span>npx<span class="w"> </span>bi-components@1.10.0<span class="w"> </span>validate<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span><span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--capabilities<span class="w"> </span>capabilities.json<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span>
 <span class="k">done</span>
 </code></pre></div>
 </li>
 <li>
-<p>Run the <a href="../conformance/">conformance suite</a> against the engine: <code>npx bi-components@1.9.0 test-engine https://metrics.example.com/api/queries</code>. It sends the queries the components send and checks each answer against the <a href="../contract/">contract</a>.</p>
+<p>Run the <a href="../conformance/">conformance suite</a> against the engine: <code>npx bi-components@1.10.0 test-engine https://metrics.example.com/api/queries</code>. It sends the queries the components send and checks each answer against the <a href="../contract/">contract</a>.</p>
 </li>
 <li>Publish the new version in the README of the engine, with what apps must change.</li>
 </ol>

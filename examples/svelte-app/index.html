@@ -3893,7 +3893,7 @@
 </code></pre></div>
 <p>SvelteKit 3 takes its options in <code>vite.config.js</code>. <code>paths.base</code> is <code>/bi-components/examples/svelte</code> on this site (<code>BASE_PATH</code>, set by <code>npm run build:apps</code>), empty with <code>npm run dev</code>. <code>src/routes/+layout.js</code> sets <code>prerender = true</code> and <code>trailingSlash = 'always'</code>: <code>/sandbox/</code> is the file <code>sandbox/index.html</code>, which GitHub Pages serves.</p>
 <h2 id="run-it-locally">Run it locally<a class="headerlink" href="#run-it-locally" title="Permanent link">¶</a></h2>
-<p>From a clone of the repository: the app takes BI Components from it (<code>"bi-components": "file:../../.."</code> in <code>package.json</code>; in your app, <code>"bi-components": "1.9.0"</code>).</p>
+<p>From a clone of the repository: the app takes BI Components from it (<code>"bi-components": "file:../../.."</code> in <code>package.json</code>; in your app, <code>"bi-components": "1.10.0"</code>).</p>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w">                                          </span><span class="c1"># at the root: dist/</span>
 pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
 uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
