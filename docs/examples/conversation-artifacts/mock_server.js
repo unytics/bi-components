@@ -1,6 +1,7 @@
 // The server of the application, simulated in the page to keep this example a static page. In production it is
-// your backend: it runs query_data for the model with the rights of the person in the conversation, signs each
-// definition, and replays the signed definitions of an artifact with the rights of the person looking at it.
+// your backend: it runs query_data for the model with the rights of the person in the conversation, checks and signs
+// the definitions of an artifact the model wrote when the Host saves it, and replays them with the rights of the
+// person looking at it.
 //
 // What is simulated, and how:
 // - the data: twelve stores in four regions, fake figures, generated in memory;
@@ -47,6 +48,21 @@ const round = (value, digits = 2) => Math.round(value * 10 ** digits) / 10 ** di
 
 // The queries the scenarios ask, with the columns the agent declares (label and format, once per column)
 export const QUERIES = {
+  total: {
+    sql: `select sum(revenue) as revenue, sum(tickets) as tickets, sum(revenue) / sum(tickets) as basket
+from sales where month = '2026-11'`,
+    columns: [
+      { name: 'revenue', type: 'decimal', label: 'Revenue', format: 'eur' },
+      { name: 'tickets', type: 'integer', label: 'Tickets', format: 'int' },
+      { name: 'basket', type: 'decimal', label: 'Average basket', format: 'eur' },
+    ],
+    run(variation) {
+      const all = stores(variation);
+      const revenue = all.reduce((sum, row) => sum + row.revenue, 0);
+      const tickets = all.reduce((sum, row) => sum + row.tickets, 0);
+      return [{ revenue, tickets, basket: round(revenue / tickets) }];
+    },
+  },
   regions: {
     sql: `select region, sum(revenue) as revenue, sum(tickets) as tickets, sum(revenue) / sum(tickets) as basket
 from sales where month = '2026-11'
@@ -98,10 +114,18 @@ function seeded(seed) {
 }
 
 // The demo clock: the first computation is at 10:00 UTC, each refresh some minutes later
-let clock = Date.parse('2026-12-09T10:00:00Z');
+const START = Date.parse('2026-12-09T10:00:00Z');
+let clock = START;
 const tick = () => new Date(clock += 7 * 60000 + 13000).toISOString().replace(/\.\d+Z$/, 'Z');
 let runs = 0;
 const kept = new Map();  // definition id -> the last result: { rows, computed_at }
+
+// A new conversation of the demo starts from a clean server: 10:00 UTC, nothing kept
+export function reset() {
+  clock = START;
+  runs = 0;
+  kept.clear();
+}
 
 function execute(sql, { refresh = false } = {}) {
   const query = BY_SQL.get(normalize(sql));
@@ -118,12 +142,36 @@ function execute(sql, { refresh = false } = {}) {
   return { id, query, ...kept.get(id) };
 }
 
-// The tool of the model. Returns, apart: the excerpt the model reads (bounded), and the full state entry with its
-// signed definition, for the Host. Here every result is small: the excerpt is the whole result.
+// The tool of the model. Returns, apart: the excerpt the model reads (bounded), and the full state entry for the
+// Host: the columns, every row, the time. No SQL in it: the thread never runs a query again. Here every result is
+// small: the excerpt is the whole result.
 export function queryData({ sql }) {
   const { id, query, rows, computed_at } = execute(sql);
-  const entry = { columns: query.columns, rows, row_count: rows.length, computed_at, certified: false, definition: { sql: normalize(sql), signature: sign(sql) } };
+  const entry = { columns: query.columns, rows, row_count: rows.length, computed_at, certified: false };
   return { id, forModel: { id, columns: query.columns, rows: rows.slice(0, 200), computed_at }, entry };
+}
+
+// The save of an artifact the model wrote: each <source-view name="..."> holds the SQL of the model. The server
+// checks it (here: a query it knows; a real server checks the syntax tree with the rights of the person) and adds
+// its signature. A signature the model wrote is dropped. Returns { html, signed: [{ name, signature }] } or throws.
+const VIEW_TAG = /<source-view\b([^>]*)>([\s\S]*?)<\/source-view>/gi;
+const NAME = /\bname="([A-Za-z_]\w{0,62})"/;
+export function saveArtifact(html) {
+  const signed = [];
+  const out = String(html).replace(VIEW_TAG, (whole, attributes, sql) => {
+    const name = attributes.match(NAME)?.[1];
+    if (!name) {
+      throw new Error('A <source-view> without a valid name');
+    }
+    if (!BY_SQL.has(normalize(sql))) {
+      throw new Error(`${name}: this demo server only signs the SQL of its scenarios`);
+    }
+    const signature = sign(sql);
+    signed.push({ name, signature });
+    const others = attributes.replace(/\s+signature="[^"]*"/gi, '');
+    return `<source-view${others} signature="${signature}">${sql}</source-view>`;
+  });
+  return { html: out, signed };
 }
 
 // The replay of an artifact: a table-mode query of its frame (names only), the signed definition the Host read in
