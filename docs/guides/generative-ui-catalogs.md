@@ -41,6 +41,9 @@ Both catalogs are written from the [manifest](generative-ai.md#the-system-prompt
 
 ## A2UI
 
+!!! note "Frozen: fixes only"
+    The A2UI catalog keeps working and is tested on every change. It gets bug fixes, no new features; a new attribute of a tag still reaches it, from the manifest. [What frozen means](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#frozen).
+
 ``` bash
 npm install bi-components @a2ui/web_core @a2ui/lit lit
 ```
@@ -125,6 +128,9 @@ The agent gets an A2UI `action` message:
 Only once the viewer acted in the dashboard: the defaults of the filters, at start, send nothing. The components do not wait for the agent: they ask the engine again at once. `biCatalog({ onChange })` gives the same state to your application.
 
 ## json-render
+
+!!! note "Frozen: fixes only"
+    The json-render catalog keeps working and is tested on every change. It gets bug fixes, no new features; a new attribute of a tag still reaches it, from the manifest. [What frozen means](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#frozen).
 
 ``` bash
 npm install bi-components @json-render/core @json-render/react zod react react-dom

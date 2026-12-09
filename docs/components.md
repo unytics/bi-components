@@ -1116,6 +1116,9 @@ Four components to look at a dataset, before or instead of building its dashboar
 
 ### Metrics explorer
 
+!!! note "Frozen: fixes only"
+    `<metrics-explorer>` keeps working and is tested on every change. It gets bug fixes, no new features. [What frozen means](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#frozen).
+
 Every measure by every dimension, in one tag. On the left, a key figure per measure, with its change and a small line. In the middle, the selected measure over time. Below, a leaderboard per dimension: the value, its share of the total, its change (Δ) and its change in percent (Δ%).
 
 A click on a value filters the whole page; a second click removes it. Ctrl + click (Cmd + click on a Mac) keeps only this value. A leaderboard ignores the filter on its own dimension, so its other values stay visible, greyed.

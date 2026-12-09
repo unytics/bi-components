@@ -10,6 +10,8 @@ These three pages are one recorded conversation, written three times. Same quest
 | [A conversation in json-render](json-render.html) | json-render specs, with the [json-render catalog](../../guides/generative-ui-catalogs.md#json-render) of BI Components and components of the application (`Card`, `Stack`, `Text`, `Button`) | the React renderer of json-render |
 | [A conversation in Markdoc](markdoc.html) | Markdoc text: sentences, the [Markdoc tags](../../guides/generative-ui-catalogs.md#markdoc) of BI Components, and one tag of the application (`{% ask-agent %}`, a button) | Markdoc, to HTML |
 
+The A2UI and json-render catalogs are frozen: fixes only. They keep working and get bug fixes, no new features ([what frozen means](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#frozen)). The Markdoc tags are not frozen.
+
 No model and no key: the replies are recorded. Everything after the model is real: each reply is checked by the validator, drawn by the real renderer, and its queries are answered in the page by DuckDB-WASM, on the [sample orders](https://github.com/unytics/bi-components/tree/main/docs/examples/data) and their file of measures.
 
 ## What each turn shows
