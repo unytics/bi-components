@@ -17,7 +17,7 @@ Positionnement servi : *la couche d'affichage, écrite par un LLM, des moteurs d
 
 | | Aujourd'hui | Proposé |
 |---|---|---|
-| Exemples | 24 (23 dans le menu, plus Supabase) | 15 (Supabase compris, s'il a sa démo vérifiée) |
+| Exemples | 24 (23 dans le menu, plus Supabase) | 16 (Supabase compris, s'il a sa démo vérifiée) |
 | Services Cloud Run | **8**, pas 4 comme le dit la stratégie (`deploy-playground.yml` : 4, `deploy-example-apps.yml` : 4) | 5 |
 | Guides | 30 pages, environ 60 000 mots | 21 pages, environ 30 000 mots |
 | Comparaisons | 16 pages, environ 33 000 mots | 7 pages, environ 9 000 mots |
@@ -67,6 +67,7 @@ Examples
   Playground                                     (lien absolu)
   Sales dashboard                                (lien absolu)
   Metrics explorer                               (lien absolu)
+  Data from any API                              conference-proposals.md + github-stars.md (fusion)
   A dashboard on a FastAPI backend
   Cube: from the browser, or through your backend   cube.md + cube-backend.md
   A Host with a semantic layer
@@ -101,8 +102,8 @@ Effort : S, environ une demi-journée d'agent ; M, une à deux journées.
 | In a Streamlit app (`streamlit-basic`) | **Garder** | Le cas d'origine est dans Streamlit ; la page dit « Start here » | — | — |
 | Sales dashboard | **Garder** | La page de référence, statique, sans coût | — | — |
 | Metrics explorer | **Garder**, gelé (stratégie) | Statique, sans coût ; montre `<metrics-explorer>` | — | — |
-| GitHub stars | **Retirer** | Dépend d'une API hors dépôt (`unytics.io/github_star_history`) ; ni moteur, ni LLM, ni droits | Un exemple « script qui pousse des lignes » : une ligne du guide Static page suffit | S |
-| Conference proposals | **Retirer** | Dépend d'une API hors dépôt (`unytics.io/api_integrations/...`) ; hors positionnement | Un exemple de `<source-view>` qui aplatit du JSON et de `<bar-chart-grid>` ; la page Components les montre déjà | S |
+| GitHub stars | **Fusionner** dans « Data from any API » | Seul exemple, avec Conference proposals, qui montre les composants sur n'importe quelle API JSON, dans le navigateur, sans moteur ni backend : une porte d'entrée simple. Les deux disent la même chose, une page suffit. Les API sont sur `unytics.io`, donc les nôtres | Une page à part ; son idée (un script récupère des lignes et les donne à `<source-table>`) devient un court encart de la page fusionnée | S |
+| Conference proposals | **Garder**, devient « Data from any API » | Base de la fusion, le plus riche : JSON imbriqué, `<source-view>` qui l'aplatit en SQL, `<bar-chart-grid>` aux barres qui filtrent. Ajouter une phrase : sans moteur, ni mesures certifiées ni droits par lecteur, donc pour des données publiques ou de démo | Rien | S |
 | Cube from the browser | **Garder**, et y fusionner Cube through your backend | Cube est la couche sémantique la plus répandue ; un seul exemple Cube suffit | — | M |
 | Cube through your backend | **Fusionner** dans la page Cube ; **retirer le service** `cube-backend` | Même tableau de bord que `fastapi-direct`, répondu par Cube ; un deuxième service Cube | La version en ligne ; reste lançable en local et testé dans le job `cube` | S |
 | A dashboard on a FastAPI backend | **Garder** | Le setup 2, sur le serveur du playground, sans coût propre | — | — |
@@ -246,7 +247,7 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 | # | PR | Contenu | Redirections | Effort |
 |---|---|---|---|---|
 | 1 | Corriger ce qui est faux | Toutes les lignes du tableau « Contradictions » (§4), sauf celles réglées par une fusion ; `validation.anchors` | Aucune | S |
-| 2 | Retirer les deux exemples sur API externe | `github-stars.md`, `conference-proposals.md`, leurs liens (`static-page.md`, `examples/README.md`) | `mkdocs-redirects` : les deux → `examples/README.md` ; Worker : `github_stars`, `conference_hall/...` pointent vers `examples` | S |
+| 2 | Fusionner les deux exemples sur API externe en « Data from any API » | `conference-proposals.md` devient la page (titre, phrase « sans moteur »), `github-stars.md` y devient un encart, liens mis à jour (`static-page.md`, `examples/README.md`) | `mkdocs-redirects` : `github-stars.md` → la page fusionnée ; Worker : `github_stars` pointe vers elle | S |
 | 3 | Retirer SvelteKit et Docusaurus, fusionner React et Vue | `APPS` de `scripts/build_apps.mjs` et de `versioned_library.py`, `tests/svelte.e2e.mjs`, `tests/docusaurus.e2e.mjs`, job `apps`, `exclude_docs`, commentaires de `publish-docs.yml` ; nouvelle page `examples/apps.md` | `mkdocs-redirects` : `react-app.md`, `vue-app.md`, `svelte-app.md` → `examples/apps.md`, `docusaurus-site.md` → `guides/static-page.md#in-your-docs` ; Worker : `examples/svelte` → `examples/apps`, `examples/docusaurus` → `examples/apps` | M |
 | 4 | Retirer CopilotKit et Open WebUI | Dossiers, page, vidéo et poster, image et service de `deploy-example-apps.yml`, job `example-apps`, test du job `python`, `APPS` du Worker, `deploy.sh` | `mkdocs-redirects` : `copilotkit.md` → `examples/ai-sdk.md`, `open-webui.md` → `guides/generative-ai.md` ; Worker : `examples/copilotkit/live` → `examples/ai-sdk/live` | M |
 | 5 | Retirer deux services en double | `playground-streamlit` et `cube-backend` : déploiement, Worker, `deploy.sh`, purge ; fusion de `cube-backend.md` dans `cube.md` ; le job `cube` garde le test local de `Dockerfile.app` ou le retire | Worker : `examples/playground-streamlit` → `examples/playground`, `examples/cube-backend` → `examples/cube` ; `mkdocs-redirects` : `cube-backend.md` → `cube.md` | S, puis suppression des services par le mainteneur |
@@ -262,7 +263,8 @@ Ordre : 1 d'abord (sans risque) ; 2 à 5 ensuite, parce qu'elles réduisent la C
 
 **Au CHANGELOG**, dans « Unreleased », une section **Documentation** (aucun changement de la bibliothèque, aucune balise touchée) :
 
-- Removed: the examples GitHub stars, Conference proposals, SvelteKit app, Docusaurus site, CopilotKit chat and Open WebUI. They are in the history of the repository, at tag `v1.10.0`. Their addresses redirect to the closest page.
+- Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".
+- Removed: the examples SvelteKit app, Docusaurus site, CopilotKit chat and Open WebUI. They are in the history of the repository, at tag `v1.10.0`. Their addresses redirect to the closest page.
 - Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.
 - Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.
 - Fixed: the sizes in *Install and versions*, the browsers in *Security model*, `<scatter-chart>` in *Generative AI*.
