@@ -2,6 +2,12 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+### Fixed
+
+- A component whose render throws no longer makes the page loop. Seen in a Docusaurus site whose Babel compiled `dist/bi-components.js` again: the score cards failed with "Cannot read properties of undefined (reading 'values')", and the page froze, drawing them again and again. The attributes a component writes on itself (`data-state`) were taken for changes made by the page. The component now shows its error once and renders again only when its attributes, the filters or its language change; a JavaScript error (a `TypeError`...) is logged once in the console; a component whose renders still fail 10 times in 2 s stops until a quiet moment. The other components keep working.
+
 ## 1.10.0 (2026-12-09)
 
 Dashboards answered by more engines, and a look of our own. Cube from the browser and in Python, the dbt Semantic Layer, Supabase, and a layer that every connector shares; views written by a model, checked and run by your server, opt-in; `<metrics-explorer>`, `<tab-group>` and `layout.css`; the tags as Markdoc tags. No attribute published in 1.9.0 is removed, but read **Breaking** before you update: the default look changes, and a sandboxed frame gets `layout.css`. Answers of the MetricFlow engine change for some comparisons: see **Changed**.

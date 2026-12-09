@@ -5006,6 +5006,129 @@ await check('explorer · the example of the site, with the whole library: the co
   await page.close();
 });
 
+// A component whose drawing throws. Seen in a Docusaurus site whose Babel compiled dist/bi-components.js again: the score
+// cards failed with "Cannot read properties of undefined (reading 'values')" and the page froze, drawing them again and
+// again. Twice: the page as it is, then with records of attribute changes that cannot be read, as in that bundle (Babel
+// had turned `[...map]` into `[].concat(map)`): each attribute a component writes on itself (data-state) then looked like
+// a change made by the page.
+await check('render loop · a component whose drawing throws shows its error once, stops drawing, and the page answers', async () => {
+  const MESSAGE = "Cannot read properties of undefined (reading 'values')";
+  for (const unreadable of [false, true]) {
+    step(unreadable ? 'records that cannot be read' : 'the page as it is');
+    const page = await context.newPage();
+    const problems = [];
+    const warnings = [];
+    page.on('console', (message) => (message.type() === 'error' ? problems : message.type() === 'warning' ? warnings : []).push(message.text()));
+    page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
+    await page.addInitScript(([unreadable, message]) => {
+      // Renders and drawings of #broken, counted; its drawing throws
+      window.renders = 0;
+      window.draws = 0;
+      const define = customElements.define.bind(customElements);
+      customElements.define = (name, element, options) => {
+        if (name === 'score-card') {
+          const { render, generate_html } = element.prototype;
+          element.prototype.render = function (...args) {
+            window.renders += this.id === 'broken' ? 1 : 0;
+            return render.apply(this, args);
+          };
+          element.prototype.generate_html = function (...args) {
+            if (this.id === 'broken') {
+              window.draws += 1;
+              throw new TypeError(message);
+            }
+            return generate_html.apply(this, args);
+          };
+        }
+        return define(name, element, options);
+      };
+      if (unreadable) {
+        const Native = window.MutationObserver;
+        window.MutationObserver = class extends Native {
+          constructor(callback) {
+            super((records, observer) => callback(records.map((record) => ({ type: record.type, target: record.target, attributeName: undefined, oldValue: record.oldValue })), observer));
+          }
+        };
+      }
+    }, [unreadable, MESSAGE]);
+    await page.goto(`${url}/tests/e2e/pages/render_loop.html`);
+    // A page in a loop never answers: each question is bounded
+    const ask = (question, arg) => Promise.race([
+      page.evaluate(question, arg),
+      new Promise((resolve, reject) => setTimeout(() => reject(new Error(`the page does not answer (${unreadable ? 'records that cannot be read' : 'the page as it is'})`)), 3000)),
+    ]);
+    const stateOf = (id) => ask((id) => document.getElementById(id).dataset.state, id);
+    const counts = () => ask(() => ({ renders: window.renders, draws: window.draws }));
+    // Waits until the counts stop moving for a while, within 30 s
+    const quiet = async () => {
+      let last = null;
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        const now = JSON.stringify([await counts(), await stateOf('broken'), await stateOf('fine'), await stateOf('countries')]);
+        if (now === last && !now.includes('loading') && !now.includes('undefined')) {
+          return;
+        }
+        last = now;
+        await page.waitForTimeout(500);
+      }
+      throw new Error(`still moving: ${last}`);
+    };
+    await quiet();
+    assert.equal(await stateOf('broken'), 'error');
+    assert.equal(await ask(() => document.getElementById('broken').shadowRoot.querySelector('.bic-error').textContent), MESSAGE);
+    // The other components work
+    assert.equal(await stateOf('fine'), 'ready');
+    assert.equal(await stateOf('countries'), 'ready');
+    assert.match(await ask(() => document.getElementById('fine').shadowRoot.querySelector('.bic-body').textContent), /\d/);
+
+    // Nothing changes for 2 s: no render at all, and the page answers at once
+    const before = await counts();
+    assert.ok(before.draws <= 3, JSON.stringify(before));
+    await page.waitForTimeout(2000);
+    assert.deepEqual(await counts(), before);
+    assert.ok(await ask(() => new Promise((resolve) => { const started = performance.now(); setTimeout(() => resolve(performance.now() - started), 0); })) < 250);
+    // Logged once, with no other problem
+    assert.deepEqual(problems.filter((problem) => !problem.includes(MESSAGE)), []);
+    assert.equal(problems.filter((problem) => problem.includes(MESSAGE)).length, 1, problems.join('\n'));
+
+    // Its inputs change (a filter of the page): drawn again, once, still in error; not logged again
+    await page.locator('value-filter button', { hasText: 'Web' }).click();
+    await quiet();
+    const filtered = await counts();
+    assert.ok(filtered.draws - before.draws >= 1 && filtered.draws - before.draws <= 2, JSON.stringify([before, filtered]));
+    assert.equal(await stateOf('broken'), 'error');
+    assert.equal(problems.length, 1, problems.join('\n'));
+    // An attribute of its own: drawn again too
+    await ask(() => document.getElementById('broken').setAttribute('title', 'Revenue'));
+    await quiet();
+    const titled = await counts();
+    assert.ok(titled.draws - filtered.draws >= 1 && titled.draws - filtered.draws <= 2, JSON.stringify([filtered, titled]));
+    await page.waitForTimeout(1000);
+    assert.deepEqual(await counts(), titled);
+    if (!unreadable) {
+      // Renders asked again and again by the page (new variables every 150 ms for 4.5 s, each a forced render that
+      // queries again): the component stops after 10 failures in 2 s (render_guard.js), and the others keep up
+      await ask(() => {
+        let n = 0;
+        const timer = setInterval(() => {
+          window.dashboard.sync({ variables: { n: n += 1 } });
+          if (n === 30) {
+            clearInterval(timer);
+          }
+        }, 150);
+      });
+      await page.waitForTimeout(5000);
+      await quiet();
+      const flooded = await counts();
+      assert.ok(flooded.draws - titled.draws <= 10, JSON.stringify([titled, flooded]));
+      assert.ok(warnings.filter((warning) => warning.includes('stops rendering')).length <= 1, warnings.join('\n'));
+      assert.equal(await stateOf('broken'), 'error');
+      assert.equal(await stateOf('fine'), 'ready');
+      assert.equal(problems.length, 1, problems.join('\n'));
+    }
+    await page.close();
+  }
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

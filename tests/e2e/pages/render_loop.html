@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A component whose drawing throws: its error, once, and the rest of the page</title>
+</head>
+<body>
+  <!-- The test makes the drawing of #broken throw (tests/e2e/run.mjs, "render loop") -->
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date" measures-file="../../../docs/examples/data/measures.json"></source-table>
+
+  <value-filter id="channel" dimension="channel" type="segmented"></value-filter>
+  <score-card id="broken" measure="revenue" compare="year"></score-card>
+  <score-card id="fine" measure="orders"></score-card>
+  <bar-chart id="countries" measure="revenue" by="country" height="200px"></bar-chart>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+  <script type="module" src="../../../src/components/filters.js"></script>
+</body>
+</html>
