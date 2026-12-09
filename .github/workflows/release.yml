@@ -100,5 +100,11 @@ jobs:
             target=$(git log -1 --format=%H -G"\"version\": \"$VERSION\"" -- package.json)
             test -n "$target" || target="$GITHUB_SHA"
             echo "Tagging $target"
-            gh release create "v$VERSION" --target "$target" --title "v$VERSION" --notes-file notes.md
+            # The tag first, with git (the credentials of actions/checkout), then the release on it: creating the tag
+            # through the API of releases was refused (403) for 1.10.0, and git says why when it refuses
+            if ! git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+              git tag "v$VERSION" "$target"
+              git push origin "refs/tags/v$VERSION"
+            fi
+            gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file notes.md
           fi
