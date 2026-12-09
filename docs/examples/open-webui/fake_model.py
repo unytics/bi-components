@@ -2,6 +2,7 @@
 recorded_conversation.json, whatever the question.
 
     python fake_model.py            # http://localhost:8099/v1, model "recorded-analyst"
+    DELAY=1.5 python fake_model.py  # waits 1.5 s before each answer, as a model would (for the video)
 
 Each answer is the next turn of the recording: a call of a tool, or the last text. The turn is the number of tool
 results since the last message of the user, so a new question starts the recording again. The names of the tools
@@ -18,6 +19,7 @@ from pathlib import Path
 
 RECORDING = json.loads((Path(__file__).with_name("recorded_conversation.json")).read_text(encoding="utf-8"))
 MODEL = "recorded-analyst"
+DELAY = float(os.environ.get("DELAY", 0))
 
 
 def next_turn(messages: list[dict]) -> dict:
@@ -65,6 +67,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "not found"}, 404)
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         message = completion(body)
+        time.sleep(DELAY)  # each request has its own thread: the requests of Open WebUI do not wait for each other
         finish = "tool_calls" if message.get("tool_calls") else "stop"
         base = {"id": "chatcmpl-recorded", "created": int(time.time()), "model": MODEL}
         if not body.get("stream"):
