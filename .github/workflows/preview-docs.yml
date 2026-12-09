@@ -71,9 +71,12 @@ jobs:
           mkdocs build --strict --site-dir preview/bi-components
           python3 scripts/versioned_library.py preview/bi-components --apps=react-sandbox,vue-static,svelte-static
           cp .github/workflows/cloudflare/preview/_worker.js preview/_worker.js
-          # Links written with the full address of the site stay in the preview
+          # Links (<a>) written with the full address of the site stay in the preview. The canonical address of
+          # each page (<link rel="canonical">) keeps unytics.io: a preview never presents itself as the reference.
+          # No sitemap either: the worker answers every page with noindex.
           grep -rl --include='*.html' 'href="https://unytics.io/bi-components/' preview \
-            | xargs -r sed -i 's#href="https://unytics.io/bi-components/#href="/bi-components/#g'
+            | xargs -r sed -i -E 's#(<a[[:space:]][^>]*href=")https://unytics\.io/bi-components/#\1/bi-components/#g'
+          rm -f preview/bi-components/sitemap.xml preview/bi-components/sitemap.xml.gz
 
       # The secrets are given to this step only: the install scripts of the dependencies, the build and the
       # hook of mkdocs run the code of the branch, and must not see them.
