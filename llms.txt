@@ -26,7 +26,6 @@
 ## Examples · 3 · Sandbox
 
 - [A chat on the Vercel AI SDK](https://unytics.io/bi-components/examples/ai-sdk/)
-- [A chat on CopilotKit](https://unytics.io/bi-components/examples/copilotkit/)
 - [An MCP App, in Claude or ChatGPT](https://unytics.io/bi-components/examples/mcp-app/)
 - [In Open WebUI](https://unytics.io/bi-components/examples/open-webui/)
 

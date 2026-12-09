@@ -1611,7 +1611,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 | Show a dashboard a model wrote, in your app | a [Host with a semantic layer](sandbox-semantic-layer/host.html), then the [playground](#playground) |
 | Let an agent place charts among the other components of its interface (A2UI, json-render) or in its text (Markdoc) | the [generative UI conversations](generative-ui/README.md) |
 | Add dashboards to a Streamlit app | [in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) |
-| Add dashboards to a chat built on the Vercel AI SDK or CopilotKit | the chat on the [AI SDK](ai-sdk.md) or on [CopilotKit](copilotkit.md): try them online, with recorded answers ([AI SDK](https://unytics.io/bi-components/examples/ai-sdk/live), [CopilotKit](https://unytics.io/bi-components/examples/copilotkit/live)), or run them with the key of a model provider |
+| Add dashboards to a chat built on the Vercel AI SDK or CopilotKit | the [chat on the AI SDK](ai-sdk.md): [try it online](https://unytics.io/bi-components/examples/ai-sdk/live) with recorded answers, or run it with the key of a model provider. On CopilotKit, the same tool [in ten lines](../guides/generative-ai.md#json-instead-of-html) |
 | Show dashboards in Claude or ChatGPT | [an MCP App](mcp-app.md): add `https://unytics.io/bi-components/examples/mcp-app/mcp` to your client, or run the server yourself |
 | Answer with dashboards in Open WebUI, the open-source chat interface | [in Open WebUI](open-webui.md) |
 | Show each user only their rows, with Supabase and no server | [Supabase from the browser](supabase/index.html): two accounts, row-level security by the JWT |
@@ -1671,7 +1671,6 @@ Someone else writes the dashboard: a model, another user. It lives in `<iframe s
 | [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) | A sandboxed dashboard as one element of an ordinary Streamlit page, among native widgets: a select box for the viewer, a toggle for the theme, tabs. Queries are answered in Python by DuckDB, with row-level security. Start here to add dashboards to a Streamlit app. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
 | [An MCP App, in Claude or ChatGPT](mcp-app.md) | An MCP server in Node whose answers are dashboards drawn in the conversation: a tool checks the dashboard the model wrote, another answers its queries with DuckDB and the rights of the user, and the model is told what the viewer selected. Online at `https://unytics.io/bi-components/examples/mcp-app/mcp`, for your client. Not yet checked in a client. [Guide](../guides/mcp-apps.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
 | [A chat on the Vercel AI SDK](ai-sdk.md) | A Next.js app: the tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it, and the page draws each dashboard the model wrote with `embedDashboard`. Queries go to a route of the app, answered by the file of measures of the examples on DuckDB. [Try it online](https://unytics.io/bi-components/examples/ai-sdk/live) with recorded answers, or run it with the key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
-| [A chat on CopilotKit](copilotkit.md) | The same with CopilotKit: `show_dashboard` is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. [Try it online](https://unytics.io/bi-components/examples/copilotkit/live) with recorded answers, or run it with the key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) |
 | [In Open WebUI](open-webui.md) | The open-source chat interface, with any model: a tool server checks the dashboard the model wrote with the Python validator and shows it in the conversation; a refused one goes back to the model. Its queries are answered by the file of measures, with the rights of the user. Run locally with Docker; checked in Open WebUI 0.14.0 with a recorded model. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui) |
 
 Files of the semantic layer example:
@@ -1742,7 +1741,7 @@ Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http
 
 The React, Vue and SvelteKit apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
 
-The playground, the Streamlit example, the Cube server, the MCP App and the two chat SDKs are applications: see their pages ([Cube through your backend](cube-backend.md), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md), [CopilotKit](copilotkit.md)) or their READMEs.
+The playground, the Streamlit example, the Cube server, the MCP App and the chat on the AI SDK are applications: see their pages ([Cube through your backend](cube-backend.md), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md)) or their READMEs.
 
 The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download `dist/bi-components.js`, next to the `dist/bi-components-host.js` their Host imports.
 
@@ -3350,226 +3349,7 @@ In your own app, import the library from the package (`bi-components`) and serve
 
 `tests/bridges_examples.test.mjs`: the input schema of the tool (with Ajv), the instructions, a dashboard shown and one refused with the path of each error, the batching of the queries, the engine on `orders.csv`, and the recorded answers (each dashboard refused or shown as recorded, the steps the model streams). `tests/example_apps.live.mjs` runs the image of the online version in Chromium, in the continuous integration and after each deploy: a recorded question shows the errors of the refused dashboard, then a dashboard whose components are all drawn with data from the server. A real model was not called.
 
-See also: [the same chat on CopilotKit](copilotkit.md), which takes the HTML of the dashboard, and [BI Components with the AI SDK](../compare/generative-ui.md) for when to use what.
-
----
-
-Page: A chat on CopilotKit
-Address: https://unytics.io/bi-components/examples/copilotkit/
-
-# A chat on CopilotKit
-
-<span class="setup__tag">3 · Sandbox</span>
-
-[Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit) · [Guide](../guides/sandbox.md)
-
-A chat in Next.js on [CopilotKit](https://copilotkit.ai). Ask "revenue by country and by month": the agent calls the frontend tool `show_dashboard` with the HTML of a dashboard. The handler of the tool checks it and answers the agent: with the errors, which the model corrects, or with "shown". The render of the tool then draws the dashboard with `embedDashboard`, in a sandboxed frame. Its queries go to a route of the app, answered by the [file of measures](../guides/measures.md) of the examples on DuckDB.
-
-[Try it online](https://unytics.io/bi-components/examples/copilotkit/live){ .md-button .md-button--primary }
-
-Online, no model runs: the chat replays the recorded answers of a model to three suggested questions. Everything after the model is live: the tool checks each dashboard (the first one is refused, then corrected), the frame draws it, and its queries are answered by DuckDB on the server. To ask your own questions, [run it](#run-it) from a clone of the repository with the key of a model provider.
-
-![The chat of the example: a question, a first dashboard refused by the validator, the corrected dashboard with two score cards, a stacked bar chart and a line chart compared with last year, and the answer of the agent](../assets/examples/copilotkit.webp)
-
-The model sees the names of the measures only, `measure="revenue"`, never SQL. Every query of a dashboard is checked by `sanitizeSpec`, then by the file of measures.
-
-The check in the handler runs in the browser: it tells the model what to fix. It is not a security boundary: the engine is. To check on the server too, give the agent a tool of its own (`defineTool` of `@copilotkit/runtime/v2`) and draw its result with a renderer of tool calls.
-
-*The screenshot was taken in Chromium with recorded events of the agent (AG-UI) in place of the model: a first call with a measure that does not exist (`turnover`), refused by the handler, then the corrected call. Everything after the model ran: the handler, the render, the frame, and the queries on DuckDB.*
-
-## The code
-
-The tool, without CopilotKit: its name and description, the instructions of the agent (the components reference and the measures), and `checkDashboard`, which checks the HTML with `validateDashboard`. The tests of the repository call it without a model.
-
-```js title="lib/dashboard.mjs"
-// The tool show_dashboard, without CopilotKit: its description, the instructions of the agent, and the check of
-// what the model wrote. app/page.tsx registers it as a frontend tool; app/api/copilotkit gives the instructions to
-// the agent. The tests of the repository call them directly (tests/bridges_examples.test.mjs), without a model.
-//
-// The dashboard is the HTML of the tags, as the reference describes it. The handler of the tool checks it and
-// answers the model with its errors, or with "shown"; the page then draws it with embedDashboard.
-import measuresFile from '../../data/measures.json' with { type: 'json' };
-import { componentsReference } from '../../../../src/manifest.js';
-import { validateDashboard } from '../../../../src/validate.js';
-import { measuresCapabilities, measuresText } from '../../../../src/measures.js';
-
-export const MEASURES = { ...measuresFile, table: 'orders' };
-// What the engine accepts (named measures only), as it would answer { "mode": "capabilities" }
-const capabilities = measuresCapabilities(MEASURES);
-
-export const DASHBOARD_TOOL = {
-  name: 'show_dashboard',
-  description: 'Shows a live, cross-filtering dashboard in the chat. html: BI Components tags, as the instructions describe them. The dashboard queries the data itself: never put figures in it. When it answers with errors, fix them and call it again.',
-};
-
-export const INSTRUCTIONS = [
-  'You answer questions about the orders of an online shop with dashboards. To show one, call show_dashboard with',
-  'the HTML of BI Components tags (no <html>, <head> or <body>), in reading order, with no CSS: the frame lays them',
-  'out. <div class="bic-row"> puts its children side by side; <tab-group> holds <section>s, one tab each. Never write',
-  'table="...": the measures and dimensions are the names below, and nothing else.',
-  '',
-  componentsReference(undefined, { capabilities, setup: 'sandbox' }),
-  '## The data',
-  '',
-  measuresText(MEASURES),
-].join('\n');
-
-// The handler of the tool: "shown", or the errors for the model. Its answer is what the model reads.
-export function checkDashboard({ html } = {}) {
-  if (typeof html !== 'string' || !html.trim() || html.length > 200000) {
-    return { shown: false, text: 'html must be the HTML of a dashboard, of at most 200,000 characters.' };
-  }
-  const { errors, warnings } = validateDashboard(html, { setup: 'sandbox', capabilities });
-  // A model has no elements or attributes of its own: for it, these warnings are mistakes too
-  const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'unknown-attribute', 'external-resource', 'no-component'].includes(warning.code))];
-  if (problems.length) {
-    return { shown: false, text: `The dashboard was not shown. Fix these errors and call show_dashboard again:\n${problems.map((problem) => `line ${problem.line}: ${problem.message}`).join('\n')}` };
-  }
-  return { shown: true, text: 'The dashboard is shown under your message. Say in one sentence what it shows.' };
-}
-```
-
-The chat, and the frontend tool: `useFrontendTool`, whose handler answers the model and whose render draws a dashboard that passed the validator. Without a model, the questions of the recorded answers are the suggestions of the chat:
-
-```tsx title="components/Chat.tsx"
-'use client';
-// The chat of CopilotKit, and one frontend tool: show_dashboard. Its handler checks the HTML the model wrote and
-// answers with the errors, or "shown"; its render draws a dashboard that was shown.
-import { CopilotChat, CopilotKitProvider, useConfigureSuggestions, useFrontendTool } from '@copilotkit/react-core/v2';
-import '@copilotkit/react-core/v2/styles.css';
-import { z } from 'zod';
-import { Dashboard } from './Dashboard';
-import { DASHBOARD_TOOL, checkDashboard } from '../lib/dashboard.mjs';
-
-// The path the app is served under (basePath of next.config.mjs): '' locally
-const BASE = process.env.BASE_PATH || '';
-
-function DashboardTool() {
-  useFrontendTool({
-    ...DASHBOARD_TOOL,
-    parameters: z.object({
-      html: z.string().describe('The HTML of the dashboard'),
-      title: z.string().optional().describe('A short title'),
-    }),
-    handler: async ({ html }) => checkDashboard({ html }).text,
-    render: ({ args, status }) => {
-      if (status !== 'complete') {
-        return <p className="note">Writing a dashboard…</p>;
-      }
-      // The handler ran on the same arguments: shown only when they passed the validator
-      const check = checkDashboard(args);
-      return check.shown
-        ? <section>{args.title ? <h2>{args.title}</h2> : null}<Dashboard html={args.html} /></section>
-        : <p className="note">Dashboard refused by the validator, sent back to the model. {check.text.split('\n').slice(1).join(' ')}</p>;
-    },
-  });
-  return null;
-}
-
-// The questions the recorded model answers, as suggestions of the chat
-function Suggestions({ prompts }: { prompts: string[] }) {
-  useConfigureSuggestions({ suggestions: prompts.map((prompt) => ({ title: prompt, message: prompt })), available: 'always' }, [prompts]);
-  return null;
-}
-
-// recorded: the questions the recorded model answers, when no model is configured
-export function Chat({ recorded }: { recorded: string[] | null }) {
-  return (
-    <CopilotKitProvider runtimeUrl={`${BASE}/api/copilotkit`}>
-      <DashboardTool />
-      {recorded ? <Suggestions prompts={recorded} /> : null}
-      <main>
-        <h1>Ask the orders</h1>
-        {recorded ? (
-          <p className="recorded">
-            <strong>Recorded answers.</strong> No model runs here: the answers of the model to the suggested questions
-            were recorded. Everything after the model is live: the tool checks each dashboard (the first one is refused
-            and corrected), the dashboard is drawn in a sandboxed frame, and its queries are answered by DuckDB on the
-            server. To ask your own questions, <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit#run-it">run it with a model</a>.
-          </p>
-        ) : null}
-        <CopilotChat />
-      </main>
-    </CopilotKitProvider>
-  );
-}
-```
-
-The runtime of CopilotKit: one agent, with the instructions. Without `MODEL`, its model is the one of `lib/recorded.mjs`: a language model of the AI SDK, which `BuiltInAgent` runs on, that streams recorded steps (a call of `show_dashboard`, or a text). The handler, the render, the frame and the queries do not change. This is how the online version runs, with no key deployed.
-
-```ts title="app/api/copilotkit/[[...slug]]/route.ts"
-// The runtime of CopilotKit: one agent, with the instructions of lib/dashboard.mjs. The tool show_dashboard is a
-// frontend tool (components/Chat.tsx): the agent calls it, the page checks the dashboard and draws it.
-// MODEL is provider/model-name; the key is the one of the provider (OPENAI_API_KEY, ANTHROPIC_API_KEY...).
-// Without MODEL, the recorded model of lib/recorded.mjs answers the suggested questions: the rest is the same.
-import { BuiltInAgent, CopilotRuntime, createCopilotRuntimeHandler } from '@copilotkit/runtime/v2';
-import { INSTRUCTIONS } from '../../../../lib/dashboard.mjs';
-import { recordedModel } from '../../../../lib/recorded.mjs';
-
-let handler: ((request: Request) => Promise<Response>) | null = null;
-
-function copilotkit(request: Request) {
-  handler ||= createCopilotRuntimeHandler({
-    runtime: new CopilotRuntime({
-      // A dashboard with errors goes back to the model: a few corrections, then an answer
-      agents: { default: new BuiltInAgent({ model: process.env.MODEL || recordedModel(), prompt: INSTRUCTIONS, maxSteps: 5 }) },
-    }),
-    // Next.js gives the route the address without the basePath of next.config.mjs
-    basePath: '/api/copilotkit',
-  });
-  return handler(request);
-}
-
-export const GET = copilotkit;
-export const POST = copilotkit;
-```
-
-The dashboard in a sandboxed frame, with `embedDashboard`:
-
-```tsx title="components/Dashboard.tsx"
-'use client';
-// A dashboard, drawn by embedDashboard in a sandboxed frame. Its queries go to /api/queries, one POST per render.
-import { useEffect, useRef } from 'react';
-import { embedDashboard } from '../../../../dist/bi-components-host.js';
-import { resolveQuery } from '../lib/queries.mjs';
-
-// The components the frame loads, and layout.css, echarts.js and ssf.js next to them: the build of the repository,
-// served by app/bi-components/[file]/route.ts. BASE_PATH: the path the app is served under ('' locally).
-const BASE = process.env.BASE_PATH || '';
-const COMPONENTS = `${BASE}/bi-components/bi-components.js`;
-
-export function Dashboard({ html }: { html: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const dashboard = embedDashboard(ref.current!, { html, components: COMPONENTS, resolveQuery: resolveQuery(`${BASE}/api/queries`), autoHeight: true });
-    return () => dashboard.destroy();
-  }, [html]);
-  return <div ref={ref} className="dashboard" />;
-}
-```
-
-The queries of one render leave in one `POST` (`lib/queries.mjs`, as in the [AI SDK example](ai-sdk.md#the-code)), to `app/api/queries/route.ts`, where the file of measures answers them on `orders.csv`, in DuckDB (`lib/engine.mjs`). Yours replaces it. `app/bi-components/[file]/route.ts` serves `bi-components.js`, which each frame loads, and `layout.css`, `echarts.js` and `ssf.js` next to it.
-
-## Run it
-
-From a clone of the repository (the example imports `src/` and `dist/` of the repository):
-
-```bash
-npm ci && npm run build          # at the root of the repository: dist/
-cd docs/examples/copilotkit
-npm install
-MODEL=provider/model-name OPENAI_API_KEY=... npm run dev   # or ANTHROPIC_API_KEY, GOOGLE_API_KEY...
-```
-
-Then open <http://localhost:3000>. Without `MODEL`, the chat answers the suggested questions with the recorded answers (`lib/recorded.mjs`). `MODEL` is written `provider/model-name`, as `BuiltInAgent` of CopilotKit takes it, with the key of that provider.
-
-In your own app, import the library from the package (`bi-components`) and serve the files of its `dist/` folder, or load them from jsDelivr with a pinned version.
-
-## What is tested without a key
-
-`tests/bridges_examples.test.mjs`: the instructions, the answer of the handler for a dashboard shown and for one refused, and the recorded answers (each dashboard refused or shown as recorded, the steps the model streams). `tests/example_apps.live.mjs` runs the image of the online version in Chromium, in the continuous integration and after each deploy: a recorded question shows the errors of the refused dashboard, then a dashboard whose components are all drawn with data from the server. A real model was not called.
-
-See also: [the same chat on the Vercel AI SDK](ai-sdk.md), which takes the JSON form of the dashboard, and [BI Components with CopilotKit](../compare/generative-ui.md) for when to use what.
+See also: [the same tool on CopilotKit](../guides/generative-ai.md#json-instead-of-html), which takes the HTML of the dashboard, and [BI Components with the AI SDK](../compare/generative-ui.md) for when to use what.
 
 ---
 
@@ -5776,7 +5556,7 @@ Examples of this setup:
 - [A Host with a semantic layer](../examples/sandbox-semantic-layer/host.html): a static page with a live view of the messages between the frame and the Host.
 - [A Host with direct queries](../examples/sandbox-direct-queries/host.html): SQL expressions from the frame, checked then run by the Host.
 - [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/): a sandboxed dashboard among native widgets.
-- [A chat on the Vercel AI SDK](../examples/ai-sdk.md) and [a chat on CopilotKit](../examples/copilotkit.md): a dashboard as the result of a tool, in a React app.
+- [A chat on the Vercel AI SDK](../examples/ai-sdk.md): a dashboard as the result of a tool, in a React app.
 - [An MCP App](../examples/mcp-app.md): a dashboard in the conversation of Claude or ChatGPT.
 
 ---
@@ -7798,10 +7578,27 @@ A tool takes JSON, and so do A2UI and structured outputs. The same dashboard has
 
 Give the model `dashboardJsonSchema({ descriptions: false })` as the input of a tool, and the [reference](#the-system-prompt) in its prompt. Check what it wrote with `validateDashboardJson`: each error has the path of its node (`dashboard[0].children[1]`), which the model finds more easily than a line. Show it with `embedDashboard(container, { json, resolveQuery })`. See the [JavaScript API](api.md#the-json-form).
 
-Two examples draw a dashboard as the result of a tool, in a React app:
+The [**Vercel AI SDK** example](../examples/ai-sdk.md) draws a dashboard as the result of a tool, in a React app: the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
 
-- [**Vercel AI SDK**](../examples/ai-sdk.md): the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
-- [**CopilotKit**](../examples/copilotkit.md): `show_dashboard` is a frontend tool that takes the HTML; its handler checks it, its render draws it.
+On **CopilotKit**, the same tool is a frontend tool that takes the HTML. Its handler answers the model with the errors, its render draws a dashboard that passed. `validateDashboard` comes from `bi-components/validate`, `capabilities` is what your engine answered to `{ mode: 'capabilities' }`, and `Dashboard` calls `embedDashboard`, as in the AI SDK example:
+
+``` tsx
+const check = (html) =>
+  validateDashboard(html, { setup: 'sandbox', capabilities });
+
+useFrontendTool({
+  name: 'show_dashboard',
+  description: 'Shows a dashboard. html: BI Components tags. Fix its errors.',
+  parameters: z.object({ html: z.string() }),
+  handler: async ({ html }) => {
+    const { ok, errors } = check(html);
+    if (ok) return 'Shown.';
+    return errors.map((e) => `line ${e.line}: ${e.message}`).join('\n');
+  },
+  render: ({ args, status }) =>
+    status === 'complete' && check(args.html).ok ? <Dashboard html={args.html} /> : null,
+});
+```
 
 In a chat interface you run rather than build, [**Open WebUI**](../examples/open-webui.md), the tool is on a server of yours, in Python: it checks the HTML with `validate_dashboard`, and its answer is the page shown in the conversation.
 
@@ -8904,7 +8701,7 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
 - The module of the Host is imported when the first sandbox is shown.
 - `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](install.md#a-host-with-npm).
 
-Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address, and ECharts and SSF next to it: copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it. See [A Host with npm](install.md#a-host-with-npm). The examples [on the Vercel AI SDK](../examples/ai-sdk.md) and [on CopilotKit](../examples/copilotkit.md) do this in Next.js.
+Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address, and ECharts and SSF next to it: copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it. See [A Host with npm](install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/ai-sdk.md) does this in Next.js.
 
 === "React"
 
@@ -11479,7 +11276,7 @@ See them live, with no key: a recorded conversation [in A2UI](../examples/genera
 
 **With the Vercel AI SDK**, a tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), checks it with the validator and returns the errors to the model, or the dashboard, which a React component draws with [`embedDashboard`](../guides/sandbox.md). See the [example with the AI SDK](../examples/ai-sdk.md). An AI SDK app can also render json-render specs or A2UI surfaces, with the catalogs above.
 
-**With CopilotKit**, the same: a tool whose render draws the dashboard, as any tool UI of CopilotKit, in the [example with CopilotKit](../examples/copilotkit.md). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
+**With CopilotKit**, the same: a frontend tool whose handler checks the HTML and whose render draws the dashboard, as any tool UI of CopilotKit; see [the code in Generative AI](../guides/generative-ai.md#json-instead-of-html). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
 
 In every case your server stays the boundary: the checks in the browser and in the agent are a first line, your engine decides what is answered, with the rights of the viewer.
 

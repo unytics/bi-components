@@ -1067,34 +1067,6 @@
   
   
     <li class="md-nav__item">
-      <a href="copilotkit/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A chat on CopilotKit
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="mcp-app/" class="md-nav__link">
         
   
@@ -3562,7 +3534,7 @@
 </tr>
 <tr>
 <td>Add dashboards to a chat built on the Vercel AI SDK or CopilotKit</td>
-<td>the chat on the <a href="ai-sdk/">AI SDK</a> or on <a href="copilotkit/">CopilotKit</a>: try them online, with recorded answers (<a href="https://unytics.io/bi-components/examples/ai-sdk/live">AI SDK</a>, <a href="https://unytics.io/bi-components/examples/copilotkit/live">CopilotKit</a>), or run them with the key of a model provider</td>
+<td>the <a href="ai-sdk/">chat on the AI SDK</a>: <a href="https://unytics.io/bi-components/examples/ai-sdk/live">try it online</a> with recorded answers, or run it with the key of a model provider. On CopilotKit, the same tool <a href="../guides/generative-ai/#json-instead-of-html">in ten lines</a></td>
 </tr>
 <tr>
 <td>Show dashboards in Claude or ChatGPT</td>
@@ -3713,11 +3685,6 @@
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk">GitHub</a></td>
 </tr>
 <tr>
-<td><a href="copilotkit/">A chat on CopilotKit</a></td>
-<td>The same with CopilotKit: <code>show_dashboard</code> is a frontend tool whose handler checks the HTML the model wrote and whose render draws it. <a href="https://unytics.io/bi-components/examples/copilotkit/live">Try it online</a> with recorded answers, or run it with the key of a model provider.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/copilotkit">GitHub</a></td>
-</tr>
-<tr>
 <td><a href="open-webui/">In Open WebUI</a></td>
 <td>The open-source chat interface, with any model: a tool server checks the dashboard the model wrote with the Python validator and shows it in the conversation; a refused one goes back to the model. Its queries are answered by the file of measures, with the rights of the user. Run locally with Docker; checked in Open WebUI 0.14.0 with a recorded model.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui">GitHub</a></td>
@@ -3830,7 +3797,7 @@
 </code></pre></div>
 <p>Then open <a href="http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries</a>. On unytics.io the page and the server share one address, so neither is needed there.</p>
 <p>The React, Vue and SvelteKit apps run with <code>npm run dev</code> and the FastAPI server of the playground: see <a href="react-app/#run-it-locally">A React app</a>.</p>
-<p>The playground, the Streamlit example, the Cube server, the MCP App and the two chat SDKs are applications: see their pages (<a href="cube-backend/">Cube through your backend</a>, <a href="mcp-app/">MCP App</a>, <a href="ai-sdk/">AI SDK</a>, <a href="copilotkit/">CopilotKit</a>) or their READMEs.</p>
+<p>The playground, the Streamlit example, the Cube server, the MCP App and the chat on the AI SDK are applications: see their pages (<a href="cube-backend/">Cube through your backend</a>, <a href="mcp-app/">MCP App</a>, <a href="ai-sdk/">AI SDK</a>) or their READMEs.</p>
 <p>The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download <code>dist/bi-components.js</code>, next to the <code>dist/bi-components-host.js</code> their Host imports.</p>
 
 
