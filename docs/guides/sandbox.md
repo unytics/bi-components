@@ -335,5 +335,5 @@ Examples of this setup:
 - [A Host with a semantic layer](../examples/sandbox-semantic-layer/host.html): a static page with a live view of the messages between the frame and the Host.
 - [A Host with direct queries](../examples/sandbox-direct-queries/host.html): SQL expressions from the frame, checked then run by the Host.
 - [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/): a sandboxed dashboard among native widgets.
-- [A chat on the Vercel AI SDK](../examples/ai-sdk.md) and [a chat on CopilotKit](../examples/copilotkit.md): a dashboard as the result of a tool, in a React app.
+- [A chat on the Vercel AI SDK](../examples/ai-sdk.md): a dashboard as the result of a tool, in a React app.
 - [An MCP App](../examples/mcp-app.md): a dashboard in the conversation of Claude or ChatGPT.

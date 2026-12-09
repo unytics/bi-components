@@ -1,6 +1,6 @@
 # Deploys the example applications to Cloud Run, one image and one service each:
-#   the chat of the AI SDK example (docs/examples/ai-sdk) and of the CopilotKit example (docs/examples/copilotkit),
-#   in recorded mode: no model and no key are deployed, the recorded answers of lib/recorded.mjs reply;
+#   the chat of the AI SDK example (docs/examples/ai-sdk), in recorded mode: no model and no key are deployed,
+#   the recorded answers of lib/recorded.mjs reply;
 #   the MCP server of docs/examples/mcp-app, a remote MCP server over streamable HTTP, read-only;
 #   the FastAPI app of docs/examples/cube (app.py), in front of the Cube that deploy-playground.yml deploys.
 # Then deploys the Cloudflare Worker that routes unytics.io to them, and checks them there in Chromium.
@@ -14,7 +14,6 @@ on:
     branches: [main]
     paths:
       - 'docs/examples/ai-sdk/**'
-      - 'docs/examples/copilotkit/**'
       - 'docs/examples/mcp-app/**'
       - 'docs/examples/cube/app.py'
       - 'docs/examples/cube/dashboard.html'
@@ -49,12 +48,10 @@ jobs:
       id-token: write   # Workload Identity Federation
     env:
       AI_SDK_SERVICE: bi-components-ai-sdk
-      COPILOTKIT_SERVICE: bi-components-copilotkit
       MCP_APP_SERVICE: bi-components-mcp-app
       CUBE_BACKEND_SERVICE: bi-components-cube-backend
       # Their paths under unytics.io: under the page of each example, which stays on the static site
       AI_SDK_PATH: /bi-components/examples/ai-sdk/live
-      COPILOTKIT_PATH: /bi-components/examples/copilotkit/live
       MCP_APP_PATH: /bi-components/examples/mcp-app/mcp
       CUBE_BACKEND_PATH: /bi-components/examples/cube-backend/app
       # The Cube of deploy-playground.yml, and the path of its REST API (CUBE_BASE_PATH there)
@@ -80,15 +77,15 @@ jobs:
       - name: Build the images
         run: |
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          for pair in ai-sdk=docs/examples/ai-sdk/Dockerfile copilotkit=docs/examples/copilotkit/Dockerfile \
-                      mcp-app=docs/examples/mcp-app/Dockerfile cube-backend=docs/examples/cube/Dockerfile.app; do
+          for pair in ai-sdk=docs/examples/ai-sdk/Dockerfile mcp-app=docs/examples/mcp-app/Dockerfile \
+                      cube-backend=docs/examples/cube/Dockerfile.app; do
             image="$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/${pair%%=*}:$GITHUB_SHA"
             docker build -f "${pair#*=}" -t "$image" .
             docker push "$image"
           done
 
       # Nothing is kept between two requests: any instance answers, and none runs without visitors. The data is the
-      # public sample orders, read-only. No model key: the chats answer with their recorded answers (no MODEL).
+      # public sample orders, read-only. No model key: the chat answers with its recorded answers (no MODEL).
       # The Cube app uses the secret of the Cube service: CUBE_API_SECRET if the repository has one, else the public
       # one of the example (see deploy-playground.yml). --set-env-vars replaces every variable.
       - name: Deploy to Cloud Run
@@ -108,7 +105,6 @@ jobs:
               --quiet "$@"
           }
           deploy "$AI_SDK_SERVICE" ai-sdk
-          deploy "$COPILOTKIT_SERVICE" copilotkit
           deploy "$MCP_APP_SERVICE" mcp-app --set-env-vars "MCP_PATH=$MCP_APP_PATH"
           cube=$(gcloud run services describe "$CUBE_SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' || true)
           if [ -z "$cube" ]; then
@@ -134,11 +130,9 @@ jobs:
             echo "$what did not answer in 3 minutes"; return 1
           }
           query='{"queries":{"a":{"mode":"semantic","metrics":["revenue"],"dimensions":["country"]}}}'
-          for pair in "$AI_SDK_SERVICE=$AI_SDK_PATH" "$COPILOTKIT_SERVICE=$COPILOTKIT_PATH"; do
-            url="$(origin "${pair%%=*}")${pair#*=}"
-            wait_for "${pair%%=*}: the page" 'Recorded answers' "$url"
-            wait_for "${pair%%=*}: the queries" '"rows"' -X POST -H 'content-type: application/json' --data "$query" "$url/api/queries"
-          done
+          url="$(origin "$AI_SDK_SERVICE")$AI_SDK_PATH"
+          wait_for "$AI_SDK_SERVICE: the page" 'Recorded answers' "$url"
+          wait_for "$AI_SDK_SERVICE: the queries" '"rows"' -X POST -H 'content-type: application/json' --data "$query" "$url/api/queries"
           wait_for "$MCP_APP_SERVICE: initialize" '"serverInfo"' -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
             --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"deploy","version":"1"}}}' \
             "$(origin "$MCP_APP_SERVICE")$MCP_APP_PATH"
@@ -156,7 +150,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: .github/workflows/cloudflare/deploy.sh "$AI_SDK_SERVICE" "$COPILOTKIT_SERVICE" "$MCP_APP_SERVICE"
+        run: .github/workflows/cloudflare/deploy.sh "$AI_SDK_SERVICE" "$MCP_APP_SERVICE"
 
       # The applications on unytics.io, in Chromium: a recorded question draws a dashboard whose queries are
       # answered, the MCP server lists and calls its tools, the Cube app draws its two pages
@@ -169,5 +163,5 @@ jobs:
           npx playwright install --with-deps chromium
           cube_backend=""
           if gcloud run services describe "$CUBE_BACKEND_SERVICE" --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then cube_backend="$SITE$CUBE_BACKEND_PATH/"; fi
-          AI_SDK_URL="$SITE$AI_SDK_PATH" COPILOTKIT_URL="$SITE$COPILOTKIT_PATH" MCP_URL="$SITE$MCP_APP_PATH" CUBE_BACKEND_URL="$cube_backend" CI=1 \
+          AI_SDK_URL="$SITE$AI_SDK_PATH" MCP_URL="$SITE$MCP_APP_PATH" CUBE_BACKEND_URL="$cube_backend" CI=1 \
             node tests/example_apps.live.mjs

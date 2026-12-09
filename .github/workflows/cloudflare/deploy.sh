@@ -16,7 +16,6 @@ SERVICES=(
   STREAMLIT_BASIC_ORIGIN=bi-components-streamlit-example
   CUBE_ORIGIN=bi-components-cube
   AI_SDK_ORIGIN=bi-components-ai-sdk
-  COPILOTKIT_ORIGIN=bi-components-copilotkit
   MCP_APP_ORIGIN=bi-components-mcp-app
   CUBE_BACKEND_ORIGIN=bi-components-cube-backend
 )

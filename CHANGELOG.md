@@ -20,6 +20,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 ### Documentation
 
 - Fixed: the sizes in *Install and versions*, the browsers in *Security model* (Chromium, Firefox and WebKit), `<scatter-chart>` in *Generative AI*, and other outdated lines: versions in *Many apps, one engine*, the count of tags, the Cube Docker file, the engines of the playground, an unpinned address in *Supabase*. The documentation build fails on a link to a missing anchor.
+- Removed: the example CopilotKit chat and its online version. Its code is in the history of the repository, [at commit a3ae74e](https://github.com/unytics/bi-components/tree/a3ae74e01396863857332eb1ab08666f6255873b/docs/examples/copilotkit). Its addresses redirect to the chat on the AI SDK. The [Generative AI](https://unytics.io/bi-components/guides/generative-ai/#json-instead-of-html) guide shows the same tool on CopilotKit in ten lines.
 
 ## 1.10.0 (2026-12-09)
 
