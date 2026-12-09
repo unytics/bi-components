@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>A Host with a semantic layer · sandbox · BI Components</title>
+  <title>A model-written dashboard, on named measures · sandbox · BI Components</title>
   <link rel="stylesheet" href="../examples.css">
   <style>
     body { padding: 0; height: 100vh; display: grid; grid-template-columns: minmax(20rem, 26rem) 1fr; }
@@ -32,9 +32,10 @@
 
   <aside>
     <div>
-      <h1>Host (parent application)</h1>
-      <p class="hint">The dashboard on the right runs in an <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with no network access. Everything goes through <code>postMessage</code>: the Host validates, applies the user's rights, then queries the measures engine. Here that engine is a mock in the page, on fake data; a real one runs on a server, such as <a href="https://unytics.io/bi-components/guides/metricflow/">MetricFlow</a>.</p>
+      <h1>A model-written dashboard, on named measures</h1>
+      <p class="hint">This page is the Host, the application around the dashboard. The dashboard on the right runs in an <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with no network access. Everything goes through <code>postMessage</code>: the Host validates, applies the user's rights, then queries the measures engine. Here that engine is a mock in the page, on fake data; a real one runs on a server, such as <a href="https://unytics.io/bi-components/guides/metricflow/">MetricFlow</a>.</p>
       <p class="hint"><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer">Source on GitHub</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a></p>
+      <p class="hint">The same, with SQL written by the model instead of named measures: <a href="../sandbox-direct-queries/">a model-written dashboard, with direct SQL</a>.</p>
     </div>
     <div>
       <label for="preset">Generated dashboard</label>

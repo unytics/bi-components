@@ -68,7 +68,9 @@
 
     // Each query of the frame: one call of bi.bi_query per simple query, with the publishable key and the user's
     // JWT. Names of measures and dimensions, never SQL. Without a token, Supabase answers as anon, which is refused.
+    // --8<-- [start:engine] (a part shown by docs/examples/assemble.md)
     const engine = createSupabaseEngine({ url: base, anonKey: SUPABASE_PUBLISHABLE_KEY, token: () => token });
+    // --8<-- [end:engine]
 
     // The password grant of Supabase Auth: { access_token, expires_in }
     async function signIn(account) {
@@ -110,8 +112,10 @@
           .card h2 { font-size: .95rem; margin: 0 0 .5rem; }
         `,
         state: { variables: { account: account.id } },
+        // --8<-- [start:resolve]
         // Each query of the frame, checked by embedDashboard, then sent to bi.bi_query with the user's JWT
         resolveQuery: (spec) => engine.query(spec, { options: embedded.state.options }),
+        // --8<-- [end:resolve]
       });
     }
 

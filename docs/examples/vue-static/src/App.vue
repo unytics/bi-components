@@ -1,8 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue';
+// --8<-- [start:import] (a part shown by docs/examples/assemble.md)
 import {
   Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
 } from 'bi-components/vue';
+// --8<-- [end:import]
 // The sample orders and their file of measures, shared by every example (docs/examples/data)
 import ordersUrl from '../../data/orders.csv?url';
 import measuresUrl from '../../data/measures.json?url';
@@ -41,9 +43,11 @@ const selection = computed(() => Object.entries(filters.value)
         <ValueFilter dimension="channel" type="segmented" label="Channel" />
         <ValueFilter dimension="country" type="select" label="Country" />
 
+        <!-- --8<-- [start:cards] -->
         <ScoreCard title="Revenue" measure="revenue" compare="year" />
         <ScoreCard title="Orders" measure="orders" compare="year" />
         <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
+        <!-- --8<-- [end:cards] -->
         <ScoreCard title="Web share" measure="web_share" compare="year" />
 
         <div class="bic-row">

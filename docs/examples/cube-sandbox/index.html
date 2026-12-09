@@ -50,6 +50,7 @@
     // The toggle "Without discounts" of the dashboard: an option of the frame, which the Host turns into a Cube filter
     const PARAMS = { exclude_discounts: { type: 'boolean', filters: [{ member: 'orders.has_discount', operator: 'equals', values: ['false'] }] } };
 
+    // --8<-- [start:engine] (a part shown by docs/examples/assemble.md)
     // One engine per token: each reads /meta once
     const engines = new Map();
     function engineOf(token) {
@@ -58,6 +59,7 @@
       }
       return engines.get(token);
     }
+    // --8<-- [end:engine]
     const profile = document.getElementById('profile');
 
     // The frame loads the bi-components.js next to the file imported above
@@ -75,8 +77,10 @@
         .card h2 { font-size: .95rem; margin: 0 0 .5rem; }
       `,
       state: { variables: { profile: profile.value } },
+      // --8<-- [start:resolve]
       // Each query of the frame, checked by embedDashboard, then asked of Cube with the token of the viewer
       resolveQuery: (spec) => engineOf(TOKENS[profile.value]).query(spec, { options: embedded.state.options }),
+      // --8<-- [end:resolve]
     });
 
     // Another viewer: another token on this page, and the frame asks again

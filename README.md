@@ -178,8 +178,8 @@ python3 -m http.server 8000
 ```
 
 - <http://localhost:8000/docs/examples/sales-dashboard/>: static page, DuckDB-WASM in the browser
-- <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html>: sandboxed dashboard and its Host, with a hostile dashboard to try
-- <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>: sandboxed dashboard in table mode, DuckDB-WASM in the Host
+- <http://localhost:8000/docs/examples/sandbox-semantic-layer/>: a model-written dashboard on named measures, in a frame, and its Host, with a hostile dashboard to try
+- <http://localhost:8000/docs/examples/sandbox-direct-queries/>: a model-written dashboard with direct SQL, DuckDB-WASM in the Host
 - <http://localhost:8000/docs/examples/generative-ui/a2ui.html>, `json-render.html` and `markdoc.html`: recorded conversations in A2UI, json-render and Markdoc, after `npm run build:examples`
 
 The React, Vue and Svelte apps of the examples run with Vite: see [A React app](https://unytics.io/bi-components/examples/react-app/#run-it-locally) or [A Svelte app](https://unytics.io/bi-components/examples/svelte-app/#run-it-locally). The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground). The documentation pages, including the dashboard answered by FastAPI, are served by `mkdocs serve`: see [the examples](https://github.com/unytics/bi-components/tree/main/docs/examples#run-them-locally).

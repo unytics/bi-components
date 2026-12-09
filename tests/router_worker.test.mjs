@@ -53,8 +53,14 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/bi-components/examples/streamlit/_stcore/health', 'https://unytics.io/bi-components/examples/streamlit-basic/_stcore/health'],
     // examples were renamed
     ['https://unytics.io/bi-components/examples/01-duckdb-wasm-standalone/', 'https://unytics.io/bi-components/examples/sales-dashboard/'],
-    ['https://unytics.io/bi-components/docs/examples/02-iframe-semantic-playground/host.html?libraries=jsdelivr', 'https://unytics.io/bi-components/examples/sandbox-semantic-layer/host.html?libraries=jsdelivr'],
-    ['https://unytics.io/bi-components/examples/03-iframe-duckdb-host-worker/host.html', 'https://unytics.io/bi-components/examples/sandbox-direct-queries/host.html'],
+    ['https://unytics.io/bi-components/docs/examples/02-iframe-semantic-playground/host.html?libraries=jsdelivr', 'https://unytics.io/bi-components/examples/sandbox-semantic-layer/?libraries=jsdelivr'],
+    ['https://unytics.io/bi-components/examples/03-iframe-duckdb-host-worker/host.html', 'https://unytics.io/bi-components/examples/sandbox-direct-queries/'],
+    ['https://unytics.io/bi-components/examples/02-iframe-semantic-playground/', 'https://unytics.io/bi-components/examples/sandbox-semantic-layer/'],
+    // the two model-written dashboards: host.html became the index.html of their folder
+    ['https://unytics.io/bi-components/examples/sandbox-semantic-layer/host.html', 'https://unytics.io/bi-components/examples/sandbox-semantic-layer/'],
+    ['https://unytics.io/bi-components/examples/sandbox-semantic-layer/host.html?libraries=jsdelivr', 'https://unytics.io/bi-components/examples/sandbox-semantic-layer/?libraries=jsdelivr'],
+    ['https://unytics.io/bi-components/examples/sandbox-direct-queries/host.html', 'https://unytics.io/bi-components/examples/sandbox-direct-queries/'],
+    ['https://unytics.io/bi-components/docs/examples/sandbox-direct-queries/host.html', 'https://unytics.io/bi-components/examples/sandbox-direct-queries/'],
     ['https://unytics.io/bi-components/examples/github_stars/', 'https://unytics.io/bi-components/examples/conference-proposals/'],
     ['https://unytics.io/bi-components/examples/conference_hall/forward_data_conference/', 'https://unytics.io/bi-components/examples/conference-proposals/'],
     // the CopilotKit chat was removed: its app leads to the chat on the AI SDK (its page: mkdocs-redirects)
@@ -164,6 +170,11 @@ test('neighbouring paths are left untouched', async () => {
     'https://unytics.io/bi-components/examples/vue-static/',
     'https://unytics.io/bi-components/examples/svelte-static/',
     'https://unytics.io/bi-components/examples/svelte-static/_app/immutable/entry/start.js',
+    // the two model-written dashboards: their page and the files next to it
+    'https://unytics.io/bi-components/examples/sandbox-semantic-layer/',
+    'https://unytics.io/bi-components/examples/sandbox-semantic-layer/index.html',
+    'https://unytics.io/bi-components/examples/sandbox-semantic-layer/host.js',
+    'https://unytics.io/bi-components/examples/sandbox-direct-queries/',
   ]) {
     const { response, forwarded } = await call(url);
     assert.equal(response.status, 200, url);

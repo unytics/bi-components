@@ -18,7 +18,7 @@ Useful in a report: the browser and its version, the HTML of the dashboard, and 
 
 ## Try it
 
-The playground has a conversation named ["Stress test: a hostile dashboard"](https://unytics.io/bi-components/examples/playground/?c=stress-test), and the [semantic layer sandbox](https://unytics.io/bi-components/examples/sandbox-semantic-layer/host.html) lets you edit a hostile page. Finding a way out is a welcome contribution.
+The playground has a conversation named ["Stress test: a hostile dashboard"](https://unytics.io/bi-components/examples/playground/?c=stress-test), and the [model-written dashboard on named measures](https://unytics.io/bi-components/examples/sandbox-semantic-layer/) lets you edit a hostile page. Finding a way out is a welcome contribution.
 
 ## Supported versions
 

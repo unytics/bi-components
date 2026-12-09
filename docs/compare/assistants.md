@@ -47,7 +47,7 @@ BI Components [supports MCP Apps](../guides/mcp-apps.md). An MCP server gives th
 <bar-chart measure="revenue" by="store" compare="year"></bar-chart>
 ```
 
-The server [checks the HTML](../guides/generative-ai.md#check-before-you-show) before it is shown, and answers the queries of the dashboard with your engine and the rights of the user of the MCP session. The dashboard runs in a sandboxed frame inside the frame of the client, with no network: a click on a bar filters the page, and the model is told what is selected. [The example](../examples/mcp-app.md) is such a server, in Node.
+The server [checks the HTML](../guides/generative-ai.md#check-before-you-show) before it is shown, and answers the queries of the dashboard with your engine and the rights of the user of the MCP session. The dashboard runs in a sandboxed frame inside the frame of the client, with no network: a click on a bar filters the page, and the model is told what is selected. [The example](../guides/mcp-apps.md#run-the-example) is such a server, in Node.
 
 So one dashboard, written once, can be shown in four places:
 

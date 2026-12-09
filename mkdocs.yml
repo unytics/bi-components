@@ -14,33 +14,32 @@ nav:
   - Home: index.md
   - Examples:
     - All examples: examples/README.md
-    - 1 · Static page:
-      # (a full address: a page named index.html would be taken as the page of the group itself)
+    - Assemble yours: examples/assemble.md
+    # Grouped by the axes of the examples (docs/examples/assemble.md): who answers the queries, where the dashboard
+    # renders. A full address for a page named index.html: it would be taken as the page of the group itself.
+    - Start:
+      - Playground: https://unytics.io/bi-components/examples/playground/
       - Sales dashboard: https://unytics.io/bi-components/examples/sales-dashboard/
       - Metrics explorer: https://unytics.io/bi-components/examples/metrics-explorer/
-      - Data from any API: examples/conference-proposals.md
+    - By engine:
+      - Data from any API, on DuckDB-WASM: examples/conference-proposals.md
+      - A model-written dashboard, on named measures: https://unytics.io/bi-components/examples/sandbox-semantic-layer/
+      - A model-written dashboard, with direct SQL: https://unytics.io/bi-components/examples/sandbox-direct-queries/
+      - FastAPI, your backend: examples/fastapi-direct.md
       - "Cube: from the browser, or through your backend": examples/cube.md
       - Supabase from the browser: https://unytics.io/bi-components/examples/supabase/
-      - Metrics documentation in Docusaurus: examples/docusaurus-site.md
-    - 2 · Your backend:
-      - Dashboard on a FastAPI backend: examples/fastapi-direct.md
-    - 3 · Sandbox:
-      - Playground: https://unytics.io/bi-components/examples/playground/
-      - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit-basic/
-      - Host with a semantic layer: examples/sandbox-semantic-layer/host.html
-      - Host with direct queries: examples/sandbox-direct-queries/host.html
-      - A chat on the Vercel AI SDK: examples/ai-sdk.md
-      - An MCP App, in Claude or ChatGPT: examples/mcp-app.md
-      - In Open WebUI: examples/open-webui.md
-    - React, Vue and Svelte apps:
+    - By front:
       - A React app: examples/react-app.md
       - A Vue app: examples/vue-app.md
-      - A SvelteKit app: examples/svelte-app.md
-    - Generative UI:
-      - About these conversations: examples/generative-ui/README.md
-      - A conversation in A2UI: examples/generative-ui/a2ui.html
-      - A conversation in json-render: examples/generative-ui/json-render.html
-      - A conversation in Markdoc: examples/generative-ui/markdoc.html
+      - A Svelte app: examples/svelte-app.md
+      - Metrics documentation in Docusaurus: examples/docusaurus-site.md
+      - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit-basic/
+    - In a chat:
+      - A chat on the Vercel AI SDK: examples/ai-sdk.md
+      - A dashboard in Open WebUI: examples/open-webui.md
+      # The page of the example is a section of the guide
+      - An MCP App: https://unytics.io/bi-components/guides/mcp-apps/#run-the-example
+      - Conversations in A2UI, json-render, Markdoc: examples/generative-ui/README.md
   - Components: components.md
   - Guides:
     - Get started: guides/index.md
@@ -131,6 +130,8 @@ markdown_extensions:
   - pymdownx.superfences
   - pymdownx.snippets:
       check_paths: true
+      # A part of a file (--8<-- "file:section") loses the indentation it has in the file
+      dedent_subsections: true
   - pymdownx.tabbed:
       alternate_style: true
 plugins:
@@ -150,6 +151,7 @@ plugins:
         # Merged examples: their page leads to the page that holds them
         examples/cube-backend.md: examples/cube.md#through-your-backend
         examples/github-stars.md: examples/conference-proposals.md#github-stars
+        examples/mcp-app.md: guides/mcp-apps.md#run-the-example
 extra_css:
   - stylesheets/extra.css
 extra:

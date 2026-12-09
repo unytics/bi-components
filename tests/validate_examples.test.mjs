@@ -31,7 +31,7 @@ const NOT_DASHBOARDS = {
 
 // Components written to be refused, to show the refusal: the only errors the examples may give
 const REFUSED_ON_PURPOSE = [
-  /^docs\/examples\/sandbox-direct-queries\/host\.html:\d+  invalid-table-query  Forbidden keyword "select" in expression: \(select count\(\*\) from read_csv/,
+  /^docs\/examples\/sandbox-direct-queries\/index\.html:\d+  invalid-table-query  Forbidden keyword "select" in expression: \(select count\(\*\) from read_csv/,
 ];
 
 const COMPONENT = new RegExp(`<(${Object.keys(MANIFEST.tags).join('|')})[\\s>]`);

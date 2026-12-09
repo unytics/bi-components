@@ -12,9 +12,11 @@ const COMPONENTS = `${BASE}/bi-components/bi-components.js`;
 
 export function Dashboard({ json }: { json: unknown[] }) {
   const ref = useRef<HTMLDivElement>(null);
+  // --8<-- [start:embed] (a part shown by docs/examples/assemble.md)
   useEffect(() => {
     const dashboard = embedDashboard(ref.current!, { json, components: COMPONENTS, resolveQuery: resolveQuery(`${BASE}/api/queries`), autoHeight: true });
     return () => dashboard.destroy();
   }, [json]);
+  // --8<-- [end:embed]
   return <div ref={ref} className="dashboard" />;
 }

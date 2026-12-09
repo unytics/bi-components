@@ -74,7 +74,7 @@ resolveQuery: async (query) => {
 },
 ```
 
-`resolveQuery` usually forwards the query to your server. It can also call a semantic layer, or a database running in your page as in the [direct queries example](../examples/sandbox-direct-queries/host.html). The fields of a query and of an answer are the same as in setup 2: see [Your metrics engine](query-engine.md).
+`resolveQuery` usually forwards the query to your server. It can also call a semantic layer, or a database running in your page as in the [direct SQL example](../examples/sandbox-direct-queries/index.html). The fields of a query and of an answer are the same as in setup 2: see [Your metrics engine](query-engine.md).
 
 Before your function is called, `embedDashboard` has already checked the query: a message from its own frame only, lists of plain names, plain values in filters, a bounded `limit`, unknown fields dropped. What it cannot know is **which names exist and who may read them**: that is for your server to say.
 
@@ -332,8 +332,8 @@ Each frame loads the `bi-components.js` and `layout.css` found next to `bi-compo
 Examples of this setup:
 
 - [Playground](https://unytics.io/bi-components/examples/playground/): a chat product, with dashboards laid out by `layout.css`, viewer profiles, and a hostile dashboard being stopped.
-- [A Host with a semantic layer](../examples/sandbox-semantic-layer/host.html): a static page with a live view of the messages between the frame and the Host.
-- [A Host with direct queries](../examples/sandbox-direct-queries/host.html): SQL expressions from the frame, checked then run by the Host.
+- [A model-written dashboard, on named measures](../examples/sandbox-semantic-layer/index.html): a static page with a live view of the messages between the frame and the Host.
+- [A model-written dashboard, with direct SQL](../examples/sandbox-direct-queries/index.html): SQL expressions from the frame, checked then run by the Host.
 - [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/): a sandboxed dashboard among native widgets.
 - [A chat on the Vercel AI SDK](../examples/ai-sdk.md): a dashboard as the result of a tool, in a React app.
-- [An MCP App](../examples/mcp-app.md): a dashboard in the conversation of Claude or ChatGPT.
+- [An MCP App](mcp-apps.md#run-the-example): a dashboard in the conversation of Claude or ChatGPT.

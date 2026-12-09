@@ -6,6 +6,7 @@
 //     /static_bi/...                        -> /bi-components/...
 //     /bi-components/docs/...               -> /bi-components/...        (pages used to live under /docs)
 //     examples that were renamed            -> their new name
+//     the page host.html of the two model-written dashboards -> the index.html of their folder
 //     the CopilotKit chat, removed          -> the AI SDK chat
 //     the Streamlit playground, offline     -> the playground
 //     Cube through your backend, offline    -> the page of the Cube example
@@ -46,6 +47,10 @@ const MOVED = [
   [`${SITE}/examples/01-duckdb-wasm-standalone`, `${SITE}/examples/sales-dashboard`],
   [`${SITE}/examples/02-iframe-semantic-playground`, `${SITE}/examples/sandbox-semantic-layer`],
   [`${SITE}/examples/03-iframe-duckdb-host-worker`, `${SITE}/examples/sandbox-direct-queries`],
+  // The two model-written dashboards: their page was host.html, it is now the index.html of their folder. After the
+  // two rules above, so that an address of before them goes there in the same hop.
+  [`${SITE}/examples/sandbox-semantic-layer/host.html`, `${SITE}/examples/sandbox-semantic-layer/`],
+  [`${SITE}/examples/sandbox-direct-queries/host.html`, `${SITE}/examples/sandbox-direct-queries/`],
   // examples that were removed lead to the list of examples
   [`${SITE}/examples/gcp_release_notes`, `${SITE}/examples`],
   [`${SITE}/examples/gcp-release-notes`, `${SITE}/examples`],

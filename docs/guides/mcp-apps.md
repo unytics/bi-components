@@ -54,7 +54,15 @@ Who sees what is the job of the engine: the server forwards the queries with the
 
 ## Run the example
 
-[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. [Its page](../examples/mcp-app.md) shows its code and says how to run it and connect it to Claude and to ChatGPT.
+[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is a server in Node, with the official TypeScript SDK and DuckDB, on the orders of the other examples. Ask "show me revenue by country and by channel": the model writes a dashboard, the server checks it, and the client shows it. A click on a bar filters the other charts, and the model is told what is selected. No key is needed to run the server. It shows how to write your own server, with rights per user; without them, `npx bi-components mcp` (above) is the same server in one command.
+
+**Try it online.** The server runs at this address, over streamable HTTP, read-only, on the public sample orders:
+
+```
+https://unytics.io/bi-components/examples/mcp-app/mcp
+```
+
+Add it in Claude or ChatGPT as a custom connector, with no authentication ([Connect it](#connect-it)), or open it with `npx @modelcontextprotocol/inspector`. Every session sees France, Germany, Italy and Spain only (`RIGHTS` in `server.mjs`): `run_queries` adds this restriction to every query. A real server takes the rights from the authentication of the session. It is [not yet checked in a client](#what-was-tested).
 
 The parts that come from the library:
 
@@ -73,6 +81,52 @@ mcpAppResource({
 ```
 
 `run_queries` runs, for each query: `sanitizeSpec`, `validateTableSpec` against your tables, `restrictFilters` with the rights of the user of the MCP session, then `compileSQL`. A query outside the tables or the rights is refused, whatever the dashboard sends.
+
+??? example "`tools.mjs`: the three tools and the resource"
+
+    Without the SDK and without a database: those of `npx bi-components mcp`, with queries in table mode and the rights of the user. The tests of the repository call them.
+
+    ```js title="tools.mjs"
+    --8<-- "docs/examples/mcp-app/tools.mjs"
+    ```
+
+??? example "`server.mjs`: the MCP server"
+
+    DuckDB on `orders.csv`, the resource of the interface, the three tools, over HTTP.
+
+    ```js title="server.mjs"
+    --8<-- "docs/examples/mcp-app/server.mjs"
+    ```
+
+### Run it locally
+
+From a clone of the repository (the server imports the checks of `src/`):
+
+```bash
+cd docs/examples/mcp-app
+npm install
+npm start          # MCP server on http://localhost:3001/mcp
+```
+
+| Variable | |
+|---|---|
+| `PORT` | `3001` by default. |
+| `BI_COMPONENTS_HOST` | The address of `bi-components-host.js` the interface loads, and its frames the `bi-components.js` next to it. jsDelivr, with a pinned version, by default. |
+| `APP_DOMAIN` | The origin of your app, given as `_meta.ui.domain`. ChatGPT asks for it to publish an app. |
+| `MCP_PATH` | The path of the endpoint: `/mcp` by default. The online server uses `/bi-components/examples/mcp-app/mcp`. |
+
+To try the tools without a client: `npx @modelcontextprotocol/inspector`, then connect to `http://localhost:3001/mcp`.
+
+### Connect it
+
+Claude and ChatGPT reach a server on the internet, over HTTPS: the online one, `https://unytics.io/bi-components/examples/mcp-app/mcp`, or yours. For a test of yours, expose the local server with a tunnel (`cloudflared tunnel --url http://localhost:3001`, or `ngrok http 3001`) and use the address it gives, followed by `/mcp`.
+
+- **Claude** (claude.ai or Claude Desktop): Settings, Connectors, Add custom connector, then the address. In a conversation, turn the connector on.
+- **ChatGPT**: Settings, Apps, Advanced settings, turn developer mode on; then Create app, with the address and no authentication. In a conversation, choose the app.
+
+Then ask: "Read the BI Components reference, then show me revenue by country and by channel for the last quarter."
+
+The [README of the example](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check a client: the dashboard, its height, a dashboard refused, the queries, the rights, what the model is told, a dashboard that tries to write in the conversation, the theme.
 
 ## Security
 
