@@ -106,7 +106,7 @@ jobs:
       - name: bi-components check-supabase (pg)
         continue-on-error: true
         run: |
-          npm install --no-save --no-package-lock pg@8 > /dev/null
+          npm install --no-save --no-package-lock pg@8 postgres@3 > /dev/null
           node -e '
             const { parse } = require("pg-connection-string");
             const url = process.env.SUPABASE_DB_URL;
@@ -117,7 +117,6 @@ jobs:
               "password:", parsed.password === decodeURIComponent(m[2] || ""), "query string:", url.includes("?"));
           '
           # Which driver takes the password: pg (plain, then TLS) and postgres.js, `select 1` only
-          npm install --no-save --no-package-lock postgres@3 > /dev/null
           node -e '
             const url = process.env.SUPABASE_DB_URL;
             const m = /^postgres(?:ql)?:\/\/[^:@\/]*:(.*)@/.exec(url) || [];
