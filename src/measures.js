@@ -4,7 +4,7 @@
 //   import { measuresDictionary, measuresText } from 'bi-components/src/measures.js';
 //   validateDashboard(html, { dictionary: measuresDictionary(model) });
 //
-// `model` is the JSON of a file of measures (docs/guides/measures.md). JavaScript reads no YAML:
+// `model` is the JSON of a file of measures (docs/guides/measures-and-sql.md, A file of measures). JavaScript reads no YAML:
 // `python -m bi_components measures measures.yaml --json` writes the JSON of a YAML file, and checks it.
 // The Python package (python/src/bi_components/measures.py) writes the same dictionary and the same text:
 // the cases of tests/fixtures/measures.json run in both languages. Pure: no DOM, no import.

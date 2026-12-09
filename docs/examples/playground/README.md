@@ -107,7 +107,7 @@ The policy of the frame names these files (and `ssf.js`, next to `bi-components.
 
 Because both files come from the published site, a change you make to `src/` here is not seen. Run `npm ci && npm run build` at the root of the repository, serve it (`python3 -m http.server 8000`), then start the server with `BI_COMPONENTS_URL=http://localhost:8000/dist/bi-components.js`.
 
-The [smaller Streamlit example](../streamlit-basic) gives its dashboards no other file: its frames download `bi-components.js` and nothing else. Reference: [Give dashboards a look](../../guides/sandbox.md#6-give-dashboards-a-look).
+The [smaller Streamlit example](../streamlit-basic) gives its dashboards no other file: its frames download `bi-components.js` and nothing else. Reference: [Theme, layout, formats, language: in a sandboxed frame](../../guides/customization.md#in-a-sandboxed-frame).
 
 ## Security
 

@@ -14,12 +14,12 @@ Their weight, in version 1.10.0:
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
-| `bi-components.js` | 328 kB | 106 kB |
-| `echarts.js` | 1,122 kB | 368 kB |
+| `bi-components.js` | 330 kB | 107 kB |
+| `echarts.js` | 1,122 kB | 369 kB |
 | `ssf.js` | 24 kB | 8 kB |
 | `bi-components-host.js` | 157 kB | 56 kB |
 
-A page of score cards and tables downloads 106 kB compressed (113 kB with a spreadsheet format), and a page with charts 474 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
+A page of score cards and tables downloads 107 kB compressed (115 kB with a spreadsheet format), and a page with charts 476 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
 
 **Keep the files together.** `bi-components.js` loads `echarts.js` and `ssf.js` from the folder it comes from. Copy the whole `dist/` folder, not one file: a chart next to a `bi-components.js` copied alone shows *bi-components.js loads echarts.js from the same folder: copy it next to it*.
 

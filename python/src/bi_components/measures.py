@@ -12,7 +12,8 @@ The file is trusted: its SQL goes into the queries as written. What comes from a
 are looked up in the file, values are query parameters.
 
 `src/measures.js` writes the same dictionary and the same text from the JSON of a file. The cases of
-`tests/fixtures/measures.json` run in both languages. See https://unytics.io/bi-components/guides/measures/
+`tests/fixtures/measures.json` run in both languages.
+See https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures
 """
 
 from __future__ import annotations

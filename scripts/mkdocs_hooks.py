@@ -14,13 +14,16 @@ examples/vue-static/, examples/svelte-static/ and examples/docusaurus/: their so
 mkdocs.yml).
 """
 
+import json
 import logging
 import os
 import re
 import shutil
 import sys
+import textwrap
 from pathlib import Path
 
+from mkdocs.structure.files import File
 from mkdocs.structure.toc import TableOfContents
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -58,17 +61,60 @@ def on_nav(nav, config, files):
 
 
 # A line `--8<-- "path"` includes a file (pymdownx.snippets), after this hook has seen the page: the
-# included text is put here, so that llms-full.txt holds it and not the directive.
+# included text is put here, so that llms-full.txt holds it and not the directive. As pymdownx.snippets does (with
+# dedent_subsections in mkdocs.yml), `path:name` includes the lines between `--8<-- [start:name]` and
+# `--8<-- [end:name]`, dedented; `path:3:9` includes lines 3 to 9 (`path:3`, from line 3), dedented; a whole file
+# loses its section markers.
 _INCLUDE = re.compile(r'^([ \t]*)--8<--\s+"([^"]+)"[ \t]*$', re.MULTILINE)
+_MARKER = re.compile(r"-+8<-+[ \t]+\[[ \t]*(start|end)[ \t]*:[ \t]*([a-z][-_0-9a-z]*)[ \t]*\]", re.IGNORECASE)
+_TARGET = re.compile(r"^(.*?)(?::(\d+)(?::(\d*))?|:([a-z][-_0-9a-z]*))?$", re.IGNORECASE)
 
 
-def _with_includes(markdown, root):
+def _section(lines, name):
+    """The lines between the markers of the section `name`, or None when the file has no such section."""
+    kept, inside, found = [], False, False
+    for line in lines:
+        marker = _MARKER.search(line)
+        if marker and marker.group(2) == name:
+            if marker.group(1).lower() == "start":
+                inside = found = True
+                continue
+            if inside:
+                break
+        elif marker:
+            continue
+        elif inside:
+            kept.append(line)
+    return kept if found else None
+
+
+def _snippet(root, target):
+    """The text a `--8<--` line with this target includes, or None when it cannot be found."""
+    path, first, last, name = _TARGET.match(target).groups()
+    file = root / path
+    if not file.is_file():
+        return None
+    lines = file.read_text(encoding="utf-8").splitlines()
+    if name:
+        lines = _section(lines, name)
+        if lines is None:
+            return None
+    elif first:
+        lines = lines[max(int(first) - 1, 0):int(last) if last else None]
+    else:
+        return "\n".join(line for line in lines if not _MARKER.search(line))
+    return textwrap.dedent("\n".join(lines))
+
+
+def _with_includes(markdown, root, depth=0):
     def include(match):
-        indent, path = match.groups()
-        file = root / path
-        if not file.is_file():
+        indent, target = match.groups()
+        text = _snippet(root, target)
+        if text is None:
             return match.group(0)
-        return "\n".join(indent + line if line else line for line in file.read_text(encoding="utf-8").splitlines())
+        if depth < 3:
+            text = _with_includes(text, root, depth + 1)
+        return "\n".join(indent + line if line else line for line in text.splitlines())
 
     return _INCLUDE.sub(include, markdown)
 
@@ -87,7 +133,46 @@ def on_page_context(context, page, config, nav):
     return context
 
 
+# mkdocs-redirects writes a page that adds the anchor of the old address to the new one: an old address that pointed
+# at a section of a merged page (guides/contract/#capabilities, now guides/query-engine/#the-contract) would go to
+# #the-contract#capabilities, which matches nothing, and the browser shows the top of the page. Its script is
+# rewritten here: the old anchor when the new page has a heading with that id, otherwise the anchor of the map.
+_REDIRECT_SCRIPT = re.compile(
+    r'<script>var anchor=window\.location\.hash\.substr\(1\);'
+    r'location\.href="([^"#]*)#([^"]*)"\+\(anchor\?"#"\+anchor:""\)</script>'
+)
+_HEADING_ID = re.compile(r'<h[1-6][^>]*\bid="([^"]+)"')
+
+
+def anchored_redirect(redirect_html, target_html):
+    """The redirect page, with a script that keeps the old anchor only when the target page has that heading."""
+    ids = sorted(set(_HEADING_ID.findall(target_html)))
+
+    def script(match):
+        url, fragment = match.groups()
+        return (f"<script>var ids={json.dumps(ids, separators=(",", ":"))},anchor=window.location.hash.substr(1);"
+                f'location.href="{url}#"+(ids.indexOf(anchor)>=0?anchor:"{fragment}")</script>')
+
+    return _REDIRECT_SCRIPT.sub(script, redirect_html)
+
+
+def _anchor_redirects(config):
+    plugin = config["plugins"].get("redirects")
+    if plugin is None:
+        return
+    for old, new in plugin.config.get("redirect_maps", {}).items():
+        page, _, fragment = new.partition("#")
+        if not fragment or "://" in page:
+            continue
+        files = [File(path, config["docs_dir"], config["site_dir"], config["use_directory_urls"]) for path in (old, page)]
+        redirect, target = (Path(file.abs_dest_path) for file in files)
+        if redirect.is_file() and target.is_file():
+            html = anchored_redirect(redirect.read_text(encoding="utf-8"), target.read_text(encoding="utf-8"))
+            redirect.write_text(html, encoding="utf-8")
+
+
 def on_post_build(config):
+    _anchor_redirects(config)
     site = Path(config["site_dir"])
     name, description = config["site_name"], config.get("site_description") or ""
 

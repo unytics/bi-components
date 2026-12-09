@@ -66,7 +66,7 @@ const TEST_ENGINE_USAGE = `Usage: bi-components test-engine <url> [options]
 Runs the conformance suite against an engine: the queries the components send, POSTed to <url> as <source-api>
 sends them ({ "queries": { id: query } }), and checks of the answers. It asks the capabilities first, and takes the
 names from them (the first measure, the first dimension). A case the engine does not claim is skipped.
-No value is expected: it runs on any data. See https://unytics.io/bi-components/guides/conformance/
+No value is expected: it runs on any data. See https://unytics.io/bi-components/guides/query-engine/#test-your-engine
 
 Options:
   --header "Name: value"         A header of every request, such as "Authorization: Bearer ...". Repeat it for several.

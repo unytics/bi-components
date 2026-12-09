@@ -17,7 +17,7 @@ comes back as a `QueryError`, with its message.
 
 What Cube does not answer in one query (a comparison, weeks a year before, a histogram) is the layer of the
 engines (`bi_components.engine_layer`): simple queries, written here as Cube queries, and their rows joined
-there, as for MetricFlow. See https://unytics.io/bi-components/guides/cube/
+there, as for MetricFlow. See https://unytics.io/bi-components/guides/semantic-layers/#cube
 """
 
 from __future__ import annotations
