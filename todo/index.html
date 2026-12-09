@@ -2601,7 +2601,7 @@
 <td>2</td>
 <td><a href="#2-le-modele-lit-les-chiffres-les-premieres-pr">Le modèle lit les chiffres : les premières PR</a> (du prototype à la bibliothèque, dont le playground réécrit)</td>
 <td>1</td>
-<td>7 × S, 3 × M, 1 × L, 1 × M à L</td>
+<td>8 × S, 4 × M, 1 × M à L</td>
 <td>Agents</td>
 </tr>
 <tr>
@@ -2679,20 +2679,21 @@
 <li><strong>Fait quand</strong> : le mainteneur a tranché les décisions ouvertes, et un premier jeu de vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? ») est écrit.</li>
 </ul>
 <h3 id="2-le-modele-lit-les-chiffres-les-premieres-pr">2 · Le modèle lit les chiffres : les premières PR<a class="headerlink" href="#2-le-modele-lit-les-chiffres-les-premieres-pr" title="Permanent link">¶</a></h3>
-<p>Le détail, avec le test clé de chacune : <a href="model-reads-data/#3-du-prototype-a-la-bibliotheque-le-plan-en-petites-pr">§3 du cadrage</a>. Chacune fusionnable seule :</p>
+<p>Le détail, avec le test clé de chacune : <a href="model-reads-data/#3-du-prototype-a-la-bibliotheque-le-plan-en-petites-pr">§3 du cadrage</a>. Chacune fusionnable seule (c retirée, remplacée par la résolution automatique dans g) :</p>
 <ul>
 <li><strong>a. Le contrat</strong> (S) : <code>capabilities.results</code>, <code>meta.computed_at</code>, <code>refresh</code> gardé par <code>sanitizeSpec</code>.</li>
 <li><strong>b. L'heure dans les composants</strong> (S) : « chiffres de 10 h » et « Actualiser ».</li>
-<li><strong>c. Brancher un autre moteur dans le frame</strong> (S) : le moteur d'état dans le frame d'<code>embedDashboard</code>.</li>
 <li><strong>d. Libellés des axes</strong> (S) : depuis <code>meta.labels</code> en mode table.</li>
 <li><strong>e. <code>query_data</code> réel</strong> (M) : <code>Conversation</code> Python puis JavaScript, MCP, Open WebUI, plafonds. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.</li>
 <li><strong>f. Signature réelle</strong> (M) : HMAC dérivée de <code>BIC_VIEWS_SECRET</code>, <code>extractViews</code> qui rend <code>signature</code> et <code>refresh</code>. Le frame ne reçoit jamais le SQL.</li>
-<li><strong>g. <code>embedConversation</code> et le runtime du fil</strong> (L) : le protocole sort du dossier d'exemple ; un document rouvert s'affiche sans aucune requête.</li>
+<li><strong>g. Étendre <code>embedDashboard</code></strong> (M) : l'état comme source (une balise lit l'entrée d'état si elle existe, sinon le moteur), <code>append</code> et streaming, événements (<code>open-artifact</code>), retrait de ce que seul le Host écrit ; un document rouvert s'affiche sans aucune requête. Plus d'<code>embedConversation</code>.</li>
 <li><strong>h. Le validateur</strong> (M) : colonnes et grain de l'état, avertissement sur une valeur de filtre littérale dans une <code>&lt;source-view&gt;</code>.</li>
 <li><strong>i. La référence du prompt</strong> (S) : fil ou artefact, mesures d'abord, pas de filtre en dur.</li>
 <li><strong>j. Le playground réécrit</strong> (M à L) : fil en iframe, versions d'artefact, conversations enregistrées migrées, premier test navigateur de l'interface.</li>
 <li><strong>k. L'exemple de cache</strong> (S) : un <code>dict</code> en mémoire, clé calculée après les droits.</li>
 <li><strong>l. Le guide</strong> (S) : <em>Generative AI</em>, <em>Security model</em>, <em>Sandbox</em>, <em>API</em>.</li>
+<li><strong>m. <code>&lt;period-filter&gt;</code> par mois et relatif</strong> (S) : choix par mois, « mois dernier ».</li>
+<li><strong>n. Une seule requête au chargement</strong> (S) : attendre la valeur par défaut des filtres avant la première demande.</li>
 <li><strong>Fait quand</strong> : chez le premier client, avant le 31 janvier 2027, une conversation lit les chiffres et les commente, et un artefact créé sur demande rejoue ses requêtes avec l'heure des chiffres. Décision sur le pari le 15 février 2027.</li>
 </ul>
 <h3 id="3-evaluations-avec-de-vrais-modeles-et-de-vraies-questions">3 · Évaluations avec de vrais modèles et de vraies questions<a class="headerlink" href="#3-evaluations-avec-de-vrais-modeles-et-de-vraies-questions" title="Permanent link">¶</a></h3>
