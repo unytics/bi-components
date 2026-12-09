@@ -102,7 +102,7 @@ class BundlerTest(unittest.TestCase):
         self.assertNotIn("source-cube", js)
         self.assertNotIn("connect:", js)
         self.assertEqual(bundler.cube_address("http://localhost:8000/dist/bi-components.js"), "http://localhost:8000/src/connectors/cube.js")
-        self.assertEqual(bundler.cube_address("https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js"), "https://cdn.jsdelivr.net/npm/bi-components@1.9.0/src/connectors/cube.js")
+        self.assertEqual(bundler.cube_address("https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js"), "https://cdn.jsdelivr.net/npm/bi-components@1.10.0/src/connectors/cube.js")
         self.assertNotIn("srcdoc", js)
         self.assertIn('slot("code").innerHTML = highlight(dashboard.html.trim())', js)
         self.assertIn("return escapeHtml(source)", js)
