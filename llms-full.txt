@@ -1615,7 +1615,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 | Show dashboards in Claude or ChatGPT | [an MCP App](mcp-app.md): add `https://unytics.io/bi-components/examples/mcp-app/mcp` to your client, or run the server yourself |
 | Answer with dashboards in Open WebUI, the open-source chat interface | [in Open WebUI](open-webui.md) |
 | Show each user only their rows, with Supabase and no server | [Supabase from the browser](supabase/index.html): two accounts, row-level security by the JWT |
-| Answer the queries with Cube | [Cube from the browser](cube.md), or [Cube through your backend](cube-backend.md) ([try it online](https://unytics.io/bi-components/examples/cube-backend/app/)) |
+| Answer the queries with Cube | [Cube](cube.md): from the browser, or through your backend |
 
 ## Playground
 
@@ -1646,7 +1646,7 @@ You write the dashboard, the browser answers: `<source-table>` loads a file into
 | [GitHub stars](github-stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md) |
 | [Conference proposals](conference-proposals.md) | A nested JSON answer made flat by a SQL view, and a grid of charts to explore it. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
 | [Metrics documentation in Docusaurus](docusaurus-site.md) ([open it](https://unytics.io/bi-components/examples/docusaurus/)) | A Docusaurus site whose MDX pages say what each metric of the shop means, and show it: score cards, a line chart compared with the year before, breakdowns, a table, filters for each page, and the light and dark mode of the site. `bi-components/react` in the browser only, on DuckDB-WASM and the file of measures, whose definitions the pages print. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus) |
-| [Cube from the browser](cube.md) | Named measures answered by [Cube](../guides/cube.md#from-the-browser), queried by the page itself with `<source-cube>`. Two viewer profiles, each a token: Cube applies its countries. Public tokens, on public sample data. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) |
+| [Cube, from the browser](cube.md#from-the-browser) | Named measures answered by [Cube](../guides/cube.md#from-the-browser), queried by the page itself with `<source-cube>`. Two viewer profiles, each a token: Cube applies its countries. Public tokens, on public sample data. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) |
 | [Supabase from the browser](supabase/index.html) | Two demo accounts, Store North and Store South, and one dashboard answered by a live Supabase project from the browser: switch accounts and the numbers change, because Postgres row-level security reads the store from the JWT. Named measures only (`bi.bi_query`), no server of ours. `sample.sql` starts a project of yours. [Guide](../guides/supabase.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase) |
 
 ## 2 · Your backend
@@ -1656,7 +1656,7 @@ You write the dashboard, your server answers. No frame and no DuckDB-WASM: `<sou
 | Example | What it shows | Source |
 |---|---|---|
 | [A dashboard on a FastAPI backend](fastapi-direct.md) | A Markdown page of this site. Named measures (no `table` attribute), answered by the FastAPI server of the playground, used as it is. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request. The server answers named measures only; an endpoint can also accept SQL expressions and named queries ([guide](../guides/backend.md#3-sql-expressions-and-named-queries)). | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
-| [A dashboard on Cube, through your backend](cube-backend.md) | The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: [try it online](https://unytics.io/bi-components/examples/cube-backend/app/), or run Cube and FastAPI on your machine. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) |
+| [Cube, through your backend](cube.md#through-your-backend) | The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: run Cube and FastAPI on your machine. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) |
 
 ## 3 · Sandbox
 
@@ -1664,8 +1664,7 @@ Someone else writes the dashboard: a model, another user. It lives in `<iframe s
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Playground](https://unytics.io/bi-components/examples/playground/) | The chat product above, served by FastAPI: a static page and two endpoints. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi) |
-| [Playground, on Streamlit](https://unytics.io/bi-components/examples/playground-streamlit/) | The same playground served by Streamlit: the same interface as one full-page component, the same engine and the same answers. For teams already building with Streamlit. An application needs only one of the two servers: see [Python, FastAPI, Streamlit](../guides/python.md). | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit) |
+| [Playground](https://unytics.io/bi-components/examples/playground/) | The chat product above, served by FastAPI: a static page and two endpoints. The same playground can be served by Streamlit, as one full-page component, on your machine ([`servers/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit)); an application needs only one of the two servers: see [Python, FastAPI, Streamlit](../guides/python.md). | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi) |
 | [A Host with a semantic layer](sandbox-semantic-layer/host.html) | The smallest Host to read: a static page, no server. Generated dashboards including custom ECharts charts and a hostile page, a light and dark switch without reload, user profiles with row-level security, and a live view of the messages between the frame and the Host. Named measures, answered by a JavaScript simulation of a measures engine (see below). | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer) |
 | [A Host with direct queries](sandbox-direct-queries/host.html) | SQL expressions from the frame. The Host validates each query (`validateTableSpec`: the columns of `orders` only), compiles it to SQL, runs it in its own DuckDB-WASM and shows the SQL it ran. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) |
 | [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) | A sandboxed dashboard as one element of an ordinary Streamlit page, among native widgets: a select box for the viewer, a toggle for the theme, tabs. Queries are answered in Python by DuckDB, with row-level security. Start here to add dashboards to a Streamlit app. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
@@ -1709,7 +1708,7 @@ These folders are not pages. The examples above run on them.
 |---|---|---|
 | [`data`](https://github.com/unytics/bi-components/tree/main/docs/examples/data) | The sample orders (`orders.csv`, written by `generate_orders.mjs`) and their file of measures (`measures.json`). | Every example, the tests and the [evaluations](../guides/evals.md) |
 | [`metricflow`](https://github.com/unytics/bi-components/tree/main/docs/examples/metricflow) | A dbt project on the orders, with the same measures, for [MetricFlow](../guides/metricflow.md). | The playground, as a second engine |
-| [`cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) | A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. [Guide](../guides/cube.md) | [Cube from the browser](cube.md), [Cube through your backend](cube-backend.md), the playground |
+| [`cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) | A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. [Guide](../guides/cube.md) | [Cube](cube.md), the playground |
 
 ## Run them locally
 
@@ -1741,7 +1740,7 @@ Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http
 
 The React, Vue and SvelteKit apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
 
-The playground, the Streamlit example, the Cube server, the MCP App and the chat on the AI SDK are applications: see their pages ([Cube through your backend](cube-backend.md), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md)) or their READMEs.
+The playground, the Streamlit example, the Cube server, the MCP App and the chat on the AI SDK are applications: see their pages ([Cube](cube.md#run-it), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md)) or their READMEs.
 
 The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download `dist/bi-components.js`, next to the `dist/bi-components-host.js` their Host imports.
 
@@ -1957,16 +1956,22 @@ Proposals sent to a conference, read from an API that answers nested JSON. A `<s
 
 ---
 
-Page: Cube from the browser
+Page: Cube: from the browser, or through your backend
 Address: https://unytics.io/bi-components/examples/cube/
 
-# Cube from the browser
+# Cube: from the browser, or through your backend
+
+[Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) · [Guide](../guides/cube.md)
+
+One dashboard on [Cube](https://cube.dev), asked in two ways: from the browser, as on this page, or [through your backend](#through-your-backend), whose server turns each query into a query of Cube and applies the rights of the viewer. Cube runs on Cloud Run, on the public sample orders of the examples ([its folder](https://github.com/unytics/bi-components/tree/main/docs/examples/cube)).
+
+## From the browser
 
 <span class="setup__tag">1 · Static page</span>
 
-[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) · [Guide](../guides/cube.md#from-the-browser)
+[Source of this page](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) · [Guide](../guides/cube.md#from-the-browser)
 
-The components of this page send their queries straight to [Cube](https://cube.dev), with no server of ours between them: `<source-cube>` turns each query into a query of Cube's REST API. Cube runs on Cloud Run, on the public sample orders of the examples ([its folder](https://github.com/unytics/bi-components/tree/main/docs/examples/cube)).
+The components of this page send their queries straight to Cube, with no server of ours between them: `<source-cube>` turns each query into a query of Cube's REST API.
 
 **A public token, for public data only.** This page writes its tokens in the HTML, signed with the public secret of the example: anyone can read them and use them. That is fine for sample orders, never for your data. With your data, the page asks your backend for a short token signed for the viewer (`token-url`), and Cube applies its rules: see [Who sees what](../guides/cube.md#who-sees-what).
 
@@ -2036,6 +2041,451 @@ The components of this page send their queries straight to [Cube](https://cube.d
 The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) uses this Cube too: choose Cube in its account menu: the page asks Cube for the dashboards a model writes, with the same tokens; their sandboxed frame has no network ([how](../guides/cube.md#in-a-sandboxed-frame)).
 
 The "Western Europe" token carries `"countries": ["France", "Germany", "Spain"]`: Cube adds them as a filter to every query (`queryRewrite` in [`cube.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/cube/cube.js)). The country filter of the page cannot show another country: the page would need another token.
+
+## Through your backend
+
+<span class="setup__tag">2 · Your backend</span>
+
+[Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) · [Guide](../guides/cube.md#the-example)
+
+The dashboard of the [FastAPI example](fastapi-direct.md), answered by a self-hosted Cube on the same orders. The tags do not change: `<score-card measure="revenue" compare>` asks for `revenue`, and the Python package (`bi_components.cube`) turns the query into a query of Cube's REST API. The server checks each query and applies the rights of the viewer.
+
+```
+dashboard.html ── POST /api/queries ──> app.py (FastAPI) ── /cubejs-api/v1/load ──> Cube ──> DuckDB, orders.csv
+                                         checks each query,
+                                         applies the viewer's rights
+```
+
+This version runs on your machine ([Run it](#run-it)), not on this site. Choose who is viewing: the server applies the countries of the viewer. Its second page, `static`, sends the queries from the browser to Cube itself, with a token that `app.py` signs for the viewer, instead of a token written in the page. The secret of the example is public: never use it for real data.
+
+![The dashboard answered by Cube, viewed as Western Europe: four score cards, revenue by country with France, Germany and Spain only, revenue by week compared with last year, orders by category, order amounts, and a table by category](../assets/examples/cube-backend.webp)
+
+*Viewed as "Western Europe": the server gives Cube a filter on France, Germany and Spain, and Belgium and Italy never appear. Taken in Chromium with Cube 1.8.37 run by `npm start`, and `app.py`.*
+
+### The code
+
+The page: tags that name measures and dimensions, one `<source-api>`, and a select box for the viewer.
+
+```html title="dashboard.html"
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales, answered by Cube</title>
+  <!-- The dashboard of docs/examples/fastapi-direct.md: the same tags, another engine behind /api/queries -->
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1.5rem auto; max-width: 72rem; padding: 0 1rem; color: #1f2933; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 1rem 0; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr)); margin: 1rem 0; }
+    .kpis { --min: 11rem; }
+    .charts { --min: 20rem; }
+    .card { border: 1px solid #e4e7eb; border-radius: .5rem; padding: .75rem 1rem; }
+    .card h2 { font-size: .95rem; margin: 0 0 .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Sales, answered by Cube</h1>
+  <p>Each component names a measure of the Cube data model. The server turns its query into a query of Cube's REST API, with the rights of the viewer. <a href="static">The same dashboard, querying Cube from the browser</a>.</p>
+
+  <source-api url="api/queries" body='{"profile": "global_hq"}'></source-api>
+
+  <div class="toolbar">
+    <label>Viewing as
+      <select id="profile">
+        <option value="global_hq">Global HQ: every country</option>
+        <option value="western_europe">Western Europe: France, Germany, Spain</option>
+        <option value="unprovisioned">Unprovisioned: no country, refused</option>
+      </select>
+    </label>
+    <period-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></period-filter>
+    <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+    <value-filter dimension="country" type="select" label="Country"></value-filter>
+    <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year"></option-filter>
+    <option-filter option="exclude_discounts" type="toggle" label="Without discounts"></option-filter>
+  </div>
+
+  <div class="grid kpis">
+    <div class="card"><score-card title="Revenue" measure="revenue" compare></score-card></div>
+    <div class="card"><score-card title="Orders" measure="orders" compare></score-card></div>
+    <div class="card"><score-card title="Average order value" measure="avg_order_value" compare></score-card></div>
+    <div class="card"><score-card title="Discount rate" measure="discount_rate" compare></score-card></div>
+  </div>
+
+  <div class="grid charts">
+    <div class="card"><h2>Revenue by country</h2><bar-chart measure="revenue" by="country" sort-by="revenue desc" height="280px"></bar-chart></div>
+    <div class="card"><h2>Revenue by week</h2><line-chart measure="revenue" time="week" compare height="280px"></line-chart></div>
+    <div class="card"><h2>Orders by category</h2><pie-chart measure="orders" by="category" height="280px"></pie-chart></div>
+    <div class="card"><h2>Order amounts</h2><histogram-chart measure="orders" by="order_amount" bin-width="100" height="280px"></histogram-chart></div>
+  </div>
+
+  <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
+
+  <script type="module" src="src/bi-components.js"></script>
+  <script>
+    // Who is looking: every component asks again
+    document.getElementById('profile').addEventListener('change', (event) => {
+      document.querySelector('source-api').body = { profile: event.target.value };
+    });
+  </script>
+</body>
+</html>
+```
+
+The server: the Cube engine of the Python package, the profiles of the viewers, and `POST /api/queries`. It also serves `static.html`, the same dashboard whose queries go from the browser to Cube, and signs its tokens at `GET /cube-token`.
+
+```python title="app.py"
+"""The dashboard of the FastAPI example, answered by Cube.
+
+    npm install && npm start                     # Cube, on http://localhost:4000 (or: docker compose up)
+    pip install fastapi uvicorn
+    uvicorn app:app --app-dir docs/examples/cube --port 8000
+
+then open http://127.0.0.1:8000. The page is the dashboard of docs/examples/fastapi-direct.md, unchanged: its
+components name measures and dimensions (`revenue`, `country`), and `POST /api/queries` answers them with
+`bi_components.cube`, which turns each query into a query of Cube's REST API.
+
+http://127.0.0.1:8000/static is the same dashboard without this server between the page and Cube: its
+source-cube element sends the queries to Cube itself, with a token that `GET /cube-token` signs for the viewer. Cube
+applies the countries of the token (`queryRewrite` in cube.js).
+
+The viewer chooses a profile, as in the playground. Its countries are applied by the engine
+(`row_level_filters`); its name also goes to Cube in the token (`security_context`), where a `query_rewrite`
+of Cube could apply rules of its own.
+
+    CUBE_URL             the Cube server (http://localhost:4000)
+    CUBEJS_API_SECRET    the secret Cube checks the tokens with (the example's by default)
+    CUBE_PUBLIC_URL      the REST API of Cube as the browser reaches it, for /static (http://localhost:4000/cubejs-api/v1)
+    BASE_URL_PATH        the path the app is served under ('' by default; a path such as cube/app behind a proxy).
+                         The pages use relative addresses.
+
+`npx bi-components test-engine http://127.0.0.1:8000/api/queries` runs the conformance suite against it.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT / "python" / "src"))  # the package of the repository: no install needed here
+
+from bi_components import QueryError, answer_batch  # noqa: E402
+from bi_components.cube import cube_engine, cube_token  # noqa: E402
+
+# The secret of Cube: on this server only, never in a page
+API_SECRET = os.environ.get("CUBEJS_API_SECRET", "dev-secret-for-the-example")
+
+engine = cube_engine(
+    os.environ.get("CUBE_URL", "http://localhost:4000"),
+    api_secret=API_SECRET,
+    # The param of the playground's measures, as a Cube filter: the toggle "Without discounts" of the page
+    params={"exclude_discounts": {"type": "boolean", "label": "Without discounts",
+                                  "filters": [{"member": "orders.has_discount", "operator": "equals", "values": ["false"]}]}},
+)
+
+# Who may see what. A real application reads the viewer from its session, never from the request body.
+PROFILES = {
+    "global_hq": None,
+    "western_europe": {"country": ["France", "Germany", "Spain"]},
+    "unprovisioned": {"country": []},
+}
+
+# Where the browser reaches Cube's REST API, written in static.html
+CUBE_PUBLIC_URL = os.environ.get("CUBE_PUBLIC_URL", "http://localhost:4000/cubejs-api/v1")
+
+app = FastAPI()
+app.mount("/src", StaticFiles(directory=ROOT / "src"), name="src")  # the components, as ES modules
+
+
+@app.get("/", response_class=HTMLResponse)
+def page() -> str:
+    return (HERE / "dashboard.html").read_text(encoding="utf-8")
+
+
+@app.get("/static", response_class=HTMLResponse)
+def static_page() -> str:
+    """The dashboard answered by Cube itself, from the browser: this server only gives the token."""
+    return (HERE / "static.html").read_text(encoding="utf-8").replace("http://localhost:4000/cubejs-api/v1", CUBE_PUBLIC_URL)
+
+
+@app.get("/cube-token")
+def token(profile: str = "global_hq") -> dict:
+    """A token for the token-url of the source-cube element: Cube checks its signature and applies its countries.
+    Asked once per page, then again before it expires (15 minutes): the queries go from the browser to Cube.
+
+    A real application reads the viewer from its session (a cookie of this site), never from the address."""
+    if profile not in PROFILES:
+        raise HTTPException(403, "Unknown profile")
+    rights = PROFILES[profile]
+    # No `countries`: every country (queryRewrite in cube.js); an empty list: Cube refuses every query
+    return cube_token(API_SECRET, {"profile": profile, **({"countries": rights["country"]} if rights is not None else {})})
+
+
+@app.post("/api/queries")
+async def queries(request: Request) -> dict:
+    body = await request.json()
+    profile = body.get("profile", "global_hq") if isinstance(body, dict) else None
+    if profile not in PROFILES:
+        raise HTTPException(403, "Unknown profile")
+    rights = PROFILES[profile]
+    try:
+        return answer_batch(body, lambda spec: engine.query(spec, rights, security_context={"profile": profile}))
+    except QueryError as error:  # not a batch
+        raise HTTPException(400, str(error)) from None
+
+
+# Served under a path (https://example.com/cube/app/, behind a proxy): the app is mounted there, and
+# the path without its final slash leads to the page, whose relative addresses need it
+BASE_URL_PATH = os.environ.get("BASE_URL_PATH", "").strip("/")
+if BASE_URL_PATH:
+    inner, app = app, FastAPI()
+    app.add_api_route(f"/{BASE_URL_PATH}", lambda: RedirectResponse(f"/{BASE_URL_PATH}/", 308), include_in_schema=False)
+    app.mount(f"/{BASE_URL_PATH}", inner)
+```
+
+The data model of Cube: its measures and dimensions have the names of the other examples (`revenue`, `avg_order_value`, `country`...).
+
+```yaml title="model/cubes/orders.yml"
+# The orders of the examples, described to Cube. Each measure and dimension has the name it has in
+# docs/examples/data/measures.json, docs/examples/playground/core/measures.yaml and the dbt project
+# docs/examples/metricflow, and the same meaning: the dashboards of the examples work unchanged.
+#
+# What Cube has no field for goes in `meta`, which bi_components.cube reads from /meta:
+# `format` (eur, pct, int, dec or a pattern), `synonyms`, and `ratio` for a measure that is a ratio of two
+# additive ones (a comparison by week, or a histogram, adds them up again).
+cubes:
+  - name: orders
+    description: One row per order.
+    # The orders of docs/examples/data/orders.csv, with the discount column the other examples derive
+    # (docs/examples/metricflow/models/orders.sql). The path is read by DuckDB from the folder Cube runs in
+    # (docs/examples/cube, or /cube/conf in Docker).
+    #
+    # Amounts are exact decimals here. The other examples compute the discount on doubles, and how DuckDB
+    # rounds a double such as 877.55 * 0.10 changed between DuckDB 1 (Cube 1.8 has 1.5) and DuckDB 2: with
+    # decimals, every version gives the same rows. A few half cents are rounded up where the other examples
+    # round them down: their net revenue is 0.17 lower. python/tests/test_cube.py reads this SQL.
+    sql: >
+      select *, round(revenue * case
+          when channel = 'Marketplace' then 0.05
+          when channel = 'Web' and customer_type = 'Returning' then 0.10
+          else 0 end, 2) as discount
+      from (select * replace (cast(revenue as decimal(18, 2)) as revenue)
+            from read_csv('../data/orders.csv', header = true))
+
+    dimensions:
+      - name: order_date
+        sql: "{CUBE}.date"
+        type: time
+        title: Date
+      - name: country
+        sql: country
+        type: string
+        title: Country
+        description: Country of the customer.
+        meta:
+          synonyms: [market]
+      - name: channel
+        sql: channel
+        type: string
+        title: Channel
+        description: "Where the order was placed: Web, Store or Marketplace."
+        meta:
+          synonyms: [sales_channel]
+      - name: category
+        sql: category
+        type: string
+        title: Category
+        description: "Product category: Glasses, Sunglasses, Lenses or Accessories."
+        meta:
+          synonyms: [product_category]
+      - name: customer_type
+        sql: customer_type
+        type: string
+        title: Customer type
+        description: New or Returning.
+      - name: order_amount
+        sql: revenue
+        type: number
+        title: Order amount
+        description: "The revenue of one order, a number: for a histogram, with bin-width."
+      # For the param exclude_discounts of the playground
+      - name: has_discount
+        sql: "discount <> 0"
+        type: boolean
+        title: Has a discount
+        description: Whether the order got a discount (true or false).
+
+    measures:
+      - name: revenue
+        sql: revenue
+        type: sum
+        title: Revenue
+        description: Revenue of the orders, before discounts.
+        meta:
+          format: eur
+          synonyms: [sales, turnover]
+      - name: net_revenue
+        sql: revenue - discount
+        type: sum
+        title: Net revenue
+        description: Revenue minus discounts.
+        meta:
+          format: eur
+      - name: discounts
+        sql: discount
+        type: sum
+        title: Discounts
+        description: Discounts given on the orders.
+        meta:
+          format: eur
+      - name: orders
+        type: count
+        title: Orders
+        description: Number of orders.
+        meta:
+          format: int
+          synonyms: [order_count]
+      - name: units
+        sql: quantity
+        type: sum
+        title: Units
+        description: Number of items sold.
+        meta:
+          format: int
+          synonyms: [quantity]
+      # A distinct count cannot be added up again: a histogram or a comparison by week of it is refused
+      - name: countries
+        sql: country
+        type: count_distinct
+        title: Countries
+        description: Number of countries with an order.
+        meta:
+          format: int
+      - name: avg_order_value
+        sql: "{CUBE.revenue} / NULLIF({CUBE.orders}, 0)"
+        type: number
+        title: Average order value
+        description: Revenue divided by orders, computed on the whole group.
+        meta:
+          format: eur
+          synonyms: [aov, basket]
+          ratio: [revenue, orders]
+      - name: discount_rate
+        sql: "{CUBE.discounts} / NULLIF({CUBE.revenue}, 0)"
+        type: number
+        title: Discount rate
+        description: Discounts as a share of revenue.
+        meta:
+          format: pct
+          ratio: [discounts, revenue]
+      - name: web_revenue
+        sql: revenue
+        type: sum
+        title: Web revenue
+        description: Revenue of the orders placed on the Web.
+        filters:
+          - sql: "{CUBE}.channel = 'Web'"
+        meta:
+          format: eur
+      - name: web_share
+        sql: "{CUBE.web_revenue} / NULLIF({CUBE.revenue}, 0)"
+        type: number
+        title: Web share
+        description: Share of the revenue made on the Web.
+        meta:
+          format: pct
+          ratio: [web_revenue, revenue]
+```
+
+The configuration of Cube: DuckDB, the secret of the tokens, the pages allowed to call it from a browser, and the countries of a token applied to every query (`queryRewrite`).
+
+```js title="cube.js"
+// The configuration of the Cube server of the example, read by `npm start` (from this folder), by the Docker
+// image of docker-compose.yml (which mounts this folder as /cube/conf) and by the image of the Dockerfile (the
+// Cube of https://unytics.io/bi-components/examples/cube/). Environment variables override it.
+module.exports = {
+  // DuckDB in memory: the model reads ../data/orders.csv itself (model/cubes/orders.yml)
+  driverFactory: () => ({ type: 'duckdb' }),
+  // The secret the tokens are signed with. The example's: set CUBEJS_API_SECRET to your own anywhere else.
+  apiSecret: process.env.CUBEJS_API_SECRET || 'dev-secret-for-the-example',
+  // No Cube Store: the cache and the queue in memory, enough for one server and no pre-aggregations
+  cacheAndQueueDriver: 'memory',
+  schemaPath: 'model',
+  telemetry: false,
+  // Where the REST API is served: /cubejs-api/v1 by default. Behind the site, under its own path
+  // (/bi-components/examples/cube-api/v1): CUBE_BASE_PATH=/bi-components/examples/cube-api.
+  basePath: process.env.CUBE_BASE_PATH || '/cubejs-api',
+
+  // The pages that may call Cube from a browser (the source-cube element): CORS. The pages of this example (localhost),
+  // the site and its previews. Cube refuses the others in the browser; a token is still needed for any query.
+  // The playground asks Cube from its page (unytics.io), never from the sandboxed frame of a dashboard: no "null".
+  http: {
+    cors: {
+      origin: [
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+        'https://unytics.io',
+        /^https:\/\/([a-z0-9-]+\.)?bi-components-dev(-[a-z0-9]+)?\.pages\.dev$/,
+      ],
+      allowedHeaders: 'authorization,content-type,x-request-id',
+      maxAge: 600,
+    },
+  },
+
+  // Row-level security, applied by Cube to every query: the `countries` of the security context (the claims
+  // of the token, which your backend signs) are added as a filter. The page cannot remove it: it would need
+  // another token, and only the holder of the secret can sign one.
+  //
+  // A token without `countries` sees every country: the tokens of the parity tests and of app.py, and the
+  // public token of the site. In your own model, refuse a token without the claims you expect.
+  queryRewrite: (query, { securityContext }) => {
+    const countries = securityContext?.countries;
+    if (countries === undefined) {
+      return query;
+    }
+    if (!Array.isArray(countries) || !countries.length || !countries.every((country) => typeof country === 'string')) {
+      throw new Error('Access denied: no access to any country');
+    }
+    query.filters = [...(query.filters || []), { member: 'orders.country', operator: 'equals', values: countries }];
+    return query;
+  },
+};
+```
+
+### Run it
+
+Cube, from the folder of the example. Without Docker (Node 22 or later):
+
+```bash
+cd docs/examples/cube
+npm install
+npm start          # http://localhost:4000
+```
+
+or with Docker: `docker compose up`.
+
+Then the page, from the root of the repository:
+
+```bash
+pip install fastapi uvicorn
+uvicorn app:app --app-dir docs/examples/cube --port 8000
+```
+
+Open <http://127.0.0.1:8000>, and <http://127.0.0.1:8000/static> for the page that queries Cube itself. `app.py` imports the package from `python/src`: nothing else to install. `CUBE_URL` gives another Cube server.
+
+Test the endpoint with the [conformance suite](../guides/conformance.md):
+
+```bash
+npx bi-components test-engine http://127.0.0.1:8000/api/queries
+```
+
+`CUBEJS_API_SECRET` is the secret Cube checks its tokens with. The example has a default one: set your own anywhere else, for Cube and for `app.py`. `CUBE_PUBLIC_URL` is the address of Cube's REST API from the browser, for the `static` page, and `BASE_URL_PATH` the path the app is served under, behind a proxy (empty by default). The pages use relative addresses. [`Dockerfile.app`](https://github.com/unytics/bi-components/blob/main/docs/examples/cube/Dockerfile.app) builds the app as one image, for Cloud Run or any container platform.
 
 <script type="module" src="../../src/bi-components.js"></script>
 
@@ -2444,458 +2894,6 @@ This server answers named measures only. An endpoint can also accept SQL express
     document.querySelector('source-api').body = { profile: event.target.value };
   });
 </script>
-
----
-
-Page: Dashboard on Cube, through your backend
-Address: https://unytics.io/bi-components/examples/cube-backend/
-
-# A dashboard on Cube, through your backend
-
-<span class="setup__tag">2 · Your backend</span>
-
-[Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) · [Guide](../guides/cube.md#the-example)
-
-The dashboard of the [FastAPI example](fastapi-direct.md), answered by a self-hosted [Cube](https://cube.dev) on the orders of the examples. The tags do not change: `<score-card measure="revenue" compare>` asks for `revenue`, and the Python package (`bi_components.cube`) turns the query into a query of Cube's REST API. The server checks each query and applies the rights of the viewer.
-
-```
-dashboard.html ── POST /api/queries ──> app.py (FastAPI) ── /cubejs-api/v1/load ──> Cube ──> DuckDB, orders.csv
-                                         checks each query,
-                                         applies the viewer's rights
-```
-
-[Try it online](https://unytics.io/bi-components/examples/cube-backend/app/){ .md-button .md-button--primary }
-
-Online, `app.py` runs on Cloud Run in front of the Cube of [Cube from the browser](cube.md), on the public sample orders. Choose who is viewing: the server applies the countries of the viewer. Its second page, `static`, sends the queries from the browser to Cube itself, with a token that `app.py` signs for the viewer. The secret of this Cube is the public one of the example: never use it for real data.
-
-![The dashboard answered by Cube, viewed as Western Europe: four score cards, revenue by country with France, Germany and Spain only, revenue by week compared with last year, orders by category, order amounts, and a table by category](../assets/examples/cube-backend.webp)
-
-*Viewed as "Western Europe": the server gives Cube a filter on France, Germany and Spain, and Belgium and Italy never appear. Taken in Chromium with Cube 1.8.37 run by `npm start`, and `app.py`.*
-
-## The code
-
-The page: tags that name measures and dimensions, one `<source-api>`, and a select box for the viewer.
-
-```html title="dashboard.html"
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sales, answered by Cube</title>
-  <!-- The dashboard of docs/examples/fastapi-direct.md: the same tags, another engine behind /api/queries -->
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 1.5rem auto; max-width: 72rem; padding: 0 1rem; color: #1f2933; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 1rem 0; }
-    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr)); margin: 1rem 0; }
-    .kpis { --min: 11rem; }
-    .charts { --min: 20rem; }
-    .card { border: 1px solid #e4e7eb; border-radius: .5rem; padding: .75rem 1rem; }
-    .card h2 { font-size: .95rem; margin: 0 0 .5rem; }
-  </style>
-</head>
-<body>
-  <h1>Sales, answered by Cube</h1>
-  <p>Each component names a measure of the Cube data model. The server turns its query into a query of Cube's REST API, with the rights of the viewer. <a href="static">The same dashboard, querying Cube from the browser</a>.</p>
-
-  <source-api url="api/queries" body='{"profile": "global_hq"}'></source-api>
-
-  <div class="toolbar">
-    <label>Viewing as
-      <select id="profile">
-        <option value="global_hq">Global HQ: every country</option>
-        <option value="western_europe">Western Europe: France, Germany, Spain</option>
-        <option value="unprovisioned">Unprovisioned: no country, refused</option>
-      </select>
-    </label>
-    <period-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></period-filter>
-    <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
-    <value-filter dimension="country" type="select" label="Country"></value-filter>
-    <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year"></option-filter>
-    <option-filter option="exclude_discounts" type="toggle" label="Without discounts"></option-filter>
-  </div>
-
-  <div class="grid kpis">
-    <div class="card"><score-card title="Revenue" measure="revenue" compare></score-card></div>
-    <div class="card"><score-card title="Orders" measure="orders" compare></score-card></div>
-    <div class="card"><score-card title="Average order value" measure="avg_order_value" compare></score-card></div>
-    <div class="card"><score-card title="Discount rate" measure="discount_rate" compare></score-card></div>
-  </div>
-
-  <div class="grid charts">
-    <div class="card"><h2>Revenue by country</h2><bar-chart measure="revenue" by="country" sort-by="revenue desc" height="280px"></bar-chart></div>
-    <div class="card"><h2>Revenue by week</h2><line-chart measure="revenue" time="week" compare height="280px"></line-chart></div>
-    <div class="card"><h2>Orders by category</h2><pie-chart measure="orders" by="category" height="280px"></pie-chart></div>
-    <div class="card"><h2>Order amounts</h2><histogram-chart measure="orders" by="order_amount" bin-width="100" height="280px"></histogram-chart></div>
-  </div>
-
-  <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
-
-  <script type="module" src="src/bi-components.js"></script>
-  <script>
-    // Who is looking: every component asks again
-    document.getElementById('profile').addEventListener('change', (event) => {
-      document.querySelector('source-api').body = { profile: event.target.value };
-    });
-  </script>
-</body>
-</html>
-```
-
-The server: the Cube engine of the Python package, the profiles of the viewers, and `POST /api/queries`. It also serves `static.html`, the same dashboard whose queries go from the browser to Cube, and signs its tokens at `GET /cube-token`.
-
-```python title="app.py"
-"""The dashboard of the FastAPI example, answered by Cube.
-
-    npm install && npm start                     # Cube, on http://localhost:4000 (or: docker compose up)
-    pip install fastapi uvicorn
-    uvicorn app:app --app-dir docs/examples/cube --port 8000
-
-then open http://127.0.0.1:8000. The page is the dashboard of docs/examples/fastapi-direct.md, unchanged: its
-components name measures and dimensions (`revenue`, `country`), and `POST /api/queries` answers them with
-`bi_components.cube`, which turns each query into a query of Cube's REST API.
-
-http://127.0.0.1:8000/static is the same dashboard without this server between the page and Cube: its
-source-cube element sends the queries to Cube itself, with a token that `GET /cube-token` signs for the viewer. Cube
-applies the countries of the token (`queryRewrite` in cube.js).
-
-The viewer chooses a profile, as in the playground. Its countries are applied by the engine
-(`row_level_filters`); its name also goes to Cube in the token (`security_context`), where a `query_rewrite`
-of Cube could apply rules of its own.
-
-    CUBE_URL             the Cube server (http://localhost:4000)
-    CUBEJS_API_SECRET    the secret Cube checks the tokens with (the example's by default)
-    CUBE_PUBLIC_URL      the REST API of Cube as the browser reaches it, for /static (http://localhost:4000/cubejs-api/v1)
-    BASE_URL_PATH        the path the app is served under ('' by default; bi-components/examples/cube-backend/app
-                         on the site, Dockerfile.app). The pages use relative addresses.
-
-`npx bi-components test-engine http://127.0.0.1:8000/api/queries` runs the conformance suite against it.
-"""
-
-from __future__ import annotations
-
-import os
-import sys
-from pathlib import Path
-
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
-
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "python" / "src"))  # the package of the repository: no install needed here
-
-from bi_components import QueryError, answer_batch  # noqa: E402
-from bi_components.cube import cube_engine, cube_token  # noqa: E402
-
-# The secret of Cube: on this server only, never in a page
-API_SECRET = os.environ.get("CUBEJS_API_SECRET", "dev-secret-for-the-example")
-
-engine = cube_engine(
-    os.environ.get("CUBE_URL", "http://localhost:4000"),
-    api_secret=API_SECRET,
-    # The param of the playground's measures, as a Cube filter: the toggle "Without discounts" of the page
-    params={"exclude_discounts": {"type": "boolean", "label": "Without discounts",
-                                  "filters": [{"member": "orders.has_discount", "operator": "equals", "values": ["false"]}]}},
-)
-
-# Who may see what. A real application reads the viewer from its session, never from the request body.
-PROFILES = {
-    "global_hq": None,
-    "western_europe": {"country": ["France", "Germany", "Spain"]},
-    "unprovisioned": {"country": []},
-}
-
-# Where the browser reaches Cube's REST API, written in static.html
-CUBE_PUBLIC_URL = os.environ.get("CUBE_PUBLIC_URL", "http://localhost:4000/cubejs-api/v1")
-
-app = FastAPI()
-app.mount("/src", StaticFiles(directory=ROOT / "src"), name="src")  # the components, as ES modules
-
-
-@app.get("/", response_class=HTMLResponse)
-def page() -> str:
-    return (HERE / "dashboard.html").read_text(encoding="utf-8")
-
-
-@app.get("/static", response_class=HTMLResponse)
-def static_page() -> str:
-    """The dashboard answered by Cube itself, from the browser: this server only gives the token."""
-    return (HERE / "static.html").read_text(encoding="utf-8").replace("http://localhost:4000/cubejs-api/v1", CUBE_PUBLIC_URL)
-
-
-@app.get("/cube-token")
-def token(profile: str = "global_hq") -> dict:
-    """A token for the token-url of the source-cube element: Cube checks its signature and applies its countries.
-    Asked once per page, then again before it expires (15 minutes): the queries go from the browser to Cube.
-
-    A real application reads the viewer from its session (a cookie of this site), never from the address."""
-    if profile not in PROFILES:
-        raise HTTPException(403, "Unknown profile")
-    rights = PROFILES[profile]
-    # No `countries`: every country (queryRewrite in cube.js); an empty list: Cube refuses every query
-    return cube_token(API_SECRET, {"profile": profile, **({"countries": rights["country"]} if rights is not None else {})})
-
-
-@app.post("/api/queries")
-async def queries(request: Request) -> dict:
-    body = await request.json()
-    profile = body.get("profile", "global_hq") if isinstance(body, dict) else None
-    if profile not in PROFILES:
-        raise HTTPException(403, "Unknown profile")
-    rights = PROFILES[profile]
-    try:
-        return answer_batch(body, lambda spec: engine.query(spec, rights, security_context={"profile": profile}))
-    except QueryError as error:  # not a batch
-        raise HTTPException(400, str(error)) from None
-
-
-# Served under a path (https://unytics.io/bi-components/examples/cube-backend/app/): the app is mounted there, and
-# the path without its final slash leads to the page, whose relative addresses need it
-BASE_URL_PATH = os.environ.get("BASE_URL_PATH", "").strip("/")
-if BASE_URL_PATH:
-    inner, app = app, FastAPI()
-    app.add_api_route(f"/{BASE_URL_PATH}", lambda: RedirectResponse(f"/{BASE_URL_PATH}/", 308), include_in_schema=False)
-    app.mount(f"/{BASE_URL_PATH}", inner)
-```
-
-The data model of Cube: its measures and dimensions have the names of the other examples (`revenue`, `avg_order_value`, `country`...).
-
-```yaml title="model/cubes/orders.yml"
-# The orders of the examples, described to Cube. Each measure and dimension has the name it has in
-# docs/examples/data/measures.json, docs/examples/playground/core/measures.yaml and the dbt project
-# docs/examples/metricflow, and the same meaning: the dashboards of the examples work unchanged.
-#
-# What Cube has no field for goes in `meta`, which bi_components.cube reads from /meta:
-# `format` (eur, pct, int, dec or a pattern), `synonyms`, and `ratio` for a measure that is a ratio of two
-# additive ones (a comparison by week, or a histogram, adds them up again).
-cubes:
-  - name: orders
-    description: One row per order.
-    # The orders of docs/examples/data/orders.csv, with the discount column the other examples derive
-    # (docs/examples/metricflow/models/orders.sql). The path is read by DuckDB from the folder Cube runs in
-    # (docs/examples/cube, or /cube/conf in Docker).
-    #
-    # Amounts are exact decimals here. The other examples compute the discount on doubles, and how DuckDB
-    # rounds a double such as 877.55 * 0.10 changed between DuckDB 1 (Cube 1.8 has 1.5) and DuckDB 2: with
-    # decimals, every version gives the same rows. A few half cents are rounded up where the other examples
-    # round them down: their net revenue is 0.17 lower. python/tests/test_cube.py reads this SQL.
-    sql: >
-      select *, round(revenue * case
-          when channel = 'Marketplace' then 0.05
-          when channel = 'Web' and customer_type = 'Returning' then 0.10
-          else 0 end, 2) as discount
-      from (select * replace (cast(revenue as decimal(18, 2)) as revenue)
-            from read_csv('../data/orders.csv', header = true))
-
-    dimensions:
-      - name: order_date
-        sql: "{CUBE}.date"
-        type: time
-        title: Date
-      - name: country
-        sql: country
-        type: string
-        title: Country
-        description: Country of the customer.
-        meta:
-          synonyms: [market]
-      - name: channel
-        sql: channel
-        type: string
-        title: Channel
-        description: "Where the order was placed: Web, Store or Marketplace."
-        meta:
-          synonyms: [sales_channel]
-      - name: category
-        sql: category
-        type: string
-        title: Category
-        description: "Product category: Glasses, Sunglasses, Lenses or Accessories."
-        meta:
-          synonyms: [product_category]
-      - name: customer_type
-        sql: customer_type
-        type: string
-        title: Customer type
-        description: New or Returning.
-      - name: order_amount
-        sql: revenue
-        type: number
-        title: Order amount
-        description: "The revenue of one order, a number: for a histogram, with bin-width."
-      # For the param exclude_discounts of the playground
-      - name: has_discount
-        sql: "discount <> 0"
-        type: boolean
-        title: Has a discount
-        description: Whether the order got a discount (true or false).
-
-    measures:
-      - name: revenue
-        sql: revenue
-        type: sum
-        title: Revenue
-        description: Revenue of the orders, before discounts.
-        meta:
-          format: eur
-          synonyms: [sales, turnover]
-      - name: net_revenue
-        sql: revenue - discount
-        type: sum
-        title: Net revenue
-        description: Revenue minus discounts.
-        meta:
-          format: eur
-      - name: discounts
-        sql: discount
-        type: sum
-        title: Discounts
-        description: Discounts given on the orders.
-        meta:
-          format: eur
-      - name: orders
-        type: count
-        title: Orders
-        description: Number of orders.
-        meta:
-          format: int
-          synonyms: [order_count]
-      - name: units
-        sql: quantity
-        type: sum
-        title: Units
-        description: Number of items sold.
-        meta:
-          format: int
-          synonyms: [quantity]
-      # A distinct count cannot be added up again: a histogram or a comparison by week of it is refused
-      - name: countries
-        sql: country
-        type: count_distinct
-        title: Countries
-        description: Number of countries with an order.
-        meta:
-          format: int
-      - name: avg_order_value
-        sql: "{CUBE.revenue} / NULLIF({CUBE.orders}, 0)"
-        type: number
-        title: Average order value
-        description: Revenue divided by orders, computed on the whole group.
-        meta:
-          format: eur
-          synonyms: [aov, basket]
-          ratio: [revenue, orders]
-      - name: discount_rate
-        sql: "{CUBE.discounts} / NULLIF({CUBE.revenue}, 0)"
-        type: number
-        title: Discount rate
-        description: Discounts as a share of revenue.
-        meta:
-          format: pct
-          ratio: [discounts, revenue]
-      - name: web_revenue
-        sql: revenue
-        type: sum
-        title: Web revenue
-        description: Revenue of the orders placed on the Web.
-        filters:
-          - sql: "{CUBE}.channel = 'Web'"
-        meta:
-          format: eur
-      - name: web_share
-        sql: "{CUBE.web_revenue} / NULLIF({CUBE.revenue}, 0)"
-        type: number
-        title: Web share
-        description: Share of the revenue made on the Web.
-        meta:
-          format: pct
-          ratio: [web_revenue, revenue]
-```
-
-The configuration of Cube: DuckDB, the secret of the tokens, the pages allowed to call it from a browser, and the countries of a token applied to every query (`queryRewrite`).
-
-```js title="cube.js"
-// The configuration of the Cube server of the example, read by `npm start` (from this folder), by the Docker
-// image of docker-compose.yml (which mounts this folder as /cube/conf) and by the image of the Dockerfile (the
-// Cube of https://unytics.io/bi-components/examples/cube/). Environment variables override it.
-module.exports = {
-  // DuckDB in memory: the model reads ../data/orders.csv itself (model/cubes/orders.yml)
-  driverFactory: () => ({ type: 'duckdb' }),
-  // The secret the tokens are signed with. The example's: set CUBEJS_API_SECRET to your own anywhere else.
-  apiSecret: process.env.CUBEJS_API_SECRET || 'dev-secret-for-the-example',
-  // No Cube Store: the cache and the queue in memory, enough for one server and no pre-aggregations
-  cacheAndQueueDriver: 'memory',
-  schemaPath: 'model',
-  telemetry: false,
-  // Where the REST API is served: /cubejs-api/v1 by default. Behind the site, under its own path
-  // (/bi-components/examples/cube-api/v1): CUBE_BASE_PATH=/bi-components/examples/cube-api.
-  basePath: process.env.CUBE_BASE_PATH || '/cubejs-api',
-
-  // The pages that may call Cube from a browser (the source-cube element): CORS. The pages of this example (localhost),
-  // the site and its previews. Cube refuses the others in the browser; a token is still needed for any query.
-  // The playground asks Cube from its page (unytics.io), never from the sandboxed frame of a dashboard: no "null".
-  http: {
-    cors: {
-      origin: [
-        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
-        'https://unytics.io',
-        /^https:\/\/([a-z0-9-]+\.)?bi-components-dev(-[a-z0-9]+)?\.pages\.dev$/,
-      ],
-      allowedHeaders: 'authorization,content-type,x-request-id',
-      maxAge: 600,
-    },
-  },
-
-  // Row-level security, applied by Cube to every query: the `countries` of the security context (the claims
-  // of the token, which your backend signs) are added as a filter. The page cannot remove it: it would need
-  // another token, and only the holder of the secret can sign one.
-  //
-  // A token without `countries` sees every country: the tokens of the parity tests and of app.py, and the
-  // public token of the site. In your own model, refuse a token without the claims you expect.
-  queryRewrite: (query, { securityContext }) => {
-    const countries = securityContext?.countries;
-    if (countries === undefined) {
-      return query;
-    }
-    if (!Array.isArray(countries) || !countries.length || !countries.every((country) => typeof country === 'string')) {
-      throw new Error('Access denied: no access to any country');
-    }
-    query.filters = [...(query.filters || []), { member: 'orders.country', operator: 'equals', values: countries }];
-    return query;
-  },
-};
-```
-
-## Run it
-
-Cube, from the folder of the example. Without Docker (Node 22 or later):
-
-```bash
-cd docs/examples/cube
-npm install
-npm start          # http://localhost:4000
-```
-
-or with Docker: `docker compose up`.
-
-Then the page, from the root of the repository:
-
-```bash
-pip install fastapi uvicorn
-uvicorn app:app --app-dir docs/examples/cube --port 8000
-```
-
-Open <http://127.0.0.1:8000>, and <http://127.0.0.1:8000/static> for the page that queries Cube itself. `app.py` imports the package from `python/src`: nothing else to install. `CUBE_URL` gives another Cube server.
-
-Test the endpoint with the [conformance suite](../guides/conformance.md):
-
-```bash
-npx bi-components test-engine http://127.0.0.1:8000/api/queries
-```
-
-`CUBEJS_API_SECRET` is the secret Cube checks its tokens with. The example has a default one: set your own anywhere else, for Cube and for `app.py`. `CUBE_PUBLIC_URL` is the address of Cube's REST API from the browser, for the `static` page, and `BASE_URL_PATH` the path the app is served under (the online one: `bi-components/examples/cube-backend/app`). The pages use relative addresses.
 
 ---
 
@@ -5212,7 +5210,7 @@ await browser.close();
 - [Custom charts and scripts](custom-charts.md): `window.dashboard.query(...)` sends your own queries to the same endpoint.
 - [Python, FastAPI, Streamlit](python.md).
 
-Examples of this setup: [a dashboard on a FastAPI backend](../examples/fastapi-direct.md), a Markdown page of this site, with three viewer profiles whose rights are applied by the server; and [the same dashboard on Cube](../examples/cube-backend.md), whose server turns each query into a query of Cube.
+Examples of this setup: [a dashboard on a FastAPI backend](../examples/fastapi-direct.md), a Markdown page of this site, with three viewer profiles whose rights are applied by the server; and [the same dashboard on Cube](../examples/cube.md#through-your-backend), whose server turns each query into a query of Cube.
 
 ---
 
@@ -6803,7 +6801,7 @@ Nothing to install: the module calls Cube with the standard library of Python (`
 
 ## The example
 
-[`docs/examples/cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the [FastAPI example](../examples/fastapi-direct.md) on top of it: see [its page](../examples/cube-backend.md), with its code and a screenshot. The data model defines the measures of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json), of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml) and of the [dbt project](metricflow.md#the-example), under the same names:
+[`docs/examples/cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the [FastAPI example](../examples/fastapi-direct.md) on top of it: see [its page](../examples/cube.md#through-your-backend), with its code and a screenshot. The data model defines the measures of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json), of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml) and of the [dbt project](metricflow.md#the-example), under the same names:
 
 ``` yaml
 # model/cubes/orders.yml (extract)
@@ -6967,7 +6965,7 @@ The mapping is two pure functions, with no network, for a Node server, an MCP se
 
 ### The example
 
-`docs/examples/cube/static.html` is the dashboard of the example with `<source-cube>`, served by `app.py` at `/static`; `GET /cube-token?profile=western_europe` signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, [Cube from the browser](../examples/cube.md) is the same dashboard, answered live by a Cube on Cloud Run.
+`docs/examples/cube/static.html` is the dashboard of the example with `<source-cube>`, served by `app.py` at `/static`; `GET /cube-token?profile=western_europe` signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, [the Cube example](../examples/cube.md) is the same dashboard, answered live by a Cube on Cloud Run.
 
 ### In a sandboxed frame
 
@@ -8950,7 +8948,7 @@ All four run on the same [file of measures](measures.md), [`measures.yaml`](http
 |---|---|---|
 | **[A dashboard on a FastAPI backend](../examples/fastapi-direct.md)** | Setup 2. No frame: the components of a Markdown page of this site call `POST api/queries` through `<source-api>`. | [`fastapi-direct.md`](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
 | **The [playground](https://unytics.io/bi-components/examples/playground/), served by FastAPI** | Setup 3. A chat product: a static page and two endpoints, one for the configuration of the page, one for each batch of queries. The usual shape of a web application. | [`servers/fastapi`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi) |
-| **The [same playground](https://unytics.io/bi-components/examples/playground-streamlit/), served by Streamlit** | Setup 3. The same interface as one full-page Streamlit component of its own. | [`servers/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit) |
+| **The same playground, served by Streamlit** | Setup 3. The same interface as one full-page Streamlit component of its own. Not online: run it on your machine. | [`servers/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit) |
 | **[A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/)** | Setup 3. Native widgets (a select box for the viewer, a toggle, tabs) and one call to `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
 
 The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame. The two playground servers are interchangeable: one interface, one core, and a test checking that they give the same answers.
@@ -12874,7 +12872,7 @@ A team can want both. The dashboards that matter become applications; the questi
 A Streamlit application can show BI Components dashboards. The Python package of BI Components has the component: `from bi_components.streamlit import dashboard`, then `dashboard(html, resolve_query=resolve)`. Its JavaScript calls `embedDashboard` and is served by Streamlit, with no CDN. Streamlit draws the chat, the sidebar and the widgets, and the component shows the HTML written by the model, in its sandbox. The queries of the dashboard come back to Python as the value of the component, and Python answers them with the rights of the signed-in user.
 
 - [A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/): native widgets and one sandboxed dashboard. [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic).
-- [The playground, served by Streamlit](https://unytics.io/bi-components/examples/playground-streamlit/): a whole chat interface as one component.
+- [The playground, served by Streamlit](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit): a whole chat interface as one component, to run on your machine.
 - [How it works](../guides/python.md#streamlit), and the one thing to know: the queries of a render travel together, because a component has one value and each value is a run of the script.
 
 This is the setup to choose when the application is in Python and the dashboards are not written by its developers.
@@ -13197,7 +13195,7 @@ Address: https://unytics.io/bi-components/compare/cube/
 
 So Cube is two things for BI Components:
 
-- **An engine to sit on.** Cube Core answers the queries of the components: the Python package has [an engine for it](../guides/cube.md), and [an example](../examples/cube-backend.md) runs a dashboard on a self-hosted Cube. This is not a choice between the two.
+- **An engine to sit on.** Cube Core answers the queries of the components: the Python package has [an engine for it](../guides/cube.md), and [an example](../examples/cube.md#through-your-backend) runs a dashboard on a self-hosted Cube. This is not a choice between the two.
 - **An alternative for embedded analytics.** Cube Cloud's dashboards and chat, embedded with a signed session, do what BI Components does in your product, in another way.
 
 This page was written in December 2026, from Cube's [README](https://github.com/cube-js/cube), [pricing](https://cube.dev/pricing) and [embedding documentation](https://docs.cube.dev/embedding/iframe/auth/signed.md). Check them for what changed since.

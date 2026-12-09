@@ -650,7 +650,7 @@
   <span class="md-ellipsis">
     
   
-    Cube from the browser
+    Cube: from the browser, or through your backend
   
 
     
@@ -806,34 +806,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="cube-backend/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Dashboard on Cube, through your backend
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -907,34 +879,6 @@
     
   
     Playground
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/playground-streamlit/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Playground, on Streamlit
   
 
     
@@ -3550,7 +3494,7 @@
 </tr>
 <tr>
 <td>Answer the queries with Cube</td>
-<td><a href="cube/">Cube from the browser</a>, or <a href="cube-backend/">Cube through your backend</a> (<a href="https://unytics.io/bi-components/examples/cube-backend/app/">try it online</a>)</td>
+<td><a href="cube/">Cube</a>: from the browser, or through your backend</td>
 </tr>
 </tbody>
 </table>
@@ -3604,7 +3548,7 @@
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus">GitHub</a></td>
 </tr>
 <tr>
-<td><a href="cube/">Cube from the browser</a></td>
+<td><a href="cube/#from-the-browser">Cube, from the browser</a></td>
 <td>Named measures answered by <a href="../guides/cube/#from-the-browser">Cube</a>, queried by the page itself with <code>&lt;source-cube&gt;</code>. Two viewer profiles, each a token: Cube applies its countries. Public tokens, on public sample data.</td>
 <td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md">GitHub</a></td>
 </tr>
@@ -3632,8 +3576,8 @@
 <td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">GitHub</a></td>
 </tr>
 <tr>
-<td><a href="cube-backend/">A dashboard on Cube, through your backend</a></td>
-<td>The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: <a href="https://unytics.io/bi-components/examples/cube-backend/app/">try it online</a>, or run Cube and FastAPI on your machine.</td>
+<td><a href="cube/#through-your-backend">Cube, through your backend</a></td>
+<td>The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: run Cube and FastAPI on your machine.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube">GitHub</a></td>
 </tr>
 </tbody>
@@ -3651,13 +3595,8 @@
 <tbody>
 <tr>
 <td><a href="https://unytics.io/bi-components/examples/playground/">Playground</a></td>
-<td>The chat product above, served by FastAPI: a static page and two endpoints.</td>
+<td>The chat product above, served by FastAPI: a static page and two endpoints. The same playground can be served by Streamlit, as one full-page component, on your machine (<a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit"><code>servers/streamlit</code></a>); an application needs only one of the two servers: see <a href="../guides/python/">Python, FastAPI, Streamlit</a>.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="https://unytics.io/bi-components/examples/playground-streamlit/">Playground, on Streamlit</a></td>
-<td>The same playground served by Streamlit: the same interface as one full-page component, the same engine and the same answers. For teams already building with Streamlit. An application needs only one of the two servers: see <a href="../guides/python/">Python, FastAPI, Streamlit</a>.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit">GitHub</a></td>
 </tr>
 <tr>
 <td><a href="sandbox-semantic-layer/host.html">A Host with a semantic layer</a></td>
@@ -3778,7 +3717,7 @@
 <tr>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube"><code>cube</code></a></td>
 <td>A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. <a href="../guides/cube/">Guide</a></td>
-<td><a href="cube/">Cube from the browser</a>, <a href="cube-backend/">Cube through your backend</a>, the playground</td>
+<td><a href="cube/">Cube</a>, the playground</td>
 </tr>
 </tbody>
 </table>
@@ -3797,7 +3736,7 @@
 </code></pre></div>
 <p>Then open <a href="http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries</a>. On unytics.io the page and the server share one address, so neither is needed there.</p>
 <p>The React, Vue and SvelteKit apps run with <code>npm run dev</code> and the FastAPI server of the playground: see <a href="react-app/#run-it-locally">A React app</a>.</p>
-<p>The playground, the Streamlit example, the Cube server, the MCP App and the chat on the AI SDK are applications: see their pages (<a href="cube-backend/">Cube through your backend</a>, <a href="mcp-app/">MCP App</a>, <a href="ai-sdk/">AI SDK</a>) or their READMEs.</p>
+<p>The playground, the Streamlit example, the Cube server, the MCP App and the chat on the AI SDK are applications: see their pages (<a href="cube/#run-it">Cube</a>, <a href="mcp-app/">MCP App</a>, <a href="ai-sdk/">AI SDK</a>) or their READMEs.</p>
 <p>The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download <code>dist/bi-components.js</code>, next to the <code>dist/bi-components-host.js</code> their Host imports.</p>
 
 

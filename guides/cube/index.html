@@ -642,7 +642,7 @@
   <span class="md-ellipsis">
     
   
-    Cube from the browser
+    Cube: from the browser, or through your backend
   
 
     
@@ -798,34 +798,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/cube-backend/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Dashboard on Cube, through your backend
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -899,34 +871,6 @@
     
   
     Playground
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/playground-streamlit/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Playground, on Streamlit
   
 
     
@@ -3800,7 +3744,7 @@
 </table>
 <p><code>engine.query(spec, row_level_filters=None, options=None, security_context=None)</code> returns <code>{"rows", "meta"}</code>. <code>engine.capabilities</code> is the answer to <code>{"mode": "capabilities"}</code> (see <a href="../contract/#capabilities">The contract</a>), <code>engine.dictionary</code> is what the validator of dashboards takes, and <code>engine.prompt_text()</code> is the text a model reads. <code>engine.refresh()</code> reads <code>/meta</code> again after a change of the model.</p>
 <h2 id="the-example">The example<a class="headerlink" href="#the-example" title="Permanent link">¶</a></h2>
-<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube"><code>docs/examples/cube</code></a> is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the <a href="../../examples/fastapi-direct/">FastAPI example</a> on top of it: see <a href="../../examples/cube-backend/">its page</a>, with its code and a screenshot. The data model defines the measures of <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json"><code>measures.json</code></a>, of the playground's <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml"><code>measures.yaml</code></a> and of the <a href="../metricflow/#the-example">dbt project</a>, under the same names:</p>
+<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube"><code>docs/examples/cube</code></a> is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the <a href="../../examples/fastapi-direct/">FastAPI example</a> on top of it: see <a href="../../examples/cube/#through-your-backend">its page</a>, with its code and a screenshot. The data model defines the measures of <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json"><code>measures.json</code></a>, of the playground's <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml"><code>measures.yaml</code></a> and of the <a href="../metricflow/#the-example">dbt project</a>, under the same names:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># model/cubes/orders.yml (extract)</span>
 <span class="nt">cubes</span><span class="p">:</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orders</span>
@@ -3984,7 +3928,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span
 </ul>
 <p><code>model</code> is <code>cubeModel(meta, options)</code>, from the answer of <code>/meta</code>. A comparison without a period asks first for the first and last days of the data: <code>fromCubeResults</code> then gives <code>{ period }</code>, to pass back to <code>toCubeQueries</code>. <code>createCubeEngine({ url, token })</code> does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are <a href="../engines/">the layer of the engines</a>, <code>bi-components/engine-layer</code>.</p>
 <h3 id="the-example_1">The example<a class="headerlink" href="#the-example_1" title="Permanent link">¶</a></h3>
-<p><code>docs/examples/cube/static.html</code> is the dashboard of the example with <code>&lt;source-cube&gt;</code>, served by <code>app.py</code> at <code>/static</code>; <code>GET /cube-token?profile=western_europe</code> signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, <a href="../../examples/cube/">Cube from the browser</a> is the same dashboard, answered live by a Cube on Cloud Run.</p>
+<p><code>docs/examples/cube/static.html</code> is the dashboard of the example with <code>&lt;source-cube&gt;</code>, served by <code>app.py</code> at <code>/static</code>; <code>GET /cube-token?profile=western_europe</code> signs a token for a profile, and Cube shows France, Germany and Spain only. On the site, <a href="../../examples/cube/">the Cube example</a> is the same dashboard, answered live by a Cube on Cloud Run.</p>
 <h3 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h3>
 <p>A dashboard written by a model runs in a sandboxed frame with no network (<a href="../sandbox/">Sandbox</a>). It never calls Cube and never sees a token: your page, the Host, asks Cube for it, as a Host with DuckDB-WASM does.</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components'</span><span class="p">;</span>
