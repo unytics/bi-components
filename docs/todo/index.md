@@ -17,7 +17,7 @@ Aucune page du site ne renvoie ici. Tailles : S, environ une journée pour un ag
 
 | # | Tâche | Pourquoi maintenant | Taille | Axe |
 |---|---|---|---|---|
-| 1 | [Compléter le CHANGELOG et publier 1.10.0](#1-completer-le-changelog-et-publier-1100) | Les guides en ligne décrivent des fonctions que npm et PyPI n'ont pas | S | Publier |
+| 1 | ~~[Compléter le CHANGELOG et publier 1.10.0](#1-completer-le-changelog-et-publier-1100)~~ **Fait** (reste `BIC_VIEWS_SECRET`, à faire par le mainteneur) | Les guides en ligne décrivent des fonctions que npm et PyPI n'ont pas | S | Publier |
 | 2 | [Un rendu qui lève une exception ne boucle plus](#2-un-rendu-qui-leve-une-exception-ne-boucle-plus) | Une page peut geler le navigateur | S | Publier |
 | 3 | [Vérifications sur de vrais comptes](#3-verifications-sur-de-vrais-comptes) | Des intégrations documentées n'ont jamais tourné hors simulation | M | Prouver |
 | 4 | [Évaluations avec de vrais modèles et de vraies questions](#4-evaluations-avec-de-vrais-modeles-et-de-vraies-questions) | La promesse centrale n'est pas mesurée | M | Prouver |
@@ -40,6 +40,8 @@ Aucune page du site ne renvoie ici. Tailles : S, environ une journée pour un ag
 - **Quoi** : reprendre les sections `## Changelog` des PR #83 à #108 ; regrouper Added / Changed / Breaking / Fixed. Écrire sous **Breaking** ce qui change des réponses : périodes de fin de mois (#83), jours fusionnés des comparaisons par jour (#92), filtres MetricFlow avec les droits du lecteur (#86). `embedDashboard({ connect })` n'a jamais été publié et n'a pas à y figurer. Version **1.10.0**, pas 2.0.0 (voir l'item 12). Avant de publier, configurer `BIC_VIEWS_SECRET` sur le playground déployé, pour que les jetons de vues ne dépendent pas d'un secret par défaut.
 - **Taille** : S.
 - **Fait quand** : `npm view bi-components version` et `pip index versions bi-components` donnent 1.10.0, la release GitHub `v1.10.0` existe, les versions épinglées des guides sont à jour, et chaque PR fusionnée depuis 1.9.0 a sa ligne dans le CHANGELOG.
+
+**Fait** le 9 décembre 2026 : CHANGELOG complet (section 1.10.0), version 1.10.0 publiée sur npm et PyPI, release GitHub `v1.10.0`, versions épinglées à jour. **Reste au mainteneur** : définir `BIC_VIEWS_SECRET` sur le playground déployé (un secret que lui seul peut poser), pour que les jetons de vues ne dépendent pas d'un secret par défaut.
 
 ### 2 · Un rendu qui lève une exception ne boucle plus
 
@@ -155,7 +157,7 @@ Ce qui n'est pas reproduit de Rill : pivot par glisser-déposer, choix des mesur
 
 ## Fait
 
-Livré depuis la [troisième liste](done/third-twelve.md), entre 1.9.0 et aujourd'hui, et à publier dans 1.10.0 (item 1) :
+Livré depuis la [troisième liste](done/third-twelve.md), entre 1.9.0 et aujourd'hui, et publié dans 1.10.0 (item 1) :
 
 - Cube depuis le navigateur (`<source-cube>`, #83, #84) et dans le bac à sable via le Host (#88, #94) ;
 - la couche moteur partagée (#86) ;

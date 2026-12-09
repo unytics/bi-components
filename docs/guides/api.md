@@ -281,7 +281,7 @@ The interface of an [MCP App](mcp-apps.md): a dashboard in the conversation of a
 On the server, `mcpAppResource` writes the `ui://` resource, as an entry of the `contents` of `resources/read`:
 
 ``` js
-mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js' })
+mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js' })
 // -> { uri: 'ui://bi-components/dashboard.html', mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains } } } }
 ```
 

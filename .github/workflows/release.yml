@@ -31,6 +31,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the whole history: the tag goes on the commit that set the version, not on the head of main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -54,8 +56,11 @@ jobs:
           # Already there (a rerun after the next step failed): go on to the tag and the release
           if [ "$(npm view "bi-components@$(node -p 'require("./package.json").version')" version 2>/dev/null)" != "" ]; then
             echo "Already published on npm: skipped"
-          else
-            npm publish --access public
+          elif ! npm publish --access public 2> publish.log; then
+            cat publish.log
+            # npm view can lag for minutes after a publish: a rerun then gets a 409, which means it is there
+            grep -q "Cannot publish over previously" publish.log || exit 1
+            echo "Already published on npm (not yet visible to npm view): skipped"
           fi
       # The Python package (python/), on PyPI, built and published with uv. Trusted Publishing, no token: PyPI trusts
       # this workflow (pypi.org > the project > Settings > Publishing: GitHub Actions, unytics/bi-components,
@@ -72,8 +77,16 @@ jobs:
           uv build python --out-dir python/dist
           test -f "python/dist/bi_components-${{ inputs.version }}-py3-none-any.whl" || { echo "The wheel is not at ${{ inputs.version }}"; exit 1; }
       - name: Publish on PyPI
-        # --check-url: the files already on PyPI are skipped (a rerun, or a version published before)
-        run: uv publish --trusted-publishing always --check-url https://pypi.org/simple/ python/dist/*
+        env:
+          VERSION: ${{ inputs.version }}
+        # A version already on PyPI is skipped (a rerun after a later step failed). --check-url alone is not enough:
+        # a wheel built again differs from the one published (the dates in the archive), and uv refuses it.
+        run: |
+          if curl -sf "https://pypi.org/pypi/bi-components/$VERSION/json" > /dev/null; then
+            echo "Already published on PyPI: skipped"
+          else
+            uv publish --trusted-publishing always --check-url https://pypi.org/simple/ python/dist/*
+          fi
       - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -83,5 +96,9 @@ jobs:
           if gh release view "v$VERSION" > /dev/null 2>&1; then
             echo "The release v$VERSION exists: skipped"
           else
-            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md
+            # The commit that set the version in package.json: a rerun after main moved on still tags the release
+            target=$(git log -1 --format=%H -G"\"version\": \"$VERSION\"" -- package.json)
+            test -n "$target" || target="$GITHUB_SHA"
+            echo "Tagging $target"
+            gh release create "v$VERSION" --target "$target" --title "v$VERSION" --notes-file notes.md
           fi

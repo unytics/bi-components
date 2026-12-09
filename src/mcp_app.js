@@ -54,7 +54,7 @@ const inScript = (value) => JSON.stringify(value).replace(/</g, '\\u003c').repla
 // The `ui://` resource of the interface, as an entry of the `contents` of `resources/read`:
 //
 //   mcpAppResource({
-//     script: 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components-host.js',  // a pinned version
+//     script: 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js',  // a pinned version
 //     resources: ['https://example.com/brand/bi-components-theme.css'],                    // what every dashboard gets
 //     css: ':root { --bic-primary: #4f46e5; }',
 //   })

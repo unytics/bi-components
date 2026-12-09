@@ -137,15 +137,15 @@ function FiltersOfThePage() {
 
 ``` js title="docusaurus.config.js"
 headTags: [
-  { tagName: 'meta', attributes: { name: 'bi-components-libraries', content: '/bi-components/1.9.0/' } },
+  { tagName: 'meta', attributes: { name: 'bi-components-libraries', content: '/bi-components/1.10.0/' } },
 ],
 ```
 
 An absolute address: Docusaurus keeps the `<head>` of the first page, and a relative address would be read from the next one.
 
-**A versioned address in production.** `npm install bi-components` writes the version in `package-lock.json`, and webpack names the bundle after its content: a new version is a new address. Do the same for anything you load by its address: a folder named after the version, as above, or jsDelivr with a version (`https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js`). An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours.
+**A versioned address in production.** `npm install bi-components` writes the version in `package-lock.json`, and webpack names the bundle after its content: a new version is a new address. Do the same for anything you load by its address: a folder named after the version, as above, or jsDelivr with a version (`https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js`). An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours.
 
-**Without React.** The tags also work as they are in MDX, with the attributes written as in HTML: `<score-card measure="revenue" compare="year"></score-card>`. Load the script once, with a version, in `scripts` of `docusaurus.config.js`: `{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js', defer: true }`.
+**Without React.** The tags also work as they are in MDX, with the attributes written as in HTML: `<score-card measure="revenue" compare="year"></score-card>`. Load the script once, with a version, in `scripts` of `docusaurus.config.js`: `{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js', defer: true }`.
 
 ## In Hugo, Jekyll
 
