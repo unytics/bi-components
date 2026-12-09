@@ -53,7 +53,7 @@
   <aside class="demo-nav">
     <div>
       <h1>A conversation that keeps its figures, and artifacts that replay</h1>
-      <p class="hint">A prototype of the model of <code>docs/todo/model-reads-data.md</code>, as a static page with no server, in the look of the playground. This column is the Host, the page of the application. In the middle, <b>one</b> sandboxed frame shows the whole conversation: its charts read the state kept in the document, and never ask for data. On the right, <b>one</b> sandboxed frame shows the open artifact: it keeps no data and replays its queries, which the Host answers with the definitions the server signed when it saved the artifact. Each frame has a Code view: the text the Host holds. The two frames never talk to each other. The server is simulated in the page, on fake data.</p>
+      <p class="hint">A prototype of the model of <code>docs/todo/model-reads-data.md</code>, as a static page with no server, in the look of the playground. This column is the Host, the page of the application. In the middle, <b>one</b> sandboxed frame shows the whole conversation: its charts read the state kept in the document, and never ask for data. On the right, <b>one</b> sandboxed frame shows the open artifact: it keeps no data and replays its queries, which the Host passes to the server: named measures with the period and the filters of the page, and the one <code>&lt;source-view&gt;</code> the server signed when it saved the artifact. Each frame has a Code view: the text the Host holds. The two frames never talk to each other. The server is simulated in the page, on fake data.</p>
       <p class="hint"><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts">Source on GitHub</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a></p>
     </div>
     <div>
@@ -63,7 +63,7 @@
         <span id="step-count"></span>
       </div>
       <p class="hint" id="step-next"></p>
-      <p class="hint">One turn per click: the question of the person, then the agent thinks (a loader in the thread) and writes its answer. Ordinary answers stay in the thread: the agent calls <code>query_data</code> (see the log), the Host keeps the state entry, then the message, which it saves followed by the entry, whose charts and tables cite it (<code>table="q_…"</code>). A dashboard is made only when the person asks for one: the agent writes its page, with <code>&lt;source-view&gt;</code> and their SQL, which the server signs when the Host saves it.</p>
+      <p class="hint">One turn per click: the question of the person, then the agent thinks (a loader in the thread) and writes its answer. Ordinary answers stay in the thread: the agent calls <code>query_data</code> (see the log), the Host keeps the state entry, then the message, which it saves followed by the entry, whose charts and tables cite it (<code>table="q_…"</code>). A dashboard is made only when the person asks for one: the agent writes its page with the named measures of the engine, and the period of the question as the default of a <code>&lt;period-filter&gt;</code>, never in SQL: change the period or the region in the dashboard, the figures follow. Version 2 adds one <code>&lt;source-view&gt;</code>, for what no measure says (the share of a store in its region, a window): the server signs its SQL when the Host saves it, and the period of the page applies to its date column.</p>
     </div>
     <div>
       <span class="label">2 · Save, then reopen</span>
@@ -119,13 +119,12 @@
       <div id="panel"></div>
       <bi-code-view id="panel-code" hidden>
         <bi-segmented role="group" aria-label="Which text"><button data-panel-code="saved">Saved</button><button data-panel-code="received">Received by the frame</button></bi-segmented>
-        <p>Saved: the page the agent wrote, with the signature the server added to each <code>&lt;source-view&gt;</code>, and no row. Received by the frame: the same page without the <code>&lt;source-view&gt;</code>, which stay with the Host, and with the bar of the time of the figures the Host adds.</p>
+        <p>Saved: the page the agent wrote, its named measures and filters, with the signature the server added to each <code>&lt;source-view&gt;</code>, and no row. Received by the frame: the same page without the <code>&lt;source-view&gt;</code>, which stay with the Host, and with the bar of the time of the figures the Host adds.</p>
         <pre id="panel-code-text"></pre>
       </bi-code-view>
     </bi-panel-body>
   </bi-artifact-panel>
 
-  <script src="rows_answer.js?v=94bf1de7c0"></script>
-  <script type="module" src="host.js?v=f31761a60b"></script>
+  <script type="module" src="host.js?v=76e7eb8874"></script>
 </body>
 </html>
