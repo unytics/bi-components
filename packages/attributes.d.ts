@@ -590,11 +590,11 @@ export interface SourceCubeAttributes {
 export interface SourceSupabaseAttributes {
   /** The project, https://<project>.supabase.co. */
   url?: string;
-  /** The publishable key of the project (sb_publishable_..., or the legacy anon key): public, sent as apikey. Never the secret key. */
+  /** The anon (publishable) key of the project: public, sent as apikey. */
   anonKey?: string;
   /** An address of your backend that gives the JWT of the user, without a supabase-js session. */
   tokenUrl?: string;
-  /** The JWT of the user, set by the page after its own sign-in (or written in the page for tests). */
+  /** A JWT written in the page: tests and demos only. */
   token?: string;
   /** Where supabase-js keeps the session: sb-<project>-auth-token by default. */
   storageKey?: string;
