@@ -2966,22 +2966,22 @@
 <li>Below 600 px wide, everything stacks in one column. The page does not scroll sideways.</li>
 <li>A print has no background, and charts and cards are not cut across two sheets.</li>
 </ul>
-<p>Two classes, for what the order of the tags cannot say:</p>
+<p>Two tags, for what the order of the tags cannot say. They have no attribute and no script: <code>layout.css</code> styles them, nothing else.</p>
 <table>
 <thead>
 <tr>
-<th>Class</th>
+<th>Tag</th>
 <th></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>bic-row</code></td>
-<td>On a <code>&lt;div&gt;</code>: its children side by side, in equal columns that end together, stacked below 600 px.</td>
+<td><code>&lt;bi-row&gt;</code></td>
+<td>Its children side by side, in equal columns that end together, stacked below 600 px.</td>
 </tr>
 <tr>
-<td><code>bic-dashboard</code></td>
-<td>On any element of a page of your own: its children get the layout above. A page that links <code>layout.css</code>, and a frame of <code>embedDashboard</code>, get it on <code>&lt;body&gt;</code>.</td>
+<td><code>&lt;bi-dashboard&gt;</code></td>
+<td>In a page of your own: its children get the layout above. A page that links <code>layout.css</code>, and a frame of <code>embedDashboard</code>, get it on <code>&lt;body&gt;</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -2990,10 +2990,10 @@
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg_order_value"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"bic-row"</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bi-row</span><span class="p">&gt;</span>
   <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue by country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
   <span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue by month"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
-<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">bi-row</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, orders"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Countries"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Tabs are a component, <a href="../../components/#tabs"><code>&lt;tab-group&gt;</code></a>: they need behaviour (keys, roles for a screen reader, a print that shows every tab).</p>
@@ -3003,7 +3003,7 @@
 </code></pre></div>
 <p>It is <code>dist/layout.css</code> in the npm package (<code>bi-components/layout.css</code>), next to <code>bi-components.js</code> on this site, and in the static files of the Python package. Without <code>data-theme</code> on <code>&lt;html&gt;</code>, the page follows the light or dark mode of the system.</p>
 <p><strong>A Host</strong> gives <code>layout.css</code> to every frame, from the folder of <code>bi-components.js</code>; <code>layout: false</code> leaves it out: see <a href="#in-a-sandboxed-frame">In a sandboxed frame</a>.</p>
-<p><strong>A model</strong>: one line of the system prompt is enough. The playground says: <em>the tags in reading order, no CSS and no class: the frame lays them out. <code>&lt;div class="bic-row"&gt;</code> puts its children side by side; <code>&lt;tab-group&gt;</code> holds <code>&lt;section&gt;</code>s, one tab each, named by their first <code>&lt;h2&gt;</code>.</em> The reference of the components (<code>componentsReference</code>) carries the same line.</p>
+<p><strong>A model</strong>: one line of the system prompt is enough. The playground says: <em>the tags in reading order, no CSS and no class: the frame lays them out. <code>&lt;bi-row&gt;</code> puts its children side by side; <code>&lt;tab-group&gt;</code> holds <code>&lt;section&gt;</code>s, one tab each, named by their first <code>&lt;h2&gt;</code>.</em> The reference of the components (<code>componentsReference</code>) carries the same line.</p>
 <h3 id="make-it-yours">Make it yours<a class="headerlink" href="#make-it-yours" title="Permanent link">¶</a></h3>
 <p>Three levels, from the smallest change, in a page of your own or from a Host:</p>
 <ol>
@@ -3016,12 +3016,12 @@
 <p>From a Host: <code>css: ':where(body) { max-width: 1200px; margin: auto; }'</code>.</p>
 </li>
 <li>
-<p><strong>Leave it out.</strong> Do not link it, or <code>layout: false</code> in a Host, with your own stylesheet in <code>resources</code>; describe its classes in the prompt. The components keep their look; the page is yours.</p>
+<p><strong>Leave it out.</strong> Do not link it, or <code>layout: false</code> in a Host, with your own stylesheet in <code>resources</code>; describe its classes in the prompt, or style <code>&lt;bi-row&gt;</code> yourself. The components keep their look; the page is yours.</p>
 </li>
 </ol>
 <p>Inside a component, rules of the page do not reach: use the variables, or the <a href="#parts">parts</a> it shows.</p>
-<h3 id="why-classes-not-layout-components">Why classes, not layout components<a class="headerlink" href="#why-classes-not-layout-components" title="Permanent link">¶</a></h3>
-<p>The layout could have been components (<code>&lt;dashboard-row&gt;</code>, <code>&lt;dashboard-card&gt;</code>). The order of the tags and two classes are better here: a model has nothing to learn but <code>bic-row</code>, and a wrong class does no harm; the page is laid out before any script runs, and in a print copy; a Host with its own design system drops one stylesheet instead of restyling each component; and any CSS rule overrides it, as for the rest of the page. Tabs need behaviour (keys, roles, a print that shows every tab), so they are a component: its tab list is in its shadow DOM, and the <code>&lt;section&gt;</code>s it holds stay in the page, where <code>layout.css</code> lays them out.</p>
+<h3 id="why-tags-with-no-script-not-layout-components">Why tags with no script, not layout components<a class="headerlink" href="#why-tags-with-no-script-not-layout-components" title="Permanent link">¶</a></h3>
+<p>The layout could have been components with a script (<code>&lt;dashboard-row&gt;</code>, <code>&lt;dashboard-card&gt;</code>). The order of the tags and two plain tags are better here: a model has nothing to learn but <code>&lt;bi-row&gt;</code>, which reads like the other tags, and the validator knows it; the page is laid out before any script runs, and in a print copy; a Host with its own design system drops one stylesheet instead of restyling each component; and any CSS rule overrides it, as for the rest of the page. Tabs need behaviour (keys, roles, a print that shows every tab), so they are a component: its tab list is in its shadow DOM, and the <code>&lt;section&gt;</code>s it holds stay in the page, where <code>layout.css</code> lays them out.</p>
 <h2 id="number-formats">Number formats<a class="headerlink" href="#number-formats" title="Permanent link">¶</a></h2>
 <p><code>format</code> (charts, score cards) and <code>formats</code> (tables, charts with several measures) accept four names and the currencies:</p>
 <table>
@@ -3120,7 +3120,7 @@
 </ul>
 <p>Give each chart a <code>title</code>: it is the first thing read.</p>
 <h2 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h2>
-<p>The Host sets all of this from outside, for dashboards it did not write. A frame starts with the components and <code>layout.css</code>, from the folder of <code>bi-components.js</code>; the model writes no CSS and no class but <code>bic-row</code>.</p>
+<p>The Host sets all of this from outside, for dashboards it did not write. A frame starts with the components and <code>layout.css</code>, from the folder of <code>bi-components.js</code>; the model writes no CSS and no class: <code>&lt;bi-row&gt;</code> puts components side by side.</p>
 <div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span>
 <span class="w">  </span><span class="nx">resources</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'/brand/bi-components-theme.css'</span><span class="p">],</span><span class="w">   </span><span class="c1">// stylesheets and scripts every dashboard gets</span>

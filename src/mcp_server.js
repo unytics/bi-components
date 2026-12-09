@@ -59,7 +59,7 @@ function rules(modes) {
   }
   lines.push(
     '- No where attribute, no <source-table>, no external script, style, image or font.',
-    '- Layout: the tags in reading order, no CSS and no class: the frame lays them out. <div class="bic-row"> puts',
+    '- Layout: the tags in reading order, no CSS and no class: the frame lays them out. <bi-row> puts',
     '  its children side by side; <tab-group> holds <section>s, one tab each, named by their first <h2>.',
     '- Clicking a bar, a point or a row filters the other components. After a click, the conversation is told',
     '  what the viewer selected and sees.',

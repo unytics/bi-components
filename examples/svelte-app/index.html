@@ -2764,7 +2764,7 @@
   &lt;span class="note" data-testid="rows"&gt;{rows === null ? 'Loading orders.csv' : `${rows.toLocaleString('en')} orders in DuckDB-WASM`}&lt;/span&gt;
 &lt;/div&gt;
 
-&lt;div class="bic-dashboard"&gt;
+&lt;bi-dashboard&gt;
   &lt;period-filter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29"&gt;&lt;/period-filter&gt;
   &lt;value-filter dimension="channel" type="segmented" label="Channel"&gt;&lt;/value-filter&gt;
   &lt;value-filter dimension="country" type="select" label="Country"&gt;&lt;/value-filter&gt;
@@ -2774,16 +2774,16 @@
   &lt;score-card title="Average order" measure="avg_order_value" compare="year"&gt;&lt;/score-card&gt;
   &lt;score-card title="Web share" measure="web_share" compare="year"&gt;&lt;/score-card&gt;
 
-  &lt;div class="bic-row"&gt;
+  &lt;bi-row&gt;
     &lt;bar-chart title="{MEASURES[measure]} by country" {measure} by="country" sort-by="{measure} desc" height="300px"&gt;&lt;/bar-chart&gt;
     &lt;line-chart title="{MEASURES[measure]} by week" {measure} time="week" height="300px"&gt;&lt;/line-chart&gt;
-  &lt;/div&gt;
-  &lt;div class="bic-row"&gt;
+  &lt;/bi-row&gt;
+  &lt;bi-row&gt;
     &lt;bar-chart title="{MEASURES[measure]} by month and channel" {measure} time="month" breakdown-by="channel" stacked height="300px"&gt;&lt;/bar-chart&gt;
     &lt;pie-chart title="Orders by category" measure="orders" by="category" height="300px"&gt;&lt;/pie-chart&gt;
-  &lt;/div&gt;
+  &lt;/bi-row&gt;
   &lt;data-table title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc"&gt;&lt;/data-table&gt;
-&lt;/div&gt;
+&lt;/bi-dashboard&gt;
 </code></pre></div>
 <ul>
 <li><strong>Attributes</strong> are written as in HTML: <code>measures-file</code>, <code>sort-by</code>, <code>breakdown-by</code>. A value from the state of the app (<code>{measure}</code>, a <code>$state</code>) is written into the attribute, and the component asks again when it changes.</li>

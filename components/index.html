@@ -86,7 +86,7 @@
   <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
   
 
-    <meta name="bi-components-libraries" content="../assets/bi-components/e2171226c48e/">
+    <meta name="bi-components-libraries" content="../assets/bi-components/f7f9ebab89aa/">
 </head>
   
   
@@ -4055,7 +4055,14 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>In a <a href="../guides/sandbox/#the-selection-in-the-address">sandbox</a> the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses <code>readUrlState</code> and <code>writeUrlState</code>. A model writing a sandboxed dashboard is not told about it.</p>
 </details>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">¶</a></h2>
-<p>A dashboard is its tags in reading order. With <a href="../guides/customization/#layout">layout.css</a>, the page lays them out: consecutive score cards in one row, each chart and table in a card, and <code>&lt;div class="bic-row"&gt;</code> for components side by side. No CSS and no other class.</p>
+<p>A dashboard is its tags in reading order. With <a href="../guides/customization/#layout">layout.css</a>, the page lays them out: consecutive score cards in one row, each chart and table in a card, and <code>&lt;bi-row&gt;</code> for components side by side. No CSS and no class.</p>
+<h3 id="side-by-side">Side by side<a class="headerlink" href="#side-by-side" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bi-row</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue by country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue by month"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">bi-row</span><span class="p">&gt;</span>
+</code></pre></div>
+<p><code>&lt;bi-row&gt;</code> puts its children side by side, in equal columns that end together, and stacks them below 600 px. It has no attribute and no script: <code>layout.css</code> styles it. A row of one element is a column, so the validator warns about a <code>&lt;bi-row&gt;</code> with fewer than two. It replaced <code>&lt;div class="bic-row"&gt;</code> in 1.12.0. In a page of your own, <code>&lt;bi-dashboard&gt;</code> gives its children the layout of a dashboard (a frame gets it on <code>&lt;body&gt;</code>): see <a href="../guides/customization/#layout">Layout</a>.</p>
 <h3 id="tabs">Tabs<a class="headerlink" href="#tabs" title="Permanent link">¶</a></h3>
 <p><tab-group>
 <br />
@@ -4592,7 +4599,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../assets/bi-components/e2171226c48e/bi-components.js"></script>
+<script type="module" src="../assets/bi-components/f7f9ebab89aa/bi-components.js"></script>
 
 
 

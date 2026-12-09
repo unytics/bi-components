@@ -157,7 +157,10 @@ Shared attributes: format.
 ## Layout
 
 <tab-group><section><h2>Sales</h2><bar-chart measure="revenue" by="region"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>
-<tab-group>: Tabs: one <section> at a time, named by its first heading. Elsewhere, tags in reading order, no CSS: the page lays them out; <div class="bic-row"> puts its children side by side.
+<tab-group>: Tabs: one <section> at a time, named by its first heading.
+
+<bi-row><line-chart measure="revenue"></line-chart><pie-chart measure="revenue" by="region"></pie-chart></bi-row>
+<bi-row>: Side by side, stacked on a narrow screen. Elsewhere, the page lays the tags out in order: no CSS.
 
 ## Data sources
 

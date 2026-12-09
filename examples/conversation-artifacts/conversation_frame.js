@@ -7,7 +7,7 @@
 // 2. it answers the components of the thread from the state of the document (the instant engine): each
 //    <script type="application/json" data-bi-state="q_..."> holds every row of one result. No query leaves the
 //    frame, so the Host refuses any QUERY_REQ from it;
-// 3. it draws the <artifact-card> elements, whose click asks the Host to open an artifact.
+// 3. it draws the <bi-artifact-card> elements, whose click asks the Host to open an artifact.
 //
 //   Host -> frame: conversation { html }      the whole document, when the frame is (re)loaded
 //                  message { id, role, delta } a piece of text while the agent writes
@@ -75,14 +75,13 @@
   // A card of a dashboard (conversation.css of BI Components): the whole card is a button, which asks the Host to
   // open this version
   const DASHBOARD_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>';
-  customElements.define('artifact-card', class extends HTMLElement {
+  customElements.define('bi-artifact-card', class extends HTMLElement {
     connectedCallback() {
       if (this.firstChild) {
         return;
       }
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'bic-artifact-card';
       button.innerHTML = `<span class="bic-artifact-card-icon">${DASHBOARD_ICON}</span><span class="bic-artifact-card-text"><b></b><small></small></span><span class="bic-artifact-card-open">Open</span>`;
       button.querySelector('b').textContent = this.getAttribute('title') || 'Dashboard';
       button.querySelector('small').textContent = `Dashboard · Version ${this.getAttribute('version') || '1'}`;
@@ -96,7 +95,7 @@
     if (!element) {
       element = document.createElement('bi-message');
       element.id = id;
-      element.setAttribute('role', role === 'user' ? 'user' : 'assistant');
+      element.setAttribute('from', role === 'user' ? 'user' : 'assistant');
       thread().insertBefore(element, thread().querySelector('script[data-bi-state]'));
     }
     if (done) {
@@ -141,10 +140,10 @@
       message(data);
     }
     else if (data.type === 'artifact-opened') {
-      for (const card of document.querySelectorAll('artifact-card')) {
+      for (const card of document.querySelectorAll('bi-artifact-card')) {
         const open = card.getAttribute('ref') === data.ref && Number(card.getAttribute('version')) === data.version;
         card.toggleAttribute('data-open', open);
-        card.querySelector('.bic-artifact-card')?.setAttribute('aria-current', String(open));
+        card.querySelector('button')?.setAttribute('aria-current', String(open));
       }
     }
   });

@@ -1176,7 +1176,18 @@ With `<url-state>`, the filters, the period and the options live in the address 
 
 ## Layout
 
-A dashboard is its tags in reading order. With [layout.css](guides/customization.md#layout), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<div class="bic-row">` for components side by side. No CSS and no other class.
+A dashboard is its tags in reading order. With [layout.css](guides/customization.md#layout), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<bi-row>` for components side by side. No CSS and no class.
+
+### Side by side
+
+``` html
+<bi-row>
+  <bar-chart measure="revenue" by="country" title="Revenue by country"></bar-chart>
+  <line-chart measure="revenue" time="month" title="Revenue by month"></line-chart>
+</bi-row>
+```
+
+`<bi-row>` puts its children side by side, in equal columns that end together, and stacks them below 600 px. It has no attribute and no script: `layout.css` styles it. A row of one element is a column, so the validator warns about a `<bi-row>` with fewer than two. It replaced `<div class="bic-row">` in 1.12.0. In a page of your own, `<bi-dashboard>` gives its children the layout of a dashboard (a frame gets it on `<body>`): see [Layout](guides/customization.md#layout).
 
 ### Tabs
 
@@ -1675,7 +1686,7 @@ onMount(() => {
 
     ``` jsx title="react-static/src/App.jsx"
     import {
-      Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
+      Dashboard, BiDashboard, BiRow, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
     } from 'bi-components/react';
 
     <ScoreCard title="Revenue" measure="revenue" compare="year" />
@@ -1687,7 +1698,7 @@ onMount(() => {
 
     ``` vue title="vue-static/src/App.vue"
     import {
-      Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
+      Dashboard, BiDashboard, BiRow, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
     } from 'bi-components/vue';
 
     <ScoreCard title="Revenue" measure="revenue" compare="year" />
@@ -2723,7 +2734,7 @@ The app gives the components its own state as props (`measure`), and gets the da
 ``` jsx title="react-static/src/App.jsx"
 import { useState } from 'react';
 import {
-  Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
+  Dashboard, BiDashboard, BiRow, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
 } from 'bi-components/react';
 // The sample orders and their file of measures, shared by every example (docs/examples/data)
 import ordersUrl from '../../data/orders.csv?url';
@@ -2759,7 +2770,7 @@ export default function App() {
           </output>
         </div>
 
-        <div className="bic-dashboard">
+        <BiDashboard>
           <PeriodFilter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29" />
           <ValueFilter dimension="channel" type="segmented" label="Channel" />
           <ValueFilter dimension="country" type="select" label="Country" />
@@ -2769,16 +2780,16 @@ export default function App() {
           <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
           <ScoreCard title="Web share" measure="web_share" compare="year" />
 
-          <div className="bic-row">
+          <BiRow>
             <BarChart title={`${MEASURES[measure]} by country`} measure={measure} by="country" sortBy={`${measure} desc`} height="300px" />
             <LineChart title={`${MEASURES[measure]} by week`} measure={measure} time="week" height="300px" />
-          </div>
-          <div className="bic-row">
+          </BiRow>
+          <BiRow>
             <BarChart title={`${MEASURES[measure]} by month and channel`} measure={measure} time="month" breakdownBy="channel" stacked height="300px" />
             <PieChart title="Orders by category" measure="orders" by="category" height="300px" />
-          </div>
+          </BiRow>
           <DataTable title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sortBy="revenue desc" />
-        </div>
+        </BiDashboard>
       </Dashboard>
     </main>
   );
@@ -2805,14 +2816,14 @@ The dashboard is HTML, as a model writes it. The app does not read it: it gives 
 <score-card title="Average order" measure="avg_order_value" compare="year"></score-card>
 <score-card title="Discount rate" measure="discount_rate" compare="year" good="down"></score-card>
 
-<div class="bic-row">
+<bi-row>
   <bar-chart title="Revenue by country" measure="revenue" by="country" sort-by="revenue desc" height="300px"></bar-chart>
   <line-chart title="Revenue by week" measure="revenue" time="week" height="300px"></line-chart>
-</div>
-<div class="bic-row">
+</bi-row>
+<bi-row>
   <bar-chart title="Revenue by month and channel" measure="revenue" time="month" breakdown-by="channel" stacked height="300px"></bar-chart>
   <pie-chart title="Orders by category" measure="orders" by="category" height="300px"></pie-chart>
-</div>
+</bi-row>
 <data-table title="Detail by category" by="category" measure="revenue, net_revenue, orders, units, avg_order_value" sort-by="revenue desc"></data-table>
 ```
 
@@ -3005,7 +3016,7 @@ The app gives the components its own state as props (`:measure`), and gets the d
 <script setup>
 import { computed, ref } from 'vue';
 import {
-  Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
+  Dashboard, BiDashboard, BiRow, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
 } from 'bi-components/vue';
 // The sample orders and their file of measures, shared by every example (docs/examples/data)
 import ordersUrl from '../../data/orders.csv?url';
@@ -3040,7 +3051,7 @@ const selection = computed(() => Object.entries(filters.value)
         <output class="selection" data-testid="selection">{{ selection || 'No filter: click a bar to filter the other components' }}</output>
       </div>
 
-      <div class="bic-dashboard">
+      <BiDashboard>
         <PeriodFilter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29" />
         <ValueFilter dimension="channel" type="segmented" label="Channel" />
         <ValueFilter dimension="country" type="select" label="Country" />
@@ -3050,16 +3061,16 @@ const selection = computed(() => Object.entries(filters.value)
         <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
         <ScoreCard title="Web share" measure="web_share" compare="year" />
 
-        <div class="bic-row">
+        <BiRow>
           <BarChart :title="`${label} by country`" :measure="measure" by="country" :sort-by="`${measure} desc`" height="300px" />
           <LineChart :title="`${label} by week`" :measure="measure" time="week" height="300px" />
-        </div>
-        <div class="bic-row">
+        </BiRow>
+        <BiRow>
           <BarChart :title="`${label} by month and channel`" :measure="measure" time="month" breakdown-by="channel" stacked height="300px" />
           <PieChart title="Orders by category" measure="orders" by="category" height="300px" />
-        </div>
+        </BiRow>
         <DataTable title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc" />
-      </div>
+      </BiDashboard>
     </Dashboard>
   </main>
 </template>
@@ -3085,14 +3096,14 @@ The dashboard is HTML, as a model writes it. The app does not read it: it gives 
 <score-card title="Average order" measure="avg_order_value" compare="year"></score-card>
 <score-card title="Discount rate" measure="discount_rate" compare="year" good="down"></score-card>
 
-<div class="bic-row">
+<bi-row>
   <bar-chart title="Revenue by country" measure="revenue" by="country" sort-by="revenue desc" height="300px"></bar-chart>
   <line-chart title="Revenue by week" measure="revenue" time="week" height="300px"></line-chart>
-</div>
-<div class="bic-row">
+</bi-row>
+<bi-row>
   <bar-chart title="Revenue by month and channel" measure="revenue" time="month" breakdown-by="channel" stacked height="300px"></bar-chart>
   <pie-chart title="Orders by category" measure="orders" by="category" height="300px"></pie-chart>
-</div>
+</bi-row>
 <data-table title="Detail by category" by="category" measure="revenue, net_revenue, orders, units, avg_order_value" sort-by="revenue desc"></data-table>
 ```
 
@@ -3337,7 +3348,7 @@ They are the same apps as the [React apps](react-app.md) and the [Vue apps](vue-
   <span class="note" data-testid="rows">{rows === null ? 'Loading orders.csv' : `${rows.toLocaleString('en')} orders in DuckDB-WASM`}</span>
 </div>
 
-<div class="bic-dashboard">
+<bi-dashboard>
   <period-filter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29"></period-filter>
   <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
   <value-filter dimension="country" type="select" label="Country"></value-filter>
@@ -3347,16 +3358,16 @@ They are the same apps as the [React apps](react-app.md) and the [Vue apps](vue-
   <score-card title="Average order" measure="avg_order_value" compare="year"></score-card>
   <score-card title="Web share" measure="web_share" compare="year"></score-card>
 
-  <div class="bic-row">
+  <bi-row>
     <bar-chart title="{MEASURES[measure]} by country" {measure} by="country" sort-by="{measure} desc" height="300px"></bar-chart>
     <line-chart title="{MEASURES[measure]} by week" {measure} time="week" height="300px"></line-chart>
-  </div>
-  <div class="bic-row">
+  </bi-row>
+  <bi-row>
     <bar-chart title="{MEASURES[measure]} by month and channel" {measure} time="month" breakdown-by="channel" stacked height="300px"></bar-chart>
     <pie-chart title="Orders by category" measure="orders" by="category" height="300px"></pie-chart>
-  </div>
+  </bi-row>
   <data-table title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc"></data-table>
-</div>
+</bi-dashboard>
 ```
 
 - **Attributes** are written as in HTML: `measures-file`, `sort-by`, `breakdown-by`. A value from the state of the app (`{measure}`, a `$state`) is written into the attribute, and the component asks again when it changes.
@@ -3930,7 +3941,7 @@ The input of the tool: a list of tags, one object each.
 ```json
 { "title": "Revenue by country and by channel",
   "dashboard": [
-    { "tag": "div", "class": "bic-row", "children": [
+    { "tag": "bi-row", "children": [
       { "tag": "score-card", "measure": "revenue", "compare": "year" },
       { "tag": "score-card", "measure": "orders", "compare": "year" }
     ] },
@@ -3981,7 +3992,7 @@ export const INSTRUCTIONS = [
   '',
   'A dashboard is a list of BI Components tags written as JSON, one object per tag: <bar-chart measure="revenue" by="country"></bar-chart>',
   'is { "tag": "bar-chart", "measure": "revenue", "by": "country" }. An attribute written without a value is true. The',
-  'frame lays the tags out in order; put components side by side with { "tag": "div", "class": "bic-row", "children": [...] }.',
+  'frame lays the tags out in order; put components side by side with { "tag": "bi-row", "children": [...] }.',
   'Never write table="...": the measures and dimensions are the names below, and nothing else.',
   '',
   componentsReference(undefined, { capabilities, setup: 'sandbox' }),
@@ -4230,12 +4241,12 @@ export const RECORDED = [
         { tag: 'bar-chart', measure: 'turnover', by: 'country', 'breakdown-by': 'channel', stacked: true },
       ] },
       { title: 'Revenue by country and by channel', dashboard: [
-        { tag: 'div', class: 'bic-row', children: [
+        { tag: 'bi-row', children: [
           { tag: 'score-card', measure: 'revenue' },
           { tag: 'score-card', measure: 'orders' },
           { tag: 'score-card', measure: 'avg_order_value' },
         ] },
-        { tag: 'div', class: 'bic-row', children: [
+        { tag: 'bi-row', children: [
           { tag: 'bar-chart', measure: 'revenue', by: 'country', 'breakdown-by': 'channel', stacked: true, horizontal: true, 'sort-by': 'revenue', title: 'Revenue by country and channel' },
           { tag: 'pie-chart', measure: 'revenue', by: 'channel', title: 'Share of each channel' },
         ] },
@@ -4248,7 +4259,7 @@ export const RECORDED = [
     steps: [
       { title: 'Sales, the last 90 days', dashboard: [
         { tag: 'period-filter', presets: '90d,last_quarter,365d', default: '90d' },
-        { tag: 'div', class: 'bic-row', children: [
+        { tag: 'bi-row', children: [
           { tag: 'score-card', measure: 'revenue', compare: 'year' },
           { tag: 'score-card', measure: 'orders', compare: 'year' },
           { tag: 'score-card', measure: 'units', compare: 'year' },
@@ -4263,7 +4274,7 @@ export const RECORDED = [
     steps: [
       { title: 'The web, by category', dashboard: [
         { tag: 'value-filter', dimension: 'country', type: 'select', label: 'Country' },
-        { tag: 'div', class: 'bic-row', children: [
+        { tag: 'bi-row', children: [
           { tag: 'bar-chart', measure: 'web_revenue', by: 'category', 'sort-by': 'web_revenue', title: 'Web revenue' },
           { tag: 'bar-chart', measure: 'web_share', by: 'category', 'sort-by': 'web_share', title: 'Share of revenue made on the web' },
         ] },
@@ -5488,7 +5499,7 @@ The option is off by default: without it the frame is never asked, and `print()`
 
 ## 6. Give dashboards a look
 
-The Host decides the look, the dashboard never does. Each frame gets `layout.css`, which lays out the tags in reading order (the model writes no CSS and no class but `bic-row`), then your theme file and stylesheets (`resources`), your rules (`css`), `theme` and `lang`. Leave `layout.css` out with `layout: false`, or give the frames a CSS framework the model knows. Every option, with examples: [Theme, layout, formats, language: in a sandboxed frame](customization.md#in-a-sandboxed-frame).
+The Host decides the look, the dashboard never does. Each frame gets `layout.css`, which lays out the tags in reading order (the model writes no CSS and no class: `<bi-row>` puts charts side by side), then your theme file and stylesheets (`resources`), your rules (`css`), `theme` and `lang`. Leave `layout.css` out with `layout: false`, or give the frames a CSS framework the model knows. Every option, with examples: [Theme, layout, formats, language: in a sandboxed frame](customization.md#in-a-sandboxed-frame).
 { #a-css-framework-for-generated-dashboards }
 
 ## An engine in the browser: DuckDB-WASM, Cube
@@ -7250,7 +7261,7 @@ provides the components below, and lays them out.
 
 - Never reference external scripts, styles, images or fonts: the frame cannot load them.
 - Layout: the tags in reading order, no CSS and no class: the frame lays them out (consecutive score cards
-  and filters share a row, each chart and table is a card). Start with one <h1>. <div class="bic-row"> puts
+  and filters share a row, each chart and table is a card). Start with one <h1>. <bi-row> puts
   its children side by side; <tab-group> holds <section>s, one tab each, named by their first <h2>.
 - On paper: class="page-break" starts a new sheet, "print-only" shows an element on paper only,
   "no-print" hides it there.
@@ -7333,7 +7344,7 @@ For an engine of named measures, it leaves out `table`, `where`, `date-column`, 
 Things that work well in practice:
 
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.
-- **Forbid CSS, and let the frame lay the page out.** A Host gives every dashboard [`layout.css`](customization.md#layout): the model writes the tags in reading order, with `<div class="bic-row">` for charts side by side and `<tab-group>` for tabs, and one line of the prompt says so. A [CSS framework](customization.md#a-css-framework-for-generated-dashboards) the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.
+- **Forbid CSS, and let the frame lay the page out.** A Host gives every dashboard [`layout.css`](customization.md#layout): the model writes the tags in reading order, with `<bi-row>` for charts side by side and `<tab-group>` for tabs, and one line of the prompt says so. A [CSS framework](customization.md#a-css-framework-for-generated-dashboards) the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.
 - **Keep charts to one or two measures.** A bar, line or area chart takes several (`measure="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
 
 ## The conversation loop
@@ -7973,7 +7984,7 @@ The components have problems. Fix them and send the components again:
 - by_country: "contry" is not a dimension the server knows. Did you mean "country"? The dimensions are: country, channel, category, customer_type, order_amount.
 ```
 
-Components of other catalogs (a `Text`, a `Row` of the basic catalog) are left to them; what they hold is checked. `a2uiToDashboardJson(messages)` gives the JSON form alone, for `dashboardToHtml` or a Python backend.
+Components of other catalogs (a `Text`, a `Row` of the basic catalog) are left to them; what they hold is checked. For charts side by side, keep the `Row` of the basic catalog, or `span` on the grid of the `Dashboard`: the catalog has no row of its own, as `<bi-row>` is layout, not a component. `a2uiToDashboardJson(messages)` gives the JSON form alone, for `dashboardToHtml` or a Python backend.
 
 The validator runs in your agent and in the browser. It is a first line: your engine, on the server, decides what is answered, with the rights of the viewer. See [Security](security.md).
 
@@ -9153,12 +9164,12 @@ Each component carries its own look in its shadow DOM, so a page with only `bi-c
 - Below 600 px wide, everything stacks in one column. The page does not scroll sideways.
 - A print has no background, and charts and cards are not cut across two sheets.
 
-Two classes, for what the order of the tags cannot say:
+Two tags, for what the order of the tags cannot say. They have no attribute and no script: `layout.css` styles them, nothing else.
 
-| Class | |
+| Tag | |
 |---|---|
-| `bic-row` | On a `<div>`: its children side by side, in equal columns that end together, stacked below 600 px. |
-| `bic-dashboard` | On any element of a page of your own: its children get the layout above. A page that links `layout.css`, and a frame of `embedDashboard`, get it on `<body>`. |
+| `<bi-row>` | Its children side by side, in equal columns that end together, stacked below 600 px. |
+| `<bi-dashboard>` | In a page of your own: its children get the layout above. A page that links `layout.css`, and a frame of `embedDashboard`, get it on `<body>`. |
 
 ``` html
 <h1>Sales</h1>
@@ -9166,10 +9177,10 @@ Two classes, for what the order of the tags cannot say:
 <score-card measure="revenue" compare="year"></score-card>
 <score-card measure="orders" compare="year"></score-card>
 <score-card measure="avg_order_value" compare="year"></score-card>
-<div class="bic-row">
+<bi-row>
   <bar-chart measure="revenue" by="country" title="Revenue by country"></bar-chart>
   <line-chart measure="revenue" time="month" title="Revenue by month"></line-chart>
-</div>
+</bi-row>
 <data-table by="country" measure="revenue, orders" title="Countries"></data-table>
 ```
 
@@ -9187,7 +9198,7 @@ It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to
 
 **A Host** gives `layout.css` to every frame, from the folder of `bi-components.js`; `layout: false` leaves it out: see [In a sandboxed frame](#in-a-sandboxed-frame).
 
-**A model**: one line of the system prompt is enough. The playground says: *the tags in reading order, no CSS and no class: the frame lays them out. `<div class="bic-row">` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line.
+**A model**: one line of the system prompt is enough. The playground says: *the tags in reading order, no CSS and no class: the frame lays them out. `<bi-row>` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line.
 
 ### Make it yours
 
@@ -9203,13 +9214,13 @@ Three levels, from the smallest change, in a page of your own or from a Host:
 
     From a Host: `css: ':where(body) { max-width: 1200px; margin: auto; }'`.
 
-3. **Leave it out.** Do not link it, or `layout: false` in a Host, with your own stylesheet in `resources`; describe its classes in the prompt. The components keep their look; the page is yours.
+3. **Leave it out.** Do not link it, or `layout: false` in a Host, with your own stylesheet in `resources`; describe its classes in the prompt, or style `<bi-row>` yourself. The components keep their look; the page is yours.
 
 Inside a component, rules of the page do not reach: use the variables, or the [parts](#parts) it shows.
 
-### Why classes, not layout components
+### Why tags with no script, not layout components
 
-The layout could have been components (`<dashboard-row>`, `<dashboard-card>`). The order of the tags and two classes are better here: a model has nothing to learn but `bic-row`, and a wrong class does no harm; the page is laid out before any script runs, and in a print copy; a Host with its own design system drops one stylesheet instead of restyling each component; and any CSS rule overrides it, as for the rest of the page. Tabs need behaviour (keys, roles, a print that shows every tab), so they are a component: its tab list is in its shadow DOM, and the `<section>`s it holds stay in the page, where `layout.css` lays them out.
+The layout could have been components with a script (`<dashboard-row>`, `<dashboard-card>`). The order of the tags and two plain tags are better here: a model has nothing to learn but `<bi-row>`, which reads like the other tags, and the validator knows it; the page is laid out before any script runs, and in a print copy; a Host with its own design system drops one stylesheet instead of restyling each component; and any CSS rule overrides it, as for the rest of the page. Tabs need behaviour (keys, roles, a print that shows every tab), so they are a component: its tab list is in its shadow DOM, and the `<section>`s it holds stay in the page, where `layout.css` lays them out.
 
 ## Number formats
 
@@ -9309,7 +9320,7 @@ Give each chart a `title`: it is the first thing read.
 
 ## In a sandboxed frame
 
-The Host sets all of this from outside, for dashboards it did not write. A frame starts with the components and `layout.css`, from the folder of `bi-components.js`; the model writes no CSS and no class but `bic-row`.
+The Host sets all of this from outside, for dashboards it did not write. A frame starts with the components and `layout.css`, from the folder of `bi-components.js`; the model writes no CSS and no class: `<bi-row>` puts components side by side.
 
 ``` js
 embedDashboard(element, {
@@ -9755,7 +9766,7 @@ The package also holds:
 | `bi-components/react`, `bi-components/vue` | Components for React and Vue, with types: see [React, Vue, Svelte](frameworks.md#react-and-vue-components). React and Vue are not installed with the package: your app has its own. |
 | `bi-components/theme.css` | The [theme file](customization.md#the-theme-file), to copy and change. |
 | `bi-components/layout.css` | The [layout](customization.md#layout) of the page around the components, for a page of your own. |
-| `bi-components/conversation.css` | The look of a conversation with a model: `<bi-conversation>`, `<bi-message role>`, `<artifact-card>`, or the classes `.bic-thread`, `.bic-message-user`, `.bic-message-assistant`, `.bic-artifact-card`. The comment at the top of the file lists them. |
+| `bi-components/conversation.css` | The look of a conversation with a model: `<bi-conversation>`, `<bi-message from="user">`, `<bi-message from="assistant">`, `<bi-artifact-card>`. The comment at the top of the file lists them. |
 | `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
 | `bi-components/schema/*.json` | The [contract](query-engine.md#the-contract). |
 
@@ -10439,7 +10450,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `several-measures` | Several measures on a component that shows one, or not two on a `<scatter-chart>`, or one on a `<funnel-chart>` or a `<waterfall-chart>` without `by`. |
 | `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare` on a chart) with `table`. |
-| `renamed` | A tag, an attribute or a value of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`, `time="auto"`... The message gives what to write. |
+| `renamed` | A tag, an attribute or a value of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`, `time="auto"`, `class="bic-row"`... The message gives what to write. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`, or the dictionary of `capabilities`: a name that is not in it. |
 | `mode-not-accepted` | With `capabilities`: a tag with `table` for an engine that does not accept SQL expressions, or a measure (or a `<value-filter>` without `choices`) for one that does not accept named measures. |
 | `comparison-not-accepted` | With `capabilities`: a `compare`, or a choice of `<option-filter option="period_comparison_method">`, that is not one of its comparisons. |
@@ -10456,6 +10467,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `ignored-in-sandbox` | With `setup: 'sandbox'`: a `<url-state>`, which does nothing in a frame. The app keeps the selection in its address with `readUrlState` and `writeUrlState`. |
 | `period-ignored` | A `<period-filter>` in the page, and a component with `table` whose table has no date column (same rule as `missing-date-column`): the period does not filter it. |
 | `unknown-attribute` | An attribute the tag does not have, close to one it has (`group-by` for `by`, `granularty`): it is read by nobody. Any other attribute is accepted without a word (`onclick`, `x-data`, `hx-get`): the page may use it. |
+| `row-children` | A `<bi-row>` with fewer than two elements: a row of one is a column. |
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
 | `no-component` | The document has no component at all. |
 

@@ -4,7 +4,7 @@
 // - the artifact panel (embedDashboard): one frame, loaded again for each artifact or version, with no state: it
 //   replays its queries, which the Host answers with the definitions the server signed when the artifact was saved.
 // The conversation is played one step at a time (scenarios.js): there is no model in this page.
-import { embedDashboard, extractViews } from '../../assets/bi-components/e2171226c48e/bi-components-host.js';  // built by `npm run build`
+import { embedDashboard, extractViews } from '../../assets/bi-components/f7f9ebab89aa/bi-components-host.js';  // built by `npm run build`
 import { embedConversation, emptyConversation } from './conversation.js';
 import * as server from './mock_server.js';
 import { CONVERSATION } from './scenarios.js';
@@ -242,7 +242,7 @@ function showVersion(step) {
 
 // ------------------------------ the conversation ------------------------------
 
-// The thread: conversation.css (<bi-conversation>, <bi-message role>, the cards), with the colours of the
+// The thread: conversation.css (<bi-conversation>, <bi-message from>, <bi-artifact-card>), with the colours of the
 // playground. Below, only what is this example's: the frame is a page of its own, and the time of the figures.
 const THREAD_CSS = `${dashboardCss}
 ${conversationCss}
