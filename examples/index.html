@@ -671,6 +671,34 @@
   
   
     <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase from the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="docusaurus-site/" class="md-nav__link">
         
   
@@ -3545,6 +3573,10 @@
 <td><a href="open-webui/">in Open WebUI</a></td>
 </tr>
 <tr>
+<td>Show each user only their rows, with Supabase and no server</td>
+<td><a href="supabase/">Supabase from the browser</a>: two accounts, row-level security by the JWT</td>
+</tr>
+<tr>
 <td>Answer the queries with Cube</td>
 <td><a href="cube/">Cube from the browser</a>, or <a href="cube-backend/">Cube through your backend</a> (<a href="https://unytics.io/bi-components/examples/cube-backend/app/">try it online</a>)</td>
 </tr>
@@ -3603,6 +3635,11 @@
 <td><a href="cube/">Cube from the browser</a></td>
 <td>Named measures answered by <a href="../guides/cube/#from-the-browser">Cube</a>, queried by the page itself with <code>&lt;source-cube&gt;</code>. Two viewer profiles, each a token: Cube applies its countries. Public tokens, on public sample data.</td>
 <td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md">GitHub</a></td>
+</tr>
+<tr>
+<td><a href="supabase/">Supabase from the browser</a></td>
+<td>Two demo accounts, Store North and Store South, and one dashboard answered by a live Supabase project from the browser: switch accounts and the numbers change, because Postgres row-level security reads the store from the JWT. Named measures only (<code>bi.bi_query</code>), no server of ours. <code>sample.sql</code> starts a project of yours. <a href="../guides/supabase/">Guide</a></td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">GitHub</a></td>
 </tr>
 </tbody>
 </table>
@@ -3770,11 +3807,6 @@
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/metricflow"><code>metricflow</code></a></td>
 <td>A dbt project on the orders, with the same measures, for <a href="../guides/metricflow/">MetricFlow</a>.</td>
 <td>The playground, as a second engine</td>
-</tr>
-<tr>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase"><code>supabase</code></a></td>
-<td>The orders in a Supabase project, with row-level security and the same measures (<code>sample.sql</code>), and the dashboard of the Cube example answered by Postgres from the browser, with the session of the signed-in user (<code>index.html</code>). Needs a project of yours. <a href="../guides/supabase/">Guide</a></td>
-<td></td>
 </tr>
 <tr>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube"><code>cube</code></a></td>

@@ -663,6 +663,34 @@
   
   
     <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase from the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/docusaurus-site/" class="md-nav__link">
         
   
@@ -2052,6 +2080,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#install-in-5-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2122,6 +2161,17 @@
     <span class="md-ellipsis">
       
         In a sandboxed frame
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-live-demo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The live demo
       
     </span>
   </a>
@@ -3657,6 +3707,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#install-in-5-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3734,6 +3795,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-live-demo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The live demo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-example" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3766,7 +3838,7 @@
 
 <h1 id="supabase">Supabase<a class="headerlink" href="#supabase" title="Permanent link">¶</a></h1>
 <p>Your data is in a <a href="https://supabase.com">Supabase</a> project, and your users sign in with Supabase Auth. A static page shows them a dashboard, answered by Postgres with the rights of each user. No backend of yours:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-supabase</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://abcdefgh.supabase.co"</span> <span class="na">anon-key</span><span class="o">=</span><span class="s">"eyJ..."</span><span class="p">&gt;&lt;/</span><span class="nt">source-supabase</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-supabase</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://abcdefgh.supabase.co"</span> <span class="na">anon-key</span><span class="o">=</span><span class="s">"sb_publishable_..."</span><span class="p">&gt;&lt;/</span><span class="nt">source-supabase</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
@@ -3774,6 +3846,8 @@
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>The page sends names (<code>revenue</code>, <code>country</code>, a grain, a period, filters). A Postgres function, <code>bi.bi_query</code>, finds the measures in a table you write, builds the SQL, and runs it as the signed-in user: the row-level security policies of your tables decide which rows each user sees.</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/supabase/">Try the live demo</a></p>
+<p>Two accounts, Store North and Store South, and one dashboard: switch accounts and the numbers change, because Postgres filters the rows by the claim <code>app_metadata.store</code> of the JWT. The page calls Supabase directly. See <a href="#the-live-demo">the live demo</a> for how it is built and what it checks every week.</p>
 <h2 id="when-to-use-it">When to use it<a class="headerlink" href="#when-to-use-it" title="Permanent link">¶</a></h2>
 <ul>
 <li>Your app already uses Supabase Auth, and its tables have row-level security (or you will add it).</li>
@@ -3785,7 +3859,7 @@
 <div class="highlight"><pre><span></span><code>browser                          Supabase (PostgREST)                  Postgres
 supabase-js session
   |-- POST /rest/v1/rpc/bi_query -----&gt;|                                   |
-  |   apikey: &lt;anon key&gt;               | checks the JWT, then              |
+  |   apikey: &lt;publishable key&gt;        | checks the JWT, then              |
   |   Authorization: Bearer &lt;user JWT&gt; | set role authenticated;           |
   |   {"spec": {"metrics": [...]}}     | request.jwt.claims = its claims   |
   |                                    |-- bi.bi_query(spec) -------------&gt;|
@@ -3796,16 +3870,50 @@ supabase-js session
   |&lt;-- {"rows": [...]} ----------------|&lt;----------------------------------|
 </code></pre></div>
 <ol>
-<li><strong>The browser</strong> holds the user's Supabase session (supabase-js keeps it). Each query of the components goes to PostgREST with the anon key and the user's JWT. It never contains SQL.</li>
+<li><strong>The browser</strong> holds the user's Supabase session (supabase-js keeps it). Each query of the components goes to PostgREST with the publishable key and the user's JWT. It never contains SQL.</li>
 <li><strong>PostgREST</strong> checks the JWT, switches to the role <code>authenticated</code>, and puts the claims of the JWT where <code>auth.jwt()</code> reads them. It calls a <code>stable</code> function in a read-only transaction.</li>
 <li><strong><code>bi.bi_query</code></strong> is <code>security invoker</code>: it runs as the user, never as its owner. It looks each name up in <code>bi.measures</code>, <code>bi.dimensions</code> and <code>bi.tables</code>, writes identifiers with <code>format('%I')</code> and values with <code>format('%L')</code>. The SQL of a measure is yours, read from <code>bi.measures</code>, which the API roles can read but never write.</li>
 <li><strong>Postgres row-level security</strong> applies to the table, with the claims of the user. The policy of the example reads the countries of the user's <code>app_metadata</code>.</li>
 </ol>
-<p>What a user can do with the anon key and their own JWT, they could already do with supabase-js: read the rows the policies give them. <code>bi.bi_query</code> adds aggregates of those rows, nothing more. Without a JWT, the call is made as <code>anon</code>, which <code>bi.bi_query</code> refuses: the components say "Sign in to see this dashboard".</p>
+<p>What a user can do with the publishable key and their own JWT, they could already do with supabase-js: read the rows the policies give them. <code>bi.bi_query</code> adds aggregates of those rows, nothing more. Without a JWT, the call is made as <code>anon</code>, which <code>bi.bi_query</code> refuses: the components say "Sign in to see this dashboard".</p>
+<h2 id="the-keys">The keys<a class="headerlink" href="#the-keys" title="Permanent link">¶</a></h2>
+<p>Supabase projects have two kinds of keys. The tag takes the public one:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Looks like</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Publishable key</td>
+<td><code>sb_publishable_...</code></td>
+<td>In the page: <code>anon-key="sb_publishable_..."</code>. Public by design: it gives the role <code>anon</code>, which <code>install.sql</code> leaves out.</td>
+</tr>
+<tr>
+<td>Secret key</td>
+<td><code>sb_secret_...</code></td>
+<td>Never in a page: it skips row-level security. Servers and CI only (the Auth admin API). The tag refuses it.</td>
+</tr>
+<tr>
+<td>Legacy anon key</td>
+<td><code>eyJ...</code> (a JWT)</td>
+<td>Still works in <code>anon-key</code>, as the publishable key.</td>
+</tr>
+<tr>
+<td>Legacy service_role key</td>
+<td><code>eyJ...</code> (a JWT)</td>
+<td>Like the secret key. The tag refuses it.</td>
+</tr>
+</tbody>
+</table>
+<p>The new keys are not JWTs. Supabase reads them from the <code>apikey</code> header; in <code>Authorization: Bearer</code> it accepts one only when it is the <code>apikey</code> itself. So the tag sends the publishable key as <code>apikey</code>, and <code>Authorization: Bearer</code> only with the user's JWT. The Auth admin API takes the secret key in <code>apikey</code> too.</p>
 <h2 id="install-in-5-steps">Install in 5 steps<a class="headerlink" href="#install-in-5-steps" title="Permanent link">¶</a></h2>
 <ol>
 <li><strong>Install the functions.</strong> In the SQL editor of your project, run <a href="https://github.com/unytics/bi-components/blob/main/sql/supabase/install.sql"><code>sql/supabase/install.sql</code></a> (also in the npm package, <code>node_modules/bi-components/sql/supabase/install.sql</code>). It creates the schema <code>bi</code>, its four tables, <code>bi.bi_query</code> and <code>bi.bi_capabilities</code>, executable by <code>authenticated</code> only.</li>
-<li><strong>Expose the schema.</strong> Project Settings &gt; Data API &gt; Exposed schemas: add <code>bi</code>. (<code>install.sql</code> already grants <code>usage on schema bi</code> to <code>authenticated</code>.) Since 30 October 2026, new projects do not expose new tables to the API by default: only the two functions need to be reachable.</li>
+<li><strong>Expose the schema.</strong> Project Settings &gt; Data API &gt; Exposed schemas: add <code>bi</code>, after <code>install.sql</code> has created it. (<code>install.sql</code> already grants <code>usage on schema bi</code> to <code>authenticated</code>.) Since 30 October 2026, new projects do not expose new tables to the API by default: only the two functions need to be reachable. Without this step, PostgREST answers <code>PGRST106</code> and the components say "add bi to the exposed schemas of the Data API".</li>
 <li><strong>Say what the components may ask.</strong> Insert your tables, dimensions and measures (below). To try with the orders of the examples, run <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/supabase/sample.sql"><code>docs/examples/supabase/sample.sql</code></a>, then load the rows:
    <div class="highlight"><pre><span></span><code>psql<span class="w"> </span><span class="s2">"</span><span class="nv">$DATABASE_URL</span><span class="s2">"</span><span class="w"> </span>-c<span class="w"> </span><span class="s2">"\copy public.orders (date, country, category, channel, customer_type, quantity, revenue) from 'docs/examples/data/orders.csv' with (format csv, header)"</span>
 </code></pre></div></li>
@@ -3813,17 +3921,17 @@ supabase-js session
    <div class="highlight"><pre><span></span><code><span class="k">update</span><span class="w"> </span><span class="n">auth</span><span class="p">.</span><span class="n">users</span><span class="w"> </span><span class="k">set</span><span class="w"> </span><span class="n">raw_app_meta_data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">raw_app_meta_data</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">'{"countries": ["France", "Spain"]}'</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">email</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'someone@example.com'</span><span class="p">;</span>
 </code></pre></div>
    Use <code>app_metadata</code>, never <code>user_metadata</code>: a user can change their own <code>user_metadata</code> from the browser.</li>
-<li><strong>Add the tag</strong> to a page of your app, with the URL and the anon key of the project (Project Settings &gt; API), and check the setup with the <a href="#the-audit">audit</a>.</li>
+<li><strong>Add the tag</strong> to a page of your app, with the URL and the publishable key of the project (Project Settings &gt; API Keys), and check the setup with the <a href="#the-audit">audit</a>.</li>
 </ol>
 <p>The page signs in with supabase-js as usual. Give the client to the tag, so that a sign-in or a sign-out makes the components ask again:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-supabase</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://abcdefgh.supabase.co"</span> <span class="na">anon-key</span><span class="o">=</span><span class="s">"eyJ..."</span><span class="p">&gt;&lt;/</span><span class="nt">source-supabase</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-supabase</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://abcdefgh.supabase.co"</span> <span class="na">anon-key</span><span class="o">=</span><span class="s">"sb_publishable_..."</span><span class="p">&gt;&lt;/</span><span class="nt">source-supabase</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
 <span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createClient</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'</span><span class="p">;</span>
-<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">supabase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createClient</span><span class="p">(</span><span class="s1">'https://abcdefgh.supabase.co'</span><span class="p">,</span><span class="w"> </span><span class="s1">'eyJ...'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">supabase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createClient</span><span class="p">(</span><span class="s1">'https://abcdefgh.supabase.co'</span><span class="p">,</span><span class="w"> </span><span class="s1">'sb_publishable_...'</span><span class="p">);</span>
 <span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'source-supabase'</span><span class="p">).</span><span class="nx">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">supabase</span><span class="p">;</span>
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>Without <code>client</code>, the tag reads the session supabase-js keeps in <code>localStorage</code> (<code>sb-&lt;project&gt;-auth-token</code>; another key with <code>storage-key</code>). An app that gets its JWT another way gives <code>token-url</code>, an address of your backend that answers <code>{"token": "..."}</code>. With React or Vue: <code>&lt;SourceSupabase url="..." anonKey="..." client={supabase} /&gt;</code>.</p>
+<p>Without <code>client</code>, the tag reads the session supabase-js keeps in <code>localStorage</code> (<code>sb-&lt;project&gt;-auth-token</code>; another key with <code>storage-key</code>). An app that gets its JWT another way gives <code>token-url</code>, an address of your backend that answers <code>{"token": "..."}</code>, or sets <code>token</code> itself: the <a href="#the-live-demo">live demo</a> signs in with <code>fetch</code> and sets <code>token</code>. With React or Vue: <code>&lt;SourceSupabase url="..." anonKey="..." client={supabase} /&gt;</code>.</p>
 <h2 id="what-the-components-may-ask">What the components may ask<a class="headerlink" href="#what-the-components-may-ask" title="Permanent link">¶</a></h2>
 <p>Four tables of the schema <code>bi</code>, written by you (the API roles only read them):</p>
 <div class="highlight"><pre><span></span><code><span class="k">insert</span><span class="w"> </span><span class="k">into</span><span class="w"> </span><span class="n">bi</span><span class="p">.</span><span class="n">tables</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">schema_name</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="p">,</span><span class="w"> </span><span class="n">time_column</span><span class="p">)</span><span class="w"> </span><span class="k">values</span><span class="w"> </span><span class="p">(</span><span class="s1">'orders'</span><span class="p">,</span><span class="w"> </span><span class="s1">'public'</span><span class="p">,</span><span class="w"> </span><span class="s1">'orders'</span><span class="p">,</span><span class="w"> </span><span class="s1">'date'</span><span class="p">);</span>
@@ -3912,21 +4020,43 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>check-supabase<s
 <li><strong>Never a materialized view as a source.</strong> It has no row-level security: every user would read every row. The audit flags it.</li>
 <li>Postgres 15 or later (<code>security_invoker</code> views). A Postgres with PostgREST but without Supabase works the same: set <code>rest-path=""</code> when PostgREST is served at <code>url</code> itself, and give a JWT with <code>role: authenticated</code>.</li>
 </ul>
-<p>No live Supabase project ran these tests: they run on PGlite with the roles and <code>auth.jwt()</code> of Supabase, and in CI on PostgREST 13 and Postgres 17. The sign-in with supabase-js and the Data API settings of a project are not tested.</p>
+<p>The tests run on PGlite with the roles and <code>auth.jwt()</code> of Supabase, in CI on PostgREST 13 and Postgres 17, and every week on a real Supabase project (the <a href="#the-live-demo">live demo</a>). The sign-in with supabase-js is not tested.</p>
 <h2 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h2>
 <p>A dashboard written by a model runs in a frame with no network (<a href="../sandbox/">Sandbox</a>). Your page asks Supabase for it, with the user's session:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createSupabaseEngine</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/supabase'</span><span class="p">;</span>
 
-<span class="kd">const</span><span class="w"> </span><span class="nx">supabase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSupabaseEngine</span><span class="p">({</span><span class="w"> </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://abcdefgh.supabase.co'</span><span class="p">,</span><span class="w"> </span><span class="nx">anonKey</span><span class="o">:</span><span class="w"> </span><span class="s1">'eyJ...'</span><span class="p">,</span><span class="w"> </span><span class="nx">client</span><span class="w"> </span><span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">supabase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSupabaseEngine</span><span class="p">({</span><span class="w"> </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://abcdefgh.supabase.co'</span><span class="p">,</span><span class="w"> </span><span class="nx">anonKey</span><span class="o">:</span><span class="w"> </span><span class="s1">'sb_publishable_...'</span><span class="p">,</span><span class="w"> </span><span class="nx">client</span><span class="w"> </span><span class="p">});</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">html</span><span class="p">,</span><span class="w">  </span><span class="c1">// written by the model: no &lt;source-supabase&gt;</span>
 <span class="w">  </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">options</span><span class="o">:</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">state</span><span class="p">.</span><span class="nx">options</span><span class="w"> </span><span class="p">}),</span>
 <span class="p">});</span>
 </code></pre></div>
 <p><code>supabase.capabilities()</code> gives the measures and dimensions to the model, as for <a href="../cube/#in-a-sandboxed-frame">Cube</a>.</p>
+<h2 id="the-live-demo">The live demo<a class="headerlink" href="#the-live-demo" title="Permanent link">¶</a></h2>
+<p><a href="https://unytics.io/bi-components/examples/supabase/">unytics.io/bi-components/examples/supabase/</a> runs on a free Supabase project (region eu-west-1). Its source is in <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase"><code>docs/examples/supabase</code></a>:</p>
+<ul>
+<li><code>demo.sql</code>: the daily sales of two stores, North and South, 800 days up to today, made by the SQL itself. The table is in a schema the Data API does not expose (<code>bi_demo</code>): it is read through <code>bi.bi_query</code> only. Its policy: <code>store = (select auth.jwt() -&gt; 'app_metadata' -&gt;&gt; 'store')</code>.</li>
+<li><code>accounts.js</code>: the two accounts, <code>north@demo.example.com</code> and <code>south@demo.example.com</code>, with their public passwords. They can only read the sales of their store.</li>
+<li><code>index.html</code>: a switch between the two accounts. The page signs in with <code>fetch</code> (<code>POST /auth/v1/token?grant_type=password</code>), gives the access token to <code>&lt;source-supabase&gt;</code>, and the dashboard asks again.</li>
+<li><code>config.js</code>: the URL and the publishable key of the project. Empty in the repository; the publish workflow writes it from the secrets. Empty, the page says "demo not configured".</li>
+</ul>
+<p>The workflow <a href="https://github.com/unytics/bi-components/blob/main/.github/workflows/supabase-demo.yml"><code>supabase-demo.yml</code></a> runs every Monday, on a change of the SQL, the example or the connector, and by hand. It keeps the project awake (a free project pauses after 7 days without activity) and tests it:</p>
+<ol>
+<li><strong>install</strong>: <code>install.sql</code>, then <code>demo.sql</code>, with <code>psql</code> on the session pooler. A second run adds only the new days.</li>
+<li><strong>users</strong>: creates or updates the two accounts with the Auth admin API (the secret key, in <code>apikey</code>): confirmed email, password, <code>app_metadata.store</code>. Never <code>user_metadata</code>.</li>
+<li><strong>audit</strong>: <code>sql/supabase/audit.sql</code>. Any <code>fail</code> or <code>warn</code> fails the run.</li>
+<li><strong>live check</strong> (<a href="https://github.com/unytics/bi-components/blob/main/tests/supabase.demo.live.mjs"><code>tests/supabase.demo.live.mjs</code></a>), with the publishable key only, as the page: each account signs in and sees its store only, with different totals; <code>anon</code> is refused; a measure not in <code>bi.measures</code>, a SQL fragment and an injection are refused; sign-ups are off (<code>GET /auth/v1/settings</code> says <code>disable_signup: true</code>, and a sign-up is refused); the conformance suite passes.</li>
+</ol>
+<p>What the maintainer set up once:</p>
+<ol>
+<li>A free project, with the Data API on, "automatically expose new tables" off and "enable RLS on new tables" on.</li>
+<li>Authentication &gt; Sign In / Providers: "Allow new users to sign up" off. The workflow creates the two accounts.</li>
+<li>Four repository secrets: <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code> (the publishable key), <code>SUPABASE_SERVICE_ROLE_KEY</code> (the secret key), <code>SUPABASE_DB_URL</code> (the session pooler, port 5432, user <code>postgres.&lt;ref&gt;</code>). Each job of the workflow gets only the ones it needs; the page gets only the URL and the publishable key.</li>
+<li>After the first run of <code>install.sql</code>: Project Settings &gt; Data API &gt; Exposed schemas: add <code>bi</code>.</li>
+</ol>
 <h2 id="the-example">The example<a class="headerlink" href="#the-example" title="Permanent link">¶</a></h2>
-<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase"><code>docs/examples/supabase</code></a>: <code>sample.sql</code> and <code>index.html</code>, the dashboard of the <a href="../../examples/cube/">Cube example</a> with <code>&lt;source-supabase&gt;</code> and a sign-in form. Put the URL and the anon key of your project in its <code>&lt;source-supabase&gt;</code>, and serve the repository (<code>npm run serve</code>, then <code>http://localhost:8000/docs/examples/supabase/</code>).</p>
+<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase"><code>docs/examples/supabase</code></a> has two parts. <code>sample.sql</code> is the start of a project of yours: the orders of the other examples, a policy on the countries of <code>app_metadata</code>, and the same measures. The rest is the live demo above. To run the demo on your project: <code>install.sql</code>, then <code>demo.sql</code>, expose <code>bi</code>, create the two accounts (<code>SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/supabase_demo_users.mjs</code>), put the URL and the publishable key in <code>config.js</code>, and serve the repository (<code>npm run serve</code>, then <code>http://localhost:8000/docs/examples/supabase/</code>).</p>
 
 
 

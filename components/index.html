@@ -86,7 +86,7 @@
   <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
   
 
-    <meta name="bi-components-libraries" content="../assets/bi-components/9423f0661fec/">
+    <meta name="bi-components-libraries" content="../assets/bi-components/1f9f06d6d15e/">
 </head>
   
   
@@ -644,6 +644,34 @@
     
   
     Cube from the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase from the browser
   
 
     
@@ -5168,7 +5196,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </details>
 <h3 id="source-supabase">Source Supabase<a class="headerlink" href="#source-supabase" title="Permanent link">¶</a></h3>
 <p>Sends the queries of the page to a <a href="../guides/supabase/">Supabase</a> project, from the browser, with the session of the signed-in user. Postgres answers them with <code>bi.bi_query</code>, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-supabase</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://abcdefgh.supabase.co"</span> <span class="na">anon-key</span><span class="o">=</span><span class="s">"eyJ..."</span><span class="p">&gt;&lt;/</span><span class="nt">source-supabase</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-supabase</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://abcdefgh.supabase.co"</span> <span class="na">anon-key</span><span class="o">=</span><span class="s">"sb_publishable_..."</span><span class="p">&gt;&lt;/</span><span class="nt">source-supabase</span><span class="p">&gt;</span>
 </code></pre></div>
 <details class="info">
 <summary>Attributes of a source Supabase</summary>
@@ -5186,7 +5214,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 <tr>
 <td><code>anon-key</code></td>
-<td>The anon (publishable) key of the project. Public: it is sent as <code>apikey</code>, and gives no access to <code>bi.bi_query</code> by itself.</td>
+<td>The publishable key of the project (<code>sb_publishable_...</code>, or the legacy anon key). Public: it is sent as <code>apikey</code>, and gives no access to <code>bi.bi_query</code> by itself. Never the secret key (<code>sb_secret_...</code>): the tag refuses it.</td>
 </tr>
 <tr>
 <td><code>token-url</code></td>
@@ -5194,7 +5222,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 <tr>
 <td><code>token</code></td>
-<td>A JWT written in the page: tests and demos only.</td>
+<td>The JWT of the user, set by the page (the <a href="../guides/supabase/#the-live-demo">live demo</a> signs in with <code>fetch</code> and sets it), or written in the page for tests.</td>
 </tr>
 <tr>
 <td><code>storage-key</code></td>
@@ -5556,7 +5584,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../assets/bi-components/9423f0661fec/bi-components.js"></script>
+<script type="module" src="../assets/bi-components/1f9f06d6d15e/bi-components.js"></script>
 
 
 

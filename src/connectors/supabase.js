@@ -1,7 +1,7 @@
 // Supabase (Postgres behind PostgREST) answering the components straight from the browser, with the rights of
 // the signed-in user: a static page, no backend of yours between the page and the database.
 //
-//   <source-supabase url="https://<project>.supabase.co" anon-key="eyJ..."></source-supabase>
+//   <source-supabase url="https://<project>.supabase.co" anon-key="sb_publishable_..."></source-supabase>
 //   <script src=".../bi-components.js" defer></script>
 //
 // - The browser never sends SQL. Each query of the components becomes simple queries (the layer of the engines,
@@ -286,13 +286,22 @@ export function biQuerySpec(simple) {
   return Object.fromEntries(Object.entries(spec).filter(([, value]) => value !== undefined));
 }
 
+// The secret key (sb_secret_...) or the legacy service_role key (a JWT whose role is service_role): keys that skip
+// row-level security, refused in a page
+export function isSecretKey(key) {
+  if (typeof key !== 'string' || !key) {
+    return false;
+  }
+  return key.startsWith('sb_secret_') || (key.split('.').length === 3 && tokenClaims(key).role === 'service_role');
+}
+
 // ---------------------------------------------------------------------------------------------- the engine
 
 // The network around the layer: bi.bi_capabilities() read once, each simple query POSTed to bi.bi_query.
 //
 // - url: the project (`https://abc.supabase.co`), or its REST API.
-// - anonKey: the anon (publishable) key of the project, sent as `apikey`. Public by design: it gives the role
-//   anon, which install.sql leaves out.
+// - anonKey: the publishable key of the project (sb_publishable_..., or the legacy anon key, a JWT), sent as
+//   `apikey`. Public by design: it gives the role anon, which install.sql leaves out. Never the secret key.
 // - token: the user's JWT, or a function `({ refresh }) => token` (sync or async): `tokenFetcher(url)`.
 // - client: a supabase-js client; its session gives the token (and is refreshed by it).
 // - transport: `(name, body, headers) => answer`, to call PostgREST another way (tests).
@@ -301,6 +310,9 @@ export function biQuerySpec(simple) {
 // message can be shown.
 export function createSupabaseEngine(settings = {}) {
   const { url, anonKey = null, token = null, client = null, timeoutMs = 30000, fetch: fetchFn, restPath } = settings;
+  if (isSecretKey(anonKey)) {
+    fail('anon-key is the secret key of the project: it skips row-level security and must never be in a page. Give the publishable key (sb_publishable_...), and rotate the secret key');
+  }
   const transport = settings.transport || httpTransport(url, { fetch: fetchFn, timeoutMs, restPath });
   let model = null;
   let reading = null;
@@ -328,8 +340,11 @@ export function createSupabaseEngine(settings = {}) {
       if (anonKey) {
         headers.apikey = anonKey;
       }
-      if (jwt || anonKey) {
-        headers.authorization = `Bearer ${jwt || anonKey}`;
+      // Only a user's JWT goes in Authorization. Without one, the apikey alone makes the call as anon: the
+      // publishable key (sb_publishable_...) is not a JWT, and Supabase refuses it as a Bearer token unless it is
+      // the apikey itself; the legacy anon key (a JWT) gives anon the same way.
+      if (jwt) {
+        headers.authorization = `Bearer ${jwt}`;
       }
       const answer = await transport(name, body, headers);
       if (!answer?.error) {
@@ -449,10 +464,11 @@ export function createSupabaseConnector(settings, options = {}) {
 }
 
 
-// <source-supabase url="https://<project>.supabase.co" anon-key="eyJ...">
+// <source-supabase url="https://<project>.supabase.co" anon-key="sb_publishable_...">
 //
 // - url: the project, or a PostgREST of your own.
-// - anon-key: the anon (publishable) key of the project: public, it is the `apikey` of every call.
+// - anon-key: the publishable key of the project (sb_publishable_..., or the legacy anon key): public, it is the
+//   `apikey` of every call. Never the secret key (sb_secret_...), which skips row-level security.
 // - token-url: an address of your backend that gives the user's JWT (GET, `{ "token": "..." }`).
 // - token: a JWT written in the page (tests, demos).
 // - storage-key: where supabase-js keeps the session, when not the default sb-<project>-auth-token.

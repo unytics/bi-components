@@ -657,6 +657,34 @@
   
   
     <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase from the browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../examples/docusaurus-site/" class="md-nav__link">
         
   
@@ -3664,7 +3692,8 @@
 <li><strong>Pourquoi</strong> : les guides décrivent des intégrations qui n'ont tourné que contre des simulations ou des images locales. Le premier adopteur qui essaie sur son compte trouvera ce que les tests ne voient pas.</li>
 <li><strong>Quoi</strong>, une liste à cocher, chacune avec ce qui a été corrigé :<ul>
 <li><strong>dbt Cloud</strong> : chaînes de granularité, casse des colonnes, dialecte, requêtes sauvegardées.</li>
-<li><strong>Supabase</strong> : schéma exposé, passerelle, connexion supabase-js, <code>app_metadata</code> dans les politiques.</li>
+<li><strong>Supabase</strong> : schéma exposé, passerelle, connexion supabase-js, <code>app_metadata</code> dans les politiques.
+  <em>Vérifié le 9 décembre 2026 sur un vrai projet (démo en ligne, <code>supabase-demo.yml</code> chaque semaine) : schéma <code>bi</code> exposé, clés <code>sb_publishable_</code>/<code>sb_secret_</code> (Authorization seulement avec le JWT de l'utilisateur), RLS par <code>app_metadata.store</code>, refus d'anon et des mesures inconnues, inscriptions fermées. Reste ouvert : <code>check-supabase</code> (pilotes Node <code>pg</code> et <code>postgres.js</code>) refusé par le pooler de session (28P01) là où psql passe ; connexion supabase-js non testée.</em></li>
 <li><strong>Open WebUI</strong> avec un vrai modèle (pas l'enregistrement).</li>
 <li><strong>MCP Apps</strong> dans un vrai client (Claude ou ChatGPT) : ce qui marche, ce qui ne marche pas, dans le guide.</li>
 <li><strong>Safari sur iPhone</strong> : hauteur des contrôles.</li>
