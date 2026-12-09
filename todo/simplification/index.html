@@ -3595,7 +3595,7 @@
 <tr>
 <td>Exemples</td>
 <td>24 (23 dans le menu, plus Supabase)</td>
-<td>16 (Supabase et Open WebUI compris)</td>
+<td>17 (Supabase, Open WebUI et Svelte compris)</td>
 </tr>
 <tr>
 <td>Services Cloud Run</td>
@@ -3620,7 +3620,7 @@
 <tr>
 <td>Frameworks d'exemple à suivre</td>
 <td>17 (Next.js, AI SDK, CopilotKit, SDK MCP, Cube, React/Vite, Vue, SvelteKit, Docusaurus, Open WebUI, Streamlit, FastAPI, dbt/MetricFlow, PostgREST, A2UI/Lit, json-render, Markdoc)</td>
-<td>14 (sans CopilotKit, SvelteKit, Docusaurus) ; 20 000 lignes de fichiers de verrouillage en moins</td>
+<td>15 (sans CopilotKit, Docusaurus) ; 20 000 lignes de fichiers de verrouillage en moins</td>
 </tr>
 <tr>
 <td>CI, <code>tests.yml</code></td>
@@ -3678,7 +3678,9 @@ Examples
   In a Streamlit app                             (lien absolu)
   A chat on the Vercel AI SDK
   A dashboard in Open WebUI
-  An app in React or Vue                         react-app.md + vue-app.md
+  A React app                                    en ligne : la version bac à sable ; sources : statique et bac à sable
+  A Vue app                                      en ligne : la version statique ; sources : statique et bac à sable
+  A Svelte app                                   en ligne : la version statique ; sources : statique et bac à sable
   Conversations in A2UI, json-render, Markdoc    generative-ui/README.md (une entrée au lieu de quatre)
 Compare
   When to use something else                     un seul tableau de tous les produits
@@ -3693,6 +3695,62 @@ Compare
 <hr />
 <h2 id="3-decisions-par-domaine">3. Décisions, par domaine<a class="headerlink" href="#3-decisions-par-domaine" title="Permanent link">¶</a></h2>
 <p>Effort : S, environ une demi-journée d'agent ; M, une à deux journées.</p>
+<h3 id="30-principe-une-version-en-ligne-deux-sources">3.0 Principe : une version en ligne, deux sources<a class="headerlink" href="#30-principe-une-version-en-ligne-deux-sources" title="Permanent link">¶</a></h3>
+<p>Quelqu'un qui copie un exemple veut un point de départ qui marche seul. Un exemple qui mélange le mode statique et le bac à sable lui fait emporter du code qui ne lui sert pas (un Host, un <code>resolveQuery</code>, un serveur), sans savoir ce qu'il peut enlever. Règle :</p>
+<ul>
+<li><strong>Le site fait tourner une seule version de chaque exemple.</strong></li>
+<li><strong>La page donne deux liens : « Source : statique · bac à sable »</strong>, vers deux dossiers GitHub séparés, chacun complet et copiable seul. En comparant les deux, on voit ce que le bac à sable ajoute : le même <code>dashboard.html</code>, un Host avec le <code>resolveQuery</code> du moteur, et <code>embedDashboard</code>.</li>
+<li><strong>Toute source liée est testée en CI</strong>, même si elle ne tourne pas sur le site : un test e2e court par version (le tableau de bord s'affiche, une requête passe). Une source jamais lancée casse en silence, et c'est celle qu'on copiera.</li>
+<li><strong>Le <code>dashboard.html</code> est le même dans les deux dossiers</strong> : chacun garde sa copie, pour rester copiable seul, et un test vérifie qu'elles sont identiques. C'est ce qui prouve « même tableau de bord, autre emballage ».</li>
+</ul>
+<p>Où l'appliquer, et quelle version tourne sur le site :</p>
+<table>
+<thead>
+<tr>
+<th>Exemple</th>
+<th>En ligne</th>
+<th>Sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sales dashboard (DuckDB-WASM)</td>
+<td>statique</td>
+<td>statique ; bac à sable (DuckDB-WASM dans le Host)</td>
+</tr>
+<tr>
+<td>React app</td>
+<td><strong>bac à sable</strong> (le changement de lecteur montre les droits appliqués par le serveur)</td>
+<td>statique ; bac à sable. L'app actuelle, qui a les deux onglets, est décomposée en deux apps</td>
+</tr>
+<tr>
+<td>Vue app</td>
+<td>statique</td>
+<td>statique ; bac à sable. Même décomposition</td>
+</tr>
+<tr>
+<td>Svelte app</td>
+<td>statique (Svelte n'a besoin d'aucune enveloppe : les balises telles quelles)</td>
+<td>statique ; bac à sable. Les deux routes actuelles (<code>/</code> et <code>/sandbox/</code>) deviennent deux apps</td>
+</tr>
+<tr>
+<td>Supabase</td>
+<td>statique</td>
+<td>statique ; bac à sable (le Host appelle <code>bi.bi_query</code> avec le jeton de l'utilisateur connecté, le cadre n'a pas de réseau)</td>
+</tr>
+<tr>
+<td>Cube</td>
+<td>statique (depuis le navigateur)</td>
+<td>statique ; bac à sable (l'actuel <code>dashboard.html</code>)</td>
+</tr>
+<tr>
+<td>Dashboard on a FastAPI backend</td>
+<td>statique</td>
+<td>statique ; bac à sable (le Host transmet au même serveur)</td>
+</tr>
+</tbody>
+</table>
+<p>Pas de deuxième version pour le playground (son but est de générer des tableaux de bord), les bibliothèques d'agents et les conversations (toujours en bac à sable), Open WebUI et Streamlit (leur propre façon d'afficher), le Host (déjà en bac à sable) et Data from any API.</p>
 <h3 id="31-exemples">3.1 Exemples<a class="headerlink" href="#31-exemples" title="Permanent link">¶</a></h3>
 <table>
 <thead>
@@ -3819,16 +3877,16 @@ Compare
 </tr>
 <tr>
 <td>React app, Vue app</td>
-<td><strong>Fusionner</strong> en une page à onglets ; garder les deux apps</td>
-<td>Les deux pages ne diffèrent que de 36 lignes une fois « React » et « Vue » échangés ; les enveloppes <code>bi-components/react</code> et <code>/vue</code> sont publiées</td>
-<td>Une page</td>
-<td>S</td>
+<td><strong>Garder</strong> deux pages, <strong>décomposer</strong> chaque app en deux sources (§3.0) : React en ligne en bac à sable, Vue en ligne en statique</td>
+<td>Les enveloppes <code>bi-components/react</code> et <code>/vue</code> sont publiées ; une app qui mélange les deux modes se copie mal</td>
+<td>Rien : les deux modes restent visibles sur le site, l'un sur React, l'autre sur Vue</td>
+<td>M</td>
 </tr>
 <tr>
-<td>SvelteKit app</td>
-<td><strong>Retirer</strong></td>
-<td>Pas d'enveloppe Svelte : ce sont les balises telles quelles, déjà dans le guide ; <code>BASE_PATH</code> spécial dans <code>build_apps.mjs</code>, son propre test e2e</td>
-<td>La démo SvelteKit en ligne ; la section Svelte du guide reste</td>
+<td>Svelte app</td>
+<td><strong>Garder</strong>, décomposer en deux sources (§3.0), en ligne en statique</td>
+<td>Svelte est de plus en plus utilisé, et l'exemple montre une chose utile : les balises marchent telles quelles, sans enveloppe. Coût : <code>BASE_PATH</code> dans <code>build_apps.mjs</code> et un test e2e, acceptables</td>
+<td>Rien</td>
 <td>S</td>
 </tr>
 <tr>
@@ -4340,7 +4398,7 @@ Compare
 <tr>
 <td><code>README.md:185</code></td>
 <td>« The React and Vue apps of the examples »</td>
-<td>Il y a aussi SvelteKit (réglé si on le retire)</td>
+<td>Il y a aussi Svelte</td>
 </tr>
 <tr>
 <td><code>guides/supabase.md:11</code></td>
@@ -4405,9 +4463,16 @@ Compare
 </tr>
 <tr>
 <td>3</td>
-<td>Retirer SvelteKit et Docusaurus, fusionner React et Vue</td>
-<td><code>APPS</code> de <code>scripts/build_apps.mjs</code> et de <code>versioned_library.py</code>, <code>tests/svelte.e2e.mjs</code>, <code>tests/docusaurus.e2e.mjs</code>, job <code>apps</code>, <code>exclude_docs</code>, commentaires de <code>publish-docs.yml</code> ; nouvelle page <code>examples/apps.md</code></td>
-<td><code>mkdocs-redirects</code> : <code>react-app.md</code>, <code>vue-app.md</code>, <code>svelte-app.md</code> → <code>examples/apps.md</code>, <code>docusaurus-site.md</code> → <code>guides/static-page.md#in-your-docs</code> ; Worker : <code>examples/svelte</code> → <code>examples/apps</code>, <code>examples/docusaurus</code> → <code>examples/apps</code></td>
+<td>Retirer Docusaurus ; décomposer React, Vue et Svelte en deux sources chacune (§3.0)</td>
+<td><code>APPS</code> de <code>scripts/build_apps.mjs</code> et de <code>versioned_library.py</code> (une app de plus par framework, une seule publiée), <code>tests/docusaurus.e2e.mjs</code> retiré, un test e2e par source, le test des <code>dashboard.html</code> identiques, job <code>apps</code>, <code>exclude_docs</code> ; liens « Source : statique · bac à sable » sur les trois pages</td>
+<td><code>mkdocs-redirects</code> : <code>docusaurus-site.md</code> → <code>guides/static-page.md#in-your-docs</code> ; Worker : <code>examples/docusaurus</code> → <code>examples</code>, et l'adresse de la version qui n'est plus publiée (React statique, Vue et Svelte bac à sable) vers celle qui l'est</td>
+<td>M</td>
+</tr>
+<tr>
+<td>3 bis</td>
+<td>Deux sources pour Sales dashboard, Supabase, Cube et FastAPI (§3.0)</td>
+<td>Pour chacun, un dossier bac à sable à côté de la version publiée, son test e2e, les liens sur la page ; Cube : la version bac à sable vient de l'actuel <code>dashboard.html</code></td>
+<td>Aucune</td>
 <td>M</td>
 </tr>
 <tr>
@@ -4480,7 +4545,8 @@ Compare
 <ul>
 <li>Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".</li>
 <li>Merged: the Host with a semantic layer and the Host with direct queries, now one app with two tabs (named measures, direct SQL).</li>
-<li>Removed: the examples SvelteKit app, Docusaurus site and CopilotKit chat. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
+<li>Changed: each example runs one version on the site and links to two sources, static and sandbox. The React, Vue and Svelte apps are split in two.</li>
+<li>Removed: the examples Docusaurus site and CopilotKit chat. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
 <li>Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.</li>
 <li>Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.</li>
 <li>Fixed: the sizes in <em>Install and versions</em>, the browsers in <em>Security model</em>, <code>&lt;scatter-chart&gt;</code> in <em>Generative AI</em>.</li>
@@ -4489,8 +4555,8 @@ Compare
 <h2 id="6-questions-pour-le-mainteneur">6. Questions pour le mainteneur<a class="headerlink" href="#6-questions-pour-le-mainteneur" title="Permanent link">¶</a></h2>
 <ol>
 <li><strong>Quel Streamlit en ligne ?</strong> Je garde <code>streamlit-basic</code> et retire le playground Streamlit. Autre choix : ajouter à <code>streamlit-basic</code> une conversation enregistrée (<code>conversation</code> de Python), ce qui en ferait la démo exacte du cas d'origine. C'est une démo nouvelle, que la stratégie arrête ; mais c'est la seule qui sert l'axe 2.</li>
-<li><strong>« Geler » veut-il dire « encore testé en CI » ?</strong> La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour SvelteKit, Docusaurus et CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.</li>
-<li><strong>L'app Vue</strong> : la garder (l'enveloppe <code>bi-components/vue</code> est publiée), ou ne garder que React et un extrait Vue dans le guide ?</li>
+<li><strong>« Geler » veut-il dire « encore testé en CI » ?</strong> La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour Docusaurus et CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.</li>
+<li><strong>L'app Vue</strong> : réglé. Gardée, en ligne en statique, avec ses deux sources ; React est en ligne en bac à sable.</li>
 <li><strong>Le serveur MCP en ligne</strong> : le garder jusqu'à 2.0.0 en attendant la vérification dans un client, ou le couper maintenant et ne garder que <code>npx bi-components mcp</code> ?</li>
 <li><strong>Cube</strong> : garder en ligne le Cube interrogé depuis le navigateur (proposé), ou plutôt la version derrière un backend, plus proche de « le moteur est la frontière » ?</li>
 <li><strong>Supabase</strong> : réglé. La démo en ligne est vérifiée sur un vrai projet (#115), le connecteur reste dans le menu.</li>
