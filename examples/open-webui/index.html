@@ -3724,8 +3724,13 @@
 <p><span class="setup__tag">3 · Sandbox</span></p>
 <p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui">Source on GitHub</a> · <a href="../../guides/generative-ai/">Guide</a></p>
 <p><a href="https://openwebui.com">Open WebUI</a> is an open-source chat interface that you run on your own server, with any model: Ollama, or an OpenAI-compatible endpoint. Give it one tool server, and "show me revenue by country and by channel" answers with a live dashboard in the conversation. The charts filter each other, and a file of measures answers them within the rights of the user.</p>
-<p><img alt="A dashboard in Open WebUI 0.14.0: three key figures, revenue by country and by channel, and the trend by month, under the question of the user" src="../../assets/open-webui.png" /></p>
-<p><em>Open WebUI 0.14.0, with a recorded model (<a href="https://github.com/unytics/bi-components/blob/main/docs/examples/open-webui/fake_model.py"><code>fake_model.py</code></a>). The tool server, the frames and the queries are real. The user sees four countries: Belgium, which is in the data, is filtered out by the server.</em></p>
+<video controls muted playsinline preload="metadata" poster="../../assets/open-webui-poster.jpg" width="1280" height="800" aria-label="A question in Open WebUI 0.14.0, answered with a dashboard: the model reads the reference, its first dashboard is refused, the corrected one is shown, and a click on France filters the other charts">
+  <source src="../../assets/open-webui.webm" type="video/webm">
+  <source src="../../assets/open-webui.mp4" type="video/mp4">
+  <a href="../../assets/open-webui.mp4">The video (MP4, 34 s)</a>
+</video>
+
+<p><em>Open WebUI 0.14.0, with a recorded model (<a href="https://github.com/unytics/bi-components/blob/main/docs/examples/open-webui/fake_model.py"><code>fake_model.py</code></a>): no model is called. The tool server, the frames and the queries are real. The model reads the reference; its first dashboard names a measure that does not exist, so it is refused, and the model gets the problems as the result of the tool; the corrected one is shown in the conversation; a click on France filters the other charts. The user sees four countries: Belgium, which is in the data, is filtered out by the server. Recorded with <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/open-webui/record_video.mjs"><code>record_video.mjs</code></a>.</em></p>
 <p>It needs a model and an account, so it is not deployed on this site: <a href="#run-it-locally">run it locally</a>.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code>Open WebUI                                    tool server (server.py)

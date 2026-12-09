@@ -85,3 +85,6 @@
   .md-typeset .compare table th, .md-typeset .compare table td { padding: 0.6em 0.7em; min-width: 6.5em; }
 }
 
+
+/* ---- a video in a page: as wide as the text, at its own proportions */
+.md-typeset video { display: block; max-width: 100%; height: auto; border: 1px solid var(--md-default-fg-color--lightest); border-radius: .2rem; }

@@ -3797,9 +3797,13 @@ Address: https://unytics.io/bi-components/examples/open-webui/
 
 [Open WebUI](https://openwebui.com) is an open-source chat interface that you run on your own server, with any model: Ollama, or an OpenAI-compatible endpoint. Give it one tool server, and "show me revenue by country and by channel" answers with a live dashboard in the conversation. The charts filter each other, and a file of measures answers them within the rights of the user.
 
-![A dashboard in Open WebUI 0.14.0: three key figures, revenue by country and by channel, and the trend by month, under the question of the user](../assets/open-webui.png)
+<video controls muted playsinline preload="metadata" poster="../../assets/open-webui-poster.jpg" width="1280" height="800" aria-label="A question in Open WebUI 0.14.0, answered with a dashboard: the model reads the reference, its first dashboard is refused, the corrected one is shown, and a click on France filters the other charts">
+  <source src="../../assets/open-webui.webm" type="video/webm">
+  <source src="../../assets/open-webui.mp4" type="video/mp4">
+  <a href="../../assets/open-webui.mp4">The video (MP4, 34 s)</a>
+</video>
 
-*Open WebUI 0.14.0, with a recorded model ([`fake_model.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/open-webui/fake_model.py)). The tool server, the frames and the queries are real. The user sees four countries: Belgium, which is in the data, is filtered out by the server.*
+*Open WebUI 0.14.0, with a recorded model ([`fake_model.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/open-webui/fake_model.py)): no model is called. The tool server, the frames and the queries are real. The model reads the reference; its first dashboard names a measure that does not exist, so it is refused, and the model gets the problems as the result of the tool; the corrected one is shown in the conversation; a click on France filters the other charts. The user sees four countries: Belgium, which is in the data, is filtered out by the server. Recorded with [`record_video.mjs`](https://github.com/unytics/bi-components/blob/main/docs/examples/open-webui/record_video.mjs).*
 
 It needs a model and an account, so it is not deployed on this site: [run it locally](#run-it-locally).
 
