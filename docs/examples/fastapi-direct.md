@@ -26,7 +26,7 @@ The site runs this page. The sandbox source (`fastapi-sandbox`) shows a dashboar
 <!-- Where the queries go: the FastAPI server of the playground, which on unytics.io shares this page's address.
      `body` is added to every request: here, who is looking. A real application identifies the viewer from its
      session instead (the cookies of the site go with each request), and the server applies their rights. -->
-<!-- --8<-- [start:source] (a part shown by docs/examples/assemble.md) -->
+<!-- --8<-- [start:source] (parts shown by docs/examples/assemble.md and docs/guides/query-engine.md) -->
 <source-api url="../playground/api/queries" body='{"profile": "global_hq"}'></source-api>
 <!-- --8<-- [end:source] -->
 <script>

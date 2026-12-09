@@ -1,29 +1,78 @@
 # Your metrics engine
 
-BI Components draws; **your engine answers**. This page is the contract between the two: what a tag asks, and what your engine returns. It is the same wherever the tags run:
+BI Components draws; **your engine answers**. A component sends a **query**, a JSON description of what it shows: names and values, never SQL unless your engine accepts SQL expressions. Your engine returns an **answer**, `{ rows, meta }`. What happens in between is yours.
 
-| Where the tags run | Your engine is called by | It receives |
-|---|---|---|
-| Your page, with `<source-api url>` | One `POST` per render | `{ "queries": { id: query } }`, and returns `{ "answers": { id: answer } }` |
-| A sandboxed frame (`embedDashboard`) | Your `resolveQuery`, which usually calls your API | One query, and returns one answer |
-| Claude or ChatGPT ([MCP Apps](mcp-apps.md)) | The `run_queries` tool of your MCP server | A list of queries |
-| A static page | DuckDB-WASM, in the browser, with a [file of measures](measures-and-sql.md) | Nothing to write |
+This page is the contract between the two: the engines that answer it already, what a tag asks, what your engine returns, the JSON Schemas, and the command that tests an engine against it.
 
-A **query** is a JSON description of what a component shows: names and values, never SQL unless your engine accepts SQL expressions. An **answer** is `{ rows, meta }`. What happens in between is yours.
+## Engines and modes
 
-The same contract is in two JSON Schemas, to test an engine against, and an engine may say what it accepts: see [The contract](contract.md).
+Who answers does not depend on who writes the dashboard. In a static page, written by you, a source tag sends the queries. In a sandbox, where a model's dashboard runs in a frame with no network ([Sandbox](sandbox.md)), the page around it, the Host, answers each query in its `resolveQuery`. The dashboard is the same in both.
 
-To check your engine against it, run `npx bi-components test-engine http://localhost:8000/api/queries`: one line per case, pass, fail or skip, with the reason. See [Test your engine](conformance.md).
+| Engine | Static: a source tag | Sandbox: the `resolveQuery` of the Host | Example |
+|---|---|---|---|
+| **DuckDB-WASM**, in the browser | `<source-table url="orders.csv">`, with `measures-file` for named measures | DuckDB-WASM in the Host: `window.dashboard.query(spec)` | [Sales dashboard](https://unytics.io/bi-components/examples/sales-dashboard/) |
+| **Your backend** (FastAPI here) | `<source-api url="/api/queries">`: one `POST` per render | The queries of a render, sent together to the same endpoint | [FastAPI, your backend](../examples/fastapi-direct.md) |
+| **Cube** | `<source-cube url token-url>`: Cube applies the rights of the token | `createCubeEngine({ url, token }).query(spec)` | [Cube](../examples/cube.md) |
+| **Supabase** | `<source-supabase url anon-key token>`: row-level security reads the token | `createSupabaseEngine({ url, anonKey, token }).query(spec)` | [Supabase](https://unytics.io/bi-components/examples/supabase/) |
+
+Behind your backend, any engine: a [file of measures](measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](semantic-layers.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server sends the same queries ([MCP Apps](mcp-apps.md)). The pieces, from the examples the tests run:
+
+=== "DuckDB-WASM"
+
+    ``` html title="sales-dashboard/index.html"
+    --8<-- "docs/examples/sales-dashboard/index.html:source"
+    ```
+
+    ``` js title="sales-dashboard-sandbox/index.html"
+    --8<-- "docs/examples/sales-dashboard-sandbox/index.html:resolve"
+    ```
+
+=== "Your backend"
+
+    ``` html title="fastapi-direct.md"
+    --8<-- "docs/examples/fastapi-direct.md:source"
+    ```
+
+    ``` js title="fastapi-sandbox/index.html"
+    --8<-- "docs/examples/fastapi-sandbox/index.html:resolve"
+    ```
+
+=== "Cube"
+
+    ``` html title="cube.md"
+    --8<-- "docs/examples/cube.md:source"
+    ```
+
+    ``` js title="cube-sandbox/index.html"
+    --8<-- "docs/examples/cube-sandbox/index.html:engine"
+
+    --8<-- "docs/examples/cube-sandbox/index.html:resolve"
+    ```
+
+=== "Supabase"
+
+    ``` js title="supabase/index.html"
+    --8<-- "docs/examples/supabase/index.html:source"
+    ```
+
+    ``` js title="supabase-sandbox/index.html"
+    --8<-- "docs/examples/supabase-sandbox/index.html:engine"
+
+    --8<-- "docs/examples/supabase-sandbox/index.html:resolve"
+    ```
+
+The four answer the same contract, below. To put another engine behind a tag or a Host: [write a connector](engines.md).
 
 ## What stays in your engine
 
-The tags never say how a figure is computed. That is the point: your rules stay where they are, and neither a developer nor a model can rewrite them in a dashboard.
+The tags never say how a figure is computed. Your rules stay where they are, and neither a developer nor a model can rewrite them in a dashboard.
 
 - **Definitions.** `revenue`, `margin_rate`, `like_for_like_sales`: one definition, yours. A tag asks for the name.
-- **Calendars and comparisons.** `compare="year"` arrives as `"period_comparison_method": "yoy"`. What the year before is (the same days, the same weekdays, the comparable stores, a retail calendar of 4-4-5 weeks) is for your engine to decide. Return the other period in the columns `meta.comparisons` names.
-- **Backends.** One query may run on Snowflake, the next on DuckDB, a cache or an API: the components do not know, and do not need to. Route by measure, by size, by freshness.
+- **Calendars and comparisons.** `compare="year"` arrives as `"period_comparison_method": "yoy"`. What the year before is (the same days, the same weekdays, the comparable stores, a retail calendar of 4-4-5 weeks) is for your engine to decide. It may answer methods of its own, declared in its [capabilities](#capabilities) with a label: `<option-filter option="period_comparison_method" choices="year:Last year, comparable_445:Comparable period">`, or `compare="comparable_445"` on a card.
+- **Backends.** One query may run on Snowflake, the next on DuckDB, a cache or an API: route by measure, by size, by freshness.
 - **Rights.** Your engine knows who is looking, from the session of your app. Apply their rights to every query.
-- **Your own switches.** `param-*` attributes and the options of the page reach your engine as `params` and `options`: see [Your own parameters](#your-own-parameters).
+- **Your own switches.** `param-*` attributes (`param-calendar="retail_445"`: weeks, fiscal years, the comparable stores) and the options of the page reach your engine as `params` and `options`: see [Your own parameters](#your-own-parameters). The Host of a sandbox also has `variables` (`embedDashboard(container, { state: { variables: { locale: 'fr', region: 'emea' } } })`): who is looking, and how. They never travel in a query; `resolveQuery` reads them from `dashboard.state.variables`.
+- **Formats and labels.** `meta.formats` and `meta.labels` of each answer, or `format` and `label` in the dictionary of the capabilities: the display follows your definitions.
 
 A small engine that routes by measure:
 
@@ -37,7 +86,7 @@ def answer(query, user):
     return engines.pop().query(query, row_level_filters=rights_of(user))
 ```
 
-Each engine can be the one of the Python package (`load_measures(...).duckdb(connection)`), or your own code that writes SQL for its database. In the [Python package](python.md), `combine_engines` does the routing for several files of measures.
+Each engine can be one of the Python package (`load_measures(...).duckdb(connection)`), or your own code that writes SQL for its database. In the [Python package](python.md), `combine_engines` does the routing for several files of measures.
 
 ## From a tag to a query
 
@@ -70,7 +119,7 @@ Each engine can be the one of the Python package (`load_measures(...).duckdb(con
 | `date_granularity` | `time` | `day`, `week`, `month`, `quarter` or `year`: a [time series](#a-time-series) is asked. |
 | `date_range` | The period selected in the page | `["YYYY-MM-DD", "YYYY-MM-DD"]`, or `null`. |
 | `filters` | The values selected in the page | `{ dimension: value }`, `{ dimension: [values] }`, or a condition: `{ dimension: { "between": [10, 100] } }` (both ends included; one end may be `null`; two numbers or two `YYYY-MM-DD` days) or `{ dimension: { "contains": "dup" } }` (ignoring case). Or `null`. |
-| `period_comparison_method` | `compare` | `yoy`, `mom` or `prev_period` (for `year`, `month` and `previous`): a [comparison](#a-comparison) is asked. |
+| `period_comparison_method` | `compare` | `yoy`, `mom` or `prev_period` (for `year`, `month` and `previous`), or a [method of your engine](#comparison-methods): a [comparison](#a-comparison) is asked. |
 | `sort_by`, `sort_ascending`, `limit` | `sort-by` (`"revenue desc"`), `limit` | A column of the answer, a direction, a number of rows. |
 | `params` | `param-*` attributes | Present only when the tag has some: see [Your own parameters](#your-own-parameters). |
 
@@ -111,25 +160,19 @@ To refuse a query, answer `{ "error": "Unknown metrics: margin" }` to `<source-a
 
 ### A key figure
 
-`<score-card measure="revenue">` sends `metrics: ["revenue"]` with no dimension, and reads the first row: `[{ "revenue": 592881.64 }]`.
-
-Several score cards of a page may arrive as one query with all their metrics (the sandbox groups them): answer one row holding every metric.
+`<score-card measure="revenue">` sends `metrics: ["revenue"]` with no dimension, and reads the first row: `[{ "revenue": 592881.64 }]`. Several score cards of a page may arrive as one query with all their metrics (the sandbox groups them): answer one row holding every metric.
 
 ### A chart or a table by dimension
 
 One row per value of the dimensions, in the order to display: `[{ "country": "France", "revenue": 417942.98 }, ...]`.
 
-With `breakdown-by`, `dimensions` holds two names and the rows are long: one row per pair, `{ "country": "France", "channel": "Web", "revenue": 120443.1 }`. The chart makes one series per value of the second dimension.
-
-`repeat-by` (small multiples) asks the same query: your server receives one more dimension, as for `breakdown-by`, and the chart draws one small chart per value of it, 12 at most.
+With `breakdown-by`, `dimensions` holds two names and the rows are long: one row per pair, `{ "country": "France", "channel": "Web", "revenue": 120443.1 }`. The chart makes one series per value of the second dimension. `repeat-by` (small multiples) asks the same way, and the chart draws one small chart per value of the second dimension, 12 at most.
 
 A `<data-table measure="revenue, orders" attributes="city">` asks for several metrics and attributes at once, and shows its columns in the order it declared them.
 
 ### The total row of a table
 
-`<data-table by="store" measure="revenue, margin_rate" totals>` sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: `[{ "revenue": 592881.64, "margin_rate": 0.31 }]`. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.
-
-When this query fails, the table shows its rows without the total row.
+`<data-table by="store" measure="revenue, margin_rate" totals>` sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure: `[{ "revenue": 592881.64, "margin_rate": 0.31 }]`. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up. When this query fails, the table shows its rows without the total row.
 
 ### A pivot table
 
@@ -158,7 +201,7 @@ Every number of the table comes from an answer: the browser never adds, averages
 
 ### A comparison
 
-`compare="year"` sends `period_comparison_method: "yoy"`: the same figure one year earlier. `compare="month"` sends `mom`: one month earlier. `compare="previous"` sends `prev_period`: the period of the same length just before. Add the comparison value to each row and name its column in `meta.comparisons`:
+`compare="year"` sends `period_comparison_method: "yoy"`, `compare="month"` sends `mom`, `compare="previous"` sends `prev_period`: see [Comparison methods](#comparison-methods). Add the comparison value to each row and name its column in `meta.comparisons`:
 
 ``` json
 { "rows": [{ "revenue": 592881.64, "revenue_prev": 548112.3 }], "meta": { "comparisons": { "revenue": "revenue_prev" } } }
@@ -202,7 +245,7 @@ With `table` and `bins="20"` instead of a width, the chart first sends `metrics:
 
 ## Three kinds of queries
 
-`mode` says how the query names data. The examples above are `"semantic"`: named measures. An endpoint, or a `resolveQuery`, can also accept the two others, and refuses what it does not want.
+`mode` says how the query names data. The queries above are `"semantic"`: named measures. An endpoint, or a `resolveQuery`, can also accept the two others, and refuses what it does not want. When to use each, and how to check SQL expressions: [Measures and SQL](measures-and-sql.md).
 
 **`"table"`: SQL expressions.** A tag written with `table="orders"` sends expressions instead of names:
 
@@ -214,7 +257,7 @@ With `table` and `bins="20"` instead of a width, the chart first sends `metrics:
 }
 ```
 
-Rows are keyed by the exact strings of the query: `row["sum(revenue)"]`. A tag with `time` adds `date_granularity`: the rows are then grouped by the first day of each period of the date column, in a column named after it, and sorted by it. Accept this mode once your server checks it: the table is one you expose, every word of every expression is one of its columns or a safe function, and the viewer's rights are added as filters. The library's `compileSQL(spec, { tables, dateColumns })`, in Python `compile_sql(spec, tables=..., date_columns=...)`, does all of it and writes the SQL: see [SQL expressions and named queries](backend.md#3-sql-expressions-and-named-queries). In the sandbox, `embedDashboard` has already refused statements, sub-queries and unsafe functions; a page with `<source-api>` sends the expressions as written, so your server is their only check.
+Rows are keyed by the exact strings of the query: `row["sum(revenue)"]`. A tag with `time` adds `date_granularity`: the rows are then grouped by the first day of each period of the date column, in a column named after it, and sorted by it. In the sandbox, `embedDashboard` has already refused statements, sub-queries and unsafe functions; a page with `<source-api>` sends the expressions as written, so your server is their only check: `compileSQL(spec, { tables, dateColumns })`, in Python `compile_sql(spec, tables=..., date_columns=...)`, checks them and writes the SQL.
 
 **`"named"`: a query by its name.** A script calls `dashboard.query('category_mix')`, and your code receives `{ "mode": "named", "name": "category_mix", "filters": ..., "date_range": ... }` with the selection of the page. The definition stays on your side; answer `{ rows, meta }` of any shape, and refuse a name you do not know.
 
@@ -232,7 +275,7 @@ Anything the standard fields do not cover travels in `params`, from `param-*` at
 
 The library carries them without reading them. In the sandbox they are **dropped unless you accept them**: give `embedDashboard` a `sanitizeParams: (params) => cleanParams` function, which returns what it allows or throws.
 
-A switch for the whole page is an *option*: `<option-filter option="exclude_discounts" type="toggle">`. Options are not part of a query; read them where you send it, and every component asks again when one changes:
+A switch for the whole page is an *option*: `<option-filter option="exclude_discounts" type="toggle">`. Options are not part of a query; read them where you send it, and every component asks again when one changes. The engine of a file of measures applies those named in its `params`.
 
 === "JavaScript"
 
@@ -271,10 +314,239 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
 - **Say why you refuse, in words safe to display.** `Unknown metrics: margin` helps the author, and a model; a stack trace does not.
 
-In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks).
+In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](backend.md#2-the-endpoint) has a short endpoint to start from, in any language.
 
-For named measures, the package also has an engine to start from: write your measures in [a file of measures](measures.md), and `load_measures("measures.yaml").duckdb(connection)` answers every query of this page on DuckDB, with these checks. The playground runs on it, and the same file answers in the browser with `<source-table measures-file>`. When you have an engine of your own, keep it: the file is a starting point, not a semantic layer to adopt. If your metrics are defined in dbt, [MetricFlow](metricflow.md) answers these queries with the same checks: `metricflow_engine(dbt_project, connection)`. If they are in Cube, [`cube_engine(url)`](cube.md) does, through Cube's REST API. If they are served by dbt Cloud, [`dbt_semantic_layer_engine(...)`](dbt-semantic-layer.md) does, through the API of the dbt Semantic Layer. The [backend guide](backend.md#2-the-endpoint) has a shorter engine to start from, in any language.
+These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See [Security model](security.md).
 
-`npx bi-components test-engine <url>` checks part of it, from outside: an unknown name refused with a message, a limit kept, a failing query that does not fail the others. See [Test your engine](conformance.md).
+## The contract
 
-These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here.
+The same contract is two files, [JSON Schema](https://json-schema.org/) 2020-12:
+
+| File | What it describes |
+|---|---|
+| [`query-spec.schema.json`](https://unytics.io/bi-components/schema/query-spec.schema.json) | A query: the modes `semantic`, `table`, `named` and `capabilities`, filters and their conditions, the period, comparisons, bins, params, sort and limit. `#/$defs/batch` is the body of a request of `<source-api>`. |
+| [`answer.schema.json`](https://unytics.io/bi-components/schema/answer.schema.json) | An answer: `rows` and `meta` (formats, labels, time column, comparisons, bins), an error, or the capabilities of the engine. `#/$defs/batch` is the answer to a request of `<source-api>`. |
+
+They are published with the packages too: `bi-components/schema/query-spec.schema.json` in npm, `bi_components.contract.schema("query-spec")` in Python.
+
+=== "Python"
+
+    ``` python
+    import jsonschema
+    from bi_components.contract import schema
+
+    answer = engine.query({"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]})
+    jsonschema.validate(answer, schema("answer"))
+    ```
+
+=== "JavaScript"
+
+    ``` js
+    import Ajv2020 from 'ajv/dist/2020.js';  // https://ajv.js.org/
+    import querySchema from 'bi-components/schema/query-spec.schema.json' with { type: 'json' };
+
+    const validQuery = new Ajv2020().compile(querySchema);
+    validQuery({ mode: 'semantic', metrics: ['revenue'], limit: 0 });  // false: a limit is 1 or more
+    ```
+
+The schemas say what is accepted **as written**. The checks of the library (`sanitizeSpec`, `validate_spec`) are more lenient: they repair what they can, such as a limit written as text, and drop unknown fields. A query that follows the schema is one they keep as it is. What a schema cannot say stays on this page: which names exist, what a comparison means, the rights of the viewer.
+
+**Versions.** Both files follow contract `"1"`: `#/$defs/contract` holds it, and an engine says the one it follows in its capabilities. A new optional field keeps the version. A field removed or changed in a way an engine or a page would notice gives a new version, said in the changelog.
+
+**Not in the contract.** The static page also uses two queries of its own, `{ "mode": "tables" }` and `{ "mode": "describe", "table": ... }`, which `<tables-list>`, `<table-columns>` and `<bar-chart-grid>` send to DuckDB in the browser. A server does not need to answer them.
+
+## Capabilities
+
+An engine may answer one more query, `{ "mode": "capabilities" }`, with what it accepts:
+
+``` json
+{
+  "capabilities": {
+    "contract": "1",
+    "modes": ["semantic", "named"],
+    "comparisons": [
+      "yoy",
+      "prev_period",
+      { "name": "comparable_445", "label": "Comparable period (4-4-5 calendar)", "description": "Same weeks of the retail year before, comparable stores only" }
+    ],
+    "dialect": "bigquery",
+    "dictionary": {
+      "measures": [
+        { "name": "revenue", "label": "Revenue", "format": "eur", "description": "Tax included.", "synonyms": ["sales", "turnover"] },
+        { "name": "like_for_like_sales", "label": "Like-for-like sales", "format": "eur" }
+      ],
+      "dimensions": [
+        { "name": "store", "label": "Store" },
+        { "name": "city", "label": "City", "attribute_of": "store" },
+        { "name": "region", "label": "Region" }
+      ]
+    },
+    "params": {
+      "calendar": { "type": ["gregorian", "retail_445"], "label": "Calendar" },
+      "with_tax": { "type": "boolean" }
+    }
+  }
+}
+```
+
+| Field | | Used for |
+|---|---|---|
+| `contract` | `"1"` | Required. |
+| `modes` | Some of `semantic`, `table`, `named` | Required. A tag that needs another mode is an error of the validator: no `table="..."` for an engine that refuses SQL expressions. |
+| `comparisons` | Names, or `{ name, label, description }` | The values of `period_comparison_method` it knows: `compare="previous"` sends `prev_period`, and is an error if it is not in the list. |
+| `dialect` | `duckdb`, `bigquery`, `snowflake`... | The SQL of the expressions of `table` mode. |
+| `dictionary` | `{ measures, dimensions }`, as in [a file of measures](measures-and-sql.md#a-file-of-measures), without SQL | The names the validator checks, and suggests from synonyms. |
+| `params` | `{ name: { type, label, description } }` | The `param-*` attributes it reads. Another one is an error. |
+| `tables` | `{ table: [columns] }` | The tables and columns of `table` mode, checked as `validateDashboard(html, { tables })` does. |
+
+Everything but `contract` and `modes` can be left out, and what is left out is not checked. The query is optional: **an engine that does not answer it keeps working**. It refuses the mode as any unknown one, and nothing more is checked.
+
+### Answering it
+
+The engines of the library answer it: `load_measures(...).duckdb(connection)` and `combine_engines` in Python, the [MetricFlow, dbt Semantic Layer and Cube](semantic-layers.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
+
+For an engine of your own, give what it accepts to `answer_batch`. It answers `{"mode": "capabilities"}` and sends the other queries to `resolve`:
+
+``` python
+from bi_components import answer_batch, capabilities
+
+CAPABILITIES = capabilities(
+    modes=["semantic"],
+    comparisons=["yoy", {"name": "comparable_445", "label": "Comparable period (4-4-5 calendar)"}],
+    dictionary={"measures": [{"name": "revenue", "format": "eur"}], "dimensions": [{"name": "store"}]},
+    params={"calendar": {"type": ["gregorian", "retail_445"]}},
+)
+
+@app.post("/api/queries")
+def queries(body: dict):
+    return answer_batch(body, resolve, capabilities=CAPABILITIES)
+```
+
+`capabilities(...)` checks the shape and adds `contract`. A `resolve` may also return `{"capabilities": ...}` itself. In a Host, `resolveQuery` returns the same object for `{ mode: 'capabilities' }`.
+
+### Reading it
+
+`fetchCapabilities` asks once, and gives `null` for an engine that does not answer (an error, an answer without capabilities, no answer in 10 seconds):
+
+``` js
+import { embedDashboard, fetchCapabilities, validateDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js';
+
+const capabilities = await fetchCapabilities(resolveQuery);  // or the address of a <source-api> endpoint:
+// await fetchCapabilities('/api/queries', { headers: { authorization: `Bearer ${token}` } });
+
+const { ok, errors } = validateDashboard(html, { setup: 'sandbox', capabilities });
+```
+
+With an address, it sends one request of `<source-api>`: `{ ...body, "queries": { "capabilities": { "mode": "capabilities" } } }`. Capabilities of a wrong shape throw a `TypeError`: that is a bug of the engine, not an old engine.
+
+`validateDashboard` then reports, with the line and a fix:
+
+- `mode-not-accepted`: a tag with `table` for an engine without `table`, or a measure or a `<value-filter>` without `choices` for an engine without `semantic`;
+- `comparison-not-accepted`: a `compare` or a choice of `<option-filter option="period_comparison_method">` the engine does not know;
+- `unknown-param`: a `param-*` the engine does not read;
+- `unknown-measure`, `unknown-dimension`: a name outside its dictionary, as with the `dictionary` option. A `dictionary` or `tables` given next to `capabilities` wins.
+
+Named queries come from scripts, which the validator does not read. From the command line, save the answer in a file: `npx bi-components validate dashboard.html --capabilities capabilities.json`.
+
+Give the same capabilities to the prompt of a model, so it is never told about a mode or a comparison the engine refuses: the dictionary with labels and descriptions is what [`measuresText`](measures-and-sql.md#the-text-for-a-model) writes for a file of measures.
+
+## Comparison methods
+
+Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>`, `<source-supabase>`, the Cube, MetricFlow and dbt Semantic Layer engines of the package use them, through [the layer of the engines](engines.md); your engine may too.
+
+| Method | `compare` | The period compared with | 1-30 November 2026 compares with |
+|---|---|---|---|
+| `yoy` | `year` | The same dates a year before | 1-30 November 2025 |
+| `mom` | `month` | The same dates a month before | 1-31 October 2026 |
+| `prev_period` | `previous` | The same number of days, just before | 2-31 October 2026 |
+| `yoy_364` | `yoy_364` | 364 days before: the same weekdays, the retail convention | 2 November-1 December 2025 |
+
+A day the month before does not have is compared with its last day: 29 February 2024 with 28 February 2023, 31 March with 28 February. The period compared with goes from the day its start moves back to, to the day its end moves back to, and holds every day that moves into the period: November compares with the whole of October (31 October moves onto 30 November), February 2025 with the whole of February 2024, 29 February included.
+
+``` python
+from bi_components.comparisons import comparison_range
+
+comparison_range("yoy_364", ("2026-03-02", "2026-03-08"))   # ("2025-03-03", "2025-03-09"): Monday to Sunday again
+```
+
+A method of your own (`comparable_445`) is a name the components send as it is: your engine computes the period and answers `<metric>_prev` (and `<metric>_variation` if you compute it), named in `meta.comparisons`, as for the others.
+
+## Test your engine
+
+Start your engine, then:
+
+``` bash
+npx bi-components test-engine http://localhost:8000/api/queries
+```
+
+```
+pass  capabilities            modes semantic; 6 measures, 5 dimensions
+pass  key-figure              revenue = 1121103.01
+pass  rows-by-dimension       5 values of country
+pass  time-series             18 months, 2025-06-01 to 2026-11-01
+pass  comparison              prev_period on 2026-10-01 to 2026-10-31: 5 variations checked
+FAIL  sort-and-limit          sorted descending, limit 3: 5 rows, more than the limit
+pass  dimension-values        5 values of country
+pass  totals                  revenue = 1121103.01, orders = 3836
+pass  filter                  country = "Belgium": revenue = 93248.52
+pass  unknown-name            "Unknown metrics: bic_conformance_unknown"
+pass  failing-query-in-batch  one answer with rows, one { "error" }
+http://localhost:8000/api/queries: 10 passed, 1 failed, 0 skipped
+```
+
+The command sends the queries the components send, to the address of your `<source-api>` endpoint, one `POST` per case: `{ "queries": { id: query } }`. It checks each answer against the schemas, and against what must hold on any data. It never expects a value: run it on your own data, in development or against a staging server. The exit code is 1 when a case fails: put it in your continuous integration. Node 18 or later, no install: `npx` takes the command from the npm package.
+
+| Option | |
+|---|---|
+| `--header "Authorization: Bearer ..."` | A header of every request. Repeat it for several. |
+| `--body '{"profile": "manager"}'` | Fields sent next to `queries`, as the `body` attribute of `<source-api>` does. JSON, or `@file.json`. |
+| `--capabilities capabilities.json` | For an engine that does not answer `{ "mode": "capabilities" }`: what it accepts, written by hand. |
+| `--measure margin`, `--dimension store` | The names of the cases, instead of the first measure and the first dimension of the capabilities. |
+| `--comparison yoy` | The comparison of the case `comparison`, instead of `prev_period`, `yoy` or `mom`, in this order. |
+| `--timeout 60` | Seconds to wait for each request (30). |
+| `--json` | `{ ok, url, capabilities, names, results: [{ id, title, status, reason }] }`, for a script. |
+
+**Names.** The first query asks for the [capabilities](#capabilities). The cases take their names from the answer: the first measure of `dictionary.measures`, a second one for the totals, the first dimension that is not an attribute. A measure whose sum makes sense and a dimension with a few values give the clearest results.
+
+**What is skipped.** A case that needs what your engine does not claim is skipped, with the reason, and a skipped case is not a failure:
+
+- no answer to the capabilities, and no `--capabilities`: every case, since none has a name to ask for;
+- no `semantic` in `modes`: every case (they are semantic queries; `table` and `named` are not tested);
+- no measure, or no dimension, in the dictionary: the cases that need one;
+- no comparison in `comparisons`: the case `comparison`. The time series is still asked: if your engine refuses it, it is skipped; if it answers, it is checked.
+
+**What each case checks.** Every answer must follow `answer.schema.json`, every batch must have one answer per id, and measures are numbers or `null`.
+
+| Case | Query | Checks |
+|---|---|---|
+| `capabilities` | `{ "mode": "capabilities" }` | `{ "capabilities": { "contract": "1", "modes": [...] } }` of the right shape. Skipped when the engine answers `{ "error" }`: the query is optional. |
+| `key-figure` | `metrics: [m]` | One row, with `m`. |
+| `rows-by-dimension` | `metrics: [m], dimensions: [d]` | At least one row; each with `d` and `m`; one row per value of `d`. |
+| `time-series` | `metrics: [m], date_granularity: "month"` | `meta.time_col` names the column of the periods; each holds the first day of a month (`"2026-03-01"`), once, in ascending order: a sparkline draws the rows in the order of the answer. |
+| `comparison` | `metrics: [m], dimensions: [d], date_range, period_comparison_method` | `meta.comparisons[m]` names a column every row has (usually `m_prev`). `m` is the same as without the comparison. When `m_variation` is there, it is `(m - m_prev) / abs(m_prev)` (or divided by `m_prev`), and `null` when `m_prev` is `null` or 0. The period is the month before the last one of the time series. |
+| `sort-and-limit` | `sort_by: m`, descending then ascending, a `limit` smaller than the number of values | At most `limit` rows, as many as the rows by dimension allow; sorted, nulls last; the largest (then the smallest) values of the rows by dimension. |
+| `dimension-values` | `metrics: [], dimensions: [d]`, as `<value-filter>` asks | One row per value; every value of the rows by dimension is there. |
+| `totals` | `metrics: [m, m2]`, no dimension: the total row of `<data-table totals>` | One row, with every measure. |
+| `filter` | `metrics: [m], filters: { d: v }`, `v` a value of the rows by dimension | One row, and `m` is the one of the row `v` in the rows by dimension. |
+| `unknown-name` | `metrics: ["bic_conformance_unknown"]` | `{ "error": "..." }`: a message that names it, under 500 characters, not a stack trace. It is shown where the chart would be. |
+| `failing-query-in-batch` | A key figure and a query on an unknown dimension, in one request | The first has its rows, the second its `{ "error" }`. One query that fails must not fail the request. |
+
+Numbers that two queries compute are compared with a tolerance of one in a million: a sum computed in another order may change its last digits.
+
+**Without the command line.** The cases are a module with no dependency, `bi-components/src/conformance.js`, that runs in Node and in a page. Give it a function that answers a batch:
+
+``` js
+import { testEngine, httpEngine, functionEngine } from 'bi-components/src/conformance.js';
+import schema from 'bi-components/schema/answer.schema.json' with { type: 'json' };
+
+// An endpoint of <source-api>
+const report = await testEngine(httpEngine('http://localhost:8000/api/queries', { headers: { authorization: 'Bearer ...' } }), { schema });
+
+// A function of one query, such as the resolveQuery of embedDashboard: what it throws is the error
+const report2 = await testEngine(functionEngine(resolveQuery), { schema });
+
+report.ok;       // false when a case fails
+report.results;  // [{ id, title, status: 'pass' | 'fail' | 'skip', reason }]
+```
+
+A connector built on [the layer of the engines](engines.md) is tested the same way: serve it behind an endpoint, then run the command. The repository runs the same cases at each change on the Python engine of a file of measures (`python/tests/test_conformance.py`), on the engine of the browser, on DuckDB-WASM (`tests/e2e/run.mjs`), on the Cube and dbt Semantic Layer engines of the package, and on `<source-cube>` and `<source-supabase>`.

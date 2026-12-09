@@ -114,8 +114,8 @@ evals/public/
 
 | Key | |
 |---|---|
-| `prompt` | The system prompt. `{{reference}}` becomes the reference of the components ([`components-reference.txt`](generative-ai.md#the-system-prompt)) without what an engine of named measures and a sandboxed frame refuse (`table`, `where`, the sources, `<url-state>`), `{{dictionary}}` the text of the file of measures ([`measuresText`](measures.md#the-text-for-a-model)), `{{today}}` the day below. |
-| `measures` | A [file of measures](measures.md), in JSON: the dictionary given to the model and to the validator, and what DuckDB answers. A case can give its own with `"measures": "other.json"`. |
+| `prompt` | The system prompt. `{{reference}}` becomes the reference of the components ([`components-reference.txt`](generative-ai.md#the-system-prompt)) without what an engine of named measures and a sandboxed frame refuse (`table`, `where`, the sources, `<url-state>`), `{{dictionary}}` the text of the file of measures ([`measuresText`](measures-and-sql.md#the-text-for-a-model)), `{{today}}` the day below. |
+| `measures` | A [file of measures](measures-and-sql.md#a-file-of-measures), in JSON: the dictionary given to the model and to the validator, and what DuckDB answers. A case can give its own with `"measures": "other.json"`. |
 | `data` | The tables DuckDB reads (CSV, Parquet), by name. Not needed with `engine`. |
 | `engine` | The address of your engine, as `--engine`. |
 | `today` | The day of the questions: "last month" and the presets of `<period-filter>` count from it. The browser's clock is set to it. |

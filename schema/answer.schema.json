@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://unytics.io/bi-components/schema/answer.schema.json",
   "title": "The answer of an engine to BI Components, contract 1",
-  "description": "What an engine answers to one query of query-spec.schema.json: rows and meta, an error, or its capabilities. And the answer to a batch of <source-api>. Described in https://unytics.io/bi-components/guides/contract/",
+  "description": "What an engine answers to one query of query-spec.schema.json: rows and meta, an error, or its capabilities. And the answer to a batch of <source-api>. Described in https://unytics.io/bi-components/guides/query-engine/#the-contract",
   "$ref": "#/$defs/answer",
   "$defs": {
     "contract": {

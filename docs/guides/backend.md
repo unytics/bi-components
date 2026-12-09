@@ -153,7 +153,7 @@ It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main
 - **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
 - **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
 
-It leaves out comparisons with a previous period (`compare="year"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Your metrics engine](query-engine.md) describes every field of a query and of an answer, in any language; in Python, [a file of measures](measures.md) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
+It leaves out comparisons with a previous period (`compare="year"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Your metrics engine](query-engine.md) describes every field of a query and of an answer, in any language; in Python, [a file of measures](measures-and-sql.md#a-file-of-measures) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
 
 ## 3. SQL expressions and named queries
 

@@ -8,7 +8,7 @@ Source: [static](https://github.com/unytics/bi-components/tree/main/docs/example
 
 Two Svelte 5 apps on SvelteKit, prerendered with `adapter-static`, one for each way an app can use BI Components:
 
-- **Static** (`svelte-static`): the tags are written in a `.svelte` file, as any HTML element. Svelte needs no wrapper and no setting. The browser answers their queries: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures.md) says what `revenue` or `web_share` mean. No server.
+- **Static** (`svelte-static`): the tags are written in a `.svelte` file, as any HTML element. Svelte needs no wrapper and no setting. The browser answers their queries: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures-and-sql.md#a-file-of-measures) says what `revenue` or `web_share` mean. No server.
 - **Sandbox** (`svelte-sandbox`): a dashboard written by someone else (a model, another user) is shown in a sandboxed frame, with `embedDashboard`. The app is the Host: it sends every query of the frame to a FastAPI server, which checks it and applies the rights of the viewer.
 
 The site runs the static version: Svelte needs no wrapper, the tags are written as they are. Each folder is a complete app: copy the one you need.

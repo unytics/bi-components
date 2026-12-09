@@ -189,7 +189,7 @@ const dashboard = embedDashboard(container, {
 });
 ```
 
-`supabase.capabilities()` gives the measures and dimensions to the model, as for [Cube](cube.md#in-a-sandboxed-frame).
+`supabase.capabilities()` gives the measures and dimensions to the model, as for [Cube](semantic-layers.md#in-a-sandboxed-frame).
 
 ## The live demo
 

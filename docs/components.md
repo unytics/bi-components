@@ -1041,7 +1041,7 @@ Loads a file, or records given by a script, into the database of the browser: th
     | `columns` | The columns to keep or compute, as in a SQL `select`. `*` by default. |
     | `date-column` | The column the period of the page applies to. |
     | `format` | `parquet`, `csv`, `tsv` or `json`, when the address does not end with it. |
-    | `measures-file` | A [file of measures](guides/measures.md) in JSON, for this table. Components without `table` then ask for its measures and dimensions by name: `<bar-chart measure="revenue" by="country">`, as they would a backend. The file needs no `table`: it is the table of this element. Without `time_column`, it takes `date-column`. |
+    | `measures-file` | A [file of measures](guides/measures-and-sql.md#a-file-of-measures) in JSON, for this table. Components without `table` then ask for its measures and dimensions by name: `<bar-chart measure="revenue" by="country">`, as they would a backend. The file needs no `table`: it is the table of this element. Without `time_column`, it takes `date-column`. |
 
     Without `url`: set `element.data = records`, then call `element.load(true)`; `element.measures = { ... }` gives a file of measures as an object. It emits `data-loaded` when its data is ready.
 
@@ -1074,7 +1074,7 @@ Sends the queries of the page to your server, one `POST` per render: the [backen
 
 ### Source Cube
 
-Sends the queries of the page to the REST API of [Cube](guides/cube.md), from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.
+Sends the queries of the page to the REST API of [Cube](guides/semantic-layers.md#cube), from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.
 
 ``` html
 <source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
@@ -1088,7 +1088,7 @@ Sends the queries of the page to the REST API of [Cube](guides/cube.md), from th
     | `token` | A token written in the page, instead of `token-url`. Whoever reads the page can use it: public data only. |
     | `time-dimension` | The Cube time dimension of time series and periods, when Cube has several. |
 
-    Its `headers` property takes an object or a function, for an app that already holds a token: `element.headers = () => ({ authorization: token })`. Its `params` property gives the [`param-*`](guides/query-engine.md#your-own-parameters) as Cube filters. See [Cube from the browser](guides/cube.md#from-the-browser).
+    Its `headers` property takes an object or a function, for an app that already holds a token: `element.headers = () => ({ authorization: token })`. Its `params` property gives the [`param-*`](guides/query-engine.md#your-own-parameters) as Cube filters. See [Cube from the browser](guides/semantic-layers.md#from-the-browser).
 
 ### Source Supabase
 

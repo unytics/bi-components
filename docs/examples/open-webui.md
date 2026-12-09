@@ -78,7 +78,7 @@ It tells Open WebUI its height with the message Open WebUI listens for, `{ type:
 
 ## The queries
 
-`POST /queries` takes the token and the queries of one render. The [engine of the file of measures](../guides/measures.md#a-server-in-a-few-lines) checks each query again, looks each name up in the file, and applies the rights in the token with `restrict_filters`. One refused query does not refuse the others:
+`POST /queries` takes the token and the queries of one render. The [engine of the file of measures](../guides/measures-and-sql.md#a-server-in-a-few-lines) checks each query again, looks each name up in the file, and applies the rights in the token with `restrict_filters`. One refused query does not refuse the others:
 
 ``` python
 --8<-- "docs/examples/open-webui/server.py:queries"

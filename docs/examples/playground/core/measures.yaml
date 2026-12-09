@@ -1,5 +1,5 @@
 # The measures of the playground: what the engine answers, what the validator knows, what a model reads.
-# See https://unytics.io/bi-components/guides/measures/
+# See https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures
 version: 1
 table: orders          # made by semantic_engine.py: orders.csv, with a discount column
 time_column: date

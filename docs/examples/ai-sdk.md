@@ -4,7 +4,7 @@
 
 [Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) · [Guide](../guides/generative-ai.md#json-instead-of-html)
 
-A chat in Next.js on the [AI SDK](https://ai-sdk.dev). Ask "revenue by country and by channel": the model calls the tool `showDashboard` with a dashboard in the [JSON form of the tags](../guides/generative-ai.md#json-instead-of-html). The tool checks it. A dashboard with errors goes back to the model, which corrects it; a dashboard that passed is drawn by the page with `embedDashboard`, in a sandboxed frame. Its queries go to a route of the app, answered by the [file of measures](../guides/measures.md) of the examples on DuckDB.
+A chat in Next.js on the [AI SDK](https://ai-sdk.dev). Ask "revenue by country and by channel": the model calls the tool `showDashboard` with a dashboard in the [JSON form of the tags](../guides/generative-ai.md#json-instead-of-html). The tool checks it. A dashboard with errors goes back to the model, which corrects it; a dashboard that passed is drawn by the page with `embedDashboard`, in a sandboxed frame. Its queries go to a route of the app, answered by the [file of measures](../guides/measures-and-sql.md#a-file-of-measures) of the examples on DuckDB.
 
 [Try it online](https://unytics.io/bi-components/examples/ai-sdk/live){ .md-button .md-button--primary }
 
