@@ -16,7 +16,7 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ;
 | # | Tâche | Pari | Taille | Qui |
 |---|---|---|---|---|
 | 1 | [Le modèle lit les chiffres : décisions et brief](#1-le-modele-lit-les-chiffres-decisions-et-brief) (cadrage court, le prototype fait foi ; quinze décisions ouvertes) | 1 | S | Mainteneur |
-| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) (du prototype à la bibliothèque, dont le playground réécrit) | 1 | 7 × S, 3 × M, 1 × L, 1 × M à L | Agents |
+| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) (du prototype à la bibliothèque, dont le playground réécrit) | 1 | 8 × S, 4 × M, 1 × M à L | Agents |
 | 3 | [Évaluations avec de vrais modèles et de vraies questions](#3-evaluations-avec-de-vrais-modeles-et-de-vraies-questions) | 2 | M | Mainteneur et agent |
 | 4 | [Un deuxième utilisateur](#4-un-deuxieme-utilisateur) | 3 | continu | Mainteneur |
 | 5 | [Des tests stables, des publications sans accroc](#5-des-tests-stables-des-publications-sans-accroc) | tous | S | Agent |
@@ -40,20 +40,21 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ;
 
 ### 2 · Le modèle lit les chiffres : les premières PR
 
-Le détail, avec le test clé de chacune : [§3 du cadrage](model-reads-data.md#3-du-prototype-a-la-bibliotheque-le-plan-en-petites-pr). Chacune fusionnable seule :
+Le détail, avec le test clé de chacune : [§3 du cadrage](model-reads-data.md#3-du-prototype-a-la-bibliotheque-le-plan-en-petites-pr). Chacune fusionnable seule (c retirée, remplacée par la résolution automatique dans g) :
 
 - **a. Le contrat** (S) : `capabilities.results`, `meta.computed_at`, `refresh` gardé par `sanitizeSpec`.
 - **b. L'heure dans les composants** (S) : « chiffres de 10 h » et « Actualiser ».
-- **c. Brancher un autre moteur dans le frame** (S) : le moteur d'état dans le frame d'`embedDashboard`.
 - **d. Libellés des axes** (S) : depuis `meta.labels` en mode table.
 - **e. `query_data` réel** (M) : `Conversation` Python puis JavaScript, MCP, Open WebUI, plafonds. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.
 - **f. Signature réelle** (M) : HMAC dérivée de `BIC_VIEWS_SECRET`, `extractViews` qui rend `signature` et `refresh`. Le frame ne reçoit jamais le SQL.
-- **g. `embedConversation` et le runtime du fil** (L) : le protocole sort du dossier d'exemple ; un document rouvert s'affiche sans aucune requête.
+- **g. Étendre `embedDashboard`** (M) : l'état comme source (une balise lit l'entrée d'état si elle existe, sinon le moteur), `append` et streaming, événements (`open-artifact`), retrait de ce que seul le Host écrit ; un document rouvert s'affiche sans aucune requête. Plus d'`embedConversation`.
 - **h. Le validateur** (M) : colonnes et grain de l'état, avertissement sur une valeur de filtre littérale dans une `<source-view>`.
 - **i. La référence du prompt** (S) : fil ou artefact, mesures d'abord, pas de filtre en dur.
 - **j. Le playground réécrit** (M à L) : fil en iframe, versions d'artefact, conversations enregistrées migrées, premier test navigateur de l'interface.
 - **k. L'exemple de cache** (S) : un `dict` en mémoire, clé calculée après les droits.
 - **l. Le guide** (S) : *Generative AI*, *Security model*, *Sandbox*, *API*.
+- **m. `<period-filter>` par mois et relatif** (S) : choix par mois, « mois dernier ».
+- **n. Une seule requête au chargement** (S) : attendre la valeur par défaut des filtres avant la première demande.
 - **Fait quand** : chez le premier client, avant le 31 janvier 2027, une conversation lit les chiffres et les commente, et un artefact créé sur demande rejoue ses requêtes avec l'heure des chiffres. Décision sur le pari le 15 février 2027.
 
 ### 3 · Évaluations avec de vrais modèles et de vraies questions
