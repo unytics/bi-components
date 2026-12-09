@@ -73,4 +73,4 @@ BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit-basic/app.py
 python docs/examples/streamlit-basic/events_to_cases.py events.jsonl cases/ --names names.txt
 ```
 
-The cases are in the format of `npx bi-components eval`: put them in the `cases/` folder of a set, next to its `suite.json`. See the [Observability guide](https://unytics.io/bi-components/guides/observability/) and the [Evaluations guide](https://unytics.io/bi-components/guides/evals/).
+The cases are in the format of `npx bi-components eval`: put them in the `cases/` folder of a set, next to its `suite.json`. See the guide [Evaluations and observability](https://unytics.io/bi-components/guides/evals/).
