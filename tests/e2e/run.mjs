@@ -2304,6 +2304,90 @@ await check('supabase: the demo signs in, each account sees its store, Postgres 
   }
 });
 
+// The sandbox source of the Supabase example (docs/examples/supabase-sandbox): the same sign-in and the same
+// dashboard, in a frame with no network. The Host calls bi.bi_query with the JWT of the user, answered as above.
+await check('supabase, its sandbox source: the Host signs in and calls bi.bi_query for the frame, with the JWT of the user', async () => {
+  let postgrest;
+  try {
+    postgrest = await import('../supabase_postgrest.mjs');
+  }
+  catch {
+    console.log('  PGlite is not installed (npm ci): skipped');
+    return;
+  }
+  const { ACCOUNTS } = await import('../../docs/examples/supabase-sandbox/accounts.js');
+  const database = await postgrest.createDemoDatabase();
+  const local = await postgrest.startPostgrestServer(database);
+  const sent = [];
+  const fromFrames = [];
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  page.on('request', (request) => {
+    if (request.frame() !== page.mainFrame() && !['script', 'stylesheet', 'document'].includes(request.resourceType())) {
+      fromFrames.push(`${request.resourceType()} ${request.url()}`);
+    }
+  });
+  const PROJECT = 'https://demoproject.supabase.co';
+  try {
+    step('not configured: config.js is empty in the repository');
+    await page.goto(`${url}/docs/examples/supabase-sandbox/index.html`);
+    await page.waitForFunction(() => /Demo not configured/.test(document.getElementById('status').textContent));
+    assert.equal(await page.locator('#sandbox iframe').count(), 0);
+
+    step('configured: the frame shows the rows of the signed-in account');
+    await page.route('**/docs/examples/supabase-sandbox/config.js', (route) => route.fulfill({
+      contentType: 'text/javascript',
+      body: `export const SUPABASE_URL = '${PROJECT}';\nexport const SUPABASE_PUBLISHABLE_KEY = '${postgrest.PUBLISHABLE_KEY}';\n`,
+    }));
+    await page.route(`${PROJECT}/**`, async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === '/auth/v1/token') {
+        const { email, password } = request.postDataJSON();
+        const account = ACCOUNTS.find((item) => item.email === email && item.password === password);
+        await route.fulfill(account
+          ? { status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: postgrest.userToken({ store: account.store }), token_type: 'bearer', expires_in: 3600 }) }
+          : { status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }) });
+        return;
+      }
+      sent.push({ path, host: request.frame() === page.mainFrame(), headers: request.headers() });
+      await route.fulfill({ response: await route.fetch({ url: `${local.url}${path}` }) });
+    });
+    await page.goto(`${url}/docs/examples/supabase-sandbox/index.html`);
+    await page.waitForFunction(() => /Signed in as north@/.test(document.getElementById('status').textContent));
+    const frame = await dashboardFrame(page);
+    await settle(frame);
+    assert.equal(await frame.evaluate(() => window.origin), 'null');
+    const all = await states(frame);
+    assert.ok(all.length === 8 && all.every((state) => state.endsWith(':ready')), all.join(' '));
+    const storesShown = () => frame.evaluate(() => window.bic.find('bar-chart', 1).chart.getOption().xAxis[0].data);
+    assert.deepEqual(await storesShown(), ['North']);
+    const north = await text(frame, 'score-card');
+    assert.match(north, /^Revenue €/);
+
+    step('the other account: the frame asks again, Postgres answers with the rows of South');
+    await page.locator('[data-account="south"]').click();
+    await page.waitForFunction(() => /Signed in as south@/.test(document.getElementById('status').textContent));
+    await frame.waitForFunction(() => window.bic.find('bar-chart', 1).chart.getOption().xAxis[0].data.join() === 'South', null, { timeout: 30000 });
+    await settle(frame);
+    assert.notEqual(await text(frame, 'score-card'), north);
+
+    // The Host made every call, with the publishable key and the user's JWT; the frame made none
+    assert.ok(sent.length > 5);
+    assert.ok(sent.every((call) => call.host && ['/rest/v1/rpc/bi_query', '/rest/v1/rpc/bi_capabilities'].includes(call.path)), sent.map((call) => call.path).join());
+    assert.ok(sent.every((call) => call.headers.apikey === postgrest.PUBLISHABLE_KEY && call.headers.authorization.startsWith('Bearer ey')));
+    assert.deepEqual(fromFrames, []);
+    assert.deepEqual(page.problems, []);
+  }
+  finally {
+    await page.close();
+    local.server.close();
+    await database.close();
+  }
+});
+
 // What a chart draws, read from its ECharts option
 const drawing = (frame, selector) => frame.evaluate((s) => {
   const chart = window.bic.find(s).chart;

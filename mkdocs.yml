@@ -184,6 +184,9 @@ exclude_docs: |
   # The sandbox sources of the sales dashboard and of the FastAPI example: the site runs their static version
   /examples/sales-dashboard-sandbox/
   /examples/fastapi-sandbox/
+  # The sandbox sources of Cube and Supabase: the site runs cube.md and supabase/
+  /examples/cube-sandbox/
+  /examples/supabase-sandbox/
   /examples/react-static/
   /examples/react-sandbox/
   /examples/vue-static/

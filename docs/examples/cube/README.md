@@ -15,6 +15,7 @@ dashboard.html ── POST /api/queries ──> app.py (FastAPI) ── /cubejs-
 - `app.py`, `dashboard.html`: the page and its endpoint.
 - `static.html`: the same dashboard, whose queries go from the browser straight to Cube (`<source-cube>`). `app.py` serves it at `/static` and signs its tokens at `GET /cube-token?profile=...`.
 - `Dockerfile`: the Cube of the [live example](https://unytics.io/bi-components/examples/cube/), on Cloud Run.
+- The sandbox source of the example is in [`../cube-sandbox`](../cube-sandbox): the tags of `dashboard.html` in a frame with no network, whose Host asks Cube with the token of the viewer.
 - `Dockerfile.app`: `app.py` and its pages as one image, for Cloud Run or any container platform, in front of a Cube. The site does not run it; the CI builds it and checks its pages.
 
 ```

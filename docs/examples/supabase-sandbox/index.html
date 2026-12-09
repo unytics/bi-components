@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two stores, one dashboard · in a sandboxed frame · BI Components</title>
+  <!-- The sandbox source of the Supabase example: the page signs in as the static page (../supabase) does, and shows
+       the same dashboard (dashboard.html) in a frame with no network. Each query of the frame comes to this page, the
+       Host, which calls bi.bi_query (sql/supabase/install.sql) with the JWT of the signed-in user: Postgres applies
+       the policy of demo.sql. The frame never sees the key, the token or the project. The project is in config.js. -->
+  <link rel="stylesheet" href="../../src/layout.css">
+  <style>
+    .accounts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0 .5rem; }
+    .accounts button { font: inherit; padding: .45rem 1rem; border: 1px solid #9aa5b1; border-radius: .4rem; background: #fff; cursor: pointer; }
+    .accounts button[aria-pressed="true"] { background: #1f2933; border-color: #1f2933; color: #fff; }
+    .accounts button:disabled { cursor: not-allowed; opacity: .5; }
+    #status { margin: .25rem 0 1rem; min-height: 1.5em; }
+    #status.problem { color: #9b1c1c; background: #fdf2f2; border: 1px solid #f8b4b4; border-radius: .4rem; padding: .6rem .8rem; }
+    #sandbox iframe { width: 100%; border: 0; }
+  </style>
+</head>
+<body>
+
+  <h1>Two stores, one dashboard, in a sandboxed frame</h1>
+  <p>
+    Setup 3, a sandbox: the dashboard of the <a href="../supabase/">static page</a>, the same tags, shown in a frame with no network.
+    Pick an account: this page, the Host, signs in, then answers each query of the frame by calling <code>bi.bi_query</code> with the JWT of the user.
+    Postgres filters the rows with the claim <code>app_metadata.store</code> of the JWT. The frame never sees the key, the token or the project.
+    <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/supabase/">Guide</a> · <a href="../">All examples</a>
+  </p>
+
+  <div class="accounts" role="group" aria-label="Demo account">
+    <span>Signed in as</span>
+    <button type="button" data-account="north" aria-pressed="false" disabled>Store North</button>
+    <button type="button" data-account="south" aria-pressed="false" disabled>Store South</button>
+  </div>
+  <p id="status" role="status">Loading…</p>
+
+  <div id="sandbox"></div>  <!-- embedDashboard creates <iframe sandbox="allow-scripts"> in it -->
+
+  <script type="module">
+    import { embedDashboard } from '../../dist/bi-components-host.js';  // built by `npm run build`
+    import { createSupabaseEngine } from '../../src/connectors/supabase.js';
+    import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
+    import { ACCOUNTS } from './accounts.js';
+
+    const status = document.getElementById('status');
+    const buttons = [...document.querySelectorAll('[data-account]')];
+    const base = String(SUPABASE_URL || '').replace(/\/+$/, '');
+    let current = null;
+    let token = null;  // the access token of the signed-in user: it stays on this page
+    let renewal = null;
+    let embedded = null;
+
+    const say = (text, problem = false) => {
+      status.textContent = text;
+      status.classList.toggle('problem', problem);
+    };
+    const claimsOf = (jwt) => {
+      try {
+        return JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      }
+      catch {
+        return {};
+      }
+    };
+    const unreachable = 'The demo project cannot be reached. It may be paused: a free Supabase project pauses after a week without activity, and a weekly job wakes it up. Try again later.';
+
+    // Each query of the frame: one call of bi.bi_query per simple query, with the publishable key and the user's
+    // JWT. Names of measures and dimensions, never SQL. Without a token, Supabase answers as anon, which is refused.
+    const engine = createSupabaseEngine({ url: base, anonKey: SUPABASE_PUBLISHABLE_KEY, token: () => token });
+
+    // The password grant of Supabase Auth: { access_token, expires_in }
+    async function signIn(account) {
+      let response;
+      try {
+        response = await fetch(`${base}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
+          body: JSON.stringify({ email: account.email, password: account.password }),
+        });
+      }
+      catch {
+        throw new Error(unreachable);
+      }
+      const answer = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(response.status >= 500 ? unreachable : `Sign-in refused (${response.status}): ${answer.msg || answer.error_description || answer.message || 'no message'}`);
+      }
+      return answer;
+    }
+
+    // The frame, once there is a user: the dashboard of the static page, with the CSS of its classes
+    async function show(account) {
+      if (embedded) {
+        // Another user: the frame asks again, and Postgres answers with the rows of their store
+        embedded.setState({ variables: { account: account.id }, filters: {} });
+        return;
+      }
+      embedded = embedDashboard(document.getElementById('sandbox'), {
+        html: await (await fetch('dashboard.html')).text(),
+        title: 'Two stores, one dashboard',
+        autoHeight: true,
+        css: `
+          .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 1rem 0; }
+          .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr)); margin: 1rem 0; }
+          .kpis { --min: 11rem; }
+          .charts { --min: 20rem; }
+          .card { border: 1px solid var(--bic-border); border-radius: .5rem; padding: .75rem 1rem; }
+          .card h2 { font-size: .95rem; margin: 0 0 .5rem; }
+        `,
+        state: { variables: { account: account.id } },
+        // Each query of the frame, checked by embedDashboard, then sent to bi.bi_query with the user's JWT
+        resolveQuery: (spec) => engine.query(spec, { options: embedded.state.options }),
+      });
+    }
+
+    async function use(account) {
+      current = account;
+      clearTimeout(renewal);
+      for (const button of buttons) {
+        button.setAttribute('aria-pressed', String(button.dataset.account === account.id));
+      }
+      history.replaceState(null, '', `#${account.id}`);
+      say(`Signing in as ${account.email}…`);
+      let session;
+      try {
+        session = await signIn(account);
+      }
+      catch (error) {
+        if (current === account) {
+          token = null;  // no rows of the previous account under the name of this one
+          embedded?.setState({ variables: { account: null } });
+          say(error.message, true);
+        }
+        return;
+      }
+      if (current !== account) {
+        return;  // another account was chosen meanwhile
+      }
+      token = session.access_token;
+      const store = claimsOf(token).app_metadata?.store;
+      say(`Signed in as ${account.email}. Its JWT says app_metadata.store = "${store}": Postgres returns the rows of ${account.label} only.`);
+      await show(account);
+      // A token lasts an hour: signed in again five minutes before
+      renewal = setTimeout(() => use(account), Math.max(60, (session.expires_in || 3600) - 300) * 1000);
+    }
+
+    if (!base || !SUPABASE_PUBLISHABLE_KEY) {
+      say('Demo not configured: config.js is empty in the repository. Put the URL and the publishable key of a project in it (see config.js).', true);
+    }
+    else {
+      for (const button of buttons) {
+        button.disabled = false;
+        button.addEventListener('click', () => use(ACCOUNTS.find((account) => account.id === button.dataset.account)));
+      }
+      use(ACCOUNTS.find((account) => `#${account.id}` === location.hash) || ACCOUNTS[0]);
+    }
+  </script>
+
+</body>
+</html>
