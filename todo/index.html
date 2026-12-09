@@ -2564,16 +2564,16 @@
 <tbody>
 <tr>
 <td>1</td>
-<td><a href="#1-le-modele-lit-les-chiffres-decisions-et-brief">Le modèle lit les chiffres : décisions et brief</a> (cadrage écrit sur le modèle de Claude, treize décisions ouvertes)</td>
+<td><a href="#1-le-modele-lit-les-chiffres-decisions-et-brief">Le modèle lit les chiffres : décisions et brief</a> (cadrage en trois niveaux : Host, fil avec son état, panneau d'artefact ; dix-huit décisions ouvertes)</td>
 <td>1</td>
 <td>S</td>
 <td>Mainteneur</td>
 </tr>
 <tr>
 <td>2</td>
-<td><a href="#2-le-modele-lit-les-chiffres-les-premieres-pr">Le modèle lit les chiffres : les premières PR</a></td>
+<td><a href="#2-le-modele-lit-les-chiffres-les-premieres-pr">Le modèle lit les chiffres : les premières PR</a> (dont le playground réécrit)</td>
 <td>1</td>
-<td>6 × S, 4 × M</td>
+<td>6 × S, 5 × M, 1 × L, 1 × M à L</td>
 <td>Agents</td>
 </tr>
 <tr>
@@ -2645,25 +2645,28 @@
 <h2 id="le-detail">Le détail<a class="headerlink" href="#le-detail" title="Permanent link">¶</a></h2>
 <h3 id="1-le-modele-lit-les-chiffres-decisions-et-brief">1 · Le modèle lit les chiffres : décisions et brief<a class="headerlink" href="#1-le-modele-lit-les-chiffres-decisions-et-brief" title="Permanent link">¶</a></h3>
 <ul>
-<li><strong>État : cadrage écrit, sur le modèle de Claude</strong> (décision du mainteneur, 9 décembre 2026), <strong>décisions ouvertes</strong> : le nom des champs <code>computed_at</code> et <code>refresh</code>, la cadence de rafraîchissement, la clé de signature et l'identifiant, un tableau de bord dont la clé a changé, la taille des définitions, l'API d'enregistrement du Host, quel Host d'abord (Open WebUI recommandé), plafonds de lignes et résumé, moteurs sans SQL, texte de confidentialité, évaluation, <code>&lt;source-view&gt;</code> sur une page statique, ré-agrégation dans une balise. Voir le <strong><a href="model-reads-data/">document de cadrage</a></strong> : comment fait Claude (§1), les décisions prises (§3), les treize ouvertes avec une recommandation chacune (§5), le plan en PR (§6).</li>
+<li><strong>État : cadrage réécrit en trois niveaux</strong> (décisions du mainteneur, 9 décembre 2026), <strong>dix-huit décisions ouvertes</strong>, chacune avec une recommandation : <code>table=</code> ou <code>query=</code>, la forme du composant d'état, les plafonds, pas de filtre dans le fil, pas de ré-agrégation, la définition signée visible dans le fil, l'outil <code>save_artifact</code>, ce que rend <code>Conversation.ask</code>, la carte sans Host, <code>computed_at</code>, <code>refresh</code> et la cadence, la clé et la rotation, les moteurs sans SQL, Open WebUI (un message autonome) et quel Host d'abord, le texte de confidentialité, pas de signature des entrées d'état, A2UI / Markdoc / json-render (le gel), l'évaluation, reprendre une conversation enregistrée. Voir le <strong><a href="model-reads-data/">document de cadrage</a></strong> : comment fait Claude (§1), le modèle (§4), le fil et son état (§5), l'artefact (§6), le protocole (§7), les protocoles de composants (§9), le playground réécrit (§10), les décisions ouvertes (§12), le plan en PR (§13).</li>
 <li><strong>Pourquoi</strong> : le modèle ne voit jamais les données ; il ne peut ni interpréter ni raconter. Claude Data et le Data agent de ChatGPT le font déjà : le faire évite d'être en retard, ce qui est à nous, ce sont les droits portés par l'application, les lecteurs sans compte et n'importe quel moteur. Voir le <a href="strategy/#pari-1-le-modele-lit-les-chiffres-puis-les-dessine">pari 1</a>.</li>
-<li><strong>Décidé</strong> (le détail et le pourquoi dans le cadrage) : on copie Claude. Dans la conversation, l'outil <code>query_data</code> exécuté avec les droits de la personne qui converse rend un identifiant court, le schéma et des lignes bornées (ou le schéma seul), qui restent dans l'historique, pour l'analyse. Le tableau de bord est un objet durable que le Host enregistre : des balises sans SQL, <code>query="q_…"</code>, dont <code>measure</code> et <code>by</code> nomment des colonnes du résultat, et la définition de chaque requête, signée par notre serveur, jointe par le Host ; pas les données. À l'ouverture, rejeu avec les droits de la personne qui regarde ; chaque réponse porte l'heure du calcul (<code>meta.computed_at</code>, « chiffres de 10 h ») et la page peut demander un résultat frais (<code>refresh</code>) ; pas de cache dans la bibliothèque (chacun choisit son stockage ou le cache de son moteur ; un exemple de quelques lignes dans la documentation, clé = hash de la requête effective calculée après les droits) ; cadence par tableau de bord, cadence par tableau de bord, « figé » = cadence <code>manual</code>. Deux cas, exploratoire (le principal) et certifié (au format de Claude Data) ; libellés et formats déclarés une fois ; vraisemblance vérifiée par le serveur ; <code>&lt;source-view&gt;</code> déprécié dans le bac à sable puis retiré ; badges « Exploratoire » et « Certifié » ; opt-in par <code>capabilities</code>. Pas copié : le partage avec les droits du partageur.</li>
+<li><strong>Décidé</strong> (le détail et le pourquoi dans le cadrage) : l'outil <code>query_data</code> exécuté avec les droits de la personne qui converse rend au modèle un identifiant court, le schéma et des lignes bornées. <strong>Trois niveaux</strong> : le Host (session, serveur, enregistrement) ; <strong>une iframe pour tout le fil</strong>, dont le document garde un <strong>composant d'état</strong> (pour chaque identifiant, les colonnes, toutes les lignes, l'heure), seule copie des données, écrite par le Host seul : rouvrir réaffiche les chiffres sans requête ; <strong>une iframe pour le panneau d'artefact</strong>, sans état, rechargée d'un artefact à l'autre, dont les balises interrogent par des <code>&lt;source-view&gt;</code> signées par le serveur ou des mesures nommées, rejouées avec les droits de qui regarde, avec <code>meta.computed_at</code> et <code>refresh</code>. Des cartes <code>&lt;artifact-card&gt;</code>, ajoutées par le Host, ouvrent l'artefact par <code>open-artifact</code> / <code>artifact-opened</code> ; les deux iframes ne se parlent jamais. <code>&lt;source-view&gt;</code> n'est plus déprécié : c'est la forme de l'artefact. Repris : exploratoire et certifié (format de Claude Data), libellés et formats déclarés une fois, vraisemblance vérifiée par le serveur, pas de cache dans la bibliothèque, opt-in par <code>capabilities</code>. Pas copié : le partage avec les droits du partageur.</li>
 <li><strong>Fait quand</strong> : le mainteneur a tranché les décisions ouvertes, et un premier jeu de vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? ») est écrit.</li>
 </ul>
 <h3 id="2-le-modele-lit-les-chiffres-les-premieres-pr">2 · Le modèle lit les chiffres : les premières PR<a class="headerlink" href="#2-le-modele-lit-les-chiffres-les-premieres-pr" title="Permanent link">¶</a></h3>
-<p>Le détail, avec ce que chacune teste : <a href="model-reads-data/#6-le-plan-en-petites-pr">§6 du cadrage</a>. Dans cet ordre, chacune fusionnable seule, aucune balise nouvelle avant la PR f :</p>
+<p>Le détail, avec ce que chacune teste : <a href="model-reads-data/#13-le-plan-en-petites-pr">§13 du cadrage</a>. Chacune fusionnable seule ; après e, deux chemins : le premier client (f, h, l) et le playground (g, i, j) :</p>
 <ul>
-<li><strong>a. La clé canonique</strong> (S) : <code>frozenKey</code> en JavaScript et <code>frozen_key</code> en Python, le hash d'une définition.</li>
-<li><strong>b. Le contrat</strong> (S) : <code>capabilities.results</code>, les modes <code>register</code> (qui rend la définition signée) et <code>result</code> (qui la rejoue), <code>meta.computed_at</code> et <code>refresh</code>, leurs schémas.</li>
-<li><strong>c. Définitions signées, en Python</strong> (M) : signature sur <code>ViewRegistry</code>, types, libellés et formats par défaut, vraisemblance, plafonds, schéma seul.</li>
-<li><strong>d. Les requêtes certifiées</strong> (S) : le format de Claude Data dans <code>named_queries=</code> et le fichier de mesures.</li>
-<li><strong>e. L'outil <code>query_data</code></strong> (M) : <code>Conversation</code> (Python d'abord), le serveur d'outils Open WebUI, le serveur MCP ; la définition signée gardée hors du contexte du modèle. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.</li>
-<li><strong>f. Les balises renvoient aux définitions, et l'enregistrement</strong> (M) : l'attribut <code>query</code>, colonnes du résultat, validateur, <code>attachDefinitions</code> et le bloc <code>application/bi-queries</code>, badge « Certifié », un cas d'évaluation.</li>
-<li><strong>g. Le rejeu dans la page</strong> (M) : le bloc retiré avant le frame, la définition envoyée par le pont, l'heure visible, « Actualiser », la cadence (<code>manual</code> pour figé).</li>
-<li><strong>g′. L'exemple de cache</strong> (S) : un <code>dict</code> en mémoire dans un serveur d'exemple, clé calculée après les droits ; pas d'API de la bibliothèque.</li>
-<li><strong>h. Dépréciation de <code>&lt;source-view&gt;</code> dans le bac à sable</strong> (S) : retiré à la version suivante (Breaking).</li>
-<li><strong>i. Le guide</strong> (S) : <em>Generative AI</em> et <em>Security model</em> : ce qui part chez le fournisseur du modèle, comment l'éviter.</li>
-<li><strong>Fait quand</strong> : chez le premier client, une conversation lit les chiffres, les commente et enregistre un tableau de bord qui rejoue les mêmes requêtes, avec l'heure des chiffres, avant le 31 janvier 2027. Décision sur le pari le 15 février 2027.</li>
+<li><strong>a. La clé canonique</strong> (S) : le hash d'une définition, en JavaScript et en Python.</li>
+<li><strong>b. Le contrat</strong> (S) : <code>capabilities.results</code>, la réponse de <code>query_data</code>, le mode <code>table</code> sur une définition signée, <code>meta.computed_at</code> et <code>refresh</code>.</li>
+<li><strong>c. Définitions signées, en Python</strong> (M) : une signature par définition, rotation, types, libellés et formats, vraisemblance, plafonds, schéma seul.</li>
+<li><strong>d. Les requêtes certifiées</strong> (S) : le format de Claude Data, badge « Certifié ».</li>
+<li><strong>e. L'outil <code>query_data</code></strong> (M) : <code>Conversation</code>, Open WebUI, MCP. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.</li>
+<li><strong>f. L'état et le moteur instantané</strong> (M) : <code>state_engine.js</code>, <code>table="q_…"</code> au validateur, les éléments réservés au Host retirés.</li>
+<li><strong>g. L'iframe du fil et <code>embedConversation</code></strong> (L) : le protocole, le streaming ; un document rouvert s'affiche sans aucune requête.</li>
+<li><strong>h. L'artefact</strong> (M) : <code>buildArtifact</code>, <code>&lt;source-view&gt;</code> signée, les vues passées à <code>resolveQuery</code>, l'heure, « Actualiser ». Le frame ne reçoit jamais le SQL.</li>
+<li><strong>i. Enregistrer un artefact</strong> (S) : <code>save_artifact</code>, les versions, la carte.</li>
+<li><strong>j. Le playground réécrit</strong> (M à L) : le fil en iframe, le panneau d'artefact, les conversations enregistrées migrées, le premier test navigateur du playground.</li>
+<li><strong>k. L'exemple de cache</strong> (S) : un <code>dict</code> en mémoire dans un serveur d'exemple, clé calculée après les droits.</li>
+<li><strong>l. Open WebUI : le message autonome</strong> (M) : chaque message garde ses entrées d'état ; l'artefact est une page du serveur d'outils.</li>
+<li><strong>m. Les guides</strong> (S) : <em>Generative AI</em>, <em>Security model</em>, <em>Sandbox</em>, <em>API</em>.</li>
+<li><strong>Fait quand</strong> : chez le premier client, avant le 31 janvier 2027, une conversation lit les chiffres et les commente avec des graphiques dans le fil ; rouverte le lendemain, elle réaffiche les mêmes chiffres sans requête ; un artefact créé depuis elle rejoue avec les droits de qui l'ouvre, avec l'heure des chiffres. Le playground réécrit est en ligne à la même date. Décision sur le pari le 15 février 2027.</li>
 </ul>
 <h3 id="3-evaluations-avec-de-vrais-modeles-et-de-vraies-questions">3 · Évaluations avec de vrais modèles et de vraies questions<a class="headerlink" href="#3-evaluations-avec-de-vrais-modeles-et-de-vraies-questions" title="Permanent link">¶</a></h3>
 <ul>

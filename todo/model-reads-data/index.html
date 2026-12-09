@@ -2506,10 +2506,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-les-decisions-et-pourquoi" class="md-nav__link">
+  <a href="#3-ce-qui-reste-de-la-version-precedente" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Les décisions, et pourquoi
+        3. Ce qui reste de la version précédente
       
     </span>
   </a>
@@ -2517,10 +2517,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-ce-qui-reste-a-nous" class="md-nav__link">
+  <a href="#4-le-modele-trois-niveaux" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Ce qui reste à nous
+        4. Le modèle : trois niveaux
       
     </span>
   </a>
@@ -2528,10 +2528,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-ce-qui-reste-ouvert-pour-le-mainteneur" class="md-nav__link">
+  <a href="#5-le-fil-autonome-avec-son-etat" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Ce qui reste ouvert pour le mainteneur
+        5. Le fil : autonome, avec son état
       
     </span>
   </a>
@@ -2539,10 +2539,87 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-le-plan-en-petites-pr" class="md-nav__link">
+  <a href="#6-lartefact-sans-etat-il-rejoue" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Le plan, en petites PR
+        6. L'artefact : sans état, il rejoue
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-les-cartes-dartefact-et-le-protocole" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Les cartes d'artefact, et le protocole
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-securite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Sécurité
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-les-chats-qui-affichent-eux-memes-des-composants-a2ui-markdoc-json-render" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Les chats qui affichent eux-mêmes des composants : A2UI, Markdoc, json-render
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-le-playground-reecrit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Le playground réécrit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-ce-que-ca-implique-ailleurs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Ce que ça implique ailleurs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-les-decisions-ouvertes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Les décisions ouvertes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-le-plan-en-petites-pr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Le plan, en petites PR
       
     </span>
   </a>
@@ -2570,30 +2647,32 @@
 
 
 <h1 id="le-modele-lit-les-chiffres-puis-les-dessine-document-de-cadrage">Le modèle lit les chiffres, puis les dessine : document de cadrage<a class="headerlink" href="#le-modele-lit-les-chiffres-puis-les-dessine-document-de-cadrage" title="Permanent link">¶</a></h1>
-<p><em>9 décembre 2026, sur <code>origin/main</code> (1ecc92a), après 1.11.0. Cadrage du <a href="../strategy/#pari-1-le-modele-lit-les-chiffres-puis-les-dessine">pari 1</a> et de l'<a href="../#1-le-modele-lit-les-chiffres-decisions-et-brief">item 1 de la feuille de route</a>. Aucun code n'a été modifié. <strong>Révision du même jour</strong> : le mainteneur a décidé de copier la façon dont Claude fait (« ça me paraît beaucoup plus simple »). Le §1 décrit ce modèle ; le §3 l'adopte et réécrit les décisions ; le §5 garde ce qui reste ouvert, chaque point avec une recommandation ; le §6 remplace la liste a–i de l'item 2.</em></p>
+<p><em>9 décembre 2026, sur <code>origin/main</code> (a04392c), après 1.11.0. Cadrage du <a href="../strategy/#pari-1-le-modele-lit-les-chiffres-puis-les-dessine">pari 1</a> et des <a href="../#1-le-modele-lit-les-chiffres-decisions-et-brief">items 1 et 2 de la feuille de route</a>. Aucun code n'a été modifié. <strong>Troisième version du même jour.</strong> La deuxième copiait Claude : la conversation lit, le tableau de bord rejoue. Le mainteneur garde cette idée et change l'architecture. Il y a trois niveaux : le Host, <strong>une iframe pour tout le fil</strong>, qui garde ses chiffres dans un composant d'état, et <strong>une iframe pour le panneau d'artefact</strong>, à droite, sans état, réutilisée d'un artefact à l'autre, qui rejoue. <code>&lt;source-view&gt;</code> n'est plus déprécié : c'est la forme de l'artefact. Ce qui reste de la version précédente est repris tel quel (§3).</em></p>
 <h2 id="0-en-bref">0. En bref<a class="headerlink" href="#0-en-bref" title="Permanent link">¶</a></h2>
 <ol>
-<li><strong>Dans la conversation</strong>, l'agent demande les chiffres par un outil, <code>query_data</code> : du SQL (cas exploratoire) ou une requête certifiée avec ses paramètres. Le serveur vérifie et exécute <strong>avec les droits de la personne qui converse</strong>. Les lignes (bornées) entrent dans l'historique ; le modèle lit, analyse, commente. La conversation est jetable : c'est l'atelier.</li>
-<li><strong>Le tableau de bord est un objet à part</strong>, que le <strong>Host</strong> enregistre. Il contient le HTML (des balises sans SQL : <code>&lt;bar-chart query="q_7f3a9c2b" measure="revenue" by="store"&gt;</code>) et <strong>la définition de chacune de ses requêtes, signée par notre serveur</strong>. Pas les données. Supprimer la conversation ne casse aucun tableau de bord.</li>
-<li><strong>À l'ouverture</strong>, chaque requête est rejouée <strong>avec les droits de la personne qui regarde</strong> (la session de l'application). Chaque réponse dit <strong>quand le résultat a été calculé</strong> (<code>meta.computed_at</code>), et la page l'affiche (« chiffres de 10 h ») ; la page peut demander un résultat frais (<code>refresh: true</code>). <strong>La bibliothèque ne livre pas de cache</strong> : chacun garde ses résultats où il veut, ou s'en remet au cache de son moteur ; la documentation en montre un exemple de quelques lignes. « Figé » n'est plus un mode : c'est un résultat qu'on ne rafraîchit pas tout seul, daté, actualisable à la demande.</li>
-<li><strong>Libellés et formats déclarés une fois</strong>, avec la requête, dans le vocabulaire du fichier de mesures. Le serveur vérifie la vraisemblance (un <code>pct</code> à 8 au lieu de 0,08).</li>
-<li><strong>Requêtes certifiées</strong> au format de Claude Data ; badges « Exploratoire » et « Certifié ».</li>
-<li><strong>Ce qu'on ne copie pas</strong> : le partage avec les droits du partageur. Chez nous, c'est toujours la personne qui regarde, par sa session d'application.</li>
-<li><strong><code>&lt;source-view&gt;</code> dans le bac à sable est déprécié</strong>, retiré à la version suivante. <strong>Opt-in</strong> par <code>capabilities</code>.</li>
+<li><strong>Dans la conversation</strong>, l'agent demande les chiffres par un outil, <code>query_data</code> : du SQL (le cas exploratoire) ou une requête certifiée. Le serveur vérifie le SQL, l'exécute <strong>avec les droits de la personne qui converse</strong>, l'enregistre et le signe. Il rend un identifiant court (<code>q_7f3a9c2b</code>), le schéma et des lignes bornées. Le modèle lit, analyse et commente.</li>
+<li><strong>Trois niveaux.</strong> Le <strong>Host</strong> est la page de l'application : il tient la session, appelle le serveur et enregistre. <strong>Une seule iframe sandboxée</strong> affiche tout le fil de la conversation. <strong>Une seule iframe sandboxée pour le panneau d'artefact</strong>, à droite, affiche l'artefact ouvert ; ouvrir un autre artefact ou une autre version y charge un autre tableau de bord (<code>load</code>), comme le fait déjà le playground. Les deux iframes ne se parlent jamais : tout passe par le Host.</li>
+<li><strong>Le fil est autonome et garde ses chiffres.</strong> Le document de la conversation contient les messages, leurs balises (<code>&lt;bar-chart table="q_7f3a9c2b" by="region" measure="ecart_panier"&gt;</code>) et un <strong>composant d'état</strong>. Pour chaque identifiant, il garde les colonnes, <strong>toutes les lignes</strong> et l'heure du calcul. C'est la seule copie des données. Enregistrer, c'est garder ce document tel quel. Rouvrir, c'est le charger : les graphiques lisent l'état, <strong>sans aucune requête</strong>. Seul le Host écrit l'état.</li>
+<li><strong>L'artefact ne garde aucune donnée.</strong> Il contient des balises qui interrogent : des <code>&lt;source-view&gt;</code> dont le SQL est <strong>signé par le serveur</strong>, ou des mesures nommées, comme aujourd'hui. Il rejoue <strong>avec les droits de la personne qui regarde</strong>, affiche l'heure du calcul (<code>meta.computed_at</code>) et propose « Actualiser » (<code>refresh</code>). Pour créer un artefact, le Host change chaque <code>q_…</code> utilisé en une <code>&lt;source-view&gt;</code> signée, sans les lignes. Une modification demandée donne une nouvelle version du même artefact.</li>
+<li><strong>Des cartes dans le fil</strong> (<code>&lt;artifact-card&gt;</code>), ajoutées par le Host, ouvrent l'artefact. La carte envoie <code>open-artifact</code> au Host. Le Host vérifie la demande, charge l'artefact dans l'iframe du panneau (et ouvre le panneau s'il est fermé), puis répond <code>artifact-opened</code>.</li>
+<li><strong>Les chats qui affichent eux-mêmes des composants</strong> (A2UI, Markdoc, json-render) restent maîtres de leur fil. Le résultat d'une requête y vit dans le message ou dans le modèle de données du protocole, que le chat conserve déjà (§9). Il reste des trous : ils sont listés.</li>
+<li><strong>Repris de la version précédente</strong> : les deux cas, exploratoire et certifié, et leurs badges ; les colonnes déclarées une fois ; la vraisemblance vérifiée par le serveur ; la signature HMAC ; pas de cache dans la bibliothèque ; <code>meta.computed_at</code> et <code>refresh</code>. <strong>Pas copié de Claude</strong> : le partage avec les droits du partageur. <strong>Opt-in</strong> par <code>capabilities</code>.</li>
 </ol>
 <h2 id="1-comment-fait-claude">1. Comment fait Claude<a class="headerlink" href="#1-comment-fait-claude" title="Permanent link">¶</a></h2>
-<p>Le modèle de référence. Les sources : la documentation publique de Claude Data et des artefacts, et la description des outils <code>Claude_Data</code> (résumées dans l'état de l'art, §2.1). Ce qui est déduit, et pas écrit, est marqué <em>[déduction]</em>.</p>
-<p><strong>Dans la conversation.</strong> Claude appelle l'outil du connecteur (SQL ou appel MCP). Le résultat entre dans la conversation ; le modèle le lit, l'analyse, le commente. La conversation est l'atelier : on peut la jeter.</p>
-<p><strong>Le tableau de bord est un artefact.</strong> Un objet distinct de la conversation : son propre identifiant, ses versions, son partage. Il survit à la conversation. Il contient :</p>
+<p>Le modèle de référence. Les sources sont la documentation publique de Claude Data et des artefacts, et la description des outils <code>Claude_Data</code> (résumées dans l'état de l'art). Ce qui est déduit, et pas écrit, est marqué <em>[déduction]</em>. Ce que le mainteneur a constaté en utilisant Claude est marqué <em>[constat]</em>.</p>
+<p><strong>Dans la conversation.</strong> Claude appelle l'outil du connecteur (SQL ou appel MCP). Le résultat entre dans la conversation ; le modèle le lit, l'analyse et le commente.</p>
+<p><strong>Les graphiques du fil portent leurs données.</strong> Un graphique affiché dans le fil, entre deux paragraphes, garde ses chiffres dans le message. Relire une vieille conversation réaffiche les mêmes chiffres, sans rien rejouer. <em>[constat]</em></p>
+<p><strong>Le tableau de bord est un artefact.</strong> Il s'ouvre dans un panneau à droite et c'est un objet distinct de la conversation, avec son identifiant, ses versions et son partage. C'est le seul objet durable qui rejoue ses requêtes. Il contient :</p>
 <ul>
 <li>le code de la page ;</li>
 <li>des <em>datasets</em> : pour chaque graphique, la <strong>définition</strong> de sa requête (connecteur, outil, arguments), avec des paramètres <code>{{nom}}</code> bornés par une règle JSON Schema (<code>enum</code>, <code>pattern</code>, <code>minimum</code>/<code>maximum</code>).</li>
 </ul>
 <p>Il ne contient <strong>pas les données</strong>.</p>
 <p><strong>À l'ouverture.</strong> La page rejoue chaque requête <strong>avec les identifiants de la personne qui regarde</strong>. Une personne sans accès au connecteur voit la page sans ses parties vivantes.</p>
-<p><strong>Le cache.</strong> Les résultats sont rangés sous une clé de l'appel exact (<code>key</code>) et des valeurs des filtres (<code>params_key</code>). La page montre le cache tout de suite, le rafraîchit quand il est trop vieux selon une cadence propre à chaque tableau de bord, et affiche l'heure du résultat (<code>storedAt</code>). <em>[Déduction : le cache est côté plateforme, d'après la description des outils, qui nomment les résultats par <code>key</code> et <code>params_key</code> et disent qu'un résultat « that can be stored reaches the artifact's page ».]</em></p>
-<p><strong>Le partage en direct (bêta).</strong> Le partageur approuve une liste d'appels exacts, avec leurs règles. Les lecteurs choisissent les valeurs des filtres (refusées hors des règles) et les appels s'exécutent <strong>avec les droits du partageur</strong>. Si le partage est en pause (le partageur se déconnecte ou perd l'accès), la page montre les derniers résultats.</p>
-<p><strong>Les requêtes certifiées.</strong> Des fichiers JSON dans une bibliothèque de l'organisation : l'appel exact, les règles des paramètres, une description, des filtres typés (avec valeurs permises), des <em>hints</em> (comment tracer ou expliquer le résultat). Claude les réutilise pour les nouveaux tableaux de bord ; les graphiques qui s'en servent portent un badge. Une requête n'est certifiée que tant que l'appel est exactement celui-là.</p>
+<p><strong>Le cache.</strong> Les résultats sont rangés sous une clé de l'appel exact (<code>key</code>) et des valeurs des filtres (<code>params_key</code>). La page montre le cache tout de suite et le rafraîchit selon une cadence propre à chaque tableau de bord. Elle affiche l'heure du résultat (<code>storedAt</code>). <em>[Déduction : le cache est côté plateforme. Les outils nomment les résultats par <code>key</code> et <code>params_key</code>, et disent qu'un résultat « that can be stored reaches the artifact's page ».]</em></p>
+<p><strong>Le partage en direct (bêta).</strong> Le partageur approuve une liste d'appels exacts, avec leurs règles. Les lecteurs choisissent les valeurs des filtres, refusées hors des règles. Les appels s'exécutent <strong>avec les droits du partageur</strong>. Si le partage est en pause, la page montre les derniers résultats.</p>
+<p><strong>Les requêtes certifiées.</strong> Ce sont des fichiers JSON dans une bibliothèque de l'organisation. Chacun donne l'appel exact, les règles des paramètres, une description, des filtres typés et des <em>hints</em> (comment tracer ou expliquer le résultat). Les graphiques qui s'en servent portent un badge. Une requête n'est certifiée que tant que l'appel est exactement celui-là.</p>
+<p><strong>Ce qu'on en retient.</strong> Il y a deux sortes d'objets. Le fil garde ses chiffres et ne rejoue rien ; l'artefact ne garde rien et rejoue tout. Les deux sections centrales de ce document en découlent (§5 et §6).</p>
 <h2 id="2-ce-qui-existe-deja">2. Ce qui existe déjà<a class="headerlink" href="#2-ce-qui-existe-deja" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -2605,256 +2684,479 @@
 </thead>
 <tbody>
 <tr>
-<td>Vérification du SQL sur l'arbre syntaxique (sqlglot) : un seul <code>SELECT</code>, CTE et <code>UNION</code> permis, pas de <code>WITH RECURSIVE</code>, rien qui écrit, tables de la liste seulement, pas de fonction de table, pas de fonction qualifiée ni inconnue, pas de fonction qui lit un fichier, l'environnement, un secret ou appelle un modèle. Le SQL exécuté est celui que sqlglot réécrit, jamais le texte du modèle</td>
+<td>Vérification du SQL sur l'arbre syntaxique (sqlglot) : un seul <code>SELECT</code>, des tables de la liste, aucune fonction inconnue ni dangereuse. Le SQL exécuté est celui que sqlglot réécrit</td>
 <td><code>python/src/bi_components/views.py</code>, <code>check_view</code></td>
-<td><strong>Inchangée</strong> : la vérification du SQL exploratoire de <code>query_data</code>, refaite à chaque rejeu</td>
+<td><strong>Inchangée</strong> : elle vérifie <code>query_data</code>, puis chaque rejeu d'artefact</td>
 </tr>
 <tr>
-<td>Signature HMAC-SHA256 des vues, clé dérivée du secret, du dialecte et de la liste des tables ; rien n'est stocké (le jeton porte les vues) ; revérification à chaque lecture (<code>resolve</code>)</td>
+<td>Signature HMAC-SHA256 des vues, clé dérivée du secret ; rien n'est stocké, car le jeton porte les vues ; revérification à chaque lecture</td>
 <td><code>ViewRegistry.register</code> / <code>resolve</code></td>
-<td><strong>La signature des définitions</strong> embarquées dans le tableau de bord. Le jeton porte la définition, jamais des lignes</td>
+<td>Elle signe chaque définition <strong>séparément</strong> (§6.2), pour qu'un artefact assemble des requêtes venues de plusieurs tours</td>
 </tr>
 <tr>
-<td>Droits par table : chaque table lue par la vue est remplacée par ses lignes permises (<code>{colonne: valeurs}</code> des droits, sur les tables qui ont la colonne)</td>
+<td>Droits par table : chaque table lue est remplacée par ses lignes permises</td>
 <td><code>_secured</code></td>
-<td><strong>Inchangé</strong> : appliqué à chaque exécution de <code>query_data</code> et à chaque rejeu</td>
+<td><strong>Inchangé</strong>, à chaque <code>query_data</code> et à chaque rejeu</td>
 </tr>
 <tr>
-<td>La vue en CTE d'une requête en mode <code>table</code>, filtres de la page limités aux colonnes de la vue, <code>meta.certified: false</code>, <code>meta.view</code></td>
+<td>Une vue en CTE sous une requête en mode <code>table</code>, filtres limités aux colonnes de la vue, <code>meta.certified: false</code></td>
 <td><code>views_engine</code>, <code>applicable_filters</code></td>
-<td>Le rejeu d'une définition : la requête signée en CTE, filtrée par la page</td>
+<td>Le rejeu d'un artefact</td>
 </tr>
 <tr>
-<td><code>&lt;source-view&gt;</code> retiré du HTML avant le frame</td>
-<td><code>extractViews</code> (<code>src/views.js</code>), <code>extract_views</code> ; <code>embedDashboard</code> l'appelle dans <code>load()</code> (<code>src/connectors/host-bridge.js</code>)</td>
-<td>Déprécié dans le bac à sable (§3.10). Le même geste retire le bloc des définitions avant le frame (§3.7)</td>
+<td><code>&lt;source-view&gt;</code> dans le bac à sable (<code>sandbox: 'engine'</code> dans <code>src/manifest.js</code>), écrit par le modèle depuis 1.10.0</td>
+<td><code>src/manifest.js</code>, <code>extractViews</code> (<code>src/views.js</code>), <code>extract_views</code></td>
+<td><strong>La forme de l'artefact</strong>, avec une signature (§6). N'est plus déprécié</td>
 </tr>
 <tr>
-<td>Requêtes nommées : <code>{ mode: "named", name, filters, date_range, params }</code>, <code>dashboard.query('nom')</code> dans un script</td>
-<td><code>src/events.js</code>, <code>host-bridge.js</code>, <code>http-api.js</code> ; moteurs Python : <code>named_queries=</code> (<code>measures.py</code> <code>DuckDBEngine.resolve</code>, <code>metricflow.py</code>, <code>cube.py</code>, <code>dbt_semantic_layer.py</code> avec les <em>saved queries</em>) ; <code>capabilities.modes</code> contient <code>named</code></td>
-<td>Les requêtes certifiées, au format de Claude Data (§3.2). <strong>Aucune balise n'a d'attribut <code>query</code> aujourd'hui</strong> : le tableau des noms de <code>semantic-layers.md</code> écrit <code>query="category_mix"</code>, mais seuls les scripts peuvent demander une requête nommée. L'attribut est donc libre</td>
+<td><code>embedDashboard.load()</code> retire les <code>&lt;source-view&gt;</code> avant le frame…</td>
+<td><code>src/connectors/host-bridge.js</code></td>
+<td>…mais il ne passe pas les vues à <code>resolveQuery</code>. Le Host doit les extraire lui-même : le playground garde le jeton que le serveur lui a rendu (<code>answer.views</code>) et le joint à chaque lot. À reprendre (§6.2)</td>
 </tr>
 <tr>
-<td>Vocabulaire des formats : <code>eur</code>, <code>pct</code>, <code>int</code>, <code>dec</code>, une devise ISO 4217 (<code>usd</code>, <code>currency:USD</code>), un motif de tableur (<code>#,##0.00</code>) pour une carte</td>
-<td><code>src/format.js</code> (<code>NAMED_FORMATS</code>, <code>CURRENCIES</code>), <code>measures.py</code>, <code>docs/guides/measures-and-sql.md</code></td>
-<td>Le vocabulaire des colonnes déclarées. <strong>Pas de format <code>date</code></strong> aujourd'hui : une date s'affiche telle quelle, ou comme un axe de temps</td>
+<td>Le frame est une iframe dans une iframe : un document extérieur avec sa CSP (<code>connect-src 'none'</code>), qui relaie les messages au document du tableau de bord</td>
+<td><code>buildSrcdoc</code>, <code>buildDashboardDocument</code> (marqueur <code>&lt;meta name="bi-components" content="embedded"&gt;</code>)</td>
+<td>Le même montage pour l'iframe de la conversation, avec un autre marqueur (§5.3)</td>
+</tr>
+<tr>
+<td><code>window.dashboard = createDashboard(engine)</code> : un « moteur » n'est qu'un <code>query(spec) → { rows, meta }</code> ; les composants appellent <code>window.dashboard.query(spec)</code></td>
+<td><code>src/dashboard.js</code>, <code>src/components/base_chart.js</code></td>
+<td>Le <strong>moteur instantané</strong> du fil est un moteur comme un autre (§5.4)</td>
+</tr>
+<tr>
+<td>Requêtes nommées (<code>mode: "named"</code>), <code>named_queries=</code> des moteurs Python</td>
+<td><code>src/events.js</code>, <code>host-bridge.js</code>, <code>measures.py</code>, <code>metricflow.py</code>, <code>cube.py</code>, <code>dbt_semantic_layer.py</code></td>
+<td>Les requêtes certifiées, au format de Claude Data (§3.1)</td>
+</tr>
+<tr>
+<td>Vocabulaire des formats : <code>eur</code>, <code>pct</code> (une <strong>fraction</strong> : <code>0.08</code> s'affiche « 8 % »), <code>int</code>, <code>dec</code>, devises ISO 4217</td>
+<td><code>src/format.js</code>, <code>measures.py</code></td>
+<td>Le vocabulaire des colonnes déclarées. Pas de format <code>date</code></td>
 </tr>
 <tr>
 <td>Badge « Exploratory » / « Exploratoire » quand <code>meta.certified === false</code></td>
-<td><code>src/components/base_chart.js</code>, <code>src/i18n.js</code></td>
+<td><code>base_chart.js</code>, <code>src/i18n.js</code></td>
 <td>Gardé ; un badge « Certifié » s'y ajoute</td>
 </tr>
 <tr>
-<td>La boucle <code>Conversation</code> : le modèle rend du texte, le validateur renvoie les problèmes, au plus <code>max_corrections</code> fois. <strong>Pas d'outils</strong></td>
+<td>La boucle <code>Conversation</code> : <strong>un</strong> bloc HTML par réponse, « answer with the whole dashboard again », pas d'outils</td>
 <td><code>python/src/bi_components/conversation.py</code>, <code>src/conversation.js</code></td>
-<td>Gagne une boucle d'outils (<code>query_data</code>)</td>
+<td>Elle gagne des outils (<code>query_data</code>, l'enregistrement d'un artefact) et rend un message, des entrées d'état et, s'il y a lieu, un artefact (§7)</td>
 </tr>
 <tr>
-<td>Serveur MCP : <code>bi_components_reference</code>, <code>show_dashboard</code> (modèle), <code>run_queries</code> (le tableau de bord seulement)</td>
-<td><code>src/mcp_server.js</code></td>
-<td>Gagne <code>query_data</code>, qu'il transmet au moteur</td>
+<td>Le playground : le Host dessine lui-même le fil (des paragraphes échappés et une carte « Dashboard »). Le panneau de droite est <strong>une</strong> iframe <code>embedDashboard</code> ; chaque réponse est une nouvelle version</td>
+<td><code>docs/examples/playground/frontend/playground_ui.js</code></td>
+<td>Réécrit (§10)</td>
 </tr>
 <tr>
-<td>Open WebUI : un serveur d'outils FastAPI, <code>bi_components_reference</code> et <code>show_dashboard</code>, droits tirés de l'adresse de la personne</td>
+<td>Open WebUI : le serveur d'outils rend une page HTML par appel de <code>show_dashboard</code> (<code>Content-Disposition: inline</code>), affichée dans une iframe <strong>du message</strong>, avec un jeton de droits valable 8 heures</td>
 <td><code>docs/examples/open-webui/server.py</code></td>
-<td>Le premier Host (§5.7)</td>
+<td>Un cas à part (§11, décision 13)</td>
 </tr>
 <tr>
-<td>La clé canonique, analysée, pas écrite</td>
-<td><a href="../frozen-dashboards/">frozen-dashboards.md</a>, §3.2</td>
-<td>L'identifiant d'une définition, et la clé de l'exemple de cache (§3.8)</td>
+<td>A2UI : le <code>Dashboard</code> écrit l'état des filtres dans le modèle de données (<code>/dashboard</code>) ; json-render : dans son magasin d'état ; Markdoc : rendu en HTML</td>
+<td><code>packages/a2ui/lit.js</code>, <code>packages/json-render/react.js</code>, <code>packages/markdoc/index.js</code></td>
+<td>Le résultat d'une requête peut y vivre de la même façon (§9)</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Ce qu'attend <code>pct</code>, dans le code</strong> : une <strong>fraction</strong>. <code>pct</code> devient <code>Intl.NumberFormat</code> en style <code>percent</code> (<code>formatOptions</code> de <code>src/format.js</code>), qui multiplie par 100 : <code>0.08</code> s'affiche « 8 % », <code>8</code> s'affiche « 800 % ». Le guide le dit (<code>customization.md</code> : « the value is a ratio: <code>0.123</code> »), et les seuils s'écrivent aussi en fraction (<code>pct:bad&lt;0.1</code>).</p>
-<h2 id="3-les-decisions-et-pourquoi">3. Les décisions, et pourquoi<a class="headerlink" href="#3-les-decisions-et-pourquoi" title="Permanent link">¶</a></h2>
-<h3 id="31-le-modele-de-claude-adopte">3.1 Le modèle de Claude, adopté<a class="headerlink" href="#31-le-modele-de-claude-adopte" title="Permanent link">¶</a></h3>
+<h2 id="3-ce-qui-reste-de-la-version-precedente">3. Ce qui reste de la version précédente<a class="headerlink" href="#3-ce-qui-reste-de-la-version-precedente" title="Permanent link">¶</a></h2>
+<p>Ces décisions ne changent pas ; le détail et le pourquoi sont dans l'<a href="https://github.com/unytics/bi-components/commits/main/docs/todo/model-reads-data.md">historique de ce fichier</a> (version a04392c).</p>
+<h3 id="31-query_data-et-les-deux-cas">3.1 <code>query_data</code>, et les deux cas<a class="headerlink" href="#31-query_data-et-les-deux-cas" title="Permanent link">¶</a></h3>
+<ul>
+<li>L'agent appelle <code>query_data</code> :<ul>
+<li><strong>exploratoire</strong>, le cas principal : <code>{ sql, params?, columns? }</code>. Ce sont les questions que personne n'a encore modélisées ;</li>
+<li><strong>certifié</strong> : <code>{ name, params, columns? }</code>, au <strong>format des requêtes certifiées de Claude Data</strong> (appel exact, paramètres <code>{{nom}}</code> sous règles JSON Schema, description, filtres typés, <em>hints</em>).</li>
+</ul>
+</li>
+<li>Le serveur vérifie le SQL (<code>check_view</code>) ou les paramètres. Il exécute <strong>avec les droits de la personne qui converse</strong> (<code>_secured</code>), jamais avec un compte de service. Il enregistre et <strong>signe</strong> la définition.</li>
+<li>Il rend au <strong>modèle</strong> l'identifiant <code>q_…</code>, le schéma (nom, type, libellé, format), <strong>des lignes bornées</strong> (200 lignes ou 20 ko), l'heure du calcul et les avertissements. Il rend au <strong>Host</strong>, à part, l'entrée d'état complète (§5.2) et la définition signée.</li>
+<li>Un <strong>mode « schéma seul »</strong> (<code>rows: 0</code>) existe pour qui refuse que des chiffres partent chez le fournisseur du modèle.</li>
+<li>Les badges : « Exploratoire » (<code>meta.certified: false</code>) et « Certifié ».</li>
+</ul>
+<h3 id="32-colonnes-declarees-une-fois-vraisemblance">3.2 Colonnes déclarées une fois, vraisemblance<a class="headerlink" href="#32-colonnes-declarees-une-fois-vraisemblance" title="Permanent link">¶</a></h3>
+<ul>
+<li>Le libellé et le format sont déclarés <strong>une fois par colonne</strong>, avec la requête (<code>columns</code>), et font partie de la définition signée. Le format vient de notre liste courte : <code>eur</code>, <code>pct</code> (une fraction : 0,08), <code>int</code>, <code>dec</code>, une devise ISO 4217.</li>
+<li>Sans déclaration, le libellé est le nom rendu lisible et le format suit le type. Le serveur ne devine rien d'après les noms de colonnes. Une colonne qui est exactement une dimension du dictionnaire en prend le libellé.</li>
+<li><strong>Le serveur vérifie la vraisemblance</strong>, pas le sens, et avertit l'agent avant qu'il dessine. Par exemple : un <code>pct</code> dont les valeurs semblent déjà multipliées par 100, <code>int</code> sur des décimales, une colonne déclarée qui n'existe pas.</li>
+</ul>
+<h3 id="33-signature-droits-de-qui-regarde-pas-de-cache">3.3 Signature, droits de qui regarde, pas de cache<a class="headerlink" href="#33-signature-droits-de-qui-regarde-pas-de-cache" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Signature</strong> HMAC-SHA256, clé dérivée de <code>BIC_VIEWS_SECRET</code> par usage (<code>"definitions"</code>), avec un numéro de clé. Le serveur n'exécute que ce qu'il a signé, et revérifie le SQL à chaque rejeu.</li>
+<li><strong>Un artefact rejoue avec les droits de la personne qui regarde</strong>, par les cookies signés de la session de l'application. Jamais avec ceux du partageur (§3.4).</li>
+<li><strong>Pas de cache dans la bibliothèque.</strong> Chacun garde ses résultats où il veut, ou s'en remet au cache de son moteur ; le moteur du premier client en a un. La documentation montre un exemple, dans un serveur d'exemple : un <code>dict</code> en mémoire, <strong>clé = hash de la requête effective</strong>, calculée après l'ajout des droits. Deux personnes aux droits différents ont donc deux entrées.</li>
+<li><strong>Le contrat</strong> porte <code>meta.computed_at</code> (l'heure du calcul, affichée : « chiffres de 10 h ») et <code>refresh: true</code> dans la demande (un résultat frais, si le moteur le peut).</li>
+</ul>
+<h3 id="34-ce-quon-ne-copie-pas">3.4 Ce qu'on ne copie pas<a class="headerlink" href="#34-ce-quon-ne-copie-pas" title="Permanent link">¶</a></h3>
+<p>Le partage en direct avec les droits du partageur. Chez nous, un artefact s'exécute toujours avec les droits de la personne qui regarde, par sa session d'application. Un fil, lui, montre les chiffres calculés pour son auteur (§5.6).</p>
+<h3 id="35-opt-in">3.5 Opt-in<a class="headerlink" href="#35-opt-in" title="Permanent link">¶</a></h3>
+<p>La lecture n'est active que si le moteur la déclare : <code>capabilities.results</code> (<code>modes</code>, <code>rows</code>, <code>detail</code>). Sans elle, <code>query_data</code> n'est pas proposé, et tout marche comme en 1.11.0.</p>
+<h2 id="4-le-modele-trois-niveaux">4. Le modèle : trois niveaux<a class="headerlink" href="#4-le-modele-trois-niveaux" title="Permanent link">¶</a></h2>
+<div class="highlight"><pre><span></span><code>┌───────────────────────────── Host : la page de l'application ──────────────────────────────┐
+│ session de la personne · appels à query_data et au serveur · enregistrement                │
+│ garde : le texte du document de chaque conversation, les définitions signées,              │
+│         les artefacts et leurs versions                                                    │
+│                                                                                            │
+│   embedConversation(…)                              embedDashboard(…) puis load(html)      │
+│   ┌──────── iframe du fil (une seule) ─────────┐    ┌─ iframe du panneau (une seule) ──┐   │
+│   │ &lt;bi-message&gt; … &lt;bar-chart table="q_7f…"&gt;   │    │ l'artefact ouvert, un à la fois :│   │
+│   │ &lt;artifact-card ref="a_3" version="2"&gt;      │    │ &lt;bar-chart table="q_7f…"&gt;        │   │
+│   │ &lt;script type="application/json"            │    │ &lt;score-card measure="revenue"&gt;   │   │
+│   │   data-bi-state="q_7f…"&gt; colonnes, lignes  │    │ aucune donnée, aucun SQL : les   │   │
+│   │ moteur instantané : aucune requête         │    │ &lt;source-view&gt; signées restent    │   │
+│   │                                            │    │ chez le Host                     │   │
+│   └────────────────────────────────────────────┘    └──────────────────────────────────┘   │
+│        ▲ conversation, message, state,              ▲ STATE_SYNC, QUERY_RES                │
+│        │ artifact-opened                            │                                      │
+│        ▼ open-artifact, OPEN_REQ, DOWNLOAD_REQ      ▼ QUERY_REQ (mode table, sans SQL)     │
+│                                                                                            │
+│   open-artifact → le Host vérifie → load(html de l'artefact) dans l'iframe du panneau      │
+│   (ouverte si fermée) → artifact-opened vers l'iframe du fil                               │
+└────────────────────────────────────────────────────────┬───────────────────────────────────┘
+                                                         │ requête + définitions signées
+                                                         │ + session (cookies signés)
+                                                         ▼
+                                        serveur : vérifie la signature, check_view,
+                                        _secured (droits de qui regarde), computed_at
+</code></pre></div>
+<ul>
+<li><strong>Le Host</strong> est le seul à avoir une session, un accès réseau et le droit d'écrire. Il appelle <code>query_data</code> pour le modèle, garde le texte des documents, ajoute les entrées d'état et les cartes, construit les artefacts, et répond aux requêtes des artefacts.</li>
+<li><strong>L'iframe du fil</strong> reçoit des messages et des entrées d'état, et n'envoie aucune requête de données. Elle n'a pas de réseau (<code>connect-src 'none'</code>), comme le frame d'un tableau de bord.</li>
+<li><strong>L'iframe du panneau d'artefact</strong>, c'est le frame d'aujourd'hui : une seule, à droite, créée par <code>embedDashboard</code>. Elle affiche un artefact à la fois ; ouvrir un autre artefact ou une autre version y charge un autre document (<code>dashboard.load(html, …)</code>), qui rejette les requêtes en vol, garde le thème et la personne qui regarde, et remet la sélection à zéro. Elle envoie des requêtes en mode <code>table</code> ou sémantique, jamais de SQL. Le Host y ajoute les définitions signées et la session.</li>
+<li><strong>Les deux iframes ne se parlent jamais directement.</strong> Une carte du fil demande au Host d'ouvrir un artefact ; le Host décide.</li>
+</ul>
+<p><strong>Pourquoi une iframe pour le fil.</strong> Les messages contiennent du HTML écrit par le modèle. Le Host ne doit jamais le mettre dans sa propre page : le playground le dit déjà (« it never puts dashboard HTML in the page itself »), et c'est pour cela qu'il n'affiche aujourd'hui aucun graphique dans le fil. Une iframe par message chargerait la bibliothèque et ECharts autant de fois qu'il y a de messages. Une seule iframe pour le fil les charge une fois.</p>
+<p><strong>Pourquoi une seule iframe de panneau.</strong> On ne regarde qu'un artefact à la fois, et <code>embedDashboard</code> sait déjà recharger un autre tableau de bord dans la même iframe sans fuite entre les deux (les réponses tardives du précédent sont jetées). Plusieurs iframes chargeraient la bibliothèque autant de fois, pour rien.</p>
+<p><strong>Pourquoi pas d'état dans l'artefact.</strong> L'artefact est fait pour être partagé et rouvert par d'autres personnes, avec leurs droits. Des lignes enregistrées dedans seraient celles de l'auteur : une fuite dès qu'une autre personne l'ouvre. Il rejoue donc tout, et l'heure affichée dit de quand sont les chiffres.</p>
+<h2 id="5-le-fil-autonome-avec-son-etat">5. Le fil : autonome, avec son état<a class="headerlink" href="#5-le-fil-autonome-avec-son-etat" title="Permanent link">¶</a></h2>
+<h3 id="51-le-document-de-la-conversation">5.1 Le document de la conversation<a class="headerlink" href="#51-le-document-de-la-conversation" title="Permanent link">¶</a></h3>
+<p>Le document est du HTML. Le Host le tient et l'enregistre ; l'iframe en affiche une copie.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bi-conversation</span> <span class="na">lang</span><span class="o">=</span><span class="s">"fr"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Pourquoi le panier baisse ?"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">bi-message</span> <span class="na">role</span><span class="o">=</span><span class="s">"user"</span> <span class="na">id</span><span class="o">=</span><span class="s">"m1"</span><span class="p">&gt;&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Pourquoi le panier moyen baisse dans le Nord ?<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;&lt;/</span><span class="nt">bi-message</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">bi-message</span> <span class="na">role</span><span class="o">=</span><span class="s">"assistant"</span> <span class="na">id</span><span class="o">=</span><span class="s">"m2"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>L'écart vient surtout de trois magasins, et surtout le samedi.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"q_7f3a9c2b"</span> <span class="na">by</span><span class="o">=</span><span class="s">"magasin"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"ecart_panier"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Écart du panier moyen"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Lille 2 perd 8 % sur la famille X.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">bi-message</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">bi-message</span> <span class="na">role</span><span class="o">=</span><span class="s">"assistant"</span> <span class="na">id</span><span class="o">=</span><span class="s">"m3"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Voici le tableau de bord.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">artifact-card</span> <span class="na">ref</span><span class="o">=</span><span class="s">"a_3"</span> <span class="na">version</span><span class="o">=</span><span class="s">"1"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Panier moyen, Nord"</span><span class="p">&gt;&lt;/</span><span class="nt">artifact-card</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">bi-message</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"application/json"</span> <span class="na">data-bi-state</span><span class="o">=</span><span class="s">"q_7f3a9c2b"</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="s2">"columns"</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"name"</span><span class="o">:</span><span class="w"> </span><span class="s2">"magasin"</span><span class="p">,</span><span class="w"> </span><span class="s2">"type"</span><span class="o">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span><span class="w"> </span><span class="s2">"label"</span><span class="o">:</span><span class="w"> </span><span class="s2">"Magasin"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                 </span><span class="p">{</span><span class="w"> </span><span class="s2">"name"</span><span class="o">:</span><span class="w"> </span><span class="s2">"ecart_panier"</span><span class="p">,</span><span class="w"> </span><span class="s2">"type"</span><span class="o">:</span><span class="w"> </span><span class="s2">"decimal"</span><span class="p">,</span><span class="w"> </span><span class="s2">"label"</span><span class="o">:</span><span class="w"> </span><span class="s2">"Écart du panier"</span><span class="p">,</span><span class="w"> </span><span class="s2">"format"</span><span class="o">:</span><span class="w"> </span><span class="s2">"pct"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">],</span>
+<span class="w">    </span><span class="s2">"rows"</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"magasin"</span><span class="o">:</span><span class="w"> </span><span class="s2">"Lille 2"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ecart_panier"</span><span class="o">:</span><span class="w"> </span><span class="o">-</span><span class="mf">0.08</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="err">…</span><span class="w"> </span><span class="p">],</span>
+<span class="w">    </span><span class="s2">"row_count"</span><span class="o">:</span><span class="w"> </span><span class="mf">42</span><span class="p">,</span><span class="w"> </span><span class="s2">"computed_at"</span><span class="o">:</span><span class="w"> </span><span class="s2">"2026-12-09T10:00:00Z"</span><span class="p">,</span><span class="w"> </span><span class="s2">"certified"</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"definition"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"sql"</span><span class="o">:</span><span class="w"> </span><span class="s2">"select …"</span><span class="p">,</span><span class="w"> </span><span class="s2">"columns"</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="err">…</span><span class="w"> </span><span class="p">],</span><span class="w"> </span><span class="s2">"dialect"</span><span class="o">:</span><span class="w"> </span><span class="s2">"duckdb"</span><span class="p">,</span><span class="w"> </span><span class="s2">"signature"</span><span class="o">:</span><span class="w"> </span><span class="s2">"v1.k3.…"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">bi-conversation</span><span class="p">&gt;</span>
+</code></pre></div>
+<ul>
+<li><strong>Les balises du fil citent un identifiant</strong> : <code>table="q_7f3a9c2b"</code>. Pour un identifiant, <code>measure</code>, <code>by</code> et les autres attributs nomment des <strong>colonnes du résultat</strong>. Plusieurs graphiques de plusieurs messages peuvent citer la même entrée.</li>
+<li><strong>Une entrée par identifiant</strong>, dans son propre <code>&lt;script type="application/json" data-bi-state="…"&gt;</code>. Le Host ajoute une entrée sans réécrire les autres. Le navigateur n'interprète jamais ce contenu, et <code>&lt;</code> y est écrit <code>&lt;</code>, comme le fait déjà le serveur d'Open WebUI, pour qu'aucun texte ne ferme l'élément.</li>
+<li><strong>L'entrée garde toutes les lignes</strong>, pas seulement l'extrait que le modèle a vu (dans la limite de la décision 3). C'est la seule copie des données de la conversation.</li>
+<li><strong>L'entrée garde aussi la définition signée.</strong> C'est elle qui permettra de créer un artefact plus tard, même après réouverture (§6.3). Elle ne permet rien dans le fil : le Host n'accepte <strong>aucune requête</strong> de l'iframe du fil (§8).</li>
+</ul>
+<h3 id="52-qui-ecrit-quoi">5.2 Qui écrit quoi<a class="headerlink" href="#52-qui-ecrit-quoi" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Le modèle</strong> écrit le texte et les balises de ses messages. Il ne voit que l'extrait borné rendu par <code>query_data</code>.</li>
+<li><strong>Le Host</strong> écrit tout le reste : il enveloppe les messages (<code>&lt;bi-message&gt;</code>), ajoute les entrées d'état (le résultat complet de <code>query_data</code>, calculé avec les droits de la personne qui converse) et les cartes d'artefact.</li>
+<li><strong>Ce que le modèle écrirait à la place du Host est retiré</strong> avant l'affichage et l'enregistrement : <code>&lt;script data-bi-state&gt;</code>, <code>&lt;artifact-card&gt;</code>, <code>&lt;bi-message&gt;</code>, <code>&lt;bi-conversation&gt;</code>. Le validateur le signale au modèle (<code>host-only</code>).</li>
+<li><strong>Le Host garde le texte.</strong> Il ajoute les messages et les entrées à son texte, puis les envoie à l'iframe, qui les ajoute à son DOM. Il ne relit jamais le DOM de l'iframe : un script du frame qui le modifierait ne changerait rien à ce qui est enregistré.</li>
+</ul>
+<h3 id="53-enregistrer-rouvrir">5.3 Enregistrer, rouvrir<a class="headerlink" href="#53-enregistrer-rouvrir" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Enregistrer, c'est garder le texte du document tel quel</strong>, sans étape d'export : il est déjà complet. Le Host le range où il veut (sa base, ses fichiers).</li>
+<li><strong>Rouvrir, c'est le charger.</strong> <code>embedConversation</code> en fait le document de l'iframe, avec le marqueur <code>&lt;meta name="bi-components" content="conversation"&gt;</code>. Les graphiques réaffichent les chiffres de l'époque, avec leur heure, <strong>sans aucune requête au serveur</strong>. C'est ce que fait Claude dans son fil.</li>
+<li>Supprimer un artefact ne touche pas au fil : la carte reste, et le Host répond « artefact supprimé » au clic.</li>
+</ul>
+<h3 id="54-le-moteur-instantane">5.4 Le moteur instantané<a class="headerlink" href="#54-le-moteur-instantane" title="Permanent link">¶</a></h3>
+<ul>
+<li>Dans l'iframe du fil, <code>bi-components.js</code> lit le marqueur et installe <code>window.dashboard = createDashboard(stateEngine)</code>. Ce moteur lit les <code>&lt;script data-bi-state&gt;</code> du document et suit ceux qui arrivent.</li>
+<li>Il répond <strong>par identifiant</strong> : une requête <code>{ mode: "table", table: "q_7f3a9c2b", metrics, dimensions, sort_by, limit }</code> est servie avec les lignes de cette entrée. Le moteur projette les colonnes, trie, coupe à <code>limit</code>, et rend <code>meta</code> avec les libellés, les formats, <code>certified</code> et <code>computed_at</code>.</li>
+<li><strong>Il ne ré-agrège pas</strong> (décision 5) : <code>by</code> doit couvrir le grain du résultat, ses colonnes non numériques. Sinon le validateur refuse et propose de redemander groupé autrement.</li>
+<li><strong>Ce qui n'a pas de sens dans le fil est refusé par le validateur</strong>, avec un message qui dit où le faire : les filtres et le clic croisé (décision 4), <code>compare</code> (le modèle calcule la comparaison dans son SQL), <code>&lt;source-*&gt;</code>, <code>&lt;script&gt;</code> (§8).</li>
+<li>C'est du JavaScript pur, sans DuckDB : quelques centaines de lignes de résultat ne demandent ni WASM ni réseau. Testable dans Node (<code>src/connectors/state_engine.js</code>).</li>
+</ul>
+<h3 id="55-le-streaming">5.5 Le streaming<a class="headerlink" href="#55-le-streaming" title="Permanent link">¶</a></h3>
+<ul>
+<li>Le texte arrive par morceaux : le Host envoie <code>message</code> avec <code>{ id, delta }</code>, et l'iframe ajoute le texte au message en cours.</li>
+<li><strong>Une balise n'est dessinée qu'une fois son bloc fermé et validé.</strong> Jusque-là, le message montre « graphique en cours ». Le Host ne garde dans son texte que le message final, une fois validé (<code>{ id, html, done: true }</code>).</li>
+<li>Une correction demandée par le validateur ne se voit pas : seul le message accepté entre dans le document.</li>
+</ul>
+<h3 id="56-partager-une-conversation">5.6 Partager une conversation<a class="headerlink" href="#56-partager-une-conversation" title="Permanent link">¶</a></h3>
+<p><strong>Le fil montre les chiffres de son auteur</strong>, calculés avec ses droits, à l'heure de chaque entrée. Une personne à qui l'on montre la conversation voit donc ces chiffres-là, même si ses droits sont plus étroits. C'est le comportement d'un fil chez Claude. Il faut l'écrire dans le guide de sécurité, et le Host doit le dire à côté du fil partagé : « chiffres calculés pour Marie D., le 9 décembre à 10 h ». La bibliothèque ne partage rien ; elle fournit la mention. Pour montrer des chiffres avec les droits de qui regarde, on partage un artefact.</p>
+<h2 id="6-lartefact-sans-etat-il-rejoue">6. L'artefact : sans état, il rejoue<a class="headerlink" href="#6-lartefact-sans-etat-il-rejoue" title="Permanent link">¶</a></h2>
+<h3 id="61-ce-quil-contient">6.1 Ce qu'il contient<a class="headerlink" href="#61-ce-quil-contient" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-view</span> <span class="na">name</span><span class="o">=</span><span class="s">"q_7f3a9c2b"</span> <span class="na">signature</span><span class="o">=</span><span class="s">"v1.k3.Zm9v…"</span> <span class="na">refresh</span><span class="o">=</span><span class="s">"1h"</span><span class="p">&gt;</span>
+select magasin, avg(panier) - avg(panier_ref) as ecart_panier from tickets group by 1
+<span class="p">&lt;/</span><span class="nt">source-view</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Panier moyen, Nord<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg_order_value"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"q_7f3a9c2b"</span> <span class="na">by</span><span class="o">=</span><span class="s">"magasin"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"ecart_panier"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Écart du panier moyen"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+<ul>
+<li>Des balises qui interrogent : soit <code>table="q_…"</code> sur une <code>&lt;source-view&gt;</code> signée, soit des <strong>mesures nommées</strong>, comme aujourd'hui. Les deux se mélangent dans un même artefact.</li>
+<li><strong>Aucune ligne, aucun état.</strong> Le contenu d'une <code>&lt;source-view&gt;</code> est le SQL vérifié ; la signature l'atteste ; <code>refresh</code> donne la cadence (décision 10), hors de la signature.</li>
+<li>Les badges, l'heure du calcul (« chiffres de 10 h »), « Actualiser » (<code>refresh: true</code>), la cadence, <code>manual</code> compris : comme dans la version précédente.</li>
+</ul>
+<h3 id="62-ou-vit-le-sql-signe-ce-que-le-frame-envoie">6.2 Où vit le SQL signé, ce que le frame envoie<a class="headerlink" href="#62-ou-vit-le-sql-signe-ce-que-le-frame-envoie" title="Permanent link">¶</a></h3>
+<p><strong>Décision proposée : le SQL signé vit en clair dans le document de l'artefact, dans <code>&lt;source-view name signature&gt;</code>, et ne va jamais au frame.</strong></p>
+<ol>
+<li>Le Host enregistre l'artefact avec ses <code>&lt;source-view&gt;</code> signées. Le SQL reste lisible (la vue « Code » du panneau le montre), et l'artefact se suffit à lui-même : on peut le copier et l'enregistrer ailleurs sans perdre ses définitions.</li>
+<li>À l'ouverture, <code>embedDashboard.load()</code> <strong>retire les <code>&lt;source-view&gt;</code></strong> avant de remettre le HTML au frame. C'est le geste d'aujourd'hui (<code>extractViews</code>). Ce qui change : il <strong>garde</strong> les définitions et les passe à <code>resolveQuery(spec, { views })</code>. Le Host n'a plus à les extraire lui-même ni à tenir un jeton à part, comme le fait aujourd'hui le playground.</li>
+<li><strong>Le frame envoie ce qu'il envoie déjà</strong> : <code>{ mode: "table", table: "q_7f3a9c2b", metrics: ["ecart_panier"], dimensions: ["magasin"], filters, refresh? }</code>. <code>sanitizeSpec</code> le vérifie comme aujourd'hui (des noms, pas de <code>where</code>, pas de requête). Le frame ne peut nommer qu'une vue que le Host a extraite d'un artefact enregistré.</li>
+<li>Le Host envoie au serveur la demande, les définitions signées des vues qu'elle cite et la session de la personne. Le serveur <strong>vérifie la signature</strong>, refait <code>check_view</code>, applique <code>_secured</code> avec les droits de <strong>cette</strong> personne, filtre par la page sur les colonnes de la vue, et rend les lignes avec <code>meta.computed_at</code>.</li>
+<li><strong>Une <code>&lt;source-view&gt;</code> sans signature valide n'est jamais exécutée.</strong> Le serveur répond « définition à re-signer » ; le reste de la page marche.</li>
+</ol>
+<p><strong>Pourquoi.</strong> Le frame ne doit jamais pouvoir faire exécuter un SQL que le serveur n'a pas signé. Le SQL ne passe donc jamais par le frame, et le serveur ne croit que sa propre signature, pas le Host ni le stockage. Ce sont exactement la doctrine et le mécanisme de <a href="../source-view/#21-le-canal-qui-transporte-le-sql">source-view.md</a> (option B : le SQL va du Host au serveur, le frame ne connaît que le nom), avec deux changements : une signature par définition au lieu d'un jeton par tableau de bord, et des définitions lues dans l'artefact au lieu d'un jeton gardé à côté. Une signature par définition permet à un artefact d'assembler des requêtes venues de plusieurs tours de la conversation. Une personne qui copie une <code>&lt;source-view&gt;</code> signée dans un autre artefact obtient la même requête, avec ses propres droits : rien de plus que ce que l'artefact d'origine lui montrait.</p>
+<p><strong>Un <code>measure</code> de <code>q_…</code> nomme une colonne, pas une expression.</strong> En mode <code>table</code> aujourd'hui, <code>measure="sum(revenue)"</code> est une expression que le compilateur agrège. Sur une vue issue de <code>query_data</code>, le compilateur prend la colonne telle quelle, sans <code>group by</code> (pas de ré-agrégation, décision 5). Le validateur connaît la différence : la table est un identifiant <code>q_…</code> dont il a les colonnes.</p>
+<h3 id="63-creer-un-artefact-depuis-la-conversation">6.3 Créer un artefact depuis la conversation<a class="headerlink" href="#63-creer-un-artefact-depuis-la-conversation" title="Permanent link">¶</a></h3>
+<ol>
+<li>Le modèle appelle un outil, <code>save_artifact({ title, html, artifact? })</code> (décision 7). <code>html</code> contient des balises, avec <code>table="q_…"</code> ou des mesures nommées. Avec <code>artifact</code>, c'est une nouvelle version d'un artefact existant de la conversation.</li>
+<li>Le Host vérifie (le validateur, avec les colonnes de chaque identifiant), puis <strong>construit le document de l'artefact</strong> : il retire toute <code>&lt;source-view&gt;</code> écrite par le modèle et ajoute une <code>&lt;source-view&gt;</code> signée pour chaque identifiant utilisé, prise dans la définition de son entrée d'état. <strong>Sans les lignes.</strong> La bibliothèque fournit la fonction : <code>buildArtifact(html, entries)</code> en JavaScript, <code>build_artifact</code> en Python.</li>
+<li>Le Host l'enregistre, avec son identifiant et son numéro de version, puis ajoute une <code>&lt;artifact-card&gt;</code> au message (§7).</li>
+<li><strong>Une modification demandée donne une nouvelle version du même artefact.</strong> Le modèle réécrit l'artefact en entier, comme aujourd'hui. Les versions précédentes restent ouvrables depuis leur carte.</li>
+</ol>
+<p><strong>Les artefacts écrits à la main ou par 1.10.0</strong> gardent leurs <code>&lt;source-view&gt;</code> non signées, écrites par le modèle. Le serveur les vérifie et les signe au moment de la réponse (<code>Conversation(views=)</code>, inchangé) ; à partir de cette version, il écrit la signature dans la balise. Rien n'est cassé.</p>
+<h2 id="7-les-cartes-dartefact-et-le-protocole">7. Les cartes d'artefact, et le protocole<a class="headerlink" href="#7-les-cartes-dartefact-et-le-protocole" title="Permanent link">¶</a></h2>
+<h3 id="71-la-carte">7.1 La carte<a class="headerlink" href="#71-la-carte" title="Permanent link">¶</a></h3>
+<p><code>&lt;artifact-card ref="a_3" version="2" title="Panier moyen, Nord"&gt;</code> est <strong>ajoutée par le Host</strong>, jamais par le modèle, quand un artefact est créé ou modifié. Elle montre un titre, un numéro de version et « Ouvrir ».</p>
+<ol>
+<li>Au clic, l'iframe du fil envoie <code>open-artifact</code> <code>{ ref, version }</code> au Host.</li>
+<li>Le Host vérifie que l'artefact appartient à cette conversation et que la personne a le droit de l'ouvrir. Il charge le HTML de l'artefact demandé (la version demandée) dans <strong>l'iframe du panneau</strong>, avec <code>dashboard.load(html, …)</code>, et ouvre le panneau s'il est fermé. C'est la même iframe pour tous les artefacts : celle du fil n'est jamais touchée.</li>
+<li>Il répond <code>artifact-opened</code> <code>{ ref, version }</code> à l'iframe du fil, qui met la carte en évidence (« ouvert »).</li>
+</ol>
+<p><strong>Sans Host</strong>, par exemple un document exporté ouvert seul, la carte reste lisible (titre, version) mais n'ouvre rien ; elle dit « s'ouvre dans l'application » (décision 9).</p>
+<h3 id="72-le-protocole-entre-le-fil-et-le-host">7.2 Le protocole entre le fil et le Host<a class="headerlink" href="#72-le-protocole-entre-le-fil-et-le-host" title="Permanent link">¶</a></h3>
 <table>
 <thead>
 <tr>
-<th>Claude</th>
-<th>BI Components</th>
+<th>Sens</th>
+<th>Message</th>
+<th>Contenu</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>La conversation : l'outil du connecteur, le résultat dans l'historique, jetable</td>
-<td><code>query_data</code> rend des lignes bornées au modèle, dans l'historique. Jetable. Sert à l'analyse, pas à l'affichage (§3.3)</td>
+<td>Host → fil</td>
+<td><code>conversation</code></td>
+<td>Après <code>BRIDGE_READY</code> : <code>{ id, title, lang, theme, readOnly }</code></td>
 </tr>
 <tr>
-<td>L'artefact, objet distinct qui survit à la conversation</td>
-<td>Le tableau de bord, objet durable que <strong>le Host enregistre</strong> (§3.7)</td>
+<td>Host → fil</td>
+<td><code>message</code></td>
+<td><code>{ id, role, delta }</code> pendant le streaming ; <code>{ id, role, html, done: true }</code> pour le message validé</td>
 </tr>
 <tr>
-<td>Les <em>datasets</em> : la définition de chaque requête, paramètres <code>{{nom}}</code> sous règles JSON Schema, pas les données</td>
-<td>Le tableau de bord <strong>embarque</strong> la définition de ses requêtes (SQL ou appel nommé, paramètres sous règles JSON Schema, colonnes avec libellé et format), <strong>signée par notre serveur</strong>. Pas les données (§3.7)</td>
+<td>Host → fil</td>
+<td><code>state</code></td>
+<td><code>{ id, entry }</code> : une entrée d'état, ajoutée au DOM avant le message qui la cite</td>
 </tr>
 <tr>
-<td>Rejeu avec les identifiants de la personne qui regarde</td>
-<td>Rejeu avec les droits de la personne qui regarde, par sa session d'application, comme aujourd'hui (§3.8)</td>
+<td>Host → fil</td>
+<td><code>artifact-opened</code></td>
+<td><code>{ ref, version }</code> une fois l'artefact chargé dans l'iframe du panneau, ou <code>{ ref: null }</code> quand le panneau se ferme</td>
 </tr>
 <tr>
-<td>Cache de la plateforme (<code>key</code>, <code>params_key</code>), heure affichée (<code>storedAt</code>), cadence par tableau de bord</td>
-<td><strong>Pas de cache dans la bibliothèque</strong> : l'implémenteur choisit (mémoire, DynamoDB, Redis…) ou s'en remet au cache de son moteur. Le contrat porte l'heure du calcul (<code>meta.computed_at</code>) et une demande de résultat frais (<code>refresh</code>) ; cadence par tableau de bord. « Figé » = pas de rafraîchissement automatique (§3.8)</td>
+<td>Host → fil</td>
+<td><code>STATE_SYNC</code></td>
+<td>Le thème, la langue : le message existant</td>
 </tr>
 <tr>
-<td>Requêtes certifiées : appel exact, règles, description, filtres typés, <em>hints</em>, badge</td>
-<td>Nos requêtes nommées prennent la même forme (§3.2)</td>
+<td>fil → Host</td>
+<td><code>BRIDGE_READY</code>, <code>RUNTIME_ERROR</code>, <code>SIZE</code></td>
+<td>Les messages existants</td>
 </tr>
 <tr>
-<td>Partage en direct avec les droits du partageur</td>
-<td><strong>Pas copié</strong> (§3.9)</td>
+<td>fil → Host</td>
+<td><code>open-artifact</code></td>
+<td><code>{ ref, version }</code>, vérifié par le Host</td>
+</tr>
+<tr>
+<td>fil → Host</td>
+<td><code>OPEN_REQ</code>, <code>DOWNLOAD_REQ</code></td>
+<td>Les messages existants, sous les mêmes options : un lien ; le CSV des lignes d'une entrée, que la personne voit déjà</td>
+</tr>
+<tr>
+<td>fil → Host</td>
+<td><code>QUERY_REQ</code></td>
+<td><strong>Refusé</strong> : le fil ne demande jamais de données</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Pourquoi.</strong> Une seule idée tient tout : la conversation sert à comprendre, le tableau de bord à regarder, et chacun a sa durée de vie. Le modèle précédent (des lignes figées rangées avec le tableau de bord, un mode figé et un mode vivant, des identifiants qui expirent avec la conversation) demandait un magasin de lignes par tableau de bord et des règles pour passer d'un mode à l'autre. Celui-ci n'a qu'un chemin : une définition, rejouée. Il est éprouvé, et une organisation qui connaît Claude Data y retrouve les mêmes notions.</p>
-<p><strong>Ce qui change par rapport à Claude.</strong> Chez Claude, la plateforme garde l'artefact ; personne d'autre n'y écrit. Chez nous, le HTML du tableau de bord passe par le modèle, le Host et le navigateur. Le serveur ne doit exécuter que des définitions qu'il a lui-même vérifiées : d'où la <strong>signature</strong>.</p>
-<h3 id="32-deux-cas-exploratoire-et-certifie">3.2 Deux cas : exploratoire et certifié<a class="headerlink" href="#32-deux-cas-exploratoire-et-certifie" title="Permanent link">¶</a></h3>
+<p>Dans le code, les noms suivront la convention de <code>host-bridge.js</code> (<code>OPEN_ARTIFACT_REQ</code>, <code>MESSAGE</code>, <code>STATE_ENTRY</code>…) ; ceux du tableau sont ceux de la discussion.</p>
+<h3 id="73-embedconversation-symetrique-dembeddashboard">7.3 <code>embedConversation</code>, symétrique d'<code>embedDashboard</code><a class="headerlink" href="#73-embedconversation-symetrique-dembeddashboard" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">conversation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedConversation</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">document</span><span class="o">:</span><span class="w"> </span><span class="nx">saved</span><span class="p">,</span><span class="w">                        </span><span class="c1">// le texte enregistré, ou rien pour une nouvelle conversation</span>
+<span class="w">  </span><span class="nx">onOpenArtifact</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">ref</span><span class="p">,</span><span class="w"> </span><span class="nx">version</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="err">…</span><span class="p">,</span><span class="w"> </span><span class="c1">// le Host vérifie, panel.load(html) dans l'iframe du panneau, rend true ou false</span>
+<span class="w">  </span><span class="nx">onChange</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">text</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">store</span><span class="p">(</span><span class="nx">text</span><span class="p">),</span><span class="w">         </span><span class="c1">// le texte du document a changé : à enregistrer</span>
+<span class="w">  </span><span class="nx">downloads</span><span class="p">,</span><span class="w"> </span><span class="nx">links</span><span class="p">,</span><span class="w"> </span><span class="nx">lang</span><span class="p">,</span><span class="w"> </span><span class="nx">theme</span><span class="p">,</span><span class="w"> </span><span class="nx">resources</span><span class="p">,</span><span class="w"> </span><span class="nx">css</span><span class="p">,</span>
+<span class="p">});</span>
+<span class="nx">conversation</span><span class="p">.</span><span class="nx">addMessage</span><span class="p">({</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'user'</span><span class="p">,</span><span class="w"> </span><span class="nx">html</span><span class="w"> </span><span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">conversation</span><span class="p">.</span><span class="nx">startMessage</span><span class="p">({</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'assistant'</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">conversation</span><span class="p">.</span><span class="nx">appendText</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">delta</span><span class="p">);</span><span class="w">              </span><span class="c1">// streaming</span>
+<span class="nx">conversation</span><span class="p">.</span><span class="nx">addState</span><span class="p">(</span><span class="s1">'q_7f3a9c2b'</span><span class="p">,</span><span class="w"> </span><span class="nx">entry</span><span class="p">);</span><span class="w">      </span><span class="c1">// seul chemin vers l'état</span>
+<span class="nx">conversation</span><span class="p">.</span><span class="nx">finishMessage</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">html</span><span class="p">);</span><span class="w">            </span><span class="c1">// validé ; les balises Host-only sont retirées</span>
+<span class="nx">conversation</span><span class="p">.</span><span class="nx">addArtifactCard</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ref</span><span class="p">,</span><span class="w"> </span><span class="nx">version</span><span class="p">,</span><span class="w"> </span><span class="nx">title</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">conversation</span><span class="p">.</span><span class="nx">artifactOpened</span><span class="p">({</span><span class="w"> </span><span class="nx">ref</span><span class="p">,</span><span class="w"> </span><span class="nx">version</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">conversation</span><span class="p">.</span><span class="nx">text</span><span class="p">;</span><span class="w">                               </span><span class="c1">// le document, à enregistrer tel quel</span>
+<span class="nx">conversation</span><span class="p">.</span><span class="nx">definitions</span><span class="p">();</span><span class="w">                      </span><span class="c1">// { q_…: définition signée }, pour buildArtifact</span>
+<span class="nx">conversation</span><span class="p">.</span><span class="nx">destroy</span><span class="p">();</span>
+</code></pre></div>
+<p>Le même découpage qu'<code>embedDashboard</code> : la bibliothèque crée l'iframe, tient le pont et vérifie les messages ; le Host décide (<code>onOpenArtifact</code>) et stocke (<code>onChange</code>). Elle ne stocke rien et ne parle à aucun serveur.</p>
+<h2 id="8-securite">8. Sécurité<a class="headerlink" href="#8-securite" title="Permanent link">¶</a></h2>
+<p><strong>Qui écrit l'état.</strong> Seul le Host, par <code>addState</code>, avec le résultat que le serveur lui a rendu pour la personne qui converse. Ce que le modèle écrit à la place est retiré (§5.2). Le Host ne relit jamais le DOM de l'iframe : le document enregistré est son texte à lui. Les entrées ne sont pas signées (décision 15) : le stockage du Host fait foi, comme pour le texte des messages.</p>
+<p><strong>Le fil ne demande rien.</strong> Le Host refuse <code>QUERY_REQ</code> de l'iframe du fil : aucune requête, pas même rejouée. La définition signée qu'une entrée contient n'y sert à rien. Ailleurs, elle ne fait exécuter que la même requête, avec les droits de qui la présente.</p>
+<p><strong>Pas de script dans le fil.</strong> Le validateur refuse <code>&lt;script&gt;</code> et les graphiques sur mesure dans un message. Ils restent permis dans un artefact. Un script du fil lirait toutes les entrées de la conversation et pourrait réécrire l'affichage des autres messages : des chiffres faux, présentés comme ceux de l'outil. Il n'a pas de réseau, mais le fil doit montrer ce que le serveur a calculé, rien d'autre.</p>
+<p><strong>Signature.</strong> Le serveur n'exécute une <code>&lt;source-view&gt;</code> d'artefact que si sa signature est la sienne, et refait <code>check_view</code> à chaque fois. Le frame d'un artefact n'envoie jamais de SQL, seulement des noms (§6.2). Sans la signature, l'adresse du serveur deviendrait une console SQL pour toute personne connectée.</p>
+<p><strong>Droits.</strong> Dans le fil, ce sont ceux de <strong>l'auteur</strong>, figés au calcul (§5.6). Dans un artefact, ce sont <strong>toujours</strong> ceux de la personne qui regarde, tirés des cookies signés de la session de l'application ; jamais ceux du partageur. Le cache d'exemple calcule sa clé après les droits.</p>
+<p><strong><code>open-artifact</code>.</strong> C'est une demande, pas un ordre. Le Host vérifie que l'artefact est celui de la conversation et que la personne peut l'ouvrir. Un frame qui forgerait la demande n'ouvre rien de plus que ce que les cartes du Host proposent.</p>
+<p><strong>Ce qui part chez le fournisseur du modèle.</strong> L'extrait borné que rend <code>query_data</code>, pas l'état complet, que le modèle ne voit jamais. Le texte du guide est celui de la décision 14.</p>
+<p><strong>Un document exporté contient des données.</strong> Il contient les lignes de la conversation : c'est un fichier de données, à traiter comme tel. Le Host peut refuser l'export. À l'import d'un document venu d'ailleurs, le Host retire l'état ou le marque « non vérifié » (décision 15).</p>
+<h2 id="9-les-chats-qui-affichent-eux-memes-des-composants-a2ui-markdoc-json-render">9. Les chats qui affichent eux-mêmes des composants : A2UI, Markdoc, json-render<a class="headerlink" href="#9-les-chats-qui-affichent-eux-memes-des-composants-a2ui-markdoc-json-render" title="Permanent link">¶</a></h2>
+<p><strong>Le principe.</strong> Un composant BI est un composant comme les autres de ces protocoles. Le chat existant affiche le texte et les composants ; on ne lui impose ni notre iframe de fil ni notre document. Ce qu'il faut, c'est que <strong>le résultat lu par l'agent vive dans le message</strong>, ou dans ce que le protocole conserve avec lui, pour que le chat le garde avec le fil. Les règles du §5 s'appliquent : l'entrée est écrite par le serveur de l'agent (le « Host » de ce chat), jamais par le modèle, et les balises citent l'identifiant.</p>
+<p><strong>Ce que dit le code aujourd'hui</strong> (vérifié dans <code>packages/</code> et <code>docs/examples/generative-ui/</code>) :</p>
 <ul>
-<li><strong>Exploratoire, le cas principal.</strong> Les questions que personne n'a encore modélisées : « quels magasins perdent le plus sur la famille X le samedi, comparés à leur moyenne ? ». L'agent écrit son SQL ; les colonnes sont des agrégats qu'il nomme lui-même (<code>revenue</code>, <code>share_saturday</code>, <code>delta_vs_avg</code>). C'est la raison d'être du pari : une question nouvelle, pas une mesure déjà dans le dictionnaire.</li>
-<li><strong>Certifié.</strong> Une requête nommée du dictionnaire, au <strong>format des requêtes certifiées de Claude Data</strong> : un appel exact, des paramètres <code>{{nom}}</code> bornés par une règle JSON Schema (<code>enum</code>, <code>pattern</code>, <code>minimum</code>/<code>maximum</code>), une description, des filtres typés, des <em>hints</em> (« comment tracer ou expliquer le résultat »). Une valeur hors des règles est refusée. Elle n'est certifiée que tant que l'appel et ses règles sont exactement ceux-là ; un badge « Certifié » le montre.</li>
+<li>les composants y tournent <strong>dans la page</strong>, pas dans un frame sandboxé ; ils restent déclaratifs (pas de script), ce qui est acceptable ;</li>
+<li>ils interrogent <strong>une connexion par page</strong> : « one connection per page: the components of every surface of the page ask the engine of the last Dashboard shown » (<code>packages/a2ui/lit.js</code>). Dans les exemples, une seule <code>&lt;source-table&gt;</code> sert toutes les réponses, et « a filter of one answer filters all » ;</li>
+<li>le <code>Dashboard</code> d'A2UI écrit déjà l'état des filtres dans le <strong>modèle de données</strong> de la surface (<code>dataModel.set('/dashboard', …)</code>). Celui de json-render l'écrit dans le <strong>magasin d'état</strong> (<code>useStateStore</code>, <code>STATE_PATH = '/dashboard'</code>). Markdoc rend du HTML et n'a pas de modèle de données.</li>
 </ul>
-<p><strong>Pourquoi.</strong> Le cas exploratoire est celui que personne ne sert aujourd'hui dans une application ; c'est lui qui fait dire au modèle « le magasin perd 8 % sur la famille X, surtout le samedi ». Le cas certifié copie ce qui est éprouvé plutôt que d'inventer un format : une organisation qui a déjà certifié chez Claude Data retrouve les mêmes notions, et le badge veut dire la même chose.</p>
-<h3 id="33-dans-la-conversation-query_data">3.3 Dans la conversation : <code>query_data</code><a class="headerlink" href="#33-dans-la-conversation-query_data" title="Permanent link">¶</a></h3>
+<p><strong>Ce que ça implique, protocole par protocole.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Protocole</th>
+<th>Où vit l'entrée</th>
+<th>Comment les composants la lisent</th>
+<th>Conservée par le chat ?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A2UI 1.0</strong></td>
+<td>Un message <code>updateDataModel</code> <code>{ surfaceId, path: "/bi/results/q_7f3a9c2b", value: entrée }</code>, envoyé par le serveur de l'agent après <code>query_data</code>. A2UI sépare déjà les mises à jour des données des composants, et les lie par chemin</td>
+<td>Le <code>Dashboard</code> lit <code>/bi/results</code> dans le modèle de données de sa surface et installe le moteur instantané ; les composants écrivent <code>"table": "q_7f3a9c2b"</code></td>
+<td>Oui, si le chat garde les messages A2UI, ce qu'il fait pour réafficher les surfaces</td>
+</tr>
+<tr>
+<td><strong>json-render</strong></td>
+<td><code>spec.state.bi.results.q_7f3a9c2b</code> : la spec a un état initial (<code>initialState: spec.state</code> dans l'exemple) et des liaisons <code>$state</code></td>
+<td>Le <code>Dashboard</code> lit l'état du magasin et installe le moteur instantané ; <code>"table": "q_7f3a9c2b"</code> dans les props</td>
+<td>Oui : l'état est dans la spec, la spec est dans le message</td>
+</tr>
+<tr>
+<td><strong>Markdoc</strong></td>
+<td>À côté du texte du message, dans le stockage du chat (<code>{ markdoc, results: { q_…: entrée } }</code>). Au rendu, le Host ajoute un <code>&lt;script type="application/json" data-bi-state&gt;</code> au HTML. Markdoc refuse le HTML brut : le modèle <strong>ne peut pas</strong> écrire cet élément, ce qui règle « seul le Host écrit l'état »</td>
+<td>Le même moteur instantané que dans notre fil, qui lit les éléments de la page</td>
+<td>Oui, si le chat garde le champ <code>results</code> avec le message. C'est à lui de le faire</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Où vit l'état</strong> : dans le message, ou dans le modèle de données du protocole, donc conservé par le chat comme le reste du fil. Rien chez nous.</p>
+<p><strong>Les artefacts.</strong> Aucun de ces protocoles n'a d'artefact au sens de Claude. L'équivalent est un tableau de bord que l'application enregistre : <code>a2uiToDashboardJson</code> donne déjà les balises d'une surface, et <code>buildArtifact</code> y ajoute les <code>&lt;source-view&gt;</code> signées. Ouvrir l'artefact reste l'affaire du chat (un panneau, une page), avec une iframe <code>embedDashboard</code> qu'il recharge d'un artefact à l'autre.</p>
+<p><strong>On est bon ? Oui pour le principe, non pour le code tel qu'il est.</strong> Les trois protocoles ont un endroit conservé avec le message pour y mettre l'entrée, et ce sont les mêmes balises. Les trous, franchement :</p>
 <ol>
-<li>L'agent appelle <code>query_data</code> avec :<ul>
-<li><strong>exploratoire</strong> : <code>{ sql, params?, columns? }</code> ;</li>
-<li><strong>certifié</strong> : <code>{ name, params, columns? }</code>.</li>
-</ul>
-</li>
-<li>Le serveur :<ul>
-<li>vérifie le SQL sur son arbre syntaxique (<code>check_view</code>, inchangé), ou l'appel et ses paramètres contre les règles ;</li>
-<li>l'exécute <strong>avec les droits de la personne qui converse</strong> (<code>_secured</code>), par le même chemin que les requêtes des balises, <strong>jamais avec un compte de service</strong> ;</li>
-<li>rend : un <strong>identifiant court</strong> ; le <strong>schéma</strong> du résultat (nom et type de chaque colonne, avec libellé et format, §3.5) ; des <strong>lignes bornées</strong> (quelques centaines au plus, ou un résumé) ; l'heure du calcul ; les avertissements de vraisemblance (§3.6) ; et, à part, la <strong>définition signée</strong>.</li>
-</ul>
-</li>
-<li>Le Host <strong>garde la définition signée de son côté</strong> (identifiant → définition, pour la conversation) et ne la montre pas au modèle. Le modèle ne voit que l'identifiant, le schéma, les lignes.</li>
-<li><strong>Mode « schéma seul »</strong>, en option : le schéma et le nombre de lignes, aucune valeur. Pour les clients qui refusent que des chiffres partent chez le fournisseur du modèle. L'agent dessine alors sans commenter les chiffres.</li>
+<li><strong>Une connexion par page.</strong> Le moteur instantané doit être celui de la page et réunir les entrées de toutes les surfaces ou de tous les messages. C'est possible, puisque les identifiants sont uniques. Mais un <code>Dashboard</code> qui a aussi une <code>source</code> vivante (des mesures nommées) devient un moteur mixte : <code>table="q_…"</code> va à l'état, le reste à la source. Ce n'est pas écrit.</li>
+<li><strong>Les filtres partagés entre les réponses.</strong> Un filtre <code>region</code> d'une réponse filtrerait toutes les entrées qui ont une colonne <code>region</code>. La décision 4 (pas de filtre dans le fil) le règle aussi ici, mais le validateur des catalogues doit l'appliquer.</li>
+<li><strong><code>deleteSurface</code> emporte le modèle de données</strong> de la surface. Une entrée citée par une autre surface disparaît. Il faut écrire l'entrée dans chaque surface qui la cite, ou la refuser hors de sa surface.</li>
+<li><strong>La taille.</strong> Des milliers de lignes dans un message A2UI ou une spec json-render alourdissent le transport et l'historique du chat. Les plafonds de la décision 3 s'appliquent, et certains chats auront besoin de plus bas.</li>
+<li><strong>Personne ne vérifie qui a écrit l'entrée.</strong> Dans A2UI et json-render, le modèle peut écrire <code>updateDataModel</code> ou <code>state</code> lui-même. Le serveur de l'agent doit retirer ce que le modèle écrit sous <code>/bi/results</code>. Nos validateurs (<code>validateA2ui</code>, <code>validateSpec</code>) devront le signaler.</li>
+<li><strong>Le gel.</strong> La <a href="../strategy/#5-le-gel-ce-qui-est-gele-ce-qui-ne-lest-pas">stratégie</a> gèle les catalogues A2UI et json-render : pas de fonction nouvelle sans un utilisateur qui la demande. Les points 1 à 5 sont des fonctions nouvelles. Markdoc n'est pas gelé. D'où la décision 16.</li>
 </ol>
-<p>Ce que voit le modèle :</p>
-<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"q_7f3a9c2b"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"certified"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"computed_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-09T10:00:00Z"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"columns"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"store"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Magasin"</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"revenue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"decimal"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Chiffre d'affaires"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eur"</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"share_saturday"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"decimal"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Part du samedi"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pct"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">],</span>
-<span class="w">  </span><span class="nt">"row_count"</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"rows"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"store"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Lyon 2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"revenue"</span><span class="p">:</span><span class="w"> </span><span class="mf">184230.5</span><span class="p">,</span><span class="w"> </span><span class="nt">"share_saturday"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.31</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">],</span>
-<span class="w">  </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">}</span>
-</code></pre></div>
-<p><strong>Les lignes servent à l'analyse, pas à l'affichage.</strong> Elles restent dans l'historique de la conversation, comme tout résultat d'outil, et disparaissent avec elle. Le tableau de bord ne les reprend jamais : il rejoue la définition.</p>
-<p><strong>Pourquoi.</strong> L'agent ne peut analyser que ce qu'il voit, et il ne doit voir que ce que la personne a le droit de voir : la sécurité par ligne s'applique à ses requêtes comme à celles des balises, sinon il devient une porte dérobée. Un compte de service lirait plus que la personne. La définition signée n'a rien à faire dans le contexte du modèle : elle est longue, et il n'a pas à la recopier.</p>
-<h3 id="34-le-tableau-de-bord-ne-contient-pas-de-sql-dans-ses-balises">3.4 Le tableau de bord ne contient pas de SQL dans ses balises<a class="headerlink" href="#34-le-tableau-de-bord-ne-contient-pas-de-sql-dans-ses-balises" title="Permanent link">¶</a></h3>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">query</span><span class="o">=</span><span class="s">"q_7f3a9c2b"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"store"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Chiffre d'affaires par magasin"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">query</span><span class="o">=</span><span class="s">"q_7f3a9c2b"</span> <span class="na">by</span><span class="o">=</span><span class="s">"store"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, share_saturday"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
-</code></pre></div>
+<h2 id="10-le-playground-reecrit">10. Le playground réécrit<a class="headerlink" href="#10-le-playground-reecrit" title="Permanent link">¶</a></h2>
+<h3 id="101-aujourdhui">10.1 Aujourd'hui<a class="headerlink" href="#101-aujourdhui" title="Permanent link">¶</a></h3>
 <ul>
-<li><code>query="q_…"</code> renvoie à une définition.</li>
-<li>Dans le cas exploratoire, <code>measure</code>, <code>by</code> et les autres attributs d'encodage nomment des <strong>colonnes du résultat</strong>, pas des mesures du dictionnaire.</li>
-<li>Le validateur vérifie que l'identifiant est connu du Host, que les colonnes existent et que les colonnes de <code>measure</code> sont numériques. En cas d'erreur, il rend au modèle <strong>les colonnes disponibles</strong>, avec leur type : « <code>share_sat</code> n'est pas une colonne de q_7f3a9c2b. Ses colonnes : store (text), revenue (decimal), share_saturday (decimal). »</li>
+<li><code>playground_ui.js</code> (601 lignes) dessine lui-même le fil : des paragraphes de texte échappé (<code>paragraphs</code>) et une carte « Dashboard · Version n » par réponse qui a un tableau de bord. <strong>Aucun graphique dans le fil.</strong></li>
+<li>Le panneau de droite est <strong>une</strong> iframe <code>embedDashboard</code>. Une carte, ou les flèches de version, y chargent le tableau de bord d'une réponse : chaque réponse en est une nouvelle version. Les vues « Code » et « Prompt » sont à côté.</li>
+<li>Les conversations enregistrées (<code>core/conversations.py</code>, huit) sont des listes <code>{ role, text, dashboard: { title, html } }</code>. Leurs tableaux de bord interrogent les moteurs du serveur (le fichier de mesures, MetricFlow, le dbt Semantic Layer) ou Cube depuis la page, avec les droits du profil choisi (« Viewing as »). La conversation « Exploration » contient des <code>&lt;source-view&gt;</code> écrites par le modèle. Le serveur les signe à l'ouverture (<code>views_token</code>), et la page joint le jeton à chaque lot.</li>
+<li>Avec un modèle branché, <code>POST /api/ask</code> rend une réponse entière (pas de streaming), vérifiée par <code>Conversation</code>.</li>
+<li>Les tests : <code>test_playground.py</code> (837 lignes : le bundler, la validation des requêtes, les droits, les moteurs, les conversations enregistrées, le modèle, Cube). Côté navigateur, il n'y a <strong>aucun test de l'interface du playground</strong> : <code>tests/e2e/run.mjs</code> teste « playground with Cube » sur une page à part (<code>tests/e2e/pages/cube_sandbox_host.html</code>), et <code>tests/apps.e2e.mjs</code> se sert seulement de son serveur FastAPI pour les apps d'exemple.</li>
 </ul>
-<p><strong>Pourquoi.</strong> Le modèle recopie un identifiant court, pas une requête. Des colonnes nommées rendent son erreur simple à corriger : il a vu ces noms dans la réponse de l'outil.</p>
-<h3 id="35-libelles-et-formats-declares-une-fois-avec-la-requete">3.5 Libellés et formats : déclarés une fois, avec la requête<a class="headerlink" href="#35-libelles-et-formats-declares-une-fois-avec-la-requete" title="Permanent link">¶</a></h3>
+<h3 id="102-ce-quil-devient">10.2 Ce qu'il devient<a class="headerlink" href="#102-ce-quil-devient" title="Permanent link">¶</a></h3>
 <ul>
-<li>Le moteur ne connaît que des <strong>noms</strong> et des <strong>types</strong>. Les libellés et les formats viennent de l'agent, <strong>une fois par colonne, avec la requête</strong> (<code>columns</code> de <code>query_data</code>), pas dans chaque balise. Ils font partie de la définition signée.</li>
-<li>Les formats viennent de <strong>notre liste courte</strong>, le vocabulaire du fichier de mesures : <code>eur</code>, <code>pct</code> (une fraction : 0,08), <code>int</code>, <code>dec</code>, une devise ISO 4217. Pas de chaîne d3 libre.</li>
-<li><strong>Par défaut</strong>, sans déclaration :<ul>
-<li>libellé : le nom de la colonne rendu lisible (<code>share_saturday</code> → « Share saturday ») ;</li>
-<li>format, d'après le type : entier → <code>int</code>, décimal → <code>dec</code>, date → <code>date</code>.</li>
+<li><strong>Le fil devient une iframe</strong>, créée par <code>embedConversation</code>, qui occupe la colonne du milieu. Le Host garde la barre latérale (les conversations, le profil, le moteur, le thème), l'en-tête et la zone de saisie. <code>renderThread</code> disparaît : le Host appelle <code>addMessage</code>, <code>addState</code> et <code>addArtifactCard</code>.</li>
+<li><strong>Le panneau de droite devient le panneau d'artefact</strong> : la même et unique iframe <code>embedDashboard</code>, rechargée par <code>load</code> comme aujourd'hui dans <code>renderPanel</code> (requêtes en vol rejetées, thème et profil gardés, sélection remise à zéro), avec ses vues « Preview », « Code » (le HTML de l'artefact, <code>&lt;source-view&gt;</code> signées comprises, affiché comme texte) et « Prompt ». <code>onOpenArtifact</code> y charge l'artefact demandé et ouvre le panneau s'il est fermé. Les flèches de version passent d'une version à l'autre <strong>du même artefact</strong>, plus d'une réponse à l'autre.</li>
+<li><strong>Les profils montrent le modèle en une manipulation.</strong> Changer de profil fait rejouer l'artefact avec les droits du nouveau profil, et ne change pas le fil, qui garde les chiffres de son auteur. Une mention le dit au-dessus du fil (« chiffres calculés pour : tous les pays, le … »). Changer de moteur fait de même pour l'artefact.</li>
+<li><strong>Le streaming</strong> : <code>POST /api/ask</code> devient un flux (SSE) de <code>delta</code>, d'entrées d'état et du message validé, que le Host passe à <code>appendText</code>, <code>addState</code> et <code>finishMessage</code>. Les conversations enregistrées n'ont pas besoin de streaming.</li>
+</ul>
+<h3 id="103-les-conversations-enregistrees">10.3 Les conversations enregistrées<a class="headerlink" href="#103-les-conversations-enregistrees" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Elles deviennent des documents</strong> : le texte d'une conversation, avec ses messages, ses entrées d'état et ses cartes. Les artefacts sont rangés à côté, avec leurs versions.</li>
+<li><strong>Migration</strong> des huit conversations : chaque <code>dashboard</code> d'un message devient une version d'un artefact (les tableaux de bord successifs d'une conversation sont les versions du même artefact), et le message reçoit une <code>&lt;artifact-card&gt;</code>. Le texte devient un <code>&lt;bi-message&gt;</code>. Ces tableaux de bord, faits de mesures nommées, n'ont pas besoin d'état : ce sont des artefacts du mode existant. Un script fait la conversion une fois, puis <code>conversations.py</code> produit les documents.</li>
+<li><strong>« Exploration »</strong> devient la conversation qui montre <code>query_data</code> : le modèle lit les chiffres, dessine dans le fil (avec des entrées d'état), puis enregistre un artefact dont les <code>&lt;source-view&gt;</code> sont signées. <strong>Une nouvelle conversation enregistrée</strong> montre la lecture de bout en bout : « pourquoi le panier baisse ? ».</li>
+<li><strong>Les lignes des entrées enregistrées sont celles que le SQL donne sur les données d'exemple.</strong> Un test les recalcule à chaque exécution et échoue si elles changent : l'enregistrement ne peut pas dériver des données.</li>
+<li><strong>Les signatures</strong> ne peuvent pas être écrites dans les fichiers, puisque le secret du serveur déployé n'est pas dans le dépôt. Le serveur signe les définitions des documents enregistrés au démarrage, comme <code>views_token</code> le fait aujourd'hui.</li>
+</ul>
+<h3 id="104-ce-qui-casse-ce-qui-est-reutilise">10.4 Ce qui casse, ce qui est réutilisé<a class="headerlink" href="#104-ce-qui-casse-ce-qui-est-reutilise" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Casse</strong> : <code>renderThread</code>, la carte « Dashboard · Version n », les versions comptées par réponse, le jeton de vues gardé à côté (<code>inst.views</code>, <code>answer.views</code>, le champ <code>views</code> des lots), le format des conversations enregistrées et les tests qui le lisent (<code>ConversationsTest</code>, une partie de <code>ModelTest</code>). L'adresse <code>?c=&lt;id&gt;</code> reste.</li>
+<li><strong>Réutilisé</strong> : le squelette, la barre latérale, le menu (profils, moteurs, thème), le panneau et ses vues, les lots de requêtes et <code>resolveQuery</code> (Cube compris), les deux serveurs (FastAPI et Streamlit, qui sert la même page dans un composant), les moteurs, les droits, <code>exploration.py</code>, le bundler.</li>
+<li><strong>Les tests à adapter ou à écrire</strong> :<ul>
+<li><code>test_playground.py</code> : chaque document enregistré passe le validateur, chaque <code>table="q_…"</code> a son entrée, chaque artefact rejoue sans erreur sur chaque moteur, aucune entrée n'est écrite par le « modèle », les lignes enregistrées égalent celles du SQL, <code>ask</code> rend un message, des entrées et un artefact ;</li>
+<li><strong>un premier test navigateur du playground</strong> (Playwright, dans <code>tests/e2e/run.mjs</code>, sur le serveur FastAPI comme <code>tests/apps.e2e.mjs</code>) : le fil s'affiche dans une iframe sans aucune requête de données ; un clic sur une carte ouvre l'artefact et met la carte en évidence ; un clic sur une autre carte recharge la <strong>même</strong> iframe du panneau, sans réponse tardive du précédent ; changer de profil change l'artefact, pas le fil ; le frame du fil n'a pas de réseau ;</li>
+<li>« playground with Cube » reste valable : il teste le panneau, qui ne change pas.</li>
 </ul>
 </li>
-<li><strong>Aucune heuristique sur les noms de colonnes</strong> : <code>taux_marge</code> n'est pas deviné <code>pct</code>.</li>
-<li>Une colonne qui est <strong>exactement une dimension connue</strong> (détectée sur l'arbre syntaxique : <code>select country, …</code> où <code>country</code> est la colonne d'une dimension du dictionnaire) prend le libellé du dictionnaire.</li>
 </ul>
-<p><strong>Pourquoi.</strong> nao fait écrire une chaîne d3 libre, préfixe compris, dans chaque balise : le même chiffre peut s'afficher de trois façons dans un tableau de bord, et une faute de frappe passe le validateur. Déclarer une fois rend le format vérifiable (§3.6) et le tableau de bord cohérent. Une heuristique sur les noms se tromperait en silence ; un défaut prévisible ne se trompe jamais sur la nature du chiffre.</p>
-<p><em>Conséquence à écrire dans la PR : <code>date</code> n'est pas un format aujourd'hui (§2). Il désigne ici l'affichage par défaut d'une colonne de type date (ISO, ou l'axe de temps), pas un nouveau format de nombre.</em></p>
-<h3 id="36-le-serveur-verifie-la-vraisemblance">3.6 Le serveur vérifie la vraisemblance<a class="headerlink" href="#36-le-serveur-verifie-la-vraisemblance" title="Permanent link">¶</a></h3>
-<p>Le serveur a les valeurs ; il vérifie qu'elles vont avec ce qui est déclaré, et renvoie un <strong>avertissement à l'agent avant qu'il dessine</strong> :</p>
+<h3 id="105-la-taille">10.5 La taille<a class="headerlink" href="#105-la-taille" title="Permanent link">¶</a></h3>
 <ul>
-<li>une colonne déclarée <code>pct</code> dont les valeurs semblent déjà multipliées par 100 (la plupart entre 1 et 100, alors que <code>pct</code> attend 0,08 pour 8 %) ;</li>
-<li><code>int</code> sur des valeurs décimales ; un format de nombre sur une colonne de texte ou de date (refusé) ;</li>
-<li>un libellé en double, une colonne déclarée qui n'existe pas (refusé, avec les colonnes).</li>
+<li>Dans la bibliothèque (PR f à i du §12) : environ une semaine et demie, dont <code>embedConversation</code> et le runtime du fil (L).</li>
+<li>Dans le playground (PR j) : <strong>M à L</strong>, deux à quatre jours. Environ un tiers de <code>playground_ui.js</code> est remplacé (le fil, les versions, le jeton), la migration des huit conversations se fait par script, il y a une conversation nouvelle, le SSE dans FastAPI (Streamlit peut rester sans streaming), et le premier test navigateur.</li>
 </ul>
-<p>Il vérifie la <strong>vraisemblance, pas le sens</strong> : il ne sait pas si « marge » est juste, seulement que 35 n'est pas une fraction plausible.</p>
-<p><strong>Pourquoi.</strong> L'erreur la plus fréquente d'un modèle sur un pourcentage est le facteur 100. Elle s'affiche « 3 500 % » sans que rien ne casse. Le serveur est le seul à voir à la fois la déclaration et les valeurs, et il le voit avant le dessin.</p>
-<h3 id="37-le-tableau-de-bord-un-objet-durable-avec-ses-definitions-signees">3.7 Le tableau de bord : un objet durable, avec ses définitions signées<a class="headerlink" href="#37-le-tableau-de-bord-un-objet-durable-avec-ses-definitions-signees" title="Permanent link">¶</a></h3>
+<h2 id="11-ce-que-ca-implique-ailleurs">11. Ce que ça implique ailleurs<a class="headerlink" href="#11-ce-que-ca-implique-ailleurs" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Le Host l'enregistre</strong>, où il veut (sa base, ses fichiers), avec son propre identifiant et, s'il le souhaite, ses versions et son partage. Supprimer la conversation ne casse aucun tableau de bord.</li>
-<li><strong>Il embarque la définition de ses requêtes</strong>, pas les données. Une définition : le SQL vérifié (ou l'appel nommé), les paramètres <code>{{nom}}</code> avec leurs règles JSON Schema, les colonnes (nom, type, libellé, format), le dialecte, et la <strong>signature du serveur</strong>.</li>
-<li><strong>À l'enregistrement</strong>, le Host joint la définition signée de chaque identifiant utilisé par les balises, prise dans sa table de la conversation (§3.3), dans un bloc du tableau de bord :</li>
+<li><strong>La bibliothèque</strong> : <code>src/connectors/state_engine.js</code> ; le runtime du fil (<code>bi-message</code>, <code>artifact-card</code>, la lecture de l'état, le streaming) derrière le marqueur <code>conversation</code> ; <code>embedConversation</code> dans <code>bi-components-host.js</code> ; <code>embedDashboard</code> qui passe les vues à <code>resolveQuery</code> ; <code>buildArtifact</code> ; <code>refresh</code> dans <code>sanitizeSpec</code> ; <code>meta.computed_at</code> affiché ; le badge « Certifié ».</li>
+<li><strong>Le pont du Host</strong> (<code>host-bridge.js</code>) : un second pont, celui du fil, avec la liste fermée des messages du §7.2 ; <code>QUERY_REQ</code> refusé ; le pont des artefacts inchangé, sauf les vues et <code>refresh</code>.</li>
+<li><strong>Le validateur</strong> (JavaScript et Python) : <code>table="q_…"</code> (identifiant connu, colonnes, types, grain), les éléments Host-only refusés (<code>host-only</code>), ce qui est refusé dans le fil (filtres, <code>compare</code>, <code>&lt;script&gt;</code>, <code>&lt;source-*&gt;</code>), <code>&lt;source-view&gt;</code> signée dans un artefact.</li>
+<li><strong>Le manifeste et la référence du modèle</strong> : la règle « une table <code>q_…</code> : <code>measure</code> et <code>by</code> nomment ses colonnes » ; les éléments Host-only marqués comme tels, absents de la référence ; <code>query_data</code> et <code>save_artifact</code> décrits dans la référence quand <code>capabilities.results</code> existe ; le budget de la référence mesuré (<code>scripts/sizes.json</code>).</li>
+<li><strong>Les évaluations</strong> : des cas avec des réponses d'outil enregistrées (<code>bi-components eval --read</code>) ; des balises du fil qui citent les bonnes colonnes ; un artefact qui reprend les bons identifiants. Les trois modes de la décision 17.</li>
+<li><strong>La documentation</strong> : <em>Generative AI</em> (le fil et l'artefact), <em>Security model</em> (§8, la mention du partage, le texte de la décision 14), <em>Sandbox</em> (<code>&lt;source-view&gt;</code> signée, plus de jeton à part), <em>API</em> (<code>embedConversation</code>, le protocole, <code>buildArtifact</code>, <code>resolveQuery(spec, { views })</code>).</li>
+<li><strong>Les apps d'exemple</strong> : rien pour celles qui affichent un tableau de bord sans conversation. <strong>Open WebUI</strong> est un cas à part (décision 13) : il affiche le HTML renvoyé par un outil dans une iframe du message. Nous ne contrôlons ni son fil ni ses panneaux.</li>
+<li><strong>Le serveur MCP</strong> : <code>query_data</code> transmis au moteur ; un client MCP Apps affiche lui aussi une interface par résultat d'outil, dans le message. C'est le même cas qu'Open WebUI.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"application/bi-queries"</span><span class="p">&gt;</span>
-<span class="p">{</span><span class="w"> </span><span class="s2">"q_7f3a9c2b"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"sql"</span><span class="o">:</span><span class="w"> </span><span class="s2">"select store, sum(…) as revenue, …"</span><span class="p">,</span><span class="w"> </span><span class="s2">"params"</span><span class="o">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="s2">"columns"</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="err">…</span><span class="w"> </span><span class="p">],</span>
-<span class="w">                  </span><span class="s2">"dialect"</span><span class="o">:</span><span class="w"> </span><span class="s2">"duckdb"</span><span class="p">,</span><span class="w"> </span><span class="s2">"sig"</span><span class="o">:</span><span class="w"> </span><span class="s2">"v1.k3.…"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
-<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-</code></pre></div>
-<ul>
-<li>Un identifiant sans définition est une erreur du validateur, rendue au modèle. Un bloc <code>application/bi-queries</code> écrit par le modèle lui-même est retiré : seul le Host l'ajoute.</li>
-<li><strong>Le frame ne voit jamais le SQL.</strong> <code>embedDashboard</code> retire le bloc avant de remettre le HTML au frame, comme il retire <code>&lt;source-view&gt;</code> aujourd'hui. Le frame demande <code>{ mode: "result", query: "q_7f3a9c2b", filters, params }</code>, c'est-à-dire seulement ce que le serveur peut vérifier. C'est <strong>la page du Host</strong> (le pont, <code>host-bridge.js</code>) qui ajoute la définition signée et l'envoie au serveur, avec la session de la personne, par son connecteur habituel.</li>
-</ul>
-<p><strong>Pourquoi la signature, que Claude n'a pas.</strong> Chez Claude, l'artefact ne sort pas de la plateforme. Chez nous, le HTML passe par le modèle, par le stockage du Host et par le navigateur : chacun pourrait y glisser une autre requête. La signature dit « ce SQL a passé <code>check_view</code> sur ce serveur, avec ce dialecte et ces tables ». Sans elle, l'adresse du serveur deviendrait une console SQL pour toute personne connectée. Avec elle, le serveur n'exécute que ce qu'il a vérifié, et revérifie quand même à chaque rejeu.</p>
-<h3 id="38-rejeu-avec-les-droits-de-qui-regarde-lheure-du-calcul-pas-de-cache-dans-la-bibliotheque">3.8 Rejeu avec les droits de qui regarde, l'heure du calcul, pas de cache dans la bibliothèque<a class="headerlink" href="#38-rejeu-avec-les-droits-de-qui-regarde-lheure-du-calcul-pas-de-cache-dans-la-bibliotheque" title="Permanent link">¶</a></h3>
-<ul>
-<li><strong>À l'ouverture</strong>, chaque définition est rejouée <strong>avec les droits de la personne qui regarde</strong>, par sa session d'application, comme les balises aujourd'hui. Le serveur ajoute les droits et les restrictions de filtres à partir des cookies signés de la session.</li>
-<li><strong>La bibliothèque ne livre pas de cache.</strong> Chaque implémenteur choisit où garder ses résultats (en mémoire, DynamoDB, Redis…) ou s'en remet au cache de son moteur : le moteur du premier client en a déjà un, qui fait exactement cela. Le cache, s'il y en a un, est du côté du moteur, jamais dans le tableau de bord, le Host, le pont ou le serveur MCP.</li>
-<li><strong>Le contrat ne porte que ce que la page doit savoir</strong> :<ul>
-<li>chaque réponse dit <strong>quand le résultat a été calculé</strong> : <code>meta.computed_at</code> (le champ n'existe pas aujourd'hui ; <code>meta</code> porte <code>labels</code>, <code>formats</code>, <code>certified</code>…). La page l'affiche : « chiffres de 10 h », en anglais et en français. Un moteur sans cache rend l'heure de l'exécution ;</li>
-<li>la page peut demander <strong>un résultat frais</strong> : <code>{ mode: "result", …, refresh: true }</code>. Le moteur l'honore s'il le peut ; sinon il rend ce qu'il a, avec son heure.</li>
-</ul>
-</li>
-<li><strong>La cadence</strong> est un réglage du tableau de bord : si <code>computed_at</code> est plus vieux qu'elle, la page redemande avec <code>refresh: true</code> et se met à jour. <strong>« Figé » n'est plus un mode à part</strong> : c'est la cadence <code>manual</code>. Rien ne se rafraîchit tout seul ; l'heure est affichée ; « Actualiser » envoie <code>refresh: true</code>.</li>
-<li><strong>La documentation montre un exemple</strong> de cache côté serveur, dans un serveur d'exemple, pas une API : un <code>dict</code> Python en mémoire, <strong>clé = hash de la requête effective</strong>, c'est-à-dire calculée <strong>après</strong> l'ajout des droits et des restrictions de filtres tirés des cookies signés (le SQL réécrit par <code>_secured</code> et filtré par la page, normalisé, avec ses paramètres) ; valeur = les lignes et l'heure du calcul ; une durée de vie ; <code>refresh: true</code> contourne l'entrée. Une clé calculée après les droits n'a pas besoin d'un « périmètre » nommé à part : deux personnes aux droits différents ont deux requêtes effectives, donc deux entrées, et l'une ne reçoit jamais le résultat restreint de l'autre.</li>
-<li><strong>Badge</strong> : « Exploratoire » (<code>meta.certified: false</code>) ou « Certifié ».</li>
-</ul>
-<p><strong>Pourquoi.</strong> Le texte de l'agent commente des chiffres précis ; l'heure affichée dit de quand ils sont, et la cadence <code>manual</code> les garde tels quels tant qu'on ne demande pas mieux (si le moteur garde ses résultats ; sinon l'heure dit que ce sont ceux d'à l'instant). Le stockage dépend de l'infrastructure de chacun, et un moteur qui cache déjà ne doit pas être doublé : deux caches empilés, c'est deux fraîcheurs à expliquer. La bibliothèque n'a donc besoin que de deux champs, l'heure et la demande de fraîcheur. L'exemple montre la seule règle qui compte pour la sécurité, une clé calculée après les droits (<a href="../frozen-dashboards/#38-les-droits-la-fuite-de-donnees">frozen-dashboards.md</a>, §3.8). Un seul chemin (rejouer) remplace le magasin de lignes figées par tableau de bord et le passage d'un mode à l'autre.</p>
-<h3 id="39-ce-quon-ne-copie-pas-les-droits-du-partageur">3.9 Ce qu'on ne copie pas : les droits du partageur<a class="headerlink" href="#39-ce-quon-ne-copie-pas-les-droits-du-partageur" title="Permanent link">¶</a></h3>
-<p>Chez Claude, un tableau de bord partagé en direct s'exécute avec les droits de celui qui partage. <strong>Chez nous, c'est toujours la personne qui regarde</strong>, par sa session d'application.</p>
-<p><strong>Pourquoi.</strong> Nos lecteurs ont déjà une session : celle de l'application qui affiche le tableau de bord, et c'est elle qui porte leurs droits, même sans compte BI. Le partage avec les droits d'un autre demanderait de garder l'accès d'une personne pour s'en servir au nom d'autres, une liste d'appels approuvés, un état « en pause », la reprise du connecteur : un mécanisme entier, et une façon de voir plus que ses droits. C'est plus simple sans, et c'est ce qui nous distingue : l'application décide déjà qui voit quoi.</p>
-<h3 id="310-source-view-dans-le-bac-a-sable-deprecie-puis-retire">3.10 <code>&lt;source-view&gt;</code> dans le bac à sable : déprécié, puis retiré<a class="headerlink" href="#310-source-view-dans-le-bac-a-sable-deprecie-puis-retire" title="Permanent link">¶</a></h3>
-<ul>
-<li><strong>Déprécié</strong> dans la version qui livre <code>query_data</code> : le validateur avertit et donne la nouvelle forme (<code>query_data</code>, puis <code>query="q_…"</code>).</li>
-<li><strong>Retiré</strong> à la version suivante (il a été publié en 1.10.0) : le validateur le signale avec la nouvelle forme, comme 1.6.0 l'a fait pour les attributs renommés.</li>
-<li><strong>Restent</strong>, comme mécanisme derrière les définitions : <code>ViewRegistry</code>, <code>check_view</code>, les droits par table (<code>_secured</code>), la signature, le rejeu (<code>views_engine</code>).</li>
-</ul>
-<p><strong>Pourquoi.</strong> Deux chemins pour la même chose (du SQL écrit par le modèle, vérifié par le serveur) doubleraient la référence, le validateur et le guide de sécurité. Avec les définitions, le SQL ne passe plus par le frame. Un seul chemin.</p>
-<h3 id="311-opt-in">3.11 Opt-in<a class="headerlink" href="#311-opt-in" title="Permanent link">¶</a></h3>
-<p>La lecture des chiffres n'est active que si le moteur la déclare dans <code>capabilities</code> (par exemple <code>results: { modes: ["sql", "named"], rows: 200 }</code>, <code>rows: 0</code> pour le schéma seul). Sans elle, <code>query_data</code> n'est pas proposé au modèle, et tout marche comme en 1.11.0.</p>
-<p><strong>Pourquoi.</strong> Avec la lecture, BI Components ne peut plus dire « aucune donnée ne passe par le modèle ». C'est au propriétaire du moteur de l'accepter, pas à la bibliothèque.</p>
-<h2 id="4-ce-qui-reste-a-nous">4. Ce qui reste à nous<a class="headerlink" href="#4-ce-qui-reste-a-nous" title="Permanent link">¶</a></h2>
-<p>Ces étapes sont celles de Claude Data et de nao. Ce qui nous distingue ne change pas : les droits portés par la session <strong>de votre application</strong> pour des lecteurs sans compte (jamais ceux d'un partageur), n'importe quel moteur par le contrat, le frame qui reçoit des résultats et jamais un accès ni une requête, un modèle auto-hébergé possible.</p>
-<h2 id="5-ce-qui-reste-ouvert-pour-le-mainteneur">5. Ce qui reste ouvert pour le mainteneur<a class="headerlink" href="#5-ce-qui-reste-ouvert-pour-le-mainteneur" title="Permanent link">¶</a></h2>
-<p>Chaque point a une recommandation.</p>
+<h2 id="12-les-decisions-ouvertes">12. Les décisions ouvertes<a class="headerlink" href="#12-les-decisions-ouvertes" title="Permanent link">¶</a></h2>
+<p>Chacune a une recommandation, prise par défaut tant que le mainteneur n'a pas dit autre chose.</p>
 <ol>
-<li><strong>Le nom des deux champs du contrat.</strong>
-   <em>Recommandation</em> : <code>meta.computed_at</code> (ISO 8601, UTC, comme la réponse de <code>query_data</code>) et <code>refresh: true</code> dans la demande. Un moteur qui ne rend pas <code>computed_at</code> : la page n'affiche pas d'heure, plutôt que d'en inventer une. L'exemple de cache (§3.8) garde ses entrées une heure.</li>
-<li><strong>La cadence.</strong>
-   <em>Recommandation</em> : un réglage du tableau de bord, enregistré par le Host avec le bloc des définitions (<code>"refresh": "1h"</code>), hors de la signature : ce n'est pas une question de sécurité. Valeurs : <code>15m</code>, <code>1h</code> (par défaut), <code>1d</code>, <code>manual</code>. La page compare <code>computed_at</code> à la cadence et redemande avec <code>refresh: true</code> (§3.8). Un moteur qui cache déjà peut ignorer un <code>refresh</code> trop fréquent et rendre son heure.</li>
-<li><strong>La clé de signature et l'identifiant.</strong>
-   <em>Recommandation</em> : <strong>réutiliser <code>BIC_VIEWS_SECRET</code></strong>, avec une clé dérivée par usage (HMAC du secret et de <code>"definitions"</code>), comme <code>ViewRegistry</code> dérive déjà la sienne. La signature porte un numéro de clé (<code>k3</code>). L'identifiant : <code>q_</code> suivi de 8 caractères hexadécimaux tirés du hash de la définition (le modèle le recopie : court, comme <code>query_f0ac20cd</code> chez nao). Ce n'est pas un secret.</li>
-<li><strong>Un tableau de bord dont la clé a changé.</strong>
-   <em>Recommandation</em> : le serveur accepte aussi les anciennes clés listées (<code>BIC_VIEWS_SECRET_PREVIOUS</code>) pendant une période choisie par l'exploitant. Après : les parties concernées affichent « définition à re-signer », le reste de la page marche. Le Host re-signe par un appel de son serveur (<code>{ mode: "resign", definitions }</code>), réservé à une personne qui peut modifier le tableau de bord ; le serveur <strong>revérifie</strong> chaque SQL (<code>check_view</code>) avant de signer, il ne fait pas confiance à l'ancienne signature.</li>
-<li><strong>La taille des définitions.</strong>
-   <em>Recommandation</em> : 20 ko de SQL par définition, 50 définitions et 256 ko de bloc par tableau de bord. Au-delà, le validateur refuse, avec le chiffre.</li>
-<li><strong>L'API d'enregistrement du Host.</strong>
-   <em>Recommandation</em> : la bibliothèque ne stocke rien. Elle fournit <code>attachDefinitions(html, definitions, { refresh })</code> (JavaScript) et <code>attach_definitions</code> (Python) : ils retirent tout bloc écrit par le modèle, joignent les définitions des identifiants utilisés, refusent un identifiant inconnu. <code>Conversation</code> tient la table identifiant → définition de la conversation et l'expose (<code>answer["definitions"]</code>). Le Host enregistre le HTML obtenu comme il veut ; <code>embedDashboard</code> le lit.</li>
-<li><strong>Quel Host d'abord : Open WebUI ou le serveur MCP.</strong>
-   <em>Recommandation</em> : <strong>Open WebUI d'abord</strong>. Le premier client en a besoin, le modèle peut y être auto-hébergé (les chiffres ne quittent pas l'entreprise), et le serveur d'outils est en Python, comme sqlglot et <code>ViewRegistry</code>. Le serveur MCP (JavaScript) suit : il <strong>transmet</strong> <code>query_data</code> au moteur par le contrat, sans vérifier le SQL lui-même.</li>
-<li><strong>Plafonds de lignes et résumé.</strong>
-   <em>Recommandation</em> : 200 lignes ou 20 ko par appel, 5 appels par tour. Au-delà : le nombre de lignes, et par colonne numérique min, max, somme, plus les 50 premières lignes par la première mesure. Refuser un <code>SELECT</code> sans agrégat au niveau supérieur (des lignes de détail), sauf si le moteur le permet (<code>results.detail: true</code>). Ces plafonds valent pour ce que voit le modèle ; le rejeu d'une balise garde les plafonds d'aujourd'hui.</li>
+<li><strong><code>table="q_…"</code> ou <code>query="q_…"</code> ?</strong>
+   <em>Recommandation</em> : <strong><code>table=</code></strong>. La même balise marche dans le fil et dans l'artefact, où <code>q_…</code> est le nom d'une <code>&lt;source-view&gt;</code>, sans rien réécrire. Pas d'attribut nouveau, et le validateur sait qu'un identifiant <code>q_…</code> a des colonnes, pas des expressions. Le coût : <code>measure</code> ne veut pas dire la même chose sur <code>table="orders"</code> (une expression) et sur <code>table="q_…"</code> (une colonne) ; le validateur et la référence le disent.</li>
+<li><strong>La forme du composant d'état.</strong>
+   <em>Recommandation</em> : un <code>&lt;script type="application/json" data-bi-state="q_…"&gt;</code> <strong>par entrée</strong>, plutôt qu'un <code>&lt;bi-state&gt;</code> ou un seul bloc. Inerte, lu par <code>JSON.parse</code>, ajouté sans réécrire les autres entrées.</li>
+<li><strong>Les plafonds.</strong>
+   <em>Recommandation</em> : pour le modèle, 200 lignes ou 20 ko par appel et 5 appels par tour (inchangé). Pour l'état, 5 000 lignes ou 1 Mo par entrée et 20 Mo par conversation. Au-delà, l'entrée est coupée (<code>truncated: true</code>) et les graphiques qui la citent disent « résultat coupé à 5 000 lignes ». Refuser les lignes de détail sans agrégat, sauf <code>results.detail: true</code>.</li>
+<li><strong>Filtres et interactions dans le fil.</strong>
+   <em>Recommandation</em> : <strong>aucun</strong>. Pas de composant de filtre, pas de clic croisé, pas de <code>compare</code> dans un message. Le fil sert à lire ; on filtre dans un artefact. C'est aussi ce qui évite qu'un filtre d'un message filtre les autres, ici comme dans A2UI ou Markdoc.</li>
+<li><strong>Ré-agréger un résultat ?</strong>
+   <em>Recommandation</em> : non, dans le fil comme dans l'artefact. <code>by</code> couvre le grain du résultat, sinon le validateur propose de redemander groupé autrement. Dans un artefact, un filtre de la page sur une colonne du résultat entre dans la requête rejouée ; sur une autre colonne, le composant dit « non filtré par X ».</li>
+<li><strong>Signatures dans le document du fil.</strong>
+   <em>Recommandation</em> : garder la définition signée dans l'entrée, visible du frame (une « Voir la requête » devient possible). Elle n'ouvre aucun chemin : le fil ne peut rien demander, et ailleurs elle s'exécute avec les droits de qui la présente.</li>
+<li><strong>Comment le modèle crée ou modifie un artefact.</strong>
+   <em>Recommandation</em> : un outil, <code>save_artifact({ title, html, artifact? })</code>, comme les artefacts de Claude, et puisque <code>Conversation</code> gagne de toute façon une boucle d'outils. Pour les Hosts sans outils, un bloc <code>```html artifact</code> reconnu par <code>Conversation</code>.</li>
+<li><strong>Ce que devient <code>Conversation.ask</code>.</strong>
+   <em>Recommandation</em> : il rend <code>message</code> (le HTML validé du message), <code>state</code> (les entrées calculées pendant le tour), <code>artifact</code> (<code>{ ref?, title, html }</code> construit par <code>build_artifact</code>) et <code>history</code>. Il garde <code>html</code> tant qu'il y a un artefact, pour les Hosts de 1.11.0.</li>
+<li><strong>La carte sans Host.</strong>
+   <em>Recommandation</em> : un lien seul (titre, version, « s'ouvre dans l'application »), pas de copie figée. Une copie figée mettrait des lignes dans un objet fait pour ne pas en avoir.</li>
+<li><strong>Les champs du contrat et la cadence.</strong>
+    <em>Recommandation</em> : <code>meta.computed_at</code> (ISO 8601, UTC) et <code>refresh: true</code>, comme avant. La cadence est un attribut <code>refresh</code> de chaque <code>&lt;source-view&gt;</code> de l'artefact, hors de la signature (<code>15m</code>, <code>1h</code> par défaut, <code>1d</code>, <code>manual</code>). Une requête de mesures nommées prend la cadence de l'artefact (<code>&lt;meta name="bi-refresh" content="1h"&gt;</code>, écrit par le Host).</li>
+<li><strong>Clé, identifiant, rotation, taille.</strong>
+    <em>Recommandation</em>, inchangée : <code>BIC_VIEWS_SECRET</code>, clé dérivée par usage, numéro de clé ; <code>q_</code> et 8 caractères hexadécimaux du hash de la définition ; les anciennes clés acceptées pendant une période (<code>BIC_VIEWS_SECRET_PREVIOUS</code>), puis « définition à re-signer », re-signature réservée à qui peut modifier l'artefact, avec un <code>check_view</code> refait ; 20 ko de SQL par définition, 50 définitions par artefact.</li>
 <li><strong>Les moteurs sans SQL</strong> (Cube, dbt Semantic Layer, MetricFlow, Supabase RPC).
-   <em>Recommandation</em> : l'exploratoire y est une <strong>requête du contrat</strong> (mesures et dimensions nommées, filtres, période), signée de la même façon ; ses colonnes sont les mesures et les dimensions, avec les libellés du dictionnaire. Le certifié y est une requête nommée (les <em>saved queries</em> de dbt). Supabase : certifié seulement (des RPC nommées), sauf moteur avec un chemin SQL. <code>capabilities.results.modes</code> dit lesquels : <code>sql</code>, <code>semantic</code>, <code>named</code>.</li>
-<li><strong>Ce qu'on dit aux clients sur la confidentialité.</strong>
-    <em>Recommandation</em>, dans le guide de sécurité : « Avec la lecture activée, les lignes que l'outil rend au modèle, au plus 200 lignes agrégées par appel, sont envoyées au fournisseur du modèle, sous ses conditions. Pour l'éviter : le mode schéma seul (<code>rows: 0</code>), ou un modèle auto-hébergé. Les tableaux de bord, eux, n'envoient rien au modèle : ils rejouent leurs requêtes au serveur. »</li>
+    <em>Recommandation</em> : la <code>&lt;source-view&gt;</code> d'un tel moteur contient la <strong>requête du contrat</strong> en JSON au lieu de SQL, avec <code>kind="semantic"</code> ou <code>kind="named"</code>, signée de la même façon. Les colonnes du résultat sont les mesures et les dimensions, avec les libellés du dictionnaire. Le fil n'y voit aucune différence.</li>
+<li><strong>Quel Host d'abord, et Open WebUI.</strong>
+    <em>Recommandation</em> : le premier client a besoin d'Open WebUI. Là, <strong>chaque message est un document autonome</strong> : la page renvoyée par l'outil contient ses balises et ses propres entrées d'état, et la relire réaffiche les chiffres sans requête. C'est notre fil réduit à un message, avec le même moteur instantané. Un artefact y est une page du serveur d'outils (<code>/artifacts/{id}</code>), ouverte dans un nouvel onglet, qui rejoue avec les droits de la session sur ce serveur. Le modèle complet à trois niveaux arrive d'abord dans le playground, qui sert de démonstration et de référence.</li>
+<li><strong>Ce qu'on dit sur la confidentialité.</strong>
+    <em>Recommandation</em>, dans le guide de sécurité : « Avec la lecture activée, les lignes que l'outil rend au modèle, au plus 200 lignes agrégées par appel, sont envoyées au fournisseur du modèle, sous ses conditions. Le résultat complet reste dans votre application, dans le document de la conversation. Pour éviter tout envoi : le mode schéma seul (<code>rows: 0</code>) ou un modèle auto-hébergé. Les artefacts n'envoient rien au modèle : ils rejouent leurs requêtes au serveur, avec les droits de qui regarde. »</li>
+<li><strong>Signer les entrées d'état ?</strong>
+    <em>Recommandation</em> : non. Le Host est le seul à écrire le document, et son stockage fait foi, comme pour le texte des messages. À l'import d'un document venu d'ailleurs, le Host retire l'état ou le marque « non vérifié ». À revoir si un Host doit accepter des documents qu'il n'a pas écrits.</li>
+<li><strong>A2UI, Markdoc, json-render.</strong>
+    <em>Recommandation</em> : écrire la forme du §9 dans le guide (où mettre l'entrée, qui l'écrit, les trous), sans code dans les catalogues gelés tant qu'un utilisateur ne le demande pas. Si un protocole doit être fait avant, que ce soit Markdoc, qui n'est pas gelé et règle « seul le Host écrit l'état » par construction.</li>
 <li><strong>L'évaluation (pari 2).</strong>
-    <em>Recommandation</em> : vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? »), posées en trois modes : <strong>à l'aveugle</strong> (1.11.0), <strong>avec lecture</strong>, et <strong>Claude Data</strong> sur un moteur équivalent. Mesurer : tableau de bord valide et juste, chiffres cités dans le texte exacts, corrections, temps de réponse. <code>bi-components eval --read</code>, avec des réponses d'outil enregistrées pour que les scores se reproduisent.</li>
-<li><strong><code>&lt;source-view&gt;</code> sur une page statique.</strong> La dépréciation vise le bac à sable : du SQL du modèle, vérifié par le serveur (1.10.0). Sur une page statique, <code>&lt;source-view&gt;</code> est le SQL de l'auteur, exécuté par DuckDB-WASM dans le navigateur (<code>static-page.md</code>, l'exemple <em>sales dashboard</em>), sans serveur ni droits.
-    <em>Recommandation</em> : le garder hors de la dépréciation. À confirmer.</li>
-<li><strong>Ré-agréger un résultat dans une balise ?</strong> Un résultat par <code>store, channel</code> dessiné avec <code>by="store"</code> demanderait une somme, fausse pour un <code>pct</code>.
-    <em>Recommandation</em> : pas de ré-agrégation. <code>by</code> couvre les colonnes non numériques du résultat (son grain), sinon le validateur refuse et propose de redemander groupé par <code>store</code>. Un filtre de la page sur une colonne du résultat entre dans la requête rejouée (la définition en CTE, filtrée) ; sur une autre colonne, le composant dit « non filtré par X ».</li>
+    <em>Recommandation</em>, inchangée : vingt vraies questions qui demandent une lecture, posées à l'aveugle (1.11.0), avec lecture, et à Claude Data sur un moteur équivalent. Mesurer : balises valides et justes, chiffres cités exacts, corrections, temps de réponse. <code>bi-components eval --read</code>, avec des réponses d'outil enregistrées.</li>
+<li><strong>Reprendre une conversation enregistrée avec le modèle.</strong>
+    <em>Recommandation</em> : le Host refait l'historique du modèle à partir du document : le texte des messages et, pour chaque entrée, l'extrait que le modèle avait vu (les premières lignes, dans les plafonds de la décision 3, d'où un champ <code>shown_rows</code> dans l'entrée). Le document suffit : pas de seconde copie.</li>
 </ol>
-<h2 id="6-le-plan-en-petites-pr">6. Le plan, en petites PR<a class="headerlink" href="#6-le-plan-en-petites-pr" title="Permanent link">¶</a></h2>
-<p>Il remplace la liste a–i de l'<a href="../#2-le-modele-lit-les-chiffres-les-premieres-pr">item 2</a>. Dans cet ordre ; chacune fusionnable seule ; <strong>aucune balise nouvelle avant la PR f</strong>. Les points ouverts du §5 sont pris avec leur recommandation tant que le mainteneur n'a pas dit autre chose.</p>
+<h2 id="13-le-plan-en-petites-pr">13. Le plan, en petites PR<a class="headerlink" href="#13-le-plan-en-petites-pr" title="Permanent link">¶</a></h2>
+<p>Il remplace la liste a–i de l'<a href="../#2-le-modele-lit-les-chiffres-les-premieres-pr">item 2</a>. Chacune est fusionnable seule. Deux chemins après e : celui du premier client (f, h, l) et celui du playground (g, i, j). Les décisions du §12 sont prises avec leur recommandation tant que le mainteneur n'a pas dit autre chose.</p>
 <table>
 <thead>
 <tr>
@@ -2867,73 +3169,91 @@
 <tbody>
 <tr>
 <td><strong>a. La clé canonique</strong></td>
-<td><code>frozenKey(spec, options)</code> en JavaScript, <code>frozen_key</code> en Python ; SQL normalisé par sqlglot ; le hash d'une définition (son identifiant). Phase 1 de <a href="../frozen-dashboards/#9-recommandation-et-plan">frozen-dashboards.md</a>, sans le connecteur</td>
+<td><code>frozenKey</code> / <code>frozen_key</code> : le hash d'une définition (son identifiant), et la clé de l'exemple de cache. SQL normalisé par sqlglot</td>
 <td>S</td>
-<td>Cas communs <code>tests/fixtures/frozen_keys.json</code> dans les deux langages : ordre des clés, valeurs de filtres triées, ordre des colonnes gardé, deux SQL équivalents donnent la même clé</td>
+<td>Cas communs aux deux langages (<code>tests/fixtures/frozen_keys.json</code>) : deux SQL équivalents donnent la même clé</td>
 </tr>
 <tr>
 <td><strong>b. Le contrat</strong></td>
-<td><code>capabilities.results</code> (<code>modes</code>, <code>rows</code>, <code>detail</code>) ; la demande <code>{ mode: "register", sql \| name + params, columns }</code> et sa réponse (<code>id</code>, <code>definition</code> signée, <code>columns</code>, <code>rows</code> ou <code>summary</code>, <code>computed_at</code>, <code>warnings</code>, <code>meta</code>) ; la demande <code>{ mode: "result", definition, filters, params, refresh? }</code> et sa réponse (lignes, <code>meta.computed_at</code>) ; <code>computed_at</code> aussi permis sur les réponses des modes existants. Schémas JSON, <code>checkCapabilities</code>, cas de <code>test-engine</code>. Champs facultatifs : le contrat reste <code>"1"</code></td>
+<td><code>capabilities.results</code> ; la réponse de <code>query_data</code> (extrait pour le modèle, entrée complète et définition pour le Host) ; le mode <code>table</code> sur une définition signée ; <code>meta.computed_at</code>, <code>refresh</code>. Champs facultatifs : le contrat reste <code>"1"</code></td>
 <td>S</td>
-<td>Schémas, <code>checkCapabilities</code> qui refuse une entrée mal formée, un moteur sans <code>results</code> inchangé</td>
+<td>Schémas, <code>checkCapabilities</code>, un moteur sans <code>results</code> inchangé</td>
 </tr>
 <tr>
 <td><strong>c. Définitions signées, en Python</strong></td>
-<td>Sur <code>ViewRegistry</code> : <code>check_view</code>, <code>_secured</code>, signature des définitions (clé dérivée de <code>BIC_VIEWS_SECRET</code>, numéro de clé, anciennes clés), revérification à chaque rejeu, règles JSON Schema des paramètres, <code>computed_at</code> dans la réponse. Plafonds, résumé, schéma seul. Types de la base (<code>cursor.description</code>) ramenés à <code>int</code>, <code>dec</code>, <code>date</code>, <code>text</code>, <code>bool</code> ; libellés et formats par défaut ; libellé du dictionnaire pour une dimension détectée sur l'arbre ; vérifications de vraisemblance (§3.6)</td>
+<td>Une signature par définition sur <code>ViewRegistry</code>, vérification, rotation, revérification à chaque rejeu ; types, libellés et formats par défaut ; vraisemblance ; plafonds (extrait et entrée) ; schéma seul</td>
 <td>M</td>
-<td>Une définition modifiée est refusée ; une signature d'une ancienne clé acceptée puis refusée après la période ; les plafonds ; un <code>pct</code> à 8 avertit, un <code>pct</code> à 0,08 non ; une colonne <code>country</code> prend le libellé du dictionnaire ; le schéma seul ne rend aucune valeur</td>
+<td>Une définition modifiée est refusée ; une ancienne clé acceptée puis refusée ; un <code>pct</code> à 8 avertit ; l'extrait respecte 200 lignes, l'entrée 5 000</td>
 </tr>
 <tr>
 <td><strong>d. Les requêtes certifiées</strong></td>
-<td>Le format de Claude Data dans <code>named_queries=</code> et le fichier de mesures : <code>description</code>, appel exact, <code>params</code> en JSON Schema avec <code>{{nom}}</code>, filtres typés, <code>hints</code>. Refus <code>value-refused</code> hors des règles. <code>meta.certified: true</code></td>
+<td>Le format de Claude Data dans <code>named_queries=</code> et le fichier de mesures ; badge « Certifié »</td>
 <td>S</td>
-<td>Cas communs aux moteurs Python (mesures, MetricFlow, dbt, Cube) : paramètre hors <code>enum</code> refusé, appel modifié non certifié</td>
+<td>Paramètre hors <code>enum</code> refusé, appel modifié non certifié</td>
 </tr>
 <tr>
 <td><strong>e. L'outil <code>query_data</code></strong></td>
-<td>Dans <code>Conversation</code> (Python d'abord, puis <code>src/conversation.js</code>) : une boucle d'outils, en option ; la table identifiant → définition, gardée hors du contexte du modèle. Dans le serveur d'outils Open WebUI de l'exemple. Dans le serveur MCP : transmis au moteur avec les en-têtes de la personne. Proposé seulement si <code>capabilities.results</code> existe</td>
+<td>Boucle d'outils dans <code>Conversation</code> (Python, puis JavaScript) ; <code>answer["state"]</code> ; le serveur d'outils Open WebUI ; le serveur MCP</td>
 <td>M</td>
-<td><strong>Une personne limitée à un magasin ne lit pas les chiffres d'un autre par l'outil</strong> ; la définition signée n'apparaît pas dans ce que voit le modèle ; sans <code>results</code>, l'outil n'est pas proposé ; plafond d'appels par tour ; conversation enregistrée rejouée sans modèle</td>
+<td><strong>Une personne limitée à un magasin ne lit pas les chiffres d'un autre</strong> ; le modèle ne voit que l'extrait ; sans <code>results</code>, pas d'outil</td>
 </tr>
 <tr>
-<td><strong>f. Les balises renvoient aux définitions, et l'enregistrement</strong></td>
-<td>L'attribut <code>query</code> ; <code>measure</code>, <code>by</code> et les autres attributs nomment des colonnes ; validateur JavaScript et Python (identifiant connu, colonnes, types, grain, colonnes disponibles dans le message) ; <code>attachDefinitions</code> / <code>attach_definitions</code> et le bloc <code>application/bi-queries</code> (bloc du modèle retiré, tailles) ; manifeste et référence ; badge « Certifié » ; un cas d'évaluation</td>
+<td><strong>f. L'état et le moteur instantané</strong></td>
+<td><code>state_engine.js</code> ; la lecture des <code>&lt;script data-bi-state&gt;</code> ; <code>table="q_…"</code> au validateur (colonnes, grain, refus du fil) ; les éléments Host-only retirés et signalés ; manifeste et référence</td>
 <td>M</td>
-<td>Colonne inconnue : erreur avec les colonnes ; identifiant sans définition refusé ; bloc écrit par le modèle retiré ; <code>measure</code> sur une colonne texte refusée ; <code>by</code> plus court que le grain refusé ; budget de la référence mesuré</td>
+<td>Une balise sur une colonne inconnue : erreur avec les colonnes ; une entrée écrite par le modèle est retirée ; <code>by</code> plus court que le grain refusé ; pas de ré-agrégation ; budget de la référence</td>
 </tr>
 <tr>
-<td><strong>g. Le rejeu dans la page</strong></td>
-<td><code>embedDashboard</code> lit le bloc et le retire avant le frame ; le pont envoie la définition signée au serveur avec la session ; l'heure visible (« chiffres de 10 h », anglais et français) ; « Actualiser » (<code>refresh: true</code>) ; la cadence comparée à <code>computed_at</code>, <code>manual</code> compris ; « définition à re-signer »</td>
-<td>M</td>
-<td>Navigateur : le frame ne reçoit jamais le SQL ; l'heure de <code>computed_at</code> s'affiche ; une réponse plus vieille que la cadence est redemandée avec <code>refresh</code> ; « Actualiser » envoie <code>refresh</code> et change l'heure ; une personne aux autres droits voit ses propres chiffres ; supprimer la conversation ne change rien à la page</td>
+<td><strong>g. L'iframe du fil et <code>embedConversation</code></strong></td>
+<td>Le marqueur <code>conversation</code>, <code>bi-message</code>, <code>artifact-card</code>, le protocole du §7.2, le streaming, <code>embedConversation</code></td>
+<td>L</td>
+<td>Node : le texte du document ne contient que ce que le Host a ajouté ; Playwright : un document rouvert s'affiche <strong>sans aucune requête</strong> ; <code>QUERY_REQ</code> du fil refusé ; le frame n'a pas de réseau ; un <code>open-artifact</code> forgé n'ouvre rien ; le streaming n'affiche une balise qu'une fois validée</td>
 </tr>
 <tr>
-<td><strong>g′. L'exemple de cache</strong></td>
-<td>Dans un serveur d'exemple (Open WebUI, ou le serveur FastAPI du bac à sable), quelques lignes : un <code>dict</code> en mémoire, clé = hash de la requête effective calculée après les droits, lignes et heure, durée de vie, <code>refresh</code> qui contourne. Pas d'API de la bibliothèque. Un paragraphe du guide qui le montre et dit : « prenez votre stockage, ou le cache de votre moteur »</td>
+<td><strong>h. L'artefact</strong></td>
+<td><code>buildArtifact</code> / <code>build_artifact</code> ; <code>&lt;source-view signature refresh&gt;</code> ; <code>embedDashboard</code> passe les vues de chaque document chargé (<code>load</code>) à <code>resolveQuery</code>, dans l'unique iframe du panneau ; l'heure visible, « Actualiser », la cadence ; « définition à re-signer »</td>
+<td>M</td>
+<td><strong>Le frame ne reçoit jamais le SQL</strong> ; une <code>&lt;source-view&gt;</code> non signée n'est pas exécutée ; une personne aux autres droits voit ses propres chiffres ; l'artefact ne contient aucune ligne</td>
+</tr>
+<tr>
+<td><strong>i. Enregistrer un artefact</strong></td>
+<td>L'outil <code>save_artifact</code>, les versions, la carte ajoutée par le Host, <code>ask</code> qui rend <code>message</code>, <code>state</code>, <code>artifact</code></td>
 <td>S</td>
-<td><strong>Deux personnes aux droits différents n'obtiennent jamais la même entrée</strong> ; une entrée périmée est recalculée ; <code>refresh</code> recalcule et change <code>computed_at</code></td>
+<td>Une modification donne la version 2 du même artefact ; une carte écrite par le modèle est retirée</td>
 </tr>
 <tr>
-<td><strong>h. Dépréciation de <code>&lt;source-view&gt;</code> dans le bac à sable</strong></td>
-<td>Avertissement du validateur avec la nouvelle forme ; <code>Conversation(views=)</code> et <code>capabilities.views</code> dépréciés ; guides <code>sandbox.md</code> et <code>security.md</code></td>
+<td><strong>j. Le playground réécrit</strong></td>
+<td>§10</td>
+<td>M à L</td>
+<td>§10.4, dont le premier test navigateur du playground</td>
+</tr>
+<tr>
+<td><strong>k. L'exemple de cache</strong></td>
+<td>Un <code>dict</code> en mémoire dans un serveur d'exemple, clé calculée après les droits</td>
 <td>S</td>
-<td>Le validateur avertit en bac à sable et pas sur une page statique</td>
+<td><strong>Deux personnes aux droits différents n'obtiennent jamais la même entrée</strong> ; <code>refresh</code> recalcule</td>
 </tr>
 <tr>
-<td><strong>i. Le guide</strong></td>
-<td>Une section de <em>Generative AI</em> et une de <em>Security model</em> : la conversation et le tableau de bord, ce qui part chez le fournisseur du modèle, le schéma seul, la signature, l'heure du calcul et <code>refresh</code>, le cache laissé à l'implémenteur (l'exemple, sa clé calculée après les droits), le texte du §5.10, l'enregistrement par le Host</td>
+<td><strong>l. Open WebUI : le message autonome</strong></td>
+<td>La page de <code>show_dashboard</code> avec ses entrées d'état ; <code>/artifacts/{id}</code> qui rejoue</td>
+<td>M</td>
+<td>Une conversation relue réaffiche les chiffres sans requête ; l'artefact rejoue avec les droits de qui l'ouvre</td>
+</tr>
+<tr>
+<td><strong>m. Les guides</strong></td>
+<td><em>Generative AI</em>, <em>Security model</em>, <em>Sandbox</em>, <em>API</em> ; la forme A2UI / Markdoc / json-render (décision 16)</td>
 <td>S</td>
 <td><code>mkdocs build --strict</code></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Fait quand</strong> : chez le premier client, une conversation lit les chiffres, les commente et enregistre un tableau de bord qui rejoue les mêmes requêtes, avec l'heure des chiffres, avant le 31 janvier 2027. Décision sur le pari le 15 février 2027.</p>
-<h3 id="migration-changelog-breaking">Migration, CHANGELOG, Breaking<a class="headerlink" href="#migration-changelog-breaking" title="Permanent link">¶</a></h3>
+<p><strong>Fait quand</strong> : chez le premier client, avant le 31 janvier 2027, une conversation lit les chiffres et les commente avec des graphiques dans le fil. Rouverte le lendemain, elle réaffiche les mêmes chiffres sans requête. Un artefact créé depuis elle rejoue ses requêtes avec les droits de qui l'ouvre, et affiche l'heure des chiffres. Le playground réécrit est en ligne à la même date, pour les démonstrations du pari 3. Décision sur le pari le 15 février 2027.</p>
+<h3 id="migration-changelog">Migration, CHANGELOG<a class="headerlink" href="#migration-changelog" title="Permanent link">¶</a></h3>
 <ul>
-<li><strong>Version N</strong> (celle qui livre a à i) : <code>### Added</code> pour <code>capabilities.results</code>, les modes <code>register</code> et <code>result</code>, <code>query_data</code>, l'attribut <code>query</code>, le bloc <code>application/bi-queries</code> et <code>attachDefinitions</code>, <code>meta.computed_at</code> et <code>refresh</code>, le badge « Certifié ». <code>### Deprecated</code> pour <code>&lt;source-view&gt;</code> dans le bac à sable, <code>Conversation(views=)</code>, <code>answer["views"]</code> et <code>capabilities.views</code>. Rien de cassé : tout est en option, le contrat reste <code>"1"</code>.</li>
-<li><strong>Version N+1</strong> : <code>### Breaking</code> : <code>&lt;source-view&gt;</code> est refusé dans le bac à sable ; le validateur donne la nouvelle forme (<code>renamed</code>). <code>Conversation(views=)</code> et <code>capabilities.views</code> sont retirés. <code>ViewRegistry</code>, <code>check_view</code> et <code>views_engine</code> restent publics, comme mécanisme.</li>
-<li><strong>Migrer</strong> : là où le modèle écrivait <code>&lt;source-view name="top"&gt;select …&lt;/source-view&gt;</code> puis <code>table="top" measure="sum(revenue)"</code>, il appelle <code>query_data</code> avec le même SELECT, agrégé, puis écrit <code>query="q_…" measure="revenue"</code>. Le Host joint les définitions à l'enregistrement. Côté serveur, le <code>ViewRegistry</code> existant signe les définitions, avec le même secret.</li>
-<li><strong>2.0.0</strong> reste après les paris 1 et 2 : c'est là que la forme du contrat de lecture sera fixée.</li>
+<li><strong>Version N</strong> (celle qui livre a à m) : <code>### Added</code> pour <code>capabilities.results</code>, <code>query_data</code>, le composant d'état et le moteur instantané, <code>table="q_…"</code>, <code>embedConversation</code> et le protocole du fil, <code>&lt;artifact-card&gt;</code>, <code>buildArtifact</code>, les attributs <code>signature</code> et <code>refresh</code> de <code>&lt;source-view&gt;</code>, <code>resolveQuery(spec, { views })</code>, <code>meta.computed_at</code> et <code>refresh</code>, le badge « Certifié ». <strong>Rien de déprécié, rien de cassé</strong> : tout est en option et le contrat reste <code>"1"</code>.</li>
+<li><strong><code>&lt;source-view&gt;</code> n'est plus déprécié.</strong> La version précédente de ce cadrage prévoyait de le retirer du bac à sable. Il devient la forme de l'artefact, désormais signé. Une <code>&lt;source-view&gt;</code> écrite par le modèle (1.10.0) continue de marcher : le serveur la vérifie et la signe à la réponse. <code>Conversation(views=)</code>, <code>capabilities.views</code>, <code>ViewRegistry</code>, <code>check_view</code> et <code>views_engine</code> restent.</li>
+<li><strong>Migrer un Host</strong> qui tenait le jeton des vues à côté du tableau de bord (comme le playground) : enregistrer l'artefact avec ses <code>&lt;source-view&gt;</code> signées, et lire les vues dans le second argument de <code>resolveQuery</code>. L'ancien chemin marche toujours.</li>
+<li><strong>2.0.0</strong> reste après les paris 1 et 2 : c'est là que la forme du contrat de lecture et du protocole du fil sera fixée.</li>
 </ul>
 
 

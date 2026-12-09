@@ -2761,7 +2761,7 @@
 <hr />
 <h2 id="4-trois-paris-pour-trois-mois-jusquau-9-mars-2027">4. Trois paris pour trois mois (jusqu'au 9 mars 2027)<a class="headerlink" href="#4-trois-paris-pour-trois-mois-jusquau-9-mars-2027" title="Permanent link">¶</a></h2>
 <h3 id="pari-1-le-modele-lit-les-chiffres-puis-les-dessine">Pari 1 : le modèle lit les chiffres, puis les dessine<a class="headerlink" href="#pari-1-le-modele-lit-les-chiffres-puis-les-dessine" title="Permanent link">¶</a></h3>
-<p><strong>Cadrage</strong> : <a href="../model-reads-data/">le modèle lit les chiffres</a> (décisions prises, décisions ouvertes, plan en PR).</p>
+<p><strong>Cadrage</strong> : <a href="../model-reads-data/">le modèle lit les chiffres</a> (décisions prises, décisions ouvertes, plan en PR). Depuis, l'architecture a trois niveaux : le Host, une iframe pour le fil, qui garde ses chiffres dans un composant d'état et se relit sans requête, et une iframe de panneau pour l'artefact, sans état, qui rejoue avec les droits de qui regarde. Les « deux façons de rejouer » du point 4 ci-dessous sont remplacées par ce partage : figé dans le fil, vivant dans l'artefact.</p>
 <p><strong>Le constat, du mainteneur.</strong> Le modèle ne voit jamais les données. Il ne peut ni les interpréter, ni dire « le magasin perd 8 % sur la famille X, surtout le samedi », ni choisir le bon graphique après avoir vu la forme des chiffres. Sans lecture, BI Components affiche ; il n'analyse pas.</p>
 <p><strong>La direction, en clair</strong> :</p>
 <ol>
