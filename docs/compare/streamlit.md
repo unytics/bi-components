@@ -166,7 +166,7 @@ A team can want both. The dashboards that matter become applications; the questi
 A Streamlit application can show BI Components dashboards. The Python package of BI Components has the component: `from bi_components.streamlit import dashboard`, then `dashboard(html, resolve_query=resolve)`. Its JavaScript calls `embedDashboard` and is served by Streamlit, with no CDN. Streamlit draws the chat, the sidebar and the widgets, and the component shows the HTML written by the model, in its sandbox. The queries of the dashboard come back to Python as the value of the component, and Python answers them with the rights of the signed-in user.
 
 - [A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/): native widgets and one sandboxed dashboard. [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic).
-- [The playground, served by Streamlit](https://unytics.io/bi-components/examples/playground-streamlit/): a whole chat interface as one component.
+- [The playground, served by Streamlit](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit): a whole chat interface as one component, to run on your machine.
 - [How it works](../guides/python.md#streamlit), and the one thing to know: the queries of a render travel together, because a component has one value and each value is a run of the script.
 
 This is the setup to choose when the application is in Python and the dashboards are not written by its developers.

@@ -1,14 +1,14 @@
 // The example applications as they run on Cloud Run, in a real browser: the chat of the AI SDK in recorded mode,
-// the MCP server over HTTP, and the FastAPI app in front of Cube. Each address given is checked;
-// the others are skipped.
+// the MCP server over HTTP, and the image of the FastAPI app in front of Cube (not online). Each address given is
+// checked; the others are skipped.
 //
 //   AI_SDK_URL=http://localhost:8081/bi-components/examples/ai-sdk/live \
 //   MCP_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp \
-//   CUBE_BACKEND_URL=http://localhost:8083/bi-components/examples/cube-backend/app/ \
+//   CUBE_BACKEND_URL=http://localhost:8083/cube/app/ \
 //   node tests/example_apps.live.mjs
 //
 // The CI runs it against the images (job example-apps of tests.yml, and cube for the Cube app), and the deploy
-// against https://unytics.io (deploy-example-apps.yml). Checks:
+// against https://unytics.io (deploy-example-apps.yml, without the Cube app). Checks:
 // - the chat: a recorded question draws the refused dashboard's errors, then a dashboard whose components are all
 //   drawn with data from the server, with no console error;
 // - MCP: initialize, tools/list, then show_dashboard (one dashboard shown, one refused) and run_queries, whose rows

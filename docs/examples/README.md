@@ -20,7 +20,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 | Show dashboards in Claude or ChatGPT | [an MCP App](mcp-app.md): add `https://unytics.io/bi-components/examples/mcp-app/mcp` to your client, or run the server yourself |
 | Answer with dashboards in Open WebUI, the open-source chat interface | [in Open WebUI](open-webui.md) |
 | Show each user only their rows, with Supabase and no server | [Supabase from the browser](supabase/index.html): two accounts, row-level security by the JWT |
-| Answer the queries with Cube | [Cube from the browser](cube.md), or [Cube through your backend](cube-backend.md) ([try it online](https://unytics.io/bi-components/examples/cube-backend/app/)) |
+| Answer the queries with Cube | [Cube](cube.md): from the browser, or through your backend |
 
 ## Playground
 
@@ -51,7 +51,7 @@ You write the dashboard, the browser answers: `<source-table>` loads a file into
 | [GitHub stars](github-stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md) |
 | [Conference proposals](conference-proposals.md) | A nested JSON answer made flat by a SQL view, and a grid of charts to explore it. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
 | [Metrics documentation in Docusaurus](docusaurus-site.md) ([open it](https://unytics.io/bi-components/examples/docusaurus/)) | A Docusaurus site whose MDX pages say what each metric of the shop means, and show it: score cards, a line chart compared with the year before, breakdowns, a table, filters for each page, and the light and dark mode of the site. `bi-components/react` in the browser only, on DuckDB-WASM and the file of measures, whose definitions the pages print. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus) |
-| [Cube from the browser](cube.md) | Named measures answered by [Cube](../guides/cube.md#from-the-browser), queried by the page itself with `<source-cube>`. Two viewer profiles, each a token: Cube applies its countries. Public tokens, on public sample data. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) |
+| [Cube, from the browser](cube.md#from-the-browser) | Named measures answered by [Cube](../guides/cube.md#from-the-browser), queried by the page itself with `<source-cube>`. Two viewer profiles, each a token: Cube applies its countries. Public tokens, on public sample data. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) |
 | [Supabase from the browser](supabase/index.html) | Two demo accounts, Store North and Store South, and one dashboard answered by a live Supabase project from the browser: switch accounts and the numbers change, because Postgres row-level security reads the store from the JWT. Named measures only (`bi.bi_query`), no server of ours. `sample.sql` starts a project of yours. [Guide](../guides/supabase.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase) |
 
 ## 2 · Your backend
@@ -61,7 +61,7 @@ You write the dashboard, your server answers. No frame and no DuckDB-WASM: `<sou
 | Example | What it shows | Source |
 |---|---|---|
 | [A dashboard on a FastAPI backend](fastapi-direct.md) | A Markdown page of this site. Named measures (no `table` attribute), answered by the FastAPI server of the playground, used as it is. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request. The server answers named measures only; an endpoint can also accept SQL expressions and named queries ([guide](../guides/backend.md#3-sql-expressions-and-named-queries)). | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
-| [A dashboard on Cube, through your backend](cube-backend.md) | The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: [try it online](https://unytics.io/bi-components/examples/cube-backend/app/), or run Cube and FastAPI on your machine. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) |
+| [Cube, through your backend](cube.md#through-your-backend) | The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: run Cube and FastAPI on your machine. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) |
 
 ## 3 · Sandbox
 
@@ -69,8 +69,7 @@ Someone else writes the dashboard: a model, another user. It lives in `<iframe s
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Playground](https://unytics.io/bi-components/examples/playground/) | The chat product above, served by FastAPI: a static page and two endpoints. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi) |
-| [Playground, on Streamlit](https://unytics.io/bi-components/examples/playground-streamlit/) | The same playground served by Streamlit: the same interface as one full-page component, the same engine and the same answers. For teams already building with Streamlit. An application needs only one of the two servers: see [Python, FastAPI, Streamlit](../guides/python.md). | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit) |
+| [Playground](https://unytics.io/bi-components/examples/playground/) | The chat product above, served by FastAPI: a static page and two endpoints. The same playground can be served by Streamlit, as one full-page component, on your machine ([`servers/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit)); an application needs only one of the two servers: see [Python, FastAPI, Streamlit](../guides/python.md). | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi) |
 | [A Host with a semantic layer](sandbox-semantic-layer/host.html) | The smallest Host to read: a static page, no server. Generated dashboards including custom ECharts charts and a hostile page, a light and dark switch without reload, user profiles with row-level security, and a live view of the messages between the frame and the Host. Named measures, answered by a JavaScript simulation of a measures engine (see below). | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer) |
 | [A Host with direct queries](sandbox-direct-queries/host.html) | SQL expressions from the frame. The Host validates each query (`validateTableSpec`: the columns of `orders` only), compiles it to SQL, runs it in its own DuckDB-WASM and shows the SQL it ran. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) |
 | [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) | A sandboxed dashboard as one element of an ordinary Streamlit page, among native widgets: a select box for the viewer, a toggle for the theme, tabs. Queries are answered in Python by DuckDB, with row-level security. Start here to add dashboards to a Streamlit app. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
@@ -114,7 +113,7 @@ These folders are not pages. The examples above run on them.
 |---|---|---|
 | [`data`](https://github.com/unytics/bi-components/tree/main/docs/examples/data) | The sample orders (`orders.csv`, written by `generate_orders.mjs`) and their file of measures (`measures.json`). | Every example, the tests and the [evaluations](../guides/evals.md) |
 | [`metricflow`](https://github.com/unytics/bi-components/tree/main/docs/examples/metricflow) | A dbt project on the orders, with the same measures, for [MetricFlow](../guides/metricflow.md). | The playground, as a second engine |
-| [`cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) | A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. [Guide](../guides/cube.md) | [Cube from the browser](cube.md), [Cube through your backend](cube-backend.md), the playground |
+| [`cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) | A Cube server on the orders, with the same measures, and two pages to run with it: a dashboard answered through FastAPI, and one whose tokens are signed for each viewer by a server. [Guide](../guides/cube.md) | [Cube](cube.md), the playground |
 
 ## Run them locally
 
@@ -146,6 +145,6 @@ Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http
 
 The React, Vue and SvelteKit apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
 
-The playground, the Streamlit example, the Cube server, the MCP App and the chat on the AI SDK are applications: see their pages ([Cube through your backend](cube-backend.md), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md)) or their READMEs.
+The playground, the Streamlit example, the Cube server, the MCP App and the chat on the AI SDK are applications: see their pages ([Cube](cube.md#run-it), [MCP App](mcp-app.md), [AI SDK](ai-sdk.md)) or their READMEs.
 
 The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download `dist/bi-components.js`, next to the `dist/bi-components-host.js` their Host imports.

@@ -1,8 +1,9 @@
 # Deploys the example applications to Cloud Run, one image and one service each:
 #   the chat of the AI SDK example (docs/examples/ai-sdk), in recorded mode: no model and no key are deployed,
 #   the recorded answers of lib/recorded.mjs reply;
-#   the MCP server of docs/examples/mcp-app, a remote MCP server over streamable HTTP, read-only;
-#   the FastAPI app of docs/examples/cube (app.py), in front of the Cube that deploy-playground.yml deploys.
+#   the MCP server of docs/examples/mcp-app, a remote MCP server over streamable HTTP, read-only.
+# (The FastAPI app of docs/examples/cube, Dockerfile.app, is no longer deployed: the page examples/cube/ queries
+# the Cube of deploy-playground.yml from the browser. The job cube of tests.yml still builds and checks its image.)
 # Then deploys the Cloudflare Worker that routes unytics.io to them, and checks them there in Chromium.
 #
 # Same Google Cloud project, secrets and service accounts as deploy-playground.yml: see README.md in this folder.
@@ -15,19 +16,13 @@ on:
     paths:
       - 'docs/examples/ai-sdk/**'
       - 'docs/examples/mcp-app/**'
-      - 'docs/examples/cube/app.py'
-      - 'docs/examples/cube/dashboard.html'
-      - 'docs/examples/cube/static.html'
-      - 'docs/examples/cube/Dockerfile.app'
       - 'docs/examples/data/**'
-      # The apps import src/ and dist/ of the repository (built in the images), the Cube app the Python package
+      # The apps import src/ and dist/ of the repository (built in the images)
       - 'src/**'
       - 'scripts/**'
       - 'packages/**'
       - 'package.json'
       - 'package-lock.json'
-      - 'python/src/**'
-      - 'schema/**'
       - '.dockerignore'
       - 'tests/example_apps.live.mjs'
       - 'tests/router_worker.test.mjs'
@@ -49,14 +44,9 @@ jobs:
     env:
       AI_SDK_SERVICE: bi-components-ai-sdk
       MCP_APP_SERVICE: bi-components-mcp-app
-      CUBE_BACKEND_SERVICE: bi-components-cube-backend
       # Their paths under unytics.io: under the page of each example, which stays on the static site
       AI_SDK_PATH: /bi-components/examples/ai-sdk/live
       MCP_APP_PATH: /bi-components/examples/mcp-app/mcp
-      CUBE_BACKEND_PATH: /bi-components/examples/cube-backend/app
-      # The Cube of deploy-playground.yml, and the path of its REST API (CUBE_BASE_PATH there)
-      CUBE_SERVICE: bi-components-cube
-      CUBE_API_PATH: /bi-components/examples/cube-api/v1
       SITE: https://unytics.io
       PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
       REGION: ${{ secrets.GCP_REGION }}
@@ -77,8 +67,7 @@ jobs:
       - name: Build the images
         run: |
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          for pair in ai-sdk=docs/examples/ai-sdk/Dockerfile mcp-app=docs/examples/mcp-app/Dockerfile \
-                      cube-backend=docs/examples/cube/Dockerfile.app; do
+          for pair in ai-sdk=docs/examples/ai-sdk/Dockerfile mcp-app=docs/examples/mcp-app/Dockerfile; do
             image="$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/${pair%%=*}:$GITHUB_SHA"
             docker build -f "${pair#*=}" -t "$image" .
             docker push "$image"
@@ -86,11 +75,8 @@ jobs:
 
       # Nothing is kept between two requests: any instance answers, and none runs without visitors. The data is the
       # public sample orders, read-only. No model key: the chat answers with its recorded answers (no MODEL).
-      # The Cube app uses the secret of the Cube service: CUBE_API_SECRET if the repository has one, else the public
-      # one of the example (see deploy-playground.yml). --set-env-vars replaces every variable.
+      # --set-env-vars replaces every variable.
       - name: Deploy to Cloud Run
-        env:
-          CUBE_API_SECRET: ${{ secrets.CUBE_API_SECRET }}
         run: |
           deploy() {  # service, image, more flags
             service=$1; image=$2; shift 2
@@ -106,14 +92,6 @@ jobs:
           }
           deploy "$AI_SDK_SERVICE" ai-sdk
           deploy "$MCP_APP_SERVICE" mcp-app --set-env-vars "MCP_PATH=$MCP_APP_PATH"
-          cube=$(gcloud run services describe "$CUBE_SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' || true)
-          if [ -z "$cube" ]; then
-            echo "::warning::No Cloud Run service $CUBE_SERVICE (deploy-playground.yml deploys it): the Cube app is not deployed"
-          else
-            secret="${CUBE_API_SECRET:-dev-secret-for-the-example}"
-            deploy "$CUBE_BACKEND_SERVICE" cube-backend \
-              --set-env-vars "^|^BASE_URL_PATH=${CUBE_BACKEND_PATH#/}|CUBE_URL=$cube$CUBE_API_PATH|CUBE_PUBLIC_URL=$SITE$CUBE_API_PATH|CUBEJS_API_SECRET=$secret"
-          fi
 
       # Each service, at its Cloud Run address: a new revision takes a while to start (up to 3 minutes)
       - name: Check the services
@@ -136,12 +114,6 @@ jobs:
           wait_for "$MCP_APP_SERVICE: initialize" '"serverInfo"' -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
             --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"deploy","version":"1"}}}' \
             "$(origin "$MCP_APP_SERVICE")$MCP_APP_PATH"
-          cube_backend=$(origin "$CUBE_BACKEND_SERVICE")
-          if [ -n "$cube_backend" ]; then
-            wait_for "$CUBE_BACKEND_SERVICE: the page" 'source-api' "$cube_backend$CUBE_BACKEND_PATH/"
-            wait_for "$CUBE_BACKEND_SERVICE: the queries, answered by Cube" '"rows"' -X POST -H 'content-type: application/json' \
-              --data '{"profile":"global_hq","queries":{"a":{"mode":"semantic","metrics":["revenue"],"dimensions":["country"]}}}' "$cube_backend$CUBE_BACKEND_PATH/api/queries"
-          fi
 
       # Cloudflare Worker on unytics.io: each application path -> its service, the Python examples of
       # deploy-playground.yml included. See .github/workflows/cloudflare. The service URLs contain secret values
@@ -153,7 +125,7 @@ jobs:
         run: .github/workflows/cloudflare/deploy.sh "$AI_SDK_SERVICE" "$MCP_APP_SERVICE"
 
       # The applications on unytics.io, in Chromium: a recorded question draws a dashboard whose queries are
-      # answered, the MCP server lists and calls its tools, the Cube app draws its two pages
+      # answered, the MCP server lists and calls its tools
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -161,7 +133,4 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
-          cube_backend=""
-          if gcloud run services describe "$CUBE_BACKEND_SERVICE" --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then cube_backend="$SITE$CUBE_BACKEND_PATH/"; fi
-          AI_SDK_URL="$SITE$AI_SDK_PATH" MCP_URL="$SITE$MCP_APP_PATH" CUBE_BACKEND_URL="$cube_backend" CI=1 \
-            node tests/example_apps.live.mjs
+          AI_SDK_URL="$SITE$AI_SDK_PATH" MCP_URL="$SITE$MCP_APP_PATH" CI=1 node tests/example_apps.live.mjs

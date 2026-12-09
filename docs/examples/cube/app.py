@@ -19,8 +19,8 @@ of Cube could apply rules of its own.
     CUBE_URL             the Cube server (http://localhost:4000)
     CUBEJS_API_SECRET    the secret Cube checks the tokens with (the example's by default)
     CUBE_PUBLIC_URL      the REST API of Cube as the browser reaches it, for /static (http://localhost:4000/cubejs-api/v1)
-    BASE_URL_PATH        the path the app is served under ('' by default; bi-components/examples/cube-backend/app
-                         on the site, Dockerfile.app). The pages use relative addresses.
+    BASE_URL_PATH        the path the app is served under ('' by default; a path such as cube/app behind a proxy).
+                         The pages use relative addresses.
 
 `npx bi-components test-engine http://127.0.0.1:8000/api/queries` runs the conformance suite against it.
 """
@@ -104,7 +104,7 @@ async def queries(request: Request) -> dict:
         raise HTTPException(400, str(error)) from None
 
 
-# Served under a path (https://unytics.io/bi-components/examples/cube-backend/app/): the app is mounted there, and
+# Served under a path (https://example.com/cube/app/, behind a proxy): the app is mounted there, and
 # the path without its final slash leads to the page, whose relative addresses need it
 BASE_URL_PATH = os.environ.get("BASE_URL_PATH", "").strip("/")
 if BASE_URL_PATH:

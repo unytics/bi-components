@@ -12,12 +12,10 @@ cd "$(dirname "$0")"
 # Variable of worker.js = Cloud Run service
 SERVICES=(
   PLAYGROUND_ORIGIN=bi-components-playground
-  PLAYGROUND_STREAMLIT_ORIGIN=bi-components-streamlit
   STREAMLIT_BASIC_ORIGIN=bi-components-streamlit-example
   CUBE_ORIGIN=bi-components-cube
   AI_SDK_ORIGIN=bi-components-ai-sdk
   MCP_APP_ORIGIN=bi-components-mcp-app
-  CUBE_BACKEND_ORIGIN=bi-components-cube-backend
 )
 
 # One call for every service: if it fails, nothing is deployed (a missing address would cut a path that works)

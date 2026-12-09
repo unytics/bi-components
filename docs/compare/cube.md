@@ -4,7 +4,7 @@
 
 So Cube is two things for BI Components:
 
-- **An engine to sit on.** Cube Core answers the queries of the components: the Python package has [an engine for it](../guides/cube.md), and [an example](../examples/cube-backend.md) runs a dashboard on a self-hosted Cube. This is not a choice between the two.
+- **An engine to sit on.** Cube Core answers the queries of the components: the Python package has [an engine for it](../guides/cube.md), and [an example](../examples/cube.md#through-your-backend) runs a dashboard on a self-hosted Cube. This is not a choice between the two.
 - **An alternative for embedded analytics.** Cube Cloud's dashboards and chat, embedded with a signed session, do what BI Components does in your product, in another way.
 
 This page was written in December 2026, from Cube's [README](https://github.com/cube-js/cube), [pricing](https://cube.dev/pricing) and [embedding documentation](https://docs.cube.dev/embedding/iframe/auth/signed.md). Check them for what changed since.
