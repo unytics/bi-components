@@ -670,7 +670,7 @@ class ChartElement extends HTMLElement {
       // feature) is for the author, in the component. An error JavaScript raises itself (a TypeError such as "Cannot
       // read properties of undefined") is a bug: it goes to the console too, with its stack, once.
       if (log && !querying && JS_ERRORS.some((type) => error instanceof type)) {
-        console.error(`<${this.localName}> could not render:`, error);
+        console.error(`<${this.localName}> could not render: ${message}`, error);
       }
       if (stopped) {
         console.warn(`<${this.localName}> failed ${this.guard.limit} times in ${this.guard.windowMs / 1000} s: it stops rendering until its attributes or the filters change.`);
