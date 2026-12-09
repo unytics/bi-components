@@ -19,7 +19,19 @@ const HOST_ONLY = 'script, bi-artifact-card, bi-message, bi-conversation, source
 
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // In the text of a <script> element: no "<", so that no value can close it
-const scriptJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
+// Readable in the saved text: one key per line, and one line per element of a list (a column, a row of the result).
+const scriptJson = (value) => {
+  // A value on one line, with a space after each comma and colon: a long row wraps between its fields
+  const line = (item) => (Array.isArray(item) ? `[${item.map(line).join(', ')}]`
+    : item && typeof item === 'object' ? `{${Object.entries(item).map(([key, inner]) => `${JSON.stringify(key)}: ${line(inner)}`).join(', ')}}`
+      : JSON.stringify(item) ?? 'null');
+  const text = value && typeof value === 'object' && !Array.isArray(value)
+    ? `{\n${Object.entries(value).map(([key, item]) => `  ${line(key)}: ${Array.isArray(item) && item.length
+      ? `[\n${item.map((element) => `    ${line(element)}`).join(',\n')}\n  ]`
+      : line(item)}`).join(',\n')}\n}`
+    : line(value);
+  return text.replace(/</g, '\\u003c');
+};
 // The document of the frame before any message: the two scripts of the frame, inline
 const SHELL = Promise.all(['rows_answer.js', 'conversation_frame.js'].map((file) => fetch(new URL(file, import.meta.url)).then((response) => response.text())))
   .then((codes) => codes.map((code) => `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`).join('\n'));
@@ -102,11 +114,13 @@ export function embedConversation(container, { document: saved, css = '', onOpen
   };
   window.addEventListener('message', listener);
 
-  // Messages go before the state entries, entries at the end: the document stays in the shape of model-reads-data.md §5.1
-  const insertMessage = (fragment) => {
-    const at = text.search(/<script type="application\/json" data-bi-state=/);
-    const index = at >= 0 ? at : text.lastIndexOf('</bi-conversation>');
-    text = `${text.slice(0, index)}${fragment}\n${text.slice(index)}`;
+  // Each state entry comes right after the message of the agent that queried it: the text says which answer made
+  // which result (the frame reads the entries wherever they are). Until that message is final, its entries wait here.
+  let waiting = [];  // [[id, entry]]
+  const stateScript = ([id, entry]) => `<script type="application/json" data-bi-state="${id}">\n${scriptJson(entry)}\n</script>\n`;
+  const insertMessage = (fragment, entries = []) => {
+    const index = text.lastIndexOf('</bi-conversation>');
+    text = `${text.slice(0, index)}${fragment}\n${entries.map(stateScript).join('')}${text.slice(index)}`;
     onChange(text);
   };
 
@@ -124,8 +138,11 @@ export function embedConversation(container, { document: saved, css = '', onOpen
       post({ type: 'message', id, role, html, done: true });
       return id;
     },
+    // The answer to come: shown as a loader while the agent thinks, never saved
     startMessage() {
-      return `m${++sequence}`;
+      const id = `m${++sequence}`;
+      post({ type: 'message', id, role: 'assistant', pending: true });
+      return id;
     },
     // A piece of text while the agent writes: shown, never saved
     appendText(id, delta) {
@@ -135,7 +152,8 @@ export function embedConversation(container, { document: saved, css = '', onOpen
     finishMessage(id, modelHtml, { cards = [] } = {}) {
       const { html: clean, removed } = cleanModelHtml(modelHtml);
       const html = [clean, ...cards.map(cardHtml)].join('\n');
-      insertMessage(`<bi-message from="assistant" id="${id}">${html}</bi-message>`);
+      insertMessage(`<bi-message from="assistant" id="${id}">${html}</bi-message>`, waiting);
+      waiting = [];
       post({ type: 'message', id, role: 'assistant', html, done: true });
       return { html, removed };
     },
@@ -147,9 +165,7 @@ export function embedConversation(container, { document: saved, css = '', onOpen
       if (conversation.entries()[id]) {
         return false;  // already in the document
       }
-      const index = text.lastIndexOf('</bi-conversation>');
-      text = `${text.slice(0, index)}<script type="application/json" data-bi-state="${id}">${scriptJson(entry)}</script>\n${text.slice(index)}`;
-      onChange(text);
+      waiting.push([id, entry]);  // saved with the message that cites it (finishMessage)
       post({ type: 'state', id, entry });
       return true;
     },
@@ -158,11 +174,12 @@ export function embedConversation(container, { document: saved, css = '', onOpen
     },
     // The state entries of the document, read from the text of the Host: { q_...: entry }
     entries() {
-      return Object.fromEntries([...text.matchAll(STATE)].map((match) => [match[1], JSON.parse(match[2])]));
+      return Object.fromEntries([...[...text.matchAll(STATE)].map((match) => [match[1], JSON.parse(match[2])]), ...waiting]);
     },
     // Another document (a saved one) in the same frame: the frame is loaded again, then gets the text
     load(nextText) {
       text = nextText;
+      waiting = [];
       onChange(text);
       ready = false;
       sequence = lastId();

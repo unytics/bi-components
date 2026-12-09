@@ -96,10 +96,10 @@ class ScoreCard extends InlineValue {
       .delta.neutral { background: color-mix(in srgb, currentColor 8%, transparent); }
       .delta-label, .target-text { color: var(--bic-muted, inherit); }
       .sparkline { display: block; margin: .5rem 0 0; width: 100%; max-width: 100%; height: 28px; overflow: visible; }
-      .sparkline polyline { fill: none; stroke: var(--bic-primary, #1240e0); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+      .sparkline polyline { fill: none; stroke: var(--bic-primary, #0e7490); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
       .target { margin: .6rem 0 0; }
       .target-bar { height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 10%, transparent); }
-      .target-fill { height: 100%; border-radius: 2px; background: var(--bic-primary, #1240e0); }
+      .target-fill { height: 100%; border-radius: 2px; background: var(--bic-primary, #0e7490); }
       .target.reached .target-fill { background: var(--bic-success, #0b7a3e); }
       .target-text { margin-top: .3rem; font-size: .8125em; }
       ${RULE_CSS}

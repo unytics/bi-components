@@ -1299,7 +1299,7 @@ await check('score card in the sandbox: value, comparison and sparkline arrive, 
 });
 
 await check('conversation and artifacts · prototype: a scripted conversation, answers drawn from the state with no query, an artifact only on request, signed at save, Code views, refresh, save and reopen', async () => {
-  const page = await open(context, `${url}/docs/examples/conversation-artifacts/index.html`);
+  const page = await open(context, `${url}/docs/examples/conversation-artifacts/index.html?speed=8`);  // ?speed: the same turns, faster
   await page.waitForFunction(() => window.demo && document.querySelector('#console').textContent.includes('conversation'));
   // The document of a frame of embedDashboard is nested in the iframe it creates: the one under `selector`
   const inner = async (selector, ready, arg) => {
@@ -1318,25 +1318,31 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   const chartData = (frame) => frame.evaluate(() => window.bic.components().filter((element) => element.localName === 'bar-chart')
     .map((element) => JSON.stringify([element.getAttribute('table'), element.chart.getOption().series[0].data])));
   const cards = (frame) => frame.evaluate(() => document.querySelectorAll('bi-artifact-card').length);
-  // One click: the message of the person, or the answer of the agent
+  // One click: a whole turn
   const play = async () => {
     const position = await page.evaluate(() => window.demo.position);
     await page.click('#step');
     await page.waitForFunction((p) => window.demo.busy === false && window.demo.position === p + 1, position);
   };
-  const turn = async () => {
-    await play();
-    await play();
-  };
+  const turn = play;  // one click: the question, the agent thinking, its answer
   assert.equal(await page.locator('#step').textContent(), 'Start the conversation');
   const total = await page.evaluate(() => window.demo.steps);
 
   step('turn 1: query_data, a state entry, a key figure; no card');
-  await play();
+  // While the agent thinks: the question in the thread, a loader in place of the answer, the button disabled
+  await page.click('#step');
+  assert.ok(await page.locator('#step').isDisabled());
+  const loading = await inner('#thread', () => Boolean(document.querySelector('bi-message[from="assistant"][pending]')));
+  assert.equal(await loading.evaluate(() => document.querySelector('bi-message[from="user"]').textContent), await page.evaluate(() => window.demo.firstQuestion));
+  assert.equal(await loading.evaluate(() => getComputedStyle(document.querySelector('bi-message[pending]'), '::after').content), '""');
+  await page.waitForFunction(() => window.demo.busy === false && window.demo.position === 1);
   assert.equal(await page.locator('#step').textContent(), 'Continue');
-  assert.match(await page.locator('#step-count').textContent(), new RegExp(`Step 1 / ${total}`));
-  await play();
+  assert.match(await page.locator('#step-count').textContent(), new RegExp(`Turn 1 / ${total}`));
   let thread = await threadFrame(2);
+  // The loader is gone, and the text came in several pieces before the final message
+  assert.equal(await thread.evaluate(() => document.querySelectorAll('bi-message[pending]').length), 0);
+  assert.ok(await thread.evaluate(() => Math.min(...Object.values(window.conversationFrame.streamed))) > 1);
+  assert.equal(await thread.evaluate(() => window.conversationFrame.pending), 1);
   await settle(thread);
   assert.equal(await page.evaluate(() => window.demo.counts.server), 1);  // query_data, once
   assert.deepEqual(await states(thread), ['score-card:ready']);
@@ -1369,6 +1375,9 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   await page.click('[data-pane="thread"] [data-view="code"]');
   assert.match(await page.locator('#thread-code-text').textContent(), /<script type="application\/json" data-bi-state="q_[0-9a-f]{8}">/);
   assert.equal(await page.locator('#thread-code-text').textContent(), await page.evaluate(() => window.demo.conversation.text));
+  // Each state entry right after the answer that queried it, its JSON one key and one row per line; the lines wrap
+  assert.match(await page.locator('#thread-code-text').textContent(), /<\/bi-message>\n<script type="application\/json" data-bi-state="q_[0-9a-f]{8}">\n\{\n  "columns": \[\n    \{/);
+  assert.equal(await page.locator('#thread-code-text').evaluate((pre) => getComputedStyle(pre).whiteSpace), 'pre-wrap');
   assert.ok(await page.locator('#thread-copy').isVisible());
   // The code replaces the frame: the frame is not drawn under it
   assert.ok(await page.locator('#thread iframe').isHidden());
@@ -1426,7 +1435,7 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   step('turn 5: a change gives version 2 of the same artifact, in the same panel frame');
   await turn();
   assert.equal(await page.locator('#step').textContent(), 'Restart');
-  assert.match(await page.locator('#step-count').textContent(), new RegExp(`Step ${total} / ${total}`));
+  assert.match(await page.locator('#step-count').textContent(), new RegExp(`Turn ${total} / ${total}`));
   thread = await threadFrame(10);
   assert.equal(await cards(thread), 2);
   await thread.locator('bi-artifact-card[version="2"] button').click();
@@ -1840,7 +1849,7 @@ await check('data table · cell formats bar, heatmap, delta: drawn from the rows
   await page.evaluate(() => document.getElementById('full').removeAttribute('page-size'));
   await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelectorAll('tbody tr').length === 15);
   const price = await cells(page, '#full', 3);
-  assert.deepEqual(price.body.map((cell) => Number(cell.style.match(/var\(--bic-primary, #1240e0\) (\d+)%, transparent\)$/)[1])), prices.map(shade));
+  assert.deepEqual(price.body.map((cell) => Number(cell.style.match(/var\(--bic-primary, #0e7490\) (\d+)%, transparent\)$/)[1])), prices.map(shade));
   assert.deepEqual([...new Set(prices.map(shade))].filter((value) => value === 0 || value === 45).sort(), [0, 45]);
   const transparent = price.body[prices.indexOf(Math.min(...prices))].background;
   assert.match(transparent, /^rgba\(0, 0, 0, 0\)$|\/ 0\)$/);
@@ -4014,7 +4023,7 @@ await check('print a page: charts as vector drawings, every row of a table, no b
     assert.equal(paper.noPrint, false);
     assert.equal(paper.pageBreak, 'page');
     assert.equal(paper.keptWhole, 'avoid');
-    assert.deepEqual([paper.background, paper.text], ['rgb(255, 255, 255)', 'rgb(11, 16, 32)'], 'light colours on paper, whatever the theme');
+    assert.deepEqual([paper.background, paper.text], ['rgb(255, 255, 255)', 'rgb(20, 20, 19)'], 'light colours on paper, whatever the theme');
     // The drawing has the colours of a light page: its text is dark
     const fills = await page.evaluate(() => [...document.getElementById('chart').shadowRoot.querySelectorAll('.bic-print-figure svg text')].map((text) => text.getAttribute('fill')));
     assert.ok(fills.length && fills.every((fill) => !/229, 231, 235|#e5e7eb/i.test(fill)), fills.join(' '));
@@ -4819,10 +4828,10 @@ await check('layout.css: no sideways scroll at 400 and 1200 px, score cards in o
   step('dark mode: from the system, and from data-theme, which wins over it');
   const colours = () => page.evaluate(() => ({ ground: getComputedStyle(document.body).backgroundColor, card: getComputedStyle(document.getElementById('left')).backgroundColor, text: getComputedStyle(document.body).color }));
   const light = await colours();
-  assert.deepEqual(light, { ground: 'rgb(255, 255, 255)', card: 'rgb(255, 255, 255)', text: 'rgb(11, 16, 32)' });
+  assert.deepEqual(light, { ground: 'rgb(250, 249, 245)', card: 'rgb(255, 255, 255)', text: 'rgb(20, 20, 19)' });
   await page.emulateMedia({ colorScheme: 'dark' });
   const dark = await colours();
-  assert.deepEqual(dark, { ground: 'rgb(10, 13, 24)', card: 'rgb(17, 22, 42)', text: 'rgb(233, 236, 245)' });
+  assert.deepEqual(dark, { ground: 'rgb(21, 26, 34)', card: 'rgb(17, 22, 42)', text: 'rgb(233, 236, 245)' });
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
   assert.deepEqual(await colours(), light);
   await page.evaluate(() => { delete document.documentElement.dataset.theme; });
@@ -4833,7 +4842,7 @@ await check('layout.css: no sideways scroll at 400 and 1200 px, score cards in o
   assert.deepEqual(await colours(), dark);
   // The charts follow: the text of their axes is the light text of the dark theme
   const axis = await page.evaluate(() => window.bic.find('#left').chart.getOption().xAxis[0].axisLabel?.color);
-  assert.ok(axis && axis !== 'rgb(83, 91, 110)' && axis !== '#535b6e', `${axis}`);
+  assert.ok(axis && axis !== 'rgb(115, 114, 108)' && axis !== '#73726c', `${axis}`);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

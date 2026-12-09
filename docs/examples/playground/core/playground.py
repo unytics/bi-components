@@ -19,7 +19,7 @@ from bi_components import Conversation, QueryError
 from bi_components.cube import cube_engine
 from bi_components.views import extract_views
 
-from .bundler import FRONTEND, REPO_ROOT, build_host_component_js, components_url
+from .bundler import FRONTEND, REPO_ROOT, build_host_component_js, components_url, stylesheet_address
 from .conversations import CONVERSATIONS
 from .exploration import exploration_engine, views_prompt
 from .semantic_engine import MODEL, dbt_semantic_layer_engine, metricflow_engine, orders_connection, semantic_engine
@@ -29,8 +29,8 @@ REPO_URL = "https://github.com/unytics/bi-components"
 MAX_QUERIES_PER_BATCH = 100
 
 # What every dashboard gets besides the components and their layout.css (embedDashboard gives it to each frame):
-# nothing more. A model writes the tags in reading order and no CSS; core/dashboard.css sets the colours of the
-# product. Stylesheets (.css) or classic scripts (.js) listed here would be downloaded by the frame, and by no
+# nothing more. A model writes the tags in reading order and no CSS, and the colours are the default theme of the
+# library. Stylesheets (.css) or classic scripts (.js) listed here would be downloaded by the frame, and by no
 # one else. See docs/guides/sandbox.md.
 DASHBOARD_RESOURCES: list[str] = []
 
@@ -137,13 +137,17 @@ def interface_js() -> str:
     return build_host_component_js(resources=DASHBOARD_RESOURCES, url=components_url())
 
 
+def stylesheets() -> list[str]:
+    """The stylesheets of the library the page links to, by their address: `conversation.css` of the same build as
+    `bi-components.js` (`BI_COMPONENTS_URL`, or the build of the main branch). The thread, the cards of the
+    dashboards and the panel that shows one look as in any page with BI Components."""
+    return [stylesheet_address(components_url())]
+
+
 def interface_css() -> str:
-    """The look of the playground: conversation.css of BI Components (the thread, its messages, the cards of the
-    dashboards), then frontend/playground_ui.css (everything else). conversation.css comes from dist/ (`npm run
-    build`; the image of the playground has it), or from src/ in a repository not built yet."""
-    built = REPO_ROOT / "dist" / "conversation.css"
-    library = (built if built.exists() else REPO_ROOT / "src" / "conversation.css").read_text(encoding="utf-8")
-    return library + "\n" + (FRONTEND / "playground_ui.css").read_text(encoding="utf-8")
+    """The look of what is the playground's own (frontend/playground_ui.css): the sidebar, the composer, the account
+    menu, the dialog. It comes after the stylesheets of the library (`stylesheets()`), and may override them."""
+    return (FRONTEND / "playground_ui.css").read_text(encoding="utf-8")
 
 
 @lru_cache(maxsize=4)
@@ -244,13 +248,11 @@ def static_data(server: str) -> dict:
     # Where "set this up at my company" leads. Given by the deployment; without it, the repository.
     contact_url = os.environ.get("CONTACT_URL")
     model = language_model()
-    dashboard_css = (FRONTEND.parent / "core" / "dashboard.css").read_text(encoding="utf-8")
     return {
         "server": server,
         "model": model[1] if model else None,  # the name of the connected model: the reply box then asks it
         "conversations": recorded_conversations(),
         "system_prompt": system_prompt(),
-        "dashboard_css": dashboard_css,
         "logo": logo(),
         "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/generative-ai/", "source": f"{REPO_URL}/tree/main/docs/examples/playground"},
         "contact": {

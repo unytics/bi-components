@@ -10,6 +10,7 @@
 // 3. it draws the <bi-artifact-card> elements, whose click asks the Host to open an artifact.
 //
 //   Host -> frame: conversation { html }      the whole document, when the frame is (re)loaded
+//                  message { id, pending }    the agent thinks: an empty <bi-message pending>, a loader
 //                  message { id, role, delta } a piece of text while the agent writes
 //                  message { id, role, html, done: true }   the final message, checked by the Host
 //                  state { id, entry }        one state entry, sent before the message that cites it
@@ -18,7 +19,8 @@
 //                  open-artifact { ref, version }    a request, which the Host checks
 (() => {
   const post = (message) => parent.postMessage(message, '*');
-  const stats = { answered: 0 };
+  // answered: components answered from the state; pending: loaders shown; streamed: pieces of text per message
+  const stats = { answered: 0, pending: 0, streamed: {} };
   window.conversationFrame = stats;  // read by the end-to-end test
 
   const thread = () => document.querySelector('bi-conversation');
@@ -90,21 +92,29 @@
     }
   });
 
-  function message({ id, role, delta, html, done }) {
+  function message({ id, role, delta, html, done, pending }) {
     let element = [...document.querySelectorAll('bi-message')].find((item) => item.id === id);
     if (!element) {
       element = document.createElement('bi-message');
       element.id = id;
       element.setAttribute('from', role === 'user' ? 'user' : 'assistant');
-      thread().insertBefore(element, thread().querySelector('script[data-bi-state]'));
+      thread().append(element);  // after everything: the state entries are in the text too, after their message
     }
-    if (done) {
+    if (pending) {
+      // The agent thinks: conversation.css draws a loader in the empty message, until its first piece of text
+      element.setAttribute('pending', '');
+      stats.pending += 1;
+    }
+    else if (done) {
+      element.removeAttribute('pending');
       element.removeAttribute('data-streaming');
       element.innerHTML = html;
       annotate(element);
     }
     else {
+      element.removeAttribute('pending');
       element.setAttribute('data-streaming', '');
+      stats.streamed[id] = (stats.streamed[id] || 0) + 1;
       let text = element.querySelector('.streaming-text');
       if (!text) {
         text = document.createElement('p');

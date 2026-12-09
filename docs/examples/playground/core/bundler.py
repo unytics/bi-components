@@ -9,6 +9,9 @@
 - the stylesheets and scripts every dashboard gets (`resources` of `embedDashboard`), which the frame downloads;
 - two fonts.
 
+The page also links to `conversation.css` of the same build (`stylesheet_address`): the look of the thread and of
+the panel comes from the library, not from a copy.
+
 Both files are built from `src/` by `npm run build` at the root of the repository (into `dist/`): the
 documentation site publishes the build of the main branch, and npm each released version.
 """
@@ -48,6 +51,13 @@ def host_address(url: str = COMPONENTS_URL) -> str:
     if not re.fullmatch(r"https?://[^/?#]+/(?:[^?#]*/)?bi-components\.js", url):
         raise ValueError(f"Give the full address of bi-components.js, got {url!r}")
     return url[: -len("bi-components.js")] + "bi-components-host.js"
+
+
+def stylesheet_address(url: str = COMPONENTS_URL) -> str:
+    """The address of `conversation.css`, published next to `bi-components.js` (the same build, the same folder):
+    the look of the thread, of the cards of the dashboards and of the panel that shows one. The page links to it,
+    as a static page with BI Components does, so the playground looks like what the library gives."""
+    return host_address(url)[: -len("bi-components-host.js")] + "conversation.css"
 
 
 def cube_address(url: str = COMPONENTS_URL) -> str:

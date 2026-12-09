@@ -117,11 +117,21 @@ class BundlerTest(unittest.TestCase):
         for own in ("st.components", "embedDashboard(", "srcdoc", "pending_queries"):
             self.assertNotIn(own, source)
 
-    def test_the_thread_takes_the_conversation_css_of_the_library(self):
-        # conversation.css of BI Components first, then the playground's own rules, which may override it
+    def test_the_page_links_the_conversation_css_of_the_library(self):
+        # conversation.css of the same build as the components, by its address: the thread, the cards and the panel
+        # look as in any page with BI Components, and the playground's own file copies nothing of it
+        self.assertEqual(bundler.stylesheet_address(), "https://unytics.io/bi-components/dist/conversation.css")
+        self.assertEqual(bundler.stylesheet_address("http://localhost:8000/dist/bi-components.js"), "http://localhost:8000/dist/conversation.css")
+        self.assertEqual(playground.stylesheets(), [bundler.stylesheet_address(bundler.components_url())])
         css = playground.interface_css()
-        self.assertLess(css.index('bi-message[from="user"]'), css.index(".pg {"))
-        self.assertIn('<bi-message from="user">', (bundler.FRONTEND / "playground_ui.js").read_text(encoding="utf-8"))
+        for library in ("bi-artifact-panel", "bi-panel-header", "bi-code-view", "bi-segmented", "bi-message"):
+            self.assertNotRegex(css, rf"(?m)^{library}\b")  # no rule of its own starts with a tag of the library
+        self.assertNotRegex(css, r"--bic-(fg|bg|muted|border|ground|primary|palette)\s*:")  # the colours are the theme of the library
+        ui = (bundler.FRONTEND / "playground_ui.js").read_text(encoding="utf-8")
+        for tag in ("<bi-artifact-panel", "<bi-panel-header>", "<bi-versions>", "<bi-code-view", "<bi-segmented"):
+            self.assertIn(tag, ui)
+        self.assertNotIn("dashboard_css", ui)
+        self.assertIn('<bi-message from="user">', ui)
 
     def test_fonts_are_embedded_when_they_can_be_fetched(self):
         css = bundler.font_faces(self.cache, lambda url: b"font")
@@ -366,8 +376,6 @@ class ConversationsTest(unittest.TestCase):
                 self.assertNotRegex(dashboard["html"], r"<style|\bstyle=|\.style\b|cssText")
                 # No class: <bi-row> puts components side by side (no CSS framework, no class of layout.css)
                 self.assertEqual(set(re.findall(r'class="([^"]*)"', dashboard["html"])), set())
-        css = (HERE / "core" / "dashboard.css").read_text(encoding="utf-8")
-        self.assertNotRegex(css, r"url\(|@import|https?://")
 
     def test_system_prompt_has_the_dictionary_placeholders(self):
         prompt = (HERE / "core" / "system_prompt.md").read_text(encoding="utf-8")
@@ -510,6 +518,8 @@ class ServersTest(unittest.TestCase):
             unchanged = client.get(f"{base}/api/config", headers={"If-None-Match": etag})
             self.assertEqual((unchanged.status_code, unchanged.content), (304, b""))
             self.assertIn(".pg {", client.get(f"{base}/playground.css").text)
+            # The library's stylesheet first, by its address, then the playground's own
+            self.assertLess(page.text.index(f'<link rel="stylesheet" href="{playground.stylesheets()[0]}">'), page.text.index("playground.css?v="))
             self.assertEqual(client.get(f"{base}/api/config").json(), json.loads(json.dumps(playground.static_data(server="FastAPI"))))
             for profile in ("global_hq", "western_europe", "unprovisioned", "not_a_profile"):
                 with self.subTest(profile=profile):

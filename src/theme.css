@@ -28,11 +28,11 @@
 :root {
   /* Colours of the components: cards, tables, tooltips, filters */
   --bic-bg: light-dark(#ffffff, #11162a);       /* surface of a component: card of layout.css, tables, tooltips, lists */
-  --bic-fg: light-dark(#0b1020, #e9ecf5);       /* text */
-  --bic-muted: light-dark(#535b6e, #a2aac0);    /* labels, axes, notes */
-  --bic-border: light-dark(#d8dce6, #2a3250);   /* fine rules: borders, grid lines */
-  --bic-ground: light-dark(#ffffff, #0a0d18);   /* the page around the cards (layout.css) */
-  --bic-primary: light-dark(#1240e0, #7b97ff);  /* selection, links, active filter and tab, sparklines, waterfall */
+  --bic-fg: light-dark(#141413, #e9ecf5);       /* text */
+  --bic-muted: light-dark(#73726c, #a2aac0);    /* labels, axes, notes */
+  --bic-border: light-dark(#e3e0d5, #2f3846);   /* fine rules: borders, grid lines */
+  --bic-ground: light-dark(#faf9f5, #151a22);   /* the page around the cards (layout.css): a warm paper */
+  --bic-primary: light-dark(#0e7490, #22d3ee);  /* selection, links, active filter and tab, sparklines, waterfall */
   --bic-accent: light-dark(#e63e0c, #ff7a4d);   /* what matters: reference lines and targets of charts */
   --bic-success: light-dark(#0b7a3e, #4fd08a);  /* a rise of a score card, good rules */
   --bic-error: light-dark(#c62a1f, #ff7b6e);    /* a fall of a score card, bad rules, error messages */
@@ -41,10 +41,10 @@
   /* The colours of the series of every chart, in order: the first leads, the second is quiet (a comparison).
      Any CSS colour, var(--name) and light-dark() too. A palette given in JavaScript (dashboard.sync, the `state`
      of a Host) wins over this one. */
-  --bic-palette: light-dark(#1240e0, #7b97ff), light-dark(#8a93a8, #7f89a3), light-dark(#0f9c8c, #3cc9b6),
-    light-dark(#d99a00, #f2c14e), light-dark(#ff4f1a, #ff7a4d), light-dark(#8b3fc9, #b98ae6),
-    light-dark(#0b2a8a, #c5d1ff), light-dark(#b5452f, #e3846f), light-dark(#6b8a1c, #a7c64f),
-    light-dark(#c2407e, #ec8ab6);
+  --bic-palette: light-dark(#0e7490, #22d3ee), light-dark(#8a93a8, #7f89a3), light-dark(#d99a00, #f2c14e),
+    light-dark(#c2410c, #fb923c), light-dark(#6d28d9, #a78bfa), light-dark(#15803d, #4ade80),
+    light-dark(#1240e0, #7b97ff), light-dark(#c2407e, #ec8ab6), light-dark(#6b8a1c, #a7c64f),
+    light-dark(#b5452f, #e3846f);
 
   /* The font of the components and of the text of the charts. Without it, components and charts take the font
      of the page (layout.css: the system font). Its size is the one of the page: components are sized in em. */

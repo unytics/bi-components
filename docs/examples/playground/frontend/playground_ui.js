@@ -52,12 +52,13 @@ const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "
 const paragraphs = (text) => text.split(/\n{2,}/).map((part) => `<p>${escapeHtml(part)}</p>`).join("");
 const narrow = () => window.matchMedia("(max-width: 920px)").matches;
 
-// Colors for the "Code" view. The source is escaped first: it is shown as text, never interpreted.
+// Colors for the "Code" view (<span data-token> of conversation.css). The source is escaped first: it is shown as
+// text, never interpreted.
 function highlight(source) {
   return escapeHtml(source)
-    .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="c">$1</span>')
-    .replace(/(&lt;\/?)([a-zA-Z][\w-]*)/g, '$1<span class="t">$2</span>')
-    .replace(/([\w-]+)=(&quot;[^&]*?&quot;)/g, '<span class="a">$1</span>=<span class="s">$2</span>');
+    .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span data-token="comment">$1</span>')
+    .replace(/(&lt;\/?)([a-zA-Z][\w-]*)/g, '$1<span data-token="tag">$2</span>')
+    .replace(/([\w-]+)=(&quot;[^&]*?&quot;)/g, '<span data-token="attr">$1</span>=<span data-token="string">$2</span>');
 }
 
 function skeleton(data) {
@@ -79,11 +80,11 @@ function skeleton(data) {
   </div>
 </aside>
 <main class="pg-main">
-  <header class="pg-top">
+  <bi-panel-header>
     <button class="pg-icon-btn pg-open-nav" data-action="toggle-nav" title="Open sidebar" aria-label="Open sidebar">${icon("sidebar", 18)}</button>
-    <div class="pg-title"><span data-slot="title"></span><i class="pg-badge" data-slot="recorded" title="No model is running: this conversation was recorded">Recorded</i></div>
-    <div class="pg-top-actions"><button class="pg-btn" data-action="open-panel" data-slot="open-panel" hidden>${icon("dashboard")}Dashboard</button></div>
-  </header>
+    <bi-panel-title class="pg-title"><span data-slot="title"></span><i class="pg-badge" data-slot="recorded" title="No model is running: this conversation was recorded">Recorded</i></bi-panel-title>
+    <bi-panel-actions><button data-action="open-panel" data-slot="open-panel" hidden>${icon("dashboard")}Dashboard</button></bi-panel-actions>
+  </bi-panel-header>
   <div class="pg-scroll"><bi-conversation class="pg-thread" data-slot="thread"></bi-conversation></div>
   <div class="pg-composer-wrap">
     <form class="pg-composer">
@@ -99,36 +100,36 @@ function skeleton(data) {
       : `Recorded demo, no model connected. Dashboards and queries are real, served by ${escapeHtml(data.server)}.`}</p>
   </div>
 </main>
-<section class="pg-panel" aria-label="Dashboard">
-  <header class="pg-panel-head">
-    <button class="pg-btn pg-back" data-action="close-panel" title="Back to the conversation" aria-label="Back to the conversation">${icon("left", 18)}<span class="pg-back-label">Chat</span></button>
-    <div class="pg-seg" role="group" aria-label="View">
+<bi-artifact-panel role="region" aria-label="Dashboard">
+  <bi-panel-header>
+    <button class="pg-back" data-action="close-panel" title="Back to the conversation" aria-label="Back to the conversation">${icon("left", 18)}<span class="pg-back-label">Chat</span></button>
+    <bi-segmented role="group" aria-label="View">
       <button data-action="view" data-view="preview">Preview</button>
       <button data-action="view" data-view="code">Code</button>
       <button data-action="view" data-view="prompt">Prompt</button>
-    </div>
-    <div class="pg-panel-title" data-slot="panel-title"></div>
-    <div class="pg-versions">
-      <button class="pg-icon-btn small" data-action="version" data-step="-1" title="Previous version" aria-label="Previous version">${icon("left")}</button>
+    </bi-segmented>
+    <bi-panel-title data-slot="panel-title"></bi-panel-title>
+    <bi-versions>
+      <button data-action="version" data-step="-1" title="Previous version" aria-label="Previous version">${icon("left")}</button>
       <span data-slot="version"></span>
-      <button class="pg-icon-btn small" data-action="version" data-step="1" title="Next version" aria-label="Next version">${icon("right")}</button>
-    </div>
-    <div class="pg-panel-actions">
-      <button class="pg-btn" data-action="copy-code" data-slot="copy" title="Copy" aria-label="Copy">${icon("copy")}<span class="pg-long">Copy</span></button>
-      <button class="pg-btn pg-wide-on" data-action="toggle-wide" title="Show the dashboard alone, without the conversation">${icon("expand")}Expand</button>
-      <button class="pg-btn pg-wide-off" data-action="toggle-wide" title="Bring the conversation back">${icon("chat")}Show conversation</button>
+      <button data-action="version" data-step="1" title="Next version" aria-label="Next version">${icon("right")}</button>
+    </bi-versions>
+    <bi-panel-actions>
+      <button data-action="copy-code" data-slot="copy" title="Copy" aria-label="Copy">${icon("copy")}<span class="pg-long">Copy</span></button>
+      <button class="pg-wide-on" data-action="toggle-wide" title="Show the dashboard alone, without the conversation">${icon("expand")}Expand</button>
+      <button class="pg-wide-off" data-action="toggle-wide" title="Bring the conversation back">${icon("chat")}Show conversation</button>
       <button class="pg-icon-btn" data-action="close-panel" title="Close" aria-label="Close the dashboard">${icon("close", 18)}</button>
-    </div>
-  </header>
-  <div class="pg-panel-body">
-    <div class="pg-view bic-host-root" data-view="preview"></div>
-    <div class="pg-view" data-view="code" hidden><pre class="pg-code" data-slot="code"></pre></div>
-    <div class="pg-view prompt" data-view="prompt" hidden>
-      <p class="pg-hint">What a model is given before the conversation starts: the components, and the names of your measures. Nothing about SQL or tables.</p>
-      <pre class="pg-code" data-slot="prompt"></pre>
-    </div>
-  </div>
-</section>
+    </bi-panel-actions>
+  </bi-panel-header>
+  <bi-panel-body>
+    <div class="bic-host-root" data-view="preview"></div>
+    <bi-code-view data-view="code" hidden><pre data-slot="code"></pre></bi-code-view>
+    <bi-code-view data-view="prompt" hidden>
+      <p>What a model is given before the conversation starts: the components, and the names of your measures. Nothing about SQL or tables.</p>
+      <pre data-slot="prompt"></pre>
+    </bi-code-view>
+  </bi-panel-body>
+</bi-artifact-panel>
 <div class="pg-modal" data-slot="modal" data-action="close-modal" hidden>
   <div class="pg-dialog" role="dialog" aria-modal="true" aria-labelledby="pg-dialog-title">
     <button class="pg-icon-btn pg-close" data-action="close-modal" aria-label="Close">${icon("close", 18)}</button>
@@ -199,7 +200,6 @@ function create(root, data, send, ask) {
   // The sandboxed frame, and the rules every query of a dashboard goes through
   inst.dashboard = embedDashboard(root.querySelector(".bic-host-root"), {
     resources: RESOURCES,
-    css: data.dashboard_css,
     lang: "en",
     valuesMetric: "orders",
     sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
@@ -257,7 +257,7 @@ function create(root, data, send, ask) {
       <div class="pg-menu-note">The same names, the same rows: the dashboards do not change.${cube() ? " With Cube, the rules of each viewer are Cube's, carried by their token." : ""}</div>
       <hr>` : ""}
       <div class="pg-menu-row">Dashboard theme
-        <div class="pg-seg">${["light", "dark"].map((mode) => `<button data-action="theme" data-mode="${mode}" aria-pressed="${mode === inst.ui.theme}">${mode === "light" ? "Light" : "Dark"}</button>`).join("")}</div>
+        <bi-segmented>${["light", "dark"].map((mode) => `<button data-action="theme" data-mode="${mode}" aria-pressed="${mode === inst.ui.theme}">${mode === "light" ? "Light" : "Dark"}</button>`).join("")}</bi-segmented>
       </div>
       <hr>
       <div class="pg-menu-note">${viaCube()
@@ -308,7 +308,7 @@ function create(root, data, send, ask) {
     for (const button of root.querySelectorAll('[data-action="view"]')) {
       button.setAttribute("aria-pressed", String(button.dataset.view === inst.ui.view));
     }
-    for (const view of root.querySelectorAll(".pg-view")) {
+    for (const view of root.querySelectorAll("bi-panel-body > [data-view]")) {
       view.hidden = view.dataset.view !== inst.ui.view;  // the frame stays mounted: the dashboard is never reloaded
     }
     slot("open-panel").hidden = root.dataset.panel === "open";

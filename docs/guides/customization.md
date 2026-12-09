@@ -38,11 +38,11 @@ Components read these CSS variables. Define them on `:root` (or on any parent el
 ``` css
 :root {
   --bic-bg: light-dark(#ffffff, #11162a);       /* surface: cards, tables, tooltips, lists */
-  --bic-fg: light-dark(#0b1020, #e9ecf5);       /* text */
-  --bic-muted: light-dark(#535b6e, #a2aac0);    /* labels, axes, notes */
-  --bic-border: light-dark(#d8dce6, #2a3250);   /* fine rules: borders and grid lines */
-  --bic-ground: light-dark(#ffffff, #0a0d18);   /* the page around the cards (layout.css) */
-  --bic-primary: light-dark(#1240e0, #7b97ff);  /* selection, links, active filter and tab */
+  --bic-fg: light-dark(#141413, #e9ecf5);       /* text */
+  --bic-muted: light-dark(#73726c, #a2aac0);    /* labels, axes, notes */
+  --bic-border: light-dark(#e3e0d5, #2f3846);   /* fine rules: borders and grid lines */
+  --bic-ground: light-dark(#faf9f5, #151a22);   /* the page around the cards (layout.css) */
+  --bic-primary: light-dark(#0e7490, #22d3ee);  /* selection, links, active filter and tab */
   --bic-accent: light-dark(#e63e0c, #ff7a4d);   /* what matters: reference lines and targets */
   --bic-success: light-dark(#0b7a3e, #4fd08a);  /* a rise of a score card, good rules */
   --bic-error: light-dark(#c62a1f, #ff7b6e);    /* a fall, bad rules, error messages */

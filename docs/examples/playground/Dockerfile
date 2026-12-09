@@ -64,7 +64,9 @@ COPY docs/examples/streamlit-basic/ docs/examples/streamlit-basic/
 
 # The interface is prepared here, not at start-up: the fonts are downloaded into the image (the disk of a
 # container does not survive a restart), then the tests run against the result. The pages import
-# bi-components-host.js from its address (BI_COMPONENTS_URL), and their frames load bi-components.js.
+# bi-components-host.js from its address (BI_COMPONENTS_URL), their frames load bi-components.js, and they link the
+# conversation.css next to it: the server reads no file of dist/ for the interface (the Python package carries dist/
+# for its validator, which reads the manifest of the tags).
 RUN cd docs/examples/playground \
     && python -c "from core import playground; print(len(playground.interface_js()), 'bytes of interface code')" \
     && python -m unittest test_playground.py

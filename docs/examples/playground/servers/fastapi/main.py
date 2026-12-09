@@ -25,6 +25,7 @@ development, list that page's origin: CORS_ORIGINS=http://127.0.0.1:8000
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import sys
@@ -62,6 +63,8 @@ def fingerprint(content: str) -> str:
 def page_html() -> str:
     script = fingerprint(playground.interface_js())
     style = fingerprint(playground.interface_css())
+    # The look of the thread and of the panel: conversation.css of the library, from the same build as the components
+    links = "\n".join(f'  <link rel="stylesheet" href="{html.escape(url)}">' for url in playground.stylesheets())
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -81,6 +84,7 @@ def page_html() -> str:
   <meta name="twitter:description" content="{DESCRIPTION}">
   <meta name="twitter:image" content="{playground.DOCS_URL}assets/social.png">
   <link rel="icon" href="{playground.logo()}">
+{links}
   <link rel="stylesheet" href="playground.css?v={style}">
   <style>html, body {{ margin: 0; background: #faf9f5; }}</style>
 </head>
