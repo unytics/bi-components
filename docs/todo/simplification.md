@@ -55,10 +55,28 @@ Prises le 9 décembre 2026, après relecture de cette proposition. Elles priment
 
 ## 2. Le menu cible
 
-Ordre proposé : un nouveau venu rencontre d'abord « Get started », pas 25 exemples.
+Ordre décidé par le mainteneur : **Examples en premier**, pour montrer avant d'expliquer ; le menu des exemples passe de 25 à une vingtaine d'entrées à plat, et « All examples » renvoie vers « Get started » pour qui veut commencer.
 
 ```text
 Home
+Examples
+  All examples                                   examples/README.md (réécrit, deux fois plus court)
+  Playground                                     (lien absolu)
+  Sales dashboard                                (lien absolu)
+  Metrics explorer                               (lien absolu)
+  Data from any API                              conference-proposals.md + github-stars.md (fusion)
+  A dashboard on a FastAPI backend
+  Cube: from the browser, or through your backend   cube.md + cube-backend.md
+  A model-written dashboard, on named measures   sandbox-semantic-layer (lien absolu ; était « Host with a semantic layer »)
+  A model-written dashboard, with direct SQL     sandbox-direct-queries (lien absolu ; était « Host with direct queries »)
+  In a Streamlit app                             (lien absolu)
+  A chat on the Vercel AI SDK
+  A dashboard in Open WebUI
+  A React app                                    en ligne : la version bac à sable ; sources : statique et bac à sable
+  A Vue app                                      en ligne : la version statique ; sources : statique et bac à sable
+  A Svelte app                                   en ligne : la version statique ; sources : statique et bac à sable
+  Metrics documentation in Docusaurus            gardé, sans lockfile (§3.1)
+  Conversations in A2UI, json-render, Markdoc    generative-ui/README.md (une entrée au lieu de quatre)
 Guides
   Get started                                    guides/index.md (raccourci)
   The three setups
@@ -87,24 +105,6 @@ Guides
     Security model
     JavaScript API
 Components
-Examples
-  All examples                                   examples/README.md (réécrit, deux fois plus court)
-  Playground                                     (lien absolu)
-  Sales dashboard                                (lien absolu)
-  Metrics explorer                               (lien absolu)
-  Data from any API                              conference-proposals.md + github-stars.md (fusion)
-  A dashboard on a FastAPI backend
-  Cube: from the browser, or through your backend   cube.md + cube-backend.md
-  A model-written dashboard, on named measures   sandbox-semantic-layer (lien absolu ; était « Host with a semantic layer »)
-  A model-written dashboard, with direct SQL     sandbox-direct-queries (lien absolu ; était « Host with direct queries »)
-  In a Streamlit app                             (lien absolu)
-  A chat on the Vercel AI SDK
-  A dashboard in Open WebUI
-  A React app                                    en ligne : la version bac à sable ; sources : statique et bac à sable
-  A Vue app                                      en ligne : la version statique ; sources : statique et bac à sable
-  A Svelte app                                   en ligne : la version statique ; sources : statique et bac à sable
-  Metrics documentation in Docusaurus            gardé, sans lockfile (§3.1)
-  Conversations in A2UI, json-render, Markdoc    generative-ui/README.md (une entrée au lieu de quatre)
 Compare
   When to use something else                     un seul tableau de tous les produits
   Building it yourself, or a chart from the model   build-it-yourself + llm-charts
@@ -347,4 +347,4 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 5. **Cube** : réglé. En ligne, la version interrogée depuis le navigateur ; deux sources (statique, bac à sable) ; la version derrière un backend est décrite dans la même page, sans service en ligne.
 6. **Supabase** : réglé. La démo en ligne est vérifiée sur un vrai projet (#115), le connecteur reste dans le menu.
 7. **A2UI et json-render** : réglé, les trois conversations (A2UI, json-render, Markdoc) restent telles quelles.
-8. **Ordre des onglets** : Guides avant Examples (proposé), ou garder Examples en premier pour montrer avant d'expliquer ?
+8. **Ordre des onglets** : réglé, Examples reste en premier.
