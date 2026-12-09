@@ -272,7 +272,8 @@ jobs:
 
   # The React, Vue and SvelteKit apps of the examples, two sources each (docs/examples/react-static, react-sandbox...):
   # built with Vite, then opened in Chromium, one check per source, even those the site does not run. The static apps on
-  # DuckDB-WASM; the sandbox apps answered by the FastAPI server of the playground, as on unytics.io.
+  # DuckDB-WASM; the sandbox apps answered by the FastAPI server of the playground, as on unytics.io. The two sources
+  # of the dashboard on a FastAPI backend too: fastapi-sandbox (plain HTML), and fastapi-direct.md in the built site.
   # And the Docusaurus site of the examples (docs/examples/docusaurus): its MDX pages, their filters, its dark mode.
   # It has no lock file: npm install takes the latest versions its package.json allows, as a new site does. So it is
   # built only when a change touches it or the library, and in the weekly run: a breaking release of one of its

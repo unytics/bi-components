@@ -373,6 +373,26 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   await page.close();
 });
 
+await check('01 · sales dashboard, its sandbox source: the same dashboard.html in a frame, DuckDB-WASM in the Host', async () => {
+  const page = await open(context, `${url}/docs/examples/sales-dashboard-sandbox/index.html`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => window.origin), 'null');
+  const all = await states(frame);
+  assert.equal(all.length, 9);
+  assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
+  assert.match(await text(frame, 'score-card', 0), /Revenue €1,121,103/);
+  // A click in the frame: the Host runs the filtered queries, and keeps the selection in its address
+  await clickChart(page, frame, 'bar-chart', 'Germany');
+  assert.match(await text(frame, 'score-card', 1), /Orders 911/);
+  await page.waitForFunction(() => location.search === '?f.country=Germany');
+  await page.click('#reset');
+  await settle(frame);
+  assert.match(await text(frame, 'score-card', 1), /Orders 3,836/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Host', async () => {
   const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/host.html`);
   await page.waitForFunction(() => document.getElementById('log').childElementCount > 0);  // the iframe is loaded and querying
