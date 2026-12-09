@@ -181,6 +181,9 @@ exclude_docs: |
   # README and SQL
   /examples/supabase/README.md
   /examples/supabase/*.sql
+  # The sandbox sources of the sales dashboard and of the FastAPI example: the site runs their static version
+  /examples/sales-dashboard-sandbox/
+  /examples/fastapi-sandbox/
   /examples/react-static/
   /examples/react-sandbox/
   /examples/vue-static/

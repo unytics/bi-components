@@ -1,11 +1,13 @@
 // The React and Vue apps of the examples, two sources each (docs/examples/react-static, react-sandbox, vue-static,
-// vue-sandbox), built, in a browser: one check per source.
+// vue-sandbox), built, in a browser: one check per source. And the two sources of the dashboard on a FastAPI backend:
+// the Markdown page of the site (fastapi-direct.md, in the built site only) and its sandbox (fastapi-sandbox, plain HTML).
 //
 //   npm run build && npm run build:apps -- react vue
 //   uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001      the API of the sandbox apps
 //   API_URL=http://127.0.0.1:8001 node tests/apps.e2e.mjs
 //   SITE=site API_URL=... node tests/apps.e2e.mjs      the apps of the built site (mkdocs build), on the library of the site:
-//                                                     the version of each the site runs (react-sandbox, vue-static)
+//                                                     the version of each the site runs (react-sandbox, vue-static,
+//                                                     fastapi-direct)
 //
 // The apps are served as on the site: /examples/<app>/, and /examples/playground/api/ forwarded to the FastAPI server
 // of the playground (on unytics.io, a Cloudflare Worker does it).
@@ -24,10 +26,15 @@ const API_URL = process.env.API_URL?.replace(/\/$/, '');
 // SITE=site: the apps as the built site has them, pointed at the library of the site (versioned_library.py)
 const SITE = process.env.SITE && path.resolve(process.env.SITE);
 // APPS=react-static: some of them
-const APPS = (process.env.APPS || (SITE ? 'react-sandbox,vue-static' : 'react-static,react-sandbox,vue-static,vue-sandbox')).split(',');
+const APPS = (process.env.APPS || (SITE ? 'react-sandbox,vue-static,fastapi-direct' : 'react-static,react-sandbox,vue-static,vue-sandbox,fastapi-sandbox')).split(',');
+// Pages of plain HTML, not built: served from the repository as the site has them (examples/<page>/, src/, dist/)
+const PLAIN = ['fastapi-sandbox'];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.csv': 'text/csv', '.json': 'application/json' };
 
 for (const app of APPS) {
+  if (PLAIN.includes(app) && !SITE) {
+    continue;
+  }
   if (!existsSync(SITE ? path.join(SITE, `examples/${app}/index.html`) : path.join(ROOT, `docs/examples/${app}/dist/index.html`))) {
     console.error(SITE ? `${SITE}/examples/${app} is missing: run npm run build:apps, then mkdocs build` : `docs/examples/${app}/dist is missing: run npm run build:apps`);
     process.exit(1);
@@ -66,9 +73,12 @@ const server = http.createServer(async (request, response) => {
     return;
   }
   const match = pathname.match(/^\/examples\/((?:react|vue)-(?:static|sandbox))\/(.*)$/);
+  const plain = pathname.match(/^\/(?:examples\/([^/]+)|src|dist)\/(.*)$/);
   const file = SITE
     ? path.join(SITE, pathname.endsWith('/') ? `${pathname}index.html` : pathname)
-    : match && path.join(ROOT, `docs/examples/${match[1]}/dist`, match[2] || 'index.html');
+    : match
+      ? path.join(ROOT, `docs/examples/${match[1]}/dist`, match[2] || 'index.html')
+      : plain && (!plain[1] || PLAIN.includes(plain[1])) && path.join(ROOT, plain[1] ? 'docs' : '', pathname.endsWith('/') ? `${pathname}index.html` : pathname);
   try {
     // A sandboxed frame has no origin: it may load bi-components.js only when served with this header, as GitHub Pages does
     response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
@@ -134,6 +144,23 @@ for (const app of APPS.filter((name) => name.endsWith('-static'))) {
   });
 }
 
+// The static source of the FastAPI example: a page of the site whose components call the server through <source-api>
+for (const app of API_URL ? APPS.filter((name) => name === 'fastapi-direct') : []) {
+  await check(`${app}: the components ask the FastAPI server, which applies the rights of the viewer`, async () => {
+    batches.length = 0;
+    const page = await open(context, `${base}/examples/${app}/`);
+    await settle(page);
+    assert.match(await text(page, 'score-card[measure="revenue"]'), /€/);
+    assert.deepEqual([...await labels(page, 'bar-chart')].sort(), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+    assert.ok(batches.length > 0 && batches.every((batch) => batch.profile === 'global_hq'), 'the queries reached the server, for Global HQ');
+    await page.locator('#profile').selectOption('western_europe');
+    const countries = await changed(page, async () => [...await labels(page, 'bar-chart')].sort(), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+    assert.deepEqual(countries, ['France', 'Germany', 'Spain']);
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+}
+
 for (const app of API_URL ? APPS.filter((name) => name.endsWith('-sandbox')) : []) {
   await check(`${app}: the frame renders, the FastAPI server answers its queries with the rights of the viewer`, async () => {
     batches.length = 0;
@@ -149,13 +176,13 @@ for (const app of API_URL ? APPS.filter((name) => name.endsWith('-sandbox')) : [
 
     // Another viewer: the server applies their countries
     batches.length = 0;
-    await page.locator('.toolbar select').selectOption('western_europe');
+    await page.locator('.toolbar select, #profile').selectOption('western_europe');
     const countries = await changed(frame, async () => [...await labels(frame, 'bar-chart')].sort(), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
     assert.deepEqual(countries, ['France', 'Germany', 'Spain']);
     assert.ok(batches.length > 0 && batches.every((batch) => batch.profile === 'western_europe'));
 
     // No rights: the server refuses, the components say so
-    await page.locator('.toolbar select').selectOption('unprovisioned');
+    await page.locator('.toolbar select, #profile').selectOption('unprovisioned');
     await frame.waitForFunction(() => window.bic.find('bar-chart').dataset.state === 'error', null, { timeout: 30000 });
     await page.close();
   });

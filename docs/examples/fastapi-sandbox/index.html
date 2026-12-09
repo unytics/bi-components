@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A dashboard on a FastAPI backend · in a sandboxed frame · BI Components</title>
+  <link rel="stylesheet" href="../../src/layout.css">
+  <style>
+    #sandbox iframe { width: 100%; border: 0; }
+  </style>
+</head>
+<body>
+
+  <h1>A dashboard on a FastAPI backend, in a sandboxed frame</h1>
+  <p>
+    Setup 3, a sandbox: a dashboard written by someone else (a model, another user) runs in a frame with no network.
+    This page, the Host, sends its queries to the FastAPI server of the <a href="../playground/">playground</a>, with who is looking.
+    The server checks each query and applies the rights of the viewer.
+    <br>Source: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a>
+  </p>
+  <p>
+    <label>Viewing as
+      <select id="profile">
+        <option value="global_hq">Global HQ: every country</option>
+        <option value="western_europe">Western Europe: France, Germany, Spain</option>
+        <option value="unprovisioned">Unprovisioned: no country, refused</option>
+      </select>
+    </label>
+  </p>
+
+  <div id="sandbox"></div>  <!-- embedDashboard creates <iframe sandbox="allow-scripts"> in it -->
+
+  <script type="module">
+    import { embedDashboard } from '../../dist/bi-components-host.js';  // built by `npm run build`
+
+    // The FastAPI server of the playground, which on unytics.io shares this page's address. Locally, the page and
+    // the server run on two ports: ?api=http://127.0.0.1:8001/api/queries (and CORS_ORIGINS=http://127.0.0.1:8000
+    // for the server). Only on this machine.
+    const local = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('api');
+    const QUERIES_URL = local || '../playground/api/queries';
+    const profile = document.getElementById('profile');
+
+    // The queries of one render leave together, in one POST, with who is looking:
+    //   POST { profile, queries: { id: query } }  ->  { answers: { id: { rows, meta } | { error } } }
+    // A real application identifies the viewer from its session instead (its cookies go with each request).
+    let pending = [];
+    async function send() {
+      const batch = pending;
+      pending = [];
+      try {
+        const response = await fetch(QUERIES_URL, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ profile: profile.value, queries: Object.fromEntries(batch.map((item, index) => [index, item.spec])) }),
+        });
+        const { answers, detail } = await response.json();
+        batch.forEach((item, index) => {
+          const answer = answers?.[index];
+          if (answer && !answer.error) {
+            item.resolve(answer);
+          } else {
+            item.reject(new Error(answer?.error || detail || `The server answered ${response.status}`));
+          }
+        });
+      } catch (error) {
+        batch.forEach((item) => item.reject(error));
+      }
+    }
+    function resolveQuery(spec) {
+      return new Promise((resolve, reject) => {
+        pending.push({ spec, resolve, reject });
+        if (pending.length === 1) {
+          setTimeout(send, 10);
+        }
+      });
+    }
+
+    // The frame loads the bi-components.js next to the file imported above
+    const embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: await (await fetch('dashboard.html')).text(),
+      title: 'Sales on a FastAPI backend',
+      autoHeight: true,
+      state: { variables: { profile: profile.value } },
+      resolveQuery,
+    });
+
+    // Another viewer: the dashboard asks again, and the server answers with the rights of that viewer
+    profile.onchange = () => embedded.setState({ variables: { profile: profile.value }, filters: {} });
+  </script>
+
+</body>
+</html>

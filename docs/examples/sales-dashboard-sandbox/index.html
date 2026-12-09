@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales dashboard · in a sandboxed frame · BI Components</title>
+  <link rel="stylesheet" href="../../src/layout.css">
+  <style>
+    #sandbox iframe { width: 100%; border: 0; }
+  </style>
+</head>
+<body>
+
+  <h1>Sales dashboard, in a sandboxed frame</h1>
+  <p>
+    Setup 3, a sandbox: the dashboard of the <a href="../sales-dashboard/">static page</a>, the same tags, shown in a frame with no network.
+    Its components send their queries to this page, the Host, which checks them and runs them in its own DuckDB-WASM.
+    <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a>
+  </p>
+  <p class="no-print">
+    <button id="theme">Light / Dark</button>
+    <button id="reset">Reset filters</button>
+  </p>
+
+  <div id="sandbox"></div>  <!-- embedDashboard creates <iframe sandbox="allow-scripts"> in it -->
+
+  <!-- The data stays on the Host: the frame never sees the file, only the answers to its queries -->
+  <source-table
+    name="orders"
+    url="../data/orders.csv"
+    columns="*, date_trunc('month', date) as month"
+    date-column="date">
+  </source-table>
+
+  <script type="module" src="../../src/bi-components.js"></script>
+  <script type="module">
+    import { embedDashboard, validateTableSpec, readUrlState, writeUrlState } from '../../dist/bi-components-host.js';  // built by `npm run build`
+
+    // DuckDB-WASM comes with bi-components.js, maybe after this script
+    if (!window.dashboard) {
+      await new Promise((resolve) => document.addEventListener('dashboard-ready', resolve, { once: true }));
+    }
+    // The columns the dashboard may name: DuckDB runs its expressions as they are
+    const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
+    const tables = { orders: columns.map((column) => column.column_name) };
+
+    // The frame loads the bi-components.js next to the file imported above
+    const embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: await (await fetch('dashboard.html')).text(),
+      title: 'Sales dashboard',
+      autoHeight: true,
+      // The selection lives in the address of this page: filter, copy the address, open it in another tab
+      state: readUrlState(),
+      onStateChange: writeUrlState,
+      // Each query of the frame: any table, column or function outside the list is refused, then DuckDB runs it
+      async resolveQuery(spec) {
+        validateTableSpec(spec, tables);
+        const { rows } = await window.dashboard.query(spec);
+        return { rows, meta: {} };
+      },
+    });
+
+    let mode = 'light';
+    document.getElementById('theme').onclick = () => {
+      mode = mode === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = mode;
+      embedded.setState({ theme: { mode } });
+    };
+    document.getElementById('reset').onclick = () => embedded.setState({ filters: {}, dateRange: null });
+  </script>
+
+</body>
+</html>

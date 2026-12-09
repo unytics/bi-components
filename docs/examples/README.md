@@ -46,7 +46,7 @@ You write the dashboard, the browser answers: `<source-table>` loads a file into
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Sales dashboard](sales-dashboard/index.html) | The reference page: one HTML file on a CSV file. Score cards, bar, line and pie charts, a table with several measures, period and dimension filters, a light and dark switch, cross-filtering with click and `Ctrl` / `Cmd` + click. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard) |
+| [Sales dashboard](sales-dashboard/index.html) | The reference page: one HTML file on a CSV file. Score cards, bar, line and pie charts, a table with several measures, period and dimension filters, a light and dark switch, cross-filtering with click and `Ctrl` / `Cmd` + click. The sandbox source shows the same dashboard in a frame, its queries run by DuckDB-WASM in the Host. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox) |
 | [Metrics explorer](metrics-explorer/index.html) | One `<metrics-explorer>` tag on the same file, with named measures: key figures with their change, a leaderboard per dimension, the table of a dimension, a measure over time. Click to include, Ctrl + click to keep one value, exclude from a pill. The view lives in the address. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/metrics-explorer) |
 | [Data from any API](conference-proposals.md) | Two JSON APIs read by the page, no engine: conference proposals, nested JSON made flat by a SQL view and explored in a grid of charts; and GitHub stars, rows fetched by a script then given to a source table. No certified measures and no rights per viewer: for public or demo data. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
 | [Metrics documentation in Docusaurus](docusaurus-site.md) ([open it](https://unytics.io/bi-components/examples/docusaurus/)) | A Docusaurus site whose MDX pages say what each metric of the shop means, and show it: score cards, a line chart compared with the year before, breakdowns, a table, filters for each page, and the light and dark mode of the site. `bi-components/react` in the browser only, on DuckDB-WASM and the file of measures, whose definitions the pages print. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus) |
@@ -59,7 +59,7 @@ You write the dashboard, your server answers. No frame and no DuckDB-WASM: `<sou
 
 | Example | What it shows | Source |
 |---|---|---|
-| [A dashboard on a FastAPI backend](fastapi-direct.md) | A Markdown page of this site. Named measures (no `table` attribute), answered by the FastAPI server of the playground, used as it is. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request. The server answers named measures only; an endpoint can also accept SQL expressions and named queries ([guide](../guides/backend.md#3-sql-expressions-and-named-queries)). | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
+| [A dashboard on a FastAPI backend](fastapi-direct.md) | A Markdown page of this site. Named measures (no `table` attribute), answered by the FastAPI server of the playground, used as it is. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request. The server answers named measures only; an endpoint can also accept SQL expressions and named queries ([guide](../guides/backend.md#3-sql-expressions-and-named-queries)). The sandbox source shows a dashboard in a frame, and its Host sends the queries to the same server. | [static](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox) |
 | [Cube, through your backend](cube.md#through-your-backend) | The same dashboard, answered by a self-hosted Cube: the FastAPI server turns each query into a query of Cube's REST API, with the rights of the viewer. An application: run Cube and FastAPI on your machine. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) |
 
 ## 3 · Sandbox
@@ -126,7 +126,7 @@ npm ci && npm run build
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/docs/examples/sales-dashboard/>, <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html> or <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>.
+Then open <http://localhost:8000/docs/examples/sales-dashboard/> (its sandbox source: <http://localhost:8000/docs/examples/sales-dashboard-sandbox/>), <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html> or <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>.
 
 The conversations in A2UI, json-render and Markdoc are bundled with their packages: run `npm run build:examples` too, then open <http://localhost:8000/docs/examples/generative-ui/a2ui.html>.
 
@@ -140,7 +140,7 @@ npm ci && npm run build && pip install -r docs/examples/playground/servers/fasta
 CORS_ORIGINS=http://127.0.0.1:8000 uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
 ```
 
-Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries>. On unytics.io the page and the server share one address, so neither is needed there.
+Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries>. On unytics.io the page and the server share one address, so neither is needed there. Its sandbox source is plain HTML, served by `python3 -m http.server 8000` at the root of the repository: <http://127.0.0.1:8000/docs/examples/fastapi-sandbox/?api=http://127.0.0.1:8001/api/queries>.
 
 The React, Vue and SvelteKit apps run with `npm run dev` and the FastAPI server of the playground: see [A React app](react-app.md#run-it-locally).
 
