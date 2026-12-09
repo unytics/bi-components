@@ -1213,7 +1213,7 @@ class MetricsExplorer extends ChartElement {
       const before = one.previous?.[index];
       const { ratio } = change(value, before);
       return `
-        <div class="mx-tip-line"><span class="mx-key" style="--mx-color: ${one.color || 'var(--bic-primary, #1240e0)'}"></span><span>${escapeHtml(String(one.label))}</span><b>${escapeHtml(this.number(value, chart.format, { full: true }))}</b></div>
+        <div class="mx-tip-line"><span class="mx-key" style="--mx-color: ${one.color || 'var(--bic-primary, #0e7490)'}"></span><span>${escapeHtml(String(one.label))}</span><b>${escapeHtml(this.number(value, chart.format, { full: true }))}</b></div>
         ${one.previous ? `<div class="mx-tip-line mx-muted"><span class="mx-key prev"></span><span>${escapeHtml(this.msg('explorer.previous'))}</span><span>${escapeHtml(this.number(before, chart.format, { full: true }))}${ratio !== null ? ` · ${escapeHtml(this.ratio(ratio))}` : ''}</span></div>` : ''}
       `;
     }).join('');
@@ -1273,8 +1273,8 @@ const VIEWS_OF = { overview: true, measure: true, dimension: true };
 
 // The look of the explorer: the --bic-* variables of the page, fine rules, one color for the marks
 const EXPLORER_CSS = `
-  :host { container-type: inline-size; --mx-tint: color-mix(in srgb, var(--bic-primary, #1240e0) 13%, transparent);
-    --mx-tint-strong: color-mix(in srgb, var(--bic-primary, #1240e0) 26%, transparent);
+  :host { container-type: inline-size; --mx-tint: color-mix(in srgb, var(--bic-primary, #0e7490) 13%, transparent);
+    --mx-tint-strong: color-mix(in srgb, var(--bic-primary, #0e7490) 26%, transparent);
     --mx-rule: var(--bic-border, color-mix(in srgb, currentColor 15%, transparent));
     --mx-c1: var(--bic-accent, #e63e0c); --mx-c2: #0f9c8c; --mx-c3: #d99a00; --mx-c4: #8b3fc9; --mx-c5: #c2407e; --mx-c6: #6b8a1c; --mx-c7: #0b2a8a; }
   svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -1286,7 +1286,7 @@ const EXPLORER_CSS = `
   button, select, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   button:focus-visible, select:focus-visible, input:focus-visible, tr:focus-visible, .mx-kpi:focus-visible {
-    outline: 2px solid var(--bic-primary, #1240e0); outline-offset: -2px; }
+    outline: 2px solid var(--bic-primary, #0e7490); outline-offset: -2px; }
 
   /* Toolbar and filters: a tinted band, a fine rule under it */
   .mx-toolbar, .mx-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; min-width: 0; }
@@ -1301,7 +1301,7 @@ const EXPLORER_CSS = `
   .mx-switch input { appearance: none; width: 2.1em; height: 1.2em; border-radius: 1em; margin: 0; position: relative; cursor: pointer;
     background: color-mix(in srgb, currentColor 22%, transparent); transition: background .15s; }
   .mx-switch input::after { content: ""; position: absolute; top: .15em; left: .15em; width: .9em; height: .9em; border-radius: 50%; background: var(--bic-bg, #fff); transition: transform .15s; }
-  .mx-switch input:checked { background: var(--bic-primary, #1240e0); }
+  .mx-switch input:checked { background: var(--bic-primary, #0e7490); }
   .mx-switch input:checked::after { transform: translateX(.9em); }
   .mx-grain { display: inline-flex; align-items: center; gap: .4rem; color: var(--bic-muted, inherit); }
   .mx-pill { display: inline-flex; align-items: stretch; max-width: 100%; border-radius: 1em; background: var(--mx-tint); color: var(--bic-fg, inherit); font-size: .875em; }
@@ -1311,11 +1311,11 @@ const EXPLORER_CSS = `
   .mx-pill-remove { display: inline-flex; align-items: center; justify-content: center; width: 2rem; min-height: 2rem; border: 0; background: none; border-radius: 0 1em 1em 0; }
   .mx-pill-remove svg { width: .9em; height: .9em; }
   .mx-pill-body:hover, .mx-pill-remove:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
-  .mx-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.25rem; padding: 0 .25rem; border: 0; background: none; color: var(--bic-primary, #1240e0); }
+  .mx-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.25rem; padding: 0 .25rem; border: 0; background: none; color: var(--bic-primary, #0e7490); }
   .mx-link:hover { text-decoration: underline; }
   .mx-link svg { width: 1em; height: 1em; }
   .mx-button { min-height: 2.25rem; padding: 0 .75rem; border: 1px solid var(--mx-rule); border-radius: var(--bic-radius, .25rem); background: var(--bic-bg, Canvas); }
-  .mx-button:hover { border-color: var(--bic-primary, #1240e0); }
+  .mx-button:hover { border-color: var(--bic-primary, #0e7490); }
   .mx-button[aria-pressed="true"] { background: color-mix(in srgb, var(--bic-error, #c62a1f) 12%, transparent); border-color: var(--bic-error, #c62a1f); color: var(--bic-error, #c62a1f); }
   .mx-button:disabled { opacity: .5; cursor: default; }
 
@@ -1328,7 +1328,7 @@ const EXPLORER_CSS = `
   .mx-kpi:hover { border-color: var(--mx-rule); }
   .mx-kpi.selected { background: var(--mx-tint); border-color: transparent; }
   .mx-kpi-name { grid-area: name; font-size: .875em; font-weight: 500; color: var(--bic-muted, inherit); }
-  .mx-kpi.selected .mx-kpi-name { color: var(--bic-primary, #1240e0); font-weight: 600; }
+  .mx-kpi.selected .mx-kpi-name { color: var(--bic-primary, #0e7490); font-weight: 600; }
   .mx-kpi-value { grid-area: value; font-size: 1.6em; font-weight: 600; line-height: 1.15; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .mx-kpi-change { grid-area: change; display: inline-flex; gap: .5em; font-size: .8125em; font-weight: 600; white-space: nowrap; }
   .mx-kpi-change.up, .mx-num.up { color: var(--bic-success, #0b7a3e); }
@@ -1346,10 +1346,10 @@ const EXPLORER_CSS = `
   .mx-plot svg, .mx-spark { display: block; width: 100%; height: 100%; overflow: visible; }
   .mx-spark { width: 5.5rem; height: 2rem; }
   .mx-grid line { stroke: var(--mx-rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .mx-line { stroke: var(--mx-color, var(--bic-primary, #1240e0)); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .mx-line { stroke: var(--mx-color, var(--bic-primary, #0e7490)); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .mx-line-other { stroke-width: 1.75; }
   .mx-spark .mx-line { stroke-width: 1.5; }
-  .mx-prev { stroke: var(--mx-color, var(--bic-muted, #535b6e)); stroke-width: 1.25; stroke-dasharray: 4 3; opacity: .7; vector-effect: non-scaling-stroke; }
+  .mx-prev { stroke: var(--mx-color, var(--bic-muted, #73726c)); stroke-width: 1.25; stroke-dasharray: 4 3; opacity: .7; vector-effect: non-scaling-stroke; }
   .mx-area { fill: var(--mx-tint); stroke: none; }
   .mx-y { position: absolute; top: 0; bottom: 0; left: calc(100% + .5rem); width: 3.25rem; font-size: .8125em; color: var(--bic-muted, inherit); }
   .mx-y span { position: absolute; left: 0; transform: translateY(-50%); white-space: nowrap; }
@@ -1364,8 +1364,8 @@ const EXPLORER_CSS = `
   .mx-tip-period { font-weight: 600; margin-bottom: .25rem; }
   .mx-tip-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; align-items: center; }
   .mx-tip-line b { font-weight: 600; }
-  .mx-key { display: inline-block; width: .75em; height: 2px; background: var(--mx-color, var(--bic-primary, #1240e0)); vertical-align: middle; margin-right: .4em; }
-  .mx-key.prev { background: none; border-top: 2px dashed var(--bic-muted, #535b6e); height: 0; }
+  .mx-key { display: inline-block; width: .75em; height: 2px; background: var(--mx-color, var(--bic-primary, #0e7490)); vertical-align: middle; margin-right: .4em; }
+  .mx-key.prev { background: none; border-top: 2px dashed var(--bic-muted, #73726c); height: 0; }
 
   /* Leaderboards: a grid of tables, a bar behind each value, the selected ones checked */
   .mx-boards-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-top: .25rem; border-top: 1px solid var(--mx-rule); }
@@ -1386,7 +1386,7 @@ const EXPLORER_CSS = `
   .mx-board th.mx-dim { white-space: normal; }
   .mx-board th.mx-dim .mx-dim-name { white-space: normal; text-align: left; line-height: 1.2; }
   .mx-dim-name, .mx-sort { display: inline-flex; align-items: center; gap: .2rem; max-width: 100%; min-height: 2rem; padding: 0; border: 0; background: none; font-weight: 600; text-align: inherit; overflow: hidden; text-overflow: ellipsis; }
-  .mx-dim-name:hover, .mx-sort:hover { color: var(--bic-primary, #1240e0); }
+  .mx-dim-name:hover, .mx-sort:hover { color: var(--bic-primary, #0e7490); }
   th.mx-num .mx-sort { justify-content: flex-end; width: 100%; }
   .mx-row { cursor: pointer; }
   .mx-row:hover td, .mx-row:hover th { background: color-mix(in srgb, currentColor 5%, transparent); }

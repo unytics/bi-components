@@ -105,14 +105,14 @@ const BASE_CSS = `
     font: inherit; color: var(--bic-muted, inherit); background: var(--bic-bg, #fff); cursor: pointer;
     border: 1px solid transparent; border-radius: var(--bic-radius, .25rem);
   }
-  .bic-download button:hover { color: var(--bic-primary, #1240e0); border-color: var(--bic-border, #d8dce6); }
-  .bic-download button:focus-visible { color: var(--bic-primary, #1240e0); outline: 2px solid var(--bic-primary, #1240e0); outline-offset: -2px; }
-  .bic-download button:active { background: color-mix(in srgb, var(--bic-primary, #1240e0) 10%, var(--bic-bg, #fff)); }
+  .bic-download button:hover { color: var(--bic-primary, #0e7490); border-color: var(--bic-border, #e3e0d5); }
+  .bic-download button:focus-visible { color: var(--bic-primary, #0e7490); outline: 2px solid var(--bic-primary, #0e7490); outline-offset: -2px; }
+  .bic-download button:active { background: color-mix(in srgb, var(--bic-primary, #0e7490) 10%, var(--bic-bg, #fff)); }
   .bic-download-button { display: flex; align-items: center; justify-content: center; width: 2.25em; height: 2.25em; padding: 0; }
   .bic-download-button svg { width: 1.15em; height: 1.15em; }
   .bic-download-menu {
     position: absolute; top: calc(100% + .25rem); right: 0; display: flex; flex-direction: column; min-width: 9em; padding: .25rem;
-    background: var(--bic-bg, #fff); border: 1px solid var(--bic-border, #d8dce6); border-radius: var(--bic-radius, .25rem);
+    background: var(--bic-bg, #fff); border: 1px solid var(--bic-border, #e3e0d5); border-radius: var(--bic-radius, .25rem);
     box-shadow: 0 2px 6px rgb(0 0 0 / .08);
   }
   .bic-download-menu button { min-height: 2.25em; padding: 0 .75em; text-align: left; white-space: nowrap; color: var(--bic-fg, inherit); }

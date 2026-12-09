@@ -29,7 +29,7 @@ The visitor's browser needs internet access: each dashboard loads BI Components 
 playground/
 ├── frontend/            the interface, identical for both servers
 │   ├── playground_ui.js     sidebar, thread, composer, panel, dialog, and the sandboxed frame (embedDashboard)
-│   └── playground_ui.css
+│   └── playground_ui.css    what is the playground's own: sidebar, composer, account menu, dialog, narrow screens
 ├── core/                what any server needs; no web framework in it
 │   ├── playground.py        viewer profiles, what the interface shows, how a batch of queries is answered, the model
 │   ├── measures.yaml        the measures, dimensions and params: what the engine answers and what a model reads
@@ -38,8 +38,7 @@ playground/
 │   ├── exploration.py       the exploration engine: the measures, and the views a model writes, checked and signed (bi_components.views)
 │   ├── bundler.py           the code of the interface, with where it imports BI Components from
 │   ├── conversations.py     the recorded conversations and the HTML of each dashboard
-│   ├── system_prompt.md     what a model is given: the components, one line on the layout, and the data dictionary
-│   └── dashboard.css        what the Host adds to every dashboard: the colours of the product
+│   └── system_prompt.md     what a model is given: the components, one line on the layout, and the data dictionary
 ├── servers/
 │   ├── fastapi/main.py      option A: a static page and two endpoints
 │   └── streamlit/app.py     option B: one full-page component
@@ -99,11 +98,14 @@ A dashboard is its tags in reading order, with no CSS. The frame gets what lays 
 | `bi-components.js` | what the frame runs: the components | downloaded by each frame from the same folder (one download: the browser caches it) |
 | `echarts.js` | ECharts, for the charts and the custom charts | downloaded by a frame that draws a chart, from the same folder |
 | `layout.css` | the page around the components: rows of figures, a card per chart, `<bi-row>` | downloaded by each frame from the same folder |
-| `core/dashboard.css` | the colours of the playground (`--bic-*` variables) | copied into each frame |
+
+The colours are the default theme of BI Components: the frame gets no stylesheet of the playground.
+
+The page itself links `conversation.css` from the same folder: the thread, the cards of the dashboards and the panel that shows one (its header, Preview, Code, the versions, Copy) are the look the library gives, as in the static example [conversation-artifacts](../conversation-artifacts). `frontend/playground_ui.css` adds only what is the playground's own.
 
 The policy of the frame names these files (and `ssf.js`, next to `bi-components.js`, for the spreadsheet formats), with their exact address; the frame can request nothing else.
 
-`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js`. The page imports `bi-components-host.js` from the same folder.
+`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js`. The page imports `bi-components-host.js` and links `conversation.css` from the same folder.
 
 Because both files come from the published site, a change you make to `src/` here is not seen. Run `npm ci && npm run build` at the root of the repository, serve it (`python3 -m http.server 8000`), then start the server with `BI_COMPONENTS_URL=http://localhost:8000/dist/bi-components.js`.
 

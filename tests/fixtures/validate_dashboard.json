@@ -6076,9 +6076,100 @@
    "errors": [],
    "warnings": [
     {
-     "code": "no-component",
-     "line": 1,
-     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
+     "code": "unknown-tag",
+     "line": 77,
+     "tag": "bi-segmented",
+     "message": "<bi-segmented> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 89,
+     "tag": "bi-panel-header",
+     "message": "<bi-panel-header> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 90,
+     "tag": "bi-panel-title",
+     "message": "<bi-panel-title> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 91,
+     "tag": "bi-panel-actions",
+     "message": "<bi-panel-actions> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 92,
+     "tag": "bi-segmented",
+     "message": "<bi-segmented> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 96,
+     "tag": "bi-panel-body",
+     "message": "<bi-panel-body> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 98,
+     "tag": "bi-code-view",
+     "message": "<bi-code-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 105,
+     "tag": "bi-artifact-panel",
+     "message": "<bi-artifact-panel> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 106,
+     "tag": "bi-panel-header",
+     "message": "<bi-panel-header> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 107,
+     "tag": "bi-segmented",
+     "message": "<bi-segmented> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 108,
+     "tag": "bi-panel-title",
+     "message": "<bi-panel-title> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 109,
+     "tag": "bi-versions",
+     "message": "<bi-versions> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 114,
+     "tag": "bi-panel-actions",
+     "message": "<bi-panel-actions> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 118,
+     "tag": "bi-panel-body",
+     "message": "<bi-panel-body> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 120,
+     "tag": "bi-code-view",
+     "message": "<bi-code-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+    },
+    {
+     "code": "unknown-tag",
+     "line": 121,
+     "tag": "bi-segmented",
+     "message": "<bi-segmented> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },

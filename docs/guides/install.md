@@ -9,7 +9,7 @@ There is nothing to build. You load one file, and it loads the others it needs f
 | `echarts.js` | Never: `bi-components.js` does | [Apache ECharts](https://echarts.apache.org/), whole, loaded when the first chart renders. A page with only score cards, tables and filters never downloads it. |
 | `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
 | `layout.css` | `<link rel="stylesheet" href="...">`, if you want it; a Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](customization.md#layout). |
-| `conversation.css` | `<link rel="stylesheet" href="...">` in the page or the frame that shows a conversation with a model | The look of the thread: the message of the person in a bubble, the answer of the assistant in a reading font, its charts and tables as cards, the cards of the dashboards it made. The [playground](https://unytics.io/bi-components/examples/playground/) uses it. Light and dark, from the `--bic-*` variables. 5 kB, 2 kB compressed. |
+| `conversation.css` | `<link rel="stylesheet" href="...">` in the page or the frame that shows a conversation with a model | The look of the thread: the message of the person in a bubble, the answer of the assistant in a reading font, a loader while it thinks, its charts and tables as cards, the cards of the dashboards it made; and the panel that shows a dashboard beside it (header, Preview and Code, versions, Copy). The [playground](https://unytics.io/bi-components/examples/playground/) uses it. Light and dark, from the `--bic-*` variables. 12 kB, 4 kB compressed. |
 
 Their weight, in version 1.11.0:
 
@@ -91,7 +91,7 @@ The package also holds:
 | `bi-components/react`, `bi-components/vue` | Components for React and Vue, with types: see [React, Vue, Svelte](frameworks.md#react-and-vue-components). React and Vue are not installed with the package: your app has its own. |
 | `bi-components/theme.css` | The [theme file](customization.md#the-theme-file), to copy and change. |
 | `bi-components/layout.css` | The [layout](customization.md#layout) of the page around the components, for a page of your own. |
-| `bi-components/conversation.css` | The look of a conversation with a model: `<bi-conversation>`, `<bi-message from="user">`, `<bi-message from="assistant">`, `<bi-artifact-card>`. The comment at the top of the file lists them. |
+| `bi-components/conversation.css` | The look of a conversation with a model: `<bi-conversation>`, `<bi-message from="user">`, `<bi-message from="assistant">` (`pending` while the agent thinks), `<bi-artifact-card>`, and the panel of a dashboard: `<bi-artifact-panel>`, `<bi-panel-header>`, `<bi-panel-title>`, `<bi-versions>`, `<bi-panel-actions>`, `<bi-panel-body>`, `<bi-code-view>`, `<bi-segmented>`. The comment at the top of the file lists them. |
 | `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
 | `bi-components/schema/*.json` | The [contract](query-engine.md#the-contract). |
 

@@ -1,4 +1,9 @@
-/* Look of the playground: a chat assistant with a side panel. Applies inside the component only. */
+/* Look of the playground: a chat assistant with a side panel. Applies inside the component only.
+
+   The thread, the cards of the dashboards and the panel that shows one (its header, its views, the Code view) are
+   conversation.css of BI Components, which the page links before this file, from the same build as the
+   components (core/playground.py, stylesheets). Its colours are the default theme of the library. Below, what is
+   the playground's own: the sidebar, the composer, the account menu, the dialog, the narrow screens. */
 .pg {
   --bg: #faf9f5; --nav: #f5f4ed; --bubble: #f0eee6; --white: #ffffff;
   --hover: rgba(20, 20, 19, .05); --active: rgba(20, 20, 19, .08);
@@ -8,9 +13,8 @@
   --sans: "BIC Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --serif: "BIC Serif", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  /* What conversation.css reads, from the colours and fonts of the playground */
-  --bic-fg: var(--ink); --bic-bg: var(--white); --bic-muted: var(--muted); --bic-border: var(--line);
-  --bic-bubble: var(--bubble); --bic-conversation-accent: var(--clay); --bic-font: var(--sans); --bic-message-font: var(--serif);
+  /* The fonts of the playground, which conversation.css reads (its colours are the defaults of the library) */
+  --bic-font: var(--sans); --bic-message-font: var(--serif);
   position: fixed; inset: 0; z-index: 100; display: flex; overflow: hidden;
   background: var(--bg); color: var(--ink); font: 400 14px/1.4 var(--sans); letter-spacing: -.003em;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
@@ -25,12 +29,9 @@
 .pg * { scrollbar-width: thin; scrollbar-color: rgba(31, 30, 29, .18) transparent; }
 
 /* ---------------------------------------------------------------- shared pieces */
-.pg-icon-btn { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--muted); transition: background .12s, color .12s; }
+.pg-icon-btn { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 8px; color: var(--muted); transition: background .12s, color .12s; }
 .pg-icon-btn:hover { background: var(--hover); color: var(--ink); }
 .pg-icon-btn.small { width: 28px; height: 28px; border-radius: 6px; }
-.pg-btn { height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; font-size: 13px; color: var(--ink-2); transition: background .12s; white-space: nowrap; }
-.pg-btn:hover { background: var(--hover); }
-.pg-btn svg { color: var(--muted); }
 
 /* ---------------------------------------------------------------- sidebar */
 .pg-nav { flex: none; width: 272px; display: flex; flex-direction: column; background: var(--nav); border-right: 1px solid var(--line); padding: 8px; transition: margin-left .2s ease; }
@@ -77,25 +78,14 @@
 .pg-menu-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; font-size: 13.5px; }
 .pg-menu-note { padding: 4px 8px 6px; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
-/* segmented control (theme, views) */
-.pg-seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--bubble); border-radius: 9px; }
-.pg-seg button { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border-radius: 7px; font-size: 13px; color: var(--muted); white-space: nowrap; transition: color .12s, background .12s; }
-.pg-seg button:hover { color: var(--ink); }
-.pg-seg button[aria-pressed="true"] { background: var(--white); color: var(--ink); box-shadow: 0 1px 2px rgba(20, 20, 19, .1), 0 0 0 .5px rgba(20, 20, 19, .06); }
-
 /* ---------------------------------------------------------------- conversation */
 .pg-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
-.pg-top { flex: none; height: 48px; display: flex; align-items: center; gap: 6px; padding: 0 12px; }
 .pg-open-nav { display: none; }
 .pg[data-nav="closed"] .pg-open-nav { display: grid; }
-.pg-title { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 6px; font-size: 14px; font-weight: 500; }
+.pg-title { display: flex; align-items: center; gap: 8px; }  /* <bi-panel-title> with the badge after the title */
 .pg-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pg-badge { flex: none; font-style: normal; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: .01em; }
-.pg-top-actions { margin-left: auto; display: flex; align-items: center; gap: 2px; }
 .pg-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scroll-behavior: smooth; }
-/* The thread, its messages and the cards of the dashboards: conversation.css of BI Components, served before this
-   file (core/playground.py, interface_css). Below, what is the playground's own. */
-.pg bi-artifact-card > [aria-current="true"] { background: #fdfcfa; }
 .pg-actions { display: flex; gap: 2px; margin: 8px 0 0 -6px; }
 .pg-actions .pg-icon-btn { color: var(--faint); }
 .pg-actions .pg-icon-btn:hover { color: var(--ink-2); }
@@ -118,28 +108,12 @@
 .pg-send:disabled { opacity: .45; cursor: default; }
 .pg-note { margin: 8px 0 0; text-align: center; font-size: 11.5px; color: var(--muted); }
 
-/* ---------------------------------------------------------------- panel: the dashboard written by the model */
-.pg-panel { flex: 1.45 1 0; min-width: 0; display: flex; flex-direction: column; margin: 8px 8px 8px 0; background: var(--white); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 2px 14px rgba(20, 20, 19, .05); overflow: hidden; }
-.pg[data-panel="closed"] .pg-panel { display: none; }
+/* ---------------------------------------------------------------- panel: <bi-artifact-panel> of conversation.css */
+.pg[data-panel="closed"] bi-artifact-panel { display: none; }
 .pg[data-wide="true"] .pg-main { display: none; }
-.pg[data-wide="true"] .pg-panel { margin-left: 8px; }
+.pg[data-wide="true"] bi-artifact-panel { margin-left: 8px; }
 .pg[data-wide="true"] .pg-wide-on, .pg[data-wide="false"] .pg-wide-off { display: none; }
-.pg-panel-head { flex: none; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 10px; border-bottom: 1px solid var(--line); }
-.pg-panel-title { min-width: 0; font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pg-versions { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pg-versions button:disabled { opacity: .3; cursor: default; background: none; }
-.pg-panel-actions { flex: none; margin-left: auto; display: flex; align-items: center; gap: 2px; }
 .pg-back, .pg-short { display: none; }
-.pg-panel-body { position: relative; flex: 1 1 auto; min-height: 0; }
-.pg-view { position: absolute; inset: 0; overflow: auto; }
-.bic-host-root { overflow: hidden; background: var(--bg); }
-.pg-code { margin: 0; padding: 18px 22px 28px; min-width: max-content; font: 400 12.5px/1.7 var(--mono); color: var(--ink-2); tab-size: 2; white-space: pre; }
-.pg-code .t { font-weight: 400; color: #a0452b; }
-.pg-code .a { font-style: normal; color: #6b5b1e; }
-.pg-code .s { font-style: normal; color: #2f6f4f; }
-.pg-code .c { font-style: italic; color: var(--faint); }
-.pg-hint { margin: 0; padding: 12px 22px; border-bottom: 1px solid var(--line); background: var(--bg); font-size: 13px; line-height: 1.5; color: var(--muted); position: sticky; left: 0; }
-.pg-view.prompt .pg-code { white-space: pre-wrap; min-width: 0; }
 
 /* ---------------------------------------------------------------- dialog */
 .pg-modal { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(20, 20, 19, .38); backdrop-filter: blur(2px); animation: pg-fade .15s ease; }
@@ -163,18 +137,18 @@
 @media (max-width: 920px) {
   .pg-nav { position: absolute; inset: 0 auto 0 0; z-index: 30; }
   .pg[data-nav="open"] .pg-nav { box-shadow: 0 0 0 100vmax rgba(20, 20, 19, .28); }
-  .pg-panel { position: absolute; inset: 0; z-index: 25; margin: 0; border: 0; border-radius: 0; }
+  .pg bi-artifact-panel { position: absolute; inset: 0; z-index: 25; margin: 0; border: 0; border-radius: 0; }
   .pg-thread, .pg-composer-wrap { padding-left: 16px; padding-right: 16px; }
   .pg-menu { width: min(300px, calc(100vw - 32px)); }
   .pg .pg-wide-on, .pg .pg-wide-off { display: none; }  /* the dashboard already takes the whole screen */
   /* The header must fit a phone: a way back to the conversation first, then the views and the version */
-  .pg-panel-head { gap: 4px; padding: 0 4px 0 2px; }
-  .pg-panel-actions .pg-btn { padding: 0 7px; }
-  .pg-versions .pg-icon-btn.small { width: 24px; }
+  .pg bi-artifact-panel > bi-panel-header { gap: 4px; padding: 0 4px 0 2px; }
+  .pg bi-panel-actions button { padding: 0 7px; }
+  .pg bi-versions button { width: 24px; }
   .pg .pg-back { display: inline-flex; flex: none; padding: 0 6px 0 2px; gap: 0; font-weight: 500; color: var(--ink); }
-  .pg-panel-title, .pg-long, .pg [data-action="close-panel"].pg-icon-btn { display: none; }
+  .pg bi-artifact-panel bi-panel-title, .pg-long, .pg [data-action="close-panel"].pg-icon-btn { display: none; }
   .pg-short { display: inline; }
-  .pg-seg button { padding: 0 7px; }
+  .pg bi-segmented button { padding: 0 7px; }
   .pg[data-wide="true"] .pg-main { display: flex; }
 }
 @media (min-width: 921px) {

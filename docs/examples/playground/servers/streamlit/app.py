@@ -10,6 +10,7 @@ the ones it has not answered yet, and one rerun delivers them as `settled_querie
 
 from __future__ import annotations
 
+import html
 import logging
 import sys
 from pathlib import Path
@@ -35,7 +36,9 @@ def interface():
     """Registered once per server process: the component code holds the interface and what the frame is told to load."""
     return st.components.v2.component(
         "bi_components_playground",
-        html='<div class="pg"></div>\n',
+        # The look of the thread and of the panel: conversation.css of the library, linked from the same build as the
+        # components; then the playground's own
+        html="".join(f'<link rel="stylesheet" href="{html.escape(url)}">\n' for url in playground.stylesheets()) + '<div class="pg"></div>\n',
         css=playground.interface_css(),
         js=playground.interface_js(),  # inline ES module; its default export is the component
     )
