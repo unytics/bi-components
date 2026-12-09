@@ -145,7 +145,7 @@ npx bi-components mcp --engine https://example.com/api/queries
 
 ## Why it fits generative AI
 
-- **A grammar a model gets right.** A dozen declarative tags and a handful of attributes. No code to get wrong.
+- **A grammar a model gets right.** 27 declarative tags and a handful of attributes. No code to get wrong.
 - **A sandbox for what it writes.** Generated HTML and JavaScript cannot read your application, its cookies or its tokens, and cannot send data out.
 - **A semantic layer, or SQL expressions.** Give the model the names of your measures, or let it write SQL expressions on tables you expose. Your engine refuses what it does not allow; the browser catches most mistakes first, with an error ready to be fed back to the model.
 - **The viewer's rights, always.** Every query is answered by your application, for the person looking at the dashboard, whoever wrote it.
@@ -182,7 +182,7 @@ python3 -m http.server 8000
 - <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>: sandboxed dashboard in table mode, DuckDB-WASM in the Host
 - <http://localhost:8000/docs/examples/generative-ui/a2ui.html>, `json-render.html` and `markdoc.html`: recorded conversations in A2UI, json-render and Markdoc, after `npm run build:examples`
 
-The React and Vue apps of the examples run with Vite: see [A React app](https://unytics.io/bi-components/examples/react-app/#run-it-locally). The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground). The documentation pages, including the dashboard answered by FastAPI, are served by `mkdocs serve`: see [the examples](https://github.com/unytics/bi-components/tree/main/docs/examples#run-them-locally).
+The React, Vue and Svelte apps of the examples run with Vite: see [A React app](https://unytics.io/bi-components/examples/react-app/#run-it-locally) or [A Svelte app](https://unytics.io/bi-components/examples/svelte-app/#run-it-locally). The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground). The documentation pages, including the dashboard answered by FastAPI, are served by `mkdocs serve`: see [the examples](https://github.com/unytics/bi-components/tree/main/docs/examples#run-them-locally).
 
 Tests:
 
@@ -212,4 +212,4 @@ BI Components is open source (MIT License), made by [Unytics](https://unytics.io
 - Found a way out of the sandbox? See [SECURITY.md](https://github.com/unytics/bi-components/blob/main/SECURITY.md)
 - [Join the Slack](https://join.slack.com/t/unytics/shared_invite/zt-1gbv491mu-cs03EJbQ1fsHdQMcFN7E1Q)
 
-Ideas: more engines plugged in (warehouses), layout components (tabs, columns), more examples.
+Next: evaluations with real models and real questions, and the contract checked on real accounts (dbt Cloud, an MCP Apps client) before 2.0.0.

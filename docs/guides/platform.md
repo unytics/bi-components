@@ -145,14 +145,14 @@ Two numbers, which move apart:
 
 | | What it is | Who chooses |
 |---|---|---|
-| The version of BI Components | `1.8.0`: the tags, the components, the validator | Each app, pinned |
+| The version of BI Components | `1.10.0`: the tags, the components, the validator | Each app, pinned |
 | The version of the contract | `"1"`: what a query and an answer look like ([schemas](contract.md)) | The engine says it in its capabilities |
 
 **Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js`). An app then changes only when its team decides. Until 2.0.0, a minor version may change the tags: see [Install and versions](install.md#versions).
 
-**The engine follows the contract, not the library.** Apps on 1.7.0 and on 1.8.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps.
+**The engine follows the contract, not the library.** Apps on 1.9.0 and on 1.10.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps.
 
-**Publish the version you support**, in the README of the shared engine: "BI Components 1.8.0, contract 1". A new app starts there.
+**Publish the version you support**, in the README of the shared engine: "BI Components 1.10.0, contract 1". A new app starts there.
 
 ## Upgrading
 

@@ -45,7 +45,7 @@ Write it as a `<script type="module">`: it runs after `bi-components.js`, loaded
 
 - **In a sandboxed frame, nothing to do.** The Host sees `echarts` in the dashboard and puts `echarts.js` before `bi-components.js`: `window.echarts` is there when the scripts of the dashboard run. This is what a model writes.
 
-A script of a page of your own that uses `window.echarts` as soon as it runs, with neither of these, fails: `window.echarts` is undefined then. Until 1.7.0, ECharts was inside `bi-components.js`, and such a script worked: give it one of the two ways above.
+A script of a page of your own that uses `window.echarts` as soon as it runs, with neither of these, fails: `window.echarts` is undefined then. Give it one of the two ways above.
 
 With the modules of `src/` (no build), ECharts comes with the modules: `window.echarts` is there when your scripts run.
 

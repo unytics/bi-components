@@ -106,7 +106,7 @@ The Mosaic version says more: which selection each chart follows, which gesture 
 
 **You are building a dashboard for the users of a product.** Use BI Components. Mosaic has no score card, no comparison with last year, no named measure, no currency format: you would write them. More importantly, a Mosaic page sends SQL statements to its data server, which runs them. That suits a tool for people trusted with the database, not a page open to customers who must each see their own rows.
 
-**A model writes the dashboard.** Use BI Components. The model writes HTML with a dozen tags, and your application shows it in a sandbox where it can only ask for what the viewer may see. A Mosaic specification is easy for a model to write too, but it holds SQL: file paths, statements, extensions to load. It must come from someone you trust.
+**A model writes the dashboard.** Use BI Components. The model writes HTML with a few of its 27 tags, and your application shows it in a sandbox where it can only ask for what the viewer may see. A Mosaic specification is easy for a model to write too, but it holds SQL: file paths, statements, extensions to load. It must come from someone you trust.
 
 **Your data is not in DuckDB.** Use BI Components: your endpoint queries Postgres, BigQuery, a semantic layer or an API, as it likes. Mosaic writes DuckDB SQL; another database is reached through DuckDB.
 

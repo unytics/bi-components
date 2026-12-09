@@ -32,7 +32,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 
     What generative BI looks like with BI Components: recorded conversations on the left, the dashboards they produced on the right, with the HTML and the system prompt behind them.
 
-    It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures or by [MetricFlow](../guides/metricflow.md), or by [Cube](../guides/cube.md) from the frame (a choice of the account menu), row-level security for the viewer, and a hostile dashboard being stopped.
+    It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures, by [MetricFlow](../guides/metricflow.md), by the [dbt Semantic Layer](../guides/dbt-semantic-layer.md) or by the measures with views written by the model (*Exploration (views)*), or by [Cube](../guides/cube.md) from the page (a choice of the account menu), row-level security for the viewer, and a hostile dashboard being stopped.
 
     [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 
