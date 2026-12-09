@@ -2,11 +2,12 @@
 // conversation and the artifacts, and is the only one to write. Two sandboxed frames, which never talk to each other:
 // - the conversation (conversation.js): one frame for the whole thread, which keeps its figures in its state;
 // - the artifact panel (embedDashboard): one frame, loaded again for each artifact or version, with no state: it
-//   replays its queries, which the Host answers with the signed definitions of the artifact.
+//   replays its queries, which the Host answers with the definitions the server signed when the artifact was saved.
+// The conversation is played one step at a time (scenarios.js): there is no model in this page.
 import { embedDashboard, extractViews } from '../../assets/bi-components/e2171226c48e/bi-components-host.js';  // built by `npm run build`
 import { embedConversation, emptyConversation } from './conversation.js';
 import * as server from './mock_server.js';
-import { SCENARIOS } from './scenarios.js';
+import { CONVERSATION } from './scenarios.js';
 
 const $ = (id) => document.getElementById(id);
 const css = await fetch('../examples.css').then((response) => response.text());
@@ -25,7 +26,7 @@ function summary(message) {
   const spec = message.spec;
   const parts = [message.type];
   if (message.id) parts.push(message.id);
-  if (message.ref) parts.push(`${message.ref} v${message.version}`);
+  if (message.ref) parts.push(`${message.ref}${message.version ? ` v${message.version}` : ''}`);
   if (message.delta) parts.push(JSON.stringify(message.delta));
   if (message.done) parts.push('(final)');
   if (message.reqId) parts.push(message.reqId);
@@ -57,6 +58,7 @@ function log({ direction, message }, isError = false) {
 }
 const note = (text, isError = false) => log({ direction: 'host', message: { type: 'note', note: text } }, isError);
 
+
 // ------------------------------ the counters ------------------------------
 
 const counts = { server: 0, serverAtReopen: null };
@@ -65,37 +67,84 @@ function showCounts() {
   $('counts').textContent = `Server calls: ${counts.server}${sinceReopen} · queries from the thread refused: ${conversation.stats.refusedQueries}`;
 }
 
-// ------------------------------ the artifacts ------------------------------
-
-// ref -> { title, versions: [html, ...] }: what the Host saves. Each version is a document with its signed
-// definitions in clear (<source-view name signature>), and no row.
-const artifacts = {};
-let openArtifact = null;  // { ref, version, views: { q_...: { sql, signature } }, refreshSeen: {} }
+// ------------------------------ the Code views ------------------------------
 
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Colors for a Code view, as in the playground. The text is escaped first: it is shown, never interpreted.
+function highlight(source) {
+  return escapeHtml(source)
+    .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="c">$1</span>')
+    .replace(/(&lt;\/?)([a-zA-Z][\w-]*)/g, '$1<span class="t">$2</span>')
+    .replace(/([\w-]+)=(&quot;[^&]*?&quot;)/g, '<span class="a">$1</span>=<span class="s">$2</span>');
+}
 
-// The document of an artifact from the HTML of the model: any <source-view> it wrote goes, and each q_... it cites
-// becomes a <source-view> signed by the server, taken from the definition of its state entry. Without the rows.
-// The time of the figures and "Refresh" are a few lines of script added here: the library has no component for
-// meta.computed_at yet.
-function buildArtifact(html, entries) {
-  const body = extractViews(html).html;
-  const ids = [...new Set([...body.matchAll(/\btable="(q_[0-9a-f]{8})"/g)].map((match) => match[1]))];
-  const views = ids.map((id) => {
-    const { definition } = entries[id] || {};
-    if (!definition) {
-      throw new Error(`${id} is not a result of this conversation`);
+// What each Code view shows: the text the Host holds. It never reads the document of a frame.
+const code = {
+  thread: () => conversation.text,
+  // The saved artifact: its <source-view> with their SQL and signature, no row. Or what the frame received:
+  // the same page without the <source-view> (embedDashboard keeps them), with the bar the Host adds.
+  panel: () => {
+    if (!openArtifact) {
+      return '<!-- No artifact open. Click "Open" on a card of the conversation. -->';
     }
-    return `<source-view name="${id}" signature="${escapeHtml(definition.signature)}" refresh="1h">\n${escapeHtml(definition.sql)}\n</source-view>`;
-  });
-  const first = entries[ids[0]];
+    return views.panelCode === 'received' ? extractViews(openArtifact.loaded).html.trim() : openArtifact.saved.trim();
+  },
+};
+const views = { thread: 'preview', panel: 'preview', panelCode: 'saved' };
+
+function showViews() {
+  for (const pane of ['thread', 'panel']) {
+    const isCode = views[pane] === 'code';
+    for (const button of document.querySelectorAll(`[data-pane="${pane}"] [data-view]`)) {
+      button.setAttribute('aria-pressed', String(button.dataset.view === views[pane]));
+    }
+    $(`${pane}-code`).hidden = !isCode;
+    $(`${pane}-copy`).hidden = !isCode;
+    if (isCode) {
+      $(`${pane}-code-text`).innerHTML = highlight(code[pane]());
+    }
+  }
+  for (const button of document.querySelectorAll('[data-panel-code]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.panelCode === views.panelCode));
+  }
+}
+
+function copy(pane) {
+  (navigator.clipboard?.writeText(code[pane]()) ?? Promise.reject()).then(
+    () => { $('status').textContent = 'Copied.'; },
+    () => { $('status').textContent = 'Copy is not available here: select the text instead.'; },
+  );
+}
+
+// ------------------------------ the artifacts ------------------------------
+
+// ref -> { title, versions: [html, ...] }: what the Host saves. Each version is the page the model wrote, with the
+// signature the server added to each <source-view>, and no row.
+let artifacts = {};
+let openArtifact = null;  // { ref, version, saved, loaded, views: { name: { sql, signature } }, refreshSeen: {} }
+
+// The attributes of the <source-view> tags of a saved artifact: extractViews gives name and sql, not the signature
+function signatures(html) {
+  return Object.fromEntries([...html.matchAll(/<source-view\b([^>]*)>/gi)].map((match) => [
+    match[1].match(/\bname="([^"]*)"/)?.[1], match[1].match(/\bsignature="([^"]*)"/)?.[1],
+  ]));
+}
+
+// The time of the figures and "Refresh": a few lines the Host adds to the page when it loads it in the panel, not
+// saved with it. The library has no component for meta.computed_at yet. The probe is the query of the first
+// component of the page, cut to one row.
+function withBar(html) {
+  const body = extractViews(html).html;
+  const first = body.match(/<[a-z-]+\s[^>]*\btable="(\w+)"[^>]*>/);
+  const attribute = (name) => first?.[0].match(new RegExp(`\\b${name}="([^"]*)"`))?.[1] || '';
   const probe = {
-    table: ids[0],
-    dimensions: first.columns.filter((column) => column.type === 'text').map((column) => column.name),
-    metrics: [first.columns.find((column) => column.type !== 'text').name],
+    table: first?.[1],
+    dimensions: attribute('by').split(',').filter(Boolean),
+    metrics: [attribute('measure').split(',')[0]],
     limit: 1,
   };
-  const bar = `<p class="artifact-bar"><span class="computed-at">Figures of …</span> <button type="button" class="refresh">Refresh</button></p>
+  return `${html.trim()}
+<p class="artifact-bar"><span class="computed-at">Figures of …</span> <button type="button" class="refresh">Refresh</button></p>
 <script>
 (() => {
   // The time of the figures: meta.computed_at of a query of this page. "Refresh" sets an option of the page: every
@@ -111,18 +160,19 @@ function buildArtifact(html, entries) {
   };
   window.dashboard ? start() : document.addEventListener('dashboard-ready', start, { once: true });
 })();
-</script>`;
-  return `${views.join('\n')}\n${bar}\n${body.trim()}\n`;
+</script>
+`;
 }
 
+const PANEL_EMPTY = '<p class="lead">No artifact open. When the agent has made a dashboard, click "Open" on its card in the conversation.</p>';
 const panel = embedDashboard($('panel'), {
   css,
   layout: false,
   title: 'Artifact',
-  html: '<p class="lead">No artifact open. Click "Open" on a card of the conversation.</p>',
+  html: PANEL_EMPTY,
   state: { theme: { mode: 'light' }, variables: { locale: 'en-GB' } },
-  // A query of the artifact frame: names only (table mode on q_...), never SQL. The Host adds the signed definition
-  // it read in the document of the artifact, and the session of the viewer; the server checks the signature.
+  // A query of the artifact frame: names only (table mode on the name of a view), never SQL. The Host adds the signed
+  // definition it read in the saved artifact, and the session of the viewer; the server checks the signature.
   async resolveQuery(spec) {
     if (spec.mode !== 'table' || !openArtifact?.views[spec.table]) {
       throw new Error(`Not a view of the open artifact: ${spec.table || spec.mode}`);
@@ -148,29 +198,18 @@ function openArtifactVersion({ ref, version }) {
     note(`open-artifact refused: ${ref} v${version} is not an artifact of this conversation`, true);
     return false;
   }
-  const html = versions[version - 1];
-  const views = Object.fromEntries(extractViews(html).views.map((view) => [view.name, { sql: view.sql, signature: view.signature }]));
-  // extractViews gives name and sql: the signature is read from the same tag
-  for (const match of html.matchAll(/<source-view name="(q_[0-9a-f]{8})" signature="([^"]+)"/g)) {
-    views[match[1]].signature = match[2];
-  }
-  openArtifact = { ref, version, views, refreshSeen: {} };
+  const saved = versions[version - 1];
+  const signed = signatures(saved);
+  const definitions = Object.fromEntries(extractViews(saved).views.map((view) => [view.name, { sql: view.sql, signature: signed[view.name] }]));
+  openArtifact = { ref, version, saved, loaded: withBar(saved), views: definitions, refreshSeen: {} };
   $('panel-title').textContent = `${artifacts[ref].title} · version ${version}`;
-  note(`load ${ref} v${version} in the panel frame (${Object.keys(views).length} signed definition(s) kept by the Host, not sent to the frame)`);
-  panel.load(html);
+  note(`load ${ref} v${version} in the panel frame (${Object.keys(definitions).length} signed definition(s) kept by the Host, not sent to the frame)`);
+  panel.load(openArtifact.loaded);
+  showViews();
   return true;
 }
 
 // ------------------------------ the conversation ------------------------------
-
-let conversation = embedConversation($('thread'), {
-  document: emptyConversation('Sales, November 2026'),
-  css: css + THREAD_CSS(),
-  onOpenArtifact: openArtifactVersion,
-  onLog: log,
-});
-let saved = null;
-let pending = null;  // the scenario of the question asked, until the agent answers
 
 function THREAD_CSS() {
   return `
@@ -187,32 +226,42 @@ function THREAD_CSS() {
   `;
 }
 
+const conversation = embedConversation($('thread'), {
+  document: emptyConversation(CONVERSATION.title),
+  css: css + THREAD_CSS(),
+  onOpenArtifact: openArtifactVersion,
+  onLog: log,
+  onChange: () => views.thread === 'code' && showViews(),
+});
+
+// The steps of the conversation: the message of the person, then the answer of the agent, for each turn
+const STEPS = CONVERSATION.turns.flatMap((turn) => [{ kind: 'user', turn }, { kind: 'agent', turn }]);
+let position = 0;  // the number of steps played
+
+function showStep() {
+  const done = position === STEPS.length;
+  $('step').textContent = position === 0 ? 'Start the conversation' : done ? 'Restart' : 'Continue';
+  $('step-count').textContent = position === 0 ? `${STEPS.length} steps` : `Step ${position} / ${STEPS.length}`;
+  const next = STEPS[position];
+  $('step-next').textContent = done
+    ? 'Next: a new, empty conversation.'
+    : next.kind === 'user' ? `Next: the person asks “${next.turn.user}”` : `Next: the agent answers (${next.turn.outline}).`;
+}
+
 function setBusy(busy, status = '') {
   window.demo.busy = busy;
   $('status').textContent = status;
-  $('ask').disabled = busy;
-  $('answer').disabled = busy || !pending;
+  $('step').disabled = busy;
   $('reopen').disabled = busy;
 }
 
-function ask() {
-  const scenario = SCENARIOS.find(({ id }) => id === $('question').value);
-  conversation.addMessage({ role: 'user', text: scenario.question });
-  pending = scenario;
-  setBusy(false, 'Question asked: simulate the answer of the agent.');
-}
-
 // What the agent does, step by step, each step in the log
-async function answer() {
-  const scenario = pending;
-  pending = null;
-  setBusy(true, 'The agent is answering…');
+async function agentAnswers(turn) {
   const ids = {};
-  const entries = conversation.entries();
-  for (const name of scenario.needs) {
+  for (const name of turn.needs) {
     const sql = server.QUERIES[name].sql;
-    const known = Object.keys(entries).find((id) => entries[id].definition.sql === sql.replace(/\s+/g, ' ').trim());
-    if (known) {
+    const known = server.definitionId(sql);
+    if (conversation.entries()[known]) {
       ids[name] = known;  // already in the state of the conversation: the agent cites it, no new query
       note(`the agent cites ${known}, already in the state of the conversation`);
       continue;
@@ -223,15 +272,17 @@ async function answer() {
     log({ direction: 'server', message: { type: 'query_data', sql } });
     const result = server.queryData({ sql });
     await pause(250);
-    log({ direction: 'server-in', message: { type: 'query_data result', id: result.id, note: `${result.entry.rows.length} rows; the model reads the excerpt, the Host keeps the entry`, forModel: result.forModel, definition: result.entry.definition } });
+    log({ direction: 'server-in', message: { type: 'query_data result', id: result.id, note: `${result.entry.rows.length} row(s); the model reads the excerpt, the Host keeps the entry`, forModel: result.forModel } });
     conversation.addState(result.id, result.entry);
+    log({ direction: 'host', message: { type: 'state entry', id: result.id, note: 'added to the document of the conversation, then sent to the thread' } });
     ids[name] = result.id;
     showCounts();
     await pause(200);
   }
 
-  // The message, streamed: its text first, then the checked message with its charts
-  const html = scenario.reply(ids);
+  // The message, streamed: its text first, then the checked message with its charts and tables
+  const html = turn.reply(ids);
+  log({ direction: 'agent', message: { type: 'message', note: `${html.length} characters of HTML, streamed` } });
   const id = conversation.startMessage();
   const words = new DOMParser().parseFromString(html, 'text/html').body.querySelector('p').textContent.match(/\S+\s*/g);
   for (let i = 0; i < words.length; i += 4) {
@@ -239,27 +290,82 @@ async function answer() {
     await pause(60);
   }
 
+  // Only when the person asked for a dashboard: the page the model wrote, saved by the Host once the server has
+  // checked and signed its <source-view>. One dashboard in this conversation: a change is its next version.
   const cards = [];
-  if (scenario.artifact) {
-    const artifactHtml = buildArtifact(scenario.artifact.html(ids), conversation.entries());
+  if (turn.artifact) {
     const ref = 'd_1';
-    artifacts[ref] = artifacts[ref] || { title: scenario.artifact.title, versions: [] };
-    artifacts[ref].versions.push(artifactHtml);
+    const written = turn.artifact.html((name) => server.QUERIES[name].sql);
+    const names = extractViews(written).views.map((view) => view.name);
+    log({ direction: 'agent', message: { type: 'save_artifact', ref, note: `${turn.artifact.title}: ${written.length} characters, source-view ${names.join(', ')}`, html: written } });
+    await pause(250);
+    counts.server += 1;
+    log({ direction: 'server', message: { type: 'save_artifact', ref, note: `check and sign ${names.length} source-view(s)` } });
+    const { html: signedHtml, signed } = server.saveArtifact(written);
+    await pause(250);
+    log({ direction: 'server-in', message: { type: 'save_artifact result', ref, note: `signed: ${signed.map((view) => view.name).join(', ')}`, signed } });
+    artifacts[ref] = artifacts[ref] || { title: turn.artifact.title, versions: [] };
+    artifacts[ref].versions.push(signedHtml);
     const version = artifacts[ref].versions.length;
-    note(`artifact ${ref} version ${version} saved by the Host: ${artifactHtml.length} characters, signed definitions, no row`);
-    cards.push({ ref, version, title: scenario.artifact.title });
+    note(`artifact ${ref} version ${version} saved by the Host: ${signedHtml.length} characters, signed definitions, no row`);
+    cards.push({ ref, version, title: turn.artifact.title });
+    showCounts();
   }
   const { removed } = conversation.finishMessage(id, html, { cards });
   for (const tag of removed) {
     note(`removed from the message of the model: ${tag} (only the Host writes the state)`, true);
   }
+  return cards.length > 0;
+}
+
+async function step() {
+  if (position === STEPS.length) {
+    restart();
+    return;
+  }
+  const { kind, turn } = STEPS[position];
+  position += 1;
+  if (kind === 'user') {
+    conversation.addMessage({ role: 'user', text: turn.user });
+    showStep();
+    setBusy(false, 'The person asked: click Continue for the answer of the agent.');
+    return;
+  }
+  setBusy(true, 'The agent is answering…');
+  const withCard = await agentAnswers(turn);
   showCounts();
-  setBusy(false, 'Answered. Ask another question, open the artifact, or save and reopen.');
+  showStep();
+  const last = position === STEPS.length ? ' The conversation is over: save and reopen it, or restart.' : '';
+  setBusy(false, `Answered.${withCard ? ' Click "Open" on the new card to load the dashboard in the panel.' : ''}${last}`);
+}
+
+// A new, empty conversation: the server, the artifacts and the panel start over
+function restart() {
+  server.reset();
+  artifacts = {};
+  window.demo.artifacts = artifacts;
+  openArtifact = null;
+  position = 0;
+  counts.server = 0;
+  counts.serverAtReopen = null;
+  window.demo.reopened = null;
+  conversation.stats.refusedQueries = 0;
+  $('console').replaceChildren();
+  logged = 0;
+  $('counter').textContent = '';
+  $('panel-title').textContent = 'one sandboxed frame, loaded again for each artifact or version';
+  panel.load(PANEL_EMPTY);
+  conversation.load(emptyConversation(CONVERSATION.title));
+  note('a new, empty conversation');
+  showStep();
+  showCounts();
+  showViews();
+  setBusy(false, '');
 }
 
 // Saving is keeping the text; reopening is loading it in a fresh frame: the figures come from its state
 function saveAndReopen() {
-  saved = conversation.text;
+  const saved = conversation.text;
   note(`saved: ${saved.length} characters of text, kept by the Host`);
   counts.serverAtReopen = counts.server;
   const refusedBefore = conversation.stats.refusedQueries;
@@ -269,21 +375,34 @@ function saveAndReopen() {
   window.demo.reopened = { refusedBefore };
 }
 
-window.demo = { busy: false, get conversation() { return conversation; }, get panel() { return panel; }, counts, artifacts };
-for (const scenario of SCENARIOS) {
-  $('question').add(new Option(scenario.question, scenario.id));
-}
-$('ask').onclick = ask;
-$('answer').onclick = answer;
-$('reopen').onclick = saveAndReopen;
-$('show').onclick = () => {
-  $('document-text').textContent = conversation.text;
-  $('document').showModal();
+window.demo = {
+  busy: false, counts, artifacts, steps: STEPS.length,
+  get conversation() { return conversation; },
+  get panel() { return panel; },
+  get position() { return position; },
 };
+$('step').onclick = step;
+$('reopen').onclick = saveAndReopen;
+for (const button of document.querySelectorAll('[data-pane] [data-view]')) {
+  button.onclick = () => {
+    views[button.closest('[data-pane]').dataset.pane] = button.dataset.view;
+    showViews();
+  };
+}
+for (const button of document.querySelectorAll('[data-panel-code]')) {
+  button.onclick = () => {
+    views.panelCode = button.dataset.panelCode;
+    showViews();
+  };
+}
+$('thread-copy').onclick = () => copy('thread');
+$('panel-copy').onclick = () => copy('panel');
 $('clear').onclick = () => {
   $('console').replaceChildren();
   logged = 0;
   $('counter').textContent = '';
 };
 setBusy(false);
+showStep();
 showCounts();
+showViews();
