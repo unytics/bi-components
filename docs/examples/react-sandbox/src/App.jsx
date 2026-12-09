@@ -34,6 +34,7 @@ export default function App() {
         </label>
         <span className="note">Row-level security is applied by the server, not in the browser.</span>
       </div>
+      {/* --8<-- [start:embed] (a part shown by docs/examples/assemble.md) */}
       <SandboxedDashboard
         ref={dashboard}
         html={html}
@@ -44,6 +45,7 @@ export default function App() {
         autoHeight
         className="sandbox"
       />
+      {/* --8<-- [end:embed] */}
     </main>
   );
 }

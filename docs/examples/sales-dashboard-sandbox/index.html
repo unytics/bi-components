@@ -45,6 +45,7 @@
     const tables = { orders: columns.map((column) => column.column_name) };
 
     // The frame loads the bi-components.js next to the file imported above
+    // --8<-- [start:embed] (a part shown by docs/examples/assemble.md)
     const embedded = embedDashboard(document.getElementById('sandbox'), {
       html: await (await fetch('dashboard.html')).text(),
       title: 'Sales dashboard',
@@ -52,13 +53,16 @@
       // The selection lives in the address of this page: filter, copy the address, open it in another tab
       state: readUrlState(),
       onStateChange: writeUrlState,
+      // --8<-- [start:resolve]
       // Each query of the frame: any table, column or function outside the list is refused, then DuckDB runs it
       async resolveQuery(spec) {
         validateTableSpec(spec, tables);
         const { rows } = await window.dashboard.query(spec);
         return { rows, meta: {} };
       },
+      // --8<-- [end:resolve]
     });
+    // --8<-- [end:embed]
 
     let mode = 'light';
     document.getElementById('theme').onclick = () => {

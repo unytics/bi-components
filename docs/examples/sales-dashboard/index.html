@@ -17,12 +17,14 @@
   </p>
 
   <!-- Data: a local CSV file (Parquet and JSON urls work the same way) -->
+  <!-- --8<-- [start:source] (a part shown by docs/examples/assemble.md) -->
   <source-table
     name="orders"
     url="../data/orders.csv"
     columns="*, date_trunc('month', date) as month"
     date-column="date">
   </source-table>
+  <!-- --8<-- [end:source] -->
 
   <!-- A SQL view, also usable as a named query: window.dashboard.query('top_days') -->
   <source-view name="top_days">
@@ -66,7 +68,9 @@
   </data-table>
   <!-- End of the dashboard -->
 
+  <!-- --8<-- [start:library] -->
   <script type="module" src="../../src/bi-components.js"></script>
+  <!-- --8<-- [end:library] -->
   <script type="module">
     // window.dashboard is the only API: components and custom scripts use the same one.
     document.getElementById('reset').onclick = () => {

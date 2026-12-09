@@ -15,11 +15,13 @@ The money the shop makes from its orders, before returns. It is the first figure
     <PeriodFilter presets="90d,365d,ytd,all" max="2026-11-29" default="90d" />
     <ValueFilter dimension="channel" type="segmented" label="Channel" />
   </div>
+  {/* --8<-- [start:cards] (a part shown by docs/examples/assemble.md) */}
   <div className="metrics__kpis">
     <ScoreCard measure="revenue" compare="year" sparkline="week" />
     <ScoreCard measure="orders" compare="year" />
     <ScoreCard measure="avg_order_value" compare="year" />
   </div>
+  {/* --8<-- [end:cards] */}
   <LineChart title="Revenue by week, compared with the same weeks a year before" measure="revenue" time="week" compare="year" height="300px" />
   <div className="metrics__row">
     <BarChart title="Revenue by country" measure="revenue" by="country" sortBy="revenue" horizontal height="280px" />

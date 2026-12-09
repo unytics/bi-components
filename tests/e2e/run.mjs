@@ -212,7 +212,7 @@ await check('the markup of the docs pages: one script per file, source views, da
 });
 
 await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, row-level security, table mode', async () => {
-  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/host.html`);
+  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/index.html`);
   const iframeRequests = [];
   page.on('request', (request) => request.frame() !== page.mainFrame() && /^https?:/.test(request.url()) && iframeRequests.push(request.url()));
   step('waiting for DASHBOARD_READY');
@@ -394,7 +394,7 @@ await check('01 · sales dashboard, its sandbox source: the same dashboard.html 
 });
 
 await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Host', async () => {
-  const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/host.html`);
+  const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/index.html`);
   await page.waitForFunction(() => document.getElementById('log').childElementCount > 0);  // the iframe is loaded and querying
   let frame = await dashboardFrame(page);
   await settle(frame);
@@ -1006,7 +1006,7 @@ await check('conformance suite: the engine of the browser passes the cases of `b
 });
 
 await check('sandbox: the iframe cannot navigate itself away, and frames added to it are removed', async () => {
-  const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/host.html`);
+  const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/index.html`);
   const outside = [];
   page.on('request', (request) => /example\.com/.test(request.url()) && outside.push(request.url()));
   await page.waitForFunction(() => document.getElementById('log').childElementCount > 0);
@@ -1257,7 +1257,7 @@ await check('score card with source-api: the queries of every card leave in one 
 });
 
 await check('score card in the sandbox: value, comparison and sparkline arrive, also after two quick changes of period', async () => {
-  const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/host.html`);
+  const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/index.html`);
   await page.waitForFunction(() => document.getElementById('log').childElementCount > 0);
   const frame = await dashboardFrame(page);
   await settle(frame);
@@ -1299,7 +1299,7 @@ await check('score card in the sandbox: value, comparison and sparkline arrive, 
 });
 
 await check('score card in the sandbox, named measures: the comparison of the engine and a sparkline, also after two quick changes of period', async () => {
-  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/host.html`);
+  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/index.html`);
   const frame = await dashboardFrame(page);
   await settle(frame);
   step('cards with compare and sparkline, added to the frame');

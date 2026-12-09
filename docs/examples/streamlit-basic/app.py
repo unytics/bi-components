@@ -150,6 +150,7 @@ dashboard_tab, source_tab, ask_tab = st.tabs(["Dashboard", "Its HTML", "Ask a qu
 with source_tab:
     st.code(DASHBOARD, language="html")
 with dashboard_tab:
+    # --8<-- [start:dashboard] (a part shown by docs/examples/assemble.md)
     dashboard(
         dashboard_html(),
         resolve_query=resolve_query,
@@ -166,6 +167,7 @@ with dashboard_tab:
         # Each event, with `dashboard` set to the key: the queries from Python, the rest from the browser
         on_event=lambda event: log_event({**event, "session": session}),
     )
+    # --8<-- [end:dashboard]
 
 with ask_tab:
     model, model_name = language_model()

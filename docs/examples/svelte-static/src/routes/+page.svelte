@@ -19,9 +19,11 @@
 
   // The tags are in the HTML written at build time; the browser defines them here. onMount never runs on the
   // server, so the library is never imported there.
+  // --8<-- [start:load] (a part shown by docs/examples/assemble.md)
   onMount(() => {
     loadComponents();
   });
+  // --8<-- [end:load]
 
   // window.dashboard: the components of the page share it. It is created by <source-table>, which says so with
   // "dashboard-ready" on the document; the app then follows its filters.

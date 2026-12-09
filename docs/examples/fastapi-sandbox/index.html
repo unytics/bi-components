@@ -66,6 +66,7 @@
         batch.forEach((item) => item.reject(error));
       }
     }
+    // --8<-- [start:resolve] (a part shown by docs/examples/assemble.md)
     function resolveQuery(spec) {
       return new Promise((resolve, reject) => {
         pending.push({ spec, resolve, reject });
@@ -74,6 +75,7 @@
         }
       });
     }
+    // --8<-- [end:resolve]
 
     // The frame loads the bi-components.js next to the file imported above
     const embedded = embedDashboard(document.getElementById('sandbox'), {

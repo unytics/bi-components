@@ -28,7 +28,9 @@ The site runs this page. The sandbox source (`cube-sandbox`) shows the dashboard
 </style>
 
 <!-- The token of "Global HQ": no `countries` claim, every country. Signed with dev-secret-for-the-example. -->
+<!-- --8<-- [start:source] (a part shown by docs/examples/assemble.md) -->
 <source-cube url="https://unytics.io/bi-components/examples/cube-api/v1" token="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM"></source-cube>
+<!-- --8<-- [end:source] -->
 <script>
   // Locally: ?cube=http://localhost:4000/cubejs-api/v1 (the Cube of docs/examples/cube, same secret). Only on this machine.
   if (['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('cube')) {

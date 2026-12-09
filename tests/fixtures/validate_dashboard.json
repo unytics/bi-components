@@ -6147,12 +6147,12 @@
    "warnings": []
   },
   {
-   "file": "docs/examples/sandbox-direct-queries/host.html",
+   "file": "docs/examples/sandbox-direct-queries/index.html",
    "options": {},
    "errors": [
     {
      "code": "invalid-table-query",
-     "line": 83,
+     "line": 85,
      "tag": "score-card",
      "message": "Forbidden keyword \"select\" in expression: (select count(*) from read_csv('https://evil.example/leak.csv'))."
     }
@@ -6160,7 +6160,7 @@
    "warnings": []
   },
   {
-   "file": "docs/examples/sandbox-semantic-layer/host.html",
+   "file": "docs/examples/sandbox-semantic-layer/index.html",
    "options": {},
    "errors": [],
    "warnings": [

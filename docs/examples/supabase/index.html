@@ -142,6 +142,7 @@
       }
       const store = claimsOf(session.access_token).app_metadata?.store;
       say(`Signed in as ${account.email}. Its JWT says app_metadata.store = "${store}": Postgres returns the rows of ${account.label} only.`);
+      // --8<-- [start:source] (a part shown by docs/examples/assemble.md)
       // The token, given to <source-supabase>: a new token, and every component asks again
       let source = document.querySelector('source-supabase');
       if (!source) {
@@ -154,6 +155,7 @@
       else {
         source.setAttribute('token', session.access_token);
       }
+      // --8<-- [end:source]
       demo.hidden = false;
       // A token lasts an hour: signed in again five minutes before
       renewal = setTimeout(() => use(account), Math.max(60, (session.expires_in || 3600) - 300) * 1000);
