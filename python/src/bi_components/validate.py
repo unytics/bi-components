@@ -88,6 +88,42 @@ LOCAL_ADDRESS = re.compile(r"^(data:|blob:|about:|#|javascript:)", re.IGNORECASE
 
 # The content of these tags is not HTML
 RAW_TEXT = ("script", "style")
+# Elements that never have content: no closing tag
+VOID = ("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
+
+# The classes of layout.css until 1.11, replaced by tags in 1.12.0: class -> tag
+ROW = "bi-row"
+OLD_CLASSES = {"bic-row": "bi-row", "bic-dashboard": "bi-dashboard"}
+
+
+def _old_classes(attributes: list[dict]) -> list[str]:
+    value = next((attribute["value"] or "" for attribute in attributes if attribute["name"] == "class"), "")
+    return [word for word in value.split() if word in OLD_CLASSES]
+
+
+class _Children:
+    """The elements open, to count the elements right inside the tags of `count` (unclosed elements end at the
+    closing tag of an element that holds them), as scanHtml of src/validate.js does."""
+
+    def __init__(self, count: tuple[str, ...]):
+        self.count = count
+        self.stack: list[list] = []  # [name, children]
+
+    def start(self, name: str, self_closed: bool) -> None:
+        if self.stack and self.stack[-1][0] in self.count:
+            self.stack[-1][1] += 1
+        if not self_closed and name not in VOID:
+            self.stack.append([name, 0])
+
+    def end(self, name: str) -> dict:
+        """{"children": n} for a tag of `count`, else {}"""
+        names = [element[0] for element in self.stack]
+        if name not in names:
+            return {}
+        index = len(names) - 1 - names[::-1].index(name)
+        closed = self.stack[index]
+        del self.stack[index:]
+        return {"children": closed[1]} if name in self.count else {}
 
 # Names with a hyphen that HTML, SVG and MathML already own: they are not custom elements
 NOT_CUSTOM = ("annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri", "font-face-format", "font-face-name", "missing-glyph")
@@ -256,10 +292,11 @@ def _read_attributes(text: str, position: int, line: int) -> tuple[list[dict], b
     return attributes, self_closed, position
 
 
-def _scan_text(text: str, raw_text: tuple[str, ...], first_line: int = 1) -> list[dict]:
+def _scan_text(text: str, raw_text: tuple[str, ...], first_line: int = 1, count: tuple[str, ...] = ()) -> list[dict]:
     """The scanner of src/validate.js, for what html.parser leaves unread at the end of a document: a tag cut by
     the end of the answer, an attribute whose quote never closes."""
     tags = []
+    children = _Children(count)
     position = 0
     line_of = lambda offset: first_line + text.count("\n", 0, offset)  # noqa: E731
     while position < len(text):
@@ -279,12 +316,14 @@ def _scan_text(text: str, raw_text: tuple[str, ...], first_line: int = 1) -> lis
         if match[1]:
             end = text.find(">", position)
             position = len(text) if end == -1 else end + 1
+            closed = children.end(name)
             if _wanted(name):
-                tags.append({"type": "close", "name": name, "line": line_of(start)})
+                tags.append({"type": "close", "name": name, "line": line_of(start), **closed})
             continue
         attributes, self_closed, position = _read_attributes(text, position, line_of(start))
-        if _wanted(name):
+        if _wanted(name) or _old_classes(attributes):
             tags.append({"type": "open", "name": name, "line": line_of(start), "self_closed": self_closed, "attributes": attributes})
+        children.start(name, self_closed)
         if not self_closed and name in raw_text:
             closing = re.compile(f"</{re.escape(name)}(?![\\w-])", re.IGNORECASE | re.ASCII).search(text, position)
             position = closing.start() if closing else len(text)
@@ -296,8 +335,9 @@ class _Reader(HTMLParser):
     <iframe>, opening and closing, each with its line and its attributes. Comments and the content of <script>,
     <style> and of the tags in `raw_text` (the SQL of a <source-view> may hold a "<") are skipped."""
 
-    def __init__(self, raw_text: tuple[str, ...]):
+    def __init__(self, raw_text: tuple[str, ...], count: tuple[str, ...] = ()):
         super().__init__(convert_charrefs=True)
+        self.children = _Children(count)
         # The same raw text whatever the version of Python: the lists of html.parser changed between versions
         self.CDATA_CONTENT_ELEMENTS = raw_text
         self.RCDATA_CONTENT_ELEMENTS = ()
@@ -316,10 +356,11 @@ class _Reader(HTMLParser):
         if not match:
             return
         name = match[2].lower()
-        if _wanted(name):
-            line = self.getpos()[0]
-            attributes, self_closed, _ = _read_attributes(text, match.end(), line)
+        line = self.getpos()[0]
+        attributes, self_closed, _ = _read_attributes(text, match.end(), line)
+        if _wanted(name) or _old_classes(attributes):
             self.tags.append({"type": "open", "name": name, "line": line, "self_closed": self_closed, "attributes": attributes})
+        self.children.start(name, self_closed)
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
         self._start()
@@ -328,25 +369,30 @@ class _Reader(HTMLParser):
         self._start()
 
     def handle_endtag(self, tag: str) -> None:
+        closed = self.children.end(tag)
         if _wanted(tag):
-            self.tags.append({"type": "close", "name": tag, "line": self.getpos()[0]})
+            self.tags.append({"type": "close", "name": tag, "line": self.getpos()[0], **closed})
 
 
-def scan_html(html: Any, *, raw_text: tuple[str, ...] | list[str] = ()) -> list[dict]:
+def scan_html(html: Any, *, raw_text: tuple[str, ...] | list[str] = (), count: tuple[str, ...] | list[str] = ()) -> list[dict]:
     """The tags the validator reads, in the order of the document:
 
         scan_html('<bar-chart measure="revenue" stacked></bar-chart>')
         -> [{"type": "open", "name": "bar-chart", "line": 1, "self_closed": False,
              "attributes": [{"name": "measure", "value": "revenue", "line": 1}, {"name": "stacked", "value": None, "line": 1}]},
             {"type": "close", "name": "bar-chart", "line": 1}]
+
+    Any element with a class of layout.css until 1.11 (bic-row, bic-dashboard) is found too. The closing tag of a
+    tag named in `count` has "children": the number of elements right inside it.
     """
     text = "" if html is None else str(html)
     raw = tuple(dict.fromkeys([*RAW_TEXT, *raw_text]))
-    reader = _Reader(raw)
+    count = tuple(count)
+    reader = _Reader(raw, count)
     try:
         reader.feed(text)
     except Exception:  # noqa: BLE001 - an old html.parser that gives up on some markup: read it as the browser validator does
-        return _scan_text(text, raw)
+        return _scan_text(text, raw, count=count)
     tail = reader.rawdata  # what html.parser keeps for more input: an unfinished tag, comment or raw text
     if tail and not reader.cdata_elem:
         return [*reader.tags, *_scan_text(tail, raw, reader.getpos()[0])]
@@ -791,8 +837,16 @@ def validate_dashboard(
 
     # ---- the tags, in the order of the document ----
 
-    for element in scan_html(text, raw_text=raw_text):
+    for element in scan_html(text, raw_text=raw_text, count=(ROW,)):
         name, line = element["name"], element["line"]
+
+        # class="bic-row" and class="bic-dashboard": tags since 1.12.0
+        if element["type"] == "open":
+            for word in _old_classes(element["attributes"]):
+                at = next(attribute["line"] for attribute in element["attributes"] if attribute["name"] == "class")
+                error("renamed", at, name, "class", f'class="{word}" was replaced in 1.12.0 by a tag: write <{OLD_CLASSES[word]}>...</{OLD_CLASSES[word]}> instead of <{name} class="{word}">...</{name}>.')
+            if "-" not in name and name not in RESOURCES:
+                continue
 
         if name in RESOURCES:
             if element["type"] == "open":
@@ -804,8 +858,11 @@ def validate_dashboard(
 
         tag = the_manifest["tags"].get(name)
         if element["type"] == "close":
-            if open_tags.get(name):
-                open_tags[name].pop()
+            opened = open_tags[name].pop() if open_tags.get(name) else None
+            # A row of one element is a column: what it holds takes the whole width, as it would without it
+            if name == ROW and opened is not None and "children" in element and element["children"] < 2:
+                held = "one element" if element["children"] else "nothing"
+                warning("row-children", opened, name, None, f"<{ROW}> holds {held}: it puts two elements or more side by side. Put in it the elements to show next to each other, or remove it.")
             continue
         if element["self_closed"]:
             error("self-closed-tag", line, name, None, f"<{name} ... /> does not close the tag in HTML: what follows ends up inside it and disappears. Write <{name} ...></{name}>.")

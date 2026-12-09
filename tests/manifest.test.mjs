@@ -56,7 +56,20 @@ const shown = (item) => !item.internal;
 const sorted = (names) => [...names].sort();
 
 test('the manifest has every tag the components define, and no other', () => {
-  assert.deepEqual(sorted(Object.keys(MANIFEST.tags)), sorted(tagsDefined()));
+  assert.deepEqual(sorted(Object.keys(MANIFEST.tags).filter((name) => !MANIFEST.tags[name].css)), sorted(tagsDefined()));
+});
+
+test('the tags of layout.css are in layout.css, with no attribute', () => {
+  const layout = readFileSync(new URL('../src/layout.css', import.meta.url), 'utf8');
+  const css = tags.filter(([, tag]) => tag.css);
+  assert.deepEqual(css.map(([name]) => name).sort(), ['bi-dashboard', 'bi-row']);
+  for (const [name, tag] of css) {
+    assert.equal(tag.kind, 'layout', name);
+    assert.deepEqual(tag.attributes, {}, name);
+    assert.match(layout, new RegExp(`:where\\([^)]*\\b${name}\\b`), name);
+  }
+  // The classes they replaced are gone (1.12.0)
+  assert.doesNotMatch(layout, /\.bic-(row|dashboard)\b/);
 });
 
 test('the manifest has every attribute the components read, and no other', () => {
@@ -140,8 +153,9 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // why. 1.8.0: 15,809 characters with a version. <tab-group> and the line on the layout
 // (layout.css): 350 more. <source-cube> (Cube from the browser): 420 more. compare takes the comparisons an engine
 // declares (yoy_364): 50 more. <metrics-explorer> (every measure by every dimension, inspired by Rill): 920 more.
-// <source-supabase> (Supabase from the browser): 700 more.
-const REFERENCE_BUDGET = 18350;
+// <source-supabase> (Supabase from the browser): 700 more. <bi-row>, a tag with its example, instead of a class
+// named in the line of <tab-group> (1.12.0): 18,337 -> 18,440, 105 more.
+const REFERENCE_BUDGET = 18450;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });

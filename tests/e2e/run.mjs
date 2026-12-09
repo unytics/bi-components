@@ -1317,7 +1317,7 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   const logged = (type, direction) => page.evaluate(([t, d]) => [...document.querySelectorAll(`#console details[data-type="${t}"]`)].filter((entry) => !d || entry.classList.contains(d)).length, [type, direction]);
   const chartData = (frame) => frame.evaluate(() => window.bic.components().filter((element) => element.localName === 'bar-chart')
     .map((element) => JSON.stringify([element.getAttribute('table'), element.chart.getOption().series[0].data])));
-  const cards = (frame) => frame.evaluate(() => document.querySelectorAll('artifact-card').length);
+  const cards = (frame) => frame.evaluate(() => document.querySelectorAll('bi-artifact-card').length);
   // One click: the message of the person, or the answer of the agent
   const play = async () => {
     const position = await page.evaluate(() => window.demo.position);
@@ -1344,8 +1344,8 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.match(await thread.evaluate(() => document.querySelector('.figures-time').textContent), /Figures of 10:00 UTC/);
   // conversation.css of BI Components, as in the thread of the playground: the bubble of the person, the reading
   // font of the assistant
-  assert.deepEqual(await thread.evaluate(() => [getComputedStyle(document.querySelector('bi-message[role="user"]')).backgroundColor,
-    getComputedStyle(document.querySelector('bi-message[role="assistant"] p')).fontSize]), ['rgb(240, 238, 230)', '16px']);
+  assert.deepEqual(await thread.evaluate(() => [getComputedStyle(document.querySelector('bi-message[from="user"]')).backgroundColor,
+    getComputedStyle(document.querySelector('bi-message[from="assistant"] p')).fontSize]), ['rgb(240, 238, 230)', '16px']);
   assert.match(await thread.evaluate(() => document.querySelector('meta[http-equiv]').content), /connect-src 'none'/);
   assert.equal(await thread.evaluate(() => window.origin), 'null');
 
@@ -1388,12 +1388,12 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.doesNotMatch(saved1, /"rows"|q_[0-9a-f]{8}/);
 
   step('the card opens the artifact in the panel, with the time of its figures');
-  await thread.click('artifact-card button');
+  await thread.click('bi-artifact-card button');
   await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of ' + (window.demo.artifacts.d_1?.versions.length));
   let panel = await inner('#panel', () => Boolean(window.dashboard && document.querySelector('.computed-at')?.textContent.includes('UTC')));
   await settle(panel);
   assert.match(await panel.evaluate(() => document.querySelector('.computed-at').textContent), /Figures of 10:00:00 UTC/);
-  assert.ok(await thread.evaluate(() => document.querySelector('artifact-card').hasAttribute('data-open')));
+  assert.ok(await thread.evaluate(() => document.querySelector('bi-artifact-card').hasAttribute('data-open')));
   // The frame of the artifact never gets the SQL: the Host keeps the signed definitions
   assert.doesNotMatch(await panel.evaluate(() => document.documentElement.outerHTML), /from sales|source-view/);
   const before = await chartData(panel);
@@ -1429,18 +1429,18 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.match(await page.locator('#step-count').textContent(), new RegExp(`Step ${total} / ${total}`));
   thread = await threadFrame(10);
   assert.equal(await cards(thread), 2);
-  await thread.locator('artifact-card[version="2"] button').click();
+  await thread.locator('bi-artifact-card[version="2"] button').click();
   await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 2 of 2');
   panel = await inner('#panel', () => document.querySelectorAll('bar-chart').length === 2);
   await settle(panel);
   assert.deepEqual(await states(panel), ['score-card:ready', 'score-card:ready', 'bar-chart:ready', 'data-table:ready', 'bar-chart:ready']);
   assert.equal(await page.locator('#panel iframe').count(), 1);  // one panel frame, loaded again
-  assert.ok(await thread.evaluate(() => document.querySelector('artifact-card[version="2"]').hasAttribute('data-open') && !document.querySelector('artifact-card[version="1"]').hasAttribute('data-open')));
+  assert.ok(await thread.evaluate(() => document.querySelector('bi-artifact-card[version="2"]').hasAttribute('data-open') && !document.querySelector('bi-artifact-card[version="1"]').hasAttribute('data-open')));
   assert.equal((await page.evaluate(() => window.demo.artifacts.d_1.versions[1]).then((html) => html.match(/signature="/g))).length, 3);
   // The header of the panel, as in the playground: the previous version, in the same frame
   await page.click('#version-previous');
   await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of 2');
-  await thread.waitForFunction(() => document.querySelector('artifact-card[version="1"]').hasAttribute('data-open'));
+  await thread.waitForFunction(() => document.querySelector('bi-artifact-card[version="1"]').hasAttribute('data-open'));
   await settle(await inner('#panel', () => document.querySelectorAll('bar-chart').length === 1 && document.querySelector('.computed-at')?.textContent.includes('UTC')));
   assert.equal(await page.locator('#panel iframe').count(), 1);
   await page.click('#version-next');
@@ -1468,7 +1468,7 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.equal(await logged('QUERY_REQ', 'thread-in'), 0);
   assert.match(await page.locator('#counts').textContent(), /since the last reopen: 0/);
   // A card of the reopened thread still opens its artifact
-  await thread.locator('artifact-card[version="1"] button').click();
+  await thread.locator('bi-artifact-card[version="1"] button').click();
   await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of ' + (window.demo.artifacts.d_1?.versions.length));
   await settle(await inner('#panel', () => document.querySelectorAll('bar-chart').length === 1 && document.querySelector('.computed-at')?.textContent.includes('UTC')));
 
@@ -4759,7 +4759,7 @@ await check('tabs: one section at a time, every one queried and drawn at its wid
   await page.close();
 });
 
-await check('layout.css: no sideways scroll at 400 and 1200 px, score cards in one row, bic-row stacks below 600 px, dark mode', async () => {
+await check('layout.css: no sideways scroll at 400 and 1200 px, score cards in one row, bi-row stacks below 600 px, dark mode', async () => {
   const page = await context.newPage();
   page.problems = [];
   page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
@@ -4793,7 +4793,7 @@ await check('layout.css: no sideways scroll at 400 and 1200 px, score cards in o
   const card = await page.evaluate(() => { const style = getComputedStyle(document.getElementById('left')); return [style.borderTopWidth, style.boxShadow]; });
   assert.deepEqual(card, ['1px', 'none']);
 
-  step('400 px: no sideways scroll, two score cards per row, the charts of a bic-row one under the other');
+  step('400 px: no sideways scroll, two score cards per row, the charts of a bi-row one under the other');
   await page.setViewportSize({ width: 400, height: 900 });
   await page.waitForTimeout(400);
   seen = await boxes();
@@ -4803,6 +4803,18 @@ await check('layout.css: no sideways scroll at 400 and 1200 px, score cards in o
   assert.ok(seen.cards[2].top >= seen.cards[0].bottom);
   assert.ok(seen.row[1].top >= seen.row[0].bottom, JSON.stringify(seen.row));
   assert.equal(seen.row[0].left, seen.row[1].left);
+
+  step('<bi-dashboard> in a page of your own: the grid of 12 columns of a dashboard');
+  const own = await page.evaluate(() => {
+    const element = document.createElement('bi-dashboard');
+    element.innerHTML = '<p>Mine</p>';
+    document.body.append(element);
+    const style = getComputedStyle(element);
+    const seen = { display: style.display, columns: style.gridTemplateColumns.split(' ').length };
+    element.remove();
+    return seen;
+  });
+  assert.deepEqual(own, { display: 'grid', columns: 12 });
 
   step('dark mode: from the system, and from data-theme, which wins over it');
   const colours = () => page.evaluate(() => ({ ground: getComputedStyle(document.body).backgroundColor, card: getComputedStyle(document.getElementById('left')).backgroundColor, text: getComputedStyle(document.body).color }));

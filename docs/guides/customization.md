@@ -127,12 +127,12 @@ Each component carries its own look in its shadow DOM, so a page with only `bi-c
 - Below 600 px wide, everything stacks in one column. The page does not scroll sideways.
 - A print has no background, and charts and cards are not cut across two sheets.
 
-Two classes, for what the order of the tags cannot say:
+Two tags, for what the order of the tags cannot say. They have no attribute and no script: `layout.css` styles them, nothing else.
 
-| Class | |
+| Tag | |
 |---|---|
-| `bic-row` | On a `<div>`: its children side by side, in equal columns that end together, stacked below 600 px. |
-| `bic-dashboard` | On any element of a page of your own: its children get the layout above. A page that links `layout.css`, and a frame of `embedDashboard`, get it on `<body>`. |
+| `<bi-row>` | Its children side by side, in equal columns that end together, stacked below 600 px. |
+| `<bi-dashboard>` | In a page of your own: its children get the layout above. A page that links `layout.css`, and a frame of `embedDashboard`, get it on `<body>`. |
 
 ``` html
 <h1>Sales</h1>
@@ -140,10 +140,10 @@ Two classes, for what the order of the tags cannot say:
 <score-card measure="revenue" compare="year"></score-card>
 <score-card measure="orders" compare="year"></score-card>
 <score-card measure="avg_order_value" compare="year"></score-card>
-<div class="bic-row">
+<bi-row>
   <bar-chart measure="revenue" by="country" title="Revenue by country"></bar-chart>
   <line-chart measure="revenue" time="month" title="Revenue by month"></line-chart>
-</div>
+</bi-row>
 <data-table by="country" measure="revenue, orders" title="Countries"></data-table>
 ```
 
@@ -161,7 +161,7 @@ It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to
 
 **A Host** gives `layout.css` to every frame, from the folder of `bi-components.js`; `layout: false` leaves it out: see [In a sandboxed frame](#in-a-sandboxed-frame).
 
-**A model**: one line of the system prompt is enough. The playground says: *the tags in reading order, no CSS and no class: the frame lays them out. `<div class="bic-row">` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line.
+**A model**: one line of the system prompt is enough. The playground says: *the tags in reading order, no CSS and no class: the frame lays them out. `<bi-row>` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line.
 
 ### Make it yours
 
@@ -177,13 +177,13 @@ Three levels, from the smallest change, in a page of your own or from a Host:
 
     From a Host: `css: ':where(body) { max-width: 1200px; margin: auto; }'`.
 
-3. **Leave it out.** Do not link it, or `layout: false` in a Host, with your own stylesheet in `resources`; describe its classes in the prompt. The components keep their look; the page is yours.
+3. **Leave it out.** Do not link it, or `layout: false` in a Host, with your own stylesheet in `resources`; describe its classes in the prompt, or style `<bi-row>` yourself. The components keep their look; the page is yours.
 
 Inside a component, rules of the page do not reach: use the variables, or the [parts](#parts) it shows.
 
-### Why classes, not layout components
+### Why tags with no script, not layout components
 
-The layout could have been components (`<dashboard-row>`, `<dashboard-card>`). The order of the tags and two classes are better here: a model has nothing to learn but `bic-row`, and a wrong class does no harm; the page is laid out before any script runs, and in a print copy; a Host with its own design system drops one stylesheet instead of restyling each component; and any CSS rule overrides it, as for the rest of the page. Tabs need behaviour (keys, roles, a print that shows every tab), so they are a component: its tab list is in its shadow DOM, and the `<section>`s it holds stay in the page, where `layout.css` lays them out.
+The layout could have been components with a script (`<dashboard-row>`, `<dashboard-card>`). The order of the tags and two plain tags are better here: a model has nothing to learn but `<bi-row>`, which reads like the other tags, and the validator knows it; the page is laid out before any script runs, and in a print copy; a Host with its own design system drops one stylesheet instead of restyling each component; and any CSS rule overrides it, as for the rest of the page. Tabs need behaviour (keys, roles, a print that shows every tab), so they are a component: its tab list is in its shadow DOM, and the `<section>`s it holds stay in the page, where `layout.css` lays them out.
 
 ## Number formats
 
@@ -283,7 +283,7 @@ Give each chart a `title`: it is the first thing read.
 
 ## In a sandboxed frame
 
-The Host sets all of this from outside, for dashboards it did not write. A frame starts with the components and `layout.css`, from the folder of `bi-components.js`; the model writes no CSS and no class but `bic-row`.
+The Host sets all of this from outside, for dashboards it did not write. A frame starts with the components and `layout.css`, from the folder of `bi-components.js`; the model writes no CSS and no class: `<bi-row>` puts components side by side.
 
 ``` js
 embedDashboard(element, {

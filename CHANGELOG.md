@@ -6,7 +6,12 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ### Added
 
-- `conversation.css` (`dist/conversation.css`, `bi-components/conversation.css`): the look of a conversation with a model, for the page or the sandboxed frame that shows a thread. The message of the person in a bubble, the answer of the assistant in a reading font, its charts, tables and score cards as cards, and the cards of the dashboards it made (`.bic-artifact-card`, `aria-current="true"` for the one on screen). It styles `<bi-conversation>`, `<bi-message role="user|assistant">` and `<artifact-card>`, or the classes `.bic-thread`, `.bic-message-user`, `.bic-message-assistant`. Light and dark from the `--bic-*` variables, with three of its own (`--bic-bubble`, `--bic-message-font`, `--bic-conversation-accent`). The playground uses it for its thread. 5 kB, 2 kB compressed.
+- `conversation.css` (`dist/conversation.css`, `bi-components/conversation.css`): the look of a conversation with a model, for the page or the sandboxed frame that shows a thread. The message of the person in a bubble, the answer of the assistant in a reading font, its charts, tables and score cards as cards, and the cards of the dashboards it made (`<bi-artifact-card>` around a button, `aria-current="true"` on the one on screen). It styles plain tags, with no JavaScript: `<bi-conversation>`, `<bi-message from="user|assistant">` (`from`, not `role`, an attribute of ARIA) and `<bi-artifact-card>`. Light and dark from the `--bic-*` variables, with three of its own (`--bic-bubble`, `--bic-message-font`, `--bic-conversation-accent`). The playground uses it for its thread. 5 kB, 2 kB compressed.
+
+### Breaking
+
+- `<bi-row>` replaces `<div class="bic-row">`: its children side by side, in equal columns, stacked below 600 px, as before. The class `bic-row` is removed. `<bi-row>` is a tag of the manifest with no attribute (`layout.css` styles it, no JavaScript), so it is in the reference of the components, the JSON form (`{ "tag": "bi-row", "children": [...] }`), the Markdoc tags and the React and Vue wrappers (`BiRow`). Write `<bi-row>...</bi-row>` instead of `<div class="bic-row">...</div>`. The validators (JavaScript and Python) report `class="bic-row"` with the new form, and warn about a `<bi-row>` with fewer than two elements.
+- `<bi-dashboard>` replaces `class="bic-dashboard"`, in a page of your own: its children get the layout of a dashboard. The class is removed; `<body>` of a frame and of a page that links `layout.css` is laid out as before. Wrappers: `BiDashboard`. The validators report `class="bic-dashboard"` with the new form.
 
 ### Examples and site
 

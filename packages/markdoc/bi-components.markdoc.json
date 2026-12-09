@@ -1644,7 +1644,13 @@
     },
     "tab-group": {
       "render": "tab-group",
-      "description": "Tabs: one <section> at a time, named by its first heading. Elsewhere, tags in reading order, no CSS: the page lays them out; <div class=\"bic-row\"> puts its children side by side.",
+      "description": "Tabs: one <section> at a time, named by its first heading.",
+      "attributes": {}
+    },
+    "bi-row": {
+      "render": "bi-row",
+      "selfClosing": true,
+      "description": "Side by side, stacked on a narrow screen. Elsewhere, the page lays the tags out in order: no CSS.",
       "attributes": {}
     },
     "url-state": {

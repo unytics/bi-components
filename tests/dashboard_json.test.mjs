@@ -138,7 +138,8 @@ test('the JSON Schema: the examples of every tag pass, mistakes do not', () => {
   const schema = dashboardJsonSchema();
   const validate = ajv.compile(schema);
   const valid = (dashboard) => validate({ dashboard });
-  for (const [name, tag] of Object.entries(MANIFEST.tags)) {
+  // A tag for a page of your own (<bi-dashboard>) is not in the schema: a model does not write it
+  for (const [name, tag] of Object.entries(MANIFEST.tags).filter(([, tag]) => !tag.internal)) {
     assert.ok(valid(dashboardFromHtml(tag.example)), `${name}: ${ajv.errorsText(validate.errors)}`);
   }
   assert.ok(valid(DASHBOARD.slice(0, 3)), ajv.errorsText(validate.errors));

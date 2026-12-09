@@ -1,7 +1,7 @@
 import { useState } from 'react';
 // --8<-- [start:import] (a part shown by docs/examples/assemble.md)
 import {
-  Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
+  Dashboard, BiDashboard, BiRow, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
 } from 'bi-components/react';
 // --8<-- [end:import]
 // The sample orders and their file of measures, shared by every example (docs/examples/data)
@@ -38,7 +38,7 @@ export default function App() {
           </output>
         </div>
 
-        <div className="bic-dashboard">
+        <BiDashboard>
           <PeriodFilter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29" />
           <ValueFilter dimension="channel" type="segmented" label="Channel" />
           <ValueFilter dimension="country" type="select" label="Country" />
@@ -50,16 +50,16 @@ export default function App() {
           {/* --8<-- [end:cards] */}
           <ScoreCard title="Web share" measure="web_share" compare="year" />
 
-          <div className="bic-row">
+          <BiRow>
             <BarChart title={`${MEASURES[measure]} by country`} measure={measure} by="country" sortBy={`${measure} desc`} height="300px" />
             <LineChart title={`${MEASURES[measure]} by week`} measure={measure} time="week" height="300px" />
-          </div>
-          <div className="bic-row">
+          </BiRow>
+          <BiRow>
             <BarChart title={`${MEASURES[measure]} by month and channel`} measure={measure} time="month" breakdownBy="channel" stacked height="300px" />
             <PieChart title="Orders by category" measure="orders" by="category" height="300px" />
-          </div>
+          </BiRow>
           <DataTable title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sortBy="revenue desc" />
-        </div>
+        </BiDashboard>
       </Dashboard>
     </main>
   );

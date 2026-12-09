@@ -9,12 +9,12 @@
 <score-card title="Average order" measure="avg_order_value" compare="year"></score-card>
 <score-card title="Discount rate" measure="discount_rate" compare="year" good="down"></score-card>
 
-<div class="bic-row">
+<bi-row>
   <bar-chart title="Revenue by country" measure="revenue" by="country" sort-by="revenue desc" height="300px"></bar-chart>
   <line-chart title="Revenue by week" measure="revenue" time="week" height="300px"></line-chart>
-</div>
-<div class="bic-row">
+</bi-row>
+<bi-row>
   <bar-chart title="Revenue by month and channel" measure="revenue" time="month" breakdown-by="channel" stacked height="300px"></bar-chart>
   <pie-chart title="Orders by category" measure="orders" by="category" height="300px"></pie-chart>
-</div>
+</bi-row>
 <data-table title="Detail by category" by="category" measure="revenue, net_revenue, orders, units, avg_order_value" sort-by="revenue desc"></data-table>

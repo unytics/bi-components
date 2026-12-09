@@ -242,7 +242,7 @@ function showVersion(step) {
 
 // ------------------------------ the conversation ------------------------------
 
-// The thread: conversation.css (<bi-conversation>, <bi-message role>, the cards), with the colours of the
+// The thread: conversation.css (<bi-conversation>, <bi-message from>, <bi-artifact-card>), with the colours of the
 // playground. Below, only what is this example's: the frame is a page of its own, and the time of the figures.
 const THREAD_CSS = `${dashboardCss}
 ${conversationCss}

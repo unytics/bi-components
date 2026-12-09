@@ -24,6 +24,8 @@ const NOT_DASHBOARDS = {
   // and the Host writes <source-view> elements from the state entries
   'docs/examples/conversation-artifacts/scenarios.js': true,
   'docs/examples/conversation-artifacts/host.js': true,
+  // The tests of the playground: they name tags in strings, to find them in its prompt and its interface
+  'docs/examples/playground/test_playground.py': true,
   // A text about the components, where tags are named without their attributes. Its HTML blocks are checked.
   'docs/examples/playground/core/system_prompt.md': 'blocks',
   'docs/examples/README.md': 'blocks',

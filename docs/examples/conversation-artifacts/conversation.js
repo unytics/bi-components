@@ -15,7 +15,7 @@ import { embedDashboard } from '../../dist/bi-components-host.js';  // built by 
 const OWN_TYPES = ['ready', 'open-artifact'];
 // What only the Host writes, removed from a message of the model: the state, the cards, the envelope. And what the
 // thread does not take: scripts (they could rewrite the figures of other messages) and the sources of a page.
-const HOST_ONLY = 'script, artifact-card, bi-message, bi-conversation, source-view, source-table, source-api, source-cube, source-supabase';
+const HOST_ONLY = 'script, bi-artifact-card, bi-message, bi-conversation, source-view, source-table, source-api, source-cube, source-supabase';
 
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // In the text of a <script> element: no "<", so that no value can close it
@@ -28,7 +28,7 @@ const STATE = /<script type="application\/json" data-bi-state="(q_[0-9a-f]{8})">
 export const emptyConversation = (title = 'New conversation') => `<bi-conversation lang="en" title="${escapeHtml(title)}">\n</bi-conversation>\n`;
 
 export function cardHtml({ ref, version, title }) {
-  return `<artifact-card ref="${escapeHtml(ref)}" version="${Number(version)}" title="${escapeHtml(title)}"></artifact-card>`;
+  return `<bi-artifact-card ref="${escapeHtml(ref)}" version="${Number(version)}" title="${escapeHtml(title)}"></bi-artifact-card>`;
 }
 
 // The HTML of a message of the model, without what only the Host writes. Parsed in an inert document of the Host
@@ -120,7 +120,7 @@ export function embedConversation(container, { document: saved, css = '', onOpen
     addMessage({ role = 'user', text: words }) {
       const id = `m${++sequence}`;
       const html = `<p>${escapeHtml(words)}</p>`;
-      insertMessage(`<bi-message role="${role}" id="${id}">${html}</bi-message>`);
+      insertMessage(`<bi-message from="${role}" id="${id}">${html}</bi-message>`);
       post({ type: 'message', id, role, html, done: true });
       return id;
     },
@@ -135,7 +135,7 @@ export function embedConversation(container, { document: saved, css = '', onOpen
     finishMessage(id, modelHtml, { cards = [] } = {}) {
       const { html: clean, removed } = cleanModelHtml(modelHtml);
       const html = [clean, ...cards.map(cardHtml)].join('\n');
-      insertMessage(`<bi-message role="assistant" id="${id}">${html}</bi-message>`);
+      insertMessage(`<bi-message from="assistant" id="${id}">${html}</bi-message>`);
       post({ type: 'message', id, role: 'assistant', html, done: true });
       return { html, removed };
     },

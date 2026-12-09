@@ -49,15 +49,15 @@
   <score-card title="Average basket" table="orders" measure="avg(revenue)" format="eur" compare="previous" sparkline="month"></score-card>
   <score-card title="Best month" table="orders" measure="strftime(month, '%b %Y')" by="month" sort-by="sum(revenue) desc"></score-card>
 
-  <!-- class="bic-row": side by side, stacked on a narrow screen -->
-  <div class="bic-row">
+  <!-- <bi-row>: side by side, stacked on a narrow screen -->
+  <bi-row>
     <bar-chart title="Revenue by country" table="orders" measure="sum(revenue)" by="country" sort-by="sum(revenue) desc" format="eur" height="300px"></bar-chart>
     <line-chart title="Revenue by month" table="orders" measure="sum(revenue)" by="month" format="eur" height="300px"></line-chart>
-  </div>
-  <div class="bic-row">
+  </bi-row>
+  <bi-row>
     <bar-chart title="Revenue by month and category" table="orders" measure="sum(revenue)" by="month" breakdown-by="category" stacked format="eur" height="300px"></bar-chart>
     <pie-chart title="Orders by category" table="orders" measure="count(*)" by="category" height="300px"></pie-chart>
-  </div>
+  </bi-row>
   <data-table
     title="Detail by country"
     table="orders"

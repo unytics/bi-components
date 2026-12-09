@@ -792,7 +792,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -813,7 +813,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -834,7 +834,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -855,7 +855,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -907,7 +907,7 @@
      "code": "unknown-tag",
      "line": 7,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -1179,7 +1179,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "gantt-view",
-     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -4217,7 +4217,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "gantt-view",
-     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -4230,7 +4230,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     },
     {
      "code": "unknown-attribute",
@@ -4257,7 +4257,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -4277,7 +4277,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
     }
    ]
   },
@@ -4915,49 +4915,49 @@
   },
   {
    "name": "playground: sales-overview: Sales overview",
-   "html": "<h1>Sales overview</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<score-card measure=\"revenue\"></score-card>\n<score-card measure=\"orders\"></score-card>\n<score-card measure=\"avg_order_value\"></score-card>\n<div class=\"bic-row\">\n  <line-chart measure=\"revenue\" time=\"month\" title=\"Monthly revenue\" height=\"280px\"></line-chart>\n  <data-table by=\"country\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"By country\"></data-table>\n</div>\n",
+   "html": "<h1>Sales overview</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<score-card measure=\"revenue\"></score-card>\n<score-card measure=\"orders\"></score-card>\n<score-card measure=\"avg_order_value\"></score-card>\n<bi-row>\n  <line-chart measure=\"revenue\" time=\"month\" title=\"Monthly revenue\" height=\"280px\"></line-chart>\n  <data-table by=\"country\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"By country\"></data-table>\n</bi-row>\n",
    "options": "playground",
    "errors": [],
    "warnings": []
   },
   {
    "name": "playground: sales-overview: Sales overview",
-   "html": "<h1>Sales overview</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<value-filter dimension=\"category\" type=\"select\" label=\"Category\"></value-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<div class=\"bic-row\">\n  <line-chart measure=\"revenue\" time=\"month\" compare=\"year\" title=\"Monthly revenue vs last year\" height=\"280px\"></line-chart>\n  <bar-chart measure=\"revenue\" by=\"country\" breakdown-by=\"channel\" stacked horizontal sort-by=\"revenue\" title=\"Revenue by country and channel\" height=\"280px\"></bar-chart>\n</div>\n<data-table by=\"country\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Countries\"></data-table>\n",
+   "html": "<h1>Sales overview</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<value-filter dimension=\"category\" type=\"select\" label=\"Category\"></value-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<bi-row>\n  <line-chart measure=\"revenue\" time=\"month\" compare=\"year\" title=\"Monthly revenue vs last year\" height=\"280px\"></line-chart>\n  <bar-chart measure=\"revenue\" by=\"country\" breakdown-by=\"channel\" stacked horizontal sort-by=\"revenue\" title=\"Revenue by country and channel\" height=\"280px\"></bar-chart>\n</bi-row>\n<data-table by=\"country\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Countries\"></data-table>\n",
    "options": "playground",
    "errors": [],
    "warnings": []
   },
   {
    "name": "playground: sales-overview: Sales overview",
-   "html": "<h1>Sales overview</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<value-filter dimension=\"category\" type=\"select\" label=\"Category\"></value-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<div class=\"bic-row\">\n  <line-chart measure=\"revenue\" time=\"week\" compare=\"year\" title=\"Weekly revenue vs last year\" height=\"280px\"></line-chart>\n  <bar-chart measure=\"revenue\" by=\"country\" breakdown-by=\"channel\" stacked horizontal sort-by=\"revenue\" title=\"Revenue by country and channel\" height=\"280px\"></bar-chart>\n</div>\n<data-table by=\"country\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Countries\"></data-table>\n",
+   "html": "<h1>Sales overview</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<value-filter dimension=\"category\" type=\"select\" label=\"Category\"></value-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<bi-row>\n  <line-chart measure=\"revenue\" time=\"week\" compare=\"year\" title=\"Weekly revenue vs last year\" height=\"280px\"></line-chart>\n  <bar-chart measure=\"revenue\" by=\"country\" breakdown-by=\"channel\" stacked horizontal sort-by=\"revenue\" title=\"Revenue by country and channel\" height=\"280px\"></bar-chart>\n</bi-row>\n<data-table by=\"country\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Countries\"></data-table>\n",
    "options": "playground",
    "errors": [],
    "warnings": []
   },
   {
    "name": "playground: executive-report: Executive report",
-   "html": "<h1>Executive report</h1>\n<p>Retail sales, every channel. Updated daily.</p>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<score-card measure=\"discount_rate\" compare=\"year\"></score-card>\n<tab-group>\n  <section>\n    <h2>Trend</h2>\n    <line-chart measure=\"revenue\" time=\"week\" compare=\"year\" title=\"Weekly revenue vs last year\" height=\"300px\"></line-chart>\n  </section>\n  <section>\n    <h2>Channels</h2>\n    <div class=\"bic-row\">\n      <bar-chart measure=\"revenue\" by=\"channel\" sort-by=\"revenue\" title=\"Revenue\" height=\"260px\"></bar-chart>\n      <line-chart measure=\"discount_rate\" time=\"month\" breakdown-by=\"channel\" title=\"Discount rate\" height=\"260px\"></line-chart>\n    </div>\n  </section>\n  <section>\n    <h2>Countries</h2>\n    <data-table by=\"country\" measure=\"revenue,net_revenue,orders,avg_order_value,discount_rate\" sort-by=\"revenue\"></data-table>\n  </section>\n</tab-group>\n",
+   "html": "<h1>Executive report</h1>\n<p>Retail sales, every channel. Updated daily.</p>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<score-card measure=\"discount_rate\" compare=\"year\"></score-card>\n<tab-group>\n  <section>\n    <h2>Trend</h2>\n    <line-chart measure=\"revenue\" time=\"week\" compare=\"year\" title=\"Weekly revenue vs last year\" height=\"300px\"></line-chart>\n  </section>\n  <section>\n    <h2>Channels</h2>\n    <bi-row>\n      <bar-chart measure=\"revenue\" by=\"channel\" sort-by=\"revenue\" title=\"Revenue\" height=\"260px\"></bar-chart>\n      <line-chart measure=\"discount_rate\" time=\"month\" breakdown-by=\"channel\" title=\"Discount rate\" height=\"260px\"></line-chart>\n    </bi-row>\n  </section>\n  <section>\n    <h2>Countries</h2>\n    <data-table by=\"country\" measure=\"revenue,net_revenue,orders,avg_order_value,discount_rate\" sort-by=\"revenue\"></data-table>\n  </section>\n</tab-group>\n",
    "options": "playground",
    "errors": [],
    "warnings": []
   },
   {
    "name": "playground: executive-report: Executive report",
-   "html": "<h1>Executive report</h1>\n<p>Retail sales, every channel. Updated daily.</p>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<score-card measure=\"discount_rate\" compare=\"year\"></score-card>\n<div class=\"bic-row\">\n  <tab-group>\n    <section>\n      <h2>Trend</h2>\n      <line-chart measure=\"revenue\" time=\"week\" compare=\"year\" title=\"Weekly revenue vs last year\" height=\"300px\"></line-chart>\n    </section>\n    <section>\n      <h2>Channels</h2>\n      <bar-chart measure=\"revenue\" by=\"channel\" sort-by=\"revenue\" title=\"Revenue\" height=\"260px\"></bar-chart>\n      <line-chart measure=\"discount_rate\" time=\"month\" breakdown-by=\"channel\" title=\"Discount rate\" height=\"260px\"></line-chart>\n    </section>\n    <section>\n      <h2>Countries</h2>\n      <data-table by=\"country\" measure=\"revenue,net_revenue,orders,avg_order_value,discount_rate\" sort-by=\"revenue\"></data-table>\n    </section>\n  </tab-group>\n  <section>\n    <h2>Share of revenue</h2>\n    <p><small>Click a country to filter the page.</small></p>\n    <ol id=\"ranking\"></ol>\n  </section>\n</div>\n\n<details>\n  <summary>How these figures are computed</summary>\n  <p><strong>Revenue</strong> is before discounts; <strong>net revenue</strong> is after.</p>\n  <p><strong>Discount rate</strong> is the discounts granted divided by revenue.</p>\n  <p>Each change compares the period with the same days one year earlier.</p>\n</details>\n\n<script type=\"module\">\n  const { dashboard } = window;\n  const list = document.getElementById('ranking');\n\n  async function render() {\n    // Like the components: this list ignores its own filter, and dims what is not selected instead\n    const { country: selection, ...filters } = dashboard.filters.getAll();\n    const selected = [].concat(selection ?? []);\n    const { rows } = await dashboard.query({ metrics: ['revenue'], dimensions: ['country'], sort_by: 'revenue', filters });\n    const total = rows.reduce((sum, row) => sum + row.revenue, 0);\n    list.replaceChildren(...rows.map((row) => {\n      const share = total ? Math.round(100 * row.revenue / total) : 0;\n      const item = document.createElement('li');\n      const button = document.createElement('button');\n      button.type = 'button';\n      button.textContent = row.country + ': ' + share + '%';\n      button.setAttribute('aria-pressed', String(selected.includes(row.country)));\n      button.onclick = (event) => dashboard.filters.toggle('country', row.country, { multi: event.ctrlKey || event.metaKey });\n      const bar = document.createElement('progress');\n      bar.max = 100;\n      bar.value = share;\n      item.append(button, bar);\n      return item;\n    }));\n  }\n\n  dashboard.subscribe((change) => ['filters', 'dateRange', 'options', 'variables'].includes(change.type) && render());\n  render();\n</script>\n",
+   "html": "<h1>Executive report</h1>\n<p>Retail sales, every channel. Updated daily.</p>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<score-card measure=\"discount_rate\" compare=\"year\"></score-card>\n<bi-row>\n  <tab-group>\n    <section>\n      <h2>Trend</h2>\n      <line-chart measure=\"revenue\" time=\"week\" compare=\"year\" title=\"Weekly revenue vs last year\" height=\"300px\"></line-chart>\n    </section>\n    <section>\n      <h2>Channels</h2>\n      <bar-chart measure=\"revenue\" by=\"channel\" sort-by=\"revenue\" title=\"Revenue\" height=\"260px\"></bar-chart>\n      <line-chart measure=\"discount_rate\" time=\"month\" breakdown-by=\"channel\" title=\"Discount rate\" height=\"260px\"></line-chart>\n    </section>\n    <section>\n      <h2>Countries</h2>\n      <data-table by=\"country\" measure=\"revenue,net_revenue,orders,avg_order_value,discount_rate\" sort-by=\"revenue\"></data-table>\n    </section>\n  </tab-group>\n  <section>\n    <h2>Share of revenue</h2>\n    <p><small>Click a country to filter the page.</small></p>\n    <ol id=\"ranking\"></ol>\n  </section>\n</bi-row>\n\n<details>\n  <summary>How these figures are computed</summary>\n  <p><strong>Revenue</strong> is before discounts; <strong>net revenue</strong> is after.</p>\n  <p><strong>Discount rate</strong> is the discounts granted divided by revenue.</p>\n  <p>Each change compares the period with the same days one year earlier.</p>\n</details>\n\n<script type=\"module\">\n  const { dashboard } = window;\n  const list = document.getElementById('ranking');\n\n  async function render() {\n    // Like the components: this list ignores its own filter, and dims what is not selected instead\n    const { country: selection, ...filters } = dashboard.filters.getAll();\n    const selected = [].concat(selection ?? []);\n    const { rows } = await dashboard.query({ metrics: ['revenue'], dimensions: ['country'], sort_by: 'revenue', filters });\n    const total = rows.reduce((sum, row) => sum + row.revenue, 0);\n    list.replaceChildren(...rows.map((row) => {\n      const share = total ? Math.round(100 * row.revenue / total) : 0;\n      const item = document.createElement('li');\n      const button = document.createElement('button');\n      button.type = 'button';\n      button.textContent = row.country + ': ' + share + '%';\n      button.setAttribute('aria-pressed', String(selected.includes(row.country)));\n      button.onclick = (event) => dashboard.filters.toggle('country', row.country, { multi: event.ctrlKey || event.metaKey });\n      const bar = document.createElement('progress');\n      bar.max = 100;\n      bar.value = share;\n      item.append(button, bar);\n      return item;\n    }));\n  }\n\n  dashboard.subscribe((change) => ['filters', 'dateRange', 'options', 'variables'].includes(change.type) && render());\n  render();\n</script>\n",
    "options": "playground",
    "errors": [],
    "warnings": []
   },
   {
    "name": "playground: discounts: Discounts",
-   "html": "<h1>Discounts</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<score-card measure=\"discount_rate\"></score-card>\n<score-card measure=\"revenue\"></score-card>\n<score-card measure=\"net_revenue\"></score-card>\n<div class=\"bic-row\">\n  <bar-chart measure=\"discount_rate\" by=\"channel\" sort-by=\"discount_rate\" title=\"Discount rate by channel\" height=\"280px\"></bar-chart>\n  <bar-chart measure=\"discount_rate\" by=\"category\" horizontal sort-by=\"discount_rate\" title=\"Discount rate by category\" height=\"280px\"></bar-chart>\n</div>\n",
+   "html": "<h1>Discounts</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<score-card measure=\"discount_rate\"></score-card>\n<score-card measure=\"revenue\"></score-card>\n<score-card measure=\"net_revenue\"></score-card>\n<bi-row>\n  <bar-chart measure=\"discount_rate\" by=\"channel\" sort-by=\"discount_rate\" title=\"Discount rate by channel\" height=\"280px\"></bar-chart>\n  <bar-chart measure=\"discount_rate\" by=\"category\" horizontal sort-by=\"discount_rate\" title=\"Discount rate by category\" height=\"280px\"></bar-chart>\n</bi-row>\n",
    "options": "playground",
    "errors": [],
    "warnings": []
   },
   {
    "name": "playground: discounts: Discounts",
-   "html": "<h1>Discounts</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<option-filter option=\"exclude_discounts\" type=\"toggle\" label=\"Exclude discounted orders\"></option-filter>\n<score-card measure=\"discount_rate\" compare=\"year\"></score-card>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"net_revenue\" compare=\"year\"></score-card>\n<div class=\"bic-row\">\n  <bar-chart measure=\"discount_rate\" by=\"channel\" sort-by=\"discount_rate\" title=\"Discount rate by channel\" height=\"280px\"></bar-chart>\n  <line-chart measure=\"discount_rate\" time=\"month\" breakdown-by=\"channel\" title=\"Discount rate over time\" height=\"280px\"></line-chart>\n</div>\n<data-table by=\"channel\" measure=\"revenue,net_revenue,discount_rate,orders\" sort-by=\"revenue\" title=\"Revenue before and after discounts\"></data-table>\n",
+   "html": "<h1>Discounts</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<option-filter option=\"exclude_discounts\" type=\"toggle\" label=\"Exclude discounted orders\"></option-filter>\n<score-card measure=\"discount_rate\" compare=\"year\"></score-card>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"net_revenue\" compare=\"year\"></score-card>\n<bi-row>\n  <bar-chart measure=\"discount_rate\" by=\"channel\" sort-by=\"discount_rate\" title=\"Discount rate by channel\" height=\"280px\"></bar-chart>\n  <line-chart measure=\"discount_rate\" time=\"month\" breakdown-by=\"channel\" title=\"Discount rate over time\" height=\"280px\"></line-chart>\n</bi-row>\n<data-table by=\"channel\" measure=\"revenue,net_revenue,discount_rate,orders\" sort-by=\"revenue\" title=\"Revenue before and after discounts\"></data-table>\n",
    "options": "playground",
    "errors": [],
    "warnings": []
@@ -4971,14 +4971,14 @@
   },
   {
    "name": "playground: category-mix: Category mix",
-   "html": "<h1>Category mix</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<score-card measure=\"revenue\"></score-card>\n<score-card measure=\"avg_order_value\"></score-card>\n<score-card measure=\"units\"></score-card>\n<div class=\"bic-row\">\n  <section>\n    <h2>Revenue and average order value by category</h2>\n    <p><small>Click a bar to filter the page.</small></p>\n    <div id=\"mix\"></div>\n  </section>\n  <line-chart measure=\"revenue\" time=\"month\" title=\"Monthly revenue\" height=\"320px\"></line-chart>\n</div>\n\n<script type=\"module\">\n  const { dashboard, echarts } = window;\n  const element = document.getElementById('mix');\n  let chart;\n\n  async function render(change) {\n    if (!chart || change?.type === 'theme') {\n      chart?.dispose();\n      chart = echarts.init(element, 'app', { height: 320 });\n      // A click on a bar filters the rest of the page (Ctrl / Cmd + click selects several)\n      chart.on('click', (params) => {\n        const event = params.event.event;\n        dashboard.filters.toggle('category', params.name, { multi: event.ctrlKey || event.metaKey });\n      });\n    }\n    // Like the components: this chart ignores its own filter, and highlights the selection instead\n    const { category: selection, ...filters } = dashboard.filters.getAll();\n    const selected = [].concat(selection ?? []);\n    const { rows, meta } = await dashboard.query({\n      metrics: ['revenue', 'avg_order_value'],\n      dimensions: ['category'],\n      sort_by: 'revenue',\n      filters,\n    });\n    chart.setOption({\n      tooltip: { trigger: 'axis' },\n      legend: { top: 0 },\n      grid: { containLabel: true, left: 12, right: 12, top: 40, bottom: 12 },\n      xAxis: { type: 'category', data: rows.map((row) => row.category) },\n      yAxis: [\n        { type: 'value', name: meta.labels.revenue },\n        { type: 'value', name: meta.labels.avg_order_value, splitLine: { show: false } },\n      ],\n      series: [\n        {\n          name: meta.labels.revenue,\n          type: 'bar',\n          data: rows.map((row) => ({\n            value: Math.round(row.revenue),\n            itemStyle: { opacity: selected.length && !selected.includes(row.category) ? 0.3 : 1 },\n          })),\n        },\n        { name: meta.labels.avg_order_value, type: 'line', yAxisIndex: 1, data: rows.map((row) => Math.round(row.avg_order_value)) },\n      ],\n    }, true);\n  }\n\n  new ResizeObserver(() => chart?.resize()).observe(element);\n  dashboard.subscribe(render);\n  render();\n</script>\n",
+   "html": "<h1>Category mix</h1>\n<period-filter presets=\"all,30d,90d,365d,ytd\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<score-card measure=\"revenue\"></score-card>\n<score-card measure=\"avg_order_value\"></score-card>\n<score-card measure=\"units\"></score-card>\n<bi-row>\n  <section>\n    <h2>Revenue and average order value by category</h2>\n    <p><small>Click a bar to filter the page.</small></p>\n    <div id=\"mix\"></div>\n  </section>\n  <line-chart measure=\"revenue\" time=\"month\" title=\"Monthly revenue\" height=\"320px\"></line-chart>\n</bi-row>\n\n<script type=\"module\">\n  const { dashboard, echarts } = window;\n  const element = document.getElementById('mix');\n  let chart;\n\n  async function render(change) {\n    if (!chart || change?.type === 'theme') {\n      chart?.dispose();\n      chart = echarts.init(element, 'app', { height: 320 });\n      // A click on a bar filters the rest of the page (Ctrl / Cmd + click selects several)\n      chart.on('click', (params) => {\n        const event = params.event.event;\n        dashboard.filters.toggle('category', params.name, { multi: event.ctrlKey || event.metaKey });\n      });\n    }\n    // Like the components: this chart ignores its own filter, and highlights the selection instead\n    const { category: selection, ...filters } = dashboard.filters.getAll();\n    const selected = [].concat(selection ?? []);\n    const { rows, meta } = await dashboard.query({\n      metrics: ['revenue', 'avg_order_value'],\n      dimensions: ['category'],\n      sort_by: 'revenue',\n      filters,\n    });\n    chart.setOption({\n      tooltip: { trigger: 'axis' },\n      legend: { top: 0 },\n      grid: { containLabel: true, left: 12, right: 12, top: 40, bottom: 12 },\n      xAxis: { type: 'category', data: rows.map((row) => row.category) },\n      yAxis: [\n        { type: 'value', name: meta.labels.revenue },\n        { type: 'value', name: meta.labels.avg_order_value, splitLine: { show: false } },\n      ],\n      series: [\n        {\n          name: meta.labels.revenue,\n          type: 'bar',\n          data: rows.map((row) => ({\n            value: Math.round(row.revenue),\n            itemStyle: { opacity: selected.length && !selected.includes(row.category) ? 0.3 : 1 },\n          })),\n        },\n        { name: meta.labels.avg_order_value, type: 'line', yAxisIndex: 1, data: rows.map((row) => Math.round(row.avg_order_value)) },\n      ],\n    }, true);\n  }\n\n  new ResizeObserver(() => chart?.resize()).observe(element);\n  dashboard.subscribe(render);\n  render();\n</script>\n",
    "options": "playground",
    "errors": [],
    "warnings": []
   },
   {
    "name": "playground: unknown-measure: Revenue and margin",
-   "html": "<h1>Revenue and margin by country</h1>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue\" height=\"280px\"></bar-chart>\n  <bar-chart measure=\"profit_margin\" by=\"country\" sort-by=\"profit_margin\" title=\"Profit margin\" height=\"280px\"></bar-chart>\n</div>\n",
+   "html": "<h1>Revenue and margin by country</h1>\n<bi-row>\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue\" height=\"280px\"></bar-chart>\n  <bar-chart measure=\"profit_margin\" by=\"country\" sort-by=\"profit_margin\" title=\"Profit margin\" height=\"280px\"></bar-chart>\n</bi-row>\n",
    "options": "playground",
    "errors": [
     {
@@ -5000,7 +5000,7 @@
   },
   {
    "name": "playground: unknown-measure: Revenue and discounts",
-   "html": "<h1>Revenue and discounts by country</h1>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue\" height=\"280px\"></bar-chart>\n  <bar-chart measure=\"net_revenue\" by=\"country\" sort-by=\"net_revenue\" title=\"Net revenue (after discounts)\" height=\"280px\"></bar-chart>\n</div>\n<data-table by=\"country\" measure=\"revenue,net_revenue,discount_rate\" sort-by=\"revenue\" title=\"Detail\"></data-table>\n",
+   "html": "<h1>Revenue and discounts by country</h1>\n<bi-row>\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue\" height=\"280px\"></bar-chart>\n  <bar-chart measure=\"net_revenue\" by=\"country\" sort-by=\"net_revenue\" title=\"Net revenue (after discounts)\" height=\"280px\"></bar-chart>\n</bi-row>\n<data-table by=\"country\" measure=\"revenue,net_revenue,discount_rate\" sort-by=\"revenue\" title=\"Detail\"></data-table>\n",
    "options": "playground",
    "errors": [],
    "warnings": []
@@ -5014,28 +5014,28 @@
   },
   {
    "name": "playground: cube-weekdays: Weekly sales",
-   "html": "<h1>Weekly sales</h1>\n<period-filter presets=\"30d,90d,ytd,last_quarter\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<line-chart measure=\"revenue\" time=\"week\" compare=\"year\" title=\"Weekly revenue vs last year\" height=\"280px\"></line-chart>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue by country\" height=\"260px\"></bar-chart>\n  <data-table by=\"category\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Categories\"></data-table>\n</div>\n",
+   "html": "<h1>Weekly sales</h1>\n<period-filter presets=\"30d,90d,ytd,last_quarter\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<score-card measure=\"avg_order_value\" compare=\"year\"></score-card>\n<line-chart measure=\"revenue\" time=\"week\" compare=\"year\" title=\"Weekly revenue vs last year\" height=\"280px\"></line-chart>\n<bi-row>\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue by country\" height=\"260px\"></bar-chart>\n  <data-table by=\"category\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Categories\"></data-table>\n</bi-row>\n",
    "options": "playground-cube",
    "errors": [],
    "warnings": []
   },
   {
    "name": "playground: cube-weekdays: Weekly sales",
-   "html": "<h1>Weekly sales</h1>\n<period-filter presets=\"30d,90d,ytd,last_quarter\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<option-filter option=\"period_comparison_method\" type=\"segmented\" label=\"Compare with\" default=\"yoy_364\" choices=\"yoy_364:Same weekdays, yoy:Same dates, prev_period:Previous period\"></option-filter>\n<score-card measure=\"revenue\" compare></score-card>\n<score-card measure=\"orders\" compare></score-card>\n<score-card measure=\"avg_order_value\" compare></score-card>\n<line-chart measure=\"revenue\" time=\"week\" compare title=\"Weekly revenue\" height=\"280px\"></line-chart>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue by country\" height=\"260px\"></bar-chart>\n  <data-table by=\"category\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Categories\"></data-table>\n</div>\n",
+   "html": "<h1>Weekly sales</h1>\n<period-filter presets=\"30d,90d,ytd,last_quarter\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<option-filter option=\"period_comparison_method\" type=\"segmented\" label=\"Compare with\" default=\"yoy_364\" choices=\"yoy_364:Same weekdays, yoy:Same dates, prev_period:Previous period\"></option-filter>\n<score-card measure=\"revenue\" compare></score-card>\n<score-card measure=\"orders\" compare></score-card>\n<score-card measure=\"avg_order_value\" compare></score-card>\n<line-chart measure=\"revenue\" time=\"week\" compare title=\"Weekly revenue\" height=\"280px\"></line-chart>\n<bi-row>\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue by country\" height=\"260px\"></bar-chart>\n  <data-table by=\"category\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Categories\"></data-table>\n</bi-row>\n",
    "options": "playground-cube",
    "errors": [],
    "warnings": []
   },
   {
    "name": "playground: exploration: Regions and categories",
-   "html": "<h1>Regions and categories</h1>\n<period-filter presets=\"all,90d,ytd,last_year\"></period-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<source-view name=\"regional_sales\" date-column=\"date\">\n  select o.date, o.country, c.region, o.category, o.revenue, c.population_m\n  from orders o join countries c using (country)\n</source-view>\n<source-view name=\"category_ranks\" date-column=\"month\">\n  select date_trunc('month', o.date) as month, c.region, o.category, sum(o.revenue) as revenue,\n    rank() over (partition by date_trunc('month', o.date), c.region order by sum(o.revenue) desc) as rank_in_region\n  from orders o join countries c using (country)\n  group by 1, 2, 3\n</source-view>\n<div class=\"bic-row\">\n  <bar-chart table=\"regional_sales\" measure=\"sum(revenue) as Revenue\" by=\"region\" breakdown-by=\"category\" stacked title=\"Revenue by region and category\"></bar-chart>\n  <bar-chart table=\"regional_sales\" measure='sum(revenue) / max(population_m) as \"Revenue per million people\"' by=\"country\" title=\"Revenue per million people\" format=\"eur\"></bar-chart>\n</div>\n<data-table table=\"category_ranks\" by=\"region, category\" measure='count(case when rank_in_region = 1 then 1 end) as \"Months first\", sum(revenue) as Revenue' title=\"How often each category leads its region\"></data-table>\n",
+   "html": "<h1>Regions and categories</h1>\n<period-filter presets=\"all,90d,ytd,last_year\"></period-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<source-view name=\"regional_sales\" date-column=\"date\">\n  select o.date, o.country, c.region, o.category, o.revenue, c.population_m\n  from orders o join countries c using (country)\n</source-view>\n<source-view name=\"category_ranks\" date-column=\"month\">\n  select date_trunc('month', o.date) as month, c.region, o.category, sum(o.revenue) as revenue,\n    rank() over (partition by date_trunc('month', o.date), c.region order by sum(o.revenue) desc) as rank_in_region\n  from orders o join countries c using (country)\n  group by 1, 2, 3\n</source-view>\n<bi-row>\n  <bar-chart table=\"regional_sales\" measure=\"sum(revenue) as Revenue\" by=\"region\" breakdown-by=\"category\" stacked title=\"Revenue by region and category\"></bar-chart>\n  <bar-chart table=\"regional_sales\" measure='sum(revenue) / max(population_m) as \"Revenue per million people\"' by=\"country\" title=\"Revenue per million people\" format=\"eur\"></bar-chart>\n</bi-row>\n<data-table table=\"category_ranks\" by=\"region, category\" measure='count(case when rank_in_region = 1 then 1 end) as \"Months first\", sum(revenue) as Revenue' title=\"How often each category leads its region\"></data-table>\n",
    "options": "playground-explore",
    "errors": [],
    "warnings": []
   },
   {
    "name": "playground: exploration: Regions and categories",
-   "html": "<h1>Regions and categories</h1>\n<period-filter presets=\"all,90d,ytd,last_year\"></period-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<source-view name=\"regional_sales\" date-column=\"date\">\n  select o.date, o.country, c.region, o.category, o.revenue, c.population_m\n  from orders o join countries c using (country)\n</source-view>\n<source-view name=\"category_ranks\" date-column=\"month\">\n  select date_trunc('month', o.date) as month, c.region, o.category, sum(o.revenue) as revenue,\n    rank() over (partition by date_trunc('month', o.date), c.region order by sum(o.revenue) desc) as rank_in_region\n  from orders o join countries c using (country)\n  group by 1, 2, 3\n</source-view>\n<div class=\"bic-row\">\n  <bar-chart table=\"regional_sales\" measure=\"sum(revenue) as Revenue\" by=\"region\" breakdown-by=\"category\" stacked title=\"Revenue by region and category\"></bar-chart>\n  <bar-chart table=\"regional_sales\" measure='sum(revenue) / max(population_m) as \"Revenue per million people\"' by=\"country\" title=\"Revenue per million people\" format=\"eur\"></bar-chart>\n</div>\n<source-view name=\"weekly_regions\" date-column=\"week\">\n  with weekly as (\n    select date_trunc('week', o.date) as week, c.region, sum(o.revenue) as revenue\n    from orders o join countries c using (country)\n    group by 1, 2\n  )\n  select week, region, revenue,\n    avg(revenue) over (partition by region order by week rows between 3 preceding and current row) as moving_average\n  from weekly\n</source-view>\n<line-chart table=\"weekly_regions\" measure='sum(moving_average) as \"4-week average\"' time=\"week\" breakdown-by=\"region\" title=\"Weekly revenue, 4-week moving average\"></line-chart>\n<data-table table=\"category_ranks\" by=\"region, category\" measure='count(case when rank_in_region = 1 then 1 end) as \"Months first\", sum(revenue) as Revenue' title=\"How often each category leads its region\"></data-table>\n",
+   "html": "<h1>Regions and categories</h1>\n<period-filter presets=\"all,90d,ytd,last_year\"></period-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<source-view name=\"regional_sales\" date-column=\"date\">\n  select o.date, o.country, c.region, o.category, o.revenue, c.population_m\n  from orders o join countries c using (country)\n</source-view>\n<source-view name=\"category_ranks\" date-column=\"month\">\n  select date_trunc('month', o.date) as month, c.region, o.category, sum(o.revenue) as revenue,\n    rank() over (partition by date_trunc('month', o.date), c.region order by sum(o.revenue) desc) as rank_in_region\n  from orders o join countries c using (country)\n  group by 1, 2, 3\n</source-view>\n<bi-row>\n  <bar-chart table=\"regional_sales\" measure=\"sum(revenue) as Revenue\" by=\"region\" breakdown-by=\"category\" stacked title=\"Revenue by region and category\"></bar-chart>\n  <bar-chart table=\"regional_sales\" measure='sum(revenue) / max(population_m) as \"Revenue per million people\"' by=\"country\" title=\"Revenue per million people\" format=\"eur\"></bar-chart>\n</bi-row>\n<source-view name=\"weekly_regions\" date-column=\"week\">\n  with weekly as (\n    select date_trunc('week', o.date) as week, c.region, sum(o.revenue) as revenue\n    from orders o join countries c using (country)\n    group by 1, 2\n  )\n  select week, region, revenue,\n    avg(revenue) over (partition by region order by week rows between 3 preceding and current row) as moving_average\n  from weekly\n</source-view>\n<line-chart table=\"weekly_regions\" measure='sum(moving_average) as \"4-week average\"' time=\"week\" breakdown-by=\"region\" title=\"Weekly revenue, 4-week moving average\"></line-chart>\n<data-table table=\"category_ranks\" by=\"region, category\" measure='count(case when rank_in_region = 1 then 1 end) as \"Months first\", sum(revenue) as Revenue' title=\"How often each category leads its region\"></data-table>\n",
    "options": "playground-explore",
    "errors": [],
    "warnings": []
@@ -5212,6 +5212,48 @@
    "warnings": []
   },
   {
+   "name": "the classes of layout.css of 1.11: bic-row and bic-dashboard",
+   "html": "<main class=\"bic-dashboard\">\n<div class=\"card bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\"></bar-chart>\n  <pie-chart measure=\"revenue\" by=\"channel\"></pie-chart>\n</div>\n</main>\n",
+   "options": {},
+   "errors": [
+    {
+     "code": "renamed",
+     "line": 1,
+     "tag": "main",
+     "attribute": "class",
+     "message": "class=\"bic-dashboard\" was replaced in 1.12.0 by a tag: write <bi-dashboard>...</bi-dashboard> instead of <main class=\"bic-dashboard\">...</main>."
+    },
+    {
+     "code": "renamed",
+     "line": 2,
+     "tag": "div",
+     "attribute": "class",
+     "message": "class=\"bic-row\" was replaced in 1.12.0 by a tag: write <bi-row>...</bi-row> instead of <div class=\"bic-row\">...</div>."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "bi-row: two elements or more, unclosed elements end at its closing tag",
+   "html": "<bi-row>\n  <bar-chart measure=\"revenue\" by=\"country\"></bar-chart>\n</bi-row>\n<bi-row></bi-row>\n<bi-row><section><p>Text<p>More</section><img src=\"data:,\"><br></bi-row>\n<bi-row>\n  <bar-chart measure=\"revenue\" by=\"country\"></bar-chart>\n  <div><p>Note</div>\n</bi-row>\n<bi-dashboard><score-card measure=\"revenue\"></score-card></bi-dashboard>\n",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "row-children",
+     "line": 1,
+     "tag": "bi-row",
+     "message": "<bi-row> holds one element: it puts two elements or more side by side. Put in it the elements to show next to each other, or remove it."
+    },
+    {
+     "code": "row-children",
+     "line": 4,
+     "tag": "bi-row",
+     "message": "<bi-row> holds nothing: it puts two elements or more side by side. Put in it the elements to show next to each other, or remove it."
+    }
+   ]
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},
@@ -5326,6 +5368,20 @@
   {
    "name": "manifest: <tab-group>",
    "html": "<tab-group><section><h2>Sales</h2><bar-chart measure=\"revenue\" by=\"region\"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "manifest: <bi-row>",
+   "html": "<bi-row><line-chart measure=\"revenue\"></line-chart><pie-chart measure=\"revenue\" by=\"region\"></pie-chart></bi-row>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "manifest: <bi-dashboard>",
+   "html": "<bi-dashboard><h1>Sales</h1><score-card measure=\"revenue\"></score-card></bi-dashboard>",
    "options": {},
    "errors": [],
    "warnings": []

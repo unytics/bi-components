@@ -40,6 +40,8 @@ export declare const ValueFilter: Tag<A.ValueFilterAttributes>;
 export declare const OptionFilter: Tag<A.OptionFilterAttributes>;
 export declare const UrlState: Tag<A.UrlStateAttributes>;
 export declare const TabGroup: Tag<A.TabGroupAttributes>;
+export declare const BiRow: Tag<A.BiRowAttributes>;
+export declare const BiDashboard: Tag<A.BiDashboardAttributes>;
 export declare const SourceView: Tag<A.SourceViewAttributes>;
 export declare const BarChartGrid: Tag<A.BarChartGridAttributes>;
 export declare const MetricsExplorer: Tag<A.MetricsExplorerAttributes>;
