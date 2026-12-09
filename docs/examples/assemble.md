@@ -82,11 +82,11 @@ In a chat, Streamlit or an MCP App, the dashboard is always in a sandbox.
 
 ## 3. Who answers?
 
-In a static page, a source tag tells the components where to send their queries. In a sandbox, the `resolveQuery` of the Host does. The rest of the page does not change.
+In a static page, a source tag tells the components where to send their queries. In a sandbox, the `resolveQuery` of the Host does. The rest of the page does not change. The four engines side by side, in one table, with the contract they answer: [Engines and modes](../guides/query-engine.md#engines-and-modes).
 
 ### DuckDB-WASM, in the browser
 
-A CSV, Parquet or JSON file loaded into DuckDB in the page. No server: SQL expressions on the columns of the file, or the named measures of a [file of measures](../guides/measures.md). Closest examples: the [sales dashboard](https://unytics.io/bi-components/examples/sales-dashboard/), [data from any API](conference-proposals.md), [a model-written dashboard, with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/), and the Vue and Svelte apps.
+A CSV, Parquet or JSON file loaded into DuckDB in the page. No server: SQL expressions on the columns of the file, or the named measures of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures). Closest examples: the [sales dashboard](https://unytics.io/bi-components/examples/sales-dashboard/), [data from any API](conference-proposals.md), [a model-written dashboard, with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/), and the Vue and Svelte apps.
 
 === "Static"
 
@@ -102,7 +102,7 @@ A CSV, Parquet or JSON file loaded into DuckDB in the page. No server: SQL expre
 
 ### Your backend
 
-One endpoint of yours, one `POST` per render. Behind it, any engine: a file of measures, [MetricFlow, the dbt Semantic Layer](../guides/metricflow.md), or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: [FastAPI, your backend](fastapi-direct.md), the React app in its sandbox, the chats. [Guide](../guides/backend.md)
+One endpoint of yours, one `POST` per render. Behind it, any engine: a file of measures, [MetricFlow, the dbt Semantic Layer](../guides/semantic-layers.md), or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: [FastAPI, your backend](fastapi-direct.md), the React app in its sandbox, the chats. [Guide](../guides/backend.md)
 
 === "Static"
 
@@ -120,7 +120,7 @@ One endpoint of yours, one `POST` per render. Behind it, any engine: a file of m
 
 ### Cube
 
-Named measures answered by [Cube](https://cube.dev), with a token per viewer: Cube applies their rights. Closest example: [Cube](cube.md). [Guide](../guides/cube.md)
+Named measures answered by [Cube](https://cube.dev), with a token per viewer: Cube applies their rights. Closest example: [Cube](cube.md). [Guide](../guides/semantic-layers.md#cube)
 
 === "Static"
 

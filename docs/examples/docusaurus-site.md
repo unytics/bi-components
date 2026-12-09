@@ -10,7 +10,7 @@ A small [Docusaurus](https://docusaurus.io) 3 site that documents the metrics of
 - **Revenue**: the definition of `revenue`, read from the file of measures, then score cards, a line chart compared with the year before, and two breakdowns. A filter of channel, and a click on a bar, filter every figure of the page.
 - **By country**: a period, a channel and a customer type, a table of four measures by country, and a chart.
 
-The figures are answered in the browser: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures.md) says what `revenue`, `avg_order_value` or `web_share` mean. No server. The same file gives the definitions printed on the pages, so a page cannot say one thing and show another.
+The figures are answered in the browser: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures-and-sql.md#a-file-of-measures) says what `revenue`, `avg_order_value` or `web_share` mean. No server. The same file gives the definitions printed on the pages, so a page cannot say one thing and show another.
 
 The switch of the navbar turns the site dark, and the figures with it. The guide: [Charts in your docs: in Docusaurus](../guides/docs-pages.md#in-docusaurus).
 

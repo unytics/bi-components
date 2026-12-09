@@ -142,7 +142,7 @@
       }
       const store = claimsOf(session.access_token).app_metadata?.store;
       say(`Signed in as ${account.email}. Its JWT says app_metadata.store = "${store}": Postgres returns the rows of ${account.label} only.`);
-      // --8<-- [start:source] (a part shown by docs/examples/assemble.md)
+      // --8<-- [start:source] (parts shown by docs/examples/assemble.md and docs/guides/query-engine.md)
       // The token, given to <source-supabase>: a new token, and every component asks again
       let source = document.querySelector('source-supabase');
       if (!source) {

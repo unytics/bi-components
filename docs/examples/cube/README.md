@@ -23,7 +23,7 @@ static.html ── GET /cube-token ──> app.py: a token for the viewer, signe
             ── POST /cubejs-api/v1/load, Authorization: <token> ──> Cube: applies the countries of the token
 ```
 
-Guide: [Cube](https://unytics.io/bi-components/guides/cube/).
+Guide: [Cube](https://unytics.io/bi-components/guides/semantic-layers/#cube).
 
 ## Run it
 

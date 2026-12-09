@@ -103,8 +103,8 @@ A measure exists once, in the engine. Every reader gets it from there:
 
 So adding a measure is one change in the engine. No app is deployed again:
 
-1. Add it to the engine. With a [file of measures](measures.md), one entry: its `sql`, `label`, `format`, `description` and `synonyms`.
-2. The engine answers it in `{ "mode": "capabilities" }` (the engines of the Python package do it from the file). See [Capabilities](contract.md#capabilities).
+1. Add it to the engine. With a [file of measures](measures-and-sql.md#a-file-of-measures), one entry: its `sql`, `label`, `format`, `description` and `synonyms`.
+2. The engine answers it in `{ "mode": "capabilities" }` (the engines of the Python package do it from the file). See [Capabilities](query-engine.md#capabilities).
 3. Apps that ask the capabilities at start, or in their CI, know it. A model that gets them in its prompt can use it the same day.
 
 Publish the list for people too. `model.prompt_text()` (Python) or `measuresText(model)` (JavaScript) writes it from the file of measures: put it in the README of the shared engine.
@@ -146,7 +146,7 @@ Two numbers, which move apart:
 | | What it is | Who chooses |
 |---|---|---|
 | The version of BI Components | `1.10.0`: the tags, the components, the validator | Each app, pinned |
-| The version of the contract | `"1"`: what a query and an answer look like ([schemas](contract.md)) | The engine says it in its capabilities |
+| The version of the contract | `"1"`: what a query and an answer look like ([schemas](query-engine.md#the-contract)) | The engine says it in its capabilities |
 
 **Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js`). An app then changes only when its team decides. Until 2.0.0, a minor version may change the tags: see [Install and versions](install.md#versions).
 
@@ -167,7 +167,7 @@ For your team, once per version of BI Components:
     done
     ```
 
-3. Run the [conformance suite](conformance.md) against the engine: `npx bi-components@1.10.0 test-engine https://metrics.example.com/api/queries`. It sends the queries the components send and checks each answer against the [contract](contract.md).
+3. Run the [conformance suite](query-engine.md#test-your-engine) against the engine: `npx bi-components@1.10.0 test-engine https://metrics.example.com/api/queries`. It sends the queries the components send and checks each answer against the [contract](query-engine.md#the-contract).
 4. Publish the new version in the README of the engine, with what apps must change.
 
 For each app team, when they are ready: bump the pinned version, run the validator in CI, look at the pages. Nothing forces two apps to move together.
@@ -176,8 +176,8 @@ For each app team, when they are ready: bump the pinned version, run the validat
 
 | Check | Who runs it | What it catches |
 |---|---|---|
-| [The conformance suite](conformance.md): `npx bi-components test-engine <address>` | Your team, in the CI of the engine | An answer of the wrong shape, a sort or a limit not applied, a comparison not named, a batch that fails as a whole |
-| [Capabilities](contract.md#capabilities) | The engine answers, every app reads | A mode, a comparison or a param the engine refuses, before a viewer sees it |
+| [The conformance suite](query-engine.md#test-your-engine): `npx bi-components test-engine <address>` | Your team, in the CI of the engine | An answer of the wrong shape, a sort or a limit not applied, a comparison not named, a batch that fails as a whole |
+| [Capabilities](query-engine.md#capabilities) | The engine answers, every app reads | A mode, a comparison or a param the engine refuses, before a viewer sees it |
 | [The validator](api.md#validatedashboardhtml-options) | Each app, in CI; a Host, before it shows a generated dashboard | A wrong attribute, an unknown measure, a tag not closed |
 | [Events](observability.md) | Each app sends them to one place | Queries refused in production, slow first figures, dashboards with errors |
 

@@ -4,7 +4,7 @@
 
 So Cube is two things for BI Components:
 
-- **An engine to sit on.** Cube Core answers the queries of the components: the Python package has [an engine for it](../guides/cube.md), and [an example](../examples/cube.md#through-your-backend) runs a dashboard on a self-hosted Cube. This is not a choice between the two.
+- **An engine to sit on.** Cube Core answers the queries of the components: the Python package has [an engine for it](../guides/semantic-layers.md#cube), and [an example](../examples/cube.md#through-your-backend) runs a dashboard on a self-hosted Cube. This is not a choice between the two.
 - **An alternative for embedded analytics.** Cube Cloud's dashboards and chat, embedded with a signed session, do what BI Components does in your product, in another way.
 
 This page was written in December 2026, from Cube's [README](https://github.com/cube-js/cube), [pricing](https://cube.dev/pricing) and [embedding documentation](https://docs.cube.dev/embedding/iframe/auth/signed.md). Check them for what changed since.
@@ -22,7 +22,7 @@ This page was written in December 2026, from Cube's [README](https://github.com/
 
 </div>
 
-The engine of the package reads Cube's `/meta` for the names, labels and descriptions, and turns each query of the components into a query of `/cubejs-api/v1/load`. It passes the [conformance suite](../guides/conformance.md) against Cube 1.8, and its rows are those of the other engines of the package on the same data. Comparisons with the period before are a second query to Cube, joined by the engine: see [the guide](../guides/cube.md#comparisons-and-histograms).
+The engine of the package reads Cube's `/meta` for the names, labels and descriptions, and turns each query of the components into a query of `/cubejs-api/v1/load`. It passes the [conformance suite](../guides/query-engine.md#test-your-engine) against Cube 1.8, and its rows are those of the other engines of the package on the same data. Comparisons with the period before are a second query to Cube, joined by the engine: see [the guide](../guides/semantic-layers.md#comparisons-and-histograms).
 
 ## Cube's own embedded analytics
 
@@ -55,7 +55,7 @@ The engine of the package reads Cube's `/meta` for the names, labels and descrip
 
 ## When to use which
 
-**Your measures are in Cube, and you want dashboards in your product.** Use both: BI Components on top of Cube, through the [engine of the package](../guides/cube.md) or your own endpoint. The measures stay in Cube; the dashboards are tags in your pages.
+**Your measures are in Cube, and you want dashboards in your product.** Use both: BI Components on top of Cube, through the [engine of the package](../guides/semantic-layers.md#cube) or your own endpoint. The measures stay in Cube; the dashboards are tags in your pages.
 
 **Your team wants to build and publish dashboards without code.** Use Cube Cloud's workbooks and its signed embedding. BI Components has no builder.
 

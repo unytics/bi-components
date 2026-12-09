@@ -68,7 +68,7 @@
 
     // Each query of the frame: one call of bi.bi_query per simple query, with the publishable key and the user's
     // JWT. Names of measures and dimensions, never SQL. Without a token, Supabase answers as anon, which is refused.
-    // --8<-- [start:engine] (a part shown by docs/examples/assemble.md)
+    // --8<-- [start:engine] (parts shown by docs/examples/assemble.md and docs/guides/query-engine.md)
     const engine = createSupabaseEngine({ url: base, anonKey: SUPABASE_PUBLISHABLE_KEY, token: () => token });
     // --8<-- [end:engine]
 

@@ -53,7 +53,7 @@ This page was written in December 2026, from Embeddable's website and [documenta
 
 ## Working together
 
-Both speak Cube. Measures modelled for Embeddable are Cube measures: a self-hosted Cube with the same model can answer BI Components through [the Cube engine](../guides/cube.md). Embeddable for the dashboards a builder makes, BI Components for those your code or your model writes.
+Both speak Cube. Measures modelled for Embeddable are Cube measures: a self-hosted Cube with the same model can answer BI Components through [the Cube engine](../guides/semantic-layers.md#cube). Embeddable for the dashboards a builder makes, BI Components for those your code or your model writes.
 
 ## What Embeddable has that BI Components does not
 

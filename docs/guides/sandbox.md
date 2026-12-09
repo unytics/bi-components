@@ -295,7 +295,7 @@ const dashboard = embedDashboard(container, {
 });
 ```
 
-The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](cube.md#in-a-sandboxed-frame), and [`docs/examples/sandbox-direct-queries`](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) for DuckDB-WASM.
+The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](semantic-layers.md#in-a-sandboxed-frame), and [`docs/examples/sandbox-direct-queries`](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) for DuckDB-WASM.
 
 ## What a dashboard can and cannot do
 

@@ -43,7 +43,7 @@ This page was written in December 2026, from Luzmo's website and developer docum
 
 **Your customers must build their own dashboards.** Use Luzmo. Its editor is made for people who do not write code, and it can be embedded with the `designer` role. BI Components has no editor: a dashboard is written by a developer or by a model.
 
-**You have no metrics engine, and no team to run one.** Luzmo gives you one: datasets, formulas, caching, multi-tenant access. With BI Components you need an engine behind your endpoint, even a small one: a [file of measures](../guides/measures.md), [MetricFlow](../guides/metricflow.md), [Cube](../guides/cube.md).
+**You have no metrics engine, and no team to run one.** Luzmo gives you one: datasets, formulas, caching, multi-tenant access. With BI Components you need an engine behind your endpoint, even a small one: a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [MetricFlow](../guides/semantic-layers.md#metricflow), [Cube](../guides/semantic-layers.md#cube).
 
 **Your metrics already have a home.** Use BI Components. A semantic layer, SQL views or an API already know what `revenue` is and who may see which rows. With Luzmo the datasets, formulas and rights are written again in Luzmo, and the queries run there.
 

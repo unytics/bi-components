@@ -90,7 +90,7 @@ The package also holds:
 | `bi-components/theme.css` | The [theme file](customization.md#the-theme-file), to copy and change. |
 | `bi-components/layout.css` | The [layout](layout.md) of the page around the components, for a page of your own. |
 | `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
-| `bi-components/schema/*.json` | The [contract](contract.md). |
+| `bi-components/schema/*.json` | The [contract](query-engine.md#the-contract). |
 
 ### A Host with npm
 

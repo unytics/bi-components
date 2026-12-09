@@ -49,13 +49,8 @@ nav:
       - 3 · Sandbox: guides/sandbox.md
     - Your metrics engine:
       - Your metrics engine: guides/query-engine.md
-      - The contract: guides/contract.md
-      - Test your engine: guides/conformance.md
       - Measures and SQL: guides/measures-and-sql.md
-      - A file of measures: guides/measures.md
-      - MetricFlow (dbt): guides/metricflow.md
-      - dbt Semantic Layer: guides/dbt-semantic-layer.md
-      - Cube: guides/cube.md
+      - Cube, MetricFlow, dbt Semantic Layer: guides/semantic-layers.md
       - Supabase: guides/supabase.md
       - Write a connector for your engine: guides/engines.md
     - Generative AI:
@@ -152,6 +147,13 @@ plugins:
         examples/cube-backend.md: examples/cube.md#through-your-backend
         examples/github-stars.md: examples/conference-proposals.md#github-stars
         examples/mcp-app.md: guides/mcp-apps.md#run-the-example
+        # Merged guides of the engine: their page leads to the section that holds them
+        guides/contract.md: guides/query-engine.md#the-contract
+        guides/conformance.md: guides/query-engine.md#test-your-engine
+        guides/measures.md: guides/measures-and-sql.md#a-file-of-measures
+        guides/metricflow.md: guides/semantic-layers.md#metricflow
+        guides/dbt-semantic-layer.md: guides/semantic-layers.md#dbt-semantic-layer
+        guides/cube.md: guides/semantic-layers.md#cube
 extra_css:
   - stylesheets/extra.css
 extra:

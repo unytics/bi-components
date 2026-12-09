@@ -1,6 +1,6 @@
 # Write a connector for your engine
 
-Your metrics are in a semantic layer that BI Components does not know yet. A connector translates *simple* queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, `meta`. The Cube connector, the [Supabase connector](supabase.md), the MetricFlow engine and the [dbt Semantic Layer engine](dbt-semantic-layer.md) are written this way.
+Your metrics are in a semantic layer that BI Components does not know yet. A connector translates *simple* queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, `meta`. The Cube connector, the [Supabase connector](supabase.md), the MetricFlow engine and the [dbt Semantic Layer engine](semantic-layers.md#dbt-semantic-layer) are written this way.
 
 In Python:
 
@@ -43,11 +43,11 @@ import { answerQuery } from 'bi-components/engine-layer';
 const answer = await answerQuery(spec, { name: 'My engine', timeColumn: 'date', measures, dimensions }, async (simple) => rowsOf(simple));
 ```
 
-`answer_query` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns `{"rows", "meta"}`, the answer of [the contract](contract.md). Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
+`answer_query` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns `{"rows", "meta"}`, the answer of [the contract](query-engine.md#the-contract). Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
 
 ## A simple query
 
-What `run` gets. A subset of the [QuerySpec](contract.md), with the sort written out:
+What `run` gets. A subset of the [QuerySpec](query-engine.md#the-contract), with the sort written out:
 
 ``` json
 {
@@ -97,12 +97,12 @@ What the layer needs to know, in a dict (Python) or an object (JavaScript, in ca
 
 ## What the layer does
 
-- **A comparison** (`compare="year"`): a second query on the period compared with, as the [comparison methods](contract.md#comparison-methods) define it (`yoy`, `mom`, `prev_period`, `yoy_364`). Its rows are moved onto the current period and joined on the columns: `revenue_prev`, `revenue_variation`.
+- **A comparison** (`compare="year"`): a second query on the period compared with, as the [comparison methods](query-engine.md#comparison-methods) define it (`yoy`, `mom`, `prev_period`, `yoy_364`). Its rows are moved onto the current period and joined on the columns: `revenue_prev`, `revenue_variation`.
 - **A comparison whose periods do not match**: a week a year before does not start on a Monday, a month before a quarter is not a quarter. The period compared with is asked by day, and its days are added up again into the periods of the query, from `parts`. A measure without `parts` is refused, before any query.
 - **Several days compared with one day**: by day, `mom` moves 30 and 31 March both onto 30 April, and `yoy` moves 28 and 29 February 2024 both onto 28 February 2025. The rows of those days are added up again from `parts`, as the measures engine does: their sum, their minimum or maximum, a ratio of their summed parts. A measure without `parts` (a distinct count) cannot be added up: the layer asks it again for those days together, one more `compared` query for each such day (no `date_granularity`, a `date_range` of two to four days), and gives that value. It is the number the measures engine computes: 4 customers over 30 and 31 March, not 2 + 3 when one customer bought on both days. The value of one of the days, or of the last one, would be a number no engine gives; an empty value would hide a day the engine can answer. Mom by day finds about five such days a year, yoy one each leap year; beyond 31 in one query, the query is refused, before any query: ask for a shorter period.
 - **A comparison without a period**: the first and last days of the data first (with the filters), then the whole data and the period before it.
 - **A histogram** (`bins`): the values of the dimension, cut into bins and added up again.
-- **The order** of the [measures engine](measures.md): by `sort_by`, else the time, else the first dimension, then by the other columns, missing values last. Then the limit.
+- **The order** of the [measures engine](measures-and-sql.md#a-file-of-measures): by `sort_by`, else the time, else the first dimension, then by the other columns, missing values last. Then the limit.
 - **`meta`**: formats, labels, `time_col`, `comparisons`, `bins`.
 
 Why not the comparison of the engine itself, such as Cube's `compareDateRange`? It gives the rows of two periods in one request, but by day where the periods do not match, and with the order and the limit of the first period applied to both. Two plain queries give the answer of the measures engine.
@@ -115,7 +115,7 @@ The two languages give the same queries and the same answers: [`tests/fixtures/e
 
 ## Test it
 
-Serve your engine behind a [`<source-api>`](query-engine.md) endpoint (`answer_batch` in Python), then run [the conformance suite](conformance.md):
+Serve your engine behind a [`<source-api>`](query-engine.md) endpoint (`answer_batch` in Python), then run [the conformance suite](query-engine.md#test-your-engine):
 
 ``` bash
 npx bi-components test-engine http://localhost:8000/api/queries

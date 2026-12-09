@@ -91,7 +91,7 @@ import Metrics from '@site/src/components/Metrics';
 export default { ...MDXComponents, Metrics, BarChart, LineChart, ScoreCard, ValueFilter };
 ```
 
-**The data.** Put the files in `static/` (here `static/data/`): Docusaurus serves them under the `baseUrl` of the site, which `useBaseUrl` adds. A [file of measures](measures.md) next to the data defines each figure once; the components name measures, never SQL. To answer from your server instead, put a `<SourceApi url="/api/queries" />` in `<Metrics>`: the pages do not change.
+**The data.** Put the files in `static/` (here `static/data/`): Docusaurus serves them under the `baseUrl` of the site, which `useBaseUrl` adds. A [file of measures](measures-and-sql.md#a-file-of-measures) next to the data defines each figure once; the components name measures, never SQL. To answer from your server instead, put a `<SourceApi url="/api/queries" />` in `<Metrics>`: the pages do not change.
 
 **The filters** inside `<Metrics>` apply to every figure inside it: one `<Metrics>` per page. Docusaurus changes pages without loading them, and the data stays loaded: a filter chosen on a page stays on the next one. To start each page from its own defaults, clear them when the page is left:
 

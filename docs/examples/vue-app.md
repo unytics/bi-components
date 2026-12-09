@@ -8,7 +8,7 @@ Source: [static](https://github.com/unytics/bi-components/tree/main/docs/example
 
 Two Vue 3 apps built with Vite (composition API, `<script setup>`), one for each way an app can use BI Components:
 
-- **Static** (`vue-static`): the components are part of the app, through the Vue components of the library (`bi-components/vue`). The browser answers their queries: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures.md) says what `revenue` or `web_share` mean. No server.
+- **Static** (`vue-static`): the components are part of the app, through the Vue components of the library (`bi-components/vue`). The browser answers their queries: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures-and-sql.md#a-file-of-measures) says what `revenue` or `web_share` mean. No server.
 - **Sandbox** (`vue-sandbox`): a dashboard written by someone else (a model, another user) is shown in a sandboxed frame, with `SandboxedDashboard`. The app is the Host: it sends every query of the frame to a FastAPI server, which checks it and applies the rights of the viewer. Change the viewer at the top: the countries change, and the browser never decided it.
 
 The site runs the static version. Each folder is a complete app: copy the one you need. Compared with the static app, the sandbox app has a `dashboard.html`, `resolveQuery` in `src/queries.js`, and `SandboxedDashboard`.

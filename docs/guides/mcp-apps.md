@@ -33,7 +33,7 @@ client (Claude, ChatGPT...)
 
 ## In one command: `npx bi-components mcp`
 
-The package has the server: the three tools and the resource, on any engine that follows the [contract](contract.md).
+The package has the server: the three tools and the resource, on any engine that follows the [contract](query-engine.md#the-contract).
 
 ```bash
 npx bi-components mcp --engine https://example.com/api/queries --header "Authorization: Bearer $TOKEN"
@@ -46,7 +46,7 @@ It speaks over the standard input and output, as a local client starts it. In Cl
 ```
 
 - **The engine.** Each render sends one `POST` of `{ queries }`, as [`<source-api>`](backend.md) does, with the headers you give. At start, the server asks `{ "mode": "capabilities" }` once: the names, tables and comparisons of the engine go into `bi_components_reference`, whose reference of the tags leaves out what the engine refuses (`table` and `where` for an engine of named measures), and `show_dashboard` refuses a dashboard the engine would refuse. An engine that does not answer it still works; the model is then not told its names.
-- **No engine yet?** `--csv orders.csv` queries a file with DuckDB in the process, with SQL expressions on its columns. Add `--measures measures.json` (a [file of measures](measures.md), in JSON) for named measures instead. DuckDB is not a dependency of the package: `npx -p bi-components -p @duckdb/node-api bi-components mcp --csv orders.csv --measures measures.json`.
+- **No engine yet?** `--csv orders.csv` queries a file with DuckDB in the process, with SQL expressions on its columns. Add `--measures measures.json` (a [file of measures](measures-and-sql.md#a-file-of-measures), in JSON) for named measures instead. DuckDB is not a dependency of the package: `npx -p bi-components -p @duckdb/node-api bi-components mcp --csv orders.csv --measures measures.json`.
 - **Over HTTP**, for a client on the internet: `--port 3001` serves `http://127.0.0.1:3001/mcp`, without sessions (each `POST` is answered as JSON). Put it behind HTTPS, or a tunnel for a test, as for the example below. A request from a page of another origin is refused.
 - `--script` gives the address of `bi-components-host.js` the interface loads (jsDelivr, the version of the package, by default) and `--domain` the origin of your app. `npx bi-components mcp --help` lists the options.
 
