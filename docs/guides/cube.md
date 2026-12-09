@@ -241,4 +241,4 @@ The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-we
 
 ## Cube or another engine
 
-Cube is one of the engines BI Components can sit on. Use it when your measures are already in Cube, or when you want its caching, pre-aggregations and access policies behind your dashboards. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/cube.md).
+Cube is one of the engines BI Components can sit on. Use it when your measures are already in Cube, or when you want its caching, pre-aggregations and access policies behind your dashboards. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/embedded-analytics.md#cube-cloud).

@@ -13,10 +13,10 @@ Priority 5 of the [roadmap](second-ten.md). Size: L. Better after [item 1](11-si
 
 Four comparison pages ask for it:
 
-- [dbt Charts](../../compare/dbt-charts.md): "Pivots: values of a column as columns."
-- [Evidence](../../compare/evidence.md): "Pivots: dimensions in columns. Subtotal rows, groups that open and close. BI Components has one total row."
-- [Lightdash](../../compare/lightdash.md): "Pivots: dimensions in columns, and totals per row and per column. Subtotals, with groups that open and close."
-- [Rill](../../compare/rill.md): "Pivots: dimensions in columns, measures on rows, rows that open and close."
+- [dbt Charts](../../compare/reports-as-code.md#dbt-charts): "Pivots: values of a column as columns."
+- [Evidence](../../compare/reports-as-code.md#evidence): "Pivots: dimensions in columns. Subtotal rows, groups that open and close. BI Components has one total row."
+- [Lightdash](../../compare/bi-tools.md#lightdash): "Pivots: dimensions in columns, and totals per row and per column. Subtotals, with groups that open and close."
+- [Rill](../../compare/bi-tools.md#rill): "Pivots: dimensions in columns, measures on rows, rows that open and close."
 
 What BI Components does today:
 

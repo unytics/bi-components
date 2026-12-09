@@ -75,26 +75,12 @@ nav:
       - JavaScript API: guides/api.md
   - Compare:
     - When to use something else: compare/index.md
-    - Another way to build it:
-      - Building it yourself: compare/build-it-yourself.md
-      - A chart written by the model: compare/llm-charts.md
-    - AI assistants and generative UI:
-      - Claude and ChatGPT: compare/assistants.md
-      - A2UI, json-render, Markdoc, CopilotKit, AI SDK: compare/generative-ui.md
-      - nao: compare/nao.md
-    - BI tools and data apps:
-      - Lightdash: compare/lightdash.md
-      - Evidence: compare/evidence.md
-      - Rill: compare/rill.md
-      - dbt Charts: compare/dbt-charts.md
-      - Streamlit: compare/streamlit.md
-    - Embedded analytics:
-      - Luzmo: compare/luzmo.md
-      - Embeddable: compare/embeddable.md
-      - Metabase (embedded): compare/metabase.md
-      - Cube: compare/cube.md
-    - Visualization libraries:
-      - Mosaic: compare/mosaic.md
+    - Building it yourself, or a chart from the model: compare/build-it-yourself.md
+    - Assistants and data agents: compare/assistants.md
+    - Generative UI frameworks: compare/generative-ui.md
+    - BI tools: compare/bi-tools.md
+    - Reports as code: compare/reports-as-code.md
+    - Embedded analytics: compare/embedded-analytics.md
 theme:
   name: material
   custom_dir: docs/site_theme_overrides
@@ -148,6 +134,19 @@ plugins:
         examples/cube-backend.md: examples/cube.md#through-your-backend
         examples/github-stars.md: examples/conference-proposals.md#github-stars
         examples/mcp-app.md: guides/mcp-apps.md#run-the-example
+        # Merged comparisons: their page leads to the section that holds them
+        compare/llm-charts.md: compare/build-it-yourself.md#a-chart-written-by-the-model
+        compare/nao.md: compare/assistants.md#nao
+        compare/lightdash.md: compare/bi-tools.md#lightdash
+        compare/rill.md: compare/bi-tools.md#rill
+        compare/evidence.md: compare/reports-as-code.md#evidence
+        compare/dbt-charts.md: compare/reports-as-code.md#dbt-charts
+        compare/mosaic.md: compare/reports-as-code.md#mosaic
+        compare/luzmo.md: compare/embedded-analytics.md#luzmo
+        compare/embeddable.md: compare/embedded-analytics.md#embeddable
+        compare/metabase.md: compare/embedded-analytics.md#metabase
+        compare/cube.md: compare/embedded-analytics.md#cube-cloud
+        compare/streamlit.md: guides/python.md#streamlit-alone-or-with-bi-components
         # Merged guides: their page leads to the section that holds them
         guides/conversation.md: guides/generative-ai.md#the-conversation-loop
         guides/observability.md: guides/evals.md#observability

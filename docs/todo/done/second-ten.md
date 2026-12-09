@@ -9,7 +9,7 @@ robots: noindex, nofollow
 
 The second roadmap, kept for its briefs. All ten were built in December 2026, in 1.6.0 (#34 to #47). The [current roadmap](../index.md) follows the strategic analysis.
 
-This list comes from the seven comparison pages: [dbt Charts](../../compare/dbt-charts.md), [Evidence](../../compare/evidence.md), [Lightdash](../../compare/lightdash.md), [Mosaic](../../compare/mosaic.md), [nao](../../compare/nao.md), [Rill](../../compare/rill.md) and [Streamlit](../../compare/streamlit.md). Each ends with what the other product has and BI Components does not. The ten items below are the gaps that come back most often, ordered by priority. The [first ten](first-ten.md) are done, except the filters and MCP Apps, which are back here with new briefs.
+This list comes from the seven comparison pages: [dbt Charts](../../compare/reports-as-code.md#dbt-charts), [Evidence](../../compare/reports-as-code.md#evidence), [Lightdash](../../compare/bi-tools.md#lightdash), [Mosaic](../../compare/reports-as-code.md#mosaic), [nao](../../compare/assistants.md#nao), [Rill](../../compare/bi-tools.md#rill) and [Streamlit](../../guides/python.md#streamlit-alone-or-with-bi-components). Each ends with what the other product has and BI Components does not. The ten items below are the gaps that come back most often, ordered by priority. The [first ten](first-ten.md) are done, except the filters and MCP Apps, which are back here with new briefs.
 
 No page of the site links here. Each item has its own page, written as a brief: give the page to a coding agent, it holds the context, the design, the files to change, the tests and what "done" means.
 
