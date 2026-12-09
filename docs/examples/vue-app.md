@@ -59,7 +59,7 @@ The components of the static mode read the same meta to find ECharts. On this si
 
 ## Run it locally
 
-From a clone of the repository: the app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.9.0"`).
+From a clone of the repository: the app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.10.0"`).
 
 ```bash
 npm ci && npm run build                                          # at the root: dist/

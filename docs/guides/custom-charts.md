@@ -39,8 +39,8 @@ Write it as a `<script type="module">`: it runs after `bi-components.js`, loaded
 - **In a page of your own, load it yourself**, before `bi-components.js`. `window.echarts` is then there when your scripts run, and the components use it:
 
     ``` html
-    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/echarts.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/echarts.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
     ```
 
 - **In a sandboxed frame, nothing to do.** The Host sees `echarts` in the dashboard and puts `echarts.js` before `bi-components.js`: `window.echarts` is there when the scripts of the dashboard run. This is what a model writes.

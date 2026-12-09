@@ -2,7 +2,7 @@
 // dist/bi-components.js, a classic script. It loads ECharts (echarts.js) and SSF (ssf.js) when a component needs
 // them, from its own folder or the one the page gives (src/libraries.js): a page without charts never downloads ECharts.
 //
-//   <script src="https://cdn.jsdelivr.net/npm/bi-components@1.9.0/dist/bi-components.js" defer></script>
+//   <script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
 //
 // Where it runs decides where the data comes from:
 // - in a page of your own: DuckDB-WASM, in the browser, on the files of <source-table> (downloaded from

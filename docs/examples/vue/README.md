@@ -9,7 +9,7 @@ Live: <https://unytics.io/bi-components/examples/vue/>. What each file does, wit
 
 ## Run it
 
-From a clone of the repository (the app takes BI Components from it: `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.9.0"`):
+From a clone of the repository (the app takes BI Components from it: `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.10.0"`):
 
 ```bash
 npm ci && npm run build                                          # at the root: dist/
