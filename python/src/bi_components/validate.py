@@ -20,6 +20,9 @@ Two levels, `checks=`:
   - the SQL expressions of the tags with `table` on their syntax tree, with sqlglot when it is installed
     (`pip install "bi-components[sqlglot]"`): against `tables` when given, else as SQL that must parse.
     Without sqlglot they are checked word by word, as in the browser.
+  - with `views` in the capabilities, the SQL of each `<source-view>` with sqlglot (`bi_components.views`): one
+    SELECT, the tables it may read, the functions; with `views=` (a `ViewRegistry`), also as the database reads
+    it, and the columns of each view for the expressions of the tags that read it.
 
 The HTML is read with `html.parser` of the standard library. No Node.js, no JavaScript engine.
 """
@@ -41,6 +44,7 @@ from .measures import DuckDBEngine, Model, load_measures, sanitize_params
 from .spec import IDENTIFIER as _COLUMN_NAME
 from .spec import validate_spec
 from .sql import _table_expressions, check_table_spec, validate_expression, validate_table_spec
+from .views import ViewError, check_view, extract_views, view_problems
 
 __all__ = ["validate_dashboard", "scan_html", "built_file", "load_manifest", "SETUPS", "CHECKS"]
 
@@ -430,6 +434,7 @@ def validate_dashboard(
     capabilities: dict | None = None,
     checks: str = "engine",
     max_limit: int = 10000,
+    views: Any = None,
     manifest: dict | None = None,  # noqa: A002 - another manifest than the one of the package (a test, a fork)
 ) -> dict[str, Any]:
     """`{"ok", "errors", "warnings"}`: lists of `{"code", "line", "tag", "attribute", "message"}`, `ok` without error.
@@ -443,6 +448,8 @@ def validate_dashboard(
     - `checks`: "engine" (the default) also checks the queries the dashboard sends as the server would;
       "browser" says exactly what the JavaScript validator says.
     - `max_limit`: the biggest `limit` the engine accepts (`validate_spec`).
+    - `views`: the `ViewRegistry` of the server, when the engine takes `<source-view>` (`capabilities.views`, which
+      it gives when `capabilities` is not): each view is checked as the server will check it, with its columns.
 
     Wrong options raise `TypeError` or `ValueError`, with the message of the JavaScript validator."""
     if setup is not None and setup not in SETUPS:
@@ -450,6 +457,8 @@ def validate_dashboard(
     if checks not in CHECKS:
         raise ValueError(f'checks is "engine" or "browser", not {checks!r}')
     model = _model(measures) if measures is not None else None
+    if views is not None and capabilities is None and model is None:
+        raise TypeError("views= is the ViewRegistry of an engine: give capabilities too, with views in them")
     if model is not None:
         if dictionary is None:
             dictionary = model.dictionary
@@ -479,6 +488,11 @@ def validate_dashboard(
     sandbox = setup == "sandbox"
     errors: list[dict] = []
     warnings: list[dict] = []
+    # <source-view> in a sandbox, when the engine takes views: a table of the page; its columns with `views=`
+    views_taken = bool(engine and engine.get("views"))
+    declared_views = extract_views(text)[1] if views_taken else []
+    view_names = {view["name"] for view in declared_views}
+    view_tables: dict[str, list[str]] = {}  # the columns of each view, as the database gives them (checks="engine")
 
     def report(found: list, code: str, line: int, tag: str | None, attribute: str | None, message: str) -> None:
         problem: dict[str, Any] = {"code": code, "line": line}
@@ -666,9 +680,13 @@ def validate_dashboard(
         query_attrs = attrs
         try:
             spec, query_attrs = table_query(tag_name, tag, attrs)
-            if tables is not None and spec["table"] not in tables:
+            # A view of the page: its columns are known by the server (view_tables, checks="engine")
+            view = spec["table"] in view_names and not (tables is not None and spec["table"] in tables)
+            if view and spec["table"] in view_tables:
+                validate_table_spec(spec, view_tables)
+            elif tables is not None and not view and spec["table"] not in tables:
                 raise QueryError(f"Unknown table: {spec['table']}")
-            if tables is not None:
+            elif tables is not None and not view:
                 validate_table_spec(spec, tables)
             else:
                 check_table_spec(spec)
@@ -676,8 +694,9 @@ def validate_dashboard(
             message = str(exception)
             table = trim(query_attrs.get("table") or "")
             hint = ""
+            known_tables = [*(tables or {}), *dict.fromkeys(view["name"] for view in declared_views)]
             if tables is not None and message.startswith("Unknown table"):
-                hint = f" The tables are: {', '.join(tables)}."
+                hint = f" The tables are: {', '.join(known_tables)}." if known_tables or not views_taken else " Write a <source-view> of that name."
             elif tables is not None and table in tables and message.startswith("Unknown column"):
                 hint = f" The columns of {table} are: {', '.join(tables[table])}."
             error("invalid-table-query", line, tag_name, None, f"{message}.{hint}")
@@ -718,7 +737,11 @@ def validate_dashboard(
             if has_table:
                 validate_spec(spec, max_limit=max_limit)
                 # The expressions as the engine reads them: date_column included, which a Host takes from its own settings
-                if tables is not None:
+                if spec["table"] in view_tables and not (tables is not None and spec["table"] in tables):
+                    validate_table_spec(spec, view_tables, check=sql_check)
+                elif spec["table"] in view_names:
+                    return  # a view whose columns the server did not give
+                elif tables is not None:
                     validate_table_spec(spec, tables, check=sql_check)
                 elif sql_check == "ast":
                     for expression in _table_expressions(spec):
@@ -740,6 +763,31 @@ def validate_dashboard(
                 error("invalid-table-query", line, tag_name, None, f"{message}.")
             else:
                 error("refused-query", line, tag_name, None, f"The engine refuses the query of <{tag_name}>: {message}.")
+
+    # ---- the views of the page, before the tags that read them: their shape is reported after the tags, as in
+    # JavaScript; their SQL and columns (checks="engine") now ----
+
+    problems: list[dict] = []
+    if views_taken:
+        settings = engine["views"]
+        problems = view_problems(declared_views, tables=settings.get("tables"), max_views=settings.get("max_views") or 8)
+        shapeless = {problem["name"] for problem in problems}
+        if checks == "engine" and (views is not None or _has_sqlglot()):
+            taken: list[str] = []
+            for view in declared_views:
+                if view["name"] in shapeless:
+                    taken.append(view["name"])
+                    continue
+                try:
+                    if views is not None:
+                        checked = views.check_one(view, taken=taken)
+                        if checked["columns"] is not None:
+                            view_tables[view["name"]] = checked["columns"]
+                    else:
+                        check_view(view["sql"], tables=settings["tables"], dialect=settings.get("dialect") or "duckdb", name=view["name"])
+                except ViewError as exception:
+                    error(exception.code, view["line"], "source-view", None, str(exception))
+                taken.append(view["name"])
 
     # ---- the tags, in the order of the document ----
 
@@ -776,8 +824,9 @@ def validate_dashboard(
         components += 1
         errors_before = len(errors)
         period_filter = period_filter or name == "period-filter"
-        if sandbox and tag["kind"] == "source":
-            error("not-allowed-in-sandbox", line, name, None, f"<{name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host. Remove it.")
+        if sandbox and tag["kind"] == "source" and not (views_taken and tag.get("sandbox") == "engine"):
+            unless = ", unless the engine takes views (views in its capabilities)" if tag.get("sandbox") == "engine" else ""
+            error("not-allowed-in-sandbox", line, name, None, f"<{name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host{unless}. Remove it.")
         # <url-state>: the frame cannot read or write the address of the page. The app keeps the selection there.
         if sandbox and tag.get("sandbox") == "ignored":
             warning("ignored-in-sandbox", line, name, None, f"<{name}> has no effect in a sandboxed dashboard: the app keeps the selection in the address (readUrlState and writeUrlState). Remove it.")
@@ -919,7 +968,7 @@ def validate_dashboard(
 
         # A source of the page gives its tables a date column. In a sandbox it does not run (refused above).
         source_name = trim(attrs.get("name") or "")
-        if tag["kind"] == "source" and known.get("date-column") and source_name and not sandbox and source_name not in sources:
+        if tag["kind"] == "source" and known.get("date-column") and source_name and (not sandbox or (views_taken and tag.get("sandbox") == "engine")) and source_name not in sources:
             sources[source_name] = {"tag": name, "date_column": trim(attrs.get("date-column") or "") or None}
         if has_table and known.get("date-column"):
             dated.append({"name": name, "line": line, "attrs": attrs, "lines": lines, "needs": _date_needs(tag, attrs)})
@@ -955,6 +1004,9 @@ def validate_dashboard(
             error("missing-date-column", lines.get(needs[0]["attribute"]), name, needs[0]["attribute"], f'{" and ".join(what)} on <{name} table="{table}"> {verb} the date column of {table}, and none is known: {fix}.{example}')
         elif period_filter:
             warning("period-ignored", line, name, None, f'The period of the <period-filter> does not apply to <{name} table="{table}">: {table} has no date column, so it shows every date. To filter it, {fix}.')
+
+    for problem in problems:
+        error(problem["code"], problem["line"], "source-view", None, problem["message"])
 
     for name, lines_open in open_tags.items():
         for line in lines_open:

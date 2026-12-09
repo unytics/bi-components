@@ -28,7 +28,8 @@ streamlit = ["streamlit>=1.56"]
 # `load_measures` of a file in YAML. A file in JSON needs nothing.
 yaml = ["PyYAML>=6"]
 # `compile_sql(..., check="ast")`, the check of each expression on its syntax tree, and `dialect="snowflake"`;
-# `validate_dashboard` reads the SQL expressions of a dashboard on their syntax tree too.
+# `validate_dashboard` reads the SQL expressions of a dashboard on their syntax tree too; `bi_components.views`
+# checks the views a dashboard writes (<source-view>) with it.
 sqlglot = ["sqlglot>=26"]
 # `bi_components.metricflow`: MetricFlow, the semantic layer of dbt, answering the queries. Its Python API
 # changes between minor versions: the engine is tested with this one.

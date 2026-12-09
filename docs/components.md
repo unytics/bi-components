@@ -1023,7 +1023,7 @@ A dashboard is its tags in reading order. With [layout.css](guides/layout.md), t
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers.
+Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers. The one exception is a `<source-view>` for an engine that takes [views](guides/sandbox.md#views-written-by-the-model): the server checks and runs it, and the frame never gets its SQL.
 
 ### Source table
 

@@ -586,6 +586,18 @@ def check_capabilities(value: Any) -> dict:
         refuse("params is { name: { type, label, description } }")
     if "tables" in value and not (_is_object(value["tables"]) and all(isinstance(columns, list) for columns in value["tables"].values())):
         refuse("tables is { table: [columns] }")
+    # <source-view> in a sandboxed dashboard: the server checks, keeps and answers the views (bi_components.views)
+    if "views" in value:
+        views = value["views"]
+        tables = views.get("tables") if _is_object(views) else None
+        if not _is_object(views) or not _is_object(tables) or not all(isinstance(columns, list) for columns in tables.values()):
+            refuse("views is { dialect, tables: { table: [columns] }, max_views }: the tables a view may read")
+        if "dialect" in views and not (isinstance(views["dialect"], str) and views["dialect"]):
+            refuse('views.dialect is a text, such as "duckdb" or "bigquery": the SQL the views are written in')
+        if "max_views" in views and not (type(views["max_views"]) is int and views["max_views"] > 0):
+            refuse("views.max_views is a whole number above 0")
+        if "table" not in checked["modes"]:
+            refuse('views needs "table" in modes: the components read a view with table="name"')
     return checked
 
 

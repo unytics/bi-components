@@ -506,6 +506,190 @@
     },
     "params": {}
    }
+  },
+  "views": {
+   "setup": "sandbox",
+   "capabilities": {
+    "contract": "1",
+    "modes": [
+     "semantic",
+     "table"
+    ],
+    "tables": {},
+    "views": {
+     "dialect": "duckdb",
+     "tables": {
+      "orders": [
+       "date",
+       "country",
+       "category",
+       "channel",
+       "revenue"
+      ],
+      "countries": [
+       "country",
+       "region"
+      ]
+     },
+     "max_views": 2
+    },
+    "dictionary": {
+     "measures": [
+      {
+       "name": "revenue"
+      },
+      {
+       "name": "orders"
+      }
+     ],
+     "dimensions": [
+      {
+       "name": "country"
+      },
+      {
+       "name": "channel"
+      }
+     ]
+    }
+   }
+  },
+  "playground-explore": {
+   "setup": "sandbox",
+   "capabilities": {
+    "contract": "1",
+    "modes": [
+     "semantic",
+     "named",
+     "table"
+    ],
+    "comparisons": [
+     {
+      "name": "yoy",
+      "label": "Same period, a year before"
+     },
+     {
+      "name": "mom",
+      "label": "Same period, a month before"
+     },
+     {
+      "name": "prev_period",
+      "label": "The period just before"
+     }
+    ],
+    "dictionary": {
+     "measures": [
+      {
+       "name": "revenue",
+       "label": "Revenue",
+       "format": "eur",
+       "description": "Revenue of the orders, before discounts.",
+       "synonyms": [
+        "sales",
+        "turnover"
+       ]
+      },
+      {
+       "name": "net_revenue",
+       "label": "Net revenue",
+       "format": "eur",
+       "description": "Revenue minus discounts."
+      },
+      {
+       "name": "orders",
+       "label": "Orders",
+       "format": "int",
+       "description": "Number of orders.",
+       "synonyms": [
+        "order_count"
+       ]
+      },
+      {
+       "name": "units",
+       "label": "Units",
+       "format": "int",
+       "description": "Number of items sold.",
+       "synonyms": [
+        "quantity"
+       ]
+      },
+      {
+       "name": "avg_order_value",
+       "label": "Average order value",
+       "format": "eur",
+       "description": "Revenue divided by orders, computed on the whole group.",
+       "synonyms": [
+        "aov",
+        "basket"
+       ]
+      },
+      {
+       "name": "discount_rate",
+       "label": "Discount rate",
+       "format": "pct",
+       "description": "Discounts as a share of revenue."
+      }
+     ],
+     "dimensions": [
+      {
+       "name": "country",
+       "label": "Country",
+       "description": "Country of the customer.",
+       "synonyms": [
+        "market"
+       ]
+      },
+      {
+       "name": "channel",
+       "label": "Channel",
+       "description": "Where the order was placed: Web, Store or Marketplace.",
+       "synonyms": [
+        "sales_channel"
+       ]
+      },
+      {
+       "name": "category",
+       "label": "Category",
+       "description": "Product category: Glasses, Sunglasses, Lenses or Accessories.",
+       "synonyms": [
+        "product_category"
+       ]
+      },
+      {
+       "name": "order_amount",
+       "label": "Order amount",
+       "description": "The revenue of one order, a number: for a histogram, with bin-width."
+      }
+     ]
+    },
+    "params": {
+     "exclude_discounts": {
+      "type": "boolean",
+      "description": "Leaves out the orders with a discount."
+     }
+    },
+    "tables": {},
+    "views": {
+     "dialect": "duckdb",
+     "tables": {
+      "orders": [
+       "date",
+       "country",
+       "category",
+       "channel",
+       "customer_type",
+       "quantity",
+       "revenue",
+       "discount"
+      ],
+      "countries": [
+       "country",
+       "region",
+       "population_m"
+      ]
+     },
+     "max_views": 8
+    }
+   }
   }
  },
  "cases": [
@@ -3896,7 +4080,7 @@
      "code": "not-allowed-in-sandbox",
      "line": 2,
      "tag": "source-view",
-     "message": "<source-view> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host. Remove it."
+     "message": "<source-view> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host, unless the engine takes views (views in its capabilities). Remove it."
     },
     {
      "code": "not-allowed-in-sandbox",
@@ -4840,6 +5024,191 @@
    "html": "<h1>Weekly sales</h1>\n<period-filter presets=\"30d,90d,ytd,last_quarter\"></period-filter>\n<value-filter dimension=\"channel\" type=\"segmented\" label=\"Channel\"></value-filter>\n<option-filter option=\"period_comparison_method\" type=\"segmented\" label=\"Compare with\" default=\"yoy_364\" choices=\"yoy_364:Same weekdays, yoy:Same dates, prev_period:Previous period\"></option-filter>\n<score-card measure=\"revenue\" compare></score-card>\n<score-card measure=\"orders\" compare></score-card>\n<score-card measure=\"avg_order_value\" compare></score-card>\n<line-chart measure=\"revenue\" time=\"week\" compare title=\"Weekly revenue\" height=\"280px\"></line-chart>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" sort-by=\"revenue\" title=\"Revenue by country\" height=\"260px\"></bar-chart>\n  <data-table by=\"category\" measure=\"revenue,orders,avg_order_value\" sort-by=\"revenue\" title=\"Categories\"></data-table>\n</div>\n",
    "options": "playground-cube",
    "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "playground: exploration: Regions and categories",
+   "html": "<h1>Regions and categories</h1>\n<period-filter presets=\"all,90d,ytd,last_year\"></period-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<source-view name=\"regional_sales\" date-column=\"date\">\n  select o.date, o.country, c.region, o.category, o.revenue, c.population_m\n  from orders o join countries c using (country)\n</source-view>\n<source-view name=\"category_ranks\" date-column=\"month\">\n  select date_trunc('month', o.date) as month, c.region, o.category, sum(o.revenue) as revenue,\n    rank() over (partition by date_trunc('month', o.date), c.region order by sum(o.revenue) desc) as rank_in_region\n  from orders o join countries c using (country)\n  group by 1, 2, 3\n</source-view>\n<div class=\"bic-row\">\n  <bar-chart table=\"regional_sales\" measure=\"sum(revenue) as Revenue\" by=\"region\" breakdown-by=\"category\" stacked title=\"Revenue by region and category\"></bar-chart>\n  <bar-chart table=\"regional_sales\" measure='sum(revenue) / max(population_m) as \"Revenue per million people\"' by=\"country\" title=\"Revenue per million people\" format=\"eur\"></bar-chart>\n</div>\n<data-table table=\"category_ranks\" by=\"region, category\" measure='count(case when rank_in_region = 1 then 1 end) as \"Months first\", sum(revenue) as Revenue' title=\"How often each category leads its region\"></data-table>\n",
+   "options": "playground-explore",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "playground: exploration: Regions and categories",
+   "html": "<h1>Regions and categories</h1>\n<period-filter presets=\"all,90d,ytd,last_year\"></period-filter>\n<score-card measure=\"revenue\" compare=\"year\"></score-card>\n<score-card measure=\"orders\" compare=\"year\"></score-card>\n<source-view name=\"regional_sales\" date-column=\"date\">\n  select o.date, o.country, c.region, o.category, o.revenue, c.population_m\n  from orders o join countries c using (country)\n</source-view>\n<source-view name=\"category_ranks\" date-column=\"month\">\n  select date_trunc('month', o.date) as month, c.region, o.category, sum(o.revenue) as revenue,\n    rank() over (partition by date_trunc('month', o.date), c.region order by sum(o.revenue) desc) as rank_in_region\n  from orders o join countries c using (country)\n  group by 1, 2, 3\n</source-view>\n<div class=\"bic-row\">\n  <bar-chart table=\"regional_sales\" measure=\"sum(revenue) as Revenue\" by=\"region\" breakdown-by=\"category\" stacked title=\"Revenue by region and category\"></bar-chart>\n  <bar-chart table=\"regional_sales\" measure='sum(revenue) / max(population_m) as \"Revenue per million people\"' by=\"country\" title=\"Revenue per million people\" format=\"eur\"></bar-chart>\n</div>\n<source-view name=\"weekly_regions\" date-column=\"week\">\n  with weekly as (\n    select date_trunc('week', o.date) as week, c.region, sum(o.revenue) as revenue\n    from orders o join countries c using (country)\n    group by 1, 2\n  )\n  select week, region, revenue,\n    avg(revenue) over (partition by region order by week rows between 3 preceding and current row) as moving_average\n  from weekly\n</source-view>\n<line-chart table=\"weekly_regions\" measure='sum(moving_average) as \"4-week average\"' time=\"week\" breakdown-by=\"region\" title=\"Weekly revenue, 4-week moving average\"></line-chart>\n<data-table table=\"category_ranks\" by=\"region, category\" measure='count(case when rank_in_region = 1 then 1 end) as \"Months first\", sum(revenue) as Revenue' title=\"How often each category leads its region\"></data-table>\n",
+   "options": "playground-explore",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "source-view: refused in a sandbox when the engine does not take views",
+   "html": "<source-view name=\"by_region\" date-column=\"date\">select o.date, c.region, o.revenue from orders o join countries c using (country)</source-view>\n<bar-chart table=\"by_region\" measure=\"sum(revenue)\" by=\"region\"></bar-chart>",
+   "options": "capabilities",
+   "errors": [
+    {
+     "code": "not-allowed-in-sandbox",
+     "line": 1,
+     "tag": "source-view",
+     "message": "<source-view> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host, unless the engine takes views (views in its capabilities). Remove it."
+    },
+    {
+     "code": "mode-not-accepted",
+     "line": 2,
+     "tag": "bar-chart",
+     "attribute": "table",
+     "message": "The engine does not accept SQL expressions (table=\"...\"): it accepts named measures. Remove table, and use the measures and dimensions the engine knows."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "source-view: a view the engine takes, read with table=",
+   "html": "<source-view name=\"by_region\" date-column=\"date\">select o.date, c.region, o.revenue from orders o join countries c using (country)</source-view>\n<bar-chart table=\"by_region\" measure=\"sum(revenue)\" by=\"region\"></bar-chart>\n<line-chart table=\"by_region\" measure=\"sum(revenue)\" time=\"month\"></line-chart>\n<score-card measure=\"revenue\"></score-card>",
+   "options": "views",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "source-view: a table that is neither a view nor a table of the engine",
+   "html": "<source-view name=\"by_region\" date-column=\"date\">select o.date, c.region, o.revenue from orders o join countries c using (country)</source-view>\n<bar-chart table=\"orders\" measure=\"sum(revenue)\" by=\"country\"></bar-chart>",
+   "options": "views",
+   "errors": [
+    {
+     "code": "invalid-table-query",
+     "line": 2,
+     "tag": "bar-chart",
+     "message": "Unknown table: orders. The tables are: by_region."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "source-view: no view, a table the engine does not have",
+   "html": "<bar-chart table=\"sales\" measure=\"sum(revenue)\" by=\"country\"></bar-chart>",
+   "options": "views",
+   "errors": [
+    {
+     "code": "invalid-table-query",
+     "line": 1,
+     "tag": "bar-chart",
+     "message": "Unknown table: sales. Write a <source-view> of that name."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "source-view: a time series needs the date column of the view",
+   "html": "<source-view name=\"totals\">select country, sum(revenue) as revenue from orders group by 1</source-view>\n<line-chart table=\"totals\" measure=\"sum(revenue)\" time=\"month\"></line-chart>",
+   "options": "views",
+   "errors": [
+    {
+     "code": "missing-date-column",
+     "line": 2,
+     "tag": "line-chart",
+     "attribute": "time",
+     "message": "time=\"month\" on <line-chart table=\"totals\"> needs the date column of totals, and none is known: add date-column=\"...\" on <line-chart> or on <source-view name=\"totals\">."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "source-view: two statements, a write, an empty view",
+   "html": "<source-view name=\"a\">select 1 as x; drop table orders</source-view>\n<source-view name=\"b\">delete from orders</source-view>\n<source-view name=\"c\"></source-view>",
+   "options": "views",
+   "errors": [
+    {
+     "code": "view-not-select",
+     "line": 1,
+     "tag": "source-view",
+     "message": "<source-view name=\"a\"> holds 2 statements: write one SELECT, without ;."
+    },
+    {
+     "code": "view-not-select",
+     "line": 2,
+     "tag": "source-view",
+     "message": "<source-view name=\"b\"> is not one SELECT: a view only reads (no INSERT, DELETE, UPDATE, CREATE, COPY, SET, SELECT INTO or FOR UPDATE)."
+    },
+    {
+     "code": "view-limit",
+     "line": 3,
+     "tag": "source-view",
+     "message": "A dashboard has at most 2 views: this one has 3."
+    },
+    {
+     "code": "view-syntax",
+     "line": 3,
+     "tag": "source-view",
+     "message": "<source-view name=\"c\"> has no SQL: write one SELECT between <source-view> and </source-view>."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "source-view: names taken, invalid or repeated, too many views",
+   "html": "<source-view name=\"orders\">select 1 as x</source-view>\n<source-view name=\"2x\">select 1 as x</source-view>\n<source-view name=\"__by__\">select 1 as x</source-view>\n<source-view name=\"v\">select 1 as x</source-view>\n<source-view name=\"v\">select 1 as x</source-view>",
+   "options": "views",
+   "errors": [
+    {
+     "code": "view-name",
+     "line": 1,
+     "tag": "source-view",
+     "message": "<source-view name=\"orders\">: this name is taken (a table, or a word of SQL). Give the view another name."
+    },
+    {
+     "code": "view-name",
+     "line": 2,
+     "tag": "source-view",
+     "message": "<source-view name=\"2x\">: the name of a view is letters, digits and _, starting with a letter: name=\"top_stores\"."
+    },
+    {
+     "code": "view-limit",
+     "line": 3,
+     "tag": "source-view",
+     "message": "A dashboard has at most 2 views: this one has 5."
+    },
+    {
+     "code": "view-name",
+     "line": 3,
+     "tag": "source-view",
+     "message": "<source-view name=\"__by__\">: this name is taken (a table, or a word of SQL). Give the view another name."
+    },
+    {
+     "code": "view-name",
+     "line": 5,
+     "tag": "source-view",
+     "message": "<source-view name=\"v\">: two views have this name. Give each its own."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "source-view: date-column is a column name in a sandbox",
+   "html": "<source-view name=\"v\" date-column=\"cast(date as date)\">select date, revenue from orders</source-view>\n<score-card table=\"v\" measure=\"sum(revenue)\"></score-card>",
+   "options": "views",
+   "errors": [
+    {
+     "code": "not-allowed-in-sandbox",
+     "line": 1,
+     "tag": "source-view",
+     "attribute": "date-column",
+     "message": "date-column=\"cast(date as date)\" is refused in a sandboxed dashboard: write the name of a column (letters, digits and _), not an expression."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "source-view: a view in an HTML comment is not one; where stays refused",
+   "html": "<!-- <source-view name=\"old\">select * from orders</source-view> -->\n<source-view name=\"v\">-- the orders\nwith o as (select * from orders) select date, country, revenue from o</source-view>\n<bar-chart table=\"v\" measure=\"sum(revenue)\" by=\"country\" where=\"revenue > 0\"></bar-chart>",
+   "options": "views",
+   "errors": [
+    {
+     "code": "not-allowed-in-sandbox",
+     "line": 4,
+     "tag": "bar-chart",
+     "attribute": "where",
+     "message": "\"where\" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end)."
+    }
+   ],
    "warnings": []
   },
   {

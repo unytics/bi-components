@@ -87,6 +87,8 @@ For named measures, `load_measures("measures.yaml")` reads a [file of measures](
 
 The package also exports `check_table_spec`, `validate_table_spec`, `validate_expression`, `check_expression`, `validate_expression_tree` and `applicable_filters`, the parts of the two functions above.
 
+`bi_components.views` checks and runs the [views a model writes](sandbox.md#views-written-by-the-model) (`<source-view>`, opt-in): `ViewRegistry(tables, secret=..., dialect="duckdb", describe=duckdb_describe(connection))` checks them on their syntax tree and signs them, `views_engine(engine, connection, registry)` answers `table="name"` with them and sends every other query to your engine, `extract_views(html)` takes them out of a dashboard, and `check_view(sql, tables=...)` checks one. A refused view raises `ViewError`, whose `code` is the one of the validator (`view-not-select`, `view-table`...). It needs sqlglot.
+
 `check="ast"` and `dialect` need [sqlglot](https://github.com/tobymao/sqlglot): `pip install "bi-components[sqlglot]"`. Without it the word check works as before, and either option raises an `ImportError` that says what to install. Use `check="ast"` whenever your engine runs SQL expressions sent by a page.
 
 ## Check a dashboard before you show it

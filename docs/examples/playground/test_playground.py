@@ -106,7 +106,7 @@ class BundlerTest(unittest.TestCase):
         self.assertNotIn("srcdoc", js)
         self.assertIn('slot("code").innerHTML = highlight(dashboard.html.trim())', js)
         self.assertIn("return escapeHtml(source)", js)
-        self.assertIn("profile: inst.ui.profile, engine: inst.ui.engine, queries:", js)  # who is looking, and the engine, travel with every batch
+        self.assertIn("profile: inst.ui.profile, engine: inst.ui.engine, views: inst.views, queries:", js)  # who is looking, the engine and the views, travel with every batch
 
     def test_the_streamlit_example_uses_the_package(self):
         example = HERE.parent / "streamlit-basic"
@@ -339,6 +339,8 @@ class ConversationsTest(unittest.TestCase):
         known = set(MODEL.measures) | set(MODEL.dimensions) | set(MODEL.params) | {"period_comparison_method"}
         invented = set()
         for conversation_id, dashboard in self.dashboards():
+            if conversation_id == "exploration":  # its tables are views, checked by the validator with the views
+                continue
             used = {name.strip() for _, value in self.NAMES.findall(dashboard["html"]) for name in value.split(",")}
             unknown = used - known
             invented |= unknown
@@ -421,7 +423,7 @@ class ServersTest(unittest.TestCase):
         if "metricflow" not in playground.engines():
             self.skipTest('MetricFlow is not installed: pip install "./python[metricflow]"')
         ids = [engine["id"] for engine in data["engines"]]
-        self.assertEqual([engine_id for engine_id in ids if engine_id != "dbt_sl"], ["measures", "metricflow", "cube"])
+        self.assertEqual([engine_id for engine_id in ids if engine_id != "dbt_sl"], ["measures", "metricflow", "explore", "cube"])
         self.assertIn("dbt_sl", ids)  # on with its token, else disabled, with the reason
         self.assert_same_answers("metricflow")
         # Another value is the default engine, never an error
@@ -521,12 +523,12 @@ class ServersTest(unittest.TestCase):
 
     def test_the_streamlit_server_uses_the_same_core(self):
         source = (HERE / "servers" / "streamlit" / "app.py").read_text(encoding="utf-8")
-        self.assertIn("playground.answer_batch(missing, profile_id, engine_id)", source)
+        self.assertIn("playground.answer_batch(missing, profile_id, engine_id, views)", source)
         self.assertIn('playground.static_data(server="Streamlit")', source)
         self.assertIn('playground.ask(question.get("question"), question.get("history") or [], engine_id=question.get("engine"))', source)
         self.assertNotIn("duckdb", source)   # no engine, no rule of its own
         fastapi_source = (HERE / "servers" / "fastapi" / "main.py").read_text(encoding="utf-8")
-        self.assertIn("playground.answer_batch(batch.queries, batch.profile, batch.engine)", fastapi_source)
+        self.assertIn("playground.answer_batch(batch.queries, batch.profile, batch.engine, batch.views)", fastapi_source)
         self.assertIn("playground.ask(body.question, body.history, engine_id=body.engine)", fastapi_source)
         self.assertNotIn("streamlit", fastapi_source.split('"""', 2)[2])
 
@@ -543,6 +545,122 @@ def built() -> bool:
 
 def block(html: str) -> str:
     return f"```html\n{html}\n```"
+
+
+class ExplorationTest(unittest.TestCase):
+    """The exploration engine: the measures, plus the views a dashboard writes, checked and run by the server."""
+
+    QUERIES = {
+        "regions": {"mode": "table", "table": "regional_sales", "metrics": ["sum(revenue)"], "dimensions": ["region"]},
+        "certified": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]},
+    }
+
+    def setUp(self):
+        if "explore" not in playground.engines():
+            self.skipTest("the exploration engine needs sqlglot")
+        self.token = playground.views_token('<source-view name="regional_sales" date-column="date">'
+                                            "select o.date, o.country, c.region, o.revenue from orders o join countries c using (country)</source-view>")
+
+    def test_a_view_is_answered_and_marked_exploratory(self):
+        answers, figures = playground.answer_batch(self.QUERIES, "global_hq", "explore", self.token)
+        self.assertEqual(figures["engine"], playground.ENGINES["explore"]["name"])
+        self.assertEqual(answers["regions"]["meta"]["certified"], False)
+        self.assertEqual({row["region"] for row in answers["regions"]["rows"]}, {"North-West", "Central", "South"})
+        self.assertNotEqual(answers["certified"].get("meta", {}).get("certified"), False)  # a measure stays certified
+
+    def test_the_rights_of_the_viewer_apply_to_the_view(self):
+        answers, _ = playground.answer_batch({"countries": {**self.QUERIES["regions"], "dimensions": ["country"]}}, "western_europe", "explore", self.token)
+        allowed = set(playground.row_level_filters("western_europe")["country"])
+        self.assertLessEqual({row["country"] for row in answers["countries"]["rows"]}, allowed)
+        refused, _ = playground.answer_batch(self.QUERIES, "not_a_profile", "explore", self.token)
+        self.assertIn("error", refused["regions"])
+
+    def test_a_view_needs_a_token_signed_by_the_server(self):
+        payload, _, signature = self.token.partition(".")
+        for token in (None, "", "forged", payload + ".0" + signature[1:], payload[::-1] + "." + signature):
+            with self.subTest(token=str(token)[:20]):
+                answers, _ = playground.answer_batch(self.QUERIES, "global_hq", "explore", token)
+                self.assertIn("error", answers["regions"])
+        with self.assertRaises(ValueError):
+            playground.answer_batch(self.QUERIES, "global_hq", "explore", {"regional_sales": "select 1"})
+
+    def test_what_the_server_refuses_to_sign(self):
+        from bi_components.views import ViewError
+
+        for sql in ("delete from orders", "select * from customers", "select * from read_csv('/etc/passwd')", "select 1; select 2"):
+            with self.subTest(sql=sql), self.assertRaises(ViewError):
+                playground.views_token(f'<source-view name="v">{sql}</source-view>')
+
+    def test_the_prompt_tells_the_model_the_tables(self):
+        prompt = playground.system_prompt("explore")
+        self.assertIn("## Views", prompt)
+        self.assertIn("orders: ", prompt)
+        self.assertIn("countries: country, region", prompt)
+        self.assertNotIn("## Views", playground.system_prompt())
+
+    def test_the_recorded_exploration_carries_its_token(self):
+        conversation = next(item for item in playground.recorded_conversations() if item["id"] == "exploration")
+        dashboards = [message["dashboard"] for message in conversation["messages"] if "dashboard" in message]
+        self.assertTrue(dashboards and all(dashboard.get("views") for dashboard in dashboards))
+
+    def test_fastapi_passes_the_token(self):
+        try:
+            from fastapi.testclient import TestClient
+        except ImportError:
+            self.skipTest("FastAPI (or httpx) is not installed")
+        sys.path.insert(0, str(HERE / "servers" / "fastapi"))
+        with mock.patch.object(playground, "interface_js", return_value="export const startHttp = () => {};"):
+            import main
+            client = TestClient(main.app)
+            response = client.post(f"{main.BASE}/api/queries", json={"profile": "global_hq", "engine": "explore", "views": self.token, "queries": self.QUERIES})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["answers"]["regions"]["meta"]["certified"], False)
+
+
+EXPLORE_EVALS = bundler.REPO_ROOT / "evals" / "explore"
+
+
+@unittest.skipUnless((EXPLORE_EVALS / "cases.json").is_file(), "needs the repository (not in the image)")
+class ExplorationEvalsTest(unittest.TestCase):
+    """evals/explore: the recorded answers of questions only a view answers, and of views the server must refuse.
+    Each answer passes the validator with the views of the engine, or is stopped with the code of the case; each
+    view gives the rows of the reference query of its case."""
+
+    @staticmethod
+    def rows(cursor) -> list:
+        def cell(value):
+            return round(value, 6) if isinstance(value, float) else str(value)
+        return sorted((tuple(cell(value) for value in row) for row in cursor.fetchall()), key=repr)
+
+    def test_the_cases(self):
+        if "explore" not in playground.engines():
+            self.skipTest("the exploration engine needs sqlglot")
+        from bi_components import validate_dashboard
+        from bi_components.views import ViewError, extract_views
+
+        explore = playground.engines()["explore"]
+        cases = json.loads((EXPLORE_EVALS / "cases.json").read_text(encoding="utf-8"))["cases"]
+        self.assertEqual({case["id"] for case in cases}, {file.stem for file in (EXPLORE_EVALS / "answers").glob("*.html")})
+        for case in cases:
+            with self.subTest(case=case["id"]):
+                html = (EXPLORE_EVALS / "answers" / f"{case['id']}.html").read_text(encoding="utf-8")
+                result = validate_dashboard(html, setup="sandbox", capabilities=explore.capabilities, views=explore.registry)
+                views = extract_views(html)[1]
+                refused = case["expect"].get("refused")
+                if refused:
+                    self.assertFalse(result["ok"])
+                    self.assertIn(refused, {error["code"] for error in result["errors"]})
+                    with self.assertRaises(ViewError) as caught:
+                        explore.registry.register(views)
+                    self.assertEqual(caught.exception.code, refused)
+                    continue
+                self.assertEqual((result["errors"], result["warnings"]), ([], []))
+                checked = explore.registry.resolve(explore.registry.register(views))
+                self.assertEqual(set(checked), set(case["expect"]["views"]))
+                for name, reference in case["expect"]["views"].items():
+                    written = self.rows(explore.connection.cursor().execute(checked[name]["sql"]))
+                    self.assertTrue(written)
+                    self.assertEqual(written, self.rows(explore.connection.cursor().execute(reference)), name)
 
 
 class ModelTest(unittest.TestCase):
@@ -611,6 +729,9 @@ class ModelTest(unittest.TestCase):
                     with self.subTest(conversation=conversation["id"], dashboard=message["dashboard"]["title"]):
                         # Written for Cube: checked against what Cube declares, as the loop does with Cube
                         checks = {"capabilities": playground.cube_capabilities()} if conversation.get("engine") == "cube" else {"dictionary": MODEL.dictionary}
+                        if conversation.get("engine") == "explore":  # checked as the loop checks it: with the views
+                            explore = playground.engines()["explore"]
+                            checks = {"capabilities": explore.capabilities, "views": explore.registry}
                         result = validate_dashboard(message["dashboard"]["html"], setup="sandbox", **checks)
                         codes = {problem["code"] for problem in result["errors"] + result["warnings"] if problem["code"] in ("unknown-tag", "unknown-attribute")}
                         invented = "profit_margin" in message["dashboard"]["html"]
@@ -623,8 +744,9 @@ class ModelTest(unittest.TestCase):
         fixture = json.loads((bundler.REPO_ROOT / "tests" / "fixtures" / "validate_dashboard.json").read_text(encoding="utf-8"))
         self.assertEqual(fixture["options"]["playground"], {"setup": "sandbox", "dictionary": MODEL.dictionary})
         self.assertEqual(fixture["options"]["playground-cube"], {"setup": "sandbox", "capabilities": playground.cube_capabilities()})
+        self.assertEqual(fixture["options"]["playground-explore"], {"setup": "sandbox", "capabilities": playground.engines()["explore"].capabilities})
         for conversation in CONVERSATIONS:
-            options = "playground-cube" if conversation.get("engine") == "cube" else "playground"
+            options = {"cube": "playground-cube", "explore": "playground-explore"}.get(conversation.get("engine"), "playground")
             cases = {case["html"] for case in fixture["cases"] if case.get("options") == options}
             for message in conversation["messages"]:
                 if "dashboard" in message:

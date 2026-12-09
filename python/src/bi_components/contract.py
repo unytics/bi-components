@@ -44,6 +44,7 @@ def capabilities(
     dictionary: dict | None = None,
     params: dict | None = None,
     tables: dict | None = None,
+    views: dict | None = None,
     **more: Any,
 ) -> dict[str, Any]:
     """What an engine answers to `{"mode": "capabilities"}`, checked (`schema/answer.schema.json#/$defs/capabilities`).
@@ -56,6 +57,8 @@ def capabilities(
       description, synonyms, attribute_of}]}`, as in a file of measures, without SQL.
     - `params`: `{name: {type, label, description}}`, the `param-*` it reads.
     - `tables`: `{table: [columns]}`, for table mode.
+    - `views`: `{"dialect", "tables": {table: [columns]}, "max_views"}`: the engine takes the `<source-view>` of a
+      sandboxed dashboard, checks them and answers them (`bi_components.views.ViewRegistry.capabilities`).
 
     What is left out is not checked by `validateDashboard`. Raises `TypeError` for a wrong shape."""
     if not isinstance(modes, (list, tuple)) or any(mode not in MODES for mode in modes):
@@ -88,6 +91,10 @@ def capabilities(
         if not isinstance(tables, dict) or not all(isinstance(columns, (list, tuple)) for columns in tables.values()):
             _refuse("tables is {table: [columns]}")
         result["tables"] = {table: list(columns) for table, columns in tables.items()}
+    if views is not None:
+        from ._attributes import check_capabilities
+        check_capabilities({**result, "views": views})  # its tables, its dialect, and the table mode it needs
+        result["views"] = views
     return {**result, **more}
 
 

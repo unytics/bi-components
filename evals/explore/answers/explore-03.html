@@ -1,0 +1,11 @@
+<h1>Weekly revenue, smoothed</h1>
+<source-view name="weekly_revenue" date-column="week">
+  with weekly as (
+    select date_trunc('week', date) as week, sum(revenue) as revenue
+    from orders
+    group by 1
+  )
+  select week, revenue, avg(revenue) over (order by week rows between 3 preceding and current row) as moving_average
+  from weekly
+</source-view>
+<line-chart table="weekly_revenue" measure='sum(revenue) as Revenue, sum(moving_average) as "4-week average"' time="week" title="Weekly revenue and its 4-week moving average"></line-chart>

@@ -11,7 +11,8 @@
 //   { "capabilities": { "contract": "1", "modes": ["semantic", "named"],
 //                       "comparisons": ["yoy", { "name": "comparable", "label": "Comparable period (4-4-5)" }],
 //                       "dialect": "bigquery", "dictionary": { "measures": [...], "dimensions": [...] },
-//                       "params": { "scope": { "type": ["web", "all"] } }, "tables": { "orders": ["date", ...] } } }
+//                       "params": { "scope": { "type": ["web", "all"] } }, "tables": { "orders": ["date", ...] },
+//                       "views": { "dialect": "duckdb", "tables": { "orders": ["date", ...] }, "max_views": 8 } } }
 //
 // Pure, and no DOM: it runs in a Host page and in Node.
 import { measuresDictionary } from './measures.js';
@@ -66,6 +67,23 @@ export function checkCapabilities(value) {
   }
   if (value.tables !== undefined && !(isObject(value.tables) && Object.values(value.tables).every(Array.isArray))) {
     refuse('tables is { table: [columns] }');
+  }
+  // <source-view> in a sandboxed dashboard: the server checks the SQL of the view, keeps it, and answers the
+  // table-mode queries on it. The frame only sends table="name" (src/views.js, docs/guides/sandbox.md).
+  if (value.views !== undefined) {
+    const { tables, dialect, max_views: maxViews } = isObject(value.views) ? value.views : {};
+    if (!isObject(value.views) || !isObject(tables) || !Object.values(tables).every(Array.isArray)) {
+      refuse('views is { dialect, tables: { table: [columns] }, max_views }: the tables a view may read');
+    }
+    if (dialect !== undefined && (typeof dialect !== 'string' || !dialect)) {
+      refuse('views.dialect is a text, such as "duckdb" or "bigquery": the SQL the views are written in');
+    }
+    if (maxViews !== undefined && !(Number.isInteger(maxViews) && maxViews > 0)) {
+      refuse('views.max_views is a whole number above 0');
+    }
+    if (!checked.modes.includes('table')) {
+      refuse('views needs "table" in modes: the components read a view with table="name"');
+    }
   }
   return checked;
 }

@@ -5,7 +5,8 @@
 The page is static; it calls these endpoints:
 
     GET  api/config    what the interface shows (conversations, viewer profiles)
-    POST api/queries   { "profile": ..., "engine": ..., "queries": { id: query } }  ->  { "answers": { id: { rows, meta } | { error } } }
+    POST api/queries   { "profile": ..., "engine": ..., "views": ..., "queries": { id: query } }  ->  { "answers": { id: { rows, meta } | { error } } }
+                       (views: the token of the views of the dashboard, given by api/config or api/ask: exploration)
     POST api/ask       { "question": ..., "history": [...], "engine": ... }  ->  a dashboard written by the model, checked
                        (only when a model is connected: BIC_MODEL, see core/playground.py)
 
@@ -97,12 +98,13 @@ def page_html() -> str:
 class Question(BaseModel):
     question: str
     history: list[Any] = []
-    engine: str | None = None    # "cube": the model is told the data model and the comparisons of Cube
+    engine: str | None = None    # "cube": the model is told the data model and the comparisons of Cube; "explore": it may write views
 
 
 class Batch(BaseModel):
     profile: str | None = None   # who is looking; a real application reads it from the signed-in session
     engine: str | None = None    # "measures" (the default) or "metricflow": see playground.ENGINES (never "cube")
+    views: str | None = None     # "explore": the token of the views of the dashboard, which the server checked and signed
     queries: dict[str, Any]
 
 
@@ -155,7 +157,7 @@ def config(request: Request) -> Response:
 @router.post("/api/queries")
 def queries(batch: Batch) -> dict:
     try:
-        answers, figures = playground.answer_batch(batch.queries, batch.profile, batch.engine)
+        answers, figures = playground.answer_batch(batch.queries, batch.profile, batch.engine, batch.views)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return {"answers": answers, "last_batch": figures}

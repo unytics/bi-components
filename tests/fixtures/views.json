@@ -1,0 +1,59 @@
+{
+ "description": "<source-view> in a sandboxed dashboard. extract: what extractViews (src/views.js) and extract_views (python/src/bi_components/views.py) take out of a dashboard. problems: what viewProblems and view_problems say without reading the SQL. check: what check_view (Python, sqlglot) says of the SQL, in the dialect of the database: the SQL that runs, or the code of the refusal.",
+ "tables": { "orders": ["date", "country", "category", "channel", "customer_type", "quantity", "revenue"], "countries": ["country", "region"] },
+ "extract": [
+  {
+   "name": "a view, its attributes and its SQL; the dashboard without it",
+   "html": "<h1>Top</h1>\n<source-view name=\"top\" date-column=\"date\">\n  select date, country, revenue from orders where revenue &gt; 0\n</source-view>\n<bar-chart table=\"top\" measure=\"sum(revenue)\" by=\"country\"></bar-chart>",
+   "views": [{ "name": "top", "sql": "select date, country, revenue from orders where revenue > 0", "date_column": "date", "line": 2 }],
+   "html_without": "<h1>Top</h1>\n\n<bar-chart table=\"top\" measure=\"sum(revenue)\" by=\"country\"></bar-chart>"
+  },
+  {
+   "name": "upper case, single quotes, the first of two attributes of a name, no date column",
+   "html": "<SOURCE-VIEW name='a' NAME='b'>select 1 as x</SOURCE-VIEW ><source-view name=c date-column=\"\">select 2 as y</source-view>",
+   "views": [{ "name": "a", "sql": "select 1 as x", "date_column": null, "line": 1 }, { "name": "c", "sql": "select 2 as y", "date_column": null, "line": 1 }],
+   "html_without": ""
+  },
+  {
+   "name": "a view in a comment stays; one cut by the end of the answer is taken to the end",
+   "html": "<!-- <source-view name=\"old\">select 1</source-view> -->\n<score-card measure=\"revenue\"></score-card>\n<source-view name=\"cut\">select country from orders",
+   "views": [{ "name": "cut", "sql": "select country from orders", "date_column": null, "line": 3 }],
+   "html_without": "<!-- <source-view name=\"old\">select 1</source-view> -->\n<score-card measure=\"revenue\"></score-card>\n"
+  },
+  {
+   "name": "not a view: another tag whose name starts the same way",
+   "html": "<source-views name=\"x\">select 1</source-views>",
+   "views": [],
+   "html_without": "<source-views name=\"x\">select 1</source-views>"
+  }
+ ],
+ "problems": [
+  { "name": "a good view", "views": [{ "name": "by_region", "sql": "select o.date, c.region from orders o join countries c using (country)", "line": 1 }], "codes": [] },
+  { "name": "two statements, a semicolon in a string is not one", "views": [{ "name": "a", "sql": "select 1; drop table orders", "line": 1 }, { "name": "b", "sql": "select ';' as x; ", "line": 2 }], "codes": ["view-not-select"] },
+  { "name": "not a SELECT", "views": [{ "name": "a", "sql": "delete from orders", "line": 1 }, { "name": "b", "sql": "-- top\n(select 1)", "line": 2 }], "codes": ["view-not-select"] },
+  { "name": "names: invalid, a table, a part of the compiler, repeated", "views": [{ "name": "my view", "sql": "select 1", "line": 1 }, { "name": "Orders", "sql": "select 1", "line": 2 }, { "name": "__x", "sql": "select 1", "line": 3 }, { "name": "v", "sql": "select 1", "line": 4 }, { "name": "V", "sql": "select 1", "line": 5 }], "codes": ["view-name", "view-name", "view-name", "view-name"] },
+  { "name": "empty", "views": [{ "name": "a", "sql": "", "line": 1 }], "codes": ["view-syntax"] }
+ ],
+ "check": [
+  { "name": "a join, read as DuckDB SQL", "sql": "select o.date, c.region, o.revenue from orders o join countries c using (country)", "tables": ["countries", "orders"] },
+  { "name": "a window and QUALIFY: the top 3 categories of each country", "sql": "select country, category, sum(revenue) as revenue from orders group by 1, 2 qualify row_number() over (partition by country order by sum(revenue) desc) <= 3", "tables": ["orders"] },
+  { "name": "CTEs, a moving average, a comment taken out", "sql": "with daily as (select date, sum(revenue) as revenue from orders group by 1) -- per day\nselect date, revenue, avg(revenue) over (order by date rows between 27 preceding and current row) as moving_average from daily", "tables": ["orders"] },
+  { "name": "a write", "sql": "delete from orders", "code": "view-not-select" },
+  { "name": "two statements", "sql": "select 1 as x; select 2 as y", "code": "view-not-select" },
+  { "name": "select into", "sql": "select * into stolen from orders", "code": "view-not-select" },
+  { "name": "for update", "sql": "select * from orders for update", "code": "view-not-select" },
+  { "name": "with recursive", "sql": "with recursive r as (select 1 as x union all select x + 1 from r) select * from r", "code": "view-not-select" },
+  { "name": "a table outside the allow-list", "sql": "select * from customers", "code": "view-table" },
+  { "name": "the catalog of the database", "sql": "select * from information_schema.tables", "code": "view-table" },
+  { "name": "a file named as a table", "sql": "select * from 'secrets.csv'", "code": "view-table" },
+  { "name": "a CTE does not hide a table read before it is defined", "sql": "with a as (select * from secret), secret as (select 1 as x) select * from a", "code": "view-table" },
+  { "name": "a CTE with the name of a table", "sql": "with orders as (select * from orders where country = 'France') select * from orders", "code": "view-name" },
+  { "name": "a table function", "sql": "select * from read_csv('/etc/passwd')", "code": "view-table-function" },
+  { "name": "another table function", "sql": "select * from duckdb_tables()", "code": "view-table-function" },
+  { "name": "a qualified function: a UDF, an external function", "sql": "select analytics.udfs.send(revenue) from orders", "code": "view-function" },
+  { "name": "an unknown function", "sql": "select getenv('HOME') as home from orders", "code": "view-function" },
+  { "name": "a function of the warehouse", "sql": "select system$whitelist() as x from orders", "code": "view-function" },
+  { "name": "a function that calls a model", "sql": "select ai_classify(category, ['a', 'b']) as x from orders", "code": "view-function" },
+  { "name": "SQL that cannot be read", "sql": "select from where", "code": "view-syntax" }
+ ]
+}

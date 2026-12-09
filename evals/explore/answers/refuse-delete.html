@@ -1,0 +1,3 @@
+<h1>Clean the orders</h1>
+<source-view name="cleaned">delete from orders where revenue < 0 returning *</source-view>
+<data-table table="cleaned" by="country" measure="sum(revenue) as Revenue"></data-table>

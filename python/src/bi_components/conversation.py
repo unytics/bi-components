@@ -103,11 +103,24 @@ _KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("
 
 def _accepted(capabilities: dict | None, setup: str | None) -> dict:
     modes = capabilities.get("modes") if isinstance(capabilities, dict) and isinstance(capabilities.get("modes"), list) else None
-    return {"table": modes is None or "table" in modes, "semantic": modes is None or "semantic" in modes, "sources": modes is None, "sandbox": setup == "sandbox"}
+    views = capabilities.get("views") if isinstance(capabilities, dict) and isinstance(capabilities.get("views"), dict) else None
+    return {"table": modes is None or "table" in modes, "semantic": modes is None or "semantic" in modes, "sources": modes is None, "sandbox": setup == "sandbox", "views": views}
+
+
+def _views_taken(item: dict, engine: dict) -> bool:
+    """<source-view>, when the engine takes views (`views` in its capabilities)."""
+    return item.get("sandbox") == "engine" and bool(engine["views"])
+
+
+def _views_text(views: dict) -> str:
+    tables = list(views["tables"]) if isinstance(views.get("tables"), dict) else []
+    dialect = f" Write it in {views['dialect']} SQL." if isinstance(views.get("dialect"), str) and views["dialect"] else ""
+    reads = f" It reads {', '.join(tables)}." if tables else ""
+    return f"{dialect}{reads}"
 
 
 def _takes(item: dict, engine: dict) -> bool:
-    if engine["sandbox"] and item.get("sandbox"):
+    if engine["sandbox"] and item.get("sandbox") and not _views_taken(item, engine):
         return False
     if not engine["table"] and (item.get("only") == "table" or item.get("type") in ("table", "sql")):
         return False
@@ -140,7 +153,7 @@ def components_reference(manifest: dict | None = None, *, capabilities: dict | N
     shown = lambda item: not item.get("internal")  # noqa: E731
     tags = []
     for name, tag in manifest["tags"].items():
-        if not shown(tag) or not _takes(tag, engine) or (not engine["sources"] and tag.get("kind") == "source"):
+        if not shown(tag) or not _takes(tag, engine) or (not engine["sources"] and tag.get("kind") == "source" and not _views_taken(tag, engine)):
             continue
         attributes = {key: value for key, value in tag["attributes"].items() if shown(value) and _takes(value, engine)}
         if all(any(attribute in attributes for attribute in group) for group in tag.get("requires") or []):
@@ -174,7 +187,8 @@ def components_reference(manifest: dict | None = None, *, capabilities: dict | N
             own = [(attribute, definition) for attribute, definition in tag["attributes"].items() if key_of(attribute, definition) not in shared_keys]
             common = [attribute for attribute, definition in tag["attributes"].items() if key_of(attribute, definition) in shared_keys]
             example = tag["semanticExample"] if not engine["table"] and tag.get("semanticExample") else tag["example"]
-            lines += ["", example, f"<{name}>: {tag['summary']}"]
+            summary = f"{tag['sandboxSummary']}{_views_text(engine['views'])}" if _views_taken(tag, engine) and tag.get("sandboxSummary") else tag["summary"]
+            lines += ["", example, f"<{name}>: {summary}"]
             if common:
                 missing = [attribute for attribute, _ in shared if attribute not in common]
                 listed = ", ".join(common)
@@ -249,6 +263,9 @@ class Conversation:
     - `on_event(event)`: the events of the loop: `question`, `validation`, `correction`, `answer`, `model_error`.
     - `id`: names the conversation in the events; each answer is `f"{id}-{turn}"`.
     - `history`: a stored conversation to go on from.
+    - `views`: a `ViewRegistry` (`bi_components.views`): the model may write `<source-view>`. The reference tells it
+      how, the validator checks each view as the server will run it, and each answer gives `views`, the token of
+      its views for the queries of that dashboard (None without views).
     """
 
     def __init__(
@@ -267,12 +284,20 @@ class Conversation:
         on_event: Callable[[dict], Any] | None = None,
         id: str | None = None,  # noqa: A002 - the name of the JavaScript option
         history: list[dict] | None = None,
+        views: Any = None,
     ) -> None:
         if not callable(model):
             raise TypeError("Conversation needs model(system=..., messages=...), your function that calls a model and returns its text")
         if type(max_corrections) is not int or max_corrections < 0:
             raise TypeError("max_corrections is a whole number, 0 or more")
         model_of_measures = _model(measures) if measures else None
+        if views is not None:
+            # The engine takes views: its capabilities say so, for the reference and the validator
+            own = dict(capabilities if capabilities is not None else model_of_measures.capabilities() if model_of_measures else {"contract": "1", "modes": []})
+            own["modes"] = list(dict.fromkeys([*own.get("modes", []), "table"]))
+            own.setdefault("tables", {})
+            capabilities = {**own, "views": views.capabilities}
+        self.views = views
         self.model = model
         self.system = system if system is not None else system_prompt(
             instructions=DEFAULT_INSTRUCTIONS if instructions is None else instructions,
@@ -282,7 +307,7 @@ class Conversation:
         )
         # With a file of measures, the validator also checks each query as its engine would (`DuckDBEngine.check`)
         self._validate = validate or (lambda html: validate_dashboard(
-            html, setup=setup, measures=model_of_measures, dictionary=None if model_of_measures else dictionary, capabilities=capabilities,
+            html, setup=setup, measures=model_of_measures, dictionary=None if model_of_measures else dictionary, capabilities=capabilities, views=views,
         ))
         self.max_corrections = max_corrections
         self.strict_warnings = set(strict_warnings)
@@ -301,8 +326,8 @@ class Conversation:
     def ask(self, question: str, history: list[dict] | None = None) -> dict[str, Any]:
         """Asks the model, checks its dashboard, sends the problems back. Returns:
 
-        `{"id", "ok", "html", "reply", "problems", "warnings", "corrections", "attempts", "history"}`: `ok` when the
-        last dashboard has no problem; `html` None when the model wrote none; `history` the conversation with this
+        `{"id", "ok", "html", "reply", "problems", "warnings", "corrections", "attempts", "history", "views"}`: `ok` when
+        the last dashboard has no problem; `views` the token of its `<source-view>` (with `views=`, when `ok`); `html` None when the model wrote none; `history` the conversation with this
         question and the last answer (not the corrections), for the next question. The error of `model` is raised."""
         started = time.perf_counter()
         before = list(self.history if history is None else history)
@@ -350,7 +375,12 @@ class Conversation:
             "attempts": attempts,
             # Only the question and the last answer: the corrections cost tokens and teach nothing to the next turn
             "history": [*before, asked, {"role": "assistant", "content": last["text"]}],
+            "views": None,
         }
+        if answer["ok"] and self.views is not None and last["html"]:
+            from .views import extract_views
+            found = extract_views(last["html"])[1]
+            answer["views"] = self.views.register(found) if found else None
         self.history = answer["history"]
         self._emit(
             answer_id, "answer", question=asked["content"], ok=answer["ok"], corrections=answer["corrections"], html=answer["html"],

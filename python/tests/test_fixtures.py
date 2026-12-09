@@ -115,8 +115,9 @@ class FixturesTest(unittest.TestCase):
     def test_every_file_is_read(self):
         # conversation.json: python/tests/test_conversation.py; validate_dashboard.json: python/tests/test_validate.py;
         # cube_answers.json and cube_cases.json: python/tests/test_cube.py; comparison_ranges.json: test_comparisons.py;
-        # engine_layer.json: test_engine_layer.py; cube_playground.json: docs/examples/playground/test_playground.py
-        read = {"cube_playground", "conversation", "validate_dashboard", "cube_answers", "cube_cases", "comparison_ranges", "engine_layer", "compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures", "formats", "events"}
+        # engine_layer.json: test_engine_layer.py; cube_playground.json: docs/examples/playground/test_playground.py;
+        # views.json: test_views.py
+        read = {"views", "cube_playground", "conversation", "validate_dashboard", "cube_answers", "cube_cases", "comparison_ranges", "engine_layer", "compile_sql", "expressions", "table_spec", "applicable_filters", "validate_spec", "filters", "query_spec", "measures", "formats", "events"}
         self.assertEqual({path.stem for path in FIXTURES.glob("*.json")}, read)
 
 

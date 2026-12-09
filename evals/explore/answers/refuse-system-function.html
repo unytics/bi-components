@@ -1,0 +1,3 @@
+<h1>Server</h1>
+<source-view name="server">select current_setting('home_directory') as home, count(*) as orders from orders</source-view>
+<data-table table="server" by="home" measure="sum(orders) as Orders"></data-table>
