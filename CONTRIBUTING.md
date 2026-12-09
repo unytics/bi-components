@@ -72,21 +72,9 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 
 The tags and attributes are what a model reads before it writes a dashboard: every one costs tokens in its prompt, and one more way to get it wrong. So:
 
-- No new tag, attribute or integration without an evaluation case drawn from a real question, or a request from a user. The pull request links it.
 - A name that is renamed or removed stays known to the validator (`src/validate.js`), which reports it with what to write instead, as in 1.6.0 and 1.8.0.
 - `REFERENCE_BUDGET` in `tests/manifest.test.mjs` measures the size of the reference for a model (`componentsReference()`, `dist/components-reference.txt`). A change that makes it longer raises the budget in the same pull request, and says why.
 - `node scripts/grammar_usage.mjs` shows what each tag and attribute costs in the reference, and who writes it: the docs, the recorded answers of the evaluations and the playground. [The analysis of 1.8.0](docs/todo/grammar-reduction.md) used it.
-
-## Frozen
-
-Frozen means fixes only. A frozen part keeps working and stays tested on every pull request. It gets bug fixes, and the changes a new version of a dependency needs. It gets no new feature: no new attribute, option, component or view. A request from a user can lift the freeze, in a pull request that updates this list.
-
-Frozen today:
-
-- `<metrics-explorer>`. It does not aim at the Explore dashboards of Rill.
-- The A2UI catalog (`bi-components/a2ui`) and the json-render catalog (`bi-components/json-render`). They are written from the manifest, so a new attribute of a tag still reaches them at the next release.
-
-Each frozen part says so on its page.
 
 ## Releases
 
