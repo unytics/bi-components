@@ -18,5 +18,9 @@
   "layout.css": {
     "bytes": 18289,
     "gzip": 3395
+  },
+  "conversation.css": {
+    "bytes": 5044,
+    "gzip": 1750
   }
 }

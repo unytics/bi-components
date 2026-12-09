@@ -138,7 +138,12 @@ def interface_js() -> str:
 
 
 def interface_css() -> str:
-    return (FRONTEND / "playground_ui.css").read_text(encoding="utf-8")
+    """The look of the playground: conversation.css of BI Components (the thread, its messages, the cards of the
+    dashboards), then frontend/playground_ui.css (everything else). conversation.css comes from dist/ (`npm run
+    build`; the image of the playground has it), or from src/ in a repository not built yet."""
+    built = REPO_ROOT / "dist" / "conversation.css"
+    library = (built if built.exists() else REPO_ROOT / "src" / "conversation.css").read_text(encoding="utf-8")
+    return library + "\n" + (FRONTEND / "playground_ui.css").read_text(encoding="utf-8")
 
 
 @lru_cache(maxsize=4)

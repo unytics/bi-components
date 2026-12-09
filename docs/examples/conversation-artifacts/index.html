@@ -4,112 +4,121 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A conversation that keeps its figures, and artifacts that replay · prototype · BI Components</title>
-  <link rel="stylesheet" href="../examples.css">
+  <!-- The look of the playground: its stylesheet, a link to ../playground/frontend/playground_ui.css (the frames get it inline, from host.js) -->
+  <link rel="stylesheet" href="playground_ui.css">
   <style>
-    body { padding: 0; height: 100vh; display: grid; grid-template-columns: minmax(19rem, 24rem) minmax(20rem, 1fr) minmax(20rem, 1.2fr); }
-    aside { display: flex; flex-direction: column; gap: .8rem; padding: 1rem; overflow: auto; border-right: 1px solid var(--bic-border); background: var(--bic-bg); min-height: 0; }
-    aside h1 { font-size: 1.05rem; }
-    aside label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .25rem; }
-    aside select { width: 100%; font: inherit; color: inherit; background: var(--bic-bg); border: 1px solid var(--bic-border); border-radius: .4em; padding: .4em; }
-    aside .hint { font-size: .8rem; opacity: .7; margin: .25rem 0 0; }
-    .buttons { display: flex; flex-wrap: wrap; gap: .4rem; }
-    #status, #counts { font-size: .8rem; margin: 0; }
-    #counts { font-weight: 600; }
-    #console { flex: 1; min-height: 14rem; overflow: auto; border: 1px solid var(--bic-border); border-radius: .4rem; background: var(--bic-ground); font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-    #console details { border-bottom: 1px solid var(--bic-border); padding: .15rem .4rem; }
-    #console summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #console summary::before { content: attr(data-direction) "  "; opacity: .6; }
-    #console .thread-in summary::before, #console .panel-in summary::before { color: var(--bic-primary); opacity: 1; }
-    #console .server summary::before, #console .server-in summary::before, #console .agent summary::before { color: #b45309; opacity: 1; }
-    #console pre { margin: .25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-    #console .error summary { color: #dc2626; }
+    /* What this page adds to the look of the playground: the column of the Host, with the controls and the log */
+    .demo-nav { width: 340px; gap: 14px; padding: 14px 14px 10px; overflow: auto; }
+    .demo-nav h1 { margin: 0 0 6px; font: 500 19px/1.3 var(--serif); letter-spacing: -.01em; }
+    .demo-nav .label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+    .demo-nav .hint { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+    .demo-nav .hint a { text-decoration: underline; text-underline-offset: 2px; }
+    .demo-nav code { font: 11.5px var(--mono); }
+    .demo-nav .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .demo-step { height: 34px; padding: 0 14px; border-radius: 10px; background: var(--clay) !important; color: #fff !important; font-size: 14px; font-weight: 500; }
+    .demo-step:hover { background: var(--clay-hover) !important; }
+    .demo-secondary { height: 34px; padding: 0 12px; border: 1px solid var(--line-strong) !important; border-radius: 10px; font-size: 13.5px; }
+    .demo-secondary:hover { background: var(--hover) !important; }
+    .demo-nav button:disabled { opacity: .45; cursor: default; }
+    #step-count { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    #status, #counts { margin: 0; font-size: 12.5px; color: var(--ink-2); }
+    #counts { font-weight: 500; }
     .console-title { display: flex; justify-content: space-between; align-items: center; }
-    section { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--bic-border); }
-    section header { display: flex; align-items: center; gap: .5rem; padding: .35rem .8rem; border-bottom: 1px solid var(--bic-border); background: var(--bic-bg); }
-    section h2 { flex: 1; min-width: 0; font-size: .85rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    section h2 small { font-weight: 400; opacity: .7; }
-    section header button.copy { min-height: 0; padding: .2em .7em; font-size: .8rem; }
-    .seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--bic-ground); border-radius: .5rem; flex: none; }
-    .seg button { font: inherit; font-size: .8rem; color: var(--bic-muted); background: transparent; border: 0; border-radius: .4rem; padding: .2em .65em; cursor: pointer; }
-    .seg button[aria-pressed="true"] { background: var(--bic-bg); color: var(--bic-fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
-    .seg.sub { margin: .6rem .8rem 0; }
-    .pane { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-    #thread, #panel { flex: 1; min-height: 0; }
-    /* Over the frame, which stays loaded: the Code view is text of the Host page, outside the frame */
-    .code-view { position: absolute; inset: 0; overflow: auto; background: var(--bic-bg); }
-    .code-view[hidden] { display: none; }
-    .code-view .hint { margin: .6rem .8rem; }
-    .code-view pre { margin: 0; padding: .4rem .8rem 1.5rem; font: 11.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
-    .code-view .t { color: #a0452b; }
-    .code-view .a { color: #6b5b1e; }
-    .code-view .s { color: #2f6f4f; }
-    .code-view .c { font-style: italic; opacity: .6; }
+    #console { flex: 1 0 14rem; min-height: 14rem; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--white); font: 11px/1.5 var(--mono); }
+    #console details { border-bottom: 1px solid var(--line); padding: 2px 6px; }
+    #console summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #console summary::before { content: attr(data-direction) "  "; color: var(--faint); }
+    #console .thread-in summary::before, #console .panel-in summary::before { color: #0e7490; }
+    #console .server summary::before, #console .server-in summary::before, #console .agent summary::before { color: var(--clay); }
+    #console pre { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #console .error summary { color: #b42318; }
+    /* The two frames, and the Code views over them (text of this page, outside the frames, which stay loaded) */
+    .pane { position: relative; flex: 1 1 auto; min-height: 0; }
+    #thread, #panel { position: absolute; inset: 0; }
+    .pg-main .pg-view { background: var(--bg); }
+    .pg-panel .pg-view { background: var(--white); }
+    .pg-view .pg-seg { margin: 12px 22px 0; }
   </style>
 </head>
 <body>
+<div class="pg" data-nav="open" data-panel="open" data-wide="false">
 
-  <aside>
+  <aside class="pg-nav demo-nav">
     <div>
       <h1>A conversation that keeps its figures, and artifacts that replay</h1>
-      <p class="hint">A prototype of the model of <code>docs/todo/model-reads-data.md</code>, as a static page with no server. This column is the Host, the page of the application. In the middle, <strong>one</strong> sandboxed frame shows the whole conversation: its charts read the state kept in the document, and never ask for data. On the right, <strong>one</strong> sandboxed frame shows the open artifact: it keeps no data and replays its queries, which the Host answers with the definitions the server signed when it saved the artifact. Each frame has a Code view: the text the Host holds. The two frames never talk to each other. The server is simulated in the page, on fake data.</p>
+      <p class="hint">A prototype of the model of <code>docs/todo/model-reads-data.md</code>, as a static page with no server, in the look of the playground. This column is the Host, the page of the application. In the middle, <b>one</b> sandboxed frame shows the whole conversation: its charts read the state kept in the document, and never ask for data. On the right, <b>one</b> sandboxed frame shows the open artifact: it keeps no data and replays its queries, which the Host answers with the definitions the server signed when it saved the artifact. Each frame has a Code view: the text the Host holds. The two frames never talk to each other. The server is simulated in the page, on fake data.</p>
       <p class="hint"><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts">Source on GitHub</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a></p>
     </div>
     <div>
-      <label>1 · Play the conversation</label>
-      <div class="buttons">
-        <button id="step">Start the conversation</button>
-        <span id="step-count" class="hint"></span>
+      <span class="label">1 · Play the conversation</span>
+      <div class="row">
+        <button class="demo-step" id="step">Start the conversation</button>
+        <span id="step-count"></span>
       </div>
       <p class="hint" id="step-next"></p>
       <p class="hint">A person and the agent, one step per click. Ordinary answers stay in the thread: the agent calls <code>query_data</code>, the Host adds the state entry to the document, then the message, whose charts and tables cite it (<code>table="q_…"</code>). A dashboard is made only when the person asks for one: the agent writes its page, with <code>&lt;source-view&gt;</code> and their SQL, which the server signs when the Host saves it.</p>
     </div>
     <div>
-      <label>2 · Save, then reopen</label>
-      <div class="buttons">
-        <button id="reopen">Save and reopen the conversation</button>
+      <span class="label">2 · Save, then reopen</span>
+      <div class="row">
+        <button class="demo-secondary" id="reopen">Save and reopen the conversation</button>
       </div>
       <p class="hint">Saving is keeping the text of the document (the Code view of the conversation); reopening loads it in a fresh frame. The figures come back from the state, with no query.</p>
+    </div>
+    <div class="row">
+      <span class="label" style="margin: 0">Dashboard theme</span>
+      <div class="pg-seg" id="theme"><button data-mode="light" aria-pressed="true">Light</button><button data-mode="dark" aria-pressed="false">Dark</button></div>
     </div>
     <p id="status" aria-live="polite"></p>
     <p id="counts"></p>
     <div class="console-title">
-      <label style="margin: 0">postMessage log <span class="hint" style="font-weight: 400" id="counter"></span></label>
-      <button class="plain" id="clear">Clear</button>
+      <span class="label" style="margin: 0">postMessage log <span id="counter"></span></span>
+      <button class="pg-btn" id="clear">Clear</button>
     </div>
     <div id="console" aria-live="off"></div>
   </aside>
 
-  <section>
-    <header data-pane="thread">
-      <h2>Conversation <small>one sandboxed frame, with its state</small></h2>
-      <div class="seg" role="group" aria-label="View"><button data-view="preview">Preview</button><button data-view="code">Code</button></div>
-      <button class="plain copy" id="thread-copy" hidden>Copy</button>
+  <main class="pg-main">
+    <header class="pg-top" data-pane="thread">
+      <div class="pg-title" title="One sandboxed frame for the whole conversation, with its state"><span>Conversation</span></div>
+      <div class="pg-top-actions">
+        <div class="pg-seg" role="group" aria-label="View"><button data-view="preview">Preview</button><button data-view="code">Code</button></div>
+        <button class="pg-btn" id="thread-copy" title="Copy" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy</button>
+      </div>
     </header>
     <div class="pane">
       <div id="thread"></div>
-      <div class="code-view" id="thread-code" hidden>
-        <p class="hint">The document of the conversation as the Host holds it and saves it: the messages, the cards, and one <code>&lt;script type="application/json" data-bi-state&gt;</code> per result, with its columns and every row. The Host never reads the document of the frame back.</p>
-        <pre id="thread-code-text"></pre>
+      <div class="pg-view" id="thread-code" hidden>
+        <p class="pg-hint">The document of the conversation as the Host holds it and saves it: the messages, the cards, and one <code>&lt;script type="application/json" data-bi-state&gt;</code> per result, with its columns and every row. The Host never reads the document of the frame back.</p>
+        <pre class="pg-code" id="thread-code-text"></pre>
       </div>
     </div>
-  </section>
+  </main>
 
-  <section>
-    <header data-pane="panel">
-      <h2>Artifact <small id="panel-title">one sandboxed frame, loaded again for each artifact or version</small></h2>
-      <div class="seg" role="group" aria-label="View"><button data-view="preview">Preview</button><button data-view="code">Code</button></div>
-      <button class="plain copy" id="panel-copy" hidden>Copy</button>
+  <section class="pg-panel" aria-label="Artifact">
+    <header class="pg-panel-head" data-pane="panel">
+      <div class="pg-seg" role="group" aria-label="View"><button data-view="preview">Preview</button><button data-view="code">Code</button></div>
+      <div class="pg-panel-title" id="panel-title">No artifact open</div>
+      <div class="pg-versions">
+        <button class="pg-icon-btn small" id="version-previous" title="Previous version" aria-label="Previous version" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <span id="version"></span>
+        <button class="pg-icon-btn small" id="version-next" title="Next version" aria-label="Next version" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <div class="pg-panel-actions">
+        <button class="pg-btn" id="panel-copy" title="Copy" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy</button>
+      </div>
     </header>
-    <div class="pane">
-      <div id="panel"></div>
-      <div class="code-view" id="panel-code" hidden>
-        <div class="seg sub" role="group" aria-label="Which text"><button data-panel-code="saved">Saved</button><button data-panel-code="received">Received by the frame</button></div>
-        <p class="hint">Saved: the page the agent wrote, with the signature the server added to each <code>&lt;source-view&gt;</code>, and no row. Received by the frame: the same page without the <code>&lt;source-view&gt;</code>, which stay with the Host, and with the bar of the time of the figures the Host adds.</p>
-        <pre id="panel-code-text"></pre>
+    <div class="pg-panel-body">
+      <div class="bic-host-root" id="panel"></div>
+      <div class="pg-view" id="panel-code" hidden>
+        <div class="pg-seg" role="group" aria-label="Which text"><button data-panel-code="saved">Saved</button><button data-panel-code="received">Received by the frame</button></div>
+        <p class="pg-hint">Saved: the page the agent wrote, with the signature the server added to each <code>&lt;source-view&gt;</code>, and no row. Received by the frame: the same page without the <code>&lt;source-view&gt;</code>, which stay with the Host, and with the bar of the time of the figures the Host adds.</p>
+        <pre class="pg-code" id="panel-code-text"></pre>
       </div>
     </div>
   </section>
 
+</div>
   <script src="rows_answer.js"></script>
   <script type="module" src="host.js"></script>
 </body>
