@@ -2863,7 +2863,7 @@
 <li><strong>The viewer's rights are added to every query</strong>, whatever it asked. A filter of the page is a value, a list, or a condition (<code>{"between": [10, 100]}</code>, <code>{"contains": "dup"}</code>); a condition on <code>country</code> is added to the rights, never in their place.</li>
 <li><strong><code>meta</code> saves attributes in the page</strong>: the format and the label of each measure, and the name of the time column of a time series.</li>
 </ul>
-<p>It leaves out comparisons with a previous period (<code>compare="year"</code>), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. <a href="../query-engine/">Your metrics engine</a> describes every field of a query and of an answer, in any language; in Python, <a href="../measures-and-sql/#a-file-of-measures">a file of measures</a> and the engine of the package answer all of it on DuckDB, as the <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py">server of the playground</a> does.</p>
+<p>It leaves out comparisons (<code>compare="year"</code>), stricter checks and the two other kinds of queries, which step 3 adds. Every field of a query and of an answer: <a href="../query-engine/">Your metrics engine</a>. In Python, <a href="../measures-and-sql/#a-file-of-measures">a file of measures</a> and the engine of the package answer all of it on DuckDB, as the <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py">server of the playground</a> does.</p>
 <h2 id="3-sql-expressions-and-named-queries">3. SQL expressions and named queries<a class="headerlink" href="#3-sql-expressions-and-named-queries" title="Permanent link">¶</a></h2>
 <p><code>mode</code> says which kind of query arrives. One endpoint can take all three: rename <code>answer</code> of step 2 to <code>measures</code>, and dispatch.</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">answer</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">countries</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
@@ -2885,13 +2885,7 @@
     <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">column</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">cursor</span><span class="o">.</span><span class="n">description</span><span class="p">]</span>
     <span class="k">return</span> <span class="p">{</span><span class="s2">"rows"</span><span class="p">:</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">row</span><span class="p">))</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()],</span> <span class="s2">"meta"</span><span class="p">:</span> <span class="p">{}}</span>
 </code></pre></div>
-<p><strong>SQL expressions</strong> let the page explore a table freely: <code>sum(revenue)</code>, <code>date_trunc('month', date)</code>. They are written in the page, so anyone can send any text: your server is the only check. Before any SQL is built, it makes sure that:</p>
-<ul>
-<li>the table is one you expose, and every word of every expression is one of its columns or a safe function;</li>
-<li>each expression is one expression: no statement, sub-query, comment or <code>;</code>;</li>
-<li>the viewer's rights are added as filters, which apply to every row before any expression is computed.</li>
-</ul>
-<p>The library does exactly this, and builds the SQL (DuckDB dialect) from the query. It does so in Python (<code>pip install bi-components</code>) and in JavaScript, where its functions need no browser. Both run the same test cases:</p>
+<p><strong>SQL expressions</strong> let the page ask any question of a table: <code>sum(revenue)</code>, <code>date_trunc('month', date)</code>. Anyone can send any text, so your server checks each expression against the tables you expose, and adds the viewer's rights as filters (<a href="../measures-and-sql/#on-your-api">the rules</a>). The library does both and writes the SQL, in Python (<code>pip install bi-components</code>) and in JavaScript, with the same test cases:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label><label for="__tabbed_1_2">JavaScript</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -2925,9 +2919,8 @@
 </div>
 </div>
 </div>
-<p>It refuses <code>sum(cost)</code> (unknown column), <code>(select 1)</code>, <code>read_csv('...')</code>, another table, and the <code>where</code> attribute (a free condition): the page filters with <code>&lt;value-filter&gt;</code> and clicks instead. <code>restrict_filters</code> keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a <code>QueryError</code>, a <code>ValueError</code>: the endpoint of step 2 already turns it into the error of that query. In another language, apply the same rules with a SQL parser before writing the query.</p>
+<p>It refuses <code>sum(cost)</code> (unknown column), <code>(select 1)</code>, <code>read_csv('...')</code>, another table, and the <code>where</code> attribute (a free condition). <code>restrict_filters</code> keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a <code>QueryError</code>, a <code>ValueError</code>: the endpoint of step 2 already turns it into the error of that query.</p>
 <p>The loop of that endpoint is in the package too: <code>answer_batch(body, resolve)</code> calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See <a href="../python/">Python, FastAPI, Streamlit</a>.</p>
-<p><strong>Refuse what you do not want.</strong> A server with no dictionary of measures refuses <code>semantic</code>; one that exposes no table refuses <code>table</code>. The error text is shown in the component that asked.</p>
 <h2 id="who-is-looking">Who is looking<a class="headerlink" href="#who-is-looking" title="Permanent link">¶</a></h2>
 <p>Your server decides what each person may see. How it knows who is asking is up to you:</p>
 <table>
@@ -2974,7 +2967,7 @@
 </code></pre></div>
 <p>A page has either a <code>&lt;source-api&gt;</code> or <code>&lt;source-table&gt;</code> elements, not both.</p>
 <h2 id="a-pdf-on-the-server">A PDF on the server<a class="headerlink" href="#a-pdf-on-the-server" title="Permanent link">¶</a></h2>
-<p>To send a dashboard by e-mail or to archive it, print it in a headless browser. With <a href="https://playwright.dev/">Playwright</a>, open the page with the session of the person the PDF is for, wait for the first render, and print:</p>
+<p>To send a dashboard by e-mail or archive it, print it in a headless browser such as <a href="https://playwright.dev/">Playwright</a>, with the session of the person the PDF is for:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">chromium</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'playwright'</span><span class="p">;</span>
 
 <span class="kd">const</span><span class="w"> </span><span class="nx">browser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">chromium</span><span class="p">.</span><span class="nx">launch</span><span class="p">();</span>
@@ -2984,15 +2977,13 @@
 <span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">pdf</span><span class="p">({</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="s1">'sales.pdf'</span><span class="p">,</span><span class="w"> </span><span class="nx">format</span><span class="o">:</span><span class="w"> </span><span class="s1">'A4'</span><span class="p">,</span><span class="w"> </span><span class="nx">printBackground</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
 <span class="k">await</span><span class="w"> </span><span class="nx">browser</span><span class="p">.</span><span class="nx">close</span><span class="p">();</span>
 </code></pre></div>
-<p><code>page.pdf()</code> prints the page as <code>Ctrl</code> + <code>P</code> does: charts redrawn as drawings, every row of the tables, filters as text, light colours. See <a href="../../components/#print">Print</a> for the classes that place the rest. The PDF holds what the token may see: give it the rights of the person who receives it.</p>
+<p><code>page.pdf()</code> prints as <code>Ctrl</code> + <code>P</code> does: see <a href="../../components/#print">Print</a>. The PDF holds what the token may see.</p>
 <h2 id="go-further">Go further<a class="headerlink" href="#go-further" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../query-engine/">Your metrics engine</a>: the fields of a query, what <code>meta</code> holds, comparisons, time series, what to check.</li>
-<li><a href="../../components/">Components</a>: the attributes of each kind of query (<code>compare</code> and <code>granularity</code> with named measures, any SQL with expressions).</li>
-<li><a href="../custom-charts/">Custom charts and scripts</a>: <code>window.dashboard.query(...)</code> sends your own queries to the same endpoint.</li>
-<li><a href="../python/">Python, FastAPI, Streamlit</a>.</li>
+<li><a href="../custom-charts/">Custom charts and scripts</a>: <code>window.dashboard.query(...)</code> sends your own queries to the same endpoint.
+Examples of this setup: <a href="../../examples/fastapi-direct/">a dashboard on a FastAPI backend</a>, a Markdown page of this site, with three viewer profiles whose rights are applied by the server; and <a href="../../examples/cube/#through-your-backend">the same dashboard on Cube</a>, whose server turns each query into a query of Cube.</li>
 </ul>
-<p>Examples of this setup: <a href="../../examples/fastapi-direct/">a dashboard on a FastAPI backend</a>, a Markdown page of this site, with three viewer profiles whose rights are applied by the server; and <a href="../../examples/cube/#through-your-backend">the same dashboard on Cube</a>, whose server turns each query into a query of Cube.</p>
 
 
 

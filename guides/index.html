@@ -1441,28 +1441,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#three-ways-to-ask-for-data" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Three ways to ask for data
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#how-it-fits-together" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        How it fits together
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#next" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2674,28 +2652,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#three-ways-to-ask-for-data" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Three ways to ask for data
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#how-it-fits-together" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        How it fits together
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#next" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2782,9 +2738,8 @@
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <ul>
-<li><strong>You add</strong> <code>&lt;source-table&gt;</code>. Components ask with SQL expressions (<code>table="orders" measure="sum(revenue)"</code>), or by name (<code>measure="revenue"</code>) when the source has a <a href="measures-and-sql/">file of measures</a>: <code>measures-file="measures.json"</code>.</li>
-<li><strong>Choose it when</strong> what a viewer may see fits in a file. The file is served as your page is: to anyone, to signed-in users only, or written for each viewer with only their rows.</li>
-<li><strong>No query server</strong>: any host works, from a Markdown site such as this one to your own application.</li>
+<li><strong>You add</strong> <code>&lt;source-table&gt;</code>, with a <a href="measures-and-sql/">file of measures</a> (<code>measures-file="measures.json"</code>) to ask by name.</li>
+<li><strong>Choose it when</strong> what a viewer may see fits in a file, served as your page is: to anyone, to signed-in users, or written for each viewer with their rows. No query server: any host works.</li>
 </ul>
 <p><a class="md-button" href="static-page/">Static page guide</a> <a class="md-button" href="https://unytics.io/bi-components/examples/sales-dashboard/">Live example</a></p>
 <h2 id="2-your-backend">2 · Your backend<a class="headerlink" href="#2-your-backend" title="Permanent link">¶</a></h2>
@@ -2804,7 +2759,7 @@
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <ul>
-<li><strong>You add</strong> <code>&lt;source-api&gt;</code>, and one endpoint on your server. The components send named measures, SQL expressions or named queries: your endpoint accepts those you choose.</li>
+<li><strong>You add</strong> <code>&lt;source-api&gt;</code>, and one endpoint on your server.</li>
 <li><strong>Choose it when</strong> you write the dashboards yourself and the data must stay on your server: too large to download, or computed by your own engine.</li>
 <li><strong>Not for</strong> a dashboard written by someone else: its scripts would run in your page. That is setup 3.</li>
 </ul>
@@ -2827,8 +2782,7 @@
 </code></pre></div>
 <ul>
 <li><strong>You add</strong> one call to <code>embedDashboard</code> in your page, and a function that answers a query.</li>
-<li><strong>Choose it when</strong> you do not write the dashboard: a model generates it, or your users build and share their own.</li>
-<li><strong>What you get</strong>: the dashboard can only <em>ask</em> your page for data. It cannot read your page, your cookies or the network, and it sees what its viewer may see, whoever wrote it.</li>
+<li><strong>Choose it when</strong> a model generates the dashboard, or your users build and share their own. It can only <em>ask</em> your page for data, and sees what its viewer may see, whoever wrote it.</li>
 </ul>
 <p><a class="md-button" href="sandbox/">Sandbox guide</a> <a class="md-button" href="generative-ai/">Generative AI guide</a> <a class="md-button" href="https://unytics.io/bi-components/examples/playground/">Playground</a></p>
 <h2 id="side-by-side">Side by side<a class="headerlink" href="#side-by-side" title="Permanent link">¶</a></h2>
@@ -2844,34 +2798,10 @@
 </thead>
 <tbody>
 <tr>
-<td>Dashboard written by</td>
-<td>You</td>
-<td>You</td>
-<td>A model, your users</td>
-</tr>
-<tr>
-<td>Queries answered by</td>
-<td>DuckDB-WASM, in the browser</td>
-<td>Your server</td>
-<td>Your server, through your page</td>
-</tr>
-<tr>
-<td>What you add</td>
-<td><code>&lt;source-table&gt;</code></td>
-<td><code>&lt;source-api&gt;</code> and one endpoint</td>
-<td><code>embedDashboard()</code> and <code>resolveQuery</code></td>
-</tr>
-<tr>
 <td>File to load</td>
 <td><code>bi-components.js</code></td>
 <td><code>bi-components.js</code></td>
 <td><code>bi-components-host.js</code></td>
-</tr>
-<tr>
-<td>Queries name data with</td>
-<td>SQL expressions, named measures (with a file of measures), and the views of the page by their names</td>
-<td>Named measures, SQL expressions, named queries: those your server accepts</td>
-<td>The same as your backend</td>
 </tr>
 <tr>
 <td>Access rules</td>
@@ -2889,69 +2819,13 @@
 </table>
 </div>
 <p>An application often uses two of them: setup 2 for the dashboards its team writes, setup 3 for those its users generate. Both can call the same endpoint.</p>
-<h2 id="three-ways-to-ask-for-data">Three ways to ask for data<a class="headerlink" href="#three-ways-to-ask-for-data" title="Permanent link">¶</a></h2>
-<p>The tags are the same everywhere. What changes is how a query names what it wants:</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th><strong>SQL expressions</strong></th>
-<th><strong>Named measures</strong></th>
-<th><strong>Named queries</strong></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Written</td>
-<td><code>&lt;bar-chart table="orders" measure="sum(revenue)" by="country"&gt;</code></td>
-<td><code>&lt;bar-chart measure="revenue" by="country"&gt;</code></td>
-<td><code>dashboard.query('category_mix')</code>, in a script</td>
-</tr>
-<tr>
-<td>Who knows what it means</td>
-<td>The page: the expression is written there</td>
-<td>Your engine: your own, a semantic layer, or a file of measures</td>
-<td>Your server: it holds the whole query</td>
-</tr>
-<tr>
-<td>Extras</td>
-<td>Any SQL aggregate or expression</td>
-<td><code>compare="year"</code>, <code>time="month"</code>, formats and labels given by the server</td>
-<td>Rows of any shape, for a custom chart</td>
-</tr>
-<tr>
-<td>Static page</td>
-<td>✓</td>
-<td>✓ with <code>measures-file</code> on the <code>&lt;source-table&gt;</code></td>
-<td>✓ a <code>&lt;source-view&gt;</code> of the page</td>
-</tr>
-<tr>
-<td>Your backend, sandbox</td>
-<td>✓ checked by your server</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-</tbody>
-</table>
-<p>One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all, for what the dictionary did not plan. See <a href="measures-and-sql/">Measures and SQL</a>. <a href="query-engine/#three-kinds-of-queries">Your metrics engine</a> shows how a server handles each; <a href="../components/#attributes-of-every-component">Components</a> lists the attributes of the tags.</p>
-<h2 id="how-it-fits-together">How it fits together<a class="headerlink" href="#how-it-fits-together" title="Permanent link">¶</a></h2>
-<p>Every component, and every script you write, talks to a single object: <code>window.dashboard</code>. It runs queries and holds the filters, the period and the theme. Each setup installs its own version of it, which is why a dashboard does not change when the setup does.</p>
-<div class="highlight"><pre><span></span><code> &lt;score-card&gt;  &lt;bar-chart&gt;  &lt;data-table&gt;  &lt;value-filter&gt;  your scripts
-        \           |            |            |           /
-         +---------------- window.dashboard ---------------+
-              |                    |                    |
-       1 · Static page       2 · Your backend       3 · Sandbox
-       &lt;source-table&gt;        &lt;source-api&gt;           embedDashboard()
-       DuckDB-WASM           POST to your API       postMessage to your page
-</code></pre></div>
+<p>A query names what it wants in one of three ways, in every setup: a named measure (<code>measure="revenue"</code>), a SQL expression on a table (<code>table="orders" measure="sum(revenue)"</code>), or a named query, from a script. Your endpoint accepts those you choose. Direct SQL needs no definition at all; named measures give one definition of each figure. See <a href="measures-and-sql/">Measures and SQL</a>.</p>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../components/">Components</a>: every tag and its attributes, with live examples.</li>
-<li><a href="query-engine/">Your metrics engine</a>: what your server receives and what it returns, for setups 2 and 3.</li>
-<li><a href="generative-ai/">Generative AI</a>: the system prompt and the loop that make a model write dashboards.</li>
-<li><a href="frameworks/">React, Vue, Svelte</a>: React and Vue components with types, the tags in any framework, a sandbox in a component.</li>
-<li><a href="platform/">Many apps, one engine</a>: for the team that runs the engine: one endpoint, one theme, a pinned version per app.</li>
-<li><a href="install/">Install and versions</a>: the two files, a CDN or npm, pinning a version.</li>
+<li><a href="query-engine/">Your metrics engine</a>: what your server receives and returns, for setups 2 and 3.</li>
+<li><a href="generative-ai/">Generative AI</a>: the system prompt and the loop.</li>
+<li><a href="frameworks/">React, Vue, Svelte</a>, <a href="python/">Python</a>, <a href="platform/">Many apps, one engine</a>, <a href="install/">Install and versions</a>.</li>
 <li><a href="../examples/">Examples</a>: working pages for each setup, with their source.</li>
 </ul>
 

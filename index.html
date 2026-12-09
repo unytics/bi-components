@@ -449,17 +449,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#how-it-fits" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        How it fits
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#in-production" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -471,32 +460,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#why-not-build-it-yourself" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Why not build it yourself?
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#security-where-it-belongs" class="md-nav__link">
     <span class="md-ellipsis">
       
         Security, where it belongs
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#no-engine-yet-point-the-tags-at-a-file" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        No engine yet? Point the tags at a file
       
     </span>
   </a>
@@ -2648,17 +2615,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#how-it-fits" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        How it fits
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#in-production" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2670,32 +2626,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#why-not-build-it-yourself" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Why not build it yourself?
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#security-where-it-belongs" class="md-nav__link">
     <span class="md-ellipsis">
       
         Security, where it belongs
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#no-engine-yet-point-the-tags-at-a-file" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        No engine yet? Point the tags at a file
       
     </span>
   </a>
@@ -2836,20 +2770,19 @@
 <ul>
 <li>
 <p><strong>Bring your own engine</strong></p>
-<p>Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one <a href="guides/query-engine/">documented contract</a>. Or, when you have no engine yet, a <a href="guides/measures-and-sql/">file of measures</a>.</p>
+<p>Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one <a href="guides/query-engine/">documented contract</a>. No engine yet? A <a href="guides/measures-and-sql/">file of measures</a> next to a CSV or Parquet file, as on this page; the tags move to your engine later without a change.</p>
 </li>
 <li>
 <p><strong>Made for LLMs</strong></p>
-<p>A short vocabulary a model writes well, a <a href="guides/generative-ai/#check-before-you-show">validator</a> whose errors go back to the model, and no data in what it writes: names of measures by default, SQL expressions only where your server allows them, never a whole query.</p>
+<p>A short vocabulary a model writes well, a <a href="guides/generative-ai/#check-before-you-show">validator</a> whose errors go back to the model, and a <a href="guides/sandbox/">sandbox</a> for what it writes. Names of measures, or <a href="guides/measures-and-sql/#direct-sql">direct SQL</a> on the tables you expose.</p>
 </li>
 <li>
 <p><strong>In the apps you already have</strong></p>
-<p>Streamlit, React, Vue, a plain page, your documentation, or <a href="guides/mcp-apps/">Claude and ChatGPT through MCP Apps</a>: the same tags everywhere, one script, no build.</p>
+<p>Streamlit, React, Vue, a plain page, your <a href="guides/static-page/#charts-in-your-docs">documentation</a> (this site's pages hold live dashboards), or <a href="guides/mcp-apps/">Claude and ChatGPT through MCP Apps</a>: the same tags everywhere, one script, no build.</p>
 </li>
 </ul>
 </div>
 <p><br></p>
-<h2 id="how-it-fits">How it fits<a class="headerlink" href="#how-it-fits" title="Permanent link">¶</a></h2>
 <div class="flow">
   <div class="flow__box flow__box--yours"><strong>Who writes</strong>Your developers, your users, or an LLM</div>
   <div class="flow__arrow">a few tags</div>
@@ -2860,71 +2793,18 @@
   <div class="flow__box"><strong>Your data</strong>Snowflake, DuckDB, Postgres, files…</div>
 </div>
 
-<table>
-<thead>
-<tr>
-<th>Who writes the dashboard</th>
-<th>It runs</th>
-<th>Guide</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Your developers, in your app</td>
-<td>In your page, queries sent to your API</td>
-<td><a href="guides/backend/">Your backend</a></td>
-</tr>
-<tr>
-<td>An LLM, or your users</td>
-<td>In an isolated frame of your page: the generated code cannot read your app or reach the network</td>
-<td><a href="guides/sandbox/">Sandbox</a> · <a href="guides/generative-ai/">Generative AI</a></td>
-</tr>
-<tr>
-<td>An LLM, in an assistant</td>
-<td>In Claude or ChatGPT, on the same engine</td>
-<td><a href="guides/mcp-apps/">MCP Apps</a></td>
-</tr>
-</tbody>
-</table>
 <p><br></p>
 <h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">¶</a></h2>
 <p>A large retail network uses BI Components to add a conversational interface to an existing Streamlit app, used by <strong>thousands of people in stores and at headquarters</strong>. They have no account on the warehouse. Their questions are answered by the company's own metrics engine, with its own comparable periods, which runs some queries on Snowflake and others on DuckDB. The same tags are then offered to the teams that build the other business apps.</p>
-<p>No BI tool, data agent or assistant fitted: each one brings its own engine, its own accounts or its own interface.</p>
-<p><br></p>
-<h2 id="why-not-build-it-yourself">Why not build it yourself?<a class="headerlink" href="#why-not-build-it-yourself" title="Permanent link">¶</a></h2>
-<p>With a coding agent, a few chart components, an endpoint and a prompt take a few weeks. Then come the parts that take the months:</p>
-<div class="grid cards">
-<ul>
-<li>
-<p><strong>What a business dashboard needs</strong></p>
-<p>Clicks that filter every other component, comparisons with the period before, pivots whose totals come from the engine, cell rules and sparklines, periods such as "last quarter", downloads to CSV and Excel, print, the selection in the address.</p>
-</li>
-<li>
-<p><strong>What an LLM needs</strong></p>
-<p>A vocabulary small enough to write right, a <a href="guides/generative-ai/#the-system-prompt">reference</a> that fits in a prompt, a validator with errors written for the model, and a frame where what it writes cannot read your app or send data out.</p>
-</li>
-<li>
-<p><strong>What ten apps need</strong></p>
-<p>Versions, a changelog, a <a href="guides/query-engine/">contract</a> between the tags and the engine that does not move, tests in three browsers, and one library to update instead of ten copies.</p>
-</li>
-</ul>
-</div>
-<p><a class="md-button" href="compare/build-it-yourself/">BI Components vs building it yourself</a></p>
+<p>No BI tool, data agent or assistant fitted: each one brings its own engine, its own accounts or its own interface. And building it yourself takes weeks for the first charts, then months for the rest: <a href="compare/build-it-yourself/">BI Components vs building it yourself</a>.</p>
 <p><br></p>
 <h2 id="security-where-it-belongs">Security, where it belongs<a class="headerlink" href="#security-where-it-belongs" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Generated code runs isolated in the browser.</strong> A dashboard written by a model runs in a sandboxed frame with no network: it cannot read your app, its cookies or its tokens, and cannot send data out.</li>
-<li><strong>No generated query runs on your server, unless you opt in.</strong> Your server receives names, values and, if you allow them, single SQL expressions. It writes the query itself. Views a model writes are opt-in, read-only and checked by your server: their SQL never goes through the frame.</li>
-<li><strong>Your engine decides.</strong> It checks every query and answers with the rights of the person looking. The browser checks a query first, to give the model a quick error; that is a convenience, not the boundary.</li>
+<li><strong>Generated code runs isolated in the browser</strong>, in a frame with no network: it cannot read your app, its cookies or its tokens.</li>
+<li><strong>No generated query runs on your server, unless you opt in.</strong> It receives names, values and, if you allow them, SQL expressions, and writes the query itself.</li>
+<li><strong>Your engine decides</strong>, with the rights of the person looking. The checks in the browser give the model a quick error; they are not the boundary.</li>
 </ul>
 <p><a class="md-button" href="guides/security/">Security model</a></p>
-<p><br></p>
-<h2 id="no-engine-yet-point-the-tags-at-a-file">No engine yet? Point the tags at a file<a class="headerlink" href="#no-engine-yet-point-the-tags-at-a-file" title="Permanent link">¶</a></h2>
-<p>A CSV or Parquet file and a <a href="guides/measures-and-sql/">file of measures</a> are enough: DuckDB runs in the browser, the dashboard above works this way, and the same tags move to your engine later without a change. The tags also go in your documentation: this site is written with MkDocs, and its pages hold live dashboards. See <a href="guides/static-page/#charts-in-your-docs">Charts in your docs</a>.</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span> <span class="na">measures-file</span><span class="o">=</span><span class="s">"measures.json"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-</code></pre></div>
 <p><br></p>
 <h2 id="where-to-go-next">Where to go next<a class="headerlink" href="#where-to-go-next" title="Permanent link">¶</a></h2>
 <div class="grid cards">

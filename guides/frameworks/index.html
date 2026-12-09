@@ -2696,7 +2696,7 @@
 <li><strong>Props are the attributes.</strong> In camelCase (<code>breakdownBy</code>) or as in HTML (<code>breakdown-by</code>). <code>true</code> writes an attribute with no value (<code>horizontal</code>, <code>compare</code>), <code>false</code> or <code>undefined</code> none, a number its text, an object its JSON (<code>body={{ workspace }}</code>).</li>
 <li><strong>Types.</strong> Each prop has the type and the description of its attribute, from the <a href="../generative-ai/#the-system-prompt">manifest</a>: an editor completes <code>measure</code>, <code>breakdownBy</code>, <code>compare="year"</code>, and TypeScript refuses an attribute that does not exist. No <code>.d.ts</code> to write.</li>
 <li><strong>The components are imported for you</strong>, once, by the first wrapper on screen, in the browser only: server rendering (Next.js, Nuxt) writes the tags, and the browser draws them. A page that already loads <code>bi-components.js</code> with a <code>&lt;script&gt;</code> tag keeps it.</li>
-<li><strong>ECharts</strong> is loaded when the first chart renders, as with <code>import 'bi-components/components'</code>: from jsDelivr, and the console says so once. To serve it yourself, copy <code>echarts.js</code> and <code>ssf.js</code> from <code>node_modules/bi-components/dist/</code> to your public folder and name that folder in the page (<code>index.html</code>, or the <code>&lt;head&gt;</code> of your layout): <code>&lt;meta name="bi-components-libraries" content="/assets/bi-components/"&gt;</code>. See <a href="../install/#where-echartsjs-and-ssfjs-come-from">Where echarts.js and ssf.js come from</a>.</li>
+<li><strong>ECharts</strong> is loaded when the first chart renders, from jsDelivr unless you serve it: see <a href="#install">Install</a> below.</li>
 <li><strong>Vue needs no setting</strong>: no <code>isCustomElement</code> in <code>vite.config.js</code>.</li>
 </ul>
 <table>
@@ -2738,7 +2738,7 @@
 <p>Import the components once, in the entry point of the application:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components'</span><span class="p">;</span>
 </code></pre></div>
-<p>The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders, from jsDelivr: the console says so once. To serve it yourself, copy <code>echarts.js</code> and <code>ssf.js</code> from <code>node_modules/bi-components/dist/</code> to your public folder, and give that folder right after the import:</p>
+<p>The file holds the components: about 107 kB compressed. They load ECharts when the first chart renders, from jsDelivr: the console says so once. To serve it yourself, copy <code>echarts.js</code> and <code>ssf.js</code> from <code>node_modules/bi-components/dist/</code> to your public folder, and give that folder right after the import:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components'</span><span class="p">;</span>
 <span class="nb">window</span><span class="p">.</span><span class="nx">BIComponents</span><span class="p">.</span><span class="nx">librariesFolder</span><span class="p">(</span><span class="s1">'/assets/bi-components/'</span><span class="p">);</span>
 </code></pre></div>
@@ -2928,49 +2928,7 @@
 <li>The module of the Host is imported when the first sandbox is shown.</li>
 <li><code>components</code> is the address of <code>bi-components.js</code> in a copy of the folder <code>dist/</code> of the package: the frame loads ECharts next to it. See <a href="../install/#a-host-with-npm">A Host with npm</a>.</li>
 </ul>
-<p>Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads <code>bi-components.js</code> by its address, and ECharts and SSF next to it: copy the folder <code>node_modules/bi-components/dist/</code> to your public folder (here as <code>/bi-components/</code>), and give <code>components</code> the address of the <code>bi-components.js</code> in it. See <a href="../install/#a-host-with-npm">A Host with npm</a>. The <a href="../../examples/ai-sdk/">example on the Vercel AI SDK</a> does this in Next.js.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:3"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><input id="__tabbed_3_3" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">React</label><label for="__tabbed_3_2">Vue</label><label for="__tabbed_3_3">Svelte</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useEffect</span><span class="p">,</span><span class="w"> </span><span class="nx">useRef</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
-<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components'</span><span class="p">;</span>
-
-<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">GeneratedDashboard</span><span class="p">({</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">container</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useRef</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
-<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">.</span><span class="nx">current</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span>
-<span class="w">      </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="s1">'/bi-components/bi-components.js'</span><span class="p">,</span>
-<span class="w">    </span><span class="p">});</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">destroy</span><span class="p">();</span>
-<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">html</span><span class="p">]);</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">ref</span><span class="o">=</span><span class="p">{</span><span class="nx">container</span><span class="p">}</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">height</span><span class="o">:</span><span class="w"> </span><span class="mf">600</span><span class="w"> </span><span class="p">}}</span><span class="w"> </span><span class="p">/&gt;;</span>
-<span class="p">}</span>
-</code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">setup</span><span class="p">&gt;</span>
-<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ref</span><span class="p">,</span><span class="w"> </span><span class="nx">onMounted</span><span class="p">,</span><span class="w"> </span><span class="nx">onBeforeUnmount</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vue'</span><span class="p">;</span>
-<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components'</span><span class="p">;</span>
-
-<span class="kd">const</span><span class="w"> </span><span class="nx">props</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">defineProps</span><span class="p">([</span><span class="s1">'html'</span><span class="p">,</span><span class="w"> </span><span class="s1">'resolveQuery'</span><span class="p">]);</span>
-<span class="kd">const</span><span class="w"> </span><span class="nx">container</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ref</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
-<span class="kd">let</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">;</span>
-<span class="nx">onMounted</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">.</span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">html</span><span class="o">:</span><span class="w"> </span><span class="nx">props</span><span class="p">.</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="nx">props</span><span class="p">.</span><span class="nx">resolveQuery</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="s1">'/bi-components/bi-components.js'</span><span class="p">,</span>
-<span class="w">  </span><span class="p">});</span>
-<span class="p">});</span>
-<span class="nx">onBeforeUnmount</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dashboard</span><span class="o">?</span><span class="p">.</span><span class="nx">destroy</span><span class="p">());</span>
-<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-
-<span class="p">&lt;</span><span class="nt">template</span><span class="p">&gt;</span>
-  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">ref</span><span class="o">=</span><span class="s">"container"</span> <span class="na">style</span><span class="o">=</span><span class="s">"height: 600px"</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
-<span class="p">&lt;/</span><span class="nt">template</span><span class="p">&gt;</span>
-</code></pre></div>
-</div>
-<div class="tabbed-block">
+<p>Without the wrappers (Svelte, or any framework), create the frame when the component is mounted, and destroy it when it is removed. Copy the folder <code>node_modules/bi-components/dist/</code> to your public folder (here as <code>/bi-components/</code>), and give <code>components</code> the address of the <code>bi-components.js</code> in it: see <a href="../install/#a-host-with-npm">A Host with npm</a>. The <a href="../../examples/ai-sdk/">example on the Vercel AI SDK</a> does this in Next.js.</p>
 <div class="highlight"><pre><span></span><code>&lt;script&gt;
   import { embedDashboard } from 'bi-components';
   let { html, resolveQuery } = $props();
@@ -2986,9 +2944,6 @@
 
 &lt;div use:sandbox style="height: 600px"&gt;&lt;/div&gt;
 </code></pre></div>
-</div>
-</div>
-</div>
 <p>The <a href="../../examples/react-app/#sandbox-a-dashboard-someone-else-wrote">React app</a>, the <a href="../../examples/vue-app/#sandbox-a-dashboard-someone-else-wrote">Vue app</a> and the <a href="../../examples/svelte-app/#sandbox-a-dashboard-someone-else-wrote">SvelteKit app</a> of the examples do this with a FastAPI server, and change the viewer with <code>setState</code>.</p>
 <p>To show another dashboard in the same frame, call <code>dashboard.load(otherHtml)</code> instead of creating a new one; <code>dashboard.setState(...)</code> changes the theme or the filters without reloading. See <a href="../sandbox/#5-drive-the-dashboard">Drive the dashboard</a>.</p>
 <h2 id="what-to-know">What to know<a class="headerlink" href="#what-to-know" title="Permanent link">¶</a></h2>

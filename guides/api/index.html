@@ -2944,58 +2944,7 @@
 <h3 id="named-measures-no-table">Named measures: no <code>table</code><a class="headerlink" href="#named-measures-no-table" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"region"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;</span>
 </code></pre></div>
-<table>
-<thead>
-<tr>
-<th>HTML attribute</th>
-<th>Query field</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td></td>
-<td><code>mode: "semantic"</code></td>
-</tr>
-<tr>
-<td><code>measure</code></td>
-<td><code>metrics: string[]</code></td>
-</tr>
-<tr>
-<td><code>by</code> + <code>breakdown-by</code></td>
-<td><code>dimensions: string[] \| null</code></td>
-</tr>
-<tr>
-<td><code>attributes="store_name,city"</code></td>
-<td><code>attributes: string[] \| null</code></td>
-</tr>
-<tr>
-<td><code>time="day\|week\|month\|quarter\|year"</code></td>
-<td><code>date_granularity</code></td>
-</tr>
-<tr>
-<td><code>compare="year\|month\|previous"</code></td>
-<td><code>period_comparison_method</code> (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>)</td>
-</tr>
-<tr>
-<td><code>sort-by</code> (<code>"revenue desc"</code>), <code>limit</code></td>
-<td><code>sort_by</code>, <code>sort_ascending</code>, <code>limit</code></td>
-</tr>
-<tr>
-<td><code>param-*</code></td>
-<td><code>params</code></td>
-</tr>
-<tr>
-<td>the filters of the page, minus the component's own dimension</td>
-<td><code>filters</code></td>
-</tr>
-<tr>
-<td>the period of the page</td>
-<td><code>date_range</code></td>
-</tr>
-</tbody>
-</table>
-<p><code>time</code> and <code>compare</code> written without a value follow the option of the same meaning (<code>date_granularity</code>, <code>period_comparison_method</code>), so an <code>&lt;option-filter option="date_granularity"&gt;</code> can drive them.</p>
-<p>What your code answers, field by field: <a href="../query-engine/">Your metrics engine</a>.</p>
+<p>sends <code>{ "mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"], "period_comparison_method": "yoy", ... }</code>, with the filters and the period of the page. Each field, the attribute it comes from, and what your code answers: <a href="../query-engine/#from-a-tag-to-a-query">Your metrics engine: from a tag to a query</a>.</p>
 <h3 id="sql-expressions-table">SQL expressions: <code>table="..."</code><a class="headerlink" href="#sql-expressions-table" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(stock_value)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"company"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"sector"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"avg(stock_value) desc"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"20"</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -3024,14 +2973,7 @@
 </code></pre></div>
 <p>The library carries <code>params</code> without interpreting them (they also keep two score cards apart when batching). A Host <strong>drops them unless it validates them</strong>, with <code>sanitizeParams</code>.</p>
 <h3 id="meta"><code>meta</code><a class="headerlink" href="#meta" title="Permanent link">¶</a></h3>
-<p>Optional help for the display, in the answer <code>{ rows, meta }</code>:</p>
-<ul>
-<li><code>time_col</code>: name of the time column of a time series (<code>&lt;line-chart measure="revenue" time="month"&gt;</code> has no <code>by</code>).</li>
-<li><code>formats</code>: <code>{ column: "eur" | "pct" | "int" | "dec" }</code>, used by axes, tooltips, score cards and tables. An explicit <code>format="eur"</code> / <code>format="revenue:eur"</code> attribute wins.</li>
-<li><code>comparisons</code>: <code>{ metric: column holding the comparison value }</code>. Score cards show a colored variation badge, line and bar charts draw the comparison period.</li>
-<li><code>labels</code>: <code>{ column: display name }</code>.</li>
-</ul>
-<p>In a static page, <code>meta.sql</code> holds the SQL that was run.</p>
+<p>Optional help for the display, in the answer <code>{ rows, meta }</code>: <code>formats</code>, <code>labels</code>, <code>time_col</code>, <code>comparisons</code>. See <a href="../query-engine/#the-answer">Your metrics engine: the answer</a>. In a static page, <code>meta.sql</code> holds the SQL that was run.</p>
 <h2 id="source-api"><code>&lt;source-api&gt;</code><a class="headerlink" href="#source-api" title="Permanent link">¶</a></h2>
 <p>Sends the queries of a page to your server: the <a href="../backend/">backend setup</a>.</p>
 <div class="highlight"><pre><span></span><code>POST &lt;url&gt;   { ...body, "queries": { "q1": query, "q2": query } }
@@ -3168,10 +3110,6 @@
 <tr>
 <td><code>print</code></td>
 <td><code>false</code> by default. <code>true</code>: <code>print()</code> of the handle can ask the frame for a copy of the dashboard and print it. See <a href="../sandbox/#print-a-dashboard">Print a dashboard</a> and <a href="../security/#print">its checks</a>.</td>
-</tr>
-<tr>
-<td><code>downloads</code></td>
-<td><code>false</code> by default: a dashboard cannot save a file, and its components show no <a href="../../components/#download">download</a> button. <code>true</code>: the Host saves the files the dashboard asks for, after <a href="../security/#downloads">its checks</a> (CSV and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function <code>downloads({ name, type, content })</code> is called with each checked file before it is saved, to log it or send it to your own export service; return <code>false</code> to refuse it, or when you handled it yourself.</td>
 </tr>
 <tr>
 <td><code>autoHeight</code></td>

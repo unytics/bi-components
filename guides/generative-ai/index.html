@@ -2743,10 +2743,10 @@
   <div class="flow__box flow__box--yours"><strong>Your application</strong>Checks every query, applies the viewer's rights, answers</div>
 </div>
 
-<p>The model gets a <strong>system prompt</strong> that describes the tags and your data dictionary, and answers with HTML. The <a href="#the-conversation-loop">conversation loop</a> checks that HTML and sends the problems back to the model. <code>embedDashboard</code> shows what passed in a <strong>sandboxed frame</strong>, whose components ask your engine for data: it refuses the names it does not know, applies the viewer's rights and answers. Everything after the model is the <a href="../sandbox/">sandbox setup</a>, unchanged: it does not depend on who wrote the HTML.</p>
+<p>The model gets a <strong>system prompt</strong> that describes the tags and your data dictionary, and answers with HTML. The <a href="#the-conversation-loop">conversation loop</a> checks it and sends the problems back to the model. What passes is shown by the <a href="../sandbox/">sandbox setup</a>, unchanged: it does not depend on who wrote the HTML.</p>
 <h2 id="why-this-format-suits-a-model">Why this format suits a model<a class="headerlink" href="#why-this-format-suits-a-model" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>What it writes is contained.</strong> The HTML and its scripts run in a frame that can reach no server and cannot read your page. Your engine checks every request on the server, with the rights of the viewer, whoever wrote the page. See the <a href="../security/">security model</a>.</li>
+<li><strong>What it writes is contained.</strong> The HTML and its scripts run in a frame that can reach no server and cannot read your page; your engine answers with the rights of the viewer. See the <a href="../security/">security model</a>.</li>
 <li><strong>Small and declarative.</strong> <code>&lt;bar-chart measure="revenue" by="country"&gt;</code> is the whole chart. There is no code to get wrong, no library version, no build. When no tag fits, the model can write a script with <a href="https://echarts.apache.org/">ECharts</a> and the same data access, in the same sandbox.</li>
 <li><strong>Mistakes are visible, not dangerous.</strong> The validator and a refused query say what is wrong, in words the model reads: it corrects the page in one turn.</li>
 <li><strong>Iteration is cheap.</strong> "Compare with last year" changes one attribute. The whole page is small enough to be rewritten at each turn.</li>
@@ -2856,7 +2856,7 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 <p>Things that work well in practice:</p>
 <ul>
 <li><strong>Give labels and units</strong> with each measure (<code>avg_order_value: Average order value (eur)</code>), so the model picks the right one from a business question.</li>
-<li><strong>Forbid CSS, and let the frame lay the page out.</strong> A Host gives every dashboard <a href="../customization/#layout"><code>layout.css</code></a>: the model writes the tags in reading order, with <code>&lt;div class="bic-row"&gt;</code> for charts side by side and <code>&lt;tab-group&gt;</code> for tabs, and one line of the prompt says so. A <a href="../sandbox/#a-css-framework-for-generated-dashboards">CSS framework</a> the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.</li>
+<li><strong>Forbid CSS, and let the frame lay the page out.</strong> A Host gives every dashboard <a href="../customization/#layout"><code>layout.css</code></a>: the model writes the tags in reading order, with <code>&lt;div class="bic-row"&gt;</code> for charts side by side and <code>&lt;tab-group&gt;</code> for tabs, and one line of the prompt says so. A <a href="../customization/#a-css-framework-for-generated-dashboards">CSS framework</a> the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.</li>
 <li><strong>Keep charts to one or two measures.</strong> A bar, line or area chart takes several (<code>measure="revenue, margin_rate"</code>), and a second axis for a rate; more than two makes generated charts hard to read.</li>
 </ul>
 <h2 id="the-conversation-loop">The conversation loop<a class="headerlink" href="#the-conversation-loop" title="Permanent link">¶</a></h2>
@@ -3064,7 +3064,7 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 <span class="kd">const</span><span class="w"> </span><span class="nx">problems</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[...</span><span class="nx">errors</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">warnings</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">warning</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="s1">'unknown-tag'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unknown-attribute'</span><span class="p">].</span><span class="nx">includes</span><span class="p">(</span><span class="nx">warning</span><span class="p">.</span><span class="nx">code</span><span class="p">))];</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">problems</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">problem</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`line </span><span class="si">${</span><span class="nx">problem</span><span class="p">.</span><span class="nx">line</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">problem</span><span class="p">.</span><span class="nx">message</span><span class="si">}</span><span class="sb">`</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">'\n'</span><span class="p">);</span><span class="w">   </span><span class="c1">// for the model</span>
 </code></pre></div>
-<p>An unknown element (<code>&lt;my-widget&gt;</code>) and an attribute that looks like one of the component (<code>group-by</code>) are warnings, not errors, since a page may have its own; any other attribute is accepted. The conversation loop treats both as problems. With <code>dictionary</code>, a measure or a dimension the server does not know is an error too, with the names it knows; with its <code>synonyms</code>, <code>measure="turnover"</code> gets <code>Did you mean "revenue"?</code>. A <a href="../measures-and-sql/#the-validator">file of measures</a> gives this dictionary. With <code>setup: 'sandbox'</code>, so is what a sandboxed frame refuses: a <code>where</code> attribute, a <code>&lt;source-table&gt;</code>. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the <a href="../api/#validatedashboardhtml-options">JavaScript API</a>.</p>
+<p>An unknown element (<code>&lt;my-widget&gt;</code>) and an attribute that looks like one of the component (<code>group-by</code>) are warnings, since a page may have its own; the conversation loop treats both as problems. With <code>dictionary</code> (a <a href="../measures-and-sql/#the-validator">file of measures</a> gives it), an unknown measure is an error, with the names it knows and its synonyms: <code>measure="turnover"</code> gets <code>Did you mean "revenue"?</code>. With <code>setup: 'sandbox'</code>, so is what a sandboxed frame refuses. The validator reads text and runs nothing: your application still checks every query. Every code and option: <a href="../api/#validatedashboardhtml-options">JavaScript API</a>.</p>
 <p>On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--dictionary<span class="w"> </span>dictionary.json
 npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--measures<span class="w"> </span>measures.json<span class="w">   </span><span class="c1"># a file of measures, in JSON</span>
@@ -3102,33 +3102,8 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 </code></pre></div>
 <p>An agent built on A2UI or json-render places components from a catalog instead: BI Components ships one for each, <code>bi-components/a2ui</code> and <code>bi-components/json-render</code>, with your measures in their instructions and the validator on what the agent wrote. <code>bi-components/markdoc</code> gives the tags as Markdoc tags, for an agent or a site that writes Markdoc. See <a href="../generative-ui-catalogs/">A2UI, json-render and Markdoc catalogs</a>, and <a href="../../examples/generative-ui/">the same conversation in the three formats</a>.</p>
 <h2 id="named-measures-or-sql-expressions">Named measures, or SQL expressions<a class="headerlink" href="#named-measures-or-sql-expressions" title="Permanent link">¶</a></h2>
-<p>Both work, with the same components and the same sandbox. You choose what the model is allowed to ask for:</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>The model writes</th>
-<th>Your application checks</th>
-<th>Choose it when</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Named measures</strong></td>
-<td>Names of your dictionary: <code>measure="revenue" by="country"</code></td>
-<td>That each name exists; it then computes the measure its own way</td>
-<td>You have governed definitions (a semantic layer, dbt metrics, SQL views) and want one definition of each figure</td>
-</tr>
-<tr>
-<td><strong>SQL expressions</strong></td>
-<td>Expressions on tables you expose: <code>table="orders" measure="sum(revenue)" by="country"</code></td>
-<td>Your engine refuses statements, sub-queries and unsafe functions, and accepts only the tables and columns you expose (the Host checks first, as a convenience)</td>
-<td>You want the model to explore the data freely, without defining measures first</td>
-</tr>
-</tbody>
-</table>
-<p>In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. One application can accept both, and also queries it holds by their names. The playground uses named measures; the <a href="../../examples/sandbox-direct-queries/">direct SQL example</a> shows the other way, with the SQL that was run. In code: <a href="../sandbox/#4-named-measures-sql-expressions-named-queries">Named measures, SQL expressions, named queries</a>.</p>
-<p>A generated dashboard runs with the rights of its <strong>viewer</strong>, not of its author: it can ask for what your engine allows and set filters, but never read your page, see more rows than the viewer may, or send data to another server. What remains your application's responsibility is in the <a href="../security/">security model</a>.</p>
+<p>Both work, with the same components and the same sandbox, and one application can accept both. The model writes names of your dictionary (<code>measure="revenue" by="country"</code>), for one governed definition of each figure, or SQL expressions on the tables you expose (<code>table="orders" measure="sum(revenue)"</code>), to ask any question without defining measures first. It never sends a full SQL statement: your engine builds the query. The playground uses named measures; the <a href="../../examples/sandbox-direct-queries/">direct SQL example</a> shows the other way, with the SQL that was run. When to choose which, and what your engine checks: <a href="../measures-and-sql/">Measures and SQL</a>.</p>
+<p>A generated dashboard runs with the rights of its <strong>viewer</strong>, not of its author: see the <a href="../security/">security model</a>.</p>
 <h2 id="want-this-on-your-data">Want this on your data?<a class="headerlink" href="#want-this-on-your-data" title="Permanent link">¶</a></h2>
 <p>The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, <a href="../semantic-layers/#metricflow">dbt metrics</a>, or plain SQL views) behind the Host, and connecting the model of your choice. <a href="https://www.linkedin.com/in/paul-marcombes">Contact me on LinkedIn</a> or <a href="https://github.com/unytics/bi-components/issues">open an issue</a>.</p>
 

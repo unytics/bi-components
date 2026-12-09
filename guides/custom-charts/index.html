@@ -2793,7 +2793,7 @@
 <h2 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h2>
 <p>The same script, with two differences:</p>
 <ul>
-<li><strong>Nothing can be imported.</strong> The frame cannot download a module by its address. ECharts is there for any dashboard that mentions <code>echarts</code>, before its scripts run; a library you want every dashboard to have goes in the <a href="../sandbox/#6-give-dashboards-a-look"><code>resources</code></a> of the Host, as a classic script.</li>
+<li><strong>Nothing can be imported.</strong> The frame cannot download a module by its address. ECharts is there for any dashboard that mentions <code>echarts</code>, before its scripts run; a library you want every dashboard to have goes in the <a href="../customization/#in-a-sandboxed-frame"><code>resources</code></a> of the Host, as a classic script.</li>
 <li><strong>A failure is reported to the Host</strong>, through <code>onRuntimeError</code>, which is how a generated script gets corrected.</li>
 </ul>
 <p>The system prompt of the playground teaches a model these few lines: see <a href="../generative-ai/#the-system-prompt">Generative AI</a>. Every member of <code>window.dashboard</code> is listed in the <a href="../api/#windowdashboard">JavaScript API</a>.</p>

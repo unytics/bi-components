@@ -3076,7 +3076,7 @@
 <p>The frame gets the components of a dashboard: charts, score cards, tables, filters. It does not get <code>&lt;source-table&gt;</code>, <code>&lt;source-api&gt;</code> nor DuckDB: in a frame the data stays with the Host.</p>
 <h2 id="what-the-frame-can-reach">What the frame can reach<a class="headerlink" href="#what-the-frame-can-reach" title="Permanent link">¶</a></h2>
 <p>A dashboard can already run any script of its own, so giving it a library gives it no new power. What matters is the network: which requests the frame can make, and who receives them.</p>
-<p>The frame can request <code>bi-components.js</code>, <code>echarts.js</code> and <code>ssf.js</code> from the folder of <code>bi-components.js</code>, and the files of <a href="../sandbox/#6-give-dashboards-a-look"><code>resources</code></a>, nothing else. Two things remain:</p>
+<p>The frame can request <code>bi-components.js</code>, <code>echarts.js</code> and <code>ssf.js</code> from the folder of <code>bi-components.js</code>, and the files of <a href="../customization/#in-a-sandboxed-frame"><code>resources</code></a>, nothing else. Two things remain:</p>
 <ul>
 <li><strong>The servers of these files see the viewer's address</strong>, as for any page that uses a CDN. <code>bi-components.js</code> and its libraries are usually answered by the browser cache.</li>
 <li><strong>A dashboard can add a query string to an allowed address</strong> (<code>.../bi-components.js?anything</code>): a policy does not compare query strings. Those bytes reach the logs of that server, which the author of the dashboard cannot read.</li>

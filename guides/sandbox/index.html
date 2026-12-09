@@ -2884,10 +2884,7 @@
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">callYourEndpoint</span><span class="p">(</span><span class="nx">query</span><span class="p">);</span><span class="w">   </span><span class="c1">// which checks again, whatever the mode</span>
 <span class="p">},</span>
 </code></pre></div>
-<p><strong>Named measures</strong> give one definition of each figure, and nothing but names crosses the frame: they are what a model handles best.</p>
-<p><strong>SQL expressions</strong> let a dashboard explore a table freely. Before <code>resolveQuery</code>, the Host has checked each expression: one expression, no statement or sub-query, no comment, no function outside a list of safe ones. <code>validateTableSpec</code> adds which tables and columns exist. These checks give a quick error in the browser; they are not the security boundary. Your server checks every query itself, as for any request: <code>compileSQL</code> (or <code>compile_sql</code> in Python) does both checks and writes the SQL. See <a href="../security/#what-your-engine-must-check">What your engine must check</a>.</p>
-<p><strong>Named queries</strong> keep a whole query on your side, for a custom chart that needs rows of a shape no component asks for.</p>
-<p>Refuse a mode you do not want: throw an <code>Error</code> with a message saying so.</p>
+<p>Before <code>resolveQuery</code>, the Host has checked each SQL expression (one expression, no statement, no function outside a safe list), and <code>validateTableSpec</code> adds which tables and columns exist. That gives a quick error in the browser; your server checks every query again, with <code>compileSQL</code> (or <code>compile_sql</code> in Python): see <a href="../measures-and-sql/#on-your-api">Measures and SQL</a> and <a href="../security/#what-your-engine-must-check">what your engine must check</a>. Refuse a mode you do not want: throw an <code>Error</code> that says so.</p>
 <h3 id="views-written-by-the-model">Views written by the model<a class="headerlink" href="#views-written-by-the-model" title="Permanent link">¶</a></h3>
 <p>Some questions the measures cannot answer: a top N within each group, a moving average, a share within a group, a join with another table. With an engine that takes <strong>views</strong>, a model may write one <code>&lt;source-view&gt;</code>: one SELECT on the tables you allow, which its components read with <code>table="its name"</code>. It is opt-in, and the view never reaches the frame:</p>
 <ol>
@@ -2907,8 +2904,8 @@
 <span class="n">engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">row_level_filters</span><span class="p">,</span> <span class="n">views</span><span class="o">=</span><span class="n">answer</span><span class="p">[</span><span class="s2">"views"</span><span class="p">])</span>
 </code></pre></div>
 <p>The engine declares <code>views</code> in its capabilities (<code>{dialect, tables, max_views}</code>): the reference of the components given to a model then lists <code>&lt;source-view&gt;</code>, and the validator accepts it in the sandbox. Without it, <code>&lt;source-view&gt;</code> stays <code>not-allowed-in-sandbox</code>.</p>
-<p>The answers of a view are marked <code>meta.certified: false</code>, and its components show an "Exploratory" badge (the <code>badge</code> part, see <a href="../customization/#parts">Customization</a>): a view is a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.</p>
-<p>Today the views run in DuckDB. Running them on a warehouse (BigQuery, Snowflake), and materializing them there, is planned: the checks are written for any dialect sqlglot reads, the execution is not yet. The security model is in <a href="../security/#views-written-by-the-model">Views written by the model</a>. The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> has an "Exploration (views)" engine to try it.</p>
+<p>The answers of a view carry <code>meta.certified: false</code>, and its components show an "Exploratory" badge (the <code>badge</code> <a href="../customization/#parts">part</a>): a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.</p>
+<p>Today the views run in DuckDB; running and materializing them on a warehouse (BigQuery, Snowflake) is planned. The rules: <a href="../security/#views-written-by-the-model">Views written by the model</a>. To try it: the "Exploration (views)" engine of the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>.</p>
 <h2 id="5-drive-the-dashboard">5. Drive the dashboard<a class="headerlink" href="#5-drive-the-dashboard" title="Permanent link">¶</a></h2>
 <p><code>embedDashboard</code> returns a handle. Nothing here reloads the frame, except <code>load</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="nx">dashboard</span><span class="p">.</span><span class="nx">setState</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span><span class="w">                 </span><span class="c1">// theme, filters, period, variables</span>
@@ -2974,33 +2971,7 @@
 </code></pre></div>
 <p>The frame keeps <code>connect-src 'none'</code>. See <a href="../semantic-layers/#in-a-sandboxed-frame">Cube: in a sandboxed frame</a>, and <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries"><code>docs/examples/sandbox-direct-queries</code></a> for DuckDB-WASM.</p>
 <h2 id="what-a-dashboard-can-and-cannot-do">What a dashboard can and cannot do<a class="headerlink" href="#what-a-dashboard-can-and-cannot-do" title="Permanent link">¶</a></h2>
-<table>
-<thead>
-<tr>
-<th>It can</th>
-<th>It cannot</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Ask for what your engine allows, within the viewer's rights</td>
-<td>Send a SQL statement, or get a measure, table or column your engine refuses</td>
-</tr>
-<tr>
-<td>Display anything inside its frame, including custom charts</td>
-<td>Read your page, its cookies, storage or tokens</td>
-</tr>
-<tr>
-<td>Set filters and options</td>
-<td>See more rows than its viewer is allowed to</td>
-</tr>
-<tr>
-<td>Run scripts with ECharts and the same data access as the components</td>
-<td>Send data to another server</td>
-</tr>
-</tbody>
-</table>
-<p>What the sandbox guarantees, the attacks it was tested against, and what remains your application's job: <a href="../security/">Security model</a>.</p>
+<p>It can ask for what your engine allows, show anything in its frame and run scripts with ECharts. It cannot read your page, send data to another server, or see more rows than its viewer may. What the sandbox guarantees, the attacks it was tested against, and what remains your application's job: <a href="../security/">Security model</a>.</p>
 <h2 id="the-files">The files<a class="headerlink" href="#the-files" title="Permanent link">¶</a></h2>
 <p>A Host uses five files, in one folder, and loads only the first itself:</p>
 <table>
@@ -3015,12 +2986,12 @@
 <tr>
 <td><code>bi-components-host.js</code></td>
 <td>In your page: <code>embedDashboard</code>, <code>restrictFilters</code>, <code>validateTableSpec</code></td>
-<td>39 kB</td>
+<td>56 kB</td>
 </tr>
 <tr>
 <td><code>bi-components.js</code></td>
 <td>In each frame: the components</td>
-<td>68 kB, downloaded once for every frame</td>
+<td>107 kB, downloaded once for every frame</td>
 </tr>
 <tr>
 <td><code>layout.css</code></td>

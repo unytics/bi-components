@@ -115,21 +115,19 @@ Click a bar: the rest of the page is filtered. `Ctrl` / `Cmd` + click selects se
 
 -   **Bring your own engine**
 
-    Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one [documented contract](guides/query-engine.md). Or, when you have no engine yet, a [file of measures](guides/measures-and-sql.md).
+    Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one [documented contract](guides/query-engine.md). No engine yet? A [file of measures](guides/measures-and-sql.md) next to a CSV or Parquet file, as on this page; the tags move to your engine later without a change.
 
 -   **Made for LLMs**
 
-    A short vocabulary a model writes well, a [validator](guides/generative-ai.md#check-before-you-show) whose errors go back to the model, and no data in what it writes: names of measures by default, SQL expressions only where your server allows them, never a whole query.
+    A short vocabulary a model writes well, a [validator](guides/generative-ai.md#check-before-you-show) whose errors go back to the model, and a [sandbox](guides/sandbox.md) for what it writes. Names of measures, or [direct SQL](guides/measures-and-sql.md#direct-sql) on the tables you expose.
 
 -   **In the apps you already have**
 
-    Streamlit, React, Vue, a plain page, your documentation, or [Claude and ChatGPT through MCP Apps](guides/mcp-apps.md): the same tags everywhere, one script, no build.
+    Streamlit, React, Vue, a plain page, your [documentation](guides/static-page.md#charts-in-your-docs) (this site's pages hold live dashboards), or [Claude and ChatGPT through MCP Apps](guides/mcp-apps.md): the same tags everywhere, one script, no build.
 
 </div>
 
 <br>
-
-## How it fits
 
 <div class="flow">
   <div class="flow__box flow__box--yours"><strong>Who writes</strong>Your developers, your users, or an LLM</div>
@@ -141,65 +139,23 @@ Click a bar: the rest of the page is filtered. `Ctrl` / `Cmd` + click selects se
   <div class="flow__box"><strong>Your data</strong>Snowflake, DuckDB, Postgres, files…</div>
 </div>
 
-| Who writes the dashboard | It runs | Guide |
-|---|---|---|
-| Your developers, in your app | In your page, queries sent to your API | [Your backend](guides/backend.md) |
-| An LLM, or your users | In an isolated frame of your page: the generated code cannot read your app or reach the network | [Sandbox](guides/sandbox.md) · [Generative AI](guides/generative-ai.md) |
-| An LLM, in an assistant | In Claude or ChatGPT, on the same engine | [MCP Apps](guides/mcp-apps.md) |
-
 <br>
 
 ## In production
 
 A large retail network uses BI Components to add a conversational interface to an existing Streamlit app, used by **thousands of people in stores and at headquarters**. They have no account on the warehouse. Their questions are answered by the company's own metrics engine, with its own comparable periods, which runs some queries on Snowflake and others on DuckDB. The same tags are then offered to the teams that build the other business apps.
 
-No BI tool, data agent or assistant fitted: each one brings its own engine, its own accounts or its own interface.
-
-<br>
-
-## Why not build it yourself?
-
-With a coding agent, a few chart components, an endpoint and a prompt take a few weeks. Then come the parts that take the months:
-
-<div class="grid cards" markdown>
-
--   **What a business dashboard needs**
-
-    Clicks that filter every other component, comparisons with the period before, pivots whose totals come from the engine, cell rules and sparklines, periods such as "last quarter", downloads to CSV and Excel, print, the selection in the address.
-
--   **What an LLM needs**
-
-    A vocabulary small enough to write right, a [reference](guides/generative-ai.md#the-system-prompt) that fits in a prompt, a validator with errors written for the model, and a frame where what it writes cannot read your app or send data out.
-
--   **What ten apps need**
-
-    Versions, a changelog, a [contract](guides/query-engine.md) between the tags and the engine that does not move, tests in three browsers, and one library to update instead of ten copies.
-
-</div>
-
-[BI Components vs building it yourself](compare/build-it-yourself.md){ .md-button }
+No BI tool, data agent or assistant fitted: each one brings its own engine, its own accounts or its own interface. And building it yourself takes weeks for the first charts, then months for the rest: [BI Components vs building it yourself](compare/build-it-yourself.md).
 
 <br>
 
 ## Security, where it belongs
 
-- **Generated code runs isolated in the browser.** A dashboard written by a model runs in a sandboxed frame with no network: it cannot read your app, its cookies or its tokens, and cannot send data out.
-- **No generated query runs on your server, unless you opt in.** Your server receives names, values and, if you allow them, single SQL expressions. It writes the query itself. Views a model writes are opt-in, read-only and checked by your server: their SQL never goes through the frame.
-- **Your engine decides.** It checks every query and answers with the rights of the person looking. The browser checks a query first, to give the model a quick error; that is a convenience, not the boundary.
+- **Generated code runs isolated in the browser**, in a frame with no network: it cannot read your app, its cookies or its tokens.
+- **No generated query runs on your server, unless you opt in.** It receives names, values and, if you allow them, SQL expressions, and writes the query itself.
+- **Your engine decides**, with the rights of the person looking. The checks in the browser give the model a quick error; they are not the boundary.
 
 [Security model](guides/security.md){ .md-button }
-
-<br>
-
-## No engine yet? Point the tags at a file
-
-A CSV or Parquet file and a [file of measures](guides/measures-and-sql.md) are enough: DuckDB runs in the browser, the dashboard above works this way, and the same tags move to your engine later without a change. The tags also go in your documentation: this site is written with MkDocs, and its pages hold live dashboards. See [Charts in your docs](guides/static-page.md#charts-in-your-docs).
-
-``` html
-<source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>
-<bar-chart measure="revenue" by="country"></bar-chart>
-<script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
-```
 
 <br>
 
@@ -1701,13 +1657,15 @@ The three are independent: choose one answer to each, then start from the closes
 **An HTML page.** The tags as they are, and one script. Closest example: the [sales dashboard](https://unytics.io/bi-components/examples/sales-dashboard/).
 
 ``` html title="sales-dashboard/index.html"
---8<-- "docs/examples/sales-dashboard/index.html:library"
+<script type="module" src="../../src/bi-components.js"></script>
 ```
 
 **Svelte.** The same tags in the template, no wrapper. The library is loaded once the page is in the browser, since SvelteKit first renders it on the server. Closest example: [a Svelte app](svelte-app.md).
 
 ``` svelte title="svelte-static/src/routes/+page.svelte"
---8<-- "docs/examples/svelte-static/src/routes/+page.svelte:load"
+onMount(() => {
+  loadComponents();
+});
 ```
 
 **React or Vue.** One component per tag, with the same attributes. Closest examples: [a React app](react-app.md), [a Vue app](vue-app.md).
@@ -1715,35 +1673,65 @@ The three are independent: choose one answer to each, then start from the closes
 === "React"
 
     ``` jsx title="react-static/src/App.jsx"
-    --8<-- "docs/examples/react-static/src/App.jsx:import"
+    import {
+      Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
+    } from 'bi-components/react';
 
-    --8<-- "docs/examples/react-static/src/App.jsx:cards"
+    <ScoreCard title="Revenue" measure="revenue" compare="year" />
+    <ScoreCard title="Orders" measure="orders" compare="year" />
+    <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
     ```
 
 === "Vue"
 
     ``` vue title="vue-static/src/App.vue"
-    --8<-- "docs/examples/vue-static/src/App.vue:import"
+    import {
+      Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
+    } from 'bi-components/vue';
 
-    --8<-- "docs/examples/vue-static/src/App.vue:cards"
+    <ScoreCard title="Revenue" measure="revenue" compare="year" />
+    <ScoreCard title="Orders" measure="orders" compare="year" />
+    <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
     ```
 
 **Docusaurus.** The React components, written in the MDX pages. Closest example: [metrics documentation in Docusaurus](docusaurus-site.md).
 
 ``` jsx title="docusaurus/docs/revenue.mdx"
---8<-- "docs/examples/docusaurus/docs/revenue.mdx:cards"
+<div className="metrics__kpis">
+  <ScoreCard measure="revenue" compare="year" sparkline="week" />
+  <ScoreCard measure="orders" compare="year" />
+  <ScoreCard measure="avg_order_value" compare="year" />
+</div>
 ```
 
 **Streamlit.** One element of the page, in Python; the queries are answered in Python too. Closest example: [in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/).
 
 ``` python title="streamlit-basic/app.py"
---8<-- "docs/examples/streamlit-basic/app.py:dashboard"
+dashboard(
+    dashboard_html(),
+    resolve_query=resolve_query,
+    height=720,
+    theme="dark" if dark else "light",
+    state={
+        "date_range": ["2026-06-01", "2026-11-29"],
+        # What the answers depend on besides the queries. When one changes, the dashboard asks again,
+        # and answers computed before are never shown.
+        "variables": {"profile": profile, "locale": "en-GB"},
+    },
+    # A dashboard per viewer: another viewer starts with no filter (one they could not see would refuse everything)
+    key=key,
+    # Each event, with `dashboard` set to the key: the queries from Python, the rest from the browser
+    on_event=lambda event: log_event({**event, "session": session}),
+)
 ```
 
 **A chat.** A tool of the model returns the dashboard, and the chat draws it in a sandboxed frame. Closest examples: [a chat on the Vercel AI SDK](ai-sdk.md) (below), [a dashboard in Open WebUI](open-webui.md), [an MCP App](../guides/mcp-apps.md#run-the-example) for Claude or ChatGPT. To place components among the other components of an agent's interface, or in its text: [the conversations in A2UI, json-render and Markdoc](generative-ui/README.md).
 
 ``` tsx title="ai-sdk/components/Dashboard.tsx"
---8<-- "docs/examples/ai-sdk/components/Dashboard.tsx:embed"
+useEffect(() => {
+  const dashboard = embedDashboard(ref.current!, { json, components: COMPONENTS, resolveQuery: resolveQuery(`${BASE}/api/queries`), autoHeight: true });
+  return () => dashboard.destroy();
+}, [json]);
 ```
 
 ## 2. Who writes it?
@@ -1755,13 +1743,35 @@ The three are independent: choose one answer to each, then start from the closes
 === "HTML"
 
     ``` js title="sales-dashboard-sandbox/index.html"
-    --8<-- "docs/examples/sales-dashboard-sandbox/index.html:embed"
+    const embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: await (await fetch('dashboard.html')).text(),
+      title: 'Sales dashboard',
+      autoHeight: true,
+      // The selection lives in the address of this page: filter, copy the address, open it in another tab
+      state: readUrlState(),
+      onStateChange: writeUrlState,
+      // Each query of the frame: any table, column or function outside the list is refused, then DuckDB runs it
+      async resolveQuery(spec) {
+        validateTableSpec(spec, tables);
+        const { rows } = await window.dashboard.query(spec);
+        return { rows, meta: {} };
+      },
+    });
     ```
 
 === "React"
 
     ``` jsx title="react-sandbox/src/App.jsx"
-    --8<-- "docs/examples/react-sandbox/src/App.jsx:embed"
+    <SandboxedDashboard
+      ref={dashboard}
+      html={html}
+      resolveQuery={resolveQuery}
+      components={new URL('bi-components.js', LIBRARY).href}
+      state={{ variables: { profile } }}
+      lang="en"
+      autoHeight
+      className="sandbox"
+    />
     ```
 
 In a chat, Streamlit or an MCP App, the dashboard is always in a sandbox.
@@ -1777,13 +1787,23 @@ A CSV, Parquet or JSON file loaded into DuckDB in the page. No server: SQL expre
 === "Static"
 
     ``` html title="sales-dashboard/index.html"
-    --8<-- "docs/examples/sales-dashboard/index.html:source"
+    <source-table
+      name="orders"
+      url="../data/orders.csv"
+      columns="*, date_trunc('month', date) as month"
+      date-column="date">
+    </source-table>
     ```
 
 === "Sandbox"
 
     ``` js title="sales-dashboard-sandbox/index.html"
-    --8<-- "docs/examples/sales-dashboard-sandbox/index.html:resolve"
+    // Each query of the frame: any table, column or function outside the list is refused, then DuckDB runs it
+    async resolveQuery(spec) {
+      validateTableSpec(spec, tables);
+      const { rows } = await window.dashboard.query(spec);
+      return { rows, meta: {} };
+    },
     ```
 
 ### Your backend
@@ -1793,7 +1813,7 @@ One endpoint of yours, one `POST` per render. Behind it, any engine: a file of m
 === "Static"
 
     ``` html title="fastapi-direct.md"
-    --8<-- "docs/examples/fastapi-direct.md:source"
+    <source-api url="../playground/api/queries" body='{"profile": "global_hq"}'></source-api>
     ```
 
 === "Sandbox"
@@ -1801,7 +1821,14 @@ One endpoint of yours, one `POST` per render. Behind it, any engine: a file of m
     The queries of one render leave together, in one `POST` (`send`, in the same file).
 
     ``` js title="fastapi-sandbox/index.html"
-    --8<-- "docs/examples/fastapi-sandbox/index.html:resolve"
+    function resolveQuery(spec) {
+      return new Promise((resolve, reject) => {
+        pending.push({ spec, resolve, reject });
+        if (pending.length === 1) {
+          setTimeout(send, 10);
+        }
+      });
+    }
     ```
 
 ### Cube
@@ -1811,15 +1838,23 @@ Named measures answered by [Cube](https://cube.dev), with a token per viewer: Cu
 === "Static"
 
     ``` html title="cube.md"
-    --8<-- "docs/examples/cube.md:source"
+    <source-cube url="https://unytics.io/bi-components/examples/cube-api/v1" token="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM"></source-cube>
     ```
 
 === "Sandbox"
 
     ``` js title="cube-sandbox/index.html"
-    --8<-- "docs/examples/cube-sandbox/index.html:engine"
+    // One engine per token: each reads /meta once
+    const engines = new Map();
+    function engineOf(token) {
+      if (!engines.has(token)) {
+        engines.set(token, createCubeEngine({ url: CUBE_URL, token, params: PARAMS }));
+      }
+      return engines.get(token);
+    }
 
-    --8<-- "docs/examples/cube-sandbox/index.html:resolve"
+    // Each query of the frame, checked by embedDashboard, then asked of Cube with the token of the viewer
+    resolveQuery: (spec) => engineOf(TOKENS[profile.value]).query(spec, { options: embedded.state.options }),
     ```
 
 ### Supabase
@@ -1829,15 +1864,27 @@ Named measures answered by Postgres, from the browser, with the token of the sig
 === "Static"
 
     ``` js title="supabase/index.html"
-    --8<-- "docs/examples/supabase/index.html:source"
+    // The token, given to <source-supabase>: a new token, and every component asks again
+    let source = document.querySelector('source-supabase');
+    if (!source) {
+      source = document.createElement('source-supabase');
+      source.setAttribute('url', base);
+      source.setAttribute('anon-key', SUPABASE_PUBLISHABLE_KEY);
+      source.setAttribute('token', session.access_token);
+      demo.prepend(source);
+    }
+    else {
+      source.setAttribute('token', session.access_token);
+    }
     ```
 
 === "Sandbox"
 
     ``` js title="supabase-sandbox/index.html"
-    --8<-- "docs/examples/supabase-sandbox/index.html:engine"
+    const engine = createSupabaseEngine({ url: base, anonKey: SUPABASE_PUBLISHABLE_KEY, token: () => token });
 
-    --8<-- "docs/examples/supabase-sandbox/index.html:resolve"
+    // Each query of the frame, checked by embedDashboard, then sent to bi.bi_query with the user's JWT
+    resolveQuery: (spec) => engine.query(spec, { options: embedded.state.options }),
     ```
 
 The chats run on the FastAPI server. To put one on another engine, change its `resolveQuery` to one of the sandbox pieces above. Your own engine: [write a connector](../guides/engines.md).
@@ -2674,11 +2721,9 @@ The app gives the components its own state as props (`measure`), and gets the da
 
 ``` jsx title="react-static/src/App.jsx"
 import { useState } from 'react';
-// --8<-- [start:import] (a part shown by docs/examples/assemble.md)
 import {
   Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
 } from 'bi-components/react';
-// --8<-- [end:import]
 // The sample orders and their file of measures, shared by every example (docs/examples/data)
 import ordersUrl from '../../data/orders.csv?url';
 import measuresUrl from '../../data/measures.json?url';
@@ -2718,11 +2763,9 @@ export default function App() {
           <ValueFilter dimension="channel" type="segmented" label="Channel" />
           <ValueFilter dimension="country" type="select" label="Country" />
 
-          {/* --8<-- [start:cards] */}
           <ScoreCard title="Revenue" measure="revenue" compare="year" />
           <ScoreCard title="Orders" measure="orders" compare="year" />
           <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
-          {/* --8<-- [end:cards] */}
           <ScoreCard title="Web share" measure="web_share" compare="year" />
 
           <div className="bic-row">
@@ -2811,7 +2854,6 @@ export default function App() {
         </label>
         <span className="note">Row-level security is applied by the server, not in the browser.</span>
       </div>
-      {/* --8<-- [start:embed] (a part shown by docs/examples/assemble.md) */}
       <SandboxedDashboard
         ref={dashboard}
         html={html}
@@ -2822,7 +2864,6 @@ export default function App() {
         autoHeight
         className="sandbox"
       />
-      {/* --8<-- [end:embed] */}
     </main>
   );
 }
@@ -2962,11 +3003,9 @@ The app gives the components its own state as props (`:measure`), and gets the d
 ``` vue title="vue-static/src/App.vue"
 <script setup>
 import { computed, ref } from 'vue';
-// --8<-- [start:import] (a part shown by docs/examples/assemble.md)
 import {
   Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
 } from 'bi-components/vue';
-// --8<-- [end:import]
 // The sample orders and their file of measures, shared by every example (docs/examples/data)
 import ordersUrl from '../../data/orders.csv?url';
 import measuresUrl from '../../data/measures.json?url';
@@ -3005,11 +3044,9 @@ const selection = computed(() => Object.entries(filters.value)
         <ValueFilter dimension="channel" type="segmented" label="Channel" />
         <ValueFilter dimension="country" type="select" label="Country" />
 
-        <!-- --8<-- [start:cards] -->
         <ScoreCard title="Revenue" measure="revenue" compare="year" />
         <ScoreCard title="Orders" measure="orders" compare="year" />
         <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
-        <!-- --8<-- [end:cards] -->
         <ScoreCard title="Web share" measure="web_share" compare="year" />
 
         <div class="bic-row">
@@ -3258,11 +3295,9 @@ They are the same apps as the [React apps](react-app.md) and the [Vue apps](vue-
 
   // The tags are in the HTML written at build time; the browser defines them here. onMount never runs on the
   // server, so the library is never imported there.
-  // --8<-- [start:load] (a part shown by docs/examples/assemble.md)
   onMount(() => {
     loadComponents();
   });
-  // --8<-- [end:load]
 
   // window.dashboard: the components of the page share it. It is created by <source-table>, which says so with
   // "dashboard-ready" on the document; the app then follows its filters.
@@ -3556,13 +3591,11 @@ The money the shop makes from its orders, before returns. It is the first figure
     <PeriodFilter presets="90d,365d,ytd,all" max="2026-11-29" default="90d" />
     <ValueFilter dimension="channel" type="segmented" label="Channel" />
   </div>
-  {/* --8<-- [start:cards] (a part shown by docs/examples/assemble.md) */}
   <div className="metrics__kpis">
     <ScoreCard measure="revenue" compare="year" sparkline="week" />
     <ScoreCard measure="orders" compare="year" />
     <ScoreCard measure="avg_order_value" compare="year" />
   </div>
-  {/* --8<-- [end:cards] */}
   <LineChart title="Revenue by week, compared with the same weeks a year before" measure="revenue" time="week" compare="year" height="300px" />
   <div className="metrics__row">
     <BarChart title="Revenue by country" measure="revenue" by="country" sortBy="revenue" horizontal height="280px" />
@@ -3727,7 +3760,46 @@ export default function Definition({ measure: name }) {
 The `--bic-*` variables of the [theme file](../guides/customization.md#the-theme-file) take the colours of Infima, the CSS of Docusaurus. Infima changes its variables with `data-theme="dark"`, so the components change with them.
 
 ``` css title="src/css/custom.css"
---8<-- "docs/examples/docusaurus/src/css/custom.css:1:40"
+/* The look of the site, and of the figures: the --bic-* variables of BI Components (its theme file,
+   bi-components/theme.css) take the colours of Infima, the CSS of Docusaurus. Infima changes its variables with
+   data-theme="dark" on <html>, so the components follow the switch of the navbar on their own. */
+
+:root {
+  --ifm-color-primary: #1240e0;
+  --ifm-color-primary-dark: #103ac9;
+  --ifm-color-primary-darker: #0f36be;
+  --ifm-color-primary-darkest: #0c2d9d;
+  --ifm-color-primary-light: #2a55f0;
+  --ifm-color-primary-lighter: #3660f1;
+  --ifm-color-primary-lightest: #5a7ef3;
+  --ifm-code-font-size: 95%;
+
+  --bic-bg: var(--ifm-background-surface-color);
+  --bic-fg: var(--ifm-font-color-base);
+  --bic-muted: var(--ifm-color-emphasis-700);
+  --bic-border: var(--ifm-color-emphasis-300);
+  --bic-ground: var(--ifm-background-color);
+  --bic-primary: var(--ifm-color-primary);
+  --bic-success: var(--ifm-color-success-darkest);
+  --bic-error: var(--ifm-color-danger-darkest);
+  --bic-warning: var(--ifm-color-warning-darkest);
+  --bic-font: var(--ifm-font-family-base);
+  --bic-radius: var(--ifm-global-radius);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #7b97ff;
+  --ifm-color-primary-dark: #5c7eff;
+  --ifm-color-primary-darker: #4d72ff;
+  --ifm-color-primary-darkest: #1f4dff;
+  --ifm-color-primary-light: #9ab0ff;
+  --ifm-color-primary-lighter: #a9bcff;
+  --ifm-color-primary-lightest: #d6dfff;
+
+  --bic-success: var(--ifm-color-success-light);
+  --bic-error: var(--ifm-color-danger-light);
+  --bic-warning: var(--ifm-color-warning-light);
+}
 ```
 
 ## The configuration
@@ -4065,12 +4137,10 @@ const COMPONENTS = `${BASE}/bi-components/bi-components.js`;
 
 export function Dashboard({ json }: { json: unknown[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  // --8<-- [start:embed] (a part shown by docs/examples/assemble.md)
   useEffect(() => {
     const dashboard = embedDashboard(ref.current!, { json, components: COMPONENTS, resolveQuery: resolveQuery(`${BASE}/api/queries`), autoHeight: true });
     return () => dashboard.destroy();
   }, [json]);
-  // --8<-- [end:embed]
   return <div ref={ref} className="dashboard" />;
 }
 ```
@@ -4342,7 +4412,28 @@ The frame of a tool result is `<iframe sandbox="allow-scripts allow-popups allow
 The model sends the HTML of a dashboard. The server checks it with `validate_dashboard` of the [Python package](../guides/python.md), on the file of measures, as a sandboxed frame will run it. A refused dashboard is answered in JSON, which Open WebUI gives to the model; the model corrects it and calls the tool again. An accepted one is answered with the page, and a token that holds the rights of the user who asked:
 
 ``` python
---8<-- "docs/examples/open-webui/server.py:show_dashboard"
+@app.post(
+    "/show_dashboard",
+    operation_id="show_dashboard",
+    summary="Shows a live, cross-filtering dashboard in the conversation. When it answers with problems, fix them and call it again.",
+)
+def show_dashboard(
+    dashboard: Dashboard,
+    x_openwebui_user_email: str | None = Header(None),
+    authorization: str | None = Header(None),
+):
+    check_key(authorization)
+    problems = check(dashboard.html)
+    if problems:
+        # JSON, for the model: Open WebUI gives it the answer of the tool as it is
+        return JSONResponse({
+            "shown": False,
+            "message": "The dashboard was not shown. Fix these problems and call show_dashboard again with the whole dashboard.",
+            "problems": [{key: problem.get(key) for key in ("line", "code", "message")} for problem in problems],
+        })
+    token = sign(rights_for(x_openwebui_user_email))
+    # inline + text/html: Open WebUI shows the page in the conversation, and tells the model it is visible
+    return HTMLResponse(dashboard_page(dashboard.html, token), headers={"Content-Disposition": "inline"})
 ```
 
 What the model gets back for a dashboard with a measure that does not exist:
@@ -4361,7 +4452,22 @@ The other tool, `bi_components_reference`, gives the model the tags it may write
 `dashboard.html` is written by the server, with the HTML of the model as data in a `<script type="application/json">` element. It calls `embedDashboard`, which puts the dashboard in its own sandboxed frame, checks each query the frame sends, and passes it to `resolveQuery`. The queries of one render are sent together:
 
 ``` js
---8<-- "docs/examples/open-webui/dashboard.html:embed"
+try {
+  const { embedDashboard } = await import(config.host);
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  dashboard = embedDashboard(container, {
+    html: config.html,
+    resolveQuery,
+    sanitizeParams: plainParams,
+    timeColumn: 'date',
+    autoHeight: true,
+    lang: 'en',
+    theme: dark.matches ? 'dark' : 'light',
+  });
+  dark.addEventListener('change', () => dashboard.setState({ theme: { ...dashboard.state.theme, mode: dark.matches ? 'dark' : 'light' } }));
+} catch (error) {
+  fail('The dashboard could not start: ' + error.message);
+}
 ```
 
 It tells Open WebUI its height with the message Open WebUI listens for, `{ type: 'iframe:height', height }`, and follows the light or dark preference of the browser.
@@ -4371,7 +4477,22 @@ It tells Open WebUI its height with the message Open WebUI listens for, `{ type:
 `POST /queries` takes the token and the queries of one render. The [engine of the file of measures](../guides/measures-and-sql.md#a-server-in-a-few-lines) checks each query again, looks each name up in the file, and applies the rights in the token with `restrict_filters`. One refused query does not refuse the others:
 
 ``` python
---8<-- "docs/examples/open-webui/server.py:queries"
+@app.post("/queries", include_in_schema=False)
+async def queries(request: Request):
+    """The queries of a dashboard on screen, from the page in the conversation: `{token, queries, options}`.
+    Each query passes the checks of the engine (validate_spec, the names of the file, restrict_filters with the
+    rights in the token); one refused query does not refuse the others."""
+    try:
+        body = await request.json()
+        rights = verify(body.get("token") if isinstance(body, dict) else None)
+        options = body.get("options") if isinstance(body.get("options"), dict) else None
+        with _engine_lock:
+            answers = answer_batch(body, lambda spec: ENGINE.query(spec, rights, options=options))
+        return JSONResponse(answers, headers=CORS)
+    except HTTPException as error:
+        return JSONResponse({"detail": error.detail}, status_code=error.status_code, headers=CORS)
+    except (QueryError, ValueError) as error:
+        return JSONResponse({"detail": str(error)}, status_code=400, headers=CORS)
 ```
 
 ## Security
@@ -4501,9 +4622,8 @@ You have a metrics engine, or an API that computes your figures: start with [you
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-- **You add** `<source-table>`. Components ask with SQL expressions (`table="orders" measure="sum(revenue)"`), or by name (`measure="revenue"`) when the source has a [file of measures](measures-and-sql.md): `measures-file="measures.json"`.
-- **Choose it when** what a viewer may see fits in a file. The file is served as your page is: to anyone, to signed-in users only, or written for each viewer with only their rows.
-- **No query server**: any host works, from a Markdown site such as this one to your own application.
+- **You add** `<source-table>`, with a [file of measures](measures-and-sql.md) (`measures-file="measures.json"`) to ask by name.
+- **Choose it when** what a viewer may see fits in a file, served as your page is: to anyone, to signed-in users, or written for each viewer with their rows. No query server: any host works.
 
 [Static page guide](static-page.md){ .md-button } [Live example](https://unytics.io/bi-components/examples/sales-dashboard/){ .md-button }
 
@@ -4526,7 +4646,7 @@ You have a metrics engine, or an API that computes your figures: start with [you
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-- **You add** `<source-api>`, and one endpoint on your server. The components send named measures, SQL expressions or named queries: your endpoint accepts those you choose.
+- **You add** `<source-api>`, and one endpoint on your server.
 - **Choose it when** you write the dashboards yourself and the data must stay on your server: too large to download, or computed by your own engine.
 - **Not for** a dashboard written by someone else: its scripts would run in your page. That is setup 3.
 
@@ -4552,8 +4672,7 @@ embedDashboard(document.getElementById('dashboard'), {
 ```
 
 - **You add** one call to `embedDashboard` in your page, and a function that answers a query.
-- **Choose it when** you do not write the dashboard: a model generates it, or your users build and share their own.
-- **What you get**: the dashboard can only *ask* your page for data. It cannot read your page, your cookies or the network, and it sees what its viewer may see, whoever wrote it.
+- **Choose it when** a model generates the dashboard, or your users build and share their own. It can only *ask* your page for data, and sees what its viewer may see, whoever wrote it.
 
 [Sandbox guide](sandbox.md){ .md-button } [Generative AI guide](generative-ai.md){ .md-button } [Playground](https://unytics.io/bi-components/examples/playground/){ .md-button }
 
@@ -4563,11 +4682,7 @@ embedDashboard(document.getElementById('dashboard'), {
 
 | | 1 · Static page | 2 · Your backend | 3 · Sandbox |
 |---|---|---|---|
-| Dashboard written by | You | You | A model, your users |
-| Queries answered by | DuckDB-WASM, in the browser | Your server | Your server, through your page |
-| What you add | `<source-table>` | `<source-api>` and one endpoint | `embedDashboard()` and `resolveQuery` |
 | File to load | `bi-components.js` | `bi-components.js` | `bi-components-host.js` |
-| Queries name data with | SQL expressions, named measures (with a file of measures), and the views of the page by their names | Named measures, SQL expressions, named queries: those your server accepts | The same as your backend |
 | Access rules | Whoever may download the file: serve it to whom you choose, with the rows you choose | Your server, on every query | Your server, on every query |
 | Server code | None | One endpoint | Usually one endpoint |
 
@@ -4575,42 +4690,14 @@ embedDashboard(document.getElementById('dashboard'), {
 
 An application often uses two of them: setup 2 for the dashboards its team writes, setup 3 for those its users generate. Both can call the same endpoint.
 
-## Three ways to ask for data
-
-The tags are the same everywhere. What changes is how a query names what it wants:
-
-| | **SQL expressions** | **Named measures** | **Named queries** |
-|---|---|---|---|
-| Written | `<bar-chart table="orders" measure="sum(revenue)" by="country">` | `<bar-chart measure="revenue" by="country">` | `dashboard.query('category_mix')`, in a script |
-| Who knows what it means | The page: the expression is written there | Your engine: your own, a semantic layer, or a file of measures | Your server: it holds the whole query |
-| Extras | Any SQL aggregate or expression | `compare="year"`, `time="month"`, formats and labels given by the server | Rows of any shape, for a custom chart |
-| Static page | ✓ | ✓ with `measures-file` on the `<source-table>` | ✓ a `<source-view>` of the page |
-| Your backend, sandbox | ✓ checked by your server | ✓ | ✓ |
-
-One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all, for what the dictionary did not plan. See [Measures and SQL](measures-and-sql.md). [Your metrics engine](query-engine.md#three-kinds-of-queries) shows how a server handles each; [Components](../components.md#attributes-of-every-component) lists the attributes of the tags.
-
-## How it fits together
-
-Every component, and every script you write, talks to a single object: `window.dashboard`. It runs queries and holds the filters, the period and the theme. Each setup installs its own version of it, which is why a dashboard does not change when the setup does.
-
-``` text
- <score-card>  <bar-chart>  <data-table>  <value-filter>  your scripts
-        \           |            |            |           /
-         +---------------- window.dashboard ---------------+
-              |                    |                    |
-       1 · Static page       2 · Your backend       3 · Sandbox
-       <source-table>        <source-api>           embedDashboard()
-       DuckDB-WASM           POST to your API       postMessage to your page
-```
+A query names what it wants in one of three ways, in every setup: a named measure (`measure="revenue"`), a SQL expression on a table (`table="orders" measure="sum(revenue)"`), or a named query, from a script. Your endpoint accepts those you choose. Direct SQL needs no definition at all; named measures give one definition of each figure. See [Measures and SQL](measures-and-sql.md).
 
 ## Next
 
 - [Components](../components.md): every tag and its attributes, with live examples.
-- [Your metrics engine](query-engine.md): what your server receives and what it returns, for setups 2 and 3.
-- [Generative AI](generative-ai.md): the system prompt and the loop that make a model write dashboards.
-- [React, Vue, Svelte](frameworks.md): React and Vue components with types, the tags in any framework, a sandbox in a component.
-- [Many apps, one engine](platform.md): for the team that runs the engine: one endpoint, one theme, a pinned version per app.
-- [Install and versions](install.md): the two files, a CDN or npm, pinning a version.
+- [Your metrics engine](query-engine.md): what your server receives and returns, for setups 2 and 3.
+- [Generative AI](generative-ai.md): the system prompt and the loop.
+- [React, Vue, Svelte](frameworks.md), [Python](python.md), [Many apps, one engine](platform.md), [Install and versions](install.md).
 - [Examples](../examples/README.md): working pages for each setup, with their source.
 
 ---
@@ -5036,7 +5123,7 @@ It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main
 - **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
 - **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
 
-It leaves out comparisons with a previous period (`compare="year"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Your metrics engine](query-engine.md) describes every field of a query and of an answer, in any language; in Python, [a file of measures](measures-and-sql.md#a-file-of-measures) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
+It leaves out comparisons (`compare="year"`), stricter checks and the two other kinds of queries, which step 3 adds. Every field of a query and of an answer: [Your metrics engine](query-engine.md). In Python, [a file of measures](measures-and-sql.md#a-file-of-measures) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
 
 ## 3. SQL expressions and named queries
 
@@ -5066,13 +5153,7 @@ def named(spec: dict, countries: list[str]) -> dict:
     return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
 ```
 
-**SQL expressions** let the page explore a table freely: `sum(revenue)`, `date_trunc('month', date)`. They are written in the page, so anyone can send any text: your server is the only check. Before any SQL is built, it makes sure that:
-
-- the table is one you expose, and every word of every expression is one of its columns or a safe function;
-- each expression is one expression: no statement, sub-query, comment or `;`;
-- the viewer's rights are added as filters, which apply to every row before any expression is computed.
-
-The library does exactly this, and builds the SQL (DuckDB dialect) from the query. It does so in Python (`pip install bi-components`) and in JavaScript, where its functions need no browser. Both run the same test cases:
+**SQL expressions** let the page ask any question of a table: `sum(revenue)`, `date_trunc('month', date)`. Anyone can send any text, so your server checks each expression against the tables you expose, and adds the viewer's rights as filters ([the rules](measures-and-sql.md#on-your-api)). The library does both and writes the SQL, in Python (`pip install bi-components`) and in JavaScript, with the same test cases:
 
 === "Python"
 
@@ -5107,11 +5188,9 @@ The library does exactly this, and builds the SQL (DuckDB dialect) from the quer
     }
     ```
 
-It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition): the page filters with `<value-filter>` and clicks instead. `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of step 2 already turns it into the error of that query. In another language, apply the same rules with a SQL parser before writing the query.
+It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition). `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of step 2 already turns it into the error of that query.
 
 The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](python.md).
-
-**Refuse what you do not want.** A server with no dictionary of measures refuses `semantic`; one that exposes no table refuses `table`. The error text is shown in the component that asked.
 
 ## Who is looking
 
@@ -5153,7 +5232,7 @@ A page has either a `<source-api>` or `<source-table>` elements, not both.
 
 ## A PDF on the server
 
-To send a dashboard by e-mail or to archive it, print it in a headless browser. With [Playwright](https://playwright.dev/), open the page with the session of the person the PDF is for, wait for the first render, and print:
+To send a dashboard by e-mail or archive it, print it in a headless browser such as [Playwright](https://playwright.dev/), with the session of the person the PDF is for:
 
 ``` js
 import { chromium } from 'playwright';
@@ -5166,15 +5245,12 @@ await page.pdf({ path: 'sales.pdf', format: 'A4', printBackground: true });
 await browser.close();
 ```
 
-`page.pdf()` prints the page as `Ctrl` + `P` does: charts redrawn as drawings, every row of the tables, filters as text, light colours. See [Print](../components.md#print) for the classes that place the rest. The PDF holds what the token may see: give it the rights of the person who receives it.
+`page.pdf()` prints as `Ctrl` + `P` does: see [Print](../components.md#print). The PDF holds what the token may see.
 
 ## Go further
 
 - [Your metrics engine](query-engine.md): the fields of a query, what `meta` holds, comparisons, time series, what to check.
-- [Components](../components.md): the attributes of each kind of query (`compare` and `granularity` with named measures, any SQL with expressions).
 - [Custom charts and scripts](custom-charts.md): `window.dashboard.query(...)` sends your own queries to the same endpoint.
-- [Python, FastAPI, Streamlit](python.md).
-
 Examples of this setup: [a dashboard on a FastAPI backend](../examples/fastapi-direct.md), a Markdown page of this site, with three viewer profiles whose rights are applied by the server; and [the same dashboard on Cube](../examples/cube.md#through-your-backend), whose server turns each query into a query of Cube.
 
 ---
@@ -5305,13 +5381,7 @@ resolveQuery: (query) => {
 },
 ```
 
-**Named measures** give one definition of each figure, and nothing but names crosses the frame: they are what a model handles best.
-
-**SQL expressions** let a dashboard explore a table freely. Before `resolveQuery`, the Host has checked each expression: one expression, no statement or sub-query, no comment, no function outside a list of safe ones. `validateTableSpec` adds which tables and columns exist. These checks give a quick error in the browser; they are not the security boundary. Your server checks every query itself, as for any request: `compileSQL` (or `compile_sql` in Python) does both checks and writes the SQL. See [What your engine must check](security.md#what-your-engine-must-check).
-
-**Named queries** keep a whole query on your side, for a custom chart that needs rows of a shape no component asks for.
-
-Refuse a mode you do not want: throw an `Error` with a message saying so.
+Before `resolveQuery`, the Host has checked each SQL expression (one expression, no statement, no function outside a safe list), and `validateTableSpec` adds which tables and columns exist. That gives a quick error in the browser; your server checks every query again, with `compileSQL` (or `compile_sql` in Python): see [Measures and SQL](measures-and-sql.md#on-your-api) and [what your engine must check](security.md#what-your-engine-must-check). Refuse a mode you do not want: throw an `Error` that says so.
 
 ### Views written by the model
 
@@ -5336,9 +5406,9 @@ engine.query(query, row_level_filters, views=answer["views"])
 
 The engine declares `views` in its capabilities (`{dialect, tables, max_views}`): the reference of the components given to a model then lists `<source-view>`, and the validator accepts it in the sandbox. Without it, `<source-view>` stays `not-allowed-in-sandbox`.
 
-The answers of a view are marked `meta.certified: false`, and its components show an "Exploratory" badge (the `badge` part, see [Customization](customization.md#parts)): a view is a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.
+The answers of a view carry `meta.certified: false`, and its components show an "Exploratory" badge (the `badge` [part](customization.md#parts)): a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.
 
-Today the views run in DuckDB. Running them on a warehouse (BigQuery, Snowflake), and materializing them there, is planned: the checks are written for any dialect sqlglot reads, the execution is not yet. The security model is in [Views written by the model](security.md#views-written-by-the-model). The [playground](https://unytics.io/bi-components/examples/playground/) has an "Exploration (views)" engine to try it.
+Today the views run in DuckDB; running and materializing them on a warehouse (BigQuery, Snowflake) is planned. The rules: [Views written by the model](security.md#views-written-by-the-model). To try it: the "Exploration (views)" engine of the [playground](https://unytics.io/bi-components/examples/playground/).
 
 ## 5. Drive the dashboard
 
@@ -5438,14 +5508,7 @@ The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](semantic-
 
 ## What a dashboard can and cannot do
 
-| It can | It cannot |
-|---|---|
-| Ask for what your engine allows, within the viewer's rights | Send a SQL statement, or get a measure, table or column your engine refuses |
-| Display anything inside its frame, including custom charts | Read your page, its cookies, storage or tokens |
-| Set filters and options | See more rows than its viewer is allowed to |
-| Run scripts with ECharts and the same data access as the components | Send data to another server |
-
-What the sandbox guarantees, the attacks it was tested against, and what remains your application's job: [Security model](security.md).
+It can ask for what your engine allows, show anything in its frame and run scripts with ECharts. It cannot read your page, send data to another server, or see more rows than its viewer may. What the sandbox guarantees, the attacks it was tested against, and what remains your application's job: [Security model](security.md).
 
 ## The files
 
@@ -5453,8 +5516,8 @@ A Host uses five files, in one folder, and loads only the first itself:
 
 | File | Runs | Compressed |
 |---|---|---|
-| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 39 kB |
-| `bi-components.js` | In each frame: the components | 68 kB, downloaded once for every frame |
+| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 56 kB |
+| `bi-components.js` | In each frame: the components | 107 kB, downloaded once for every frame |
 | `layout.css` | In each frame, unless `layout: false`: the page around the components | 3 kB, once |
 | `echarts.js` | In a frame that draws a chart, or whose scripts use `echarts` | 369 kB, once |
 | `ssf.js` | In a frame whose score cards have a spreadsheet format | 8 kB, once |
@@ -5504,45 +5567,82 @@ Behind your backend, any engine: a [file of measures](measures-and-sql.md#a-file
 === "DuckDB-WASM"
 
     ``` html title="sales-dashboard/index.html"
-    --8<-- "docs/examples/sales-dashboard/index.html:source"
+    <source-table
+      name="orders"
+      url="../data/orders.csv"
+      columns="*, date_trunc('month', date) as month"
+      date-column="date">
+    </source-table>
     ```
 
     ``` js title="sales-dashboard-sandbox/index.html"
-    --8<-- "docs/examples/sales-dashboard-sandbox/index.html:resolve"
+    // Each query of the frame: any table, column or function outside the list is refused, then DuckDB runs it
+    async resolveQuery(spec) {
+      validateTableSpec(spec, tables);
+      const { rows } = await window.dashboard.query(spec);
+      return { rows, meta: {} };
+    },
     ```
 
 === "Your backend"
 
     ``` html title="fastapi-direct.md"
-    --8<-- "docs/examples/fastapi-direct.md:source"
+    <source-api url="../playground/api/queries" body='{"profile": "global_hq"}'></source-api>
     ```
 
     ``` js title="fastapi-sandbox/index.html"
-    --8<-- "docs/examples/fastapi-sandbox/index.html:resolve"
+    function resolveQuery(spec) {
+      return new Promise((resolve, reject) => {
+        pending.push({ spec, resolve, reject });
+        if (pending.length === 1) {
+          setTimeout(send, 10);
+        }
+      });
+    }
     ```
 
 === "Cube"
 
     ``` html title="cube.md"
-    --8<-- "docs/examples/cube.md:source"
+    <source-cube url="https://unytics.io/bi-components/examples/cube-api/v1" token="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM"></source-cube>
     ```
 
     ``` js title="cube-sandbox/index.html"
-    --8<-- "docs/examples/cube-sandbox/index.html:engine"
+    // One engine per token: each reads /meta once
+    const engines = new Map();
+    function engineOf(token) {
+      if (!engines.has(token)) {
+        engines.set(token, createCubeEngine({ url: CUBE_URL, token, params: PARAMS }));
+      }
+      return engines.get(token);
+    }
 
-    --8<-- "docs/examples/cube-sandbox/index.html:resolve"
+    // Each query of the frame, checked by embedDashboard, then asked of Cube with the token of the viewer
+    resolveQuery: (spec) => engineOf(TOKENS[profile.value]).query(spec, { options: embedded.state.options }),
     ```
 
 === "Supabase"
 
     ``` js title="supabase/index.html"
-    --8<-- "docs/examples/supabase/index.html:source"
+    // The token, given to <source-supabase>: a new token, and every component asks again
+    let source = document.querySelector('source-supabase');
+    if (!source) {
+      source = document.createElement('source-supabase');
+      source.setAttribute('url', base);
+      source.setAttribute('anon-key', SUPABASE_PUBLISHABLE_KEY);
+      source.setAttribute('token', session.access_token);
+      demo.prepend(source);
+    }
+    else {
+      source.setAttribute('token', session.access_token);
+    }
     ```
 
     ``` js title="supabase-sandbox/index.html"
-    --8<-- "docs/examples/supabase-sandbox/index.html:engine"
+    const engine = createSupabaseEngine({ url: base, anonKey: SUPABASE_PUBLISHABLE_KEY, token: () => token });
 
-    --8<-- "docs/examples/supabase-sandbox/index.html:resolve"
+    // Each query of the frame, checked by embedDashboard, then sent to bi.bi_query with the user's JWT
+    resolveQuery: (spec) => engine.query(spec, { options: embedded.state.options }),
     ```
 
 The four answer the same contract, below. To put another engine behind a tag or a Host: [write a connector](engines.md).
@@ -6612,9 +6712,17 @@ The mapping is two pure functions, with no network, for a Node server, an MCP se
 A dashboard written by a model runs in a sandboxed frame with no network ([Sandbox](sandbox.md)). It never calls Cube and never sees a token: your page, the Host, asks Cube for it, as a Host with DuckDB-WASM does. The [sandbox source of the Cube example](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) runs it:
 
 ``` js title="cube-sandbox/index.html"
---8<-- "docs/examples/cube-sandbox/index.html:engine"
+// One engine per token: each reads /meta once
+const engines = new Map();
+function engineOf(token) {
+  if (!engines.has(token)) {
+    engines.set(token, createCubeEngine({ url: CUBE_URL, token, params: PARAMS }));
+  }
+  return engines.get(token);
+}
 
---8<-- "docs/examples/cube-sandbox/index.html:resolve"
+// Each query of the frame, checked by embedDashboard, then asked of Cube with the token of the viewer
+resolveQuery: (spec) => engineOf(TOKENS[profile.value]).query(spec, { options: embedded.state.options }),
 ```
 
 ```
@@ -6748,7 +6856,7 @@ The page sends names (`revenue`, `country`, a grain, a period, filters). A Postg
 
 [Try the live demo](https://unytics.io/bi-components/examples/supabase/){ .md-button .md-button--primary }
 
-Two accounts, Store North and Store South, and one dashboard: switch accounts and the numbers change, because Postgres filters the rows by the claim `app_metadata.store` of the JWT. The page calls Supabase directly. See [the live demo](#the-live-demo) for how it is built and what it checks every week.
+Two accounts, Store North and Store South: switch accounts and the numbers change, because Postgres filters the rows by the claim `app_metadata.store` of the JWT. How it is built and what it checks every week: [the live demo](#the-live-demo).
 
 ## When to use it
 
@@ -6926,12 +7034,7 @@ const dashboard = embedDashboard(container, {
 
 ## The live demo
 
-[unytics.io/bi-components/examples/supabase/](https://unytics.io/bi-components/examples/supabase/) runs on a free Supabase project (region eu-west-1). Its source is in [`docs/examples/supabase`](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase):
-
-- `demo.sql`: the daily sales of two stores, North and South, 800 days up to today, made by the SQL itself. The table is in a schema the Data API does not expose (`bi_demo`): it is read through `bi.bi_query` only. Its policy: `store = (select auth.jwt() -> 'app_metadata' ->> 'store')`.
-- `accounts.js`: the two accounts, `north@demo.example.com` and `south@demo.example.com`, with their public passwords. They can only read the sales of their store.
-- `index.html`: a switch between the two accounts. The page signs in with `fetch` (`POST /auth/v1/token?grant_type=password`), gives the access token to `<source-supabase>`, and the dashboard asks again.
-- `config.js`: the URL and the publishable key of the project. Empty in the repository; the publish workflow writes it from the secrets. Empty, the page says "demo not configured".
+[unytics.io/bi-components/examples/supabase/](https://unytics.io/bi-components/examples/supabase/) runs on a free Supabase project (region eu-west-1): the daily sales of two stores in a schema the Data API does not expose (`bi_demo`), read through `bi.bi_query` only, with the policy `store = (select auth.jwt() -> 'app_metadata' ->> 'store')`, and two accounts with public passwords. Its files, its sandbox source, `sample.sql` to start a project of yours, and how to run it on your project: [`docs/examples/supabase`](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase).
 
 The workflow [`supabase-demo.yml`](https://github.com/unytics/bi-components/blob/main/.github/workflows/supabase-demo.yml) runs every Monday, on a change of the SQL, the example or the connector, and by hand. It keeps the project awake (a free project pauses after 7 days without activity) and tests it:
 
@@ -6946,10 +7049,6 @@ What the maintainer set up once:
 2. Authentication > Sign In / Providers: "Allow new users to sign up" off. The workflow creates the two accounts.
 3. Four repository secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the publishable key), `SUPABASE_SERVICE_ROLE_KEY` (the secret key), `SUPABASE_DB_URL` (the session pooler, port 5432, user `postgres.<ref>`). Each job of the workflow gets only the ones it needs; the page gets only the URL and the publishable key.
 4. After the first run of `install.sql`: Project Settings > Data API > Exposed schemas: add `bi`.
-
-## The example
-
-[`docs/examples/supabase`](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase) has two parts. `sample.sql` is the start of a project of yours: the orders of the other examples, a policy on the countries of `app_metadata`, and the same measures. The rest is the live demo above. To run the demo on your project: `install.sql`, then `demo.sql`, expose `bi`, create the two accounts (`SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/supabase_demo_users.mjs`), put the URL and the publishable key in `config.js`, and serve the repository (`npm run serve`, then `http://localhost:8000/docs/examples/supabase/`).
 
 ---
 
@@ -7125,11 +7224,11 @@ The playground is a chat with recorded conversations. For each answer you can se
   <div class="flow__box flow__box--yours"><strong>Your application</strong>Checks every query, applies the viewer's rights, answers</div>
 </div>
 
-The model gets a **system prompt** that describes the tags and your data dictionary, and answers with HTML. The [conversation loop](#the-conversation-loop) checks that HTML and sends the problems back to the model. `embedDashboard` shows what passed in a **sandboxed frame**, whose components ask your engine for data: it refuses the names it does not know, applies the viewer's rights and answers. Everything after the model is the [sandbox setup](sandbox.md), unchanged: it does not depend on who wrote the HTML.
+The model gets a **system prompt** that describes the tags and your data dictionary, and answers with HTML. The [conversation loop](#the-conversation-loop) checks it and sends the problems back to the model. What passes is shown by the [sandbox setup](sandbox.md), unchanged: it does not depend on who wrote the HTML.
 
 ## Why this format suits a model
 
-- **What it writes is contained.** The HTML and its scripts run in a frame that can reach no server and cannot read your page. Your engine checks every request on the server, with the rights of the viewer, whoever wrote the page. See the [security model](security.md).
+- **What it writes is contained.** The HTML and its scripts run in a frame that can reach no server and cannot read your page; your engine answers with the rights of the viewer. See the [security model](security.md).
 - **Small and declarative.** `<bar-chart measure="revenue" by="country">` is the whole chart. There is no code to get wrong, no library version, no build. When no tag fits, the model can write a script with [ECharts](https://echarts.apache.org/) and the same data access, in the same sandbox.
 - **Mistakes are visible, not dangerous.** The validator and a refused query say what is wrong, in words the model reads: it corrects the page in one turn.
 - **Iteration is cheap.** "Compare with last year" changes one attribute. The whole page is small enough to be rewritten at each turn.
@@ -7233,7 +7332,7 @@ For an engine of named measures, it leaves out `table`, `where`, `date-column`, 
 Things that work well in practice:
 
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.
-- **Forbid CSS, and let the frame lay the page out.** A Host gives every dashboard [`layout.css`](customization.md#layout): the model writes the tags in reading order, with `<div class="bic-row">` for charts side by side and `<tab-group>` for tabs, and one line of the prompt says so. A [CSS framework](sandbox.md#a-css-framework-for-generated-dashboards) the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.
+- **Forbid CSS, and let the frame lay the page out.** A Host gives every dashboard [`layout.css`](customization.md#layout): the model writes the tags in reading order, with `<div class="bic-row">` for charts side by side and `<tab-group>` for tabs, and one line of the prompt says so. A [CSS framework](customization.md#a-css-framework-for-generated-dashboards) the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.
 - **Keep charts to one or two measures.** A bar, line or area chart takes several (`measure="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
 
 ## The conversation loop
@@ -7373,7 +7472,7 @@ const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'un
 const report = problems.map((problem) => `line ${problem.line}: ${problem.message}`).join('\n');   // for the model
 ```
 
-An unknown element (`<my-widget>`) and an attribute that looks like one of the component (`group-by`) are warnings, not errors, since a page may have its own; any other attribute is accepted. The conversation loop treats both as problems. With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows; with its `synonyms`, `measure="turnover"` gets `Did you mean "revenue"?`. A [file of measures](measures-and-sql.md#the-validator) gives this dictionary. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
+An unknown element (`<my-widget>`) and an attribute that looks like one of the component (`group-by`) are warnings, since a page may have its own; the conversation loop treats both as problems. With `dictionary` (a [file of measures](measures-and-sql.md#the-validator) gives it), an unknown measure is an error, with the names it knows and its synonyms: `measure="turnover"` gets `Did you mean "revenue"?`. With `setup: 'sandbox'`, so is what a sandboxed frame refuses. The validator reads text and runs nothing: your application still checks every query. Every code and option: [JavaScript API](api.md#validatedashboardhtml-options).
 
 On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:
 
@@ -7429,16 +7528,9 @@ An agent built on A2UI or json-render places components from a catalog instead: 
 
 ## Named measures, or SQL expressions
 
-Both work, with the same components and the same sandbox. You choose what the model is allowed to ask for:
+Both work, with the same components and the same sandbox, and one application can accept both. The model writes names of your dictionary (`measure="revenue" by="country"`), for one governed definition of each figure, or SQL expressions on the tables you expose (`table="orders" measure="sum(revenue)"`), to ask any question without defining measures first. It never sends a full SQL statement: your engine builds the query. The playground uses named measures; the [direct SQL example](../examples/sandbox-direct-queries/index.html) shows the other way, with the SQL that was run. When to choose which, and what your engine checks: [Measures and SQL](measures-and-sql.md).
 
-| | The model writes | Your application checks | Choose it when |
-|---|---|---|---|
-| **Named measures** | Names of your dictionary: `measure="revenue" by="country"` | That each name exists; it then computes the measure its own way | You have governed definitions (a semantic layer, dbt metrics, SQL views) and want one definition of each figure |
-| **SQL expressions** | Expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | Your engine refuses statements, sub-queries and unsafe functions, and accepts only the tables and columns you expose (the Host checks first, as a convenience) | You want the model to explore the data freely, without defining measures first |
-
-In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. One application can accept both, and also queries it holds by their names. The playground uses named measures; the [direct SQL example](../examples/sandbox-direct-queries/index.html) shows the other way, with the SQL that was run. In code: [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries).
-
-A generated dashboard runs with the rights of its **viewer**, not of its author: it can ask for what your engine allows and set filters, but never read your page, see more rows than the viewer may, or send data to another server. What remains your application's responsibility is in the [security model](security.md).
+A generated dashboard runs with the rights of its **viewer**, not of its author: see the [security model](security.md).
 
 ## Want this on your data?
 
@@ -8451,7 +8543,7 @@ There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<s
 - **Props are the attributes.** In camelCase (`breakdownBy`) or as in HTML (`breakdown-by`). `true` writes an attribute with no value (`horizontal`, `compare`), `false` or `undefined` none, a number its text, an object its JSON (`body={{ workspace }}`).
 - **Types.** Each prop has the type and the description of its attribute, from the [manifest](generative-ai.md#the-system-prompt): an editor completes `measure`, `breakdownBy`, `compare="year"`, and TypeScript refuses an attribute that does not exist. No `.d.ts` to write.
 - **The components are imported for you**, once, by the first wrapper on screen, in the browser only: server rendering (Next.js, Nuxt) writes the tags, and the browser draws them. A page that already loads `bi-components.js` with a `<script>` tag keeps it.
-- **ECharts** is loaded when the first chart renders, as with `import 'bi-components/components'`: from jsDelivr, and the console says so once. To serve it yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder and name that folder in the page (`index.html`, or the `<head>` of your layout): `<meta name="bi-components-libraries" content="/assets/bi-components/">`. See [Where echarts.js and ssf.js come from](install.md#where-echartsjs-and-ssfjs-come-from).
+- **ECharts** is loaded when the first chart renders, from jsDelivr unless you serve it: see [Install](#install) below.
 - **Vue needs no setting**: no `isCustomElement` in `vite.config.js`.
 
 | Component | Props besides the attributes |
@@ -8480,7 +8572,7 @@ Import the components once, in the entry point of the application:
 import 'bi-components/components';
 ```
 
-The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders, from jsDelivr: the console says so once. To serve it yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder, and give that folder right after the import:
+The file holds the components: about 107 kB compressed. They load ECharts when the first chart renders, from jsDelivr: the console says so once. To serve it yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder, and give that folder right after the import:
 
 ``` js
 import 'bi-components/components';
@@ -8706,69 +8798,24 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
 - The module of the Host is imported when the first sandbox is shown.
 - `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](install.md#a-host-with-npm).
 
-Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address, and ECharts and SSF next to it: copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it. See [A Host with npm](install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/ai-sdk.md) does this in Next.js.
+Without the wrappers (Svelte, or any framework), create the frame when the component is mounted, and destroy it when it is removed. Copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it: see [A Host with npm](install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/ai-sdk.md) does this in Next.js.
 
-=== "React"
+``` svelte
+<script>
+  import { embedDashboard } from 'bi-components';
+  let { html, resolveQuery } = $props();
 
-    ``` jsx
-    import { useEffect, useRef } from 'react';
-    import { embedDashboard } from 'bi-components';
-
-    export function GeneratedDashboard({ html, resolveQuery }) {
-      const container = useRef(null);
-      useEffect(() => {
-        const dashboard = embedDashboard(container.current, {
-          html, resolveQuery,
-          components: '/bi-components/bi-components.js',
-        });
-        return () => dashboard.destroy();
-      }, [html]);
-      return <div ref={container} style={{ height: 600 }} />;
-    }
-    ```
-
-=== "Vue"
-
-    ``` vue
-    <script setup>
-    import { ref, onMounted, onBeforeUnmount } from 'vue';
-    import { embedDashboard } from 'bi-components';
-
-    const props = defineProps(['html', 'resolveQuery']);
-    const container = ref(null);
-    let dashboard;
-    onMounted(() => {
-      dashboard = embedDashboard(container.value, {
-        html: props.html, resolveQuery: props.resolveQuery,
-        components: '/bi-components/bi-components.js',
-      });
+  function sandbox(node) {
+    const dashboard = embedDashboard(node, {
+      html, resolveQuery,
+      components: '/bi-components/bi-components.js',
     });
-    onBeforeUnmount(() => dashboard?.destroy());
-    </script>
+    return { destroy: () => dashboard.destroy() };
+  }
+</script>
 
-    <template>
-      <div ref="container" style="height: 600px"></div>
-    </template>
-    ```
-
-=== "Svelte"
-
-    ``` svelte
-    <script>
-      import { embedDashboard } from 'bi-components';
-      let { html, resolveQuery } = $props();
-
-      function sandbox(node) {
-        const dashboard = embedDashboard(node, {
-          html, resolveQuery,
-          components: '/bi-components/bi-components.js',
-        });
-        return { destroy: () => dashboard.destroy() };
-      }
-    </script>
-
-    <div use:sandbox style="height: 600px"></div>
-    ```
+<div use:sandbox style="height: 600px"></div>
+```
 
 The [React app](../examples/react-app.md#sandbox-a-dashboard-someone-else-wrote), the [Vue app](../examples/vue-app.md#sandbox-a-dashboard-someone-else-wrote) and the [SvelteKit app](../examples/svelte-app.md#sandbox-a-dashboard-someone-else-wrote) of the examples do this with a FastAPI server, and change the viewer with `setState`.
 
@@ -9425,7 +9472,7 @@ In the copy a sandboxed dashboard [prints](sandbox.md#print-a-dashboard), a canv
 
 The same script, with two differences:
 
-- **Nothing can be imported.** The frame cannot download a module by its address. ECharts is there for any dashboard that mentions `echarts`, before its scripts run; a library you want every dashboard to have goes in the [`resources`](sandbox.md#6-give-dashboards-a-look) of the Host, as a classic script.
+- **Nothing can be imported.** The frame cannot download a module by its address. ECharts is there for any dashboard that mentions `echarts`, before its scripts run; a library you want every dashboard to have goes in the [`resources`](customization.md#in-a-sandboxed-frame) of the Host, as a classic script.
 - **A failure is reported to the Host**, through `onRuntimeError`, which is how a generated script gets corrected.
 
 The system prompt of the playground teaches a model these few lines: see [Generative AI](generative-ai.md#the-system-prompt). Every member of `window.dashboard` is listed in the [JavaScript API](api.md#windowdashboard).
@@ -9525,8 +9572,6 @@ const resolveQuery = async (spec) => {
 };
 ```
 
-The engine is the boundary, for every app: the checks in the browser are a first line, not the rule. See the [security model](security.md).
-
 ## How a measure becomes visible
 
 A measure exists once, in the engine. Every reader gets it from there:
@@ -9570,9 +9615,7 @@ The look of every dashboard, in every app, comes from one CSS file: the colors, 
 | A sandboxed dashboard | `embedDashboard(container, { resources: ['.../bi-components-theme.css'] })`, or the `resources` prop of `SandboxedDashboard` |
 | A page that uses daisyUI | The five lines that map its colours to the `--bic-*` variables: see [Colors](customization.md#colors). |
 
-The page around the components (the grid, the card of each chart) is `layout.css`, which a Host gives every frame unless `layout: false`. An app with its own design system overrides its rules or leaves it out: see [Layout](customization.md#make-it-yours).
-
-A sandboxed frame loads only the files listed in `resources`, and the server of the file must send `Access-Control-Allow-Origin`. Every variable is listed in [Theme, layout, formats, language](customization.md#the-theme-file).
+The server of the file must send `Access-Control-Allow-Origin` for a sandboxed frame. Every variable, and `layout.css` around the components: [Theme, layout, formats, language](customization.md#the-theme-file).
 
 A change to the file reaches every app at its next load, with no release. To try a change on one app first, publish it under a new name and point that app to it.
 
@@ -9611,16 +9654,7 @@ Ask every app to send its events to one endpoint of yours, with the name of the 
 
 ## What to give an app team
 
-A short page in your own docs, with:
-
-- the address of the endpoint, and how to get access (CORS, roles);
-- the address of the theme file;
-- the version to pin, and the contract it follows;
-- the list of measures and dimensions (written by `prompt_text()`);
-- the command of the validator, with the address of the capabilities;
-- where to send the events.
-
-With it, the steps of [A new app in a day](#a-new-app-in-a-day) need nobody from your team.
+A short page in your own docs, with what the steps of [A new app in a day](#a-new-app-in-a-day) need: the endpoint and how to get access, the theme file, the version to pin, the list of measures (written by `prompt_text()`), the validator command and where to send the events. Then those steps need nobody from your team.
 
 ---
 
@@ -9643,12 +9677,12 @@ Their weight, in version 1.10.0:
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
-| `bi-components.js` | 328 kB | 106 kB |
-| `echarts.js` | 1,122 kB | 368 kB |
+| `bi-components.js` | 330 kB | 107 kB |
+| `echarts.js` | 1,122 kB | 369 kB |
 | `ssf.js` | 24 kB | 8 kB |
 | `bi-components-host.js` | 157 kB | 56 kB |
 
-A page of score cards and tables downloads 106 kB compressed (113 kB with a spreadsheet format), and a page with charts 474 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
+A page of score cards and tables downloads 107 kB compressed (115 kB with a spreadsheet format), and a page with charts 476 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
 
 **Keep the files together.** `bi-components.js` loads `echarts.js` and `ssf.js` from the folder it comes from. Copy the whole `dist/` folder, not one file: a chart next to a `bi-components.js` copied alone shows *bi-components.js loads echarts.js from the same folder: copy it next to it*.
 
@@ -10042,7 +10076,7 @@ The frame gets the components of a dashboard: charts, score cards, tables, filte
 
 A dashboard can already run any script of its own, so giving it a library gives it no new power. What matters is the network: which requests the frame can make, and who receives them.
 
-The frame can request `bi-components.js`, `echarts.js` and `ssf.js` from the folder of `bi-components.js`, and the files of [`resources`](sandbox.md#6-give-dashboards-a-look), nothing else. Two things remain:
+The frame can request `bi-components.js`, `echarts.js` and `ssf.js` from the folder of `bi-components.js`, and the files of [`resources`](customization.md#in-a-sandboxed-frame), nothing else. Two things remain:
 
 - **The servers of these files see the viewer's address**, as for any page that uses a CDN. `bi-components.js` and its libraries are usually answered by the browser cache.
 - **A dashboard can add a query string to an allowed address** (`.../bi-components.js?anything`): a policy does not compare query strings. Those bytes reach the logs of that server, which the author of the dashboard cannot read.
@@ -10125,22 +10159,7 @@ What a component sends, and what `query()` takes. The presence of the `table` at
 <bar-chart measure="revenue" by="region" compare="year">
 ```
 
-| HTML attribute | Query field |
-|---|---|
-| | `mode: "semantic"` |
-| `measure` | `metrics: string[]` |
-| `by` + `breakdown-by` | `dimensions: string[] \| null` |
-| `attributes="store_name,city"` | `attributes: string[] \| null` |
-| `time="day\|week\|month\|quarter\|year"` | `date_granularity` |
-| `compare="year\|month\|previous"` | `period_comparison_method` (`yoy`, `mom`, `prev_period`) |
-| `sort-by` (`"revenue desc"`), `limit` | `sort_by`, `sort_ascending`, `limit` |
-| `param-*` | `params` |
-| the filters of the page, minus the component's own dimension | `filters` |
-| the period of the page | `date_range` |
-
-`time` and `compare` written without a value follow the option of the same meaning (`date_granularity`, `period_comparison_method`), so an `<option-filter option="date_granularity">` can drive them.
-
-What your code answers, field by field: [Your metrics engine](query-engine.md).
+sends `{ "mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"], "period_comparison_method": "yoy", ... }`, with the filters and the period of the page. Each field, the attribute it comes from, and what your code answers: [Your metrics engine: from a tag to a query](query-engine.md#from-a-tag-to-a-query).
 
 ### SQL expressions: `table="..."`
 
@@ -10185,14 +10204,7 @@ The library carries `params` without interpreting them (they also keep two score
 
 ### `meta`
 
-Optional help for the display, in the answer `{ rows, meta }`:
-
-- `time_col`: name of the time column of a time series (`<line-chart measure="revenue" time="month">` has no `by`).
-- `formats`: `{ column: "eur" | "pct" | "int" | "dec" }`, used by axes, tooltips, score cards and tables. An explicit `format="eur"` / `format="revenue:eur"` attribute wins.
-- `comparisons`: `{ metric: column holding the comparison value }`. Score cards show a colored variation badge, line and bar charts draw the comparison period.
-- `labels`: `{ column: display name }`.
-
-In a static page, `meta.sql` holds the SQL that was run.
+Optional help for the display, in the answer `{ rows, meta }`: `formats`, `labels`, `time_col`, `comparisons`. See [Your metrics engine: the answer](query-engine.md#the-answer). In a static page, `meta.sql` holds the SQL that was run.
 
 ## `<source-api>`
 
@@ -10252,7 +10264,6 @@ const dashboard = embedDashboard(container, options);
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
 | `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV, Excel and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
 | `print` | `false` by default. `true`: `print()` of the handle can ask the frame for a copy of the dashboard and print it. See [Print a dashboard](sandbox.md#print-a-dashboard) and [its checks](security.md#print). |
-| `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
 | `autoHeight` | `false` by default: the iframe takes the height of `container`. `true`: the iframe takes the height of the dashboard, which its frame reports with a `SIZE` message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an [MCP App](mcp-apps.md). See the [security model](security.md#the-height-of-the-frame). |
 | `onReady()` | The first render of the dashboard is done. |
 | `onStateChange(state)` | The viewer changed a filter, the period or an option. |

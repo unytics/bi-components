@@ -2827,7 +2827,6 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">json</span><span class="p">()).</span><span class="nx">answers</span><span class="p">.</span><span class="nx">q</span><span class="p">;</span><span class="w">   </span><span class="c1">// { rows, meta }, or { error }</span>
 <span class="p">};</span>
 </code></pre></div>
-<p>The engine is the boundary, for every app: the checks in the browser are a first line, not the rule. See the <a href="../security/">security model</a>.</p>
 <h2 id="how-a-measure-becomes-visible">How a measure becomes visible<a class="headerlink" href="#how-a-measure-becomes-visible" title="Permanent link">¶</a></h2>
 <p>A measure exists once, in the engine. Every reader gets it from there:</p>
 <table>
@@ -2903,8 +2902,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 </tr>
 </tbody>
 </table>
-<p>The page around the components (the grid, the card of each chart) is <code>layout.css</code>, which a Host gives every frame unless <code>layout: false</code>. An app with its own design system overrides its rules or leaves it out: see <a href="../customization/#make-it-yours">Layout</a>.</p>
-<p>A sandboxed frame loads only the files listed in <code>resources</code>, and the server of the file must send <code>Access-Control-Allow-Origin</code>. Every variable is listed in <a href="../customization/#the-theme-file">Theme, layout, formats, language</a>.</p>
+<p>The server of the file must send <code>Access-Control-Allow-Origin</code> for a sandboxed frame. Every variable, and <code>layout.css</code> around the components: <a href="../customization/#the-theme-file">Theme, layout, formats, language</a>.</p>
 <p>A change to the file reaches every app at its next load, with no release. To try a change on one app first, publish it under a new name and point that app to it.</p>
 <h2 id="versions">Versions<a class="headerlink" href="#versions" title="Permanent link">¶</a></h2>
 <p>Pin the version of BI Components in each app, and let the engine follow the version of the contract: apps on different versions talk to the same engine. See <a href="../install/#versions">Install and versions: versions</a>. Publish the version you support in the README of the shared engine, "BI Components 1.10.0, contract 1": a new app starts there.</p>
@@ -2959,16 +2957,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 </table>
 <p>Ask every app to send its events to one endpoint of yours, with the name of the app: <code>onEvent</code> of a Host, <code>bic:event</code> of a page, or the <code>Dashboard</code> component. The queries refused by the engine, by app, are where to start each week.</p>
 <h2 id="what-to-give-an-app-team">What to give an app team<a class="headerlink" href="#what-to-give-an-app-team" title="Permanent link">¶</a></h2>
-<p>A short page in your own docs, with:</p>
-<ul>
-<li>the address of the endpoint, and how to get access (CORS, roles);</li>
-<li>the address of the theme file;</li>
-<li>the version to pin, and the contract it follows;</li>
-<li>the list of measures and dimensions (written by <code>prompt_text()</code>);</li>
-<li>the command of the validator, with the address of the capabilities;</li>
-<li>where to send the events.</li>
-</ul>
-<p>With it, the steps of <a href="#a-new-app-in-a-day">A new app in a day</a> need nobody from your team.</p>
+<p>A short page in your own docs, with what the steps of <a href="#a-new-app-in-a-day">A new app in a day</a> need: the endpoint and how to get access, the theme file, the version to pin, the list of measures (written by <code>prompt_text()</code>), the validator command and where to send the events. Then those steps need nobody from your team.</p>
 
 
 

@@ -1812,17 +1812,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#the-example" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The example
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -2785,17 +2774,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#the-example" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The example
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -2827,7 +2805,7 @@
 </code></pre></div>
 <p>The page sends names (<code>revenue</code>, <code>country</code>, a grain, a period, filters). A Postgres function, <code>bi.bi_query</code>, finds the measures in a table you write, builds the SQL, and runs it as the signed-in user: the row-level security policies of your tables decide which rows each user sees.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/supabase/">Try the live demo</a></p>
-<p>Two accounts, Store North and Store South, and one dashboard: switch accounts and the numbers change, because Postgres filters the rows by the claim <code>app_metadata.store</code> of the JWT. The page calls Supabase directly. See <a href="#the-live-demo">the live demo</a> for how it is built and what it checks every week.</p>
+<p>Two accounts, Store North and Store South: switch accounts and the numbers change, because Postgres filters the rows by the claim <code>app_metadata.store</code> of the JWT. How it is built and what it checks every week: <a href="#the-live-demo">the live demo</a>.</p>
 <h2 id="when-to-use-it">When to use it<a class="headerlink" href="#when-to-use-it" title="Permanent link">¶</a></h2>
 <ul>
 <li>Your app already uses Supabase Auth, and its tables have row-level security (or you will add it).</li>
@@ -3014,13 +2992,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>check-supabase<s
 </code></pre></div>
 <p><code>supabase.capabilities()</code> gives the measures and dimensions to the model, as for <a href="../semantic-layers/#in-a-sandboxed-frame">Cube</a>.</p>
 <h2 id="the-live-demo">The live demo<a class="headerlink" href="#the-live-demo" title="Permanent link">¶</a></h2>
-<p><a href="https://unytics.io/bi-components/examples/supabase/">unytics.io/bi-components/examples/supabase/</a> runs on a free Supabase project (region eu-west-1). Its source is in <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase"><code>docs/examples/supabase</code></a>:</p>
-<ul>
-<li><code>demo.sql</code>: the daily sales of two stores, North and South, 800 days up to today, made by the SQL itself. The table is in a schema the Data API does not expose (<code>bi_demo</code>): it is read through <code>bi.bi_query</code> only. Its policy: <code>store = (select auth.jwt() -&gt; 'app_metadata' -&gt;&gt; 'store')</code>.</li>
-<li><code>accounts.js</code>: the two accounts, <code>north@demo.example.com</code> and <code>south@demo.example.com</code>, with their public passwords. They can only read the sales of their store.</li>
-<li><code>index.html</code>: a switch between the two accounts. The page signs in with <code>fetch</code> (<code>POST /auth/v1/token?grant_type=password</code>), gives the access token to <code>&lt;source-supabase&gt;</code>, and the dashboard asks again.</li>
-<li><code>config.js</code>: the URL and the publishable key of the project. Empty in the repository; the publish workflow writes it from the secrets. Empty, the page says "demo not configured".</li>
-</ul>
+<p><a href="https://unytics.io/bi-components/examples/supabase/">unytics.io/bi-components/examples/supabase/</a> runs on a free Supabase project (region eu-west-1): the daily sales of two stores in a schema the Data API does not expose (<code>bi_demo</code>), read through <code>bi.bi_query</code> only, with the policy <code>store = (select auth.jwt() -&gt; 'app_metadata' -&gt;&gt; 'store')</code>, and two accounts with public passwords. Its files, its sandbox source, <code>sample.sql</code> to start a project of yours, and how to run it on your project: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase"><code>docs/examples/supabase</code></a>.</p>
 <p>The workflow <a href="https://github.com/unytics/bi-components/blob/main/.github/workflows/supabase-demo.yml"><code>supabase-demo.yml</code></a> runs every Monday, on a change of the SQL, the example or the connector, and by hand. It keeps the project awake (a free project pauses after 7 days without activity) and tests it:</p>
 <ol>
 <li><strong>install</strong>: <code>install.sql</code>, then <code>demo.sql</code>, with <code>psql</code> on the session pooler. A second run adds only the new days.</li>
@@ -3035,8 +3007,6 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>check-supabase<s
 <li>Four repository secrets: <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code> (the publishable key), <code>SUPABASE_SERVICE_ROLE_KEY</code> (the secret key), <code>SUPABASE_DB_URL</code> (the session pooler, port 5432, user <code>postgres.&lt;ref&gt;</code>). Each job of the workflow gets only the ones it needs; the page gets only the URL and the publishable key.</li>
 <li>After the first run of <code>install.sql</code>: Project Settings &gt; Data API &gt; Exposed schemas: add <code>bi</code>.</li>
 </ol>
-<h2 id="the-example">The example<a class="headerlink" href="#the-example" title="Permanent link">¶</a></h2>
-<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase"><code>docs/examples/supabase</code></a> has two parts. <code>sample.sql</code> is the start of a project of yours: the orders of the other examples, a policy on the countries of <code>app_metadata</code>, and the same measures. The rest is the live demo above. To run the demo on your project: <code>install.sql</code>, then <code>demo.sql</code>, expose <code>bi</code>, create the two accounts (<code>SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/supabase_demo_users.mjs</code>), put the URL and the publishable key in <code>config.js</code>, and serve the repository (<code>npm run serve</code>, then <code>http://localhost:8000/docs/examples/supabase/</code>).</p>
 
 
 
