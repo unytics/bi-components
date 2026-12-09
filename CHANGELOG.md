@@ -4,7 +4,18 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Added
+
+- A live demo of `<source-supabase>` on a real Supabase project: [examples/supabase](https://unytics.io/bi-components/examples/supabase/). Two read-only accounts, Store North and Store South, and one dashboard; Postgres row-level security reads the store from `app_metadata` in the JWT. The page signs in with `fetch` and calls Supabase directly. `docs/examples/supabase/demo.sql` makes the data (800 days up to today, no duplicate on a rerun). The workflow `supabase-demo.yml` installs it, creates the accounts with the Auth admin API, runs the audit and a live check every week (row-level security, `anon` refused, unknown measures, SQL and injections refused, sign-ups off, the conformance suite). See [The live demo](https://unytics.io/bi-components/guides/supabase/#the-live-demo).
+
+### Changed
+
+- `<source-supabase>` sends `Authorization: Bearer` only with the user's JWT. Without one, the `apikey` alone gives `anon`: the publishable key (`sb_publishable_...`) is not a JWT. It refuses a secret key (`sb_secret_...` or a legacy `service_role` JWT) in `anon-key`. The guide documents the new keys.
+- `sql/supabase/install.sql` enables row-level security on `bi.tables`, `bi.dimensions`, `bi.measures` and `bi.params`, with a policy that lets `authenticated` read them: Supabase's Security Advisor flags a table of an exposed schema without it.
+
 ### Fixed
+
+- `bi-components check-supabase` connects with TLS first, as `psql` does: Supabase's session pooler refused the password of a connection without TLS.
 
 - A component whose render throws no longer makes the page loop. Seen in a Docusaurus site whose Babel compiled `dist/bi-components.js` again: the score cards failed with "Cannot read properties of undefined (reading 'values')", and the page froze, drawing them again and again. The attributes a component writes on itself (`data-state`) were taken for changes made by the page. The component now shows its error once and renders again only when its attributes, the filters or its language change; a JavaScript error (a `TypeError`...) is logged once in the console; a component whose renders still fail 10 times in 2 s stops until a quiet moment. The other components keep working.
 

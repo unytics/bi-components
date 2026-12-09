@@ -1095,16 +1095,16 @@ Sends the queries of the page to the REST API of [Cube](guides/cube.md), from th
 Sends the queries of the page to a [Supabase](guides/supabase.md) project, from the browser, with the session of the signed-in user. Postgres answers them with `bi.bi_query`, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.
 
 ``` html
-<source-supabase url="https://abcdefgh.supabase.co" anon-key="eyJ..."></source-supabase>
+<source-supabase url="https://abcdefgh.supabase.co" anon-key="sb_publishable_..."></source-supabase>
 ```
 
 ??? info "Attributes of a source Supabase"
     | Attribute | |
     |---|---|
     | `url` | The project, `https://<project>.supabase.co`, or a PostgREST of your own. |
-    | `anon-key` | The anon (publishable) key of the project. Public: it is sent as `apikey`, and gives no access to `bi.bi_query` by itself. |
+    | `anon-key` | The publishable key of the project (`sb_publishable_...`, or the legacy anon key). Public: it is sent as `apikey`, and gives no access to `bi.bi_query` by itself. Never the secret key (`sb_secret_...`): the tag refuses it. |
     | `token-url` | An address of your backend that answers `{"token": "..."}`: the JWT of the user, when the page has no supabase-js session. |
-    | `token` | A JWT written in the page: tests and demos only. |
+    | `token` | The JWT of the user, set by the page (the [live demo](guides/supabase.md#the-live-demo) signs in with `fetch` and sets it), or written in the page for tests. |
     | `storage-key` | Where supabase-js keeps the session, when not `sb-<project>-auth-token`. |
     | `rest-path` | The path of the REST API: `/rest/v1` by default, `""` for a PostgREST served at `url` itself. |
 

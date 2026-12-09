@@ -140,9 +140,16 @@ test('named measures only: an unknown measure, SQL and an injection are refused'
   await assert.rejects(engineFor(token).query({ mode: 'semantic', metrics: ['salary'] }), /Unknown metrics: salary/);
 });
 
-test('sign-ups are off: a new account is refused', { skip }, async () => {
+test('sign-ups are off: the settings of Auth say so, and a new account is refused', { skip }, async () => {
+  // GET /auth/v1/settings is public (the publishable key): disable_signup is the switch "Allow new users to sign up"
+  const response = await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY } });
+  const settings = await response.json().catch(() => ({}));
+  assert.equal(response.status, 200, `GET /auth/v1/settings answered ${response.status}`);
+  assert.equal(settings.disable_signup, true, 'Sign-ups are on. Turn them off: Authentication > Sign In / Providers > "Allow new users to sign up"');
+  // The probe. Supabase refuses an address of example.com before it looks at the switch (email_address_invalid):
+  // the settings above are the proof, the probe only shows that no account is made
   const answer = await post('/auth/v1/signup', { email: SIGNUP_PROBE, password: 'a-password-for-the-probe-0' });
-  assert.ok(answer.status >= 400, `POST /auth/v1/signup answered ${answer.status}: sign-ups are on. Turn them off: Authentication > Sign In / Providers > "Allow new users to sign up" (the next run of the workflow deletes ${SIGNUP_PROBE})`);
+  assert.ok(answer.status >= 400, `POST /auth/v1/signup answered ${answer.status}: an account was made (the next run of the workflow deletes ${SIGNUP_PROBE})`);
   console.log(`sign-up refused: ${answer.status} ${answer.json?.error_code || answer.json?.code || ''} ${answer.json?.msg || answer.json?.message || ''}`);
 });
 

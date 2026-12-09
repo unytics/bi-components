@@ -1817,7 +1817,7 @@
             "String",
             "Number"
           ],
-          "description": "The anon (publishable) key of the project: public, sent as apikey."
+          "description": "The publishable key of the project (sb_publishable_..., or the legacy anon key): public, sent as apikey. Never the secret key."
         },
         "token-url": {
           "type": "String",
@@ -1828,7 +1828,7 @@
             "String",
             "Number"
           ],
-          "description": "A JWT written in the page: tests and demos only."
+          "description": "The JWT of the user, set by the page after its own sign-in (or written in the page for tests)."
         },
         "storage-key": {
           "type": [
