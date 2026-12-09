@@ -1522,6 +1522,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#charts-in-your-docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Charts in your docs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#go-further" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2233,35 +2244,7 @@
   <span class="md-ellipsis">
     
   
-    Theme, formats, language
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../layout/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Layout
+    Theme, layout, formats, language
   
 
     
@@ -2290,34 +2273,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../docs-pages/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charts in your docs
   
 
     
@@ -3393,6 +3348,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#charts-in-your-docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Charts in your docs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#go-further" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3470,7 +3436,7 @@
 <li><code>&lt;source-table&gt;</code> loads a file into the database of the browser and names it.</li>
 <li>Each component describes what it shows: a <code>measure</code> (any SQL aggregate) of a <code>table</code>, split <code>by</code> a column or an expression.</li>
 <li>The <code>&lt;script&gt;</code> loads BI Components, one file with no code to write. It makes the tags work; DuckDB-WASM is downloaded from jsDelivr when the first table loads. The tag can also go in the <code>&lt;head&gt;</code>.</li>
-<li>The <code>&lt;link&gt;</code> is optional: <code>layout.css</code> lays out the page around the components (a grid, the score cards in one row, a card for each chart). Without it, the components look the same, one under the other. See <a href="../layout/">Layout</a>.</li>
+<li>The <code>&lt;link&gt;</code> is optional: <code>layout.css</code> lays out the page around the components (a grid, the score cards in one row, a card for each chart). Without it, the components look the same, one under the other. See <a href="../customization/#layout">Layout</a>.</li>
 </ul>
 <h3 id="2-open-it-in-a-browser">2. Open it in a browser<a class="headerlink" href="#2-open-it-in-a-browser" title="Permanent link">¶</a></h3>
 <p>Open the file in any recent browser. This is the same page, live:</p>
@@ -3562,15 +3528,53 @@
 <p>The page is static, so any host works: your own website or web application, GitHub Pages, Cloudflare Pages, Netlify, an S3 or Cloud Storage bucket.</p>
 <p>The tags are standard custom elements. They also work inside:</p>
 <ul>
-<li><strong>a Markdown site</strong> such as mkdocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file. See <a href="../docs-pages/">Charts in your docs</a>;</li>
+<li><strong>a documentation site</strong> such as MkDocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file. See <a href="#charts-in-your-docs">Charts in your docs</a>;</li>
 <li><strong>a framework</strong> such as React, Vue or Svelte: <code>npm install bi-components</code>, then <code>import 'bi-components/components'</code>. See <a href="../frameworks/">React, Vue, Svelte</a>.</li>
 </ul>
 <p>To keep a page working as it is, load a fixed version of the script rather than the latest one: see <a href="../install/">Install and versions</a>.</p>
+<h2 id="charts-in-your-docs">Charts in your docs<a class="headerlink" href="#charts-in-your-docs" title="Permanent link">¶</a></h2>
+<p>The tags work in any page that accepts HTML, and that includes the Markdown of a documentation site. No plugin, no build step: the figures in the page are live, and filter each other. This site is written with MkDocs, and its <a href="../../">home page</a> and <a href="../../components/">components page</a> hold dashboards on a CSV file.</p>
+<p>It suits the documentation of a data product (its volumes, its freshness, read from the published file), a report published as a page (a Parquet file written each night by a job, the page written once), or the docs of a team that show what they describe. Use <a href="../measures-and-sql/">named measures</a> when the page is for many readers: each figure is defined once, in a file next to the data. The components (about 470 kB compressed with ECharts) and DuckDB-WASM (a few MB, downloaded by the first table) are kept by the browser: fine for a report, heavy for a page that shows one figure.</p>
+<h3 id="mkdocs">MkDocs<a class="headerlink" href="#mkdocs" title="Permanent link">¶</a></h3>
+<p>Write the tags in the Markdown file, and load the script once, in the page or in the theme:</p>
+<div class="highlight"><pre><span></span><code><span class="gh"># Orders of the week</span>
+
+The figures below are read from <span class="sb">`orders.parquet`</span>, published every night.
+
+&lt;source-table name="orders" url="../data/orders.parquet" date-column="date" measures-file="../data/measures.json"&gt;&lt;/source-table&gt;
+
+&lt;score-card measure="revenue" compare="year"&gt;&lt;/score-card&gt;
+&lt;bar-chart measure="revenue" by="country"&gt;&lt;/bar-chart&gt;
+
+&lt;script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer&gt;&lt;/script&gt;
+</code></pre></div>
+<ul>
+<li>With <code>md_in_html</code> (Material for MkDocs), tags can sit inside grids and tabs, as on the home page of this site.</li>
+<li>To load the script on every page, add it to <code>extra_javascript</code> in <code>mkdocs.yml</code>.</li>
+<li>The addresses of the files are relative to the page as it is served. MkDocs serves <code>guide.md</code> at <code>guide/</code>: one more <code>../</code> than in the Markdown folder.</li>
+<li>With the instant navigation of Material for MkDocs, the components follow the change of page: a <code>&lt;source-table&gt;</code> of the new page loads its data.</li>
+</ul>
+<p>Hugo and Jekyll take the same tags in the Markdown or the template of the page, and the script once in the layout, with a version.</p>
+<h3 id="docusaurus">Docusaurus<a class="headerlink" href="#docusaurus" title="Permanent link">¶</a></h3>
+<p>A page of <a href="https://docusaurus.io">Docusaurus</a> is MDX: use the React components of <code>bi-components/react</code>, inside a component of your site that declares the data of the page in <code>&lt;BrowserOnly&gt;</code>:</p>
+<div class="highlight"><span class="filename">docs/revenue.mdx</span><pre><span></span><code>&lt;Metrics&gt;
+  &lt;ValueFilter dimension="channel" type="segmented" /&gt;
+  &lt;ScoreCard measure="revenue" compare="year" sparkline="week" /&gt;
+  &lt;LineChart measure="revenue" time="week" compare="year" /&gt;
+&lt;/Metrics&gt;
+</code></pre></div>
+<p><code>docusaurus build</code> renders each page in Node, where the components cannot run: never <code>import 'bi-components/components'</code> at the top of a file, and keep the figures out of the prerendered HTML. The <a href="../../examples/docusaurus-site/">example</a>, a site of metrics documentation (<a href="https://unytics.io/bi-components/examples/docusaurus/">live</a>), shows the whole site: <code>&lt;Metrics&gt;</code>, the light and dark switch, the filters of each page, the definitions read from the file of measures, and where ECharts is served from. Without React, the tags also work as they are in MDX, with the script in <code>scripts</code> of <code>docusaurus.config.js</code>.</p>
+<h3 id="markdoc">Markdoc<a class="headerlink" href="#markdoc" title="Permanent link">¶</a></h3>
+<p><a href="https://markdoc.dev">Markdoc</a> does not let HTML through: a <code>&lt;bar-chart&gt;</code> in a Markdoc page is shown as text. Write the tags as Markdoc tags instead, with the config of <code>bi-components/markdoc</code>:</p>
+<div class="highlight"><pre><span></span><code>{% score-card measure="revenue" compare=true /%}
+{% bar-chart measure="revenue" by="country" horizontal=true /%}
+</code></pre></div>
+<p>Each one renders as its element, <code>&lt;bar-chart measure="revenue" by="country" horizontal&gt;</code>. Load the script once in the layout of the site. See <a href="../generative-ui-catalogs/#markdoc">Markdoc</a>.</p>
 <h2 id="go-further">Go further<a class="headerlink" href="#go-further" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../../components/">Components</a>: every tag and its attributes.</li>
 <li><a href="../custom-charts/">Custom charts and scripts</a>: <code>window.dashboard</code> gives your scripts the same data and filters, and <code>dashboard.sql()</code> runs any SQL on the local database.</li>
-<li><a href="../customization/">Theme, formats, language</a>.</li>
+<li><a href="../customization/">Theme, layout, formats, language</a>.</li>
 </ul>
 <p>Examples of this setup:</p>
 <ul>

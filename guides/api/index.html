@@ -2117,35 +2117,7 @@
   <span class="md-ellipsis">
     
   
-    Theme, formats, language
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../layout/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Layout
+    Theme, layout, formats, language
   
 
     
@@ -2174,34 +2146,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../docs-pages/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charts in your docs
   
 
     
@@ -3861,7 +3805,7 @@
 </tr>
 <tr>
 <td><code>layout</code></td>
-<td><code>true</code> (the default): each frame loads <code>layout.css</code>, next to <code>bi-components.js</code>, before <code>resources</code>. <code>false</code>: your own stylesheet lays out the page. See <a href="../layout/">Layout</a>.</td>
+<td><code>true</code> (the default): each frame loads <code>layout.css</code>, next to <code>bi-components.js</code>, before <code>resources</code>. <code>false</code>: your own stylesheet lays out the page. See <a href="../customization/#layout">Layout</a>.</td>
 </tr>
 <tr>
 <td><code>theme</code></td>
@@ -4362,19 +4306,7 @@
 </ul>
 <p>What the Host checks in each message, and how the document of the frame is written: <a href="../security/#what-the-browser-checks-a-first-line">Security model</a>.</p>
 <h2 id="another-engine-your-own-connector">Another engine: your own connector<a class="headerlink" href="#another-engine-your-own-connector" title="Permanent link">¶</a></h2>
-<p>A connector is a small script that installs <code>window.dashboard</code> with a function able to answer a query. For something else than DuckDB-WASM, an HTTP API with this protocol or a Host (a warehouse proxy, a WebSocket, another protocol):</p>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">installDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/src/dashboard.js'</span><span class="p">;</span>
-
-<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createDashboard</span><span class="p">({</span>
-<span class="w">  </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">timeoutMs</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">rows</span><span class="o">:</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">askMyEngine</span><span class="p">(</span><span class="nx">spec</span><span class="p">),</span><span class="w"> </span><span class="nx">meta</span><span class="o">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}),</span>
-<span class="p">});</span>
-<span class="nx">installDashboard</span><span class="p">(</span><span class="nx">dashboard</span><span class="p">);</span>
-</code></pre></div>
-<p><a href="https://github.com/unytics/bi-components/blob/main/src/dashboard.js"><code>createDashboard</code></a> provides everything else: the filters, the period, the options, the theme and the subscriptions. Add <code>download: saveFile</code> (from <a href="https://github.com/unytics/bi-components/blob/main/src/export.js"><code>src/export.js</code></a>) next to <code>query</code> for the components to offer their <a href="../../components/#download">download</a> button; without it they show none. The three <a href="https://github.com/unytics/bi-components/tree/main/src/connectors">existing connectors</a> are the examples to read. Load your connector with the modules of the components you use, instead of <code>bi-components.js</code>, which would install its own:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"my-connector.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/echarts.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/score_cards.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-</code></pre></div>
+<p><code>createDashboard({ query })</code> and <code>installDashboard(dashboard)</code>, from <code>src/dashboard.js</code>, install a <code>window.dashboard</code> that answers queries with a function of yours: an engine reached another way than DuckDB-WASM, <code>&lt;source-api&gt;</code> or a Host. See <a href="../engines/#a-connector-in-the-browser">Write a connector: a connector in the browser</a>.</p>
 
 
 

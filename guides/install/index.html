@@ -2117,35 +2117,7 @@
   <span class="md-ellipsis">
     
   
-    Theme, formats, language
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../layout/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Layout
+    Theme, layout, formats, language
   
 
     
@@ -2174,34 +2146,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../docs-pages/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charts in your docs
   
 
     
@@ -3456,7 +3400,7 @@
 <tr>
 <td><code>layout.css</code></td>
 <td><code>&lt;link rel="stylesheet" href="..."&gt;</code>, if you want it; a Host adds it to each frame</td>
-<td>The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see <a href="../layout/">Layout</a>.</td>
+<td>The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see <a href="../customization/#layout">Layout</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -3551,7 +3495,7 @@
 </tr>
 <tr>
 <td><code>bi-components/layout.css</code></td>
-<td>The <a href="../layout/">layout</a> of the page around the components, for a page of your own.</td>
+<td>The <a href="../customization/#layout">layout</a> of the page around the components, for a page of your own.</td>
 </tr>
 <tr>
 <td><code>bi-components/manifest</code>, <code>bi-components/validate</code></td>
@@ -3575,7 +3519,30 @@
 <p>In a page of your own, <code>import 'bi-components/components'</code> puts the components in your bundle. They do not know a folder of their own there: they load ECharts and SSF from jsDelivr, and say so in the console. To serve them yourself, copy <code>echarts.js</code> and <code>ssf.js</code> from <code>node_modules/bi-components/dist/</code> to your public folder, and give that folder: <code>&lt;meta name="bi-components-libraries" content="/assets/bi-components/"&gt;</code> in the page, or <code>BIComponents.librariesFolder('/assets/bi-components/')</code> right after the import (see <a href="#where-echartsjs-and-ssfjs-come-from">above</a>).</p>
 <h2 id="versions">Versions<a class="headerlink" href="#versions" title="Permanent link">¶</a></h2>
 <p>Versions and their changes are listed in the <a href="https://github.com/unytics/bi-components/blob/main/CHANGELOG.md">changelog</a>. Until 2.0.0 the API is still settling, and a minor version may change it: its changelog says what to change. From 2.0.0, only a new major version will break a page.</p>
-<p>Pin a version for anything that must not change.</p>
+<p>Two numbers, which move apart:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>What it is</th>
+<th>Who chooses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The version of BI Components</td>
+<td><code>1.10.0</code>: the tags, the components, the validator</td>
+<td>Each app, pinned</td>
+</tr>
+<tr>
+<td>The version of the contract</td>
+<td><code>"1"</code>: what a query and an answer look like (<a href="../contract/">schemas</a>)</td>
+<td>The engine says it in its capabilities</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pin the version in each app</strong>, exactly: <code>--save-exact</code> with npm, or the version in the address of a CDN (<code>https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js</code>). An app then changes only when its team decides. An address without a version, such as <code>https://unytics.io/bi-components/dist/bi-components.js</code>, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as <code>echarts.js</code>: a folder named after the version.</p>
+<p><strong>The engine follows the contract, not the library.</strong> Apps on 1.9.0 and on 1.10.0 talk to the same engine, as long as both use contract <code>"1"</code>. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: <a href="../platform/#upgrading">Many apps, one engine</a>.</p>
 <h2 id="what-the-browser-downloads">What the browser downloads<a class="headerlink" href="#what-the-browser-downloads" title="Permanent link">¶</a></h2>
 <table>
 <thead>

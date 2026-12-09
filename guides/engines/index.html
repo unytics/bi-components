@@ -1904,6 +1904,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-connector-in-the-browser" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A connector in the browser
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#test-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2221,35 +2232,7 @@
   <span class="md-ellipsis">
     
   
-    Theme, formats, language
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../layout/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Layout
+    Theme, layout, formats, language
   
 
     
@@ -2278,34 +2261,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../docs-pages/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charts in your docs
   
 
     
@@ -3370,6 +3325,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-connector-in-the-browser" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A connector in the browser
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#test-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3555,6 +3521,20 @@
 <h2 id="without-run">Without <code>run</code><a class="headerlink" href="#without-run" title="Permanent link">¶</a></h2>
 <p>The layer is two pure functions, for a connector that sends its queries itself (in a batch, from a worker): <code>plan_queries(spec, engine)</code> gives <code>{"queries": [...]}</code>, and <code>compose_answer(plan, rows_of_each_query)</code> the answer. After <code>first_day</code> and <code>last_day</code>, <code>compose_answer</code> gives <code>{"period": [first, last]}</code>: plan again with <code>plan_queries(spec, engine, period)</code>. In JavaScript, <code>planQueries(spec, engine, { period })</code> and <code>composeAnswer(plan, rows)</code>; the Cube connector's <code>toCubeQueries</code> and <code>fromCubeResults</code> are built on them.</p>
 <p>The two languages give the same queries and the same answers: <a href="https://github.com/unytics/bi-components/blob/main/tests/fixtures/engine_layer.json"><code>tests/fixtures/engine_layer.json</code></a> holds cases both run.</p>
+<h2 id="a-connector-in-the-browser">A connector in the browser<a class="headerlink" href="#a-connector-in-the-browser" title="Permanent link">¶</a></h2>
+<p>The layer above answers on a server, or in your page. To have the components themselves ask your engine, with no <code>&lt;source-api&gt;</code> endpoint and no Host, write a connector in the browser: a small script that installs <code>window.dashboard</code> with a function able to answer a query, for something else than DuckDB-WASM, an HTTP API with this protocol or a Host (a warehouse proxy, a WebSocket, another protocol):</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">installDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/src/dashboard.js'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createDashboard</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">timeoutMs</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">rows</span><span class="o">:</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">askMyEngine</span><span class="p">(</span><span class="nx">spec</span><span class="p">),</span><span class="w"> </span><span class="nx">meta</span><span class="o">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}),</span>
+<span class="p">});</span>
+<span class="nx">installDashboard</span><span class="p">(</span><span class="nx">dashboard</span><span class="p">);</span>
+</code></pre></div>
+<p><a href="https://github.com/unytics/bi-components/blob/main/src/dashboard.js"><code>createDashboard</code></a> provides everything else: the filters, the period, the options, the theme and the subscriptions. Add <code>download: saveFile</code> (from <a href="https://github.com/unytics/bi-components/blob/main/src/export.js"><code>src/export.js</code></a>) next to <code>query</code> for the components to offer their <a href="../../components/#download">download</a> button; without it they show none. The <a href="https://github.com/unytics/bi-components/tree/main/src/connectors">existing connectors</a> are the examples to read. The <a href="https://github.com/unytics/bi-components/blob/main/src/connectors/supabase.js">Supabase connector</a> is one, built on the layer: its engine checks each query, then calls <code>answerQuery(spec, engine, run)</code>. Load your connector with the modules of the components you use, instead of <code>bi-components.js</code>, which would install its own:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"my-connector.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/echarts.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/score_cards.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
 <h2 id="test-it">Test it<a class="headerlink" href="#test-it" title="Permanent link">¶</a></h2>
 <p>Serve your engine behind a <a href="../query-engine/"><code>&lt;source-api&gt;</code></a> endpoint (<code>answer_batch</code> in Python), then run <a href="../conformance/">the conformance suite</a>:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>test-engine<span class="w"> </span>http://localhost:8000/api/queries

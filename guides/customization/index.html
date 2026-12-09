@@ -16,7 +16,7 @@
         <link rel="prev" href="../python/">
       
       
-        <link rel="next" href="../layout/">
+        <link rel="next" href="../custom-charts/">
       
       
         
@@ -27,7 +27,7 @@
     
     
       
-        <title>Theme, formats, language - BI Components</title>
+        <title>Theme, layout, formats, language - BI Components</title>
       
     
     
@@ -69,14 +69,14 @@
   
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
-  <meta property="og:title" content="Theme, formats, language · BI Components">
+  <meta property="og:title" content="Theme, layout, formats, language · BI Components">
   <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/guides/customization/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Theme, formats, language · BI Components">
+  <meta name="twitter:title" content="Theme, layout, formats, language · BI Components">
   <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
@@ -103,7 +103,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#theme-formats-language" class="md-skip">
+        <a href="#theme-layout-formats-language" class="md-skip">
           Skip to content
         </a>
       
@@ -138,7 +138,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Theme, formats, language
+              Theme, layout, formats, language
             
           </span>
         </div>
@@ -2128,7 +2128,7 @@
   <span class="md-ellipsis">
     
   
-    Theme, formats, language
+    Theme, layout, formats, language
   
 
     
@@ -2146,7 +2146,7 @@
   <span class="md-ellipsis">
     
   
-    Theme, formats, language
+    Theme, layout, formats, language
   
 
     
@@ -2238,6 +2238,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#number-formats" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2308,34 +2319,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../layout/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Layout
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../custom-charts/" class="md-nav__link">
         
   
@@ -2344,34 +2327,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../docs-pages/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charts in your docs
   
 
     
@@ -3458,6 +3413,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#number-formats" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3532,8 +3498,8 @@
   
 
 
-<h1 id="theme-formats-language">Theme, formats, language<a class="headerlink" href="#theme-formats-language" title="Permanent link">¶</a></h1>
-<p>Components take their look from the page around them. A few CSS variables, kept in one theme file, cover most needs, in every setup.</p>
+<h1 id="theme-layout-formats-language">Theme, layout, formats, language<a class="headerlink" href="#theme-layout-formats-language" title="Permanent link">¶</a></h1>
+<p>Components take their look from the page around them. A few CSS variables, kept in one theme file, cover most needs, in every setup. An optional stylesheet, <code>layout.css</code>, lays out the page around them.</p>
 <h2 id="the-theme-file">The theme file<a class="headerlink" href="#the-theme-file" title="Permanent link">¶</a></h2>
 <p>One file sets the look of every component and every chart: colors, the palette of the series, the font, the corners and the spacing. Copy <a href="https://github.com/unytics/bi-components/blob/main/src/theme.css"><code>theme.css</code></a> (in the npm package: <code>bi-components/theme.css</code>), change its values, and load it in each page:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"/brand/bi-components-theme.css"</span><span class="p">&gt;</span>
@@ -3550,7 +3516,7 @@
 <span class="p">}</span>
 </code></pre></div>
 <p>A variable you leave out keeps its default. The file can come before or after <code>bi-components.js</code>. The defaults are in the cascade layer <code>bic</code>, so any rule of yours wins, whatever its order or specificity.</p>
-<p>The look of each component (text, colours, tables, score cards, filters, the colours of the charts) is in the component itself, and reads these variables. The page around the components (the grid, the card around each chart) is in an optional file, <code>layout.css</code>: see <a href="../layout/">Layout</a>.</p>
+<p>The look of each component (text, colours, tables, score cards, filters, the colours of the charts) is in the component itself, and reads these variables. The page around the components (the grid, the card around each chart) is in an optional file, <code>layout.css</code>: see <a href="#layout">Layout</a>.</p>
 <h2 id="colors">Colors<a class="headerlink" href="#colors" title="Permanent link">¶</a></h2>
 <p>Components read these CSS variables. Define them on <code>:root</code> (or on any parent element) to match your product:</p>
 <div class="highlight"><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
@@ -3644,6 +3610,72 @@
 <div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// or 'light'</span>
 </code></pre></div>
 <p>Nothing is reloaded and no query is sent again. A print is always light.</p>
+<h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">¶</a></h2>
+<p>Each component carries its own look in its shadow DOM, so a page with only <code>bi-components.js</code> already looks right. <code>layout.css</code> only arranges the page around the components, in the light DOM: the grid of the page, the score cards in one row, the card around each chart and table, the headings and paragraphs. A dashboard written as tags in reading order, with no CSS and no class, looks finished with it. A Host or an app with its own design system, which puts charts in its own cards, leaves it out and gets no double frame.</p>
+<ul>
+<li>The page is a column of blocks with one gap between them, on a grid of 12 columns.</li>
+<li>Consecutive <code>&lt;score-card&gt;</code>s share one row, in equal columns: up to four in a row, two on a tablet, and the value shrinks to fit. Consecutive filters share one row too.</li>
+<li>Each chart, table and score card sits in a card: the surface colour, a fine edge, no shadow.</li>
+<li>Headings, paragraphs and <code>&lt;tab-group&gt;</code> take the whole width. A paragraph stops at 72 characters.</li>
+<li>Below 600 px wide, everything stacks in one column. The page does not scroll sideways.</li>
+<li>A print has no background, and charts and cards are not cut across two sheets.</li>
+</ul>
+<p>Two classes, for what the order of the tags cannot say:</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bic-row</code></td>
+<td>On a <code>&lt;div&gt;</code>: its children side by side, in equal columns that end together, stacked below 600 px.</td>
+</tr>
+<tr>
+<td><code>bic-dashboard</code></td>
+<td>On any element of a page of your own: its children get the layout above. A page that links <code>layout.css</code>, and a frame of <code>embedDashboard</code>, get it on <code>&lt;body&gt;</code>.</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Sales<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"all,90d,ytd"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg_order_value"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"bic-row"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue by country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">time</span><span class="o">=</span><span class="s">"month"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue by month"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, orders"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Countries"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Tabs are a component, <a href="../../components/#tabs"><code>&lt;tab-group&gt;</code></a>: they need behaviour (keys, roles for a screen reader, a print that shows every tab).</p>
+<h3 id="use-it">Use it<a class="headerlink" href="#use-it" title="Permanent link">¶</a></h3>
+<p><strong>A page of your own</strong>, one line, before or after the script:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/layout.css"</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>It is <code>dist/layout.css</code> in the npm package (<code>bi-components/layout.css</code>), next to <code>bi-components.js</code> on this site, and in the static files of the Python package. Without <code>data-theme</code> on <code>&lt;html&gt;</code>, the page follows the light or dark mode of the system.</p>
+<p><strong>A Host</strong> gives <code>layout.css</code> to every frame, from the folder of <code>bi-components.js</code>; <code>layout: false</code> leaves it out: see <a href="#in-a-sandboxed-frame">In a sandboxed frame</a>.</p>
+<p><strong>A model</strong>: one line of the system prompt is enough. The playground says: <em>the tags in reading order, no CSS and no class: the frame lays them out. <code>&lt;div class="bic-row"&gt;</code> puts its children side by side; <code>&lt;tab-group&gt;</code> holds <code>&lt;section&gt;</code>s, one tab each, named by their first <code>&lt;h2&gt;</code>.</em> The reference of the components (<code>componentsReference</code>) carries the same line.</p>
+<h3 id="make-it-yours">Make it yours<a class="headerlink" href="#make-it-yours" title="Permanent link">¶</a></h3>
+<p>Three levels, from the smallest change, in a page of your own or from a Host:</p>
+<ol>
+<li><strong>Set variables.</strong> The colours, the font, the corners and the gap are the <code>--bic-*</code> variables of the <a href="#the-theme-file">theme file</a>: a <code>&lt;link&gt;</code> in a page, <code>resources</code> or <code>css</code> in a Host. The components, the charts and <code>layout.css</code> read the same ones.</li>
+<li>
+<p><strong>Override a rule.</strong> Every rule of <code>layout.css</code> is in the cascade layer <code>bic</code>, with selectors of no specificity (<code>:where()</code>). Any rule of yours wins, whatever its order or its selector:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">body</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">max-width</span><span class="p">:</span><span class="w"> </span><span class="mi">1200</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">margin-inline</span><span class="p">:</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="nt">bar-chart</span><span class="o">,</span><span class="w"> </span><span class="nt">line-chart</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">box-shadow</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">1</span><span class="kt">px</span><span class="w"> </span><span class="mi">2</span><span class="kt">px</span><span class="w"> </span><span class="mh">#0002</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>From a Host: <code>css: ':where(body) { max-width: 1200px; margin: auto; }'</code>.</p>
+</li>
+<li>
+<p><strong>Leave it out.</strong> Do not link it, or <code>layout: false</code> in a Host, with your own stylesheet in <code>resources</code>; describe its classes in the prompt. The components keep their look; the page is yours.</p>
+</li>
+</ol>
+<p>Inside a component, rules of the page do not reach: use the variables, or the <a href="#parts">parts</a> it shows.</p>
+<h3 id="why-classes-not-layout-components">Why classes, not layout components<a class="headerlink" href="#why-classes-not-layout-components" title="Permanent link">¶</a></h3>
+<p>The layout could have been components (<code>&lt;dashboard-row&gt;</code>, <code>&lt;dashboard-card&gt;</code>). The order of the tags and two classes are better here: a model has nothing to learn but <code>bic-row</code>, and a wrong class does no harm; the page is laid out before any script runs, and in a print copy; a Host with its own design system drops one stylesheet instead of restyling each component; and any CSS rule overrides it, as for the rest of the page. Tabs need behaviour (keys, roles, a print that shows every tab), so they are a component: its tab list is in its shadow DOM, and the <code>&lt;section&gt;</code>s it holds stay in the page, where <code>layout.css</code> lays them out.</p>
 <h2 id="number-formats">Number formats<a class="headerlink" href="#number-formats" title="Permanent link">¶</a></h2>
 <p><code>format</code> (charts, score cards) and <code>formats</code> (tables, charts with several measures) accept four names and the currencies:</p>
 <table>
@@ -3742,7 +3774,16 @@
 </ul>
 <p>Give each chart a <code>title</code>: it is the first thing read.</p>
 <h2 id="in-a-sandboxed-frame">In a sandboxed frame<a class="headerlink" href="#in-a-sandboxed-frame" title="Permanent link">¶</a></h2>
-<p>The Host sets all of this from outside, for dashboards it did not write:</p>
+<p>The Host sets all of this from outside, for dashboards it did not write. A frame starts with the components and <code>layout.css</code>, from the folder of <code>bi-components.js</code>; the model writes no CSS and no class but <code>bic-row</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">resources</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'/brand/bi-components-theme.css'</span><span class="p">],</span><span class="w">   </span><span class="c1">// stylesheets and scripts every dashboard gets</span>
+<span class="w">  </span><span class="nx">css</span><span class="o">:</span><span class="w"> </span><span class="s1">':root { --bic-primary: #4f46e5; }'</span><span class="p">,</span><span class="w">        </span><span class="c1">// your own rules, after the stylesheets</span>
+<span class="w">  </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="s1">'dark'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">lang</span><span class="o">:</span><span class="w"> </span><span class="s1">'en'</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></div>
+<p>The rule behind every option: <strong>the Host decides, the dashboard never does.</strong> The list of files is in your code, and the policy of the frame is fixed before the first line of the dashboard is read. A dashboard cannot import a library by its address: one you want every dashboard to have goes in <code>resources</code>. Those files must be served with <code>Access-Control-Allow-Origin</code>, as jsDelivr and GitHub Pages do; <code>css</code> is written in each frame, with no request.</p>
 <table>
 <thead>
 <tr>
@@ -3795,11 +3836,32 @@
 <tr>
 <td>A CSS framework</td>
 <td>Your page loads what it wants</td>
-<td>The <code>resources</code> option</td>
+<td>The <code>resources</code> option (below)</td>
+</tr>
+<tr>
+<td>The title read by screen readers</td>
+<td>The page's own</td>
+<td>The <code>title</code> option</td>
 </tr>
 </tbody>
 </table>
-<p>See <a href="../sandbox/#6-give-dashboards-a-look">Give dashboards a look</a>.</p>
+<p>All the options of <code>embedDashboard</code>: <a href="../api/#options">JavaScript API</a>.</p>
+<h3 id="a-css-framework-for-generated-dashboards">A CSS framework for generated dashboards<a class="headerlink" href="#a-css-framework-for-generated-dashboards" title="Permanent link">¶</a></h3>
+<p>A framework the model already knows is an option too: it writes class names only. A Host can give its frames <a href="https://daisyui.com/">daisyUI</a> and the <a href="https://tailwindcss.com/docs/installation/play-cdn">Tailwind browser runtime</a>, with <code>layout: false</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">layout</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">resources</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s1">'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'</span><span class="p">,</span>
+<span class="w">    </span><span class="s1">'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js'</span><span class="p">,</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nx">css</span><span class="o">:</span><span class="w"> </span><span class="s1">':root { --bic-bg: var(--color-base-100); --bic-fg: var(--color-base-content); --bic-border: var(--color-base-300); --bic-primary: var(--color-primary); }'</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></div>
+<ul>
+<li>Both are a single file with no dependency, and work in the sandbox as they are.</li>
+<li>Map the daisyUI colours to the <code>--bic-*</code> variables once, as above: see <a href="#colors">Colors</a>.</li>
+<li>The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see <a href="../generative-ai/#the-system-prompt">the system prompt</a>. It costs more characters than the one line on <code>layout.css</code>, and the Tailwind runtime is a script that compiles classes in each frame.</li>
+</ul>
 
 
 

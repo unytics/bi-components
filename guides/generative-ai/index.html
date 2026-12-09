@@ -2254,35 +2254,7 @@
   <span class="md-ellipsis">
     
   
-    Theme, formats, language
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../layout/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Layout
+    Theme, layout, formats, language
   
 
     
@@ -2311,34 +2283,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../docs-pages/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charts in your docs
   
 
     
@@ -3594,7 +3538,7 @@ meta.labels and meta.formats describe each measure (formats: eur, pct, int).
 <p>Things that work well in practice:</p>
 <ul>
 <li><strong>Give labels and units</strong> with each measure (<code>avg_order_value: Average order value (eur)</code>), so the model picks the right one from a business question.</li>
-<li><strong>Forbid CSS, and let the frame lay the page out.</strong> A Host gives every dashboard <a href="../layout/"><code>layout.css</code></a>: the model writes the tags in reading order, with <code>&lt;div class="bic-row"&gt;</code> for charts side by side and <code>&lt;tab-group&gt;</code> for tabs, and one line of the prompt says so. A <a href="../sandbox/#a-css-framework-for-generated-dashboards">CSS framework</a> the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.</li>
+<li><strong>Forbid CSS, and let the frame lay the page out.</strong> A Host gives every dashboard <a href="../customization/#layout"><code>layout.css</code></a>: the model writes the tags in reading order, with <code>&lt;div class="bic-row"&gt;</code> for charts side by side and <code>&lt;tab-group&gt;</code> for tabs, and one line of the prompt says so. A <a href="../sandbox/#a-css-framework-for-generated-dashboards">CSS framework</a> the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.</li>
 <li><strong>Keep charts to one or two measures.</strong> A bar, line or area chart takes several (<code>measure="revenue, margin_rate"</code>), and a second axis for a rate; more than two makes generated charts hard to read.</li>
 </ul>
 <h2 id="the-conversation-loop">The conversation loop<a class="headerlink" href="#the-conversation-loop" title="Permanent link">¶</a></h2>

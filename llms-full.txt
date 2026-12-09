@@ -193,7 +193,7 @@ With a coding agent, a few chart components, an endpoint and a prompt take a few
 
 ## No engine yet? Point the tags at a file
 
-A CSV or Parquet file and a [file of measures](guides/measures-and-sql.md) are enough: DuckDB runs in the browser, the dashboard above works this way, and the same tags move to your engine later without a change. The tags also go in your documentation: this site is written with MkDocs, and its pages hold live dashboards. See [Charts in your docs](guides/docs-pages.md).
+A CSV or Parquet file and a [file of measures](guides/measures-and-sql.md) are enough: DuckDB runs in the browser, the dashboard above works this way, and the same tags move to your engine later without a change. The tags also go in your documentation: this site is written with MkDocs, and its pages hold live dashboards. See [Charts in your docs](guides/static-page.md#charts-in-your-docs).
 
 ``` html
 <source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>
@@ -1220,7 +1220,7 @@ With `<url-state>`, the filters, the period and the options live in the address 
 
 ## Layout
 
-A dashboard is its tags in reading order. With [layout.css](guides/layout.md), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<div class="bic-row">` for components side by side. No CSS and no other class.
+A dashboard is its tags in reading order. With [layout.css](guides/customization.md#layout), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<div class="bic-row">` for components side by side. No CSS and no other class.
 
 ### Tabs
 
@@ -1581,7 +1581,7 @@ English and French are shipped; an app changes some texts or adds a language wit
 - **It shows its error**: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.
 - **It filters the page**: a click on a value of its `by` dimension selects it, `Ctrl` / `Cmd` + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.
 - **Its legend filters too**, when it lists values of a dimension (a chart with `breakdown-by`, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with `breakdown-by` keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.
-- **It follows the theme** of the page: see [Theme, formats, language](guides/customization.md).
+- **It follows the theme** of the page: see [Theme, layout, formats, language](guides/customization.md).
 - **It is read by screen readers**: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See [Accessibility](guides/customization.md#accessibility).
 
 When no component fits, write the chart yourself: [Custom charts and scripts](guides/custom-charts.md).
@@ -3532,7 +3532,7 @@ A small [Docusaurus](https://docusaurus.io) 3 site that documents the metrics of
 
 The figures are answered in the browser: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures.md) says what `revenue`, `avg_order_value` or `web_share` mean. No server. The same file gives the definitions printed on the pages, so a page cannot say one thing and show another.
 
-The switch of the navbar turns the site dark, and the figures with it. The guide: [Charts in your docs: in Docusaurus](../guides/docs-pages.md#in-docusaurus).
+The switch of the navbar turns the site dark, and the figures with it. The guide: [Charts in your docs](../guides/static-page.md#charts-in-your-docs).
 
 ## A page
 
@@ -3660,7 +3660,17 @@ export default function Metrics({ children, minHeight = '20rem' }) {
 }
 ```
 
-- **In the browser only.** Docusaurus renders each page to HTML when the site is built, in Node. `<BrowserOnly>` keeps the components out of that HTML: the text and the definitions are in it, the figures come in the browser, in a frame of the same height so that the page does not jump.
+- **In the browser only.** Docusaurus renders each page to HTML when the site is built, in Node. `<BrowserOnly>` keeps the components out of that HTML: the text and the definitions are in it, the figures come in the browser, in a frame of the same height so that the page does not jump. The wrappers of `bi-components/react` are safe in Node too: they write their tags, and import the components in the browser, in an effect.
+- **Never `import 'bi-components/components'`** at the top of a file rendered in Node: the build stops on `document is not defined`. Import it in an effect, or in a [client module](https://docusaurus.io/docs/advanced/client#client-modules) behind a test, since client modules run in Node too when the site is built:
+
+    ``` js title="src/bi-components.js (in clientModules of docusaurus.config.js)"
+    import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
+
+    if (ExecutionEnvironment.canUseDOM) {
+      import('bi-components/components');
+    }
+    ```
+
 - **`useBaseUrl`.** The site is served under `/bi-components/examples/docusaurus/`: the addresses of the files of `static/` take its `baseUrl`.
 - **The filters of a page.** Docusaurus changes pages without loading them: the data and its dashboard stay. What the reader chose on a page is cleared when they leave it, so the next page starts from its own defaults.
 - **Light and dark.** The components read the `--bic-*` variables of the page, which follow the switch on their own (below). The charts are drawn on a canvas: `dashboard.sync({ theme: { mode } })` draws them again in the other mode. Nothing is asked again.
@@ -3774,7 +3784,7 @@ export default {
     navbar: {
       title: 'Shop metrics',
       items: [
-        { href: 'https://unytics.io/bi-components/guides/docs-pages/#in-docusaurus', label: 'How it is made', position: 'right' },
+        { href: 'https://unytics.io/bi-components/examples/docusaurus-site/', label: 'How it is made', position: 'right' },
         { href: 'https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus', label: 'Source', position: 'right' },
       ],
     },
@@ -3789,7 +3799,9 @@ export default {
 
 - **ECharts and SSF.** The components are bundled with the site by webpack, so `bi-components.js` cannot tell where its libraries are. The `<meta name="bi-components-libraries">` of every page names a copy of the `dist/` folder of the package, which `npm run build` puts in `static/bi-components/`. Without it, they come from jsDelivr, and the console says so once.
 - **On this site**, the meta names the library of the documentation instead, at an address that changes with each version: a browser never keeps an old copy. It is an absolute address: Docusaurus changes pages without loading them, and keeps the meta of the first page.
-- **The data.** `staticDirectories` serves the sample data of the examples (`../data`) at the root of the site. In your site, put your files in `static/`.
+- **The data.** `staticDirectories` serves the sample data of the examples (`../data`) at the root of the site. In your site, put your files in `static/`. To answer from your server instead, put a `<SourceApi url="/api/queries" />` in `<Metrics>`: the pages do not change.
+- **A versioned address in production.** npm writes the version you installed, and webpack names the bundle after its content. Do the same for what you load by its address: a folder named after the version for ECharts and SSF, or jsDelivr with a version. See [Install and versions](../guides/install.md#versions).
+- **Without React**, the tags work as they are in MDX, with the attributes written as in HTML: `<score-card measure="revenue" compare="year"></score-card>`. Load the script once, with a version, in `scripts` of `docusaurus.config.js`: `{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js', defer: true }`.
 
 ## Run it locally
 
@@ -4663,7 +4675,7 @@ What each part does:
 - `<source-table>` loads a file into the database of the browser and names it.
 - Each component describes what it shows: a `measure` (any SQL aggregate) of a `table`, split `by` a column or an expression.
 - The `<script>` loads BI Components, one file with no code to write. It makes the tags work; DuckDB-WASM is downloaded from jsDelivr when the first table loads. The tag can also go in the `<head>`.
-- The `<link>` is optional: `layout.css` lays out the page around the components (a grid, the score cards in one row, a card for each chart). Without it, the components look the same, one under the other. See [Layout](layout.md).
+- The `<link>` is optional: `layout.css` lays out the page around the components (a grid, the score cards in one row, a card for each chart). Without it, the components look the same, one under the other. See [Layout](customization.md#layout).
 
 ### 2. Open it in a browser
 
@@ -4791,16 +4803,71 @@ The page is static, so any host works: your own website or web application, GitH
 
 The tags are standard custom elements. They also work inside:
 
-- **a Markdown site** such as mkdocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file. See [Charts in your docs](docs-pages.md);
+- **a documentation site** such as MkDocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file. See [Charts in your docs](#charts-in-your-docs);
 - **a framework** such as React, Vue or Svelte: `npm install bi-components`, then `import 'bi-components/components'`. See [React, Vue, Svelte](frameworks.md).
 
 To keep a page working as it is, load a fixed version of the script rather than the latest one: see [Install and versions](install.md).
+
+## Charts in your docs
+
+The tags work in any page that accepts HTML, and that includes the Markdown of a documentation site. No plugin, no build step: the figures in the page are live, and filter each other. This site is written with MkDocs, and its [home page](../index.md) and [components page](../components.md) hold dashboards on a CSV file.
+
+It suits the documentation of a data product (its volumes, its freshness, read from the published file), a report published as a page (a Parquet file written each night by a job, the page written once), or the docs of a team that show what they describe. Use [named measures](measures-and-sql.md) when the page is for many readers: each figure is defined once, in a file next to the data. The components (about 470 kB compressed with ECharts) and DuckDB-WASM (a few MB, downloaded by the first table) are kept by the browser: fine for a report, heavy for a page that shows one figure.
+
+### MkDocs
+
+Write the tags in the Markdown file, and load the script once, in the page or in the theme:
+
+``` markdown
+# Orders of the week
+
+The figures below are read from `orders.parquet`, published every night.
+
+<source-table name="orders" url="../data/orders.parquet" date-column="date" measures-file="../data/measures.json"></source-table>
+
+<score-card measure="revenue" compare="year"></score-card>
+<bar-chart measure="revenue" by="country"></bar-chart>
+
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
+```
+
+- With `md_in_html` (Material for MkDocs), tags can sit inside grids and tabs, as on the home page of this site.
+- To load the script on every page, add it to `extra_javascript` in `mkdocs.yml`.
+- The addresses of the files are relative to the page as it is served. MkDocs serves `guide.md` at `guide/`: one more `../` than in the Markdown folder.
+- With the instant navigation of Material for MkDocs, the components follow the change of page: a `<source-table>` of the new page loads its data.
+
+Hugo and Jekyll take the same tags in the Markdown or the template of the page, and the script once in the layout, with a version.
+
+### Docusaurus
+
+A page of [Docusaurus](https://docusaurus.io) is MDX: use the React components of `bi-components/react`, inside a component of your site that declares the data of the page in `<BrowserOnly>`:
+
+``` mdx title="docs/revenue.mdx"
+<Metrics>
+  <ValueFilter dimension="channel" type="segmented" />
+  <ScoreCard measure="revenue" compare="year" sparkline="week" />
+  <LineChart measure="revenue" time="week" compare="year" />
+</Metrics>
+```
+
+`docusaurus build` renders each page in Node, where the components cannot run: never `import 'bi-components/components'` at the top of a file, and keep the figures out of the prerendered HTML. The [example](../examples/docusaurus-site.md), a site of metrics documentation ([live](https://unytics.io/bi-components/examples/docusaurus/)), shows the whole site: `<Metrics>`, the light and dark switch, the filters of each page, the definitions read from the file of measures, and where ECharts is served from. Without React, the tags also work as they are in MDX, with the script in `scripts` of `docusaurus.config.js`.
+
+### Markdoc
+
+[Markdoc](https://markdoc.dev) does not let HTML through: a `<bar-chart>` in a Markdoc page is shown as text. Write the tags as Markdoc tags instead, with the config of `bi-components/markdoc`:
+
+``` markdown
+{% score-card measure="revenue" compare=true /%}
+{% bar-chart measure="revenue" by="country" horizontal=true /%}
+```
+
+Each one renders as its element, `<bar-chart measure="revenue" by="country" horizontal>`. Load the script once in the layout of the site. See [Markdoc](generative-ui-catalogs.md#markdoc).
 
 ## Go further
 
 - [Components](../components.md): every tag and its attributes.
 - [Custom charts and scripts](custom-charts.md): `window.dashboard` gives your scripts the same data and filters, and `dashboard.sql()` runs any SQL on the local database.
-- [Theme, formats, language](customization.md).
+- [Theme, layout, formats, language](customization.md).
 
 Examples of this setup:
 
@@ -5350,53 +5417,8 @@ The option is off by default: without it the frame is never asked, and `print()`
 
 ## 6. Give dashboards a look
 
-A frame starts with the components, and with `layout.css`, from the same folder as `bi-components.js`: it lays out the page around them. The tags of a dashboard stand in reading order, consecutive score cards and filters share a row, and each chart and table gets a card. The model writes no CSS and no class but `bic-row`. See [Layout](layout.md).
-
-``` js
-embedDashboard(element, {
-  html, resolveQuery,
-  resources: ['/brand/bi-components-theme.css'],   // stylesheets and scripts every dashboard gets
-  css: ':root { --bic-primary: #4f46e5; }',        // your own rules, after the stylesheets
-  theme: 'dark',
-  lang: 'en',
-});
-```
-
-| Option | |
-|---|---|
-| `layout` | `true` by default: the frame loads `layout.css`. `false` for a Host that lays out dashboards with its own stylesheet, given in `resources`. |
-| `resources` | A list of addresses: stylesheets (`.css`) and classic scripts (`.js`). The frame may download these files and no other. They must be served with `Access-Control-Allow-Origin`, as jsDelivr and GitHub Pages do. |
-| `css` | Rules written in each frame, with no request: your colors, the spacing of the page. |
-| `theme` | `'light'` or `'dark'` at start. Later: `dashboard.setState({ theme: { mode } })`. |
-| `lang` | The language of the frame, used for labels, numbers and dates. |
-| `title` | The title of the iframe, read by screen readers. |
-
-The rule behind every option: **the Host decides, the dashboard never does.** The list of files is in your code, and the policy of the frame is fixed before the first line of the dashboard is read. A dashboard cannot import a library by its address: one you want every dashboard to have goes in `resources`.
-
-### Your look, in three levels
-
-1. **Set variables**: the [theme file](customization.md#the-theme-file) in `resources`, or a few in `css`. The components, the charts and `layout.css` follow.
-2. **Override rules of `layout.css`**: its rules have no specificity and sit in the cascade layer `bic`, so any rule of yours wins. For instance `css: ':where(body) { max-width: 1200px; margin: auto; }'`.
-3. **Leave it out**: `layout: false`, and your own stylesheet in `resources`. Describe its classes in the prompt.
-
-### A CSS framework for generated dashboards
-
-A framework the model already knows is an option too: it writes class names only. A Host can give its frames [daisyUI](https://daisyui.com/) and the [Tailwind browser runtime](https://tailwindcss.com/docs/installation/play-cdn), with `layout: false`:
-
-``` js
-embedDashboard(element, {
-  html, resolveQuery, layout: false,
-  resources: [
-    'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
-    'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',
-  ],
-  css: ':root { --bic-bg: var(--color-base-100); --bic-fg: var(--color-base-content); --bic-border: var(--color-base-300); --bic-primary: var(--color-primary); }',
-});
-```
-
-- Both are a single file with no dependency, and work in the sandbox as they are.
-- Map the daisyUI colours to the `--bic-*` variables once, as above: see [Colors](customization.md#colors).
-- The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see [the system prompt](generative-ai.md#the-system-prompt). It costs more characters than the one line on `layout.css`, and the Tailwind runtime is a script that compiles classes in each frame.
+The Host decides the look, the dashboard never does. Each frame gets `layout.css`, which lays out the tags in reading order (the model writes no CSS and no class but `bic-row`), then your theme file and stylesheets (`resources`), your rules (`css`), `theme` and `lang`. Leave `layout.css` out with `layout: false`, or give the frames a CSS framework the model knows. Every option, with examples: [Theme, layout, formats, language: in a sandboxed frame](customization.md#in-a-sandboxed-frame).
+{ #a-css-framework-for-generated-dashboards }
 
 ## An engine in the browser: DuckDB-WASM, Cube
 
@@ -7244,6 +7266,27 @@ The layer is two pure functions, for a connector that sends its queries itself (
 
 The two languages give the same queries and the same answers: [`tests/fixtures/engine_layer.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/engine_layer.json) holds cases both run.
 
+## A connector in the browser
+
+The layer above answers on a server, or in your page. To have the components themselves ask your engine, with no `<source-api>` endpoint and no Host, write a connector in the browser: a small script that installs `window.dashboard` with a function able to answer a query, for something else than DuckDB-WASM, an HTTP API with this protocol or a Host (a warehouse proxy, a WebSocket, another protocol):
+
+``` js
+import { createDashboard, installDashboard } from 'https://unytics.io/bi-components/src/dashboard.js';
+
+const { dashboard } = createDashboard({
+  query: async (spec, { timeoutMs }) => ({ rows: await askMyEngine(spec), meta: {} }),
+});
+installDashboard(dashboard);
+```
+
+[`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. Add `download: saveFile` (from [`src/export.js`](https://github.com/unytics/bi-components/blob/main/src/export.js)) next to `query` for the components to offer their [download](../components.md#download) button; without it they show none. The [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. The [Supabase connector](https://github.com/unytics/bi-components/blob/main/src/connectors/supabase.js) is one, built on the layer: its engine checks each query, then calls `answerQuery(spec, engine, run)`. Load your connector with the modules of the components you use, instead of `bi-components.js`, which would install its own:
+
+``` html
+<script type="module" src="my-connector.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/components/echarts.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/components/score_cards.js"></script>
+```
+
 ## Test it
 
 Serve your engine behind a [`<source-api>`](query-engine.md) endpoint (`answer_batch` in Python), then run [the conformance suite](conformance.md):
@@ -7385,7 +7428,7 @@ For an engine of named measures, it leaves out `table`, `where`, `date-column`, 
 Things that work well in practice:
 
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.
-- **Forbid CSS, and let the frame lay the page out.** A Host gives every dashboard [`layout.css`](layout.md): the model writes the tags in reading order, with `<div class="bic-row">` for charts side by side and `<tab-group>` for tabs, and one line of the prompt says so. A [CSS framework](sandbox.md#a-css-framework-for-generated-dashboards) the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.
+- **Forbid CSS, and let the frame lay the page out.** A Host gives every dashboard [`layout.css`](customization.md#layout): the model writes the tags in reading order, with `<div class="bic-row">` for charts side by side and `<tab-group>` for tabs, and one line of the prompt says so. A [CSS framework](sandbox.md#a-css-framework-for-generated-dashboards) the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.
 - **Keep charts to one or two measures.** A bar, line or area chart takes several (`measure="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
 
 ## The conversation loop
@@ -8553,7 +8596,7 @@ The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5 
 
 **Complete apps**, in [React](../examples/react-app.md), in [Vue](../examples/vue-app.md) and in [SvelteKit](../examples/svelte-app.md), two for each, with Vite: the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React sandbox app](https://unytics.io/bi-components/examples/react-sandbox/) · [Open the Vue static app](https://unytics.io/bi-components/examples/vue-static/) · [Open the SvelteKit static app](https://unytics.io/bi-components/examples/svelte-static/)
 
-In a documentation site built with React, the same components go in the pages: [Docusaurus](docs-pages.md#in-docusaurus), with a [site of metrics documentation](../examples/docusaurus-site.md) as an example.
+In a documentation site built with React, the same components go in the pages: [Docusaurus](static-page.md#docusaurus), with a [site of metrics documentation](../examples/docusaurus-site.md) as an example.
 
 ## React and Vue components
 
@@ -9116,12 +9159,12 @@ Each example has a README with its commands: the [playground](https://github.com
 
 ---
 
-Page: Theme, formats, language
+Page: Theme, layout, formats, language
 Address: https://unytics.io/bi-components/guides/customization/
 
-# Theme, formats, language
+# Theme, layout, formats, language
 
-Components take their look from the page around them. A few CSS variables, kept in one theme file, cover most needs, in every setup.
+Components take their look from the page around them. A few CSS variables, kept in one theme file, cover most needs, in every setup. An optional stylesheet, `layout.css`, lays out the page around them.
 
 ## The theme file
 
@@ -9150,7 +9193,7 @@ The same file gives the same look to a page of your own and to a dashboard writt
 
 A variable you leave out keeps its default. The file can come before or after `bi-components.js`. The defaults are in the cascade layer `bic`, so any rule of yours wins, whatever its order or specificity.
 
-The look of each component (text, colours, tables, score cards, filters, the colours of the charts) is in the component itself, and reads these variables. The page around the components (the grid, the card around each chart) is in an optional file, `layout.css`: see [Layout](layout.md).
+The look of each component (text, colours, tables, score cards, filters, the colours of the charts) is in the component itself, and reads these variables. The page around the components (the grid, the card around each chart) is in an optional file, `layout.css`: see [Layout](#layout).
 
 ## Colors
 
@@ -9236,6 +9279,75 @@ window.dashboard.sync({ theme: { mode: 'dark' } });   // or 'light'
 ```
 
 Nothing is reloaded and no query is sent again. A print is always light.
+
+## Layout
+
+Each component carries its own look in its shadow DOM, so a page with only `bi-components.js` already looks right. `layout.css` only arranges the page around the components, in the light DOM: the grid of the page, the score cards in one row, the card around each chart and table, the headings and paragraphs. A dashboard written as tags in reading order, with no CSS and no class, looks finished with it. A Host or an app with its own design system, which puts charts in its own cards, leaves it out and gets no double frame.
+
+- The page is a column of blocks with one gap between them, on a grid of 12 columns.
+- Consecutive `<score-card>`s share one row, in equal columns: up to four in a row, two on a tablet, and the value shrinks to fit. Consecutive filters share one row too.
+- Each chart, table and score card sits in a card: the surface colour, a fine edge, no shadow.
+- Headings, paragraphs and `<tab-group>` take the whole width. A paragraph stops at 72 characters.
+- Below 600 px wide, everything stacks in one column. The page does not scroll sideways.
+- A print has no background, and charts and cards are not cut across two sheets.
+
+Two classes, for what the order of the tags cannot say:
+
+| Class | |
+|---|---|
+| `bic-row` | On a `<div>`: its children side by side, in equal columns that end together, stacked below 600 px. |
+| `bic-dashboard` | On any element of a page of your own: its children get the layout above. A page that links `layout.css`, and a frame of `embedDashboard`, get it on `<body>`. |
+
+``` html
+<h1>Sales</h1>
+<period-filter presets="all,90d,ytd"></period-filter>
+<score-card measure="revenue" compare="year"></score-card>
+<score-card measure="orders" compare="year"></score-card>
+<score-card measure="avg_order_value" compare="year"></score-card>
+<div class="bic-row">
+  <bar-chart measure="revenue" by="country" title="Revenue by country"></bar-chart>
+  <line-chart measure="revenue" time="month" title="Revenue by month"></line-chart>
+</div>
+<data-table by="country" measure="revenue, orders" title="Countries"></data-table>
+```
+
+Tabs are a component, [`<tab-group>`](../components.md#tabs): they need behaviour (keys, roles for a screen reader, a print that shows every tab).
+
+### Use it
+
+**A page of your own**, one line, before or after the script:
+
+``` html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/layout.css">
+```
+
+It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to `bi-components.js` on this site, and in the static files of the Python package. Without `data-theme` on `<html>`, the page follows the light or dark mode of the system.
+
+**A Host** gives `layout.css` to every frame, from the folder of `bi-components.js`; `layout: false` leaves it out: see [In a sandboxed frame](#in-a-sandboxed-frame).
+
+**A model**: one line of the system prompt is enough. The playground says: *the tags in reading order, no CSS and no class: the frame lays them out. `<div class="bic-row">` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line.
+
+### Make it yours
+
+Three levels, from the smallest change, in a page of your own or from a Host:
+
+1. **Set variables.** The colours, the font, the corners and the gap are the `--bic-*` variables of the [theme file](#the-theme-file): a `<link>` in a page, `resources` or `css` in a Host. The components, the charts and `layout.css` read the same ones.
+2. **Override a rule.** Every rule of `layout.css` is in the cascade layer `bic`, with selectors of no specificity (`:where()`). Any rule of yours wins, whatever its order or its selector:
+
+    ``` css
+    body { max-width: 1200px; margin-inline: auto; }
+    bar-chart, line-chart { border-radius: 0; box-shadow: 0 1px 2px #0002; }
+    ```
+
+    From a Host: `css: ':where(body) { max-width: 1200px; margin: auto; }'`.
+
+3. **Leave it out.** Do not link it, or `layout: false` in a Host, with your own stylesheet in `resources`; describe its classes in the prompt. The components keep their look; the page is yours.
+
+Inside a component, rules of the page do not reach: use the variables, or the [parts](#parts) it shows.
+
+### Why classes, not layout components
+
+The layout could have been components (`<dashboard-row>`, `<dashboard-card>`). The order of the tags and two classes are better here: a model has nothing to learn but `bic-row`, and a wrong class does no harm; the page is laid out before any script runs, and in a print copy; a Host with its own design system drops one stylesheet instead of restyling each component; and any CSS rule overrides it, as for the rest of the page. Tabs need behaviour (keys, roles, a print that shows every tab), so they are a component: its tab list is in its shadow DOM, and the `<section>`s it holds stay in the page, where `layout.css` lays them out.
 
 ## Number formats
 
@@ -9335,7 +9447,19 @@ Give each chart a `title`: it is the first thing read.
 
 ## In a sandboxed frame
 
-The Host sets all of this from outside, for dashboards it did not write:
+The Host sets all of this from outside, for dashboards it did not write. A frame starts with the components and `layout.css`, from the folder of `bi-components.js`; the model writes no CSS and no class but `bic-row`.
+
+``` js
+embedDashboard(element, {
+  html, resolveQuery,
+  resources: ['/brand/bi-components-theme.css'],   // stylesheets and scripts every dashboard gets
+  css: ':root { --bic-primary: #4f46e5; }',        // your own rules, after the stylesheets
+  theme: 'dark',
+  lang: 'en',
+});
+```
+
+The rule behind every option: **the Host decides, the dashboard never does.** The list of files is in your code, and the policy of the frame is fixed before the first line of the dashboard is read. A dashboard cannot import a library by its address: one you want every dashboard to have goes in `resources`. Those files must be served with `Access-Control-Allow-Origin`, as jsDelivr and GitHub Pages do; `css` is written in each frame, with no request.
 
 | | In a page of your own | In a sandbox, from the Host |
 |---|---|---|
@@ -9347,103 +9471,29 @@ The Host sets all of this from outside, for dashboards it did not write:
 | Texts of the components | `BIComponents.setMessages(lang, texts)` | `state: { variables: { messages: { [lang]: texts } } }` |
 | Locale of numbers | `window.dashboard.sync({ variables: { locale } })` | `state: { variables: { locale } }` |
 | The page around the components | `<link rel="stylesheet" href=".../layout.css">` | Included by default; `layout: false` leaves it out |
-| A CSS framework | Your page loads what it wants | The `resources` option |
+| A CSS framework | Your page loads what it wants | The `resources` option (below) |
+| The title read by screen readers | The page's own | The `title` option |
 
-See [Give dashboards a look](sandbox.md#6-give-dashboards-a-look).
+All the options of `embedDashboard`: [JavaScript API](api.md#options).
 
----
+### A CSS framework for generated dashboards
 
-Page: Layout
-Address: https://unytics.io/bi-components/guides/layout/
-
-# Layout
-
-Each component carries its own look in its shadow DOM (text, colours, tables, score card figures, filters, the colours of the charts, the tabs of `<tab-group>`), so a page with only `bi-components.js` already looks right. `layout.css` is an optional stylesheet that only arranges the page around the components, in the light DOM: the grid of the page, the score cards in one row, the card around each chart and table, the headings and paragraphs.
-
-A dashboard written as tags in reading order, with no CSS and no class, looks finished with it. A Host or an app with its own design system, which puts charts in its own cards, leaves it out and gets no double frame.
-
-## What it does
-
-- The page is a column of blocks with one gap between them, on a grid of 12 columns.
-- Consecutive `<score-card>`s share one row, in equal columns: up to four in a row, two on a tablet, and the value shrinks to fit.
-- Consecutive filters share one row too.
-- Each chart, table and score card sits in a card: the surface colour, a fine edge, no shadow.
-- Headings, paragraphs and `<tab-group>` take the whole width. A paragraph stops at 72 characters.
-- Below 600 px wide, everything stacks in one column. The page does not scroll sideways.
-- A print has no background, and charts and cards are not cut across two sheets.
-
-Two classes, for what the order of the tags cannot say:
-
-| Class | |
-|---|---|
-| `bic-row` | On a `<div>`: its children side by side, in equal columns that end together, stacked below 600 px. |
-| `bic-dashboard` | On any element of a page of your own: its children get the layout above. A page that links `layout.css`, and a frame of `embedDashboard`, get it on `<body>`. |
-
-``` html
-<h1>Sales</h1>
-<period-filter presets="all,90d,ytd"></period-filter>
-<score-card measure="revenue" compare="year"></score-card>
-<score-card measure="orders" compare="year"></score-card>
-<score-card measure="avg_order_value" compare="year"></score-card>
-<div class="bic-row">
-  <bar-chart measure="revenue" by="country" title="Revenue by country"></bar-chart>
-  <line-chart measure="revenue" time="month" title="Revenue by month"></line-chart>
-</div>
-<data-table by="country" measure="revenue, orders" title="Countries"></data-table>
-```
-
-Tabs are a component, [`<tab-group>`](../components.md#tabs): they need behaviour (keys, roles for a screen reader, a print that shows every tab).
-
-## Use it
-
-**A page of your own**, one line, before or after the script:
-
-``` html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/layout.css">
-```
-
-It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to `bi-components.js` on this site, and in the static files of the Python package. Without data-theme on `<html>`, the page follows the light or dark mode of the system.
-
-**A Host**: `embedDashboard` gives `layout.css` to every frame, from the folder of `bi-components.js`. To leave it out:
+A framework the model already knows is an option too: it writes class names only. A Host can give its frames [daisyUI](https://daisyui.com/) and the [Tailwind browser runtime](https://tailwindcss.com/docs/installation/play-cdn), with `layout: false`:
 
 ``` js
-embedDashboard(element, { html, resolveQuery, layout: false, resources: ['/brand/dashboard.css'] });
+embedDashboard(element, {
+  html, resolveQuery, layout: false,
+  resources: [
+    'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
+    'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',
+  ],
+  css: ':root { --bic-bg: var(--color-base-100); --bic-fg: var(--color-base-content); --bic-border: var(--color-base-300); --bic-primary: var(--color-primary); }',
+});
 ```
 
-**A model**: one line of the system prompt is enough. The playground says: *the tags in reading order, no CSS and no class: the frame lays them out. `<div class="bic-row">` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line, with `<tab-group>`.
-
-## Make it yours
-
-Three levels, from the smallest change:
-
-1. **Set variables.** The colours, the font, the corners and the gap are the `--bic-*` variables of the [theme file](customization.md#the-theme-file). The components, the charts and `layout.css` read the same ones.
-2. **Override a rule.** Every rule of `layout.css` is in the cascade layer `bic`, with selectors of no specificity (`:where()`). Any rule of yours wins, whatever its order or its selector:
-
-    ``` css
-    body { max-width: 1200px; margin-inline: auto; }
-    bar-chart, line-chart { border-radius: 0; box-shadow: 0 1px 2px #0002; }
-    ```
-
-3. **Leave it out.** Do not link it, or `layout: false` in a Host. The components keep their look; the page is yours.
-
-Inside a component, rules of the page do not reach: use the variables, or the parts it shows (`::part(title)`, `::part(value)`, `::part(tab)`...): see [Parts](customization.md#parts).
-
-With daisyUI, map its colours in five lines, then keep or drop `layout.css`: see [Colors](customization.md#colors).
-
-## Components or classes
-
-The layout could have been components (`<dashboard-row>`, `<dashboard-card>`) or classes and the order of the tags. The library uses the order of the tags and two classes; only tabs are a component.
-
-| | Layout components | Order of the tags, two classes |
-|---|---|---|
-| For a model | A tag to learn per layout, checked by the validator | Nothing to learn but `bic-row`; a wrong class does no harm |
-| Without the script | Unknown elements, no layout until the script runs | The page is laid out before any script, and in a print copy |
-| For a Host with its own design system | Has to restyle or replace each component | Drops one stylesheet; no double frame |
-| Overriding | Through `::part()` and variables only | Any CSS rule, as for the rest of the page |
-| Behaviour | Possible: keys, state, events | None: CSS only |
-| Prompt cost | Larger reference | One line |
-
-Tabs need behaviour, so they are a component: its tab list and how it hides a section are in its shadow DOM, and the `<section>`s it holds stay in the page, where `layout.css` lays them out.
+- Both are a single file with no dependency, and work in the sandbox as they are.
+- Map the daisyUI colours to the `--bic-*` variables once, as above: see [Colors](#colors).
+- The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see [the system prompt](generative-ai.md#the-system-prompt). It costs more characters than the one line on `layout.css`, and the Tailwind runtime is a script that compiles classes in each frame.
 
 ---
 
@@ -9565,189 +9615,6 @@ The same script, with two differences:
 - **A failure is reported to the Host**, through `onRuntimeError`, which is how a generated script gets corrected.
 
 The system prompt of the playground teaches a model these few lines: see [Generative AI](generative-ai.md#the-system-prompt). Every member of `window.dashboard` is listed in the [JavaScript API](api.md#windowdashboard).
-
----
-
-Page: Charts in your docs
-Address: https://unytics.io/bi-components/guides/docs-pages/
-
-# Charts in your docs
-
-The tags work in any page that accepts HTML, and that includes the Markdown of a documentation site: MkDocs, Docusaurus, Hugo, Jekyll, a wiki. No plugin, no build step: the figures in the page are live, and filter each other.
-
-This site is an example: it is written with MkDocs, and its [home page](../index.md) and [components page](../components.md) hold dashboards on a CSV file. Another one is written with Docusaurus: [metrics documentation](../examples/docusaurus-site.md), [live](https://unytics.io/bi-components/examples/docusaurus/).
-
-## In MkDocs
-
-Write the tags in the Markdown file, and load the script once, in the page or in the theme:
-
-``` markdown
-# Orders of the week
-
-The figures below are read from `orders.parquet`, published every night.
-
-<source-table name="orders" url="../data/orders.parquet" date-column="date" measures-file="../data/measures.json"></source-table>
-
-<score-card measure="revenue" compare="year"></score-card>
-<bar-chart measure="revenue" by="country"></bar-chart>
-
-<script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
-```
-
-- With `md_in_html` (Material for MkDocs), tags can sit inside grids and tabs, as on the home page of this site.
-- To load the script on every page, add it to `extra_javascript` in `mkdocs.yml`.
-- The addresses of the files are relative to the page as it is served. MkDocs serves `guide.md` at `guide/`: one more `../` than in the Markdown folder.
-- With the instant navigation of Material for MkDocs, the components follow the change of page: a `<source-table>` of the new page loads its data.
-
-## In Docusaurus
-
-A page of [Docusaurus](https://docusaurus.io) is MDX: Markdown with React components. Use the React components of the library, `bi-components/react`. [Example](../examples/docusaurus-site.md): a site of metrics documentation, [live](https://unytics.io/bi-components/examples/docusaurus/).
-
-``` bash
-npm install bi-components
-```
-
-``` mdx title="docs/revenue.mdx"
-# Revenue
-
-The money the shop makes from its orders, before returns.
-
-<Metrics>
-  <ValueFilter dimension="channel" type="segmented" />
-  <ScoreCard measure="revenue" compare="year" sparkline="week" />
-  <LineChart measure="revenue" time="week" compare="year" />
-  <BarChart measure="revenue" by="country" sortBy="revenue" horizontal />
-</Metrics>
-```
-
-`<Metrics>` is a component of the site: the data source of the page, in the browser only.
-
-``` jsx title="src/components/Metrics.jsx"
-import BrowserOnly from '@docusaurus/BrowserOnly';
-import useBaseUrl from '@docusaurus/useBaseUrl';
-import { useColorMode } from '@docusaurus/theme-common';
-import { useEffect } from 'react';
-import { Dashboard, SourceTable } from 'bi-components/react';
-
-function FollowColorMode() {
-  const { colorMode } = useColorMode();
-  useEffect(() => {
-    window.dashboard?.sync({ theme: { mode: colorMode } });
-  }, [colorMode]);
-  return null;
-}
-
-export default function Metrics({ children }) {
-  const orders = useBaseUrl('/data/orders.parquet');
-  const measures = useBaseUrl('/data/measures.json');
-  return (
-    <BrowserOnly fallback={<div style={{ minHeight: '30rem' }} />}>
-      {() => (
-        <Dashboard>
-          <SourceTable name="orders" url={orders} dateColumn="date" measuresFile={measures} />
-          <FollowColorMode />
-          {children}
-        </Dashboard>
-      )}
-    </BrowserOnly>
-  );
-}
-```
-
-To use the components in every MDX page without importing them, add them to `src/theme/MDXComponents.js` ([swizzling](https://docusaurus.io/docs/markdown-features/react#mdx-component-scope)):
-
-``` js title="src/theme/MDXComponents.js"
-import MDXComponents from '@theme-original/MDXComponents';
-import { BarChart, LineChart, ScoreCard, ValueFilter } from 'bi-components/react';
-import Metrics from '@site/src/components/Metrics';
-
-export default { ...MDXComponents, Metrics, BarChart, LineChart, ScoreCard, ValueFilter };
-```
-
-**The data.** Put the files in `static/` (here `static/data/`): Docusaurus serves them under the `baseUrl` of the site, which `useBaseUrl` adds. A [file of measures](measures.md) next to the data defines each figure once; the components name measures, never SQL. To answer from your server instead, put a `<SourceApi url="/api/queries" />` in `<Metrics>`: the pages do not change.
-
-**The filters** inside `<Metrics>` apply to every figure inside it: one `<Metrics>` per page. Docusaurus changes pages without loading them, and the data stays loaded: a filter chosen on a page stays on the next one. To start each page from its own defaults, clear them when the page is left:
-
-``` jsx
-function FiltersOfThePage() {
-  useLayoutEffect(() => () => {
-    window.dashboard?.filters.clear();
-    window.dashboard?.filters.setDateRange(null);
-  }, []);
-  return null;
-}
-```
-
-**Light and dark.** Docusaurus writes `data-theme="dark"` on `<html>`, as the components expect. Give the `--bic-*` variables of the [theme file](customization.md#the-theme-file) the colours of Infima, the CSS of Docusaurus, in `src/css/custom.css`: they follow the switch of the navbar. The charts are drawn on a canvas, so `FollowColorMode` above tells them: `dashboard.sync({ theme: { mode } })` draws them again, with no new query.
-
-``` css title="src/css/custom.css"
-:root {
-  --bic-bg: var(--ifm-background-surface-color);
-  --bic-fg: var(--ifm-font-color-base);
-  --bic-muted: var(--ifm-color-emphasis-700);
-  --bic-border: var(--ifm-color-emphasis-300);
-  --bic-primary: var(--ifm-color-primary);
-  --bic-font: var(--ifm-font-family-base);
-}
-```
-
-**Server rendering.** `docusaurus build` renders each page to HTML in Node, where the components cannot run:
-
-- The wrappers of `bi-components/react` are safe there: they write their tags, and import the components in the browser, in an effect. `<BrowserOnly>` (or `useIsBrowser()` in a component of yours) goes further and leaves the figures out of the HTML: nothing of them is worth prerendering, and the `fallback` keeps their height, so the page does not jump.
-- Never `import 'bi-components/components'` at the top of a file that is rendered in Node: the build stops on `document is not defined`. Import it in an effect, or in a [client module](https://docusaurus.io/docs/advanced/client#client-modules) behind a test, since client modules run in Node too when the site is built:
-
-    ``` js title="src/bi-components.js (in clientModules of docusaurus.config.js)"
-    import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
-
-    if (ExecutionEnvironment.canUseDOM) {
-      import('bi-components/components');
-    }
-    ```
-
-- The HTML of a page, and its search index, hold the text, not the figures. Write in the text what a reader must find with a search: the definition of a metric, its rules. The example reads them from the file of measures when the site is built.
-
-**ECharts and SSF.** Bundled by webpack, the components cannot tell where `echarts.js` and `ssf.js` are, and load them from jsDelivr (the console says so once). To serve them with the site, copy them from `node_modules/bi-components/dist/` to `static/`, in a folder named after the version, and name it in every page:
-
-``` js title="docusaurus.config.js"
-headTags: [
-  { tagName: 'meta', attributes: { name: 'bi-components-libraries', content: '/bi-components/1.10.0/' } },
-],
-```
-
-An absolute address: Docusaurus keeps the `<head>` of the first page, and a relative address would be read from the next one.
-
-**A versioned address in production.** `npm install bi-components` writes the version in `package-lock.json`, and webpack names the bundle after its content: a new version is a new address. Do the same for anything you load by its address: a folder named after the version, as above, or jsDelivr with a version (`https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js`). An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours.
-
-**Without React.** The tags also work as they are in MDX, with the attributes written as in HTML: `<score-card measure="revenue" compare="year"></score-card>`. Load the script once, with a version, in `scripts` of `docusaurus.config.js`: `{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js', defer: true }`.
-
-## In Hugo, Jekyll
-
-The same tags in the Markdown or the template of the page, and the script once in the layout, with a version.
-
-## In Markdoc
-
-[Markdoc](https://markdoc.dev) does not let HTML through: a `<bar-chart>` in a Markdoc page is shown as text. Write the tags as Markdoc tags instead, with the config of `bi-components/markdoc`:
-
-``` markdown
-{% score-card measure="revenue" compare=true /%}
-{% bar-chart measure="revenue" by="country" horizontal=true /%}
-```
-
-Each one renders as its element, `<bar-chart measure="revenue" by="country" horizontal>`. Load the script once in the layout of the site. See [Markdoc](generative-ui-catalogs.md#markdoc).
-
-## What it is for
-
-- **The documentation of a data product**: its volumes, its distributions, its freshness, read from the published file.
-- **A report published as a page**: a Parquet file written each night by a job, the page that reads it written once.
-- **The documentation of a team**, which shows what it describes: the figures of an API, the use of an internal tool.
-
-Use [named measures](measures-and-sql.md) when the page is for many readers: each figure is defined once, in a file next to the data. SQL expressions fit a page written once by its author.
-
-## What to know
-
-- **Whoever opens the page can download the files.** Publish only what its readers may see. See [Data for each viewer](static-page.md#data-for-each-viewer).
-- **The weight.** The components (about 450 kB compressed) and DuckDB-WASM (a few MB, downloaded by the first table) are kept by the browser. Fine for a report; heavy for a page that only shows one figure.
-- **Size of the data.** A file of a few million rows queries well in a browser. Beyond, the queries belong on a server: see [your backend](backend.md).
 
 ---
 
@@ -9889,26 +9756,15 @@ The look of every dashboard, in every app, comes from one CSS file: the colors, 
 | A sandboxed dashboard | `embedDashboard(container, { resources: ['.../bi-components-theme.css'] })`, or the `resources` prop of `SandboxedDashboard` |
 | A page that uses daisyUI | The five lines that map its colours to the `--bic-*` variables: see [Colors](customization.md#colors). |
 
-The page around the components (the grid, the card of each chart) is `layout.css`, which a Host gives every frame unless `layout: false`. An app with its own design system overrides its rules or leaves it out: see [Layout](layout.md#make-it-yours).
+The page around the components (the grid, the card of each chart) is `layout.css`, which a Host gives every frame unless `layout: false`. An app with its own design system overrides its rules or leaves it out: see [Layout](customization.md#make-it-yours).
 
-A sandboxed frame loads only the files listed in `resources`, and the server of the file must send `Access-Control-Allow-Origin`. Every variable is listed in [Theme, formats, language](customization.md#the-theme-file).
+A sandboxed frame loads only the files listed in `resources`, and the server of the file must send `Access-Control-Allow-Origin`. Every variable is listed in [Theme, layout, formats, language](customization.md#the-theme-file).
 
 A change to the file reaches every app at its next load, with no release. To try a change on one app first, publish it under a new name and point that app to it.
 
 ## Versions
 
-Two numbers, which move apart:
-
-| | What it is | Who chooses |
-|---|---|---|
-| The version of BI Components | `1.10.0`: the tags, the components, the validator | Each app, pinned |
-| The version of the contract | `"1"`: what a query and an answer look like ([schemas](contract.md)) | The engine says it in its capabilities |
-
-**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js`). An app then changes only when its team decides. Until 2.0.0, a minor version may change the tags: see [Install and versions](install.md#versions).
-
-**The engine follows the contract, not the library.** Apps on 1.9.0 and on 1.10.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps.
-
-**Publish the version you support**, in the README of the shared engine: "BI Components 1.10.0, contract 1". A new app starts there.
+Pin the version of BI Components in each app, and let the engine follow the version of the contract: apps on different versions talk to the same engine. See [Install and versions: versions](install.md#versions). Publish the version you support in the README of the shared engine, "BI Components 1.10.0, contract 1": a new app starts there.
 
 ## Upgrading
 
@@ -9967,7 +9823,7 @@ There is nothing to build. You load one file, and it loads the others it needs f
 | `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: setup [3](sandbox.md). Each frame then loads `bi-components.js` by itself. |
 | `echarts.js` | Never: `bi-components.js` does | [Apache ECharts](https://echarts.apache.org/), whole, loaded when the first chart renders. A page with only score cards, tables and filters never downloads it. |
 | `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
-| `layout.css` | `<link rel="stylesheet" href="...">`, if you want it; a Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](layout.md). |
+| `layout.css` | `<link rel="stylesheet" href="...">`, if you want it; a Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](customization.md#layout). |
 
 Their weight, in version 1.10.0:
 
@@ -10047,7 +9903,7 @@ The package also holds:
 |---|---|
 | `bi-components/react`, `bi-components/vue` | Components for React and Vue, with types: see [React, Vue, Svelte](frameworks.md#react-and-vue-components). React and Vue are not installed with the package: your app has its own. |
 | `bi-components/theme.css` | The [theme file](customization.md#the-theme-file), to copy and change. |
-| `bi-components/layout.css` | The [layout](layout.md) of the page around the components, for a page of your own. |
+| `bi-components/layout.css` | The [layout](customization.md#layout) of the page around the components, for a page of your own. |
 | `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
 | `bi-components/schema/*.json` | The [contract](contract.md). |
 
@@ -10070,7 +9926,16 @@ In a page of your own, `import 'bi-components/components'` puts the components i
 
 Versions and their changes are listed in the [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md). Until 2.0.0 the API is still settling, and a minor version may change it: its changelog says what to change. From 2.0.0, only a new major version will break a page.
 
-Pin a version for anything that must not change.
+Two numbers, which move apart:
+
+| | What it is | Who chooses |
+|---|---|---|
+| The version of BI Components | `1.10.0`: the tags, the components, the validator | Each app, pinned |
+| The version of the contract | `"1"`: what a query and an answer look like ([schemas](contract.md)) | The engine says it in its capabilities |
+
+**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
+
+**The engine follows the contract, not the library.** Apps on 1.9.0 and on 1.10.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: [Many apps, one engine](platform.md#upgrading).
 
 ## What the browser downloads
 
@@ -10561,7 +10426,7 @@ const dashboard = embedDashboard(container, options);
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
-| `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](layout.md). |
+| `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](customization.md#layout). |
 | `theme` | `'light'` or `'dark'` at start. |
 | `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](customization.md#language). |
 | `title` | The title of the iframe, read by screen readers (`'Dashboard'`, `'Tableau de bord'` with `lang: 'fr'`). |
@@ -10801,24 +10666,7 @@ What the Host checks in each message, and how the document of the frame is writt
 
 ## Another engine: your own connector
 
-A connector is a small script that installs `window.dashboard` with a function able to answer a query. For something else than DuckDB-WASM, an HTTP API with this protocol or a Host (a warehouse proxy, a WebSocket, another protocol):
-
-``` js
-import { createDashboard, installDashboard } from 'https://unytics.io/bi-components/src/dashboard.js';
-
-const { dashboard } = createDashboard({
-  query: async (spec, { timeoutMs }) => ({ rows: await askMyEngine(spec), meta: {} }),
-});
-installDashboard(dashboard);
-```
-
-[`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. Add `download: saveFile` (from [`src/export.js`](https://github.com/unytics/bi-components/blob/main/src/export.js)) next to `query` for the components to offer their [download](../components.md#download) button; without it they show none. The three [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. Load your connector with the modules of the components you use, instead of `bi-components.js`, which would install its own:
-
-``` html
-<script type="module" src="my-connector.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/echarts.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/score_cards.js"></script>
-```
+`createDashboard({ query })` and `installDashboard(dashboard)`, from `src/dashboard.js`, install a `window.dashboard` that answers queries with a function of yours: an engine reached another way than DuckDB-WASM, `<source-api>` or a Host. See [Write a connector: a connector in the browser](engines.md#a-connector-in-the-browser).
 
 ---
 

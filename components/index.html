@@ -2281,35 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    Theme, formats, language
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/layout/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Layout
+    Theme, layout, formats, language
   
 
     
@@ -2338,34 +2310,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/docs-pages/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charts in your docs
   
 
     
@@ -4765,7 +4709,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>In a <a href="../guides/sandbox/#the-selection-in-the-address">sandbox</a> the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses <code>readUrlState</code> and <code>writeUrlState</code>. A model writing a sandboxed dashboard is not told about it.</p>
 </details>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">¶</a></h2>
-<p>A dashboard is its tags in reading order. With <a href="../guides/layout/">layout.css</a>, the page lays them out: consecutive score cards in one row, each chart and table in a card, and <code>&lt;div class="bic-row"&gt;</code> for components side by side. No CSS and no other class.</p>
+<p>A dashboard is its tags in reading order. With <a href="../guides/customization/#layout">layout.css</a>, the page lays them out: consecutive score cards in one row, each chart and table in a card, and <code>&lt;div class="bic-row"&gt;</code> for components side by side. No CSS and no other class.</p>
 <h3 id="tabs">Tabs<a class="headerlink" href="#tabs" title="Permanent link">¶</a></h3>
 <p><tab-group>
 <br />
@@ -5298,7 +5242,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><strong>It shows its error</strong>: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.</li>
 <li><strong>It filters the page</strong>: a click on a value of its <code>by</code> dimension selects it, <code>Ctrl</code> / <code>Cmd</code> + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.</li>
 <li><strong>Its legend filters too</strong>, when it lists values of a dimension (a chart with <code>breakdown-by</code>, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with <code>breakdown-by</code> keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.</li>
-<li><strong>It follows the theme</strong> of the page: see <a href="../guides/customization/">Theme, formats, language</a>.</li>
+<li><strong>It follows the theme</strong> of the page: see <a href="../guides/customization/">Theme, layout, formats, language</a>.</li>
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
