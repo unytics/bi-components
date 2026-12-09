@@ -3767,7 +3767,7 @@ Compare
 <tr>
 <td>Playground (FastAPI)</td>
 <td><strong>Garder</strong></td>
-<td>Le cas central en une page : conversation, bac à sable, droits du lecteur, page hostile. Sert aussi l'API de <code>fastapi-direct</code> et des apps React/Vue</td>
+<td>Le cas central en une page : conversation, bac à sable, droits du lecteur, page hostile. Sert aussi l'API de <code>fastapi-direct</code> et des apps React, Vue et Svelte</td>
 <td>—</td>
 <td>—</td>
 </tr>
@@ -3787,10 +3787,10 @@ Compare
 </tr>
 <tr>
 <td>Sales dashboard</td>
-<td><strong>Garder</strong></td>
-<td>La page de référence, statique, sans coût</td>
+<td><strong>Garder</strong>, en ligne en statique, deux sources (§3.0)</td>
+<td>La page de référence, statique, sans coût ; sa source bac à sable montre le même tableau de bord avec DuckDB-WASM dans le Host</td>
 <td>—</td>
-<td>—</td>
+<td>S</td>
 </tr>
 <tr>
 <td>Metrics explorer</td>
@@ -3815,8 +3815,8 @@ Compare
 </tr>
 <tr>
 <td>Cube from the browser</td>
-<td><strong>Garder</strong>, et y fusionner Cube through your backend</td>
-<td>Cube est la couche sémantique la plus répandue ; un seul exemple Cube suffit</td>
+<td><strong>Garder</strong>, en ligne en statique, deux sources (§3.0) ; y fusionner Cube through your backend</td>
+<td>Cube est la couche sémantique la plus répandue ; un seul exemple Cube suffit. La source bac à sable vient de l'actuel <code>dashboard.html</code></td>
 <td>—</td>
 <td>M</td>
 </tr>
@@ -3829,10 +3829,10 @@ Compare
 </tr>
 <tr>
 <td>A dashboard on a FastAPI backend</td>
-<td><strong>Garder</strong></td>
-<td>Le setup 2, sur le serveur du playground, sans coût propre</td>
+<td><strong>Garder</strong>, en ligne en statique, deux sources (§3.0)</td>
+<td>Le setup 2, sur le serveur du playground, sans coût propre ; la source bac à sable transmet les requêtes du cadre au même serveur</td>
 <td>—</td>
-<td>—</td>
+<td>S</td>
 </tr>
 <tr>
 <td>Host with a semantic layer</td>
@@ -3906,7 +3906,7 @@ Compare
 </tr>
 <tr>
 <td>Supabase</td>
-<td><strong>Garder</strong>, dans le menu</td>
+<td><strong>Garder</strong>, dans le menu, en ligne en statique, deux sources (§3.0)</td>
 <td>Démo en ligne vérifiée le 9 décembre 2026 sur un vrai projet (#115) : deux comptes, sécurité par ligne selon le JWT, refus des visiteurs anonymes, des mesures inconnues et des injections, audit et conformité au vert ; <code>supabase-demo.yml</code> refait ce contrôle chaque semaine. Pas d'utilisateur à ce jour : pas de nouvelle fonction sans demande. Reste ouvert : <code>check-supabase</code> ne se connecte pas au pooler de sessions avec les pilotes Node</td>
 <td>—</td>
 <td>—</td>
