@@ -11,6 +11,7 @@ import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
 import { escapeHtml, formatDelta, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
 import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
 import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
+import { RenderGuard, attributesOf, watchAttributes } from './render_guard.js';
 
 
 // Resolves with `window.dashboard` as soon as a connector has installed it.
@@ -47,29 +48,8 @@ export function followDashboard(bind) {
   };
 }
 
-// Attributes that do not describe what a component shows: set by the component itself (data-state),
-// or by the page for its layout (class, style...).
-const IGNORED_ATTRIBUTES = /^(data-|aria-)|^(class|style|id|hidden|slot|role|tabindex)$/;
-
-// Calls `onChange(names)` when attributes of `element` change: once for the changes made together (a
-// framework re-rendering a component, a script setting several attributes), and only for a value that
-// differs from the previous one. Returns a function that stops.
-export function watchAttributes(element, onChange) {
-  const observer = new MutationObserver((records) => {
-    const previous = new Map();
-    for (const record of records) {
-      if (!previous.has(record.attributeName)) {
-        previous.set(record.attributeName, record.oldValue);
-      }
-    }
-    const names = [...previous].filter(([name, before]) => !IGNORED_ATTRIBUTES.test(name) && element.getAttribute(name) !== before).map(([name]) => name);
-    if (names.length) {
-      onChange(names);
-    }
-  });
-  observer.observe(element, { attributes: true, attributeOldValue: true });
-  return () => observer.disconnect();
-}
+// `watchAttributes` lives with the guard of the render loop (render_guard.js); the filters and the sources take it from here
+export { watchAttributes };
 
 // Hidden on screen, read by screen readers: "Loading" in the placeholder
 const SR_ONLY_CSS = '.bic-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }';
@@ -152,6 +132,9 @@ const BASE_CSS = `
 
 const DOWNLOAD_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M2.5 13.5h11"/></svg>';
 const DOWNLOAD_TYPES = { csv: CSV, xlsx: XLSX, png: PNG };
+
+// The errors JavaScript raises itself: a bug, not a message written for the author
+const JS_ERRORS = [TypeError, ReferenceError, RangeError, SyntaxError];
 
 // `window.dashboard.ready()` is called once, when every component present in the page
 // has finished its first render.
@@ -249,6 +232,7 @@ class ChartElement extends HTMLElement {
     if (!this.shadowRoot) {
       this.uid = ++uid;
       this.render_token = 0;
+      this.guard = new RenderGuard();
       this.init_html();
       this.first_render_pending = true;
       pendingFirstRenders += 1;
@@ -610,11 +594,32 @@ class ChartElement extends HTMLElement {
     this.update_download_button(state);
   }
 
+  // Everything a render depends on, as a text, but the data (a reload forces a render): the guard compares it
+  // after a render that threw (render_guard.js)
+  render_inputs() {
+    const inputs = [attributesOf(this), this.language];
+    try {
+      const filters = this.dashboard.filters;
+      inputs.push(filters.getAll(), filters.getDateRange(), filters.getOptions(), this.dashboard.variables, filters.missing?.(), this.build_spec());
+    }
+    catch (error) {
+      inputs.push(String(error?.message || error));
+    }
+    return JSON.stringify(inputs);
+  }
+
   async render({ force = false } = {}) {
     if (!this.dashboard) {
       return;
     }
+    // After a render that threw, the error stays until what the component shows changes: drawing the same thing
+    // again would throw again, and a render that leads to another one would never end
+    if (this.guard.failure && !this.guard.allows(this.render_inputs(), { force })) {
+      return;
+    }
     const token = ++this.render_token;
+    // While the query runs, an error is the answer of the engine (or of the network)
+    let querying = false;
     try {
       // A required filter without a value: no query, a message instead. A component that shows the dimension
       // of that filter is one way to choose a value: it is not held back.
@@ -623,6 +628,7 @@ class ChartElement extends HTMLElement {
         const { key, label } = missing[0];
         this.last_result = undefined;
         this.set_state('waiting', key === 'period' && !label ? this.msg('state.waiting_period') : this.msg('state.waiting', { label }));
+        this.guard.succeeded();
         this.done_first_render();
         return;
       }
@@ -633,7 +639,9 @@ class ChartElement extends HTMLElement {
       const spec_json = JSON.stringify([spec, host_options]);
       if (force || spec_json !== this.last_spec_json || !this.last_result) {
         this.set_state('loading');
+        querying = true;
         const result = await this.get_data(spec);
+        querying = false;
         if (token !== this.render_token) {
           return;  // a newer render started meanwhile
         }
@@ -650,14 +658,26 @@ class ChartElement extends HTMLElement {
         await this.generate_html(this.last_result, spec);
         this.update_description(this.last_result, spec);
       }
+      this.guard.succeeded();
     }
     catch (error) {
       if (token !== this.render_token || error?.name === 'AbortError') {
         return;
       }
+      const message = error?.message || String(error);
+      const { log, stopped } = this.guard.failed(this.render_inputs(), message);
+      // A message the component writes on purpose (`new Error`: attributes it cannot draw, a server that lacks a
+      // feature) is for the author, in the component. An error JavaScript raises itself (a TypeError such as "Cannot
+      // read properties of undefined") is a bug: it goes to the console too, with its stack, once.
+      if (log && !querying && JS_ERRORS.some((type) => error instanceof type)) {
+        console.error(`<${this.localName}> could not render:`, error);
+      }
+      if (stopped) {
+        console.warn(`<${this.localName}> failed ${this.guard.limit} times in ${this.guard.windowMs / 1000} s: it stops rendering until its attributes or the filters change.`);
+      }
       this.last_result = undefined;
       this.update_badge(undefined);
-      this.set_state('error', error?.message || String(error));
+      this.set_state('error', message);
     }
     this.done_first_render();
   }

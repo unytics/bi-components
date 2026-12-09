@@ -24,8 +24,8 @@ export const SETUPS = ['page', 'backend', 'sandbox'];
 const MODE_NAMES = { semantic: 'named measures', table: 'SQL expressions', named: 'named queries' };
 const listModes = (modes) => (modes.length ? modes.map((mode) => MODE_NAMES[mode]).join(', ') : 'no query');
 
-// Never reported, even when close to an attribute of the component (`id` and `by`). The second half is IGNORED_ATTRIBUTES of src/components/base_chart.js, which cannot
-// be imported in Node (tests/validate.test.mjs fails when the two differ); `param-*` goes to the server.
+// Never reported, even when close to an attribute of the component (`id` and `by`). The second half is IGNORED_ATTRIBUTES of
+// src/components/render_guard.js (tests/validate.test.mjs fails when the two differ); `param-*` goes to the server.
 const ALWAYS_ACCEPTED = /^(data-|aria-|param-)|^(class|style|id|hidden|slot|role|tabindex)$/;
 
 // What a sandboxed frame may not load: its Content Security Policy has no network (buildCsp in

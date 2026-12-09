@@ -156,7 +156,7 @@ test('a valid dashboard', () => {
 });
 
 test('the always accepted attributes are those the components ignore', () => {
-  const source = readFileSync(new URL('../src/components/base_chart.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../src/components/render_guard.js', import.meta.url), 'utf8');
   assert.ok(source.includes('const IGNORED_ATTRIBUTES = /^(data-|aria-)|^(class|style|id|hidden|slot|role|tabindex)$/;'), 'IGNORED_ATTRIBUTES changed: align ALWAYS_ACCEPTED in src/validate.js');
   for (const attribute of ['class', 'style', 'id', 'hidden', 'slot', 'role', 'tabindex', 'data-x', 'aria-label', 'param-scope']) {
     assert.deepEqual(codes(`<score-card measure="revenue" ${attribute}="1"></score-card>`), [], attribute);
