@@ -233,53 +233,8 @@ The option is off by default: without it the frame is never asked, and `print()`
 
 ## 6. Give dashboards a look
 
-A frame starts with the components, and with `layout.css`, from the same folder as `bi-components.js`: it lays out the page around them. The tags of a dashboard stand in reading order, consecutive score cards and filters share a row, and each chart and table gets a card. The model writes no CSS and no class but `bic-row`. See [Layout](layout.md).
-
-``` js
-embedDashboard(element, {
-  html, resolveQuery,
-  resources: ['/brand/bi-components-theme.css'],   // stylesheets and scripts every dashboard gets
-  css: ':root { --bic-primary: #4f46e5; }',        // your own rules, after the stylesheets
-  theme: 'dark',
-  lang: 'en',
-});
-```
-
-| Option | |
-|---|---|
-| `layout` | `true` by default: the frame loads `layout.css`. `false` for a Host that lays out dashboards with its own stylesheet, given in `resources`. |
-| `resources` | A list of addresses: stylesheets (`.css`) and classic scripts (`.js`). The frame may download these files and no other. They must be served with `Access-Control-Allow-Origin`, as jsDelivr and GitHub Pages do. |
-| `css` | Rules written in each frame, with no request: your colors, the spacing of the page. |
-| `theme` | `'light'` or `'dark'` at start. Later: `dashboard.setState({ theme: { mode } })`. |
-| `lang` | The language of the frame, used for labels, numbers and dates. |
-| `title` | The title of the iframe, read by screen readers. |
-
-The rule behind every option: **the Host decides, the dashboard never does.** The list of files is in your code, and the policy of the frame is fixed before the first line of the dashboard is read. A dashboard cannot import a library by its address: one you want every dashboard to have goes in `resources`.
-
-### Your look, in three levels
-
-1. **Set variables**: the [theme file](customization.md#the-theme-file) in `resources`, or a few in `css`. The components, the charts and `layout.css` follow.
-2. **Override rules of `layout.css`**: its rules have no specificity and sit in the cascade layer `bic`, so any rule of yours wins. For instance `css: ':where(body) { max-width: 1200px; margin: auto; }'`.
-3. **Leave it out**: `layout: false`, and your own stylesheet in `resources`. Describe its classes in the prompt.
-
-### A CSS framework for generated dashboards
-
-A framework the model already knows is an option too: it writes class names only. A Host can give its frames [daisyUI](https://daisyui.com/) and the [Tailwind browser runtime](https://tailwindcss.com/docs/installation/play-cdn), with `layout: false`:
-
-``` js
-embedDashboard(element, {
-  html, resolveQuery, layout: false,
-  resources: [
-    'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
-    'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',
-  ],
-  css: ':root { --bic-bg: var(--color-base-100); --bic-fg: var(--color-base-content); --bic-border: var(--color-base-300); --bic-primary: var(--color-primary); }',
-});
-```
-
-- Both are a single file with no dependency, and work in the sandbox as they are.
-- Map the daisyUI colours to the `--bic-*` variables once, as above: see [Colors](customization.md#colors).
-- The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see [the system prompt](generative-ai.md#the-system-prompt). It costs more characters than the one line on `layout.css`, and the Tailwind runtime is a script that compiles classes in each frame.
+The Host decides the look, the dashboard never does. Each frame gets `layout.css`, which lays out the tags in reading order (the model writes no CSS and no class but `bic-row`), then your theme file and stylesheets (`resources`), your rules (`css`), `theme` and `lang`. Leave `layout.css` out with `layout: false`, or give the frames a CSS framework the model knows. Every option, with examples: [Theme, layout, formats, language: in a sandboxed frame](customization.md#in-a-sandboxed-frame).
+{ #a-css-framework-for-generated-dashboards }
 
 ## An engine in the browser: DuckDB-WASM, Cube
 

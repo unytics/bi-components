@@ -984,7 +984,7 @@ With `<url-state>`, the filters, the period and the options live in the address 
 
 ## Layout
 
-A dashboard is its tags in reading order. With [layout.css](guides/layout.md), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<div class="bic-row">` for components side by side. No CSS and no other class.
+A dashboard is its tags in reading order. With [layout.css](guides/customization.md#layout), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<div class="bic-row">` for components side by side. No CSS and no other class.
 
 ### Tabs
 
@@ -1345,7 +1345,7 @@ English and French are shipped; an app changes some texts or adds a language wit
 - **It shows its error**: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.
 - **It filters the page**: a click on a value of its `by` dimension selects it, `Ctrl` / `Cmd` + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.
 - **Its legend filters too**, when it lists values of a dimension (a chart with `breakdown-by`, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with `breakdown-by` keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.
-- **It follows the theme** of the page: see [Theme, formats, language](guides/customization.md).
+- **It follows the theme** of the page: see [Theme, layout, formats, language](guides/customization.md).
 - **It is read by screen readers**: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See [Accessibility](guides/customization.md#accessibility).
 
 When no component fits, write the chart yourself: [Custom charts and scripts](guides/custom-charts.md).

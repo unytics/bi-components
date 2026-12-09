@@ -12,7 +12,7 @@ A small [Docusaurus](https://docusaurus.io) 3 site that documents the metrics of
 
 The figures are answered in the browser: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures.md) says what `revenue`, `avg_order_value` or `web_share` mean. No server. The same file gives the definitions printed on the pages, so a page cannot say one thing and show another.
 
-The switch of the navbar turns the site dark, and the figures with it. The guide: [Charts in your docs: in Docusaurus](../guides/docs-pages.md#in-docusaurus).
+The switch of the navbar turns the site dark, and the figures with it. The guide: [Charts in your docs](../guides/static-page.md#charts-in-your-docs).
 
 ## A page
 
@@ -38,7 +38,17 @@ An MDX page writes the components as JSX, inside `<Metrics>`, the dashboard of t
 --8<-- "docs/examples/docusaurus/src/components/Metrics.jsx"
 ```
 
-- **In the browser only.** Docusaurus renders each page to HTML when the site is built, in Node. `<BrowserOnly>` keeps the components out of that HTML: the text and the definitions are in it, the figures come in the browser, in a frame of the same height so that the page does not jump.
+- **In the browser only.** Docusaurus renders each page to HTML when the site is built, in Node. `<BrowserOnly>` keeps the components out of that HTML: the text and the definitions are in it, the figures come in the browser, in a frame of the same height so that the page does not jump. The wrappers of `bi-components/react` are safe in Node too: they write their tags, and import the components in the browser, in an effect.
+- **Never `import 'bi-components/components'`** at the top of a file rendered in Node: the build stops on `document is not defined`. Import it in an effect, or in a [client module](https://docusaurus.io/docs/advanced/client#client-modules) behind a test, since client modules run in Node too when the site is built:
+
+    ``` js title="src/bi-components.js (in clientModules of docusaurus.config.js)"
+    import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
+
+    if (ExecutionEnvironment.canUseDOM) {
+      import('bi-components/components');
+    }
+    ```
+
 - **`useBaseUrl`.** The site is served under `/bi-components/examples/docusaurus/`: the addresses of the files of `static/` take its `baseUrl`.
 - **The filters of a page.** Docusaurus changes pages without loading them: the data and its dashboard stay. What the reader chose on a page is cleared when they leave it, so the next page starts from its own defaults.
 - **Light and dark.** The components read the `--bic-*` variables of the page, which follow the switch on their own (below). The charts are drawn on a canvas: `dashboard.sync({ theme: { mode } })` draws them again in the other mode. Nothing is asked again.
@@ -67,7 +77,9 @@ The `--bic-*` variables of the [theme file](../guides/customization.md#the-theme
 
 - **ECharts and SSF.** The components are bundled with the site by webpack, so `bi-components.js` cannot tell where its libraries are. The `<meta name="bi-components-libraries">` of every page names a copy of the `dist/` folder of the package, which `npm run build` puts in `static/bi-components/`. Without it, they come from jsDelivr, and the console says so once.
 - **On this site**, the meta names the library of the documentation instead, at an address that changes with each version: a browser never keeps an old copy. It is an absolute address: Docusaurus changes pages without loading them, and keeps the meta of the first page.
-- **The data.** `staticDirectories` serves the sample data of the examples (`../data`) at the root of the site. In your site, put your files in `static/`.
+- **The data.** `staticDirectories` serves the sample data of the examples (`../data`) at the root of the site. In your site, put your files in `static/`. To answer from your server instead, put a `<SourceApi url="/api/queries" />` in `<Metrics>`: the pages do not change.
+- **A versioned address in production.** npm writes the version you installed, and webpack names the bundle after its content. Do the same for what you load by its address: a folder named after the version for ECharts and SSF, or jsDelivr with a version. See [Install and versions](../guides/install.md#versions).
+- **Without React**, the tags work as they are in MDX, with the attributes written as in HTML: `<score-card measure="revenue" compare="year"></score-card>`. Load the script once, with a version, in `scripts` of `docusaurus.config.js`: `{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js', defer: true }`.
 
 ## Run it locally
 

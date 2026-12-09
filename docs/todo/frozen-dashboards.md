@@ -37,7 +37,7 @@ Beaucoup de pièces sont déjà dans le dépôt (§1). Le premier PR est petit (
 | Forme propre d'une requête | `sanitizeSpec` (JS), `validate_spec` (Python) | La base de la clé canonique. |
 | Validateur qui dérive les requêtes des attributs, sans navigateur | `python/src/bi_components/validate.py` (niveau `engine`), `_attributes.py` | Utile pour vérifier, insuffisant pour énumérer toutes les requêtes (§3.1). |
 
-Ce qui manque : la fonction de clé canonique, le connecteur de rejeu, le format du bloc (avec sa provenance), la commande `freeze` et la documentation. Le [guide des pages de documentation](../guides/docs-pages.md) ne parle aujourd'hui que de pages vivantes sur un fichier ([page statique](../guides/static-page.md)).
+Ce qui manque : la fonction de clé canonique, le connecteur de rejeu, le format du bloc (avec sa provenance), la commande `freeze` et la documentation. Le [guide des pages de documentation](../guides/static-page.md#charts-in-your-docs) ne parle aujourd'hui que de pages vivantes sur un fichier ([page statique](../guides/static-page.md)).
 
 ## 2. Que veut dire « statique » pour l'interactivité ?
 
@@ -196,7 +196,7 @@ Figer après la construction plutôt que pendant évite de dépendre du moteur d
 | Host et bac à sable | Phase ultérieure : `embedDashboard(container, { frozen })`, où `resolveQuery` cherche dans l'instantané. Le frame ne change pas (`connect-src 'none'`). Le Host vérifie la forme et le poids du bloc. |
 | Python | La clé canonique, et `freeze(queries, resolve)` pour B1. |
 | Sécurité | Une section dans le [guide de sécurité](../guides/security.md) : droits au moment du gel, faux bloc dans le bac à sable, `meta.sql` retiré. |
-| Documentation | Un guide « Pages figées », et une section dans le [guide des pages de documentation](../guides/docs-pages.md). |
+| Documentation | Un guide « Pages figées », et une section dans le [guide des pages de documentation](../guides/static-page.md#charts-in-your-docs). |
 
 ## 8. Ce que font les autres
 

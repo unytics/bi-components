@@ -190,7 +190,7 @@ With a coding agent, a few chart components, an endpoint and a prompt take a few
 
 ## No engine yet? Point the tags at a file
 
-A CSV or Parquet file and a [file of measures](guides/measures-and-sql.md) are enough: DuckDB runs in the browser, the dashboard above works this way, and the same tags move to your engine later without a change. The tags also go in your documentation: this site is written with MkDocs, and its pages hold live dashboards. See [Charts in your docs](guides/docs-pages.md).
+A CSV or Parquet file and a [file of measures](guides/measures-and-sql.md) are enough: DuckDB runs in the browser, the dashboard above works this way, and the same tags move to your engine later without a change. The tags also go in your documentation: this site is written with MkDocs, and its pages hold live dashboards. See [Charts in your docs](guides/static-page.md#charts-in-your-docs).
 
 ``` html
 <source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>
