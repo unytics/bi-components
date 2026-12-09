@@ -78,36 +78,12 @@
 ## Compare
 
 - [When to use something else](https://unytics.io/bi-components/compare/)
-
-## Compare · Another way to build it
-
-- [Building it yourself](https://unytics.io/bi-components/compare/build-it-yourself/)
-- [A chart written by the model](https://unytics.io/bi-components/compare/llm-charts/)
-
-## Compare · AI assistants and generative UI
-
-- [Claude and ChatGPT](https://unytics.io/bi-components/compare/assistants/)
-- [A2UI, json-render, Markdoc, CopilotKit, AI SDK](https://unytics.io/bi-components/compare/generative-ui/)
-- [nao](https://unytics.io/bi-components/compare/nao/)
-
-## Compare · BI tools and data apps
-
-- [Lightdash](https://unytics.io/bi-components/compare/lightdash/)
-- [Evidence](https://unytics.io/bi-components/compare/evidence/)
-- [Rill](https://unytics.io/bi-components/compare/rill/)
-- [dbt Charts](https://unytics.io/bi-components/compare/dbt-charts/)
-- [Streamlit](https://unytics.io/bi-components/compare/streamlit/)
-
-## Compare · Embedded analytics
-
-- [Luzmo](https://unytics.io/bi-components/compare/luzmo/)
-- [Embeddable](https://unytics.io/bi-components/compare/embeddable/)
-- [Metabase (embedded)](https://unytics.io/bi-components/compare/metabase/)
-- [Cube](https://unytics.io/bi-components/compare/cube/)
-
-## Compare · Visualization libraries
-
-- [Mosaic](https://unytics.io/bi-components/compare/mosaic/)
+- [Building it yourself, or a chart from the model](https://unytics.io/bi-components/compare/build-it-yourself/)
+- [Assistants and data agents](https://unytics.io/bi-components/compare/assistants/)
+- [Generative UI frameworks](https://unytics.io/bi-components/compare/generative-ui/)
+- [BI tools](https://unytics.io/bi-components/compare/bi-tools/)
+- [Reports as code](https://unytics.io/bi-components/compare/reports-as-code/)
+- [Embedded analytics](https://unytics.io/bi-components/compare/embedded-analytics/)
 
 ## Optional
 
