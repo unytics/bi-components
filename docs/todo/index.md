@@ -119,7 +119,7 @@ Aucune page du site ne renvoie ici. Tailles : S, environ une journée pour un ag
 
 - **Pourquoi** : environ 93 000 mots pour 30 guides et 16 pages de comparaison. Personne ne les lit en entier, et seize comparaisons ne se tiennent pas à jour.
 - **Quoi** : un guide « commencer avec votre moteur » qui suffit pour un premier tableau de bord ; guides raccourcis de moitié ; pages de comparaison regroupées en cinq ou six (BI embarquée, BI as code, outils de BI, assistants et data agents, generative UI, faire soi-même) ; une relecture par un anglophone natif.
-- **Proposition détaillée** : [simplification.md](simplification.md) (exemples 24 → 19, une version en ligne et deux sources par exemple, services Cloud Run 8 → 5, guides 30 → 21, comparaisons 16 → 7, menu 73 → 42 pages, plan en 12 PR). Pas encore appliquée.
+- **Proposition détaillée** : [simplification.md](simplification.md) (exemples 24 → 19, une version en ligne et deux sources par exemple, services Cloud Run 8 → 5, guides 30 → 21, comparaisons 16 → 7, menu 73 → 42 pages, plan en 15 PR). Pas encore appliquée.
 - **Taille** : M.
 - **Fait quand** : le nombre de mots des guides et des comparaisons a baissé de moitié, et `mkdocs build --strict` passe sans redirection cassée.
 
