@@ -69,7 +69,7 @@ There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<s
 |---|---|
 | `SourceApi` | `headers`: an object, or a function called for each request. A new function at each render never asks again. |
 | `SourceTable` | `data`: records from the state of your app, instead of `url`. A new list loads the table again. |
-| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, variables, theme }`), `onEvent(event)` ([observability](observability.md)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
+| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, variables, theme }`), `onEvent(event)` ([observability](evals.md#observability)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
 | `SandboxedDashboard` | A dashboard written by someone else: the options of `embedDashboard` as props. See [below](#a-sandboxed-dashboard-in-a-component). |
 | Every component | `className` (React) or `class`, `style`, `ref` (the element), and the events of the DOM (`onClick`). |
 

@@ -60,8 +60,7 @@ nav:
       - Write a connector for your engine: guides/engines.md
     - Generative AI:
       - Generative AI: guides/generative-ai.md
-      - The conversation loop: guides/conversation.md
-      - Evaluations: guides/evals.md
+      - Evaluations and observability: guides/evals.md
       - A2UI, json-render and Markdoc catalogs: guides/generative-ui-catalogs.md
       - MCP Apps, in Claude or ChatGPT: guides/mcp-apps.md
     - In your apps:
@@ -73,7 +72,6 @@ nav:
     - Run it:
       - Install and versions: guides/install.md
       - Security model: guides/security.md
-      - Observability: guides/observability.md
       - JavaScript API: guides/api.md
   - Compare:
     - When to use something else: compare/index.md
@@ -151,6 +149,8 @@ plugins:
         examples/github-stars.md: examples/conference-proposals.md#github-stars
         examples/mcp-app.md: guides/mcp-apps.md#run-the-example
         # Merged guides: their page leads to the section that holds them
+        guides/conversation.md: guides/generative-ai.md#the-conversation-loop
+        guides/observability.md: guides/evals.md#observability
         guides/layout.md: guides/customization.md#layout
         guides/docs-pages.md: guides/static-page.md#charts-in-your-docs
 extra_css:
