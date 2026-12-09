@@ -3496,8 +3496,8 @@
 <tbody>
 <tr>
 <td><a href="sales-dashboard/">Sales dashboard</a></td>
-<td>The reference page: one HTML file on a CSV file. Score cards, bar, line and pie charts, a table with several measures, period and dimension filters, a light and dark switch, cross-filtering with click and <code>Ctrl</code> / <code>Cmd</code> + click.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">GitHub</a></td>
+<td>The reference page: one HTML file on a CSV file. Score cards, bar, line and pie charts, a table with several measures, period and dimension filters, a light and dark switch, cross-filtering with click and <code>Ctrl</code> / <code>Cmd</code> + click. The sandbox source shows the same dashboard in a frame, its queries run by DuckDB-WASM in the Host.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox">sandbox</a></td>
 </tr>
 <tr>
 <td><a href="metrics-explorer/">Metrics explorer</a></td>
@@ -3539,8 +3539,8 @@
 <tbody>
 <tr>
 <td><a href="fastapi-direct/">A dashboard on a FastAPI backend</a></td>
-<td>A Markdown page of this site. Named measures (no <code>table</code> attribute), answered by the FastAPI server of the playground, used as it is. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request. The server answers named measures only; an endpoint can also accept SQL expressions and named queries (<a href="../guides/backend/#3-sql-expressions-and-named-queries">guide</a>).</td>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">GitHub</a></td>
+<td>A Markdown page of this site. Named measures (no <code>table</code> attribute), answered by the FastAPI server of the playground, used as it is. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request. The server answers named measures only; an endpoint can also accept SQL expressions and named queries (<a href="../guides/backend/#3-sql-expressions-and-named-queries">guide</a>). The sandbox source shows a dashboard in a frame, and its Host sends the queries to the same server.</td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox">sandbox</a></td>
 </tr>
 <tr>
 <td><a href="cube/#through-your-backend">Cube, through your backend</a></td>
@@ -3694,14 +3694,14 @@
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8000</span>
 </code></pre></div>
-<p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a>, <a href="http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html">http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html</a> or <a href="http://localhost:8000/docs/examples/sandbox-direct-queries/host.html">http://localhost:8000/docs/examples/sandbox-direct-queries/host.html</a>.</p>
+<p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a> (its sandbox source: <a href="http://localhost:8000/docs/examples/sales-dashboard-sandbox/">http://localhost:8000/docs/examples/sales-dashboard-sandbox/</a>), <a href="http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html">http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html</a> or <a href="http://localhost:8000/docs/examples/sandbox-direct-queries/host.html">http://localhost:8000/docs/examples/sandbox-direct-queries/host.html</a>.</p>
 <p>The conversations in A2UI, json-render and Markdoc are bundled with their packages: run <code>npm run build:examples</code> too, then open <a href="http://localhost:8000/docs/examples/generative-ui/a2ui.html">http://localhost:8000/docs/examples/generative-ui/a2ui.html</a>.</p>
 <p>The Markdown examples are pages of the documentation site, served by <code>mkdocs serve</code> at the root of the repository (port 8000). The FastAPI one also needs the playground's server on another port, allowing that origin:</p>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="nv">CORS_ORIGINS</span><span class="o">=</span>http://127.0.0.1:8000<span class="w"> </span>uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
 </code></pre></div>
-<p>Then open <a href="http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries</a>. On unytics.io the page and the server share one address, so neither is needed there.</p>
+<p>Then open <a href="http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries</a>. On unytics.io the page and the server share one address, so neither is needed there. Its sandbox source is plain HTML, served by <code>python3 -m http.server 8000</code> at the root of the repository: <a href="http://127.0.0.1:8000/docs/examples/fastapi-sandbox/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/docs/examples/fastapi-sandbox/?api=http://127.0.0.1:8001/api/queries</a>.</p>
 <p>The React, Vue and SvelteKit apps run with <code>npm run dev</code> and the FastAPI server of the playground: see <a href="react-app/#run-it-locally">A React app</a>.</p>
 <p>The playground, the Streamlit example, the Cube server, the MCP App and the chat on the AI SDK are applications: see their pages (<a href="cube/#run-it">Cube</a>, <a href="mcp-app/">MCP App</a>, <a href="ai-sdk/">AI SDK</a>) or their READMEs.</p>
 <p>The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed frames themselves can only download <code>dist/bi-components.js</code>, next to the <code>dist/bi-components-host.js</code> their Host imports.</p>
