@@ -3567,7 +3567,7 @@
 <tr>
 <td>Exemples</td>
 <td>24 (23 dans le menu, plus Supabase)</td>
-<td>15 (Supabase compris, s'il a sa démo vérifiée)</td>
+<td>16 (Supabase compris, s'il a sa démo vérifiée)</td>
 </tr>
 <tr>
 <td>Services Cloud Run</td>
@@ -3643,6 +3643,7 @@ Examples
   Playground                                     (lien absolu)
   Sales dashboard                                (lien absolu)
   Metrics explorer                               (lien absolu)
+  Data from any API                              conference-proposals.md + github-stars.md (fusion)
   A dashboard on a FastAPI backend
   Cube: from the browser, or through your backend   cube.md + cube-backend.md
   A Host with a semantic layer
@@ -3712,16 +3713,16 @@ Compare
 </tr>
 <tr>
 <td>GitHub stars</td>
-<td><strong>Retirer</strong></td>
-<td>Dépend d'une API hors dépôt (<code>unytics.io/github_star_history</code>) ; ni moteur, ni LLM, ni droits</td>
-<td>Un exemple « script qui pousse des lignes » : une ligne du guide Static page suffit</td>
+<td><strong>Fusionner</strong> dans « Data from any API »</td>
+<td>Seul exemple, avec Conference proposals, qui montre les composants sur n'importe quelle API JSON, dans le navigateur, sans moteur ni backend : une porte d'entrée simple. Les deux disent la même chose, une page suffit. Les API sont sur <code>unytics.io</code>, donc les nôtres</td>
+<td>Une page à part ; son idée (un script récupère des lignes et les donne à <code>&lt;source-table&gt;</code>) devient un court encart de la page fusionnée</td>
 <td>S</td>
 </tr>
 <tr>
 <td>Conference proposals</td>
-<td><strong>Retirer</strong></td>
-<td>Dépend d'une API hors dépôt (<code>unytics.io/api_integrations/...</code>) ; hors positionnement</td>
-<td>Un exemple de <code>&lt;source-view&gt;</code> qui aplatit du JSON et de <code>&lt;bar-chart-grid&gt;</code> ; la page Components les montre déjà</td>
+<td><strong>Garder</strong>, devient « Data from any API »</td>
+<td>Base de la fusion, le plus riche : JSON imbriqué, <code>&lt;source-view&gt;</code> qui l'aplatit en SQL, <code>&lt;bar-chart-grid&gt;</code> aux barres qui filtrent. Ajouter une phrase : sans moteur, ni mesures certifiées ni droits par lecteur, donc pour des données publiques ou de démo</td>
+<td>Rien</td>
 <td>S</td>
 </tr>
 <tr>
@@ -4368,9 +4369,9 @@ Compare
 </tr>
 <tr>
 <td>2</td>
-<td>Retirer les deux exemples sur API externe</td>
-<td><code>github-stars.md</code>, <code>conference-proposals.md</code>, leurs liens (<code>static-page.md</code>, <code>examples/README.md</code>)</td>
-<td><code>mkdocs-redirects</code> : les deux → <code>examples/README.md</code> ; Worker : <code>github_stars</code>, <code>conference_hall/...</code> pointent vers <code>examples</code></td>
+<td>Fusionner les deux exemples sur API externe en « Data from any API »</td>
+<td><code>conference-proposals.md</code> devient la page (titre, phrase « sans moteur »), <code>github-stars.md</code> y devient un encart, liens mis à jour (<code>static-page.md</code>, <code>examples/README.md</code>)</td>
+<td><code>mkdocs-redirects</code> : <code>github-stars.md</code> → la page fusionnée ; Worker : <code>github_stars</code> pointe vers elle</td>
 <td>S</td>
 </tr>
 <tr>
@@ -4448,7 +4449,8 @@ Compare
 <p>Ordre : 1 d'abord (sans risque) ; 2 à 5 ensuite, parce qu'elles réduisent la CI et les services, donc la charge de toutes les PR suivantes ; 6 à 11 enfin. 7 à 10 sont indépendantes entre elles.</p>
 <p><strong>Au CHANGELOG</strong>, dans « Unreleased », une section <strong>Documentation</strong> (aucun changement de la bibliothèque, aucune balise touchée) :</p>
 <ul>
-<li>Removed: the examples GitHub stars, Conference proposals, SvelteKit app, Docusaurus site, CopilotKit chat and Open WebUI. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
+<li>Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".</li>
+<li>Removed: the examples SvelteKit app, Docusaurus site, CopilotKit chat and Open WebUI. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
 <li>Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.</li>
 <li>Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.</li>
 <li>Fixed: the sizes in <em>Install and versions</em>, the browsers in <em>Security model</em>, <code>&lt;scatter-chart&gt;</code> in <em>Generative AI</em>.</li>
