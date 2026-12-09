@@ -3595,7 +3595,7 @@
 <tr>
 <td>Exemples</td>
 <td>24 (23 dans le menu, plus Supabase)</td>
-<td>17 (Supabase, Open WebUI et Svelte compris)</td>
+<td>18 (Supabase, Open WebUI, Svelte et Docusaurus compris)</td>
 </tr>
 <tr>
 <td>Services Cloud Run</td>
@@ -3620,7 +3620,7 @@
 <tr>
 <td>Frameworks d'exemple à suivre</td>
 <td>17 (Next.js, AI SDK, CopilotKit, SDK MCP, Cube, React/Vite, Vue, SvelteKit, Docusaurus, Open WebUI, Streamlit, FastAPI, dbt/MetricFlow, PostgREST, A2UI/Lit, json-render, Markdoc)</td>
-<td>15 (sans CopilotKit, Docusaurus) ; 20 000 lignes de fichiers de verrouillage en moins</td>
+<td>16 (sans CopilotKit) ; 20 000 lignes de fichiers de verrouillage en moins</td>
 </tr>
 <tr>
 <td>CI, <code>tests.yml</code></td>
@@ -3681,6 +3681,7 @@ Examples
   A React app                                    en ligne : la version bac à sable ; sources : statique et bac à sable
   A Vue app                                      en ligne : la version statique ; sources : statique et bac à sable
   A Svelte app                                   en ligne : la version statique ; sources : statique et bac à sable
+  Metrics documentation in Docusaurus            gardé, sans lockfile (§3.1)
   Conversations in A2UI, json-render, Markdoc    generative-ui/README.md (une entrée au lieu de quatre)
 Compare
   When to use something else                     un seul tableau de tous les produits
@@ -3891,9 +3892,9 @@ Compare
 </tr>
 <tr>
 <td>Docusaurus site</td>
-<td><strong>Retirer</strong></td>
-<td>Cas marginal (stratégie) ; le site MkDocs lui-même montre des graphiques dans une doc ; 18 500 lignes de <code>package-lock.json</code>, le build le plus lent du job <code>docs</code></td>
-<td>La démo Docusaurus ; le bloc MDX reste dans le guide</td>
+<td><strong>Garder</strong>, une version en ligne ; <strong>supprimer son <code>package-lock.json</code></strong></td>
+<td>Docusaurus est très répandu pour la documentation et fait venir du monde, comme Supabase. C'est aussi en le construisant qu'on a trouvé la boucle de rendu sous Babel « loose ». Le coût venait surtout du lockfile (18 500 lignes) et du build, le plus lent du job <code>docs</code>. Sans lockfile : versions bornées dans <code>package.json</code> (<code>~</code> sur la version de Docusaurus : correctifs seulement), et le build ne tourne que quand son dossier ou la librairie (<code>src/</code>, <code>dist/</code>) change, à la publication du site et une fois par semaine. Une version cassante d'une dépendance se voit alors dans le contrôle hebdomadaire, pas dans une PR sans rapport ; et on teste ce qu'obtient un nouvel utilisateur qui fait <code>npm install</code></td>
+<td>Rien</td>
 <td>S</td>
 </tr>
 <tr>
@@ -4311,7 +4312,7 @@ Compare
 <tr>
 <td>Docusaurus</td>
 <td><code>guides/docs-pages.md:29-149</code>, <code>examples/docusaurus-site.md</code></td>
-<td>Une section de Static page</td>
+<td>Une section courte de Static page, qui renvoie vers l'exemple</td>
 </tr>
 <tr>
 <td>Les apps par framework</td>
@@ -4433,7 +4434,7 @@ Compare
 <p><strong>Comment le site redirige aujourd'hui.</strong> Deux mécanismes, déjà en place :</p>
 <ul>
 <li><strong><code>mkdocs-redirects</code></strong> (<code>plugins.redirects.redirect_maps</code> de <code>mkdocs.yml</code>, sept entrées) : une page retirée devient une page HTML qui renvoie vers la nouvelle. Il ne marche que pour les pages Markdown. Il sait viser une ancre (<code>old.md: new.md#section</code>) depuis la version 1.2 (à vérifier dans la première PR qui s'en sert).</li>
-<li><strong>Le Worker Cloudflare</strong> (<code>.github/workflows/cloudflare/worker.js</code>, liste <code>MOVED</code>, réponse 301) : seulement sous <code>unytics.io/bi-components/examples*</code> (routes de <code>wrangler.toml</code>). C'est lui qui doit rediriger les apps et services retirés (<code>examples/svelte/</code>, <code>examples/docusaurus/</code>, <code>examples/copilotkit/live</code>, <code>examples/playground-streamlit</code>, <code>examples/cube-backend/app</code>), parce que ce ne sont pas des pages Markdown. Ajouter chaque entrée à <code>tests/router_worker.test.mjs</code>.</li>
+<li><strong>Le Worker Cloudflare</strong> (<code>.github/workflows/cloudflare/worker.js</code>, liste <code>MOVED</code>, réponse 301) : seulement sous <code>unytics.io/bi-components/examples*</code> (routes de <code>wrangler.toml</code>). C'est lui qui doit rediriger les apps et services retirés (<code>examples/svelte/</code>, <code>examples/copilotkit/live</code>, <code>examples/playground-streamlit</code>, <code>examples/cube-backend/app</code>), parce que ce ne sont pas des pages Markdown. Ajouter chaque entrée à <code>tests/router_worker.test.mjs</code>.</li>
 </ul>
 <p>À ajouter dès la PR 1 : <code>validation: { anchors: warn }</code> dans <code>mkdocs.yml</code>, pour que <code>--strict</code> attrape aussi les ancres cassées par les fusions.</p>
 <table>
@@ -4463,9 +4464,9 @@ Compare
 </tr>
 <tr>
 <td>3</td>
-<td>Retirer Docusaurus ; décomposer React, Vue et Svelte en deux sources chacune (§3.0)</td>
-<td><code>APPS</code> de <code>scripts/build_apps.mjs</code> et de <code>versioned_library.py</code> (une app de plus par framework, une seule publiée), <code>tests/docusaurus.e2e.mjs</code> retiré, un test e2e par source, le test des <code>dashboard.html</code> identiques, job <code>apps</code>, <code>exclude_docs</code> ; liens « Source : statique · bac à sable » sur les trois pages</td>
-<td><code>mkdocs-redirects</code> : <code>docusaurus-site.md</code> → <code>guides/static-page.md#in-your-docs</code> ; Worker : <code>examples/docusaurus</code> → <code>examples</code>, et l'adresse de la version qui n'est plus publiée (React statique, Vue et Svelte bac à sable) vers celle qui l'est</td>
+<td>Décomposer React, Vue et Svelte en deux sources chacune (§3.0) ; Docusaurus sans lockfile</td>
+<td><code>APPS</code> de <code>scripts/build_apps.mjs</code> et de <code>versioned_library.py</code> (une app de plus par framework, une seule publiée), un test e2e par source, le test des <code>dashboard.html</code> identiques, job <code>apps</code>, <code>exclude_docs</code> ; liens « Source : statique · bac à sable » sur les trois pages ; Docusaurus : <code>package-lock.json</code> supprimé, versions bornées, <code>install</code> sans <code>npm ci</code>, build limité à ses chemins, à la publication et à un contrôle hebdomadaire</td>
+<td>Worker : l'adresse de la version qui n'est plus publiée (React statique, Vue et Svelte bac à sable) vers celle qui l'est</td>
 <td>M</td>
 </tr>
 <tr>
@@ -4474,6 +4475,13 @@ Compare
 <td>Pour chacun, un dossier bac à sable à côté de la version publiée, son test e2e, les liens sur la page ; Cube : la version bac à sable vient de l'actuel <code>dashboard.html</code></td>
 <td>Aucune</td>
 <td>M</td>
+</tr>
+<tr>
+<td>3 ter</td>
+<td>Un test CI de la librairie recompilée par Babel en mode « loose »</td>
+<td>Recompiler <code>dist/bi-components.js</code> comme le font Docusaurus, Create React App ou un vieux Webpack, et vérifier qu'une page simple s'affiche ; puis rendre le code compatible (pas de <code>[...map]</code> ni de <code>[...set]</code>)</td>
+<td>Aucune</td>
+<td>S</td>
 </tr>
 <tr>
 <td>4</td>
@@ -4546,7 +4554,7 @@ Compare
 <li>Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".</li>
 <li>Merged: the Host with a semantic layer and the Host with direct queries, now one app with two tabs (named measures, direct SQL).</li>
 <li>Changed: each example runs one version on the site and links to two sources, static and sandbox. The React, Vue and Svelte apps are split in two.</li>
-<li>Removed: the examples Docusaurus site and CopilotKit chat. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
+<li>Removed: the example CopilotKit chat. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
 <li>Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.</li>
 <li>Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.</li>
 <li>Fixed: the sizes in <em>Install and versions</em>, the browsers in <em>Security model</em>, <code>&lt;scatter-chart&gt;</code> in <em>Generative AI</em>.</li>
@@ -4555,7 +4563,7 @@ Compare
 <h2 id="6-questions-pour-le-mainteneur">6. Questions pour le mainteneur<a class="headerlink" href="#6-questions-pour-le-mainteneur" title="Permanent link">¶</a></h2>
 <ol>
 <li><strong>Quel Streamlit en ligne ?</strong> Je garde <code>streamlit-basic</code> et retire le playground Streamlit. Autre choix : ajouter à <code>streamlit-basic</code> une conversation enregistrée (<code>conversation</code> de Python), ce qui en ferait la démo exacte du cas d'origine. C'est une démo nouvelle, que la stratégie arrête ; mais c'est la seule qui sert l'axe 2.</li>
-<li><strong>« Geler » veut-il dire « encore testé en CI » ?</strong> La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour Docusaurus et CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.</li>
+<li><strong>« Geler » veut-il dire « encore testé en CI » ?</strong> La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.</li>
 <li><strong>L'app Vue</strong> : réglé. Gardée, en ligne en statique, avec ses deux sources ; React est en ligne en bac à sable.</li>
 <li><strong>Le serveur MCP en ligne</strong> : le garder jusqu'à 2.0.0 en attendant la vérification dans un client, ou le couper maintenant et ne garder que <code>npx bi-components mcp</code> ?</li>
 <li><strong>Cube</strong> : garder en ligne le Cube interrogé depuis le navigateur (proposé), ou plutôt la version derrière un backend, plus proche de « le moteur est la frontière » ?</li>
