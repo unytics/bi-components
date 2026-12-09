@@ -2933,7 +2933,7 @@ The static app has the same meta: its components read it to find ECharts. On thi
 
 ## Run it locally
 
-From a clone of the repository: each app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.10.0"`).
+From a clone of the repository: each app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.11.0"`).
 
 ```bash
 npm ci && npm run build                                          # at the root: dist/
@@ -3210,7 +3210,7 @@ The static app has the same meta: its components read it to find ECharts. On thi
 
 ## Run it locally
 
-From a clone of the repository: each app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.10.0"`).
+From a clone of the repository: each app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.11.0"`).
 
 ```bash
 npm ci && npm run build                                          # at the root: dist/
@@ -3509,7 +3509,7 @@ SvelteKit 3 takes its options in `vite.config.js`. `paths.base` is `/bi-componen
 
 ## Run it locally
 
-From a clone of the repository: each app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.10.0"`).
+From a clone of the repository: each app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.11.0"`).
 
 ```bash
 npm ci && npm run build                                          # at the root: dist/
@@ -3873,11 +3873,11 @@ export default {
 - **On this site**, the meta names the library of the documentation instead, at an address that changes with each version: a browser never keeps an old copy. It is an absolute address: Docusaurus changes pages without loading them, and keeps the meta of the first page.
 - **The data.** `staticDirectories` serves the sample data of the examples (`../data`) at the root of the site. In your site, put your files in `static/`. To answer from your server instead, put a `<SourceApi url="/api/queries" />` in `<Metrics>`: the pages do not change.
 - **A versioned address in production.** npm writes the version you installed, and webpack names the bundle after its content. Do the same for what you load by its address: a folder named after the version for ECharts and SSF, or jsDelivr with a version. See [Install and versions](../guides/install.md#versions).
-- **Without React**, the tags work as they are in MDX, with the attributes written as in HTML: `<score-card measure="revenue" compare="year"></score-card>`. Load the script once, with a version, in `scripts` of `docusaurus.config.js`: `{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js', defer: true }`.
+- **Without React**, the tags work as they are in MDX, with the attributes written as in HTML: `<score-card measure="revenue" compare="year"></score-card>`. Load the script once, with a version, in `scripts` of `docusaurus.config.js`: `{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js', defer: true }`.
 
 ## Run it locally
 
-From a clone of the repository: the site takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your site, `"bi-components": "1.10.0"`).
+From a clone of the repository: the site takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your site, `"bi-components": "1.11.0"`).
 
 ```bash
 npm ci && npm run build          # at the root: dist/
@@ -4915,7 +4915,7 @@ The figures below are read from `orders.parquet`, published every night.
 <score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>
 ```
 
 - With `md_in_html` (Material for MkDocs), tags can sit inside grids and tabs, as on the home page of this site.
@@ -6013,7 +6013,7 @@ def queries(body: dict):
 `fetchCapabilities` asks once, and gives `null` for an engine that does not answer (an error, an answer without capabilities, no answer in 10 seconds):
 
 ``` js
-import { embedDashboard, fetchCapabilities, validateDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js';
+import { embedDashboard, fetchCapabilities, validateDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js';
 
 const capabilities = await fetchCapabilities(resolveQuery);  // or the address of a <source-api> endpoint:
 // await fetchCapabilities('/api/queries', { headers: { authorization: `Bearer ${token}` } });
@@ -6849,7 +6849,7 @@ Your data is in a [Supabase](https://supabase.com) project, and your users sign 
 <score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>
 ```
 
 The page sends names (`revenue`, `country`, a grain, a period, filters). A Postgres function, `bi.bi_query`, finds the measures in a table you write, builds the SQL, and runs it as the signed-in user: the row-level security policies of your tables decide which rows each user sees.
@@ -8243,7 +8243,7 @@ import { compileSQL, validateTableSpec } from 'bi-components/src/connectors/sql_
 // resources/read of ui://bi-components/dashboard.html
 mcpAppResource({
   uri: 'ui://bi-components/dashboard.html',
-  script: 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js',  // pin a version
+  script: 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js',  // pin a version
   resources: ['https://example.com/brand/bi-components-theme.css'],                      // what every dashboard gets, after layout.css
 });
 // -> { uri, mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains: ['https://cdn.jsdelivr.net', 'https://example.com'] } } } }
@@ -8315,7 +8315,7 @@ mcpAppResource({
     // The path of the endpoint: /mcp locally, /bi-components/examples/mcp-app/mcp on the site (Dockerfile)
     const MCP_PATH = process.env.MCP_PATH || '/mcp';
     // The interface loads this file, and its frames the bi-components.js next to it. Pin a version.
-    const SCRIPT = process.env.BI_COMPONENTS_HOST || 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js';
+    const SCRIPT = process.env.BI_COMPONENTS_HOST || 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js';
     // What the user of the session may see: the queries of the dashboard are restricted to these countries
     const RIGHTS = { country: ['France', 'Germany', 'Italy', 'Spain'] };
 
@@ -9179,7 +9179,7 @@ Tabs are a component, [`<tab-group>`](../components.md#tabs): they need behaviou
 **A page of your own**, one line, before or after the script:
 
 ``` html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/layout.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/layout.css">
 ```
 
 It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to `bi-components.js` on this site, and in the static files of the Python package. Without `data-theme` on `<html>`, the page follows the light or dark mode of the system.
@@ -9402,8 +9402,8 @@ Write it as a `<script type="module">`: it runs after `bi-components.js`, loaded
 - **In a page of your own, load it yourself**, before `bi-components.js`. `window.echarts` is then there when your scripts run, and the components use it:
 
     ``` html
-    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/echarts.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/echarts.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>
     ```
 
 - **In a sandboxed frame, nothing to do.** The Host sees `echarts` in the dashboard and puts `echarts.js` before `bi-components.js`: `window.echarts` is there when the scripts of the dashboard run. This is what a model writes.
@@ -9510,7 +9510,7 @@ The steps an app team follows, from nothing to a dashboard on the shared engine:
 1. **Install, at the version you publish.**
 
     ``` bash
-    npm install --save-exact bi-components@1.10.0
+    npm install --save-exact bi-components@1.11.0
     ```
 
 2. **Load the theme.** In `index.html`, or the root layout:
@@ -9621,7 +9621,7 @@ A change to the file reaches every app at its next load, with no release. To try
 
 ## Versions
 
-Pin the version of BI Components in each app, and let the engine follow the version of the contract: apps on different versions talk to the same engine. See [Install and versions: versions](install.md#versions). Publish the version you support in the README of the shared engine, "BI Components 1.10.0, contract 1": a new app starts there.
+Pin the version of BI Components in each app, and let the engine follow the version of the contract: apps on different versions talk to the same engine. See [Install and versions: versions](install.md#versions). Publish the version you support in the README of the shared engine, "BI Components 1.11.0, contract 1": a new app starts there.
 
 ## Upgrading
 
@@ -9632,11 +9632,11 @@ For your team, once per version of BI Components:
 
     ``` bash
     for file in saved-dashboards/*.html; do
-      npx bi-components@1.10.0 validate "$file" --setup sandbox --capabilities capabilities.json || echo "$file"
+      npx bi-components@1.11.0 validate "$file" --setup sandbox --capabilities capabilities.json || echo "$file"
     done
     ```
 
-3. Run the [conformance suite](query-engine.md#test-your-engine) against the engine: `npx bi-components@1.10.0 test-engine https://metrics.example.com/api/queries`. It sends the queries the components send and checks each answer against the [contract](query-engine.md#the-contract).
+3. Run the [conformance suite](query-engine.md#test-your-engine) against the engine: `npx bi-components@1.11.0 test-engine https://metrics.example.com/api/queries`. It sends the queries the components send and checks each answer against the [contract](query-engine.md#the-contract).
 4. Publish the new version in the README of the engine, with what apps must change.
 
 For each app team, when they are ready: bump the pinned version, run the validator in CI, look at the pages. Nothing forces two apps to move together.
@@ -9673,7 +9673,7 @@ There is nothing to build. You load one file, and it loads the others it needs f
 | `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
 | `layout.css` | `<link rel="stylesheet" href="...">`, if you want it; a Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](customization.md#layout). |
 
-Their weight, in version 1.10.0:
+Their weight, in version 1.11.0:
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
@@ -9681,6 +9681,7 @@ Their weight, in version 1.10.0:
 | `echarts.js` | 1,122 kB | 369 kB |
 | `ssf.js` | 24 kB | 8 kB |
 | `bi-components-host.js` | 157 kB | 56 kB |
+| `layout.css` | 18 kB | 3 kB |
 
 A page of score cards and tables downloads 107 kB compressed (115 kB with a spreadsheet format), and a page with charts 476 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
 
@@ -9725,12 +9726,12 @@ import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-compone
 **A fixed version**, from npm through jsDelivr, for a page that must keep working as it is:
 
 ``` html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/layout.css">
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/layout.css">
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>
 ```
 
 ``` js
-import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js';
+import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js';
 ```
 
 ## With npm
@@ -9778,12 +9779,12 @@ Two numbers, which move apart:
 
 | | What it is | Who chooses |
 |---|---|---|
-| The version of BI Components | `1.10.0`: the tags, the components, the validator | Each app, pinned |
+| The version of BI Components | `1.11.0`: the tags, the components, the validator | Each app, pinned |
 | The version of the contract | `"1"`: what a query and an answer look like ([schemas](query-engine.md#the-contract)) | The engine says it in its capabilities |
 
-**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
+**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
 
-**The engine follows the contract, not the library.** Apps on 1.9.0 and on 1.10.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: [Many apps, one engine](platform.md#upgrading).
+**The engine follows the contract, not the library.** Apps on 1.10.0 and on 1.11.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: [Many apps, one engine](platform.md#upgrading).
 
 ## What the browser downloads
 
@@ -9812,7 +9813,7 @@ In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloade
 <script type="module" src="https://unytics.io/bi-components/src/bi-components.js"></script>
 ```
 
-To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.10.0/src/bi-components.js`.
+To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.11.0/src/bi-components.js`.
 
 These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the script:
 
@@ -10354,7 +10355,7 @@ The interface of an [MCP App](mcp-apps.md): a dashboard in the conversation of a
 On the server, `mcpAppResource` writes the `ui://` resource, as an entry of the `contents` of `resources/read`:
 
 ``` js
-mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js' })
+mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js' })
 // -> { uri: 'ui://bi-components/dashboard.html', mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains } } } }
 ```
 
