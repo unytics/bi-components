@@ -17,12 +17,12 @@ Positionnement servi : *la couche d'affichage, écrite par un LLM, des moteurs d
 
 | | Aujourd'hui | Proposé |
 |---|---|---|
-| Exemples | 24 (23 dans le menu, plus Supabase) | 17 (Supabase, Open WebUI et Svelte compris) |
+| Exemples | 24 (23 dans le menu, plus Supabase) | 18 (Supabase, Open WebUI, Svelte et Docusaurus compris) |
 | Services Cloud Run | **8**, pas 4 comme le dit la stratégie (`deploy-playground.yml` : 4, `deploy-example-apps.yml` : 4) | 5 |
 | Guides | 30 pages, environ 60 000 mots | 21 pages, environ 30 000 mots |
 | Comparaisons | 16 pages, environ 33 000 mots | 7 pages, environ 9 000 mots |
 | Entrées du menu | 73 pages, 18 sections | 42 pages, 8 sections |
-| Frameworks d'exemple à suivre | 17 (Next.js, AI SDK, CopilotKit, SDK MCP, Cube, React/Vite, Vue, SvelteKit, Docusaurus, Open WebUI, Streamlit, FastAPI, dbt/MetricFlow, PostgREST, A2UI/Lit, json-render, Markdoc) | 15 (sans CopilotKit, Docusaurus) ; 20 000 lignes de fichiers de verrouillage en moins |
+| Frameworks d'exemple à suivre | 17 (Next.js, AI SDK, CopilotKit, SDK MCP, Cube, React/Vite, Vue, SvelteKit, Docusaurus, Open WebUI, Streamlit, FastAPI, dbt/MetricFlow, PostgREST, A2UI/Lit, json-render, Markdoc) | 16 (sans CopilotKit) ; 20 000 lignes de fichiers de verrouillage en moins |
 | CI, `tests.yml` | environ 36 minutes-machine par exécution, plus de 200 exécutions la semaine passée | environ 31 (estimation : jobs `apps`, `example-apps`, `docs` et `python` plus courts) |
 | Déploiements | exemples 5 min, playground 4 min | exemples environ 3 min, playground environ 3,5 min |
 
@@ -77,6 +77,7 @@ Examples
   A React app                                    en ligne : la version bac à sable ; sources : statique et bac à sable
   A Vue app                                      en ligne : la version statique ; sources : statique et bac à sable
   A Svelte app                                   en ligne : la version statique ; sources : statique et bac à sable
+  Metrics documentation in Docusaurus            gardé, sans lockfile (§3.1)
   Conversations in A2UI, json-render, Markdoc    generative-ui/README.md (une entrée au lieu de quatre)
 Compare
   When to use something else                     un seul tableau de tous les produits
@@ -141,7 +142,7 @@ Pas de deuxième version pour le playground (son but est de générer des tablea
 | Open WebUI | **Garder** (pas de service en ligne : Docker en local) | Un besoin d'un grand réseau de distribution : un chat auto-hébergé, avec le modèle de son choix, sur ses propres chiffres, soit le cas central. L'exemple MCP App ne le remplace pas : Open WebUI 0.14 affiche les MCP Apps, mais demande une confirmation à chaque appel d'outil, donc à chaque requête du tableau de bord ; le serveur d'outils OpenAPI de l'exemple n'en demande pas. Reste à l'essayer avec un vrai modèle (feuille de route, item 3) | — | — |
 | React app, Vue app | **Garder** deux pages, **décomposer** chaque app en deux sources (§3.0) : React en ligne en bac à sable, Vue en ligne en statique | Les enveloppes `bi-components/react` et `/vue` sont publiées ; une app qui mélange les deux modes se copie mal | Rien : les deux modes restent visibles sur le site, l'un sur React, l'autre sur Vue | M |
 | Svelte app | **Garder**, décomposer en deux sources (§3.0), en ligne en statique | Svelte est de plus en plus utilisé, et l'exemple montre une chose utile : les balises marchent telles quelles, sans enveloppe. Coût : `BASE_PATH` dans `build_apps.mjs` et un test e2e, acceptables | Rien | S |
-| Docusaurus site | **Retirer** | Cas marginal (stratégie) ; le site MkDocs lui-même montre des graphiques dans une doc ; 18 500 lignes de `package-lock.json`, le build le plus lent du job `docs` | La démo Docusaurus ; le bloc MDX reste dans le guide | S |
+| Docusaurus site | **Garder**, une version en ligne ; **supprimer son `package-lock.json`** | Docusaurus est très répandu pour la documentation et fait venir du monde, comme Supabase. C'est aussi en le construisant qu'on a trouvé la boucle de rendu sous Babel « loose ». Le coût venait surtout du lockfile (18 500 lignes) et du build, le plus lent du job `docs`. Sans lockfile : versions bornées dans `package.json` (`~` sur la version de Docusaurus : correctifs seulement), et le build ne tourne que quand son dossier ou la librairie (`src/`, `dist/`) change, à la publication du site et une fois par semaine. Une version cassante d'une dépendance se voit alors dans le contrôle hebdomadaire, pas dans une PR sans rapport ; et on teste ce qu'obtient un nouvel utilisateur qui fait `npm install` | Rien | S |
 | Conversations A2UI, json-render, Markdoc | **Garder**, une seule entrée de menu | Pages statiques, sans service ; seules démonstrations des paquets publiés | Trois entrées du menu | S |
 | Supabase | **Garder**, dans le menu | Démo en ligne vérifiée le 9 décembre 2026 sur un vrai projet (#115) : deux comptes, sécurité par ligne selon le JWT, refus des visiteurs anonymes, des mesures inconnues et des injections, audit et conformité au vert ; `supabase-demo.yml` refait ce contrôle chaque semaine. Pas d'utilisateur à ce jour : pas de nouvelle fonction sans demande. Reste ouvert : `check-supabase` ne se connecte pas au pooler de sessions avec les pilotes Node | — | — |
 | `data/`, `metricflow/` | **Garder** | Données et projet dbt communs aux tests et au playground | — | — |
@@ -230,7 +231,7 @@ Règle pour les pages fusionnées : un tableau par produit (« choisissez X si�
 | La boucle de conversation | `guides/generative-ai.md:79-92`, `guides/conversation.md` | Generative AI fusionné |
 | « How it fits together » | `guides/index.md:127-139`, `guides/generative-ai.md:9-27`, `guides/api.md:5-30` | API |
 | Versions et épinglage | `guides/install.md:110-115`, `guides/platform.md:142-174`, `README.md:88-97`, en-tête de `CHANGELOG.md` | Install and versions |
-| Docusaurus | `guides/docs-pages.md:29-149`, `examples/docusaurus-site.md` | Une section de Static page |
+| Docusaurus | `guides/docs-pages.md:29-149`, `examples/docusaurus-site.md` | Une section courte de Static page, qui renvoie vers l'exemple |
 | Les apps par framework | `guides/frameworks.md:111-267`, `examples/react-app.md`, `examples/vue-app.md`, `examples/svelte-app.md` | Guide pour les principes, une page d'exemple pour le code |
 | Le serveur MCP | `guides/mcp-apps.md:55-76`, `examples/mcp-app.md` | MCP Apps |
 | « Pas encore essayé dans un client MCP » | `guides/mcp-apps.md:108,117`, `examples/mcp-app.md:19`, `examples/README.md:75`, `compare/assistants.md:61`, `examples/mcp-app/README.md:61` | MCP Apps, une fois |
@@ -266,7 +267,7 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 **Comment le site redirige aujourd'hui.** Deux mécanismes, déjà en place :
 
 - **`mkdocs-redirects`** (`plugins.redirects.redirect_maps` de `mkdocs.yml`, sept entrées) : une page retirée devient une page HTML qui renvoie vers la nouvelle. Il ne marche que pour les pages Markdown. Il sait viser une ancre (`old.md: new.md#section`) depuis la version 1.2 (à vérifier dans la première PR qui s'en sert).
-- **Le Worker Cloudflare** (`.github/workflows/cloudflare/worker.js`, liste `MOVED`, réponse 301) : seulement sous `unytics.io/bi-components/examples*` (routes de `wrangler.toml`). C'est lui qui doit rediriger les apps et services retirés (`examples/svelte/`, `examples/docusaurus/`, `examples/copilotkit/live`, `examples/playground-streamlit`, `examples/cube-backend/app`), parce que ce ne sont pas des pages Markdown. Ajouter chaque entrée à `tests/router_worker.test.mjs`.
+- **Le Worker Cloudflare** (`.github/workflows/cloudflare/worker.js`, liste `MOVED`, réponse 301) : seulement sous `unytics.io/bi-components/examples*` (routes de `wrangler.toml`). C'est lui qui doit rediriger les apps et services retirés (`examples/svelte/`, `examples/copilotkit/live`, `examples/playground-streamlit`, `examples/cube-backend/app`), parce que ce ne sont pas des pages Markdown. Ajouter chaque entrée à `tests/router_worker.test.mjs`.
 
 À ajouter dès la PR 1 : `validation: { anchors: warn }` dans `mkdocs.yml`, pour que `--strict` attrape aussi les ancres cassées par les fusions.
 
@@ -274,8 +275,9 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 |---|---|---|---|---|
 | 1 | Corriger ce qui est faux | Toutes les lignes du tableau « Contradictions » (§4), sauf celles réglées par une fusion ; `validation.anchors` | Aucune | S |
 | 2 | Fusionner les deux exemples sur API externe en « Data from any API » | `conference-proposals.md` devient la page (titre, phrase « sans moteur »), `github-stars.md` y devient un encart, liens mis à jour (`static-page.md`, `examples/README.md`) | `mkdocs-redirects` : `github-stars.md` → la page fusionnée ; Worker : `github_stars` pointe vers elle | S |
-| 3 | Retirer Docusaurus ; décomposer React, Vue et Svelte en deux sources chacune (§3.0) | `APPS` de `scripts/build_apps.mjs` et de `versioned_library.py` (une app de plus par framework, une seule publiée), `tests/docusaurus.e2e.mjs` retiré, un test e2e par source, le test des `dashboard.html` identiques, job `apps`, `exclude_docs` ; liens « Source : statique · bac à sable » sur les trois pages | `mkdocs-redirects` : `docusaurus-site.md` → `guides/static-page.md#in-your-docs` ; Worker : `examples/docusaurus` → `examples`, et l'adresse de la version qui n'est plus publiée (React statique, Vue et Svelte bac à sable) vers celle qui l'est | M |
+| 3 | Décomposer React, Vue et Svelte en deux sources chacune (§3.0) ; Docusaurus sans lockfile | `APPS` de `scripts/build_apps.mjs` et de `versioned_library.py` (une app de plus par framework, une seule publiée), un test e2e par source, le test des `dashboard.html` identiques, job `apps`, `exclude_docs` ; liens « Source : statique · bac à sable » sur les trois pages ; Docusaurus : `package-lock.json` supprimé, versions bornées, `install` sans `npm ci`, build limité à ses chemins, à la publication et à un contrôle hebdomadaire | Worker : l'adresse de la version qui n'est plus publiée (React statique, Vue et Svelte bac à sable) vers celle qui l'est | M |
 | 3 bis | Deux sources pour Sales dashboard, Supabase, Cube et FastAPI (§3.0) | Pour chacun, un dossier bac à sable à côté de la version publiée, son test e2e, les liens sur la page ; Cube : la version bac à sable vient de l'actuel `dashboard.html` | Aucune | M |
+| 3 ter | Un test CI de la librairie recompilée par Babel en mode « loose » | Recompiler `dist/bi-components.js` comme le font Docusaurus, Create React App ou un vieux Webpack, et vérifier qu'une page simple s'affiche ; puis rendre le code compatible (pas de `[...map]` ni de `[...set]`) | Aucune | S |
 | 4 | Retirer CopilotKit | Dossier, page, image et service de `deploy-example-apps.yml`, job `example-apps`, `APPS` du Worker, `deploy.sh` | `mkdocs-redirects` : `copilotkit.md` → `examples/ai-sdk.md` ; Worker : `examples/copilotkit/live` → `examples/ai-sdk/live` | M |
 | 5 | Retirer deux services en double | `playground-streamlit` et `cube-backend` : déploiement, Worker, `deploy.sh`, purge ; fusion de `cube-backend.md` dans `cube.md` ; le job `cube` garde le test local de `Dockerfile.app` ou le retire | Worker : `examples/playground-streamlit` → `examples/playground`, `examples/cube-backend` → `examples/cube` ; `mkdocs-redirects` : `cube-backend.md` → `cube.md` | S, puis suppression des services par le mainteneur |
 | 6 | Menu des exemples et `examples/README.md` | Menu à plat (§2), une entrée pour les conversations, les deux Hosts (mesures nommées, SQL direct) en une app à deux onglets, page MCP App fusionnée dans le guide | `examples/mcp-app.md` → `guides/mcp-apps.md#run-the-example` ; Worker : les adresses des deux Hosts → la nouvelle app, avec l'onglet qui correspond | S |
@@ -293,7 +295,7 @@ Ordre : 1 d'abord (sans risque) ; 2 à 5 ensuite, parce qu'elles réduisent la C
 - Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".
 - Merged: the Host with a semantic layer and the Host with direct queries, now one app with two tabs (named measures, direct SQL).
 - Changed: each example runs one version on the site and links to two sources, static and sandbox. The React, Vue and Svelte apps are split in two.
-- Removed: the examples Docusaurus site and CopilotKit chat. They are in the history of the repository, at tag `v1.10.0`. Their addresses redirect to the closest page.
+- Removed: the example CopilotKit chat. They are in the history of the repository, at tag `v1.10.0`. Their addresses redirect to the closest page.
 - Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.
 - Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.
 - Fixed: the sizes in *Install and versions*, the browsers in *Security model*, `<scatter-chart>` in *Generative AI*.
@@ -303,7 +305,7 @@ Ordre : 1 d'abord (sans risque) ; 2 à 5 ensuite, parce qu'elles réduisent la C
 ## 6. Questions pour le mainteneur
 
 1. **Quel Streamlit en ligne ?** Je garde `streamlit-basic` et retire le playground Streamlit. Autre choix : ajouter à `streamlit-basic` une conversation enregistrée (`conversation` de Python), ce qui en ferait la démo exacte du cas d'origine. C'est une démo nouvelle, que la stratégie arrête ; mais c'est la seule qui sert l'axe 2.
-2. **« Geler » veut-il dire « encore testé en CI » ?** La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour Docusaurus et CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.
+2. **« Geler » veut-il dire « encore testé en CI » ?** La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.
 3. **L'app Vue** : réglé. Gardée, en ligne en statique, avec ses deux sources ; React est en ligne en bac à sable.
 4. **Le serveur MCP en ligne** : le garder jusqu'à 2.0.0 en attendant la vérification dans un client, ou le couper maintenant et ne garder que `npx bi-components mcp` ?
 5. **Cube** : garder en ligne le Cube interrogé depuis le navigateur (proposé), ou plutôt la version derrière un backend, plus proche de « le moteur est la frontière » ?
