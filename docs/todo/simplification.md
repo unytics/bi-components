@@ -17,12 +17,12 @@ Positionnement servi : *la couche d'affichage, écrite par un LLM, des moteurs d
 
 | | Aujourd'hui | Proposé |
 |---|---|---|
-| Exemples | 24 (23 dans le menu, plus Supabase) | 16 (Supabase et Open WebUI compris) |
+| Exemples | 24 (23 dans le menu, plus Supabase) | 17 (Supabase, Open WebUI et Svelte compris) |
 | Services Cloud Run | **8**, pas 4 comme le dit la stratégie (`deploy-playground.yml` : 4, `deploy-example-apps.yml` : 4) | 5 |
 | Guides | 30 pages, environ 60 000 mots | 21 pages, environ 30 000 mots |
 | Comparaisons | 16 pages, environ 33 000 mots | 7 pages, environ 9 000 mots |
 | Entrées du menu | 73 pages, 18 sections | 42 pages, 8 sections |
-| Frameworks d'exemple à suivre | 17 (Next.js, AI SDK, CopilotKit, SDK MCP, Cube, React/Vite, Vue, SvelteKit, Docusaurus, Open WebUI, Streamlit, FastAPI, dbt/MetricFlow, PostgREST, A2UI/Lit, json-render, Markdoc) | 14 (sans CopilotKit, SvelteKit, Docusaurus) ; 20 000 lignes de fichiers de verrouillage en moins |
+| Frameworks d'exemple à suivre | 17 (Next.js, AI SDK, CopilotKit, SDK MCP, Cube, React/Vite, Vue, SvelteKit, Docusaurus, Open WebUI, Streamlit, FastAPI, dbt/MetricFlow, PostgREST, A2UI/Lit, json-render, Markdoc) | 15 (sans CopilotKit, Docusaurus) ; 20 000 lignes de fichiers de verrouillage en moins |
 | CI, `tests.yml` | environ 36 minutes-machine par exécution, plus de 200 exécutions la semaine passée | environ 31 (estimation : jobs `apps`, `example-apps`, `docs` et `python` plus courts) |
 | Déploiements | exemples 5 min, playground 4 min | exemples environ 3 min, playground environ 3,5 min |
 
@@ -74,7 +74,9 @@ Examples
   In a Streamlit app                             (lien absolu)
   A chat on the Vercel AI SDK
   A dashboard in Open WebUI
-  An app in React or Vue                         react-app.md + vue-app.md
+  A React app                                    en ligne : la version bac à sable ; sources : statique et bac à sable
+  A Vue app                                      en ligne : la version statique ; sources : statique et bac à sable
+  A Svelte app                                   en ligne : la version statique ; sources : statique et bac à sable
   Conversations in A2UI, json-render, Markdoc    generative-ui/README.md (une entrée au lieu de quatre)
 Compare
   When to use something else                     un seul tableau de tous les produits
@@ -93,6 +95,29 @@ Hors menu mais gardés et liés depuis leur guide : les pages `a2ui.html`, `json
 ## 3. Décisions, par domaine
 
 Effort : S, environ une demi-journée d'agent ; M, une à deux journées.
+
+### 3.0 Principe : une version en ligne, deux sources
+
+Quelqu'un qui copie un exemple veut un point de départ qui marche seul. Un exemple qui mélange le mode statique et le bac à sable lui fait emporter du code qui ne lui sert pas (un Host, un `resolveQuery`, un serveur), sans savoir ce qu'il peut enlever. Règle :
+
+- **Le site fait tourner une seule version de chaque exemple.**
+- **La page donne deux liens : « Source : statique · bac à sable »**, vers deux dossiers GitHub séparés, chacun complet et copiable seul. En comparant les deux, on voit ce que le bac à sable ajoute : le même `dashboard.html`, un Host avec le `resolveQuery` du moteur, et `embedDashboard`.
+- **Toute source liée est testée en CI**, même si elle ne tourne pas sur le site : un test e2e court par version (le tableau de bord s'affiche, une requête passe). Une source jamais lancée casse en silence, et c'est celle qu'on copiera.
+- **Le `dashboard.html` est le même dans les deux dossiers** : chacun garde sa copie, pour rester copiable seul, et un test vérifie qu'elles sont identiques. C'est ce qui prouve « même tableau de bord, autre emballage ».
+
+Où l'appliquer, et quelle version tourne sur le site :
+
+| Exemple | En ligne | Sources |
+|---|---|---|
+| Sales dashboard (DuckDB-WASM) | statique | statique ; bac à sable (DuckDB-WASM dans le Host) |
+| React app | **bac à sable** (le changement de lecteur montre les droits appliqués par le serveur) | statique ; bac à sable. L'app actuelle, qui a les deux onglets, est décomposée en deux apps |
+| Vue app | statique | statique ; bac à sable. Même décomposition |
+| Svelte app | statique (Svelte n'a besoin d'aucune enveloppe : les balises telles quelles) | statique ; bac à sable. Les deux routes actuelles (`/` et `/sandbox/`) deviennent deux apps |
+| Supabase | statique | statique ; bac à sable (le Host appelle `bi.bi_query` avec le jeton de l'utilisateur connecté, le cadre n'a pas de réseau) |
+| Cube | statique (depuis le navigateur) | statique ; bac à sable (l'actuel `dashboard.html`) |
+| Dashboard on a FastAPI backend | statique | statique ; bac à sable (le Host transmet au même serveur) |
+
+Pas de deuxième version pour le playground (son but est de générer des tableaux de bord), les bibliothèques d'agents et les conversations (toujours en bac à sable), Open WebUI et Streamlit (leur propre façon d'afficher), le Host (déjà en bac à sable) et Data from any API.
 
 ### 3.1 Exemples
 
@@ -114,8 +139,8 @@ Effort : S, environ une demi-journée d'agent ; M, une à deux journées.
 | Chat on CopilotKit | **Retirer** (code, service, image, job) | Même app Next.js que l'AI SDK, à un framework près ; CopilotKit 1.91 et Next.js 16 à suivre | La démo CopilotKit ; dix lignes dans le guide Generative AI montrent l'outil `show_dashboard` | M |
 | MCP App | **Garder** le service jusqu'à la vérification dans un vrai client (feuille de route, item 3) ; **fusionner** sa page dans le guide MCP Apps | Probable mais non prouvé ; deux pages disent la même chose | Une page d'exemple séparée | S |
 | Open WebUI | **Garder** (pas de service en ligne : Docker en local) | Un besoin d'un grand réseau de distribution : un chat auto-hébergé, avec le modèle de son choix, sur ses propres chiffres, soit le cas central. L'exemple MCP App ne le remplace pas : Open WebUI 0.14 affiche les MCP Apps, mais demande une confirmation à chaque appel d'outil, donc à chaque requête du tableau de bord ; le serveur d'outils OpenAPI de l'exemple n'en demande pas. Reste à l'essayer avec un vrai modèle (feuille de route, item 3) | — | — |
-| React app, Vue app | **Fusionner** en une page à onglets ; garder les deux apps | Les deux pages ne diffèrent que de 36 lignes une fois « React » et « Vue » échangés ; les enveloppes `bi-components/react` et `/vue` sont publiées | Une page | S |
-| SvelteKit app | **Retirer** | Pas d'enveloppe Svelte : ce sont les balises telles quelles, déjà dans le guide ; `BASE_PATH` spécial dans `build_apps.mjs`, son propre test e2e | La démo SvelteKit en ligne ; la section Svelte du guide reste | S |
+| React app, Vue app | **Garder** deux pages, **décomposer** chaque app en deux sources (§3.0) : React en ligne en bac à sable, Vue en ligne en statique | Les enveloppes `bi-components/react` et `/vue` sont publiées ; une app qui mélange les deux modes se copie mal | Rien : les deux modes restent visibles sur le site, l'un sur React, l'autre sur Vue | M |
+| Svelte app | **Garder**, décomposer en deux sources (§3.0), en ligne en statique | Svelte est de plus en plus utilisé, et l'exemple montre une chose utile : les balises marchent telles quelles, sans enveloppe. Coût : `BASE_PATH` dans `build_apps.mjs` et un test e2e, acceptables | Rien | S |
 | Docusaurus site | **Retirer** | Cas marginal (stratégie) ; le site MkDocs lui-même montre des graphiques dans une doc ; 18 500 lignes de `package-lock.json`, le build le plus lent du job `docs` | La démo Docusaurus ; le bloc MDX reste dans le guide | S |
 | Conversations A2UI, json-render, Markdoc | **Garder**, une seule entrée de menu | Pages statiques, sans service ; seules démonstrations des paquets publiés | Trois entrées du menu | S |
 | Supabase | **Garder**, dans le menu | Démo en ligne vérifiée le 9 décembre 2026 sur un vrai projet (#115) : deux comptes, sécurité par ligne selon le JWT, refus des visiteurs anonymes, des mesures inconnues et des injections, audit et conformité au vert ; `supabase-demo.yml` refait ce contrôle chaque semaine. Pas d'utilisateur à ce jour : pas de nouvelle fonction sans demande. Reste ouvert : `check-supabase` ne se connecte pas au pooler de sessions avec les pilotes Node | — | — |
@@ -225,7 +250,7 @@ Règle pour les pages fusionnées : un tableau par produit (« choisissez X si�
 | `docs/examples/mcp-app/README.md:33` | « Before 1.6.0 is published, use the build of the main branch » | 1.10.0 est publiée |
 | `README.md:215` | « Ideas: more engines plugged in (warehouses), layout components (tabs, columns), more examples » | `<tab-group>` existe ; la stratégie arrête les intégrations et les exemples |
 | `README.md:148`, `guides/generative-ai.md:3` | « A dozen declarative tags » | 27 balises (`components.md:9-17`) |
-| `README.md:185` | « The React and Vue apps of the examples » | Il y a aussi SvelteKit (réglé si on le retire) |
+| `README.md:185` | « The React and Vue apps of the examples » | Il y a aussi Svelte |
 | `guides/supabase.md:11` | `cdn.jsdelivr.net/npm/bi-components/dist/bi-components.js`, sans version | Partout ailleurs, la règle est d'épingler (`platform.md:151`, `install.md:65`) |
 | `guides/cube.md:95`, `examples/cube/README.md:82` | « The Docker file… was not run » | `deploy-playground.yml` construit `docs/examples/cube/Dockerfile` et le déploie sur Cloud Run |
 | `examples/README.md:34` | Le playground répond « by a file of measures or by MetricFlow, or by Cube » | Il a aussi le dbt Semantic Layer et les vues (« Exploration (views) ») |
@@ -249,7 +274,8 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 |---|---|---|---|---|
 | 1 | Corriger ce qui est faux | Toutes les lignes du tableau « Contradictions » (§4), sauf celles réglées par une fusion ; `validation.anchors` | Aucune | S |
 | 2 | Fusionner les deux exemples sur API externe en « Data from any API » | `conference-proposals.md` devient la page (titre, phrase « sans moteur »), `github-stars.md` y devient un encart, liens mis à jour (`static-page.md`, `examples/README.md`) | `mkdocs-redirects` : `github-stars.md` → la page fusionnée ; Worker : `github_stars` pointe vers elle | S |
-| 3 | Retirer SvelteKit et Docusaurus, fusionner React et Vue | `APPS` de `scripts/build_apps.mjs` et de `versioned_library.py`, `tests/svelte.e2e.mjs`, `tests/docusaurus.e2e.mjs`, job `apps`, `exclude_docs`, commentaires de `publish-docs.yml` ; nouvelle page `examples/apps.md` | `mkdocs-redirects` : `react-app.md`, `vue-app.md`, `svelte-app.md` → `examples/apps.md`, `docusaurus-site.md` → `guides/static-page.md#in-your-docs` ; Worker : `examples/svelte` → `examples/apps`, `examples/docusaurus` → `examples/apps` | M |
+| 3 | Retirer Docusaurus ; décomposer React, Vue et Svelte en deux sources chacune (§3.0) | `APPS` de `scripts/build_apps.mjs` et de `versioned_library.py` (une app de plus par framework, une seule publiée), `tests/docusaurus.e2e.mjs` retiré, un test e2e par source, le test des `dashboard.html` identiques, job `apps`, `exclude_docs` ; liens « Source : statique · bac à sable » sur les trois pages | `mkdocs-redirects` : `docusaurus-site.md` → `guides/static-page.md#in-your-docs` ; Worker : `examples/docusaurus` → `examples`, et l'adresse de la version qui n'est plus publiée (React statique, Vue et Svelte bac à sable) vers celle qui l'est | M |
+| 3 bis | Deux sources pour Sales dashboard, Supabase, Cube et FastAPI (§3.0) | Pour chacun, un dossier bac à sable à côté de la version publiée, son test e2e, les liens sur la page ; Cube : la version bac à sable vient de l'actuel `dashboard.html` | Aucune | M |
 | 4 | Retirer CopilotKit | Dossier, page, image et service de `deploy-example-apps.yml`, job `example-apps`, `APPS` du Worker, `deploy.sh` | `mkdocs-redirects` : `copilotkit.md` → `examples/ai-sdk.md` ; Worker : `examples/copilotkit/live` → `examples/ai-sdk/live` | M |
 | 5 | Retirer deux services en double | `playground-streamlit` et `cube-backend` : déploiement, Worker, `deploy.sh`, purge ; fusion de `cube-backend.md` dans `cube.md` ; le job `cube` garde le test local de `Dockerfile.app` ou le retire | Worker : `examples/playground-streamlit` → `examples/playground`, `examples/cube-backend` → `examples/cube` ; `mkdocs-redirects` : `cube-backend.md` → `cube.md` | S, puis suppression des services par le mainteneur |
 | 6 | Menu des exemples et `examples/README.md` | Menu à plat (§2), une entrée pour les conversations, les deux Hosts (mesures nommées, SQL direct) en une app à deux onglets, page MCP App fusionnée dans le guide | `examples/mcp-app.md` → `guides/mcp-apps.md#run-the-example` ; Worker : les adresses des deux Hosts → la nouvelle app, avec l'onglet qui correspond | S |
@@ -266,7 +292,8 @@ Ordre : 1 d'abord (sans risque) ; 2 à 5 ensuite, parce qu'elles réduisent la C
 
 - Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".
 - Merged: the Host with a semantic layer and the Host with direct queries, now one app with two tabs (named measures, direct SQL).
-- Removed: the examples SvelteKit app, Docusaurus site and CopilotKit chat. They are in the history of the repository, at tag `v1.10.0`. Their addresses redirect to the closest page.
+- Changed: each example runs one version on the site and links to two sources, static and sandbox. The React, Vue and Svelte apps are split in two.
+- Removed: the examples Docusaurus site and CopilotKit chat. They are in the history of the repository, at tag `v1.10.0`. Their addresses redirect to the closest page.
 - Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.
 - Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.
 - Fixed: the sizes in *Install and versions*, the browsers in *Security model*, `<scatter-chart>` in *Generative AI*.
@@ -276,8 +303,8 @@ Ordre : 1 d'abord (sans risque) ; 2 à 5 ensuite, parce qu'elles réduisent la C
 ## 6. Questions pour le mainteneur
 
 1. **Quel Streamlit en ligne ?** Je garde `streamlit-basic` et retire le playground Streamlit. Autre choix : ajouter à `streamlit-basic` une conversation enregistrée (`conversation` de Python), ce qui en ferait la démo exacte du cas d'origine. C'est une démo nouvelle, que la stratégie arrête ; mais c'est la seule qui sert l'axe 2.
-2. **« Geler » veut-il dire « encore testé en CI » ?** La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour SvelteKit, Docusaurus et CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.
-3. **L'app Vue** : la garder (l'enveloppe `bi-components/vue` est publiée), ou ne garder que React et un extrait Vue dans le guide ?
+2. **« Geler » veut-il dire « encore testé en CI » ?** La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour Docusaurus et CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.
+3. **L'app Vue** : réglé. Gardée, en ligne en statique, avec ses deux sources ; React est en ligne en bac à sable.
 4. **Le serveur MCP en ligne** : le garder jusqu'à 2.0.0 en attendant la vérification dans un client, ou le couper maintenant et ne garder que `npx bi-components mcp` ?
 5. **Cube** : garder en ligne le Cube interrogé depuis le navigateur (proposé), ou plutôt la version derrière un backend, plus proche de « le moteur est la frontière » ?
 6. **Supabase** : réglé. La démo en ligne est vérifiée sur un vrai projet (#115), le connecteur reste dans le menu.
