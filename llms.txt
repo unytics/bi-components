@@ -10,32 +10,26 @@
 ## Examples
 
 - [All examples](https://unytics.io/bi-components/examples/)
+- [Assemble yours](https://unytics.io/bi-components/examples/assemble/)
 
-## Examples · 1 · Static page
+## Examples · By engine
 
-- [Data from any API](https://unytics.io/bi-components/examples/conference-proposals/)
+- [Data from any API, on DuckDB-WASM](https://unytics.io/bi-components/examples/conference-proposals/)
+- [FastAPI, your backend](https://unytics.io/bi-components/examples/fastapi-direct/)
 - [Cube: from the browser, or through your backend](https://unytics.io/bi-components/examples/cube/)
-- [Metrics documentation in Docusaurus](https://unytics.io/bi-components/examples/docusaurus-site/)
 
-## Examples · 2 · Your backend
-
-- [Dashboard on a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/)
-
-## Examples · 3 · Sandbox
-
-- [A chat on the Vercel AI SDK](https://unytics.io/bi-components/examples/ai-sdk/)
-- [An MCP App, in Claude or ChatGPT](https://unytics.io/bi-components/examples/mcp-app/)
-- [In Open WebUI](https://unytics.io/bi-components/examples/open-webui/)
-
-## Examples · React, Vue and Svelte apps
+## Examples · By front
 
 - [A React app](https://unytics.io/bi-components/examples/react-app/)
 - [A Vue app](https://unytics.io/bi-components/examples/vue-app/)
-- [A SvelteKit app](https://unytics.io/bi-components/examples/svelte-app/)
+- [A Svelte app](https://unytics.io/bi-components/examples/svelte-app/)
+- [Metrics documentation in Docusaurus](https://unytics.io/bi-components/examples/docusaurus-site/)
 
-## Examples · Generative UI
+## Examples · In a chat
 
-- [About these conversations](https://unytics.io/bi-components/examples/generative-ui/)
+- [A chat on the Vercel AI SDK](https://unytics.io/bi-components/examples/ai-sdk/)
+- [A dashboard in Open WebUI](https://unytics.io/bi-components/examples/open-webui/)
+- [Conversations in A2UI, json-render, Markdoc](https://unytics.io/bi-components/examples/generative-ui/)
 
 ## Guides
 
