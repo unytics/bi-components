@@ -32,7 +32,7 @@ npm run build && pip install mkdocs-material mkdocs-redirects && mkdocs build --
 
 The pages of the site load `src/bi-components.js`: `mkdocs serve` keeps it, so an edit of `src/` shows at once. `mkdocs build` publishes the built files of `dist/` in `assets/bi-components/<hash>/` and points the pages there instead, so that a browser never keeps an old library after a deploy ([`scripts/versioned_library.py`](scripts/versioned_library.py)). A page of the site loads the library with that one script, not with modules of `src/components/`.
 
-The React, Vue and SvelteKit apps of the examples are built with Vite, and the Docusaurus site with Docusaurus, each with its own `package.json`, and published with the site at `examples/react/`, `examples/vue/`, `examples/svelte/` and `examples/docusaurus/` (`--apps`: the check requires them). The browser tests of the React, Vue and SvelteKit apps need the FastAPI server of the playground; the Docusaurus site needs none (`node tests/docusaurus.e2e.mjs`):
+The React, Vue and SvelteKit apps of the examples are built with Vite, and the Docusaurus site with Docusaurus, each with its own `package.json`, and published with the site at `examples/react/`, `examples/vue/`, `examples/svelte/` and `examples/docusaurus/` (`--apps`: the check requires them). The Docusaurus site has no lock file: `npm run build:apps` installs it with `npm install`, and `npm run build:apps -- react vue svelte` leaves it out (then `--apps=react,vue,svelte`). The browser tests of the React, Vue and SvelteKit apps need the FastAPI server of the playground; the Docusaurus site needs none (`node tests/docusaurus.e2e.mjs`):
 
 ```bash
 npm run build && npm run build:apps && mkdocs build --strict && python3 scripts/versioned_library.py site --apps

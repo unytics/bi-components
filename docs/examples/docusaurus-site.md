@@ -76,7 +76,7 @@ From a clone of the repository: the site takes BI Components from it (`"bi-compo
 ```bash
 npm ci && npm run build          # at the root: dist/
 cd docs/examples/docusaurus
-npm ci
+npm install                      # no lock file: the latest versions package.json allows
 npm start                        # http://localhost:3000/bi-components/examples/docusaurus/
 ```
 

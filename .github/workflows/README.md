@@ -4,6 +4,8 @@
 
 Unit tests, the tests of the Python package (`python/tests`, which read the same `tests/fixtures/` as the unit tests) and of the playground, a strict build of the site, and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
 
+The Docusaurus site of the examples ([`docs/examples/docusaurus`](../../docs/examples/docusaurus)) has no lock file: `npm install` takes the latest versions its `package.json` allows (`~` on Docusaurus: patches only), as a new site does. The job `apps` builds and tests it only when a change touches it or the library (`src/`, `packages/react/`, the build of `dist/`), and every Tuesday (`schedule`): a breaking release of one of its dependencies shows in that weekly run, not in an unrelated pull request. Run it by hand with **Actions > Tests > Run workflow**.
+
 ## `release.yml`: publish a version
 
 Releases are made on purpose, not on every push to `main`. Set the version in `package.json` (`npm version 1.3.1 --no-git-tag-version`), add its section to `CHANGELOG.md`, merge, then in the Actions tab: **Release > Run workflow**, with the version (for instance `1.3.1`).
@@ -22,7 +24,7 @@ To build the Python package by hand, from the root of the repository: `npm ci &&
 
 Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../docs)) and pushes it to the `gh-pages` branch, on every push to `main` that touches `mkdocs.yml`, `docs/`, `src/` or the build (`scripts/build.mjs`, `scripts/mkdocs_hooks.py`, `package.json`, `package-lock.json`). No setup is needed: GitHub Pages serves that branch at `https://unytics.io/bi-components/`.
 
-It also builds the React, Vue and SvelteKit apps of the examples with Vite (`npm run build:apps`), which the site serves at `/bi-components/examples/react/`, `/bi-components/examples/vue/` and `/bi-components/examples/svelte/`, and the Docusaurus site of the examples, served at `/bi-components/examples/docusaurus/`. Their sandbox mode calls the API of the playground at `../playground/api/queries`: the same address on `unytics.io`, through the Worker below.
+It also builds the React, Vue and SvelteKit apps of the examples with Vite (`npm run build:apps`), which the site serves at `/bi-components/examples/react/`, `/bi-components/examples/vue/` and `/bi-components/examples/svelte/`, and the Docusaurus site of the examples, served at `/bi-components/examples/docusaurus/` (on every deploy, with the latest versions its `package.json` allows; the previews of pull requests take it from the published site). Their sandbox mode calls the API of the playground at `../playground/api/queries`: the same address on `unytics.io`, through the Worker below.
 
 `docs/src` is a link to [`src/`](../../src) and `docs/dist` to `dist/`, built by the workflow: the modules are published with the site at `/bi-components/src/`, and the built files at `/bi-components/dist/` (`bi-components.js`, `bi-components-host.js`, `echarts.js`, `ssf.js`).
 

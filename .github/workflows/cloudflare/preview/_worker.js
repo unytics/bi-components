@@ -1,13 +1,14 @@
 // Worker of the preview site on Cloudflare Pages (branch dev), deployed by ../../preview-docs.yml.
 // The static site is served under /bi-components, as on unytics.io. What Pages does not have
 // is taken from the published site:
-// - the Python examples (Cloud Run) are redirected to it;
+// - the Python examples (Cloud Run) are redirected to it, and the Docusaurus site of the examples, which the preview
+//   does not build (it is built when the site is published, and tested by tests.yml when a change touches it);
 // - the API of the playground is forwarded to it, for the pages of the site that call it
 //   (examples/fastapi-direct): a redirect would be refused by the browser, as another origin.
 
 const SITE = '/bi-components';
 const PUBLISHED = 'https://unytics.io';
-const APPS = ['playground', 'playground-streamlit', 'streamlit-basic'].map((name) => `${SITE}/examples/${name}`);
+const APPS = ['playground', 'playground-streamlit', 'streamlit-basic', 'docusaurus'].map((name) => `${SITE}/examples/${name}`);
 const API = `${SITE}/examples/playground/api`;
 
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);

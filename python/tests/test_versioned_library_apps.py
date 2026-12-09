@@ -65,6 +65,8 @@ class AppsTest(unittest.TestCase):
             self.assertFalse(versioned_library.publish_app(site, "examples/vue", "assets/bi-components/x"))
             self.assertEqual(versioned_library.check_apps(site), [])
             self.assertEqual(len(versioned_library.check_apps(site, required=True)), len(versioned_library.APPS))
+            # The Docusaurus site is built only when it or the library changes: the others can be required without it
+            self.assertEqual(versioned_library.check_apps(site, required=["examples/vue"]), ["examples/vue/index.html is missing: run `npm run build:apps` before `mkdocs build`"])
 
     def test_an_app_without_the_meta_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
