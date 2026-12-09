@@ -2103,10 +2103,11 @@ await check('playground with Cube: the Host asks Cube for a sandboxed dashboard,
   await page.close();
 });
 
-// <source-supabase>: the example of docs/examples/supabase, answered by Postgres (PGlite, in this process) behind a
-// local HTTP server that does what PostgREST does (tests/supabase_postgrest.mjs): the JWT checked, its role and
-// claims set, bi.bi_query called. The page signs in as supabase-js would: a session in localStorage.
-await check('supabase: the example renders with the session of the page, Postgres keeps the countries of the user', async () => {
+// <source-supabase>: the live demo of docs/examples/supabase, answered by Postgres (PGlite, in this process, with
+// docs/examples/supabase/demo.sql) behind a local HTTP server that does what PostgREST does
+// (tests/supabase_postgrest.mjs): the JWT checked, its role and claims set, bi.bi_query called. config.js names a
+// project and its publishable key; the sign-in of Supabase Auth answers a JWT with the store of the account.
+await check('supabase: the demo signs in, each account sees its store, Postgres keeps the rows of the other', async () => {
   let postgrest;
   try {
     postgrest = await import('../supabase_postgrest.mjs');
@@ -2115,58 +2116,86 @@ await check('supabase: the example renders with the session of the page, Postgre
     console.log('  PGlite is not installed (npm ci): skipped');
     return;
   }
-  const database = await postgrest.createDatabase();
+  const { ACCOUNTS } = await import('../../docs/examples/supabase/accounts.js');
+  const database = await postgrest.createDemoDatabase();
   const local = await postgrest.startPostgrestServer(database);
   const sent = [];
-  const session = (appMetadata) => JSON.stringify({ access_token: postgrest.userToken(appMetadata), token_type: 'bearer', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { email: 'someone@example.com' } });
+  const signIns = [];
   const page = await context.newPage();
   page.problems = [];
   page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
   page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  const PROJECT = 'https://demoproject.supabase.co';
   try {
-    // The project of the example, answered by the local server
-    await page.route('https://your-project.supabase.co/**', async (route) => {
-      const request = route.request();
-      if (request.method() === 'POST') {
-        sent.push({ path: new URL(request.url()).pathname, headers: request.headers(), body: request.postDataJSON() });
-      }
-      const target = `${local.url}${new URL(request.url()).pathname}`;
-      const response = await route.fetch({ url: target });
-      await route.fulfill({ response });
-    });
-    await page.addInitScript((value) => localStorage.setItem('sb-your-project-auth-token', value), session({ countries: ['France', 'Spain'] }));
+    step('not configured: config.js is empty in the repository');
     await page.goto(`${url}/docs/examples/supabase/index.html`);
-    await settle(page);
-    const all = await states(page);
-    assert.ok(all.length >= 9 && all.every((state) => state.endsWith(':ready')), all.join(' '));
-    // Only the countries of the claim: France and Spain
-    assert.deepEqual((await page.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data)).sort(), ['France', 'Spain']);
-    const expected = await database.transaction(async (tx) => {
-      await tx.query(`select set_config('role', 'authenticated', true), set_config('request.jwt.claims', '{"app_metadata": {"countries": ["France", "Spain"]}}', true)`);
-      return (await tx.query(`select bi.bi_query('{"metrics": ["revenue"], "date_range": ["2026-06-01", "2026-11-29"]}') as r`)).rows[0].r.rows[0].revenue;
+    await page.waitForFunction(() => /Demo not configured/.test(document.getElementById('status').textContent));
+    assert.equal(await page.locator('#demo').isHidden(), true);
+    assert.equal(await page.locator('[data-account="north"]').isDisabled(), true);
+
+    step('configured: the project of config.js, answered by the local server');
+    await page.route('**/docs/examples/supabase/config.js', (route) => route.fulfill({
+      contentType: 'text/javascript',
+      body: `export const SUPABASE_URL = '${PROJECT}';\nexport const SUPABASE_PUBLISHABLE_KEY = '${postgrest.PUBLISHABLE_KEY}';\n`,
+    }));
+    await page.route(`${PROJECT}/**`, async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === '/auth/v1/token') {
+        const { email, password } = request.postDataJSON();
+        signIns.push({ email, apikey: request.headers().apikey });
+        const account = ACCOUNTS.find((item) => item.email === email && item.password === password);
+        await route.fulfill(account
+          ? { status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: postgrest.userToken({ store: account.store }), token_type: 'bearer', expires_in: 3600 }) }
+          : { status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }) });
+        return;
+      }
+      if (request.method() === 'POST') {
+        sent.push({ path, headers: request.headers(), body: request.postDataJSON() });
+      }
+      await route.fulfill({ response: await route.fetch({ url: `${local.url}${path}` }) });
     });
-    assert.match(await text(page, 'score-card'), new RegExp(`^Revenue €${Math.round(expected).toLocaleString('en-US')}`));
-    // What leaves the page: names and values for bi.bi_query, the user's JWT, never SQL
+    const storesShown = () => page.evaluate(() => window.bic.find('bar-chart', 1).chart.getOption().xAxis[0].data);
+    const revenueOf = (store) => database.transaction(async (tx) => {
+      await tx.query(`select set_config('role', 'authenticated', true), set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ app_metadata: { store } })]);
+      const today = new Date().toISOString().slice(0, 10);
+      const start = new Date(Date.now() - 89 * 86400000).toISOString().slice(0, 10);
+      return (await tx.query(`select bi.bi_query($1::jsonb) as r`, [JSON.stringify({ metrics: ['revenue'], date_range: [start, today] })])).rows[0].r.rows[0].revenue;
+    });
+    await page.goto(`${url}/docs/examples/supabase/index.html`);
+    await page.waitForFunction(() => /Signed in as north@/.test(document.getElementById('status').textContent));
+    await settle(page);
+    let all = await states(page);
+    assert.ok(all.length === 8 && all.every((state) => state.endsWith(':ready')), all.join(' '));
+    assert.deepEqual(await storesShown(), ['North']);
+    assert.match(await text(page, 'score-card'), new RegExp(`^Revenue €${Math.round(await revenueOf('North')).toLocaleString('en-US')}`));
+    assert.match(await page.locator('#status').textContent(), /app_metadata.store = "North"/);
+
+    step('the other account: the same dashboard, the rows of South');
+    await page.locator('[data-account="south"]').click();
+    await page.waitForFunction(() => /Signed in as south@/.test(document.getElementById('status').textContent));
+    await settle(page);
+    await page.waitForFunction(() => window.bic.find('bar-chart', 1).chart.getOption().xAxis[0].data.join() === 'South', null, { timeout: 30000 });
+    all = await states(page);
+    assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
+    assert.match(await text(page, 'score-card'), new RegExp(`^Revenue €${Math.round(await revenueOf('South')).toLocaleString('en-US')}`));
+    assert.equal(await page.evaluate(() => location.hash), '#south');
+
+    // What leaves the page: the publishable key, the user's JWT, names and values for bi.bi_query, never SQL
+    assert.deepEqual(signIns.map((item) => item.email), ['north@demo.example.com', 'south@demo.example.com']);
+    assert.ok(signIns.every((item) => item.apikey === postgrest.PUBLISHABLE_KEY));
     assert.ok(sent.length > 5);
     assert.ok(sent.every((call) => ['/rest/v1/rpc/bi_query', '/rest/v1/rpc/bi_capabilities'].includes(call.path)), sent.map((call) => call.path).join());
-    assert.ok(sent.every((call) => call.headers['content-profile'] === 'bi' && call.headers.apikey === 'your-anon-key' && call.headers.authorization.startsWith('Bearer ey')));
+    assert.ok(sent.every((call) => call.headers['content-profile'] === 'bi' && call.headers.apikey === postgrest.PUBLISHABLE_KEY && call.headers.authorization.startsWith('Bearer ey')));
     const keys = new Set(sent.filter((call) => call.body.spec).flatMap((call) => Object.keys(call.body.spec)));
     assert.deepEqual([...keys].sort(), ['date_granularity', 'date_range', 'dimensions', 'filters', 'limit', 'metrics', 'order', 'params', 'role']);
-
-    step('the toggle "Without discounts": a param of bi.params');
-    const before = sent.length;
-    await page.locator('option-filter[option="exclude_discounts"] input').click();
-    await settle(page);
-    assert.ok(sent.slice(before).some((call) => call.body.spec?.params?.exclude_discounts === true));
     assert.deepEqual(page.problems, []);
 
-    step('signed out: no session, the components say so');
-    await page.evaluate(() => {
-      localStorage.removeItem('sb-your-project-auth-token');
-      document.querySelector('source-supabase').refresh();
-    });
-    await page.waitForFunction(() => document.querySelector('score-card').dataset.state === 'error', null, { timeout: 30000 });
-    assert.match(await text(page, 'score-card'), /Sign in to see this dashboard/);
+    step('the project does not answer: the page says so');
+    await page.unroute(`${PROJECT}/**`);
+    await page.route(`${PROJECT}/**`, (route) => route.abort('connectionrefused'));
+    await page.reload();
+    await page.waitForFunction(() => /cannot be reached/.test(document.getElementById('status').textContent));
   }
   finally {
     await page.close();

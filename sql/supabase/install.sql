@@ -91,6 +91,21 @@ create table if not exists bi.params (
 -- The API roles read the definitions (the functions run as them), and never write them
 revoke all on bi.tables, bi.dimensions, bi.measures, bi.params from public, anon, authenticated;
 grant select on bi.tables, bi.dimensions, bi.measures, bi.params to authenticated;
+-- Row-level security on them too, with a policy that lets signed-in users read every row: once `bi` is an exposed
+-- schema, Supabase's Security Advisor flags a table of it without row-level security, and an event trigger of the
+-- project (or a later setting) may enable it with no policy, which would hide every measure from bi.bi_query
+alter table bi.tables enable row level security;
+alter table bi.dimensions enable row level security;
+alter table bi.measures enable row level security;
+alter table bi.params enable row level security;
+drop policy if exists "bi: read by signed-in users" on bi.tables;
+drop policy if exists "bi: read by signed-in users" on bi.dimensions;
+drop policy if exists "bi: read by signed-in users" on bi.measures;
+drop policy if exists "bi: read by signed-in users" on bi.params;
+create policy "bi: read by signed-in users" on bi.tables for select to authenticated using (true);
+create policy "bi: read by signed-in users" on bi.dimensions for select to authenticated using (true);
+create policy "bi: read by signed-in users" on bi.measures for select to authenticated using (true);
+create policy "bi: read by signed-in users" on bi.params for select to authenticated using (true);
 
 
 -- One simple query of the components -> { "rows": [...], "row_count": n, "truncated": false }.

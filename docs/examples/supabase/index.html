@@ -3,91 +3,168 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sales, answered by Supabase from the browser</title>
-  <!-- The dashboard of the Cube and FastAPI examples, answered by a Supabase project: <source-supabase> calls the
-       function bi.bi_query of sql/supabase/install.sql with the session of the signed-in user, and the row-level
-       security of public.orders (docs/examples/supabase/sample.sql) decides the rows. No server of yours.
-       Put your project in <source-supabase> below: README.md. -->
+  <title>Two stores, one dashboard: Supabase row-level security from the browser</title>
+  <!-- The live demo of <source-supabase>: the page signs in to a Supabase project with one of two demo accounts,
+       gives the access token to <source-supabase>, and the components call bi.bi_query (sql/supabase/install.sql)
+       from the browser. The policy of demo.sql reads the store from the JWT: the same dashboard shows other
+       numbers for the other account. No server of ours. The project is in config.js (README.md). -->
   <style>
-    body { font-family: system-ui, sans-serif; margin: 1.5rem auto; max-width: 72rem; padding: 0 1rem; color: #1f2933; }
+    body { font-family: system-ui, sans-serif; margin: 1.5rem auto; max-width: 72rem; padding: 0 1rem; color: #1f2933; line-height: 1.45; }
+    h1 { font-size: 1.6rem; margin-bottom: .5rem; }
+    .accounts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0 .5rem; }
+    .accounts button { font: inherit; padding: .45rem 1rem; border: 1px solid #9aa5b1; border-radius: .4rem; background: #fff; cursor: pointer; }
+    .accounts button[aria-pressed="true"] { background: #1f2933; border-color: #1f2933; color: #fff; }
+    .accounts button:disabled { cursor: not-allowed; opacity: .5; }
+    #status { margin: .25rem 0 1rem; min-height: 1.5em; }
+    #status.problem { color: #9b1c1c; background: #fdf2f2; border: 1px solid #f8b4b4; border-radius: .4rem; padding: .6rem .8rem; }
     .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 1rem 0; }
     .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr)); margin: 1rem 0; }
     .kpis { --min: 11rem; }
     .charts { --min: 20rem; }
     .card { border: 1px solid #e4e7eb; border-radius: .5rem; padding: .75rem 1rem; }
     .card h2 { font-size: .95rem; margin: 0 0 .5rem; }
-    #account { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    details { margin: 1.5rem 0; }
+    code { font-size: .9em; }
   </style>
 </head>
 <body>
-  <h1>Sales, answered by Supabase from the browser</h1>
-  <p>Each component names a measure of <code>bi.measures</code>. The page sends its queries to the project itself, with the session of the signed-in user: Postgres applies the countries of the user (the claim <code>countries</code> of its <code>app_metadata</code>).</p>
+  <h1>Two stores, one dashboard: row-level security in Supabase, from the browser</h1>
+  <p>This page talks to a Supabase project directly. No server of ours sits in between. Pick an account: the page signs in, and the same dashboard shows the sales of that account's store only. Postgres filters the rows with the claim <code>app_metadata.store</code> of the user's JWT. The page asks for measures by name (<code>revenue</code>, <code>orders</code>); it never sends SQL.</p>
 
-  <!-- Your project: Project Settings > API (the project URL, and the anon or publishable key, which is public) -->
-  <source-supabase url="https://your-project.supabase.co" anon-key="your-anon-key"></source-supabase>
+  <div class="accounts" role="group" aria-label="Demo account">
+    <span>Signed in as</span>
+    <button type="button" data-account="north" aria-pressed="false" disabled>Store North</button>
+    <button type="button" data-account="south" aria-pressed="false" disabled>Store South</button>
+  </div>
+  <p id="status" role="status">Loading…</p>
 
-  <form id="account">
-    <span id="who">Not signed in.</span>
-    <input id="email" type="email" placeholder="Email" autocomplete="username" required>
-    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
-    <button id="sign-in">Sign in</button>
-    <button id="sign-out" type="button" hidden>Sign out</button>
-  </form>
+  <div id="demo" hidden>
+    <div class="toolbar">
+      <period-filter presets="30d,90d,365d,ytd" default="90d"></period-filter>
+      <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+      <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year"></option-filter>
+    </div>
 
-  <div class="toolbar">
-    <period-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></period-filter>
-    <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
-    <value-filter dimension="country" type="select" label="Country"></value-filter>
-    <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year, yoy_364:vs 52 weeks before"></option-filter>
-    <option-filter option="exclude_discounts" type="toggle" label="Without discounts"></option-filter>
+    <div class="grid kpis">
+      <div class="card"><score-card title="Revenue" measure="revenue" compare></score-card></div>
+      <div class="card"><score-card title="Orders" measure="orders" compare></score-card></div>
+      <div class="card"><score-card title="Average order value" measure="avg_order_value" compare></score-card></div>
+      <div class="card"><score-card title="Web share" measure="web_share" compare></score-card></div>
+    </div>
+
+    <div class="grid charts">
+      <div class="card"><h2>Revenue by day</h2><line-chart measure="revenue" time="day" compare height="260px"></line-chart></div>
+      <div class="card"><h2>Revenue by category</h2><bar-chart measure="revenue" by="category" sort-by="revenue desc" height="260px"></bar-chart></div>
+      <div class="card"><h2>Revenue by store: the stores Postgres lets you read</h2><bar-chart measure="revenue" by="store" height="260px"></bar-chart></div>
+    </div>
+
+    <data-table by="category" measure="revenue, orders, units, avg_order_value, web_share" sort-by="revenue desc"></data-table>
   </div>
 
-  <div class="grid kpis">
-    <div class="card"><score-card title="Revenue" measure="revenue" compare></score-card></div>
-    <div class="card"><score-card title="Orders" measure="orders" compare></score-card></div>
-    <div class="card"><score-card title="Average order value" measure="avg_order_value" compare></score-card></div>
-    <div class="card"><score-card title="Discount rate" measure="discount_rate" compare></score-card></div>
-  </div>
+  <details>
+    <summary>What happens</summary>
+    <ol>
+      <li>The page signs in with <code>fetch</code>: <code>POST /auth/v1/token?grant_type=password</code>, with the project's publishable key, public by design. Both demo accounts are read-only and their passwords are in the page. Nobody else can sign up: sign-ups are off in the project.</li>
+      <li>Supabase Auth answers with a JWT. Its <code>app_metadata</code> holds the store: <code>{"store": "North"}</code>. Only the project's admin API can set <code>app_metadata</code>; a user cannot change it.</li>
+      <li><code>&lt;source-supabase&gt;</code> sends each query of the components to <code>POST /rest/v1/rpc/bi_query</code> with this JWT: names of measures and dimensions, a period, filters. Never SQL.</li>
+      <li>PostgREST runs <code>bi.bi_query</code> as the user (role <code>authenticated</code>). The function looks the names up in <code>bi.measures</code>. Postgres then applies the policy of the table: <code>store = (select auth.jwt() -&gt; 'app_metadata' -&gt;&gt; 'store')</code>.</li>
+    </ol>
+    <p>The source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">docs/examples/supabase</a>. The guide: <a href="../../guides/supabase/">Supabase</a>.</p>
+  </details>
 
-  <div class="grid charts">
-    <div class="card"><h2>Revenue by country</h2><bar-chart measure="revenue" by="country" sort-by="revenue desc" height="280px"></bar-chart></div>
-    <div class="card"><h2>Revenue by week</h2><line-chart measure="revenue" time="week" compare height="280px"></line-chart></div>
-    <div class="card"><h2>Orders by category</h2><pie-chart measure="orders" by="category" height="280px"></pie-chart></div>
-    <div class="card"><h2>Order amounts</h2><histogram-chart measure="orders" by="order_amount" bin-width="100" height="280px"></histogram-chart></div>
-  </div>
-
-  <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
-
-  <script src="../../../dist/bi-components.js" defer></script>
+  <script type="module" src="../../src/bi-components.js"></script>
   <script type="module">
-    // The sign-in of the page, with supabase-js. <source-supabase> reads the session it keeps (localStorage), and
-    // takes the client to follow sign-ins and sign-outs. Not loaded while the page still names no project.
-    const source = document.querySelector('source-supabase');
-    const url = source.getAttribute('url');
-    const form = document.getElementById('account');
-    if (url.includes('your-project')) {
-      form.hidden = true;
+    import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
+    import { ACCOUNTS } from './accounts.js';
+
+    const status = document.getElementById('status');
+    const demo = document.getElementById('demo');
+    const buttons = [...document.querySelectorAll('[data-account]')];
+    const base = String(SUPABASE_URL || '').replace(/\/+$/, '');
+    let current = null;
+    let renewal = null;
+
+    const say = (text, problem = false) => {
+      status.textContent = text;
+      status.classList.toggle('problem', problem);
+    };
+    const claimsOf = (token) => {
+      try {
+        return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      }
+      catch {
+        return {};
+      }
+    };
+    const unreachable = 'The demo project cannot be reached. It may be paused: a free Supabase project pauses after a week without activity, and a weekly job wakes it up. Try again later.';
+
+    // The password grant of Supabase Auth: { access_token, expires_in }
+    async function signIn(account) {
+      let response;
+      try {
+        response = await fetch(`${base}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
+          body: JSON.stringify({ email: account.email, password: account.password }),
+        });
+      }
+      catch {
+        throw new Error(unreachable);
+      }
+      const answer = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(response.status >= 500 ? unreachable : `Sign-in refused (${response.status}): ${answer.msg || answer.error_description || answer.message || 'no message'}`);
+      }
+      return answer;
+    }
+
+    async function use(account) {
+      current = account;
+      clearTimeout(renewal);
+      for (const button of buttons) {
+        button.setAttribute('aria-pressed', String(button.dataset.account === account.id));
+      }
+      history.replaceState(null, '', `#${account.id}`);
+      say(`Signing in as ${account.email}…`);
+      let session;
+      try {
+        session = await signIn(account);
+      }
+      catch (error) {
+        say(error.message, true);
+        return;
+      }
+      if (current !== account) {
+        return;  // another account was chosen meanwhile
+      }
+      const store = claimsOf(session.access_token).app_metadata?.store;
+      say(`Signed in as ${account.email}. Its JWT says app_metadata.store = "${store}": Postgres returns the rows of ${account.label} only.`);
+      // The token, given to <source-supabase>: a new token, and every component asks again
+      let source = document.querySelector('source-supabase');
+      if (!source) {
+        source = document.createElement('source-supabase');
+        source.setAttribute('url', base);
+        source.setAttribute('anon-key', SUPABASE_PUBLISHABLE_KEY);
+        source.setAttribute('token', session.access_token);
+        demo.prepend(source);
+      }
+      else {
+        source.setAttribute('token', session.access_token);
+      }
+      demo.hidden = false;
+      // A token lasts an hour: signed in again five minutes before
+      renewal = setTimeout(() => use(account), Math.max(60, (session.expires_in || 3600) - 300) * 1000);
+    }
+
+    if (!base || !SUPABASE_PUBLISHABLE_KEY) {
+      say('Demo not configured: this build of the page has no Supabase project (config.js is empty). The published site gets it at publish time; to run the page on your project, see README.md.', true);
     }
     else {
-      const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-      const supabase = createClient(url, source.getAttribute('anon-key'));
-      source.client = supabase;
-      const show = (session) => {
-        document.getElementById('who').textContent = session ? `Signed in as ${session.user.email}.` : 'Not signed in.';
-        for (const id of ['email', 'password', 'sign-in']) {
-          document.getElementById(id).hidden = Boolean(session);
-        }
-        document.getElementById('sign-out').hidden = !session;
-      };
-      supabase.auth.onAuthStateChange((_, session) => show(session));
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const { error } = await supabase.auth.signInWithPassword({ email: form.email.value, password: form.password.value });
-        if (error) {
-          document.getElementById('who').textContent = error.message;
-        }
-      });
-      document.getElementById('sign-out').addEventListener('click', () => supabase.auth.signOut());
+      for (const button of buttons) {
+        button.disabled = false;
+        button.addEventListener('click', () => use(ACCOUNTS.find((account) => account.id === button.dataset.account)));
+      }
+      use(ACCOUNTS.find((account) => `#${account.id}` === location.hash) || ACCOUNTS[0]);
     }
   </script>
 </body>

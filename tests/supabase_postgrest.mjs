@@ -22,8 +22,10 @@ export function sign(claims, secret = JWT_SECRET) {
   return `${head}.${body}.${createHmac('sha256', secret).update(`${head}.${body}`).digest('base64url')}`;
 }
 
-// The anon key of the project: a JWT of the role anon, public
+// The legacy anon key of the project: a JWT of the role anon, public
 export const ANON_KEY = sign({ role: 'anon', iss: 'supabase' });
+// The publishable key of the project (new-style keys): not a JWT, public
+export const PUBLISHABLE_KEY = 'sb_publishable_tests_of_bi_components';
 
 // A user's JWT as Supabase signs it: role authenticated, the claims of app_metadata
 export function userToken(appMetadata = {}, { sub = '00000000-0000-0000-0000-000000000001', expiresIn = 3600 } = {}) {
@@ -73,6 +75,18 @@ export async function createDatabase({ extra = '' } = {}) {
   return db;
 }
 
+// The database of the live demo (docs/examples/supabase/demo.sql): the sales of the stores North and South, made
+// by the SQL itself. `runs`: how many times demo.sql runs (it must add nothing the second time).
+export async function createDemoDatabase({ runs = 1 } = {}) {
+  const db = await PGlite.create();
+  await db.exec(read('tests/fixtures/supabase/supabase.sql'));
+  await db.exec(read('sql/supabase/install.sql'));
+  for (let run = 0; run < runs; run += 1) {
+    await db.exec(read('docs/examples/supabase/demo.sql'));
+  }
+  return db;
+}
+
 // PostgREST's status for an error of Postgres (the ones these tests meet)
 function statusOf(code, anonymous) {
   if (code === '42501') {
@@ -97,7 +111,13 @@ export function postgrest(db) {
       return error(401, 'PGRST000', 'No API key found in request');  // what Supabase's gateway answers
     }
     const bearer = String(lower.authorization || '').replace(/^Bearer\s+/i, '');
-    const claims = verify(bearer || lower.apikey);
+    // A publishable key (sb_publishable_...) is not a JWT: Supabase's gateway gives it the role anon. In
+    // Authorization, it is accepted only when it is the apikey itself (what Supabase answers otherwise: 401)
+    const publishable = String(lower.apikey).startsWith('sb_publishable_');
+    if (bearer && !bearer.includes('.') && bearer !== lower.apikey) {
+      return error(401, 'PGRST301', 'Invalid JWT');
+    }
+    const claims = (!bearer || bearer === lower.apikey) && publishable ? { role: 'anon' } : verify(bearer || lower.apikey);
     if (claims === 'expired') {
       return error(401, 'PGRST303', 'JWT expired');
     }

@@ -1,0 +1,127 @@
+# The live demo of Supabase (https://unytics.io/bi-components/examples/supabase/), on a real project: installs
+# sql/supabase/install.sql and docs/examples/supabase/demo.sql, creates or updates the two demo accounts, runs the
+# audit, then the live check (tests/supabase.demo.live.mjs): row-level security by the claim of the JWT, refusals,
+# sign-ups off. Every step can run again.
+#
+# Runs every week: a free project pauses after 7 days without activity, and this run is its activity and its test.
+# Also on a push to main that touches what it installs, by hand (Actions > Supabase demo > Run workflow), and on a
+# pull request from a branch of this repository that touches it. It is not part of tests.yml: the checks of a pull
+# request never depend on this project.
+#
+# Secrets (Settings > Secrets and variables > Actions), never printed:
+# - SUPABASE_URL: https://<ref>.supabase.co
+# - SUPABASE_ANON_KEY: the publishable key (sb_publishable_...), the one the page has
+# - SUPABASE_SERVICE_ROLE_KEY: the secret key (sb_secret_...), for the Auth admin API (job `users` only)
+# - SUPABASE_DB_URL: the connection string of the session pooler (port 5432, user postgres.<ref>) (jobs `install`
+#   and `audit` only)
+# Each job gets only the secrets it needs. See docs/guides/supabase.md#the-live-demo.
+name: Supabase demo
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'   # Mondays, 06:17 UTC
+  push:
+    branches: [main]
+    paths:
+      - 'sql/supabase/**'
+      - 'docs/examples/supabase/**'
+      - 'src/connectors/supabase.js'
+      - 'scripts/supabase_demo_users.mjs'
+      - 'tests/supabase.demo.live.mjs'
+      - '.github/workflows/supabase-demo.yml'
+  pull_request:
+    paths:
+      - 'sql/supabase/**'
+      - 'docs/examples/supabase/**'
+      - 'src/connectors/supabase.js'
+      - 'scripts/supabase_demo_users.mjs'
+      - 'tests/supabase.demo.live.mjs'
+      - '.github/workflows/supabase-demo.yml'
+
+# One run at a time on the project: two runs would install at the same time
+concurrency:
+  group: supabase-demo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    # A pull request from a fork has no secrets: nothing to run
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secret
+        run: |
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::The secret SUPABASE_DB_URL is not set"; exit 1; }
+          psql --version
+      - name: install.sql, then demo.sql (the rows up to today)
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f sql/supabase/install.sql
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f docs/examples/supabase/demo.sql
+          # PostgREST reads the functions again (Supabase also does it on its own after a change of schema)
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -c "notify pgrst, 'reload schema'"
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "select store, count(*) as rows, min(date) as first_day, max(date) as last_day from bi_demo.sales group by store order by store"
+
+  users:
+    needs: install
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The two demo accounts, with their store in app_metadata
+        run: node scripts/supabase_demo_users.mjs
+
+  audit:
+    needs: users
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # sql/supabase/audit.sql, through the command of the package. Any `warn` fails too: the demo has nothing to look at
+      - name: bi-components check-supabase
+        run: |
+          npm install --no-save --no-package-lock pg@8
+          node bin/bi-components.mjs check-supabase --db-url "$SUPABASE_DB_URL" --json > audit.json || true
+          node -e '
+            const { ok, checks } = JSON.parse(require("fs").readFileSync("audit.json", "utf8"));
+            for (const c of checks) console.log(`${c.status.padEnd(4)}  ${c.check}  ${c.object}: ${c.detail}`);
+            const found = checks.filter((c) => c.status !== "ok");
+            if (!ok || found.length) { console.log(`::error::the audit found ${found.length} problem(s)`); process.exit(1); }
+          '
+
+  live:
+    needs: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the secrets
+        run: |
+          [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ] || { echo "::error::The secrets SUPABASE_URL and SUPABASE_ANON_KEY are not set"; exit 1; }
+      # Sign in as each account, bi.bi_query through PostgREST: row-level security, refusals, sign-ups off, conformance
+      - name: Live check
+        run: node --test --test-reporter=spec tests/supabase.demo.live.mjs

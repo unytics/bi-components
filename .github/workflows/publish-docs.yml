@@ -16,6 +16,7 @@ on:
       - 'scripts/build_examples.mjs'
       - 'packages/**'
       - 'scripts/mkdocs_hooks.py'
+      - 'scripts/supabase_demo_config.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/publish-docs.yml'
@@ -49,6 +50,14 @@ jobs:
       # and the Docusaurus site of the examples (docs/examples/docusaurus), published at examples/docusaurus/
       - name: Build dist/ and the bundled examples
         run: npm ci && npm run build && npm run build:examples && npm run build:apps
+
+      # The project of the Supabase demo (examples/supabase/): its URL and its publishable key, public by design,
+      # written to docs/examples/supabase/config.js. Never the secret key or the connection string of the database
+      - name: The project of the Supabase demo
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: node scripts/supabase_demo_config.mjs
 
       - name: Install mkdocs
         run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
