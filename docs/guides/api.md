@@ -178,7 +178,7 @@ const dashboard = embedDashboard(container, options);
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
-| `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](layout.md). |
+| `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](customization.md#layout). |
 | `theme` | `'light'` or `'dark'` at start. |
 | `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](customization.md#language). |
 | `title` | The title of the iframe, read by screen readers (`'Dashboard'`, `'Tableau de bord'` with `lang: 'fr'`). |
@@ -418,21 +418,4 @@ What the Host checks in each message, and how the document of the frame is writt
 
 ## Another engine: your own connector
 
-A connector is a small script that installs `window.dashboard` with a function able to answer a query. For something else than DuckDB-WASM, an HTTP API with this protocol or a Host (a warehouse proxy, a WebSocket, another protocol):
-
-``` js
-import { createDashboard, installDashboard } from 'https://unytics.io/bi-components/src/dashboard.js';
-
-const { dashboard } = createDashboard({
-  query: async (spec, { timeoutMs }) => ({ rows: await askMyEngine(spec), meta: {} }),
-});
-installDashboard(dashboard);
-```
-
-[`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. Add `download: saveFile` (from [`src/export.js`](https://github.com/unytics/bi-components/blob/main/src/export.js)) next to `query` for the components to offer their [download](../components.md#download) button; without it they show none. The three [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. Load your connector with the modules of the components you use, instead of `bi-components.js`, which would install its own:
-
-``` html
-<script type="module" src="my-connector.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/echarts.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/score_cards.js"></script>
-```
+`createDashboard({ query })` and `installDashboard(dashboard)`, from `src/dashboard.js`, install a `window.dashboard` that answers queries with a function of yours: an engine reached another way than DuckDB-WASM, `<source-api>` or a Host. See [Write a connector: a connector in the browser](engines.md#a-connector-in-the-browser).

@@ -61,10 +61,8 @@ nav:
     - In your apps:
       - React, Vue, Svelte: guides/frameworks.md
       - Python, FastAPI, Streamlit: guides/python.md
-      - Theme, formats, language: guides/customization.md
-      - Layout: guides/layout.md
+      - Theme, layout, formats, language: guides/customization.md
       - Custom charts and scripts: guides/custom-charts.md
-      - Charts in your docs: guides/docs-pages.md
       - Many apps, one engine: guides/platform.md
     - Run it:
       - Install and versions: guides/install.md
@@ -155,6 +153,8 @@ plugins:
         # Merged guides of the AI
         guides/conversation.md: guides/generative-ai.md#the-conversation-loop
         guides/observability.md: guides/evals.md#observability
+        guides/layout.md: guides/customization.md#layout
+        guides/docs-pages.md: guides/static-page.md#charts-in-your-docs
 extra_css:
   - stylesheets/extra.css
 extra:

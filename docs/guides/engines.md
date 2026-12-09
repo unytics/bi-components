@@ -113,6 +113,27 @@ The layer is two pure functions, for a connector that sends its queries itself (
 
 The two languages give the same queries and the same answers: [`tests/fixtures/engine_layer.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/engine_layer.json) holds cases both run.
 
+## A connector in the browser
+
+The layer above answers on a server, or in your page. To have the components themselves ask your engine, with no `<source-api>` endpoint and no Host, write a connector in the browser: a small script that installs `window.dashboard` with a function able to answer a query, for something else than DuckDB-WASM, an HTTP API with this protocol or a Host (a warehouse proxy, a WebSocket, another protocol):
+
+``` js
+import { createDashboard, installDashboard } from 'https://unytics.io/bi-components/src/dashboard.js';
+
+const { dashboard } = createDashboard({
+  query: async (spec, { timeoutMs }) => ({ rows: await askMyEngine(spec), meta: {} }),
+});
+installDashboard(dashboard);
+```
+
+[`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. Add `download: saveFile` (from [`src/export.js`](https://github.com/unytics/bi-components/blob/main/src/export.js)) next to `query` for the components to offer their [download](../components.md#download) button; without it they show none. The [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. The [Supabase connector](https://github.com/unytics/bi-components/blob/main/src/connectors/supabase.js) is one, built on the layer: its engine checks each query, then calls `answerQuery(spec, engine, run)`. Load your connector with the modules of the components you use, instead of `bi-components.js`, which would install its own:
+
+``` html
+<script type="module" src="my-connector.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/components/echarts.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/components/score_cards.js"></script>
+```
+
 ## Test it
 
 Serve your engine behind a [`<source-api>`](query-engine.md) endpoint (`answer_batch` in Python), then run [the conformance suite](query-engine.md#test-your-engine):
