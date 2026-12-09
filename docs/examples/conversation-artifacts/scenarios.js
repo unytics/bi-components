@@ -3,16 +3,43 @@
 //
 // Most answers stay in the thread: some text, a key figure, a chart or a table. They cite the results of query_data
 // by their identifier (table="q_..."), and their `by` and `measure` name columns of that result, which is already
-// aggregated: nothing is aggregated again. `needs` names the queries the agent runs; a result already in the
-// conversation is cited again, with no new query. `ids` maps the name of a query to its identifier.
+// aggregated: nothing is aggregated again. `needs` names the queries the agent runs (QUERIES); a result already in
+// the conversation is cited again, with no new query. `ids` maps the name of a query to its identifier. The
+// figures of the thread stay as they were computed: the question named a period, the answer keeps it.
 //
 // A dashboard (an artifact) is made only when the person asks for one. Then the model writes a new page: nothing is
-// copied from the thread. Its data are <source-view name="..."> with the SQL of the model, which the server checks
-// and signs when the Host saves the page. As in the playground, the page has no CSS: its tags in reading order,
-// which the layout of the frame puts in cards. A request to change it gives a new version of the same artifact.
-// `sql(name)` is the SQL the agent wrote for query_data.
+// copied from the thread. It is written with the named measures of the engine first (measure="revenue"): nothing
+// to sign, and the engine applies the period and the filters of the page. The period the question named is the
+// default value of a <period-filter>, never a value in SQL: the viewer changes it, and the figures stay current.
+// A <source-view> only for what the measures cannot say; here, in version 2, the share of each store in the
+// revenue of its region (a window over the region, computed before the filters of the page). The server checks
+// and signs its SQL when the Host saves the page. As in the playground, the page has no CSS: its tags in reading
+// order, which the layout of the frame puts in cards. A request to change it gives a new version of the same
+// artifact. `sql(name)` is the SQL the agent wrote, which the simulated server knows.
 
-const DASHBOARD_TITLE = 'Sales, November 2026';
+const DASHBOARD_TITLE = 'Sales by region and store';
+const NOVEMBER = ['2026-11-01', '2026-11-30'];
+
+// What the agent asks query_data: the named measures of the engine first, SQL for what they do not have (the
+// basket of a year ago, store by store)
+export const QUERIES = (sql) => ({
+  total: { metrics: ['revenue', 'tickets', 'basket'], date_range: NOVEMBER },
+  regions: { metrics: ['revenue', 'tickets', 'basket'], dimensions: ['region'], date_range: NOVEMBER, sort_by: 'revenue' },
+  north_stores: { sql: sql('north_stores') },
+});
+
+// The filters and key figures of the dashboard, the same in its two versions. The period the person asked about is
+// the default of the period filter.
+const HEAD = `<h1>${DASHBOARD_TITLE}</h1>
+<period-filter default="${NOVEMBER.join(', ')}" presets="all"></period-filter>
+<value-filter dimension="region" label="Region"></value-filter>
+<bi-row>
+  <score-card measure="revenue"></score-card>
+  <score-card measure="tickets"></score-card>
+  <score-card measure="basket"></score-card>
+</bi-row>
+<bar-chart measure="revenue" by="region" title="Revenue by region" height="240px"></bar-chart>
+<data-table measure="revenue,tickets,basket" by="region" title="Regions"></data-table>`;
 
 export const CONVERSATION = {
   title: 'Sales, November 2026',
@@ -48,49 +75,32 @@ export const CONVERSATION = {
     },
     {
       user: 'Make a dashboard of this',
-      outline: 'the agent writes a dashboard; the Host saves it and adds a card',
+      outline: 'the agent writes a dashboard of named measures; the Host saves it and adds a card',
       needs: [],
-      reply: () => '<p>Here is a dashboard of the sales of November. It keeps no figures: it runs its queries each time it is opened.</p>',
+      reply: () => '<p>Here is a dashboard of the sales by region. It opens on November 2026, and you can choose another period or a region. It keeps no figures: it runs its queries each time it is opened.</p>',
       artifact: {
         title: DASHBOARD_TITLE,
-        html: (sql) => `
-<source-view name="total" refresh="1h">
-${sql('total')}
-</source-view>
-<source-view name="regions" refresh="1h">
-${sql('regions')}
-</source-view>
-<h1>${DASHBOARD_TITLE}</h1>
-<score-card table="total" measure="revenue" title="Revenue"></score-card>
-<score-card table="total" measure="basket" title="Average basket"></score-card>
-<bar-chart table="regions" by="region" measure="revenue" title="Revenue by region" height="240px"></bar-chart>
-<data-table table="regions" by="region" measure="revenue,tickets,basket" title="Regions"></data-table>
+        html: () => `
+${HEAD}
 `,
       },
     },
     {
-      user: 'Change it: add the basket gap of the North stores',
+      user: 'Change it: add the stores, with their basket against a year ago and their share of their region',
       outline: 'the agent writes version 2 of the same dashboard',
       needs: [],
-      reply: () => '<p>Done: version 2 adds the basket gap of each store of the North against a year ago. Version 1 stays available from its card.</p>',
+      reply: () => '<p>Done: version 2 adds the twelve stores, with their basket and its change against the same period a year earlier, and the share of each store in the revenue of its region. Choose North in the Region filter to see its three stores. Version 1 stays available from its card.</p>',
       artifact: {
         title: DASHBOARD_TITLE,
+        // The share of a region needs the total of the region next to each store: a window, which no measure gives.
+        // The view has no period: the period filter of the page applies to its column `date`.
         html: (sql) => `
-<source-view name="total" refresh="1h">
-${sql('total')}
+<source-view name="region_share" date-column="date" refresh="1h">
+${sql('region_share')}
 </source-view>
-<source-view name="regions" refresh="1h">
-${sql('regions')}
-</source-view>
-<source-view name="north_stores" refresh="1h">
-${sql('north_stores')}
-</source-view>
-<h1>${DASHBOARD_TITLE}</h1>
-<score-card table="total" measure="revenue" title="Revenue"></score-card>
-<score-card table="total" measure="basket" title="Average basket"></score-card>
-<bar-chart table="regions" by="region" measure="revenue" title="Revenue by region" height="240px"></bar-chart>
-<data-table table="regions" by="region" measure="revenue,tickets,basket" title="Regions"></data-table>
-<bar-chart table="north_stores" by="store" measure="basket_gap" title="Basket gap against a year ago, North" height="220px"></bar-chart>
+${HEAD}
+<data-table measure="revenue,basket" by="store" compare="year" title="Stores, against a year earlier"></data-table>
+<bar-chart table="region_share" by="store" measure="sum(revenue) / sum(region_revenue) as share_of_region" format="pct" sort-by="share_of_region desc" title="Share of each store in the revenue of its region" height="260px"></bar-chart>
 `,
       },
     },

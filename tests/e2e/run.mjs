@@ -1298,7 +1298,7 @@ await check('score card in the sandbox: value, comparison and sparkline arrive, 
   await page.close();
 });
 
-await check('conversation and artifacts · prototype: a scripted conversation, answers drawn from the state with no query, an artifact only on request, signed at save, Code views, refresh, save and reopen', async () => {
+await check('conversation and artifacts · prototype: a scripted conversation, answers drawn from the state with no query, an artifact of named measures only on request, its period filter, one view signed at save, Code views, refresh, save and reopen', async () => {
   const page = await open(context, `${url}/docs/examples/conversation-artifacts/index.html?speed=8`);  // ?speed: the same turns, faster
   await page.waitForFunction(() => window.demo && document.querySelector('#console').textContent.includes('conversation'));
   // The document of a frame of embedDashboard is nested in the iframe it creates: the one under `selector`
@@ -1318,6 +1318,19 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   const chartData = (frame) => frame.evaluate(() => window.bic.components().filter((element) => element.localName === 'bar-chart')
     .map((element) => JSON.stringify([element.getAttribute('table'), element.chart.getOption().series[0].data])));
   const cards = (frame) => frame.evaluate(() => document.querySelectorAll('bi-artifact-card').length);
+  // The values of the first bar chart of a frame, and of its first score card
+  const bars = (frame) => frame.evaluate(() => JSON.stringify(window.bic.components().find((element) => element.localName === 'bar-chart').chart.getOption().series[0].data));
+  const firstCard = (frame) => frame.evaluate(() => window.bic.components().find((element) => element.localName === 'score-card').shadowRoot.textContent.replace(/\s+/g, ' '));
+  const consoleText = () => page.evaluate(() => document.getElementById('console').textContent);
+  // The period of the <period-filter> of the artifact, typed in its two dates as a viewer would
+  const choosePeriod = (frame, start, end) => frame.evaluate(([from, to]) => {
+    const filter = document.querySelector('period-filter');
+    for (const [name, value] of [['start', from], ['end', to]]) {
+      const input = filter.shadowRoot.querySelector(`input[name="${name}"]`);
+      input.value = value;
+      input.dispatchEvent(new Event('change'));
+    }
+  }, [start, end]);
   // One click: a whole turn
   const play = async () => {
     const position = await page.evaluate(() => window.demo.position);
@@ -1386,34 +1399,63 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.ok(await page.locator('#thread-code').isHidden());
   assert.ok(await page.locator('#thread iframe').isVisible());
 
-  step('turn 4: the person asks for a dashboard; the server signs its source-view at save; a card');
+  step('turn 4: the person asks for a dashboard; named measures and a period filter, nothing to sign; a card');
   await turn();
   thread = await threadFrame(8);
   assert.equal(await cards(thread), 1);
   assert.equal(await logged('save_artifact', 'server'), 1);
   const saved1 = await page.evaluate(() => window.demo.artifacts.d_1.versions[0]);
-  assert.match(saved1, /<source-view name="total" refresh="1h" signature="v1\.k1\.[0-9a-f]{16}">/);
-  assert.equal((saved1.match(/<source-view /g) || []).length, (saved1.match(/signature="/g) || []).length);
-  assert.doesNotMatch(saved1, /"rows"|q_[0-9a-f]{8}/);
+  assert.doesNotMatch(saved1, /<source-view|signature=|select |"rows"|q_[0-9a-f]{8}/);
+  assert.match(saved1, /<period-filter default="2026-11-01, 2026-11-30"/);
+  assert.match(saved1, /<score-card measure="revenue">/);
+  assert.match(saved1, /<bar-chart measure="revenue" by="region"/);
+  assert.match(await consoleText(), /save_artifact d_1 no source-view to sign/);
+  assert.match(await consoleText(), /validateDashboard with the capabilities of the engine: no error/);
 
-  step('the card opens the artifact in the panel, with the time of its figures');
+  step('the card opens the artifact in the panel: named measures, on the period of the question, with the time of its figures');
+  const threadRegions = await bars(thread);  // revenue by region, November 2026, in the state of the thread
+  const threadTotal = await firstCard(thread);
   await thread.click('bi-artifact-card button');
   await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of ' + (window.demo.artifacts.d_1?.versions.length));
   let panel = await inner('#panel', () => Boolean(window.dashboard && document.querySelector('.computed-at')?.textContent.includes('UTC')));
   await settle(panel);
   assert.match(await panel.evaluate(() => document.querySelector('.computed-at').textContent), /Figures of 10:00:00 UTC/);
   assert.ok(await thread.evaluate(() => document.querySelector('bi-artifact-card').hasAttribute('data-open')));
-  // The frame of the artifact never gets the SQL: the Host keeps the signed definitions
+  // Its queries are named measures with the period of its filter, never SQL
+  assert.match(await consoleText(), /measures semantic \["revenue"[^\n]*period 2026-11-01 to 2026-11-30/);
+  assert.equal(await logged('replay', 'server'), 0);
   assert.doesNotMatch(await panel.evaluate(() => document.documentElement.outerHTML), /from sales|source-view/);
-  const before = await chartData(panel);
+  // On November, the figures of the thread: the same table, the same engine
+  assert.equal(await bars(panel), threadRegions);
+  assert.match(await firstCard(panel), /Revenue/);
+  assert.match(threadTotal, /1,690,700|1\.69/);
+  assert.match(await firstCard(panel), /1,690,700|1\.69/);
 
-  step('the Code view of the artifact: saved, then received by the frame');
+  step('another period in the period filter of the artifact: other figures; the thread does not move');
+  const threadFigures = await chartData(thread);
+  await choosePeriod(panel, '2026-10-01', '2026-10-31');
+  await panel.waitForFunction((november) => JSON.stringify(window.bic.components().find((element) => element.localName === 'bar-chart').chart.getOption().series[0].data) !== november, threadRegions);
+  await settle(panel);
+  assert.match(await consoleText(), /period 2026-10-01 to 2026-10-31/);
+  assert.notEqual(await bars(panel), threadRegions);
+  assert.doesNotMatch(await firstCard(panel), /1,690,700|1\.69/);
+  assert.deepEqual(await chartData(thread), threadFigures);
+  assert.equal(await logged('QUERY_REQ', 'thread-in'), 0);
+  // December, the month in progress: the sales of today are coming in
+  await choosePeriod(panel, '2026-12-01', '2026-12-09');
+  await panel.waitForFunction(() => window.dashboard.filters.getDateRange()?.[0] === '2026-12-01');
+  await page.waitForFunction(() => document.getElementById('console').textContent.includes('period 2026-12-01 to 2026-12-09'));
+  await settle(panel);
+  const before = await bars(panel);
+
+  step('the Code view of the artifact: saved, then received by the frame; tags of measures, no SQL');
   await page.click('[data-pane="panel"] [data-view="code"]');
-  assert.match(await page.locator('#panel-code-text').textContent(), /<source-view name="regions" refresh="1h" signature="/);
+  assert.match(await page.locator('#panel-code-text').textContent(), /<period-filter default="2026-11-01, 2026-11-30"/);
+  assert.doesNotMatch(await page.locator('#panel-code-text').textContent(), /source-view|select /);
   assert.ok(await page.locator('#panel iframe').isHidden());
   await page.click('[data-panel-code="received"]');
   assert.doesNotMatch(await page.locator('#panel-code-text').textContent(), /source-view|from sales/);
-  assert.match(await page.locator('#panel-code-text').textContent(), /<bar-chart table="regions"/);
+  assert.match(await page.locator('#panel-code-text').textContent(), /<bar-chart measure="revenue" by="region"/);
   await page.click('[data-panel-code="saved"]');
   await page.click('[data-pane="panel"] [data-view="preview"]');
   assert.ok(await page.locator('#panel iframe').isVisible());
@@ -1423,14 +1465,15 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   await page.waitForFunction(() => document.getElementById('console').textContent.includes('open-artifact refused: d_9 v1'));
   assert.equal(await page.locator('#version').textContent(), 'Version 1 of 1');
 
-  step('refresh: a new time from the server');
+  step('refresh: a new time from the server, and the sales made since then');
   const replays = await page.evaluate(() => window.demo.counts.server);
   await panel.click('.refresh');
   await panel.waitForFunction(() => !document.querySelector('.computed-at').textContent.includes('10:00:00'));
+  await panel.waitForFunction((old) => JSON.stringify(window.bic.components().find((element) => element.localName === 'bar-chart').chart.getOption().series[0].data) !== old, before);
   await settle(panel);
   assert.match(await panel.evaluate(() => document.querySelector('.computed-at').textContent), /Figures of 10:07:13 UTC/);
   assert.ok(await page.evaluate(() => window.demo.counts.server) > replays);
-  assert.notDeepEqual(await chartData(panel), before);  // the figures moved a little
+  assert.notEqual(await bars(panel), before);  // the figures of December moved a little
 
   step('turn 5: a change gives version 2 of the same artifact, in the same panel frame');
   await turn();
@@ -1442,10 +1485,29 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 2 of 2');
   panel = await inner('#panel', () => document.querySelectorAll('bar-chart').length === 2);
   await settle(panel);
-  assert.deepEqual(await states(panel), ['score-card:ready', 'score-card:ready', 'bar-chart:ready', 'data-table:ready', 'bar-chart:ready']);
+  assert.deepEqual((await states(panel)).filter((state) => !/filter/.test(state)), ['score-card:ready', 'score-card:ready', 'score-card:ready', 'bar-chart:ready', 'data-table:ready', 'data-table:ready', 'bar-chart:ready']);
   assert.equal(await page.locator('#panel iframe').count(), 1);  // one panel frame, loaded again
   assert.ok(await thread.evaluate(() => document.querySelector('bi-artifact-card[version="2"]').hasAttribute('data-open') && !document.querySelector('bi-artifact-card[version="1"]').hasAttribute('data-open')));
-  assert.equal((await page.evaluate(() => window.demo.artifacts.d_1.versions[1]).then((html) => html.match(/signature="/g))).length, 3);
+  // One <source-view>, for what no measure says (a window over the region), signed by the server, with no date in it
+  const saved2 = await page.evaluate(() => window.demo.artifacts.d_1.versions[1]);
+  assert.equal((saved2.match(/<source-view /g) || []).length, 1);
+  assert.match(saved2, /<source-view name="region_share" date-column="date" refresh="1h" signature="v1\.k1\.[0-9a-f]{16}">/);
+  assert.doesNotMatch(saved2, /'\d{4}-\d{2}/);
+  assert.match(await consoleText(), /signed: region_share/);
+  // The period of the page applies to the date column of the view, its filters to its columns: with the North
+  // only, its three stores share the whole revenue of the region
+  assert.match(await consoleText(), /replay region_share \["sum\(revenue\) \/ sum\(region_revenue\) as share_of_region"\] by store period 2026-11-01 to 2026-11-30/);
+  await panel.evaluate(() => window.dashboard.filters.set('region', 'North'));
+  await panel.waitForFunction(() => window.bic.components().filter((element) => element.localName === 'bar-chart')[1].chart.getOption().series[0].data.length === 3);
+  await settle(panel);
+  const shares = await panel.evaluate(() => window.bic.components().filter((element) => element.localName === 'bar-chart')[1].chart.getOption().series[0].data.map((point) => (typeof point === 'object' ? point.value : point)));
+  assert.ok(Math.abs(shares.reduce((a, b) => a + Number(b), 0) - 1) < 1e-4, JSON.stringify(shares) + await page.evaluate(() => [...document.querySelectorAll('#console summary')].map((s) => s.textContent).filter((t) => /replay|measures/.test(t)).join('\n')));
+  assert.match(await consoleText(), /filters \{"region":"North"\}/);
+  // The stores against a year earlier: a comparison the engine computes on its measures (compare="year"), the basket
+  // of Lille 6.1 % lower, as the thread said
+  assert.match(await consoleText(), /measures semantic \["revenue","basket"\] by store period 2026-11-01 to 2026-11-30 filters \{"region":"North"\} compared yoy/);
+  const stores = await panel.evaluate(() => window.bic.components().filter((element) => element.localName === 'data-table')[1].shadowRoot.textContent.replace(/\s+/g, ' '));
+  assert.match(stores, /Lille.*[−-]6\.1/);
   // The header of the panel, as in the playground: the previous version, in the same frame
   await page.click('#version-previous');
   await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of 2');

@@ -2,13 +2,12 @@
 // `limit`, with the labels, formats and time of the result in `meta`. No re-aggregation: `by` must cover the grain
 // of the result (its text columns), else the component says so.
 //
-// A classic script, not a module, so that two places load the same file: the frame of the conversation (the instant
-// engine, on the state of the document) and the simulated server of the Host page (the replay of an artifact).
-// It defines one global, answerFromRows(id, entry, spec, { filters }).
+// A classic script, not a module: the frame of the conversation runs it inline (the instant engine, on the state of
+// the document). It defines one global, answerFromRows(id, entry, spec).
 (() => {
   const compare = (a, b) => (a === b ? 0 : a === null || a === undefined ? 1 : b === null || b === undefined ? -1 : a < b ? -1 : 1);
 
-  function answerFromRows(id, entry, spec, { filters = false } = {}) {
+  function answerFromRows(id, entry, spec) {
     const columns = Object.fromEntries(entry.columns.map((column) => [column.name, column]));
     const keys = [...(spec.dimensions || []), ...(spec.breakdown ? [spec.breakdown] : []), ...(spec.attributes || [])];
     const asked = [...keys, ...(spec.metrics || [])];
@@ -24,17 +23,8 @@
     if (missing.length && (spec.metrics || []).length) {
       throw new Error(`${id} has one row per ${grain.join(', ')}: "by" must name ${missing.join(', ')} too (a result is never re-aggregated)`);
     }
-    let rows = entry.rows;
-    // The thread has no filter (a click on a chart only highlights); an artifact filters on the columns of its view
-    if (filters && spec.filters) {
-      for (const [name, value] of Object.entries(spec.filters)) {
-        if (columns[name] && value !== null && value !== undefined) {
-          const allowed = [].concat(value).map(String);
-          rows = rows.filter((row) => allowed.includes(String(row[name])));
-        }
-      }
-    }
-    rows = rows.map((row) => Object.fromEntries(asked.map((name) => [name, row[name] ?? null])));
+    // The thread has no filter: a click on a chart only highlights
+    let rows = entry.rows.map((row) => Object.fromEntries(asked.map((name) => [name, row[name] ?? null])));
     if (spec.sort_by && columns[spec.sort_by]) {
       const direction = spec.sort_ascending ? 1 : -1;
       rows.sort((a, b) => direction * compare(a[spec.sort_by], b[spec.sort_by]));

@@ -20,10 +20,12 @@ const NOT_DASHBOARDS = {
   'docs/examples/generative-ui/a2ui.js': true,
   'docs/examples/generative-ui/json-render.js': true,
   'docs/examples/generative-ui/markdoc.js': true,
-  // The prototype of a conversation: its tags cite the identifier the simulated server returns (table="${ids.regions}"),
-  // and the Host writes <source-view> elements from the state entries
+  // The prototype of a conversation: its tags cite the identifier the simulated server returns (table="${ids.regions}").
+  // The Host checks each dashboard the agent writes with validateDashboard and the capabilities of the engine.
   'docs/examples/conversation-artifacts/scenarios.js': true,
   'docs/examples/conversation-artifacts/host.js': true,
+  // Its simulated server: it names <source-view> in comments, and reads it with a regular expression
+  'docs/examples/conversation-artifacts/mock_server.js': true,
   // The tests of the playground: they name tags in strings, to find them in its prompt and its interface
   'docs/examples/playground/test_playground.py': true,
   // A text about the components, where tags are named without their attributes. Its HTML blocks are checked.
