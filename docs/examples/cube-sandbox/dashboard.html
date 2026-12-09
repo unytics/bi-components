@@ -1,0 +1,26 @@
+<!-- A dashboard written by someone else: a model, another user. It runs in a sandboxed frame with no network and
+     no token; every query goes to the Host, which asks Cube. It names measures of the Cube data model, never SQL.
+     The tags of ../cube/dashboard.html, without its source and its choice of viewer: those belong to the Host. -->
+<div class="toolbar">
+  <period-filter max="2026-11-29" presets="30d,90d,365d,ytd" default="2026-06-01, 2026-11-29"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+  <value-filter dimension="country" type="select" label="Country"></value-filter>
+  <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year"></option-filter>
+  <option-filter option="exclude_discounts" type="toggle" label="Without discounts"></option-filter>
+</div>
+
+<div class="grid kpis">
+  <div class="card"><score-card title="Revenue" measure="revenue" compare></score-card></div>
+  <div class="card"><score-card title="Orders" measure="orders" compare></score-card></div>
+  <div class="card"><score-card title="Average order value" measure="avg_order_value" compare></score-card></div>
+  <div class="card"><score-card title="Discount rate" measure="discount_rate" compare></score-card></div>
+</div>
+
+<div class="grid charts">
+  <div class="card"><h2>Revenue by country</h2><bar-chart measure="revenue" by="country" sort-by="revenue desc" height="280px"></bar-chart></div>
+  <div class="card"><h2>Revenue by week</h2><line-chart measure="revenue" time="week" compare height="280px"></line-chart></div>
+  <div class="card"><h2>Orders by category</h2><pie-chart measure="orders" by="category" height="280px"></pie-chart></div>
+  <div class="card"><h2>Order amounts</h2><histogram-chart measure="orders" by="order_amount" bin-width="100" height="280px"></histogram-chart></div>
+</div>
+
+<data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>

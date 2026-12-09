@@ -8,7 +8,8 @@
 // - the page of the example links both folders.
 // Their browser tests: tests/apps.e2e.mjs and tests/svelte.e2e.mjs (one per source), in the job `apps` of tests.yml;
 // the sales dashboard and its sandbox in tests/e2e/run.mjs; fastapi-sandbox, and fastapi-direct.md as the site
-// builds it, in tests/apps.e2e.mjs.
+// builds it, in tests/apps.e2e.mjs; cube.md as the site builds it, and cube-sandbox, against a real Cube in
+// tests/cube.live.mjs (job `cube`); the Supabase page and its sandbox in tests/e2e/run.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -29,7 +30,12 @@ const PAIRS = [
   { page: 'sales-dashboard/index.html', static: 'sales-dashboard', sandbox: 'sales-dashboard-sandbox', plain: true },
   // The static source is a page of the site, written in Markdown
   { page: 'fastapi-direct.md', static: 'fastapi-direct.md', sandbox: 'fastapi-sandbox', plain: true },
+  { page: 'cube.md', static: 'cube.md', sandbox: 'cube-sandbox', plain: true },
+  // The live demo of Supabase: the static page holds its dashboard, the sandbox shows the same in a frame
+  { page: 'supabase/index.html', static: 'supabase', sandbox: 'supabase-sandbox', plain: true },
 ];
+// Files a source keeps a copy of, to stand alone: the same text in both
+const SAME_FILES = [['supabase/accounts.js', 'supabase-sandbox/accounts.js']];
 // The sandboxed dashboard answered by the FastAPI server of the playground: the same HTML, as a model writes it
 const SAME_DASHBOARD = ['react-sandbox/src/dashboard.html', 'vue-sandbox/src/dashboard.html', 'svelte-sandbox/src/lib/dashboard.html', 'fastapi-sandbox/dashboard.html'];
 
@@ -80,7 +86,8 @@ test('each source is an app of its own, which a reader can copy', () => {
 test('a source of plain HTML is a page on the library of the repository and the sample data, which a reader can copy', () => {
   for (const folder of PAIRS.filter((pair) => pair.plain).flatMap((pair) => [pair.static, pair.sandbox]).filter(isFolder)) {
     assert.ok(existsSync(path.join(EXAMPLES, folder, 'index.html')), `${folder}/index.html`);
-    for (const file of filesOf(folder)) {
+    // What a browser loads (a README or an SQL script names files from the root of the repository)
+    for (const file of filesOf(folder).filter((name) => /\.(html|m?js|css)$/.test(name))) {
       const text = read(`${folder}/${file}`);
       // Every relative address: a file of the folder, the sample data, the library (src/, dist/), or a link to another example
       for (const [, address] of text.matchAll(/(?:\b(?:src|href|url)=|from\s*|fetch\()\s*\(?['"](\.{0,2}\/?[^'":]+?)['"]/g)) {
@@ -105,6 +112,9 @@ test('the two sources of an example show the same dashboard.html, each with its 
     if (inStatic && inSandbox) {
       assert.equal(inStatic.html, inSandbox.html, `${inStatic.file} and ${inSandbox.file} differ`);
     }
+  }
+  for (const [one, other] of SAME_FILES) {
+    assert.equal(read(other), read(one), `${other} is not ${one}: each source keeps the same copy`);
   }
   const [first, ...others] = SAME_DASHBOARD;
   for (const other of others) {

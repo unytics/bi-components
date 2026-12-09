@@ -116,18 +116,24 @@ jobs:
       - run: node --test tests/cube.test.mjs
         env:
           CUBE_URL: http://localhost:4000
-      # static.html in Chromium: the page queries Cube itself, app.py signs its tokens
+      # static.html in Chromium: the page queries Cube itself, app.py signs its tokens. And the two sources of the
+      # example (static and sandbox): cube.md as the site publishes it, and cube-sandbox, whose Host asks Cube
       - name: Start the app of the example
         run: |
           pip install fastapi uvicorn
           uvicorn app:app --app-dir docs/examples/cube --port 8000 > app.log 2>&1 &
           for i in $(seq 1 30); do curl -sf "http://127.0.0.1:8000/cube-token?profile=global_hq" && break; sleep 1; done
           curl -sf "http://127.0.0.1:8000/cube-token?profile=global_hq" || (cat app.log; exit 1)
-      - name: The page in a browser
+      - name: The pages in a browser
         run: |
+          npm run build
+          pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
+          mkdocs build --strict
           npm install --no-save playwright@1.63.0
           npx playwright install chromium
-          node tests/cube.live.mjs
+          SITE=site node tests/cube.live.mjs
+        env:
+          CUBE_URL: http://localhost:4000
       # The playground with Cube: the Host asks Cube for its sandboxed frame. The browser test answers it from
       # tests/fixtures/cube_playground.json; here it asks this Cube, and the recording must not change.
       # The image of the app (Dockerfile.app), served under a path as behind a proxy, in front of this Cube

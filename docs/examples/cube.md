@@ -6,7 +6,7 @@ hide:
 
 # Cube: from the browser, or through your backend
 
-[Source on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) · [Guide](../guides/cube.md)
+Source: [static](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) · [Guide](../guides/cube.md)
 
 One dashboard on [Cube](https://cube.dev), asked in two ways: from the browser, as on this page, or [through your backend](#through-your-backend), whose server turns each query into a query of Cube and applies the rights of the viewer. Cube runs on Cloud Run, on the public sample orders of the examples ([its folder](https://github.com/unytics/bi-components/tree/main/docs/examples/cube)).
 
@@ -14,9 +14,9 @@ One dashboard on [Cube](https://cube.dev), asked in two ways: from the browser, 
 
 <span class="setup__tag">1 · Static page</span>
 
-[Source of this page](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) · [Guide](../guides/cube.md#from-the-browser)
+The components of this page send their queries straight to Cube, with no server of ours between them: `<source-cube>` turns each query into a query of Cube's REST API ([guide](../guides/cube.md#from-the-browser)).
 
-The components of this page send their queries straight to Cube, with no server of ours between them: `<source-cube>` turns each query into a query of Cube's REST API.
+The site runs this page. The sandbox source (`cube-sandbox`) shows the dashboard of the [version through your backend](#the-code), as if written by someone else (a model, another user), in a frame with no network and no token: its page, the Host, asks Cube for each query of the frame, with the token of the viewer. Compared with this page, it has a `dashboard.html`, a `resolveQuery` that asks Cube (`createCubeEngine`), and `embedDashboard` ([how](../guides/cube.md#in-a-sandboxed-frame)). It runs on your machine, against this Cube.
 
 **A public token, for public data only.** This page writes its tokens in the HTML, signed with the public secret of the example: anyone can read them and use them. That is fine for sample orders, never for your data. With your data, the page asks your backend for a short token signed for the viewer (`token-url`), and Cube applies its rules: see [Who sees what](../guides/cube.md#who-sees-what).
 

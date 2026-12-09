@@ -6015,6 +6015,24 @@
    "warnings": []
   },
   {
+   "file": "docs/examples/cube-sandbox/dashboard.html",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "file": "docs/examples/cube-sandbox/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "no-component",
+     "line": 1,
+     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
+    }
+   ]
+  },
+  {
    "file": "docs/examples/cube/dashboard.html",
    "options": {},
    "errors": [],
@@ -6143,6 +6161,24 @@
   },
   {
    "file": "docs/examples/sandbox-semantic-layer/host.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "no-component",
+     "line": 1,
+     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
+    }
+   ]
+  },
+  {
+   "file": "docs/examples/supabase-sandbox/dashboard.html",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "file": "docs/examples/supabase-sandbox/index.html",
    "options": {},
    "errors": [],
    "warnings": [

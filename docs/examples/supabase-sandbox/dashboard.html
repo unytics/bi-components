@@ -1,0 +1,20 @@
+<div class="toolbar">
+  <period-filter presets="30d,90d,365d,ytd" default="90d"></period-filter>
+  <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
+  <option-filter option="period_comparison_method" type="segmented" label="Compare" default="yoy" choices="prev_period:vs previous period, yoy:vs last year"></option-filter>
+</div>
+
+<div class="grid kpis">
+  <div class="card"><score-card title="Revenue" measure="revenue" compare></score-card></div>
+  <div class="card"><score-card title="Orders" measure="orders" compare></score-card></div>
+  <div class="card"><score-card title="Average order value" measure="avg_order_value" compare></score-card></div>
+  <div class="card"><score-card title="Web share" measure="web_share" compare></score-card></div>
+</div>
+
+<div class="grid charts">
+  <div class="card"><h2>Revenue by day</h2><line-chart measure="revenue" time="day" compare height="260px"></line-chart></div>
+  <div class="card"><h2>Revenue by category</h2><bar-chart measure="revenue" by="category" sort-by="revenue desc" height="260px"></bar-chart></div>
+  <div class="card"><h2>Revenue by store: the stores Postgres lets you read</h2><bar-chart measure="revenue" by="store" height="260px"></bar-chart></div>
+</div>
+
+<data-table by="category" measure="revenue, orders, units, avg_order_value, web_share" sort-by="revenue desc"></data-table>

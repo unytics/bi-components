@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cube · in a sandboxed frame · BI Components</title>
+  <link rel="stylesheet" href="../../src/layout.css">
+  <style>
+    #sandbox iframe { width: 100%; border: 0; }
+  </style>
+</head>
+<body>
+
+  <h1>Cube, in a sandboxed frame</h1>
+  <p>
+    Setup 3, a sandbox: a dashboard written by someone else (a model, another user) runs in a frame with no network and no token.
+    This page, the Host, asks <a href="https://cube.dev">Cube</a> for it, with the token of the viewer: Cube applies the countries of the token.
+    The Cube is the one of the <a href="https://unytics.io/bi-components/examples/cube/">Cube example</a>, on the public sample orders.
+    <br>Source: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/cube/#in-a-sandboxed-frame">Guide</a> · <a href="../">All examples</a>
+  </p>
+  <p>
+    <label>Viewing as
+      <select id="profile">
+        <option value="global_hq">Global HQ: every country</option>
+        <option value="western_europe">Western Europe: France, Germany, Spain</option>
+      </select>
+    </label>
+  </p>
+
+  <div id="sandbox"></div>  <!-- embedDashboard creates <iframe sandbox="allow-scripts"> in it -->
+
+  <script type="module">
+    import { embedDashboard } from '../../dist/bi-components-host.js';  // built by `npm run build`
+    import { createCubeEngine } from '../../src/connectors/cube.js';
+
+    // The Cube of the example, which allows this page from localhost (CORS, in ../cube/cube.js). Locally, another
+    // Cube: ?cube=http://localhost:4000/cubejs-api/v1 (the Cube of docs/examples/cube, same secret). Only on this machine.
+    const local = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('cube');
+    const CUBE_URL = local || 'https://unytics.io/bi-components/examples/cube-api/v1';
+
+    // The tokens of the viewers, signed with the public secret of the example (dev-secret-for-the-example), as on the
+    // static page: public data only. With your data, your backend signs a short token for the signed-in viewer, and
+    // the engine reads it from there: createCubeEngine({ url, token: tokenFetcher('/cube-token') }).
+    const TOKENS = {
+      // No `countries` claim: every country
+      global_hq: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM',
+      // "countries": ["France", "Germany", "Spain"]: Cube adds them as a filter to every query (queryRewrite)
+      western_europe: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoid2VzdGVybl9ldXJvcGUiLCJjb3VudHJpZXMiOlsiRnJhbmNlIiwiR2VybWFueSIsIlNwYWluIl0sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.hG05DRURgXk3mk2o1-a8ktymbHtibmpALehZ8NhXDTQ',
+    };
+    // The toggle "Without discounts" of the dashboard: an option of the frame, which the Host turns into a Cube filter
+    const PARAMS = { exclude_discounts: { type: 'boolean', filters: [{ member: 'orders.has_discount', operator: 'equals', values: ['false'] }] } };
+
+    // One engine per token: each reads /meta once
+    const engines = new Map();
+    function engineOf(token) {
+      if (!engines.has(token)) {
+        engines.set(token, createCubeEngine({ url: CUBE_URL, token, params: PARAMS }));
+      }
+      return engines.get(token);
+    }
+    const profile = document.getElementById('profile');
+
+    // The frame loads the bi-components.js next to the file imported above
+    const embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: await (await fetch('dashboard.html')).text(),
+      title: 'Sales, answered by Cube',
+      autoHeight: true,
+      // The layout of the dashboard's classes: the CSS of the Host, given to the frame
+      css: `
+        .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 1rem 0; }
+        .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr)); margin: 1rem 0; }
+        .kpis { --min: 11rem; }
+        .charts { --min: 20rem; }
+        .card { border: 1px solid var(--bic-border); border-radius: .5rem; padding: .75rem 1rem; }
+        .card h2 { font-size: .95rem; margin: 0 0 .5rem; }
+      `,
+      state: { variables: { profile: profile.value } },
+      // Each query of the frame, checked by embedDashboard, then asked of Cube with the token of the viewer
+      resolveQuery: (spec) => engineOf(TOKENS[profile.value]).query(spec, { options: embedded.state.options }),
+    });
+
+    // Another viewer: another token on this page, and the frame asks again
+    profile.onchange = () => embedded.setState({ variables: { profile: profile.value }, filters: {} });
+  </script>
+
+</body>
+</html>
