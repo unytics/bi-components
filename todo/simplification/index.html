@@ -3595,7 +3595,7 @@
 <tr>
 <td>Exemples</td>
 <td>24 (23 dans le menu, plus Supabase)</td>
-<td>18 (Supabase, Open WebUI, Svelte et Docusaurus compris)</td>
+<td>19 (Supabase, Open WebUI, Svelte, Docusaurus et les deux exemples de bac à sable compris)</td>
 </tr>
 <tr>
 <td>Services Cloud Run</td>
@@ -3674,7 +3674,8 @@ Examples
   Data from any API                              conference-proposals.md + github-stars.md (fusion)
   A dashboard on a FastAPI backend
   Cube: from the browser, or through your backend   cube.md + cube-backend.md
-  A Host: named measures or direct SQL          sandbox-semantic-layer + sandbox-direct-queries (une app, deux onglets)
+  A model-written dashboard, on named measures   sandbox-semantic-layer (lien absolu ; était « Host with a semantic layer »)
+  A model-written dashboard, with direct SQL     sandbox-direct-queries (lien absolu ; était « Host with direct queries »)
   In a Streamlit app                             (lien absolu)
   A chat on the Vercel AI SDK
   A dashboard in Open WebUI
@@ -3751,7 +3752,7 @@ Compare
 </tr>
 </tbody>
 </table>
-<p>Pas de deuxième version pour le playground (son but est de générer des tableaux de bord), les bibliothèques d'agents et les conversations (toujours en bac à sable), Open WebUI et Streamlit (leur propre façon d'afficher), le Host (déjà en bac à sable) et Data from any API.</p>
+<p>Pas de deuxième version pour le playground (son but est de générer des tableaux de bord), les bibliothèques d'agents et les conversations (toujours en bac à sable), Open WebUI et Streamlit (leur propre façon d'afficher), les deux exemples « A model-written dashboard » (déjà en bac à sable) et Data from any API.</p>
 <h3 id="31-exemples">3.1 Exemples<a class="headerlink" href="#31-exemples" title="Permanent link">¶</a></h3>
 <table>
 <thead>
@@ -3836,16 +3837,16 @@ Compare
 </tr>
 <tr>
 <td>Host with a semantic layer</td>
-<td><strong>Fusionner</strong> avec Host with direct queries : une app, deux onglets</td>
-<td>Le plus petit Host à lire, statique. Les deux exemples ont le même Host et les mêmes données ; côte à côte, ils montrent le choix à faire</td>
-<td>Une adresse (redirigée)</td>
+<td><strong>Garder</strong>, renommer « A model-written dashboard, on named measures », en ligne et dans le menu</td>
+<td>Le plus petit exemple de bac à sable à lire, statique, sans coût. « Host » est du jargon (repris des MCP Apps) : il dit un rôle technique, pas ce qu'on voit ; le mot reste dans les guides. <code>host.html</code> devient <code>index.html</code> (lien absolu dans le menu)</td>
+<td>Rien (ancienne adresse redirigée)</td>
 <td>S</td>
 </tr>
 <tr>
 <td>Host with direct queries</td>
-<td><strong>Fusionner</strong>, onglet « Direct SQL » de la même app, <strong>dans le menu</strong></td>
-<td>Une des forces du projet : interroger les données en SQL sans avoir prédéfini de mesures. Il reste visible. L'onglet dit en une phrase ce qui change : le modèle écrit des expressions SQL, vérifiées par le Host, au lieu de choisir des mesures nommées</td>
-<td>Une adresse (redirigée)</td>
+<td><strong>Garder</strong>, renommer « A model-written dashboard, with direct SQL », en ligne et dans le menu</td>
+<td>Une des forces du projet : interroger les données en SQL sans avoir prédéfini de mesures. Une app à part, et non un onglet de la précédente : celui qui copie un exemple n'emporte qu'une façon d'interroger (§3.0). Chaque page renvoie vers l'autre en une phrase</td>
+<td>Rien (ancienne adresse redirigée)</td>
 <td>S</td>
 </tr>
 <tr>
@@ -4500,8 +4501,8 @@ Compare
 <tr>
 <td>6</td>
 <td>Menu des exemples et <code>examples/README.md</code></td>
-<td>Menu à plat (§2), une entrée pour les conversations, les deux Hosts (mesures nommées, SQL direct) en une app à deux onglets, page MCP App fusionnée dans le guide</td>
-<td><code>examples/mcp-app.md</code> → <code>guides/mcp-apps.md#run-the-example</code> ; Worker : les adresses des deux Hosts → la nouvelle app, avec l'onglet qui correspond</td>
+<td>Menu à plat (§2), une entrée pour les conversations, les deux exemples de bac à sable renommés (« A model-written dashboard, on named measures / with direct SQL »), <code>host.html</code> → <code>index.html</code>, un lien de l'un vers l'autre, page MCP App fusionnée dans le guide</td>
+<td><code>examples/mcp-app.md</code> → <code>guides/mcp-apps.md#run-the-example</code> ; Worker : <code>sandbox-semantic-layer/host.html</code> et <code>sandbox-direct-queries/host.html</code> → l'<code>index.html</code> de leur dossier</td>
 <td>S</td>
 </tr>
 <tr>
@@ -4552,7 +4553,7 @@ Compare
 <p><strong>Au CHANGELOG</strong>, dans « Unreleased », une section <strong>Documentation</strong> (aucun changement de la bibliothèque, aucune balise touchée) :</p>
 <ul>
 <li>Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".</li>
-<li>Merged: the Host with a semantic layer and the Host with direct queries, now one app with two tabs (named measures, direct SQL).</li>
+<li>Renamed: the examples Host with a semantic layer and Host with direct queries, now "A model-written dashboard, on named measures" and "A model-written dashboard, with direct SQL". Their old addresses redirect.</li>
 <li>Changed: each example runs one version on the site and links to two sources, static and sandbox. The React, Vue and Svelte apps are split in two.</li>
 <li>Removed: the example CopilotKit chat. They are in the history of the repository, at tag <code>v1.10.0</code>. Their addresses redirect to the closest page.</li>
 <li>Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.</li>
