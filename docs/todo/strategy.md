@@ -128,7 +128,7 @@ Ce qui n'en fera pas venir : un nouvel exemple, une nouvelle intégration, une n
 
 ### Pari 1 : le modèle lit les chiffres, puis les dessine
 
-**Cadrage** : [le modèle lit les chiffres](model-reads-data.md) (décisions prises, décisions ouvertes, plan en PR).
+**Cadrage** : [le modèle lit les chiffres](model-reads-data.md) (décisions prises, décisions ouvertes, plan en PR). Depuis, l'architecture a trois niveaux : le Host, une iframe pour le fil, qui garde ses chiffres dans un composant d'état et se relit sans requête, et une iframe de panneau pour l'artefact, sans état, qui rejoue avec les droits de qui regarde. Les « deux façons de rejouer » du point 4 ci-dessous sont remplacées par ce partage : figé dans le fil, vivant dans l'artefact.
 
 **Le constat, du mainteneur.** Le modèle ne voit jamais les données. Il ne peut ni les interpréter, ni dire « le magasin perd 8 % sur la famille X, surtout le samedi », ni choisir le bon graphique après avoir vu la forme des chiffres. Sans lecture, BI Components affiche ; il n'analyse pas.
 

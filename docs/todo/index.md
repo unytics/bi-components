@@ -15,8 +15,8 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ;
 
 | # | Tâche | Pari | Taille | Qui |
 |---|---|---|---|---|
-| 1 | [Le modèle lit les chiffres : décisions et brief](#1-le-modele-lit-les-chiffres-decisions-et-brief) (cadrage écrit sur le modèle de Claude, treize décisions ouvertes) | 1 | S | Mainteneur |
-| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) | 1 | 6 × S, 4 × M | Agents |
+| 1 | [Le modèle lit les chiffres : décisions et brief](#1-le-modele-lit-les-chiffres-decisions-et-brief) (cadrage en trois niveaux : Host, fil avec son état, panneau d'artefact ; dix-huit décisions ouvertes) | 1 | S | Mainteneur |
+| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) (dont le playground réécrit) | 1 | 6 × S, 5 × M, 1 × L, 1 × M à L | Agents |
 | 3 | [Évaluations avec de vrais modèles et de vraies questions](#3-evaluations-avec-de-vrais-modeles-et-de-vraies-questions) | 2 | M | Mainteneur et agent |
 | 4 | [Un deuxième utilisateur](#4-un-deuxieme-utilisateur) | 3 | continu | Mainteneur |
 | 5 | [Des tests stables, des publications sans accroc](#5-des-tests-stables-des-publications-sans-accroc) | tous | S | Agent |
@@ -33,26 +33,29 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ;
 
 ### 1 · Le modèle lit les chiffres : décisions et brief
 
-- **État : cadrage écrit, sur le modèle de Claude** (décision du mainteneur, 9 décembre 2026), **décisions ouvertes** : le nom des champs `computed_at` et `refresh`, la cadence de rafraîchissement, la clé de signature et l'identifiant, un tableau de bord dont la clé a changé, la taille des définitions, l'API d'enregistrement du Host, quel Host d'abord (Open WebUI recommandé), plafonds de lignes et résumé, moteurs sans SQL, texte de confidentialité, évaluation, `<source-view>` sur une page statique, ré-agrégation dans une balise. Voir le **[document de cadrage](model-reads-data.md)** : comment fait Claude (§1), les décisions prises (§3), les treize ouvertes avec une recommandation chacune (§5), le plan en PR (§6).
+- **État : cadrage réécrit en trois niveaux** (décisions du mainteneur, 9 décembre 2026), **dix-huit décisions ouvertes**, chacune avec une recommandation : `table=` ou `query=`, la forme du composant d'état, les plafonds, pas de filtre dans le fil, pas de ré-agrégation, la définition signée visible dans le fil, l'outil `save_artifact`, ce que rend `Conversation.ask`, la carte sans Host, `computed_at`, `refresh` et la cadence, la clé et la rotation, les moteurs sans SQL, Open WebUI (un message autonome) et quel Host d'abord, le texte de confidentialité, pas de signature des entrées d'état, A2UI / Markdoc / json-render (le gel), l'évaluation, reprendre une conversation enregistrée. Voir le **[document de cadrage](model-reads-data.md)** : comment fait Claude (§1), le modèle (§4), le fil et son état (§5), l'artefact (§6), le protocole (§7), les protocoles de composants (§9), le playground réécrit (§10), les décisions ouvertes (§12), le plan en PR (§13).
 - **Pourquoi** : le modèle ne voit jamais les données ; il ne peut ni interpréter ni raconter. Claude Data et le Data agent de ChatGPT le font déjà : le faire évite d'être en retard, ce qui est à nous, ce sont les droits portés par l'application, les lecteurs sans compte et n'importe quel moteur. Voir le [pari 1](strategy.md#pari-1-le-modele-lit-les-chiffres-puis-les-dessine).
-- **Décidé** (le détail et le pourquoi dans le cadrage) : on copie Claude. Dans la conversation, l'outil `query_data` exécuté avec les droits de la personne qui converse rend un identifiant court, le schéma et des lignes bornées (ou le schéma seul), qui restent dans l'historique, pour l'analyse. Le tableau de bord est un objet durable que le Host enregistre : des balises sans SQL, `query="q_…"`, dont `measure` et `by` nomment des colonnes du résultat, et la définition de chaque requête, signée par notre serveur, jointe par le Host ; pas les données. À l'ouverture, rejeu avec les droits de la personne qui regarde ; chaque réponse porte l'heure du calcul (`meta.computed_at`, « chiffres de 10 h ») et la page peut demander un résultat frais (`refresh`) ; pas de cache dans la bibliothèque (chacun choisit son stockage ou le cache de son moteur ; un exemple de quelques lignes dans la documentation, clé = hash de la requête effective calculée après les droits) ; cadence par tableau de bord, cadence par tableau de bord, « figé » = cadence `manual`. Deux cas, exploratoire (le principal) et certifié (au format de Claude Data) ; libellés et formats déclarés une fois ; vraisemblance vérifiée par le serveur ; `<source-view>` déprécié dans le bac à sable puis retiré ; badges « Exploratoire » et « Certifié » ; opt-in par `capabilities`. Pas copié : le partage avec les droits du partageur.
+- **Décidé** (le détail et le pourquoi dans le cadrage) : l'outil `query_data` exécuté avec les droits de la personne qui converse rend au modèle un identifiant court, le schéma et des lignes bornées. **Trois niveaux** : le Host (session, serveur, enregistrement) ; **une iframe pour tout le fil**, dont le document garde un **composant d'état** (pour chaque identifiant, les colonnes, toutes les lignes, l'heure), seule copie des données, écrite par le Host seul : rouvrir réaffiche les chiffres sans requête ; **une iframe pour le panneau d'artefact**, sans état, rechargée d'un artefact à l'autre, dont les balises interrogent par des `<source-view>` signées par le serveur ou des mesures nommées, rejouées avec les droits de qui regarde, avec `meta.computed_at` et `refresh`. Des cartes `<artifact-card>`, ajoutées par le Host, ouvrent l'artefact par `open-artifact` / `artifact-opened` ; les deux iframes ne se parlent jamais. `<source-view>` n'est plus déprécié : c'est la forme de l'artefact. Repris : exploratoire et certifié (format de Claude Data), libellés et formats déclarés une fois, vraisemblance vérifiée par le serveur, pas de cache dans la bibliothèque, opt-in par `capabilities`. Pas copié : le partage avec les droits du partageur.
 - **Fait quand** : le mainteneur a tranché les décisions ouvertes, et un premier jeu de vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? ») est écrit.
 
 ### 2 · Le modèle lit les chiffres : les premières PR
 
-Le détail, avec ce que chacune teste : [§6 du cadrage](model-reads-data.md#6-le-plan-en-petites-pr). Dans cet ordre, chacune fusionnable seule, aucune balise nouvelle avant la PR f :
+Le détail, avec ce que chacune teste : [§13 du cadrage](model-reads-data.md#13-le-plan-en-petites-pr). Chacune fusionnable seule ; après e, deux chemins : le premier client (f, h, l) et le playground (g, i, j) :
 
-- **a. La clé canonique** (S) : `frozenKey` en JavaScript et `frozen_key` en Python, le hash d'une définition.
-- **b. Le contrat** (S) : `capabilities.results`, les modes `register` (qui rend la définition signée) et `result` (qui la rejoue), `meta.computed_at` et `refresh`, leurs schémas.
-- **c. Définitions signées, en Python** (M) : signature sur `ViewRegistry`, types, libellés et formats par défaut, vraisemblance, plafonds, schéma seul.
-- **d. Les requêtes certifiées** (S) : le format de Claude Data dans `named_queries=` et le fichier de mesures.
-- **e. L'outil `query_data`** (M) : `Conversation` (Python d'abord), le serveur d'outils Open WebUI, le serveur MCP ; la définition signée gardée hors du contexte du modèle. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.
-- **f. Les balises renvoient aux définitions, et l'enregistrement** (M) : l'attribut `query`, colonnes du résultat, validateur, `attachDefinitions` et le bloc `application/bi-queries`, badge « Certifié », un cas d'évaluation.
-- **g. Le rejeu dans la page** (M) : le bloc retiré avant le frame, la définition envoyée par le pont, l'heure visible, « Actualiser », la cadence (`manual` pour figé).
-- **g′. L'exemple de cache** (S) : un `dict` en mémoire dans un serveur d'exemple, clé calculée après les droits ; pas d'API de la bibliothèque.
-- **h. Dépréciation de `<source-view>` dans le bac à sable** (S) : retiré à la version suivante (Breaking).
-- **i. Le guide** (S) : *Generative AI* et *Security model* : ce qui part chez le fournisseur du modèle, comment l'éviter.
-- **Fait quand** : chez le premier client, une conversation lit les chiffres, les commente et enregistre un tableau de bord qui rejoue les mêmes requêtes, avec l'heure des chiffres, avant le 31 janvier 2027. Décision sur le pari le 15 février 2027.
+- **a. La clé canonique** (S) : le hash d'une définition, en JavaScript et en Python.
+- **b. Le contrat** (S) : `capabilities.results`, la réponse de `query_data`, le mode `table` sur une définition signée, `meta.computed_at` et `refresh`.
+- **c. Définitions signées, en Python** (M) : une signature par définition, rotation, types, libellés et formats, vraisemblance, plafonds, schéma seul.
+- **d. Les requêtes certifiées** (S) : le format de Claude Data, badge « Certifié ».
+- **e. L'outil `query_data`** (M) : `Conversation`, Open WebUI, MCP. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.
+- **f. L'état et le moteur instantané** (M) : `state_engine.js`, `table="q_…"` au validateur, les éléments réservés au Host retirés.
+- **g. L'iframe du fil et `embedConversation`** (L) : le protocole, le streaming ; un document rouvert s'affiche sans aucune requête.
+- **h. L'artefact** (M) : `buildArtifact`, `<source-view>` signée, les vues passées à `resolveQuery`, l'heure, « Actualiser ». Le frame ne reçoit jamais le SQL.
+- **i. Enregistrer un artefact** (S) : `save_artifact`, les versions, la carte.
+- **j. Le playground réécrit** (M à L) : le fil en iframe, le panneau d'artefact, les conversations enregistrées migrées, le premier test navigateur du playground.
+- **k. L'exemple de cache** (S) : un `dict` en mémoire dans un serveur d'exemple, clé calculée après les droits.
+- **l. Open WebUI : le message autonome** (M) : chaque message garde ses entrées d'état ; l'artefact est une page du serveur d'outils.
+- **m. Les guides** (S) : *Generative AI*, *Security model*, *Sandbox*, *API*.
+- **Fait quand** : chez le premier client, avant le 31 janvier 2027, une conversation lit les chiffres et les commente avec des graphiques dans le fil ; rouverte le lendemain, elle réaffiche les mêmes chiffres sans requête ; un artefact créé depuis elle rejoue avec les droits de qui l'ouvre, avec l'heure des chiffres. Le playground réécrit est en ligne à la même date. Décision sur le pari le 15 février 2027.
 
 ### 3 · Évaluations avec de vrais modèles et de vraies questions
 
