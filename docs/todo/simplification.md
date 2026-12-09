@@ -17,7 +17,7 @@ Positionnement servi : *la couche d'affichage, écrite par un LLM, des moteurs d
 
 | | Aujourd'hui | Proposé |
 |---|---|---|
-| Exemples | 24 (23 dans le menu, plus Supabase) | 16 (Supabase compris, s'il a sa démo vérifiée) |
+| Exemples | 24 (23 dans le menu, plus Supabase) | 15 (Supabase compris, s'il a sa démo vérifiée) |
 | Services Cloud Run | **8**, pas 4 comme le dit la stratégie (`deploy-playground.yml` : 4, `deploy-example-apps.yml` : 4) | 5 |
 | Guides | 30 pages, environ 60 000 mots | 21 pages, environ 30 000 mots |
 | Comparaisons | 16 pages, environ 33 000 mots | 7 pages, environ 9 000 mots |
@@ -70,7 +70,7 @@ Examples
   Data from any API                              conference-proposals.md + github-stars.md (fusion)
   A dashboard on a FastAPI backend
   Cube: from the browser, or through your backend   cube.md + cube-backend.md
-  A Host with a semantic layer
+  A Host: named measures or direct SQL          sandbox-semantic-layer + sandbox-direct-queries (une app, deux onglets)
   In a Streamlit app                             (lien absolu)
   A chat on the Vercel AI SDK
   An app in React or Vue                         react-app.md + vue-app.md
@@ -85,7 +85,7 @@ Compare
   Embedded analytics                             luzmo + embeddable + metabase + cube
 ```
 
-Hors menu mais gardés et liés depuis leur guide : `sandbox-direct-queries/host.html` (depuis Sandbox), les pages `a2ui.html`, `json-render.html`, `markdoc.html` (depuis leur README).
+Hors menu mais gardés et liés depuis leur guide : les pages `a2ui.html`, `json-render.html`, `markdoc.html` (depuis leur README).
 
 ---
 
@@ -107,8 +107,8 @@ Effort : S, environ une demi-journée d'agent ; M, une à deux journées.
 | Cube from the browser | **Garder**, et y fusionner Cube through your backend | Cube est la couche sémantique la plus répandue ; un seul exemple Cube suffit | — | M |
 | Cube through your backend | **Fusionner** dans la page Cube ; **retirer le service** `cube-backend` | Même tableau de bord que `fastapi-direct`, répondu par Cube ; un deuxième service Cube | La version en ligne ; reste lançable en local et testé dans le job `cube` | S |
 | A dashboard on a FastAPI backend | **Garder** | Le setup 2, sur le serveur du playground, sans coût propre | — | — |
-| Host with a semantic layer | **Garder** | Le plus petit Host à lire, statique | — | — |
-| Host with direct queries | **Garder hors menu** | Statique, sans coût, mais les expressions SQL ne sont pas le chemin par défaut | Une entrée du menu | S |
+| Host with a semantic layer | **Fusionner** avec Host with direct queries : une app, deux onglets | Le plus petit Host à lire, statique. Les deux exemples ont le même Host et les mêmes données ; côte à côte, ils montrent le choix à faire | Une adresse (redirigée) | S |
+| Host with direct queries | **Fusionner**, onglet « Direct SQL » de la même app, **dans le menu** | Une des forces du projet : interroger les données en SQL sans avoir prédéfini de mesures. Il reste visible. L'onglet dit en une phrase ce qui change : le modèle écrit des expressions SQL, vérifiées par le Host, au lieu de choisir des mesures nommées | Une adresse (redirigée) | S |
 | Chat on the Vercel AI SDK | **Garder** (service en ligne) | Le pont le plus répandu vers un chat ; mode enregistré, sans clé | — | — |
 | Chat on CopilotKit | **Retirer** (code, service, image, job) | Même app Next.js que l'AI SDK, à un framework près ; CopilotKit 1.91 et Next.js 16 à suivre | La démo CopilotKit ; dix lignes dans le guide Generative AI montrent l'outil `show_dashboard` | M |
 | MCP App | **Garder** le service jusqu'à la vérification dans un vrai client (feuille de route, item 3) ; **fusionner** sa page dans le guide MCP Apps | Probable mais non prouvé ; deux pages disent la même chose | Une page d'exemple séparée | S |
@@ -251,7 +251,7 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 | 3 | Retirer SvelteKit et Docusaurus, fusionner React et Vue | `APPS` de `scripts/build_apps.mjs` et de `versioned_library.py`, `tests/svelte.e2e.mjs`, `tests/docusaurus.e2e.mjs`, job `apps`, `exclude_docs`, commentaires de `publish-docs.yml` ; nouvelle page `examples/apps.md` | `mkdocs-redirects` : `react-app.md`, `vue-app.md`, `svelte-app.md` → `examples/apps.md`, `docusaurus-site.md` → `guides/static-page.md#in-your-docs` ; Worker : `examples/svelte` → `examples/apps`, `examples/docusaurus` → `examples/apps` | M |
 | 4 | Retirer CopilotKit et Open WebUI | Dossiers, page, vidéo et poster, image et service de `deploy-example-apps.yml`, job `example-apps`, test du job `python`, `APPS` du Worker, `deploy.sh` | `mkdocs-redirects` : `copilotkit.md` → `examples/ai-sdk.md`, `open-webui.md` → `guides/generative-ai.md` ; Worker : `examples/copilotkit/live` → `examples/ai-sdk/live` | M |
 | 5 | Retirer deux services en double | `playground-streamlit` et `cube-backend` : déploiement, Worker, `deploy.sh`, purge ; fusion de `cube-backend.md` dans `cube.md` ; le job `cube` garde le test local de `Dockerfile.app` ou le retire | Worker : `examples/playground-streamlit` → `examples/playground`, `examples/cube-backend` → `examples/cube` ; `mkdocs-redirects` : `cube-backend.md` → `cube.md` | S, puis suppression des services par le mainteneur |
-| 6 | Menu des exemples et `examples/README.md` | Menu à plat (§2), une entrée pour les conversations, `sandbox-direct-queries` hors menu, page MCP App fusionnée dans le guide | `examples/mcp-app.md` → `guides/mcp-apps.md#run-the-example` | S |
+| 6 | Menu des exemples et `examples/README.md` | Menu à plat (§2), une entrée pour les conversations, les deux Hosts (mesures nommées, SQL direct) en une app à deux onglets, page MCP App fusionnée dans le guide | `examples/mcp-app.md` → `guides/mcp-apps.md#run-the-example` ; Worker : les adresses des deux Hosts → la nouvelle app, avec l'onglet qui correspond | S |
 | 7 | Comparaisons : 16 → 7 | Les cinq pages fusionnées, la page Streamlit dans le guide Python, `compare/index.md` en un tableau | Onze entrées `mkdocs-redirects` (par ex. `compare/rill.md` → `compare/bi-tools.md`) | M |
 | 8 | Guides du moteur | Your metrics engine + contract + conformance ; Measures and SQL + measures ; Cube + MetricFlow + dbt SL | Cinq entrées, avec ancres (`guides/contract.md` → `guides/query-engine.md#the-contract`…) | M |
 | 9 | Guides de l'IA | Generative AI + conversation ; Evaluations + observability | Deux entrées | M |
@@ -264,6 +264,7 @@ Ordre : 1 d'abord (sans risque) ; 2 à 5 ensuite, parce qu'elles réduisent la C
 **Au CHANGELOG**, dans « Unreleased », une section **Documentation** (aucun changement de la bibliothèque, aucune balise touchée) :
 
 - Merged: the examples GitHub stars and Conference proposals, now one example "Data from any API".
+- Merged: the Host with a semantic layer and the Host with direct queries, now one app with two tabs (named measures, direct SQL).
 - Removed: the examples SvelteKit app, Docusaurus site, CopilotKit chat and Open WebUI. They are in the history of the repository, at tag `v1.10.0`. Their addresses redirect to the closest page.
 - Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.
 - Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.
