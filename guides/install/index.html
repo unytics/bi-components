@@ -2751,7 +2751,7 @@
 <tr>
 <td><code>conversation.css</code></td>
 <td><code>&lt;link rel="stylesheet" href="..."&gt;</code> in the page or the frame that shows a conversation with a model</td>
-<td>The look of the thread: the message of the person in a bubble, the answer of the assistant in a reading font, its charts and tables as cards, the cards of the dashboards it made. The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> uses it. Light and dark, from the <code>--bic-*</code> variables. 5 kB, 2 kB compressed.</td>
+<td>The look of the thread: the message of the person in a bubble, the answer of the assistant in a reading font, a loader while it thinks, its charts and tables as cards, the cards of the dashboards it made; and the panel that shows a dashboard beside it (header, Preview and Code, versions, Copy). The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> uses it. Light and dark, from the <code>--bic-*</code> variables. 12 kB, 4 kB compressed.</td>
 </tr>
 </tbody>
 </table>
@@ -2855,7 +2855,7 @@
 </tr>
 <tr>
 <td><code>bi-components/conversation.css</code></td>
-<td>The look of a conversation with a model: <code>&lt;bi-conversation&gt;</code>, <code>&lt;bi-message from="user"&gt;</code>, <code>&lt;bi-message from="assistant"&gt;</code>, <code>&lt;bi-artifact-card&gt;</code>. The comment at the top of the file lists them.</td>
+<td>The look of a conversation with a model: <code>&lt;bi-conversation&gt;</code>, <code>&lt;bi-message from="user"&gt;</code>, <code>&lt;bi-message from="assistant"&gt;</code> (<code>pending</code> while the agent thinks), <code>&lt;bi-artifact-card&gt;</code>, and the panel of a dashboard: <code>&lt;bi-artifact-panel&gt;</code>, <code>&lt;bi-panel-header&gt;</code>, <code>&lt;bi-panel-title&gt;</code>, <code>&lt;bi-versions&gt;</code>, <code>&lt;bi-panel-actions&gt;</code>, <code>&lt;bi-panel-body&gt;</code>, <code>&lt;bi-code-view&gt;</code>, <code>&lt;bi-segmented&gt;</code>. The comment at the top of the file lists them.</td>
 </tr>
 <tr>
 <td><code>bi-components/manifest</code>, <code>bi-components/validate</code></td>

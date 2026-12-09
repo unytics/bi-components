@@ -120,9 +120,9 @@ export function registerAppTheme(theme = {}) {
   }
   const dark = theme.mode === 'dark';
   const colors = {
-    text: cssColor('--bic-fg', dark ? '#e9ecf5' : '#0b1020'),
-    muted: cssColor('--bic-muted', dark ? '#a2aac0' : '#535b6e'),
-    line: cssColor('--bic-border', dark ? '#2a3250' : '#d8dce6'),
+    text: cssColor('--bic-fg', dark ? '#e9ecf5' : '#141413'),
+    muted: cssColor('--bic-muted', dark ? '#a2aac0' : '#73726c'),
+    line: cssColor('--bic-border', dark ? '#2f3846' : '#e3e0d5'),
     background: cssColor('--bic-bg', dark ? '#11162a' : '#ffffff'),
     palette: themePalette(theme),
     font: cssFont(),
@@ -136,7 +136,7 @@ export function registerAppTheme(theme = {}) {
 }
 
 // The colours of a printed chart: those of a light page, whatever the theme of the screen
-const PRINT_COLORS = { text: '#0b1020', muted: '#535b6e', line: '#d8dce6', background: '#ffffff', accent: '#e63e0c' };
+const PRINT_COLORS = { text: '#141413', muted: '#73726c', line: '#e3e0d5', background: '#ffffff', accent: '#e63e0c' };
 
 function appTheme({ text, muted = echarts.color.modifyAlpha(text, 0.7), line, background, palette, font }) {
   const label = { color: muted, fontSize: 13 };
@@ -371,7 +371,7 @@ class Chart extends ChartElement {
 
   // The colour of the text of the theme (a printed chart: the one of a light page)
   text_color() {
-    return this.printing ? PRINT_COLORS.text : cssColor('--bic-fg', this.dashboard.theme.mode === 'dark' ? '#e9ecf5' : '#0b1020');
+    return this.printing ? PRINT_COLORS.text : cssColor('--bic-fg', this.dashboard.theme.mode === 'dark' ? '#e9ecf5' : '#141413');
   }
 
   // The accent: what matters, drawn over the series (reference lines, targets)

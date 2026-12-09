@@ -308,7 +308,7 @@ class HeatmapChart extends ShapeChart {
     const selection = this.selection;
     const labels = meta.labels || {};
     const format = this.format_of(measure, meta);
-    const primary = cssColor('--bic-primary', '#1240e0');
+    const primary = cssColor('--bic-primary', '#0e7490');
     const background = this.background_color;
     const name = (column) => (labels[column] || displayName(column));
     const axis = (data, column) => ({ type: 'category', data, name: name(column), nameLocation: 'middle', nameGap: 28, splitArea: { show: false } });
@@ -460,8 +460,8 @@ class WaterfallChart extends ShapeChart {
     const colors = {
       up: cssColor('--bic-success', '#0b7a3e'),
       down: cssColor('--bic-error', '#c62a1f'),
-      start: cssColor('--bic-primary', '#1240e0'),
-      total: cssColor('--bic-primary', '#1240e0'),
+      start: cssColor('--bic-primary', '#0e7490'),
+      total: cssColor('--bic-primary', '#0e7490'),
     };
     const muted = echarts.color.modifyAlpha(this.text_color(), 0.8);
     const signed = (step, index) => {

@@ -4,21 +4,20 @@
 // - the artifact panel (embedDashboard): one frame, loaded again for each artifact or version, with no state: it
 //   replays its queries, which the Host answers with the definitions the server signed when the artifact was saved.
 // The conversation is played one step at a time (scenarios.js): there is no model in this page.
-import { embedDashboard, extractViews } from '../../assets/bi-components/f7f9ebab89aa/bi-components-host.js';  // built by `npm run build`
+import { embedDashboard, extractViews } from '../../assets/bi-components/4148a06e7580/bi-components-host.js';  // built by `npm run build`
 import { embedConversation, emptyConversation } from './conversation.js';
 import * as server from './mock_server.js';
 import { CONVERSATION } from './scenarios.js';
 
 const $ = (id) => document.getElementById(id);
-// The look of the playground. The thread: conversation.css of BI Components, which the playground uses for its own
-// thread. The artifact: what the playground gives every dashboard, the layout.css of embedDashboard and the colours
-// of its core/dashboard.css. playground_dashboard.css (and playground_ui.css, the look of this page) are links to
-// the files of the playground in this folder: the site does not serve the folder of the playground, whose address
-// goes to the playground itself. The frames get them inline in `css`:
-// as `resources`, a sandboxed frame would download them with CORS, which a plain local server does not answer.
-const read = (file) => fetch(file).then((response) => response.text());
-const [conversationCss, dashboardCss] = await Promise.all([read('../../dist/conversation.css'), read('playground_dashboard.css')]);
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// The look of the playground, which is the look of the library: conversation.css of BI Components for the thread
+// (the page links it too, for its panel), and the default theme for the artifact, with the layout.css that
+// embedDashboard gives every frame. The frame of the thread gets conversation.css inline in `css`: as `resources`, a
+// sandboxed frame would download it with CORS, which a plain local server does not answer.
+const conversationCss = await fetch('../../dist/conversation.css').then((response) => response.text());
+// The pace of the demo: ?speed=10 plays it ten times faster (the end-to-end test does)
+const SPEED = Math.max(1, Number(new URLSearchParams(location.search).get('speed')) || 1);
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms / SPEED));
 
 // ---------------------------------- the log ----------------------------------
 
@@ -77,12 +76,12 @@ function showCounts() {
 // ------------------------------ the Code views ------------------------------
 
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-// Colors for a Code view, as in the playground. The text is escaped first: it is shown, never interpreted.
+// Colors for a Code view (<span data-token> of conversation.css), as in the playground. The text is escaped first: it is shown, never interpreted.
 function highlight(source) {
   return escapeHtml(source)
-    .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="c">$1</span>')
-    .replace(/(&lt;\/?)([a-zA-Z][\w-]*)/g, '$1<span class="t">$2</span>')
-    .replace(/([\w-]+)=(&quot;[^&]*?&quot;)/g, '<span class="a">$1</span>=<span class="s">$2</span>');
+    .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span data-token="comment">$1</span>')
+    .replace(/(&lt;\/?)([a-zA-Z][\w-]*)/g, '$1<span data-token="tag">$2</span>')
+    .replace(/([\w-]+)=(&quot;[^&]*?&quot;)/g, '<span data-token="attr">$1</span>=<span data-token="string">$2</span>');
 }
 
 // What each Code view shows: the text the Host holds. It never reads the document of a frame.
@@ -175,9 +174,9 @@ function withBar(html) {
 }
 
 const PANEL_EMPTY = '<p>No artifact open. When the agent has made a dashboard, click its card in the conversation.</p>';
-// As the panel of the playground: layout.css (embedDashboard gives it) and the colours of core/dashboard.css. The
-// page of the agent has no CSS: its tags in reading order. The bar of the time of the figures is the Host's.
-const PANEL_CSS = `${dashboardCss}
+// As the panel of the playground: layout.css (embedDashboard gives it) and the default theme. The page of the agent
+// has no CSS: its tags in reading order. The bar of the time of the figures is the Host's.
+const PANEL_CSS = `
 .artifact-bar { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: .8rem; color: var(--bic-muted); }
 .artifact-bar button { font: inherit; color: inherit; background: var(--bic-bg); border: 1px solid var(--bic-border); border-radius: 6px; padding: .2em .7em; cursor: pointer; }
 `;
@@ -242,10 +241,9 @@ function showVersion(step) {
 
 // ------------------------------ the conversation ------------------------------
 
-// The thread: conversation.css (<bi-conversation>, <bi-message from>, <bi-artifact-card>), with the colours of the
+// The thread: conversation.css (<bi-conversation>, <bi-message from>, <bi-artifact-card>), in the default theme, as in the
 // playground. Below, only what is this example's: the frame is a page of its own, and the time of the figures.
-const THREAD_CSS = `${dashboardCss}
-${conversationCss}
+const THREAD_CSS = `${conversationCss}
 html, body { margin: 0; padding: 0; background: var(--bic-ground); }
 /* The font of the page, which the charts read too (as layout.css gives a dashboard) */
 body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
@@ -261,18 +259,16 @@ const conversation = embedConversation($('thread'), {
   onChange: () => views.thread === 'code' && showViews(),
 });
 
-// The steps of the conversation: the message of the person, then the answer of the agent, for each turn
-const STEPS = CONVERSATION.turns.flatMap((turn) => [{ kind: 'user', turn }, { kind: 'agent', turn }]);
-let position = 0;  // the number of steps played
+// The turns of the conversation: one click plays one, the question of the person, then the agent thinks (a loader
+// in the thread, its queries in the log) and writes its answer, piece by piece
+const STEPS = CONVERSATION.turns;
+let position = 0;  // the number of turns played
 
 function showStep() {
   const done = position === STEPS.length;
   $('step').textContent = position === 0 ? 'Start the conversation' : done ? 'Restart' : 'Continue';
-  $('step-count').textContent = position === 0 ? `${STEPS.length} steps` : `Step ${position} / ${STEPS.length}`;
-  const next = STEPS[position];
-  $('step-next').textContent = done
-    ? 'Next: a new, empty conversation.'
-    : next.kind === 'user' ? `Next: the person asks “${next.turn.user}”` : `Next: the agent answers (${next.turn.outline}).`;
+  $('step-count').textContent = position === 0 ? `${STEPS.length} turns` : `Turn ${position} / ${STEPS.length}`;
+  $('step-next').textContent = done ? 'Next: a new, empty conversation.' : `Next: the person asks “${STEPS[position].user}”`;
 }
 
 function setBusy(busy, status = '') {
@@ -284,6 +280,9 @@ function setBusy(busy, status = '') {
 
 // What the agent does, step by step, each step in the log
 async function agentAnswers(turn) {
+  // The answer to come, as a loader, while the agent thinks: at least a second, its queries included
+  const id = conversation.startMessage();
+  const thinking = pause(1200 + 600 * Math.random());
   const ids = {};
   for (const name of turn.needs) {
     const sql = server.QUERIES[name].sql;
@@ -306,15 +305,15 @@ async function agentAnswers(turn) {
     showCounts();
     await pause(200);
   }
+  await thinking;
 
   // The message, streamed: its text first, then the checked message with its charts and tables
   const html = turn.reply(ids);
   log({ direction: 'agent', message: { type: 'message', note: `${html.length} characters of HTML, streamed` } });
-  const id = conversation.startMessage();
   const words = new DOMParser().parseFromString(html, 'text/html').body.querySelector('p').textContent.match(/\S+\s*/g);
-  for (let i = 0; i < words.length; i += 4) {
-    conversation.appendText(id, words.slice(i, i + 4).join(''));
-    await pause(60);
+  for (let i = 0; i < words.length; i += 3) {
+    conversation.appendText(id, words.slice(i, i + 3).join(''));
+    await pause(70);
   }
 
   // Only when the person asked for a dashboard: the page the model wrote, saved by the Host once the server has
@@ -351,16 +350,12 @@ async function step() {
     restart();
     return;
   }
-  const { kind, turn } = STEPS[position];
-  position += 1;
-  if (kind === 'user') {
-    conversation.addMessage({ role: 'user', text: turn.user });
-    showStep();
-    setBusy(false, 'The person asked: click Continue for the answer of the agent.');
-    return;
-  }
+  const turn = STEPS[position];
   setBusy(true, 'The agent is answering…');
+  conversation.addMessage({ role: 'user', text: turn.user });
+  await pause(300);
   const withCard = await agentAnswers(turn);
+  position += 1;
   showCounts();
   showStep();
   const last = position === STEPS.length ? ' The conversation is over: save and reopen it, or restart.' : '';
@@ -404,6 +399,7 @@ function saveAndReopen() {
 }
 
 window.demo = {
+  firstQuestion: STEPS[0].user,
   busy: false, counts, artifacts, steps: STEPS.length,
   get conversation() { return conversation; },
   get panel() { return panel; },
@@ -423,7 +419,7 @@ for (const button of document.querySelectorAll('[data-panel-code]')) {
     showViews();
   };
 }
-document.querySelector('.pg-title span').textContent = CONVERSATION.title;
+document.querySelector('[data-pane="thread"] bi-panel-title').textContent = CONVERSATION.title;
 $('version-previous').onclick = () => showVersion(-1);
 $('version-next').onclick = () => showVersion(1);
 // The theme of the dashboards, as in the account menu of the playground

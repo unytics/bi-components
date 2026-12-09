@@ -490,14 +490,14 @@ export const PRINT_SCRIPT_HASH = 'sha256-CH+Rpa7/pn60QXF0KcDu8MvIzQYYAaF/1ay6EsR
 // How the copies of the components look on paper (print_html of each component), in light colours
 const PRINT_CSS = `
 html { color-scheme: light; }
-body { margin: 0; color: #0b1020; background: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; color: #141413; background: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .bic-print { break-inside: avoid; }
 .bic-print-data-table { break-inside: auto; }
 .bic-print-title { font-weight: 600; font-size: .95em; margin-bottom: .35em; }
 .bic-print-note { opacity: .6; font-size: .85em; }
 .bic-print-figure svg, .bic-print-image { display: block; width: 100%; height: auto; }
 .bic-print table { width: 100%; border-collapse: collapse; font-size: .9em; }
-.bic-print th, .bic-print td { border-bottom: 1px solid #d8dce6; padding: .4em .55em; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.bic-print th, .bic-print td { border-bottom: 1px solid #e3e0d5; padding: .4em .55em; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .bic-print th.number, .bic-print td.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bic-print tr { break-inside: avoid; }
 .bic-print tfoot td { font-weight: 600; }
@@ -507,7 +507,7 @@ body { margin: 0; color: #0b1020; background: #fff; font-family: system-ui, -app
 .bic-print td.bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; background: linear-gradient(to right, transparent var(--bar-from), #d3dcfa var(--bar-from), #d3dcfa var(--bar-to), transparent var(--bar-to)) center / calc(100% - 1.1em) 1.4em no-repeat; }
 .bic-print .container { text-align: left; }
 .bic-print .container p { margin: 0; }
-.bic-print .container .title { color: #535b6e; font-size: .8125em; }
+.bic-print .container .title { color: #73726c; font-size: .8125em; }
 .bic-print .container .value { font-size: 1.6rem; font-weight: 600; white-space: pre-line; font-variant-numeric: tabular-nums; }
 .bic-print .container .value code { font: inherit; }
 .bic-print .delta { display: inline-block; margin-top: .2em; font-size: .8rem; font-weight: 600; }
@@ -515,10 +515,10 @@ body { margin: 0; color: #0b1020; background: #fff; font-family: system-ui, -app
 .bic-print .delta.bad { color: #c62a1f; }
 .bic-print .delta-label, .bic-print .target-text { font-size: .8rem; opacity: .75; }
 .bic-print .sparkline { display: block; margin: .4em 0 0; max-width: 100%; overflow: visible; }
-.bic-print .sparkline polyline { fill: none; stroke: #1240e0; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.bic-print .sparkline polyline { fill: none; stroke: #0e7490; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .bic-print .target { margin: .5em 0 0; max-width: 12em; }
-.bic-print .target-bar { height: 4px; border-radius: 2px; overflow: hidden; background: #d8dce6; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-.bic-print .target-fill { height: 100%; background: #1240e0; }
+.bic-print .target-bar { height: 4px; border-radius: 2px; overflow: hidden; background: #e3e0d5; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.bic-print .target-fill { height: 100%; background: #0e7490; }
 .bic-print .target.reached .target-fill { background: #0b7a3e; }
 .bic-print-filter { display: inline-block; margin-right: 1em; font-size: .9em; }
 .bic-print-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75em; }

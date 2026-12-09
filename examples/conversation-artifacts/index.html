@@ -4,46 +4,53 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A conversation that keeps its figures, and artifacts that replay · prototype · BI Components</title>
-  <!-- The look of the playground: its stylesheet, a link to ../playground/frontend/playground_ui.css (the frames get it inline, from host.js) -->
-  <link rel="stylesheet" href="playground_ui.css">
+  <!-- The look of the thread, of the cards and of the artifact panel: conversation.css of BI Components, as the
+       playground links it (the frames get it inline, from host.js). Below, only the column of this Host. -->
+  <link rel="stylesheet" href="../../dist/conversation.css">
   <style>
-    /* What this page adds to the look of the playground: the column of the Host, with the controls and the log */
-    .demo-nav { width: 340px; gap: 14px; padding: 14px 14px 10px; overflow: auto; }
-    .demo-nav h1 { margin: 0 0 6px; font: 500 19px/1.3 var(--serif); letter-spacing: -.01em; }
-    .demo-nav .label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
-    .demo-nav .hint { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
-    .demo-nav .hint a { text-decoration: underline; text-underline-offset: 2px; }
-    .demo-nav code { font: 11.5px var(--mono); }
+    /* The page: the column of the Host, the conversation, the artifact panel, on the paper of the default theme */
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex; overflow: hidden; background: #faf9f5; color: #141413;
+      font: 400 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    :focus-visible { outline: 2px solid #c96442; outline-offset: 1px; }
+    main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+    /* The column of the Host: the controls and the log */
+    .demo-nav { flex: none; width: 340px; display: flex; flex-direction: column; gap: 14px; padding: 14px 14px 10px; overflow: auto; box-sizing: border-box; background: #f5f4ed; border-right: 1px solid #e3e0d5; }
+    .demo-nav h1 { margin: 0 0 6px; font: 500 19px/1.3 ui-serif, Georgia, Cambria, "Times New Roman", Times, serif; letter-spacing: -.01em; }
+    .demo-nav .label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 500; color: #73726c; }
+    .demo-nav .hint { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: #73726c; }
+    .demo-nav a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+    .demo-nav code { font: 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
     .demo-nav .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .demo-step { height: 34px; padding: 0 14px; border-radius: 10px; background: var(--clay) !important; color: #fff !important; font-size: 14px; font-weight: 500; }
-    .demo-step:hover { background: var(--clay-hover) !important; }
-    .demo-secondary { height: 34px; padding: 0 12px; border: 1px solid var(--line-strong) !important; border-radius: 10px; font-size: 13.5px; }
-    .demo-secondary:hover { background: var(--hover) !important; }
+    .demo-step { height: 34px; padding: 0 14px; border-radius: 10px; background: #c96442; color: #fff; font-size: 14px; font-weight: 500; }
+    .demo-step:hover { background: #b5573a; }
+    .demo-secondary { height: 34px; padding: 0 12px; border: 1px solid rgba(31, 30, 29, .22); border-radius: 10px; font-size: 13.5px; }
+    .demo-secondary:hover, #clear:hover { background: rgba(20, 20, 19, .05); }
+    #clear { height: 30px; padding: 0 10px; border-radius: 8px; font-size: 13px; }
     .demo-nav button:disabled { opacity: .45; cursor: default; }
-    #step-count { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-    #status, #counts { margin: 0; font-size: 12.5px; color: var(--ink-2); }
+    #step-count { font-size: 12.5px; color: #73726c; font-variant-numeric: tabular-nums; }
+    #status, #counts { margin: 0; font-size: 12.5px; color: #3d3d3a; }
     #counts { font-weight: 500; }
     .console-title { display: flex; justify-content: space-between; align-items: center; }
-    #console { flex: 1 0 14rem; min-height: 14rem; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--white); font: 11px/1.5 var(--mono); }
-    #console details { border-bottom: 1px solid var(--line); padding: 2px 6px; }
+    #console { flex: 1 0 14rem; min-height: 14rem; overflow: auto; border: 1px solid #e3e0d5; border-radius: 10px; background: #fff; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    #console details { border-bottom: 1px solid #e3e0d5; padding: 2px 6px; }
     #console summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #console summary::before { content: attr(data-direction) "  "; color: var(--faint); }
+    #console summary::before { content: attr(data-direction) "  "; color: #a3a199; }
     #console .thread-in summary::before, #console .panel-in summary::before { color: #0e7490; }
-    #console .server summary::before, #console .server-in summary::before, #console .agent summary::before { color: var(--clay); }
+    #console .server summary::before, #console .server-in summary::before, #console .agent summary::before { color: #c96442; }
     #console pre { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
     #console .error summary { color: #b42318; }
-    /* The two frames, and the Code views over them (text of this page, outside the frames, which stay loaded) */
-    .pane { position: relative; flex: 1 1 auto; min-height: 0; }
-    #thread, #panel { position: absolute; inset: 0; }
-    .pg-main .pg-view { background: var(--bg); }
-    .pg-panel .pg-view { background: var(--white); }
-    .pg-view .pg-seg { margin: 12px 22px 0; }
+    /* The Code view of the artifact chooses its text */
+    bi-code-view > bi-segmented { margin: 12px 22px 0; }
   </style>
 </head>
 <body>
-<div class="pg" data-nav="open" data-panel="open" data-wide="false">
 
-  <aside class="pg-nav demo-nav">
+  <aside class="demo-nav">
     <div>
       <h1>A conversation that keeps its figures, and artifacts that replay</h1>
       <p class="hint">A prototype of the model of <code>docs/todo/model-reads-data.md</code>, as a static page with no server, in the look of the playground. This column is the Host, the page of the application. In the middle, <b>one</b> sandboxed frame shows the whole conversation: its charts read the state kept in the document, and never ask for data. On the right, <b>one</b> sandboxed frame shows the open artifact: it keeps no data and replays its queries, which the Host answers with the definitions the server signed when it saved the artifact. Each frame has a Code view: the text the Host holds. The two frames never talk to each other. The server is simulated in the page, on fake data.</p>
@@ -56,7 +63,7 @@
         <span id="step-count"></span>
       </div>
       <p class="hint" id="step-next"></p>
-      <p class="hint">A person and the agent, one step per click. Ordinary answers stay in the thread: the agent calls <code>query_data</code>, the Host adds the state entry to the document, then the message, whose charts and tables cite it (<code>table="q_…"</code>). A dashboard is made only when the person asks for one: the agent writes its page, with <code>&lt;source-view&gt;</code> and their SQL, which the server signs when the Host saves it.</p>
+      <p class="hint">One turn per click: the question of the person, then the agent thinks (a loader in the thread) and writes its answer. Ordinary answers stay in the thread: the agent calls <code>query_data</code> (see the log), the Host keeps the state entry, then the message, which it saves followed by the entry, whose charts and tables cite it (<code>table="q_…"</code>). A dashboard is made only when the person asks for one: the agent writes its page, with <code>&lt;source-view&gt;</code> and their SQL, which the server signs when the Host saves it.</p>
     </div>
     <div>
       <span class="label">2 · Save, then reopen</span>
@@ -67,59 +74,58 @@
     </div>
     <div class="row">
       <span class="label" style="margin: 0">Dashboard theme</span>
-      <div class="pg-seg" id="theme"><button data-mode="light" aria-pressed="true">Light</button><button data-mode="dark" aria-pressed="false">Dark</button></div>
+      <bi-segmented id="theme"><button data-mode="light" aria-pressed="true">Light</button><button data-mode="dark" aria-pressed="false">Dark</button></bi-segmented>
     </div>
     <p id="status" aria-live="polite"></p>
     <p id="counts"></p>
     <div class="console-title">
       <span class="label" style="margin: 0">postMessage log <span id="counter"></span></span>
-      <button class="pg-btn" id="clear">Clear</button>
+      <button id="clear">Clear</button>
     </div>
     <div id="console" aria-live="off"></div>
   </aside>
 
-  <main class="pg-main">
-    <header class="pg-top" data-pane="thread">
-      <div class="pg-title" title="One sandboxed frame for the whole conversation, with its state"><span>Conversation</span></div>
-      <div class="pg-top-actions">
-        <div class="pg-seg" role="group" aria-label="View"><button data-view="preview">Preview</button><button data-view="code">Code</button></div>
-        <button class="pg-btn" id="thread-copy" title="Copy" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy</button>
-      </div>
-    </header>
-    <div class="pane">
+  <main>
+    <bi-panel-header data-pane="thread">
+      <bi-panel-title title="One sandboxed frame for the whole conversation, with its state">Conversation</bi-panel-title>
+      <bi-panel-actions>
+        <bi-segmented role="group" aria-label="View"><button data-view="preview">Preview</button><button data-view="code">Code</button></bi-segmented>
+        <button id="thread-copy" title="Copy" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy</button>
+      </bi-panel-actions>
+    </bi-panel-header>
+    <bi-panel-body>
       <div id="thread"></div>
-      <div class="pg-view" id="thread-code" hidden>
-        <p class="pg-hint">The document of the conversation as the Host holds it and saves it: the messages, the cards, and one <code>&lt;script type="application/json" data-bi-state&gt;</code> per result, with its columns and every row. The Host never reads the document of the frame back.</p>
-        <pre class="pg-code" id="thread-code-text"></pre>
-      </div>
-    </div>
+      <bi-code-view id="thread-code" hidden>
+        <p>The document of the conversation as the Host holds it and saves it: the messages, the cards, and one <code>&lt;script type="application/json" data-bi-state&gt;</code> per result, with its columns and every row, right after the answer of the agent that queried it. The Host never reads the document of the frame back.</p>
+        <pre id="thread-code-text"></pre>
+      </bi-code-view>
+    </bi-panel-body>
   </main>
 
-  <section class="pg-panel" aria-label="Artifact">
-    <header class="pg-panel-head" data-pane="panel">
-      <div class="pg-seg" role="group" aria-label="View"><button data-view="preview">Preview</button><button data-view="code">Code</button></div>
-      <div class="pg-panel-title" id="panel-title">No artifact open</div>
-      <div class="pg-versions">
-        <button class="pg-icon-btn small" id="version-previous" title="Previous version" aria-label="Previous version" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+  <bi-artifact-panel role="region" aria-label="Artifact">
+    <bi-panel-header data-pane="panel">
+      <bi-segmented role="group" aria-label="View"><button data-view="preview">Preview</button><button data-view="code">Code</button></bi-segmented>
+      <bi-panel-title id="panel-title">No artifact open</bi-panel-title>
+      <bi-versions>
+        <button id="version-previous" title="Previous version" aria-label="Previous version" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
         <span id="version"></span>
-        <button class="pg-icon-btn small" id="version-next" title="Next version" aria-label="Next version" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-      </div>
-      <div class="pg-panel-actions">
-        <button class="pg-btn" id="panel-copy" title="Copy" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy</button>
-      </div>
-    </header>
-    <div class="pg-panel-body">
-      <div class="bic-host-root" id="panel"></div>
-      <div class="pg-view" id="panel-code" hidden>
-        <div class="pg-seg" role="group" aria-label="Which text"><button data-panel-code="saved">Saved</button><button data-panel-code="received">Received by the frame</button></div>
-        <p class="pg-hint">Saved: the page the agent wrote, with the signature the server added to each <code>&lt;source-view&gt;</code>, and no row. Received by the frame: the same page without the <code>&lt;source-view&gt;</code>, which stay with the Host, and with the bar of the time of the figures the Host adds.</p>
-        <pre class="pg-code" id="panel-code-text"></pre>
-      </div>
-    </div>
-  </section>
+        <button id="version-next" title="Next version" aria-label="Next version" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </bi-versions>
+      <bi-panel-actions>
+        <button id="panel-copy" title="Copy" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy</button>
+      </bi-panel-actions>
+    </bi-panel-header>
+    <bi-panel-body>
+      <div id="panel"></div>
+      <bi-code-view id="panel-code" hidden>
+        <bi-segmented role="group" aria-label="Which text"><button data-panel-code="saved">Saved</button><button data-panel-code="received">Received by the frame</button></bi-segmented>
+        <p>Saved: the page the agent wrote, with the signature the server added to each <code>&lt;source-view&gt;</code>, and no row. Received by the frame: the same page without the <code>&lt;source-view&gt;</code>, which stay with the Host, and with the bar of the time of the figures the Host adds.</p>
+        <pre id="panel-code-text"></pre>
+      </bi-code-view>
+    </bi-panel-body>
+  </bi-artifact-panel>
 
-</div>
   <script src="rows_answer.js?v=94bf1de7c0"></script>
-  <script type="module" src="host.js?v=475a205dcd"></script>
+  <script type="module" src="host.js?v=f31761a60b"></script>
 </body>
 </html>

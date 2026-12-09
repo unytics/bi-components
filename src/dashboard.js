@@ -10,8 +10,8 @@ import { isEmptyCondition } from './query_spec.js';
 // The colours of the series, light then dark: the first leads, the second is quiet (a comparison, "others"),
 // the rest tell series apart. DEFAULT_PALETTE is the light one, for whoever reads the palette in JavaScript.
 export const PALETTE_PAIRS = [
-  ['#1240e0', '#7b97ff'], ['#8a93a8', '#7f89a3'], ['#0f9c8c', '#3cc9b6'], ['#d99a00', '#f2c14e'], ['#ff4f1a', '#ff7a4d'],
-  ['#8b3fc9', '#b98ae6'], ['#0b2a8a', '#c5d1ff'], ['#b5452f', '#e3846f'], ['#6b8a1c', '#a7c64f'], ['#c2407e', '#ec8ab6'],
+  ['#0e7490', '#22d3ee'], ['#8a93a8', '#7f89a3'], ['#d99a00', '#f2c14e'], ['#c2410c', '#fb923c'], ['#6d28d9', '#a78bfa'],
+  ['#15803d', '#4ade80'], ['#1240e0', '#7b97ff'], ['#c2407e', '#ec8ab6'], ['#6b8a1c', '#a7c64f'], ['#b5452f', '#e3846f'],
 ];
 export const DEFAULT_PALETTE = PALETTE_PAIRS.map(([light]) => light);
 
@@ -21,11 +21,11 @@ export const DEFAULT_PALETTE = PALETTE_PAIRS.map(([light]) => light);
 // rule of the page wins, whatever its order or specificity. tests/theme.test.mjs keeps src/theme.css the same.
 export const THEME_VARIABLES = {
   '--bic-bg': 'light-dark(#ffffff, #11162a)',
-  '--bic-fg': 'light-dark(#0b1020, #e9ecf5)',
-  '--bic-muted': 'light-dark(#535b6e, #a2aac0)',
-  '--bic-border': 'light-dark(#d8dce6, #2a3250)',
-  '--bic-ground': 'light-dark(#ffffff, #0a0d18)',
-  '--bic-primary': 'light-dark(#1240e0, #7b97ff)',
+  '--bic-fg': 'light-dark(#141413, #e9ecf5)',
+  '--bic-muted': 'light-dark(#73726c, #a2aac0)',
+  '--bic-border': 'light-dark(#e3e0d5, #2f3846)',
+  '--bic-ground': 'light-dark(#faf9f5, #151a22)',
+  '--bic-primary': 'light-dark(#0e7490, #22d3ee)',
   '--bic-accent': 'light-dark(#e63e0c, #ff7a4d)',
   '--bic-success': 'light-dark(#0b7a3e, #4fd08a)',
   '--bic-error': 'light-dark(#c62a1f, #ff7b6e)',
