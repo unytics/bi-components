@@ -41,7 +41,7 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/static_bi/src/connectors/duckdb-wasm.js', 'https://unytics.io/bi-components/src/connectors/duckdb-wasm.js'],
     // pages used to live under /docs
     ['https://unytics.io/static_bi/docs/bi_components/?x=1', 'https://unytics.io/bi-components/bi_components/?x=1'],
-    ['https://unytics.io/static_bi/docs/examples/github_stars/', 'https://unytics.io/bi-components/examples/github-stars/'],
+    ['https://unytics.io/static_bi/docs/examples/github_stars/', 'https://unytics.io/bi-components/examples/conference-proposals/'],
     // an example that was removed leads to the list of examples
     ['https://unytics.io/static_bi/docs/examples/gcp_release_notes/', 'https://unytics.io/bi-components/examples/'],
     ['https://unytics.io/bi-components/examples/gcp-release-notes/', 'https://unytics.io/bi-components/examples/'],
@@ -55,7 +55,7 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/bi-components/examples/01-duckdb-wasm-standalone/', 'https://unytics.io/bi-components/examples/sales-dashboard/'],
     ['https://unytics.io/bi-components/docs/examples/02-iframe-semantic-playground/host.html?libraries=jsdelivr', 'https://unytics.io/bi-components/examples/sandbox-semantic-layer/host.html?libraries=jsdelivr'],
     ['https://unytics.io/bi-components/examples/03-iframe-duckdb-host-worker/host.html', 'https://unytics.io/bi-components/examples/sandbox-direct-queries/host.html'],
-    ['https://unytics.io/bi-components/examples/github_stars/', 'https://unytics.io/bi-components/examples/github-stars/'],
+    ['https://unytics.io/bi-components/examples/github_stars/', 'https://unytics.io/bi-components/examples/conference-proposals/'],
     ['https://unytics.io/bi-components/examples/conference_hall/forward_data_conference/', 'https://unytics.io/bi-components/examples/conference-proposals/'],
     // the CopilotKit chat was removed: its app leads to the chat on the AI SDK (its page: mkdocs-redirects)
     ['https://unytics.io/bi-components/examples/copilotkit/live', 'https://unytics.io/bi-components/examples/ai-sdk/live'],
@@ -125,6 +125,7 @@ test('the example applications are forwarded to their service; the pages of thei
   for (const url of [
     'https://unytics.io/bi-components/examples/ai-sdk/',
     'https://unytics.io/bi-components/examples/copilotkit/',   // the redirect page of mkdocs-redirects
+    'https://unytics.io/bi-components/examples/github-stars/', // same, to a section of Data from any API
     'https://unytics.io/bi-components/examples/mcp-app/',
     'https://unytics.io/bi-components/examples/ai-sdk/lively/',
     'https://unytics.io/bi-components/examples/mcp-app/mcp-server',

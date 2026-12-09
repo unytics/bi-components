@@ -1,10 +1,16 @@
-# <strong><inline-value table="proposals" measure="conference_name"></inline-value></strong> Conference Proposals
+# Data from any API
 
 <span class="setup__tag">1 · Static page</span>
 
 [Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) · [Guide](../guides/static-page.md#load-your-data)
 
-Proposals sent to a conference, read from an API that answers nested JSON. A `<source-view>` makes it flat with SQL, and a `<bar-chart-grid>` shows one chart per dimension: click a bar to filter the others.
+Any API that answers JSON, read by the page itself: no engine, no backend. The rows go into DuckDB-WASM, in the browser, and the components query them there. Without an engine there are no certified measures and no rights per viewer: anyone who opens the page gets every row the API answers. So use this for public or demo data.
+
+Two APIs here, both on `unytics.io`: conference proposals, then GitHub stars.
+
+## Conference proposals
+
+Proposals sent to the conference <strong><inline-value table="proposals" measure="conference_name"></inline-value></strong>, read from an API that answers nested JSON. A `<source-view>` makes it flat with SQL, and a `<bar-chart-grid>` shows one chart per dimension: click a bar to filter the others.
 
 
 <style>
@@ -75,8 +81,69 @@ Proposals sent to a conference, read from an API that answers nested JSON. A `<s
 </bar-chart-grid>
 
 
+## GitHub stars
+
+The stars history of any public GitHub repository. Here the page does not give a `url`: a script fetches the rows, gives them to the `<source-table>`, and calls `load(true)`. Every component of the table is refreshed.
+
+<div style="display: flex">
+    <input id="repo_input" placeholder="unytics/bigfunctions" value="unytics/bigfunctions" style="border: 1px #c2f0f0 solid; font-size: 0.8rem; padding: 0.5rem; line-height: 1.6;"></input>
+    <button id="submit_button" class="md-button md-button--primary">Get Stars</button>
+</div>
+
+<source-table name="stars_history"></source-table>
+
+<score-card
+    table="stars_history"
+    title="Nb Stars"
+    measure="max(nb_stars)">
+</score-card>
+
+<line-chart
+    table="stars_history"
+    by="date"
+    measure="nb_stars"
+    sort-by="date">
+</line-chart>
+
+``` html
+<source-table name="stars_history"></source-table>
+
+<script type="module">
+  const table = document.querySelector('source-table[name="stars_history"]');
+  const response = await fetch('https://unytics.io/github_star_history/?repo=unytics/bigfunctions');
+  // [{"date": "2022-09-21", "nb_stars": 30}, ...]
+  table.data = await response.json();
+  await table.load(true);
+</script>
+```
 
 
+<script type="module">
+
+const source_table = document.querySelector('source-table[name="stars_history"]');
+const repo_input = document.getElementById("repo_input");
+const submit_button = document.getElementById("submit_button");
+
+const load_data = async () => {
+    const repo = repo_input.value;
+    if (!repo) {
+        return;
+    }
+    const response = await fetch(`https://unytics.io/github_star_history/?repo=${encodeURIComponent(repo)}`)
+    source_table.data = await response.json();
+    await source_table.load(true);
+}
+
+submit_button.onclick = load_data;
+repo_input.addEventListener("keyup", ({key}) => {
+    if (key === "Enter") {
+        load_data();
+    }
+});
+
+customElements.whenDefined('source-table').then(load_data);
+
+</script>
 
 
 <script type="module" src="../../src/bi-components.js"></script>
