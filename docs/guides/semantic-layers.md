@@ -303,7 +303,7 @@ another viewer: another token on your page, then dashboard.setState(...): the fr
 - **CORS**: the requests come from your page, so Cube allows its origin, as for `<source-cube>`. Never `'null'`: that is the origin of any sandboxed frame or local file.
 - **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the conversation loop (`Conversation(model, capabilities=...)`): the prompt lists them, and the validator refuses a comparison Cube does not declare.
 
-The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu, then change the viewer. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/cube.md).
+The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu, then change the viewer. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/embedded-analytics.md#cube-cloud).
 
 ## Names
 

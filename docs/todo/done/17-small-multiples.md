@@ -13,9 +13,9 @@ Priority 7 of the [roadmap](second-ten.md). Size: M. Better after [item 1](11-si
 
 Three comparison pages ask for it:
 
-- [dbt Charts](../../compare/dbt-charts.md): "Small multiples: one small chart per value of a column."
-- [Evidence](../../compare/evidence.md): "A block repeated for each value of a dimension: small multiples, one section per region."
-- [Mosaic](../../compare/mosaic.md): "Small multiples: the same chart repeated for each value of a dimension."
+- [dbt Charts](../../compare/reports-as-code.md#dbt-charts): "Small multiples: one small chart per value of a column."
+- [Evidence](../../compare/reports-as-code.md#evidence): "A block repeated for each value of a dimension: small multiples, one section per region."
+- [Mosaic](../../compare/reports-as-code.md#mosaic): "Small multiples: the same chart repeated for each value of a dimension."
 
 "Revenue by month, one chart per region, on the same scale" is a common question. Today the author writes one `<line-chart>` per region, each with a `where` (refused in a sandboxed dashboard) or a page filter, and the value axes differ from chart to chart, so the eye compares the wrong things.
 

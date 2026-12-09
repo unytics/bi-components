@@ -202,11 +202,11 @@ Figer après la construction plutôt que pendant évite de dépendre du moteur d
 
 | Outil | Ce qu'il fait | À reprendre |
 |---|---|---|
-| [Evidence](../compare/evidence.md) | Sa première version exécutait les requêtes à la construction, écrivait des Parquet et interrogeait DuckDB-WASM dans un site statique. La version actuelle est passée à un serveur. | Requêtes à la construction, extraits par requête. Et la leçon : l'extrait seul ne suffit pas quand les données ou les droits grossissent. |
+| [Evidence](../compare/reports-as-code.md#evidence) | Sa première version exécutait les requêtes à la construction, écrivait des Parquet et interrogeait DuckDB-WASM dans un site statique. La version actuelle est passée à un serveur. | Requêtes à la construction, extraits par requête. Et la leçon : l'extrait seul ne suffit pas quand les données ou les droits grossissent. |
 | Observable Framework | Des chargeurs de données exécutés à la construction, avec un cache invalidé quand le chargeur change | Le cache par clé, et l'idée d'une vérification sans source de données |
 | Quarto, Jupyter | Les sorties sont gardées dans le document. `freeze: auto` ne ré-exécute que si la source a changé | Le nom, et `--check` comme équivalent de `freeze: auto` |
-| [Rill](../compare/rill.md), [Metabase](../compare/metabase.md) | Leurs intégrations « statiques » restent vivantes, avec un jeton signé. Les rapports par courriel sont des PDF et des PNG planifiés | Pour le courriel, les images, pas le HTML |
-| [Streamlit](../compare/streamlit.md) | Pas d'export statique natif. stlite fait tourner Python dans le navigateur (Pyodide) | L'équivalent du mode extrait, avec le même poids |
+| [Rill](../compare/bi-tools.md#rill), [Metabase](../compare/embedded-analytics.md#metabase) | Leurs intégrations « statiques » restent vivantes, avec un jeton signé. Les rapports par courriel sont des PDF et des PNG planifiés | Pour le courriel, les images, pas le HTML |
+| [Streamlit](../guides/python.md#streamlit-alone-or-with-bi-components) | Pas d'export statique natif. stlite fait tourner Python dans le navigateur (Pyodide) | L'équivalent du mode extrait, avec le même poids |
 | Plotly `write_html` | Les données sont écrites dans la page | C'est B1 : les données viennent du programme, pas d'un modèle |
 
 ## 9. Recommandation et plan
