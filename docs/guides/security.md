@@ -233,7 +233,7 @@ The frame gets the components of a dashboard: charts, score cards, tables, filte
 
 A dashboard can already run any script of its own, so giving it a library gives it no new power. What matters is the network: which requests the frame can make, and who receives them.
 
-The frame can request `bi-components.js`, `echarts.js` and `ssf.js` from the folder of `bi-components.js`, and the files of [`resources`](sandbox.md#6-give-dashboards-a-look), nothing else. Two things remain:
+The frame can request `bi-components.js`, `echarts.js` and `ssf.js` from the folder of `bi-components.js`, and the files of [`resources`](customization.md#in-a-sandboxed-frame), nothing else. Two things remain:
 
 - **The servers of these files see the viewer's address**, as for any page that uses a CDN. `bi-components.js` and its libraries are usually answered by the browser cache.
 - **A dashboard can add a query string to an allowed address** (`.../bi-components.js?anything`): a policy does not compare query strings. Those bytes reach the logs of that server, which the author of the dashboard cannot read.

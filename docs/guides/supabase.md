@@ -15,7 +15,7 @@ The page sends names (`revenue`, `country`, a grain, a period, filters). A Postg
 
 [Try the live demo](https://unytics.io/bi-components/examples/supabase/){ .md-button .md-button--primary }
 
-Two accounts, Store North and Store South, and one dashboard: switch accounts and the numbers change, because Postgres filters the rows by the claim `app_metadata.store` of the JWT. The page calls Supabase directly. See [the live demo](#the-live-demo) for how it is built and what it checks every week.
+Two accounts, Store North and Store South: switch accounts and the numbers change, because Postgres filters the rows by the claim `app_metadata.store` of the JWT. How it is built and what it checks every week: [the live demo](#the-live-demo).
 
 ## When to use it
 
@@ -193,12 +193,7 @@ const dashboard = embedDashboard(container, {
 
 ## The live demo
 
-[unytics.io/bi-components/examples/supabase/](https://unytics.io/bi-components/examples/supabase/) runs on a free Supabase project (region eu-west-1). Its source is in [`docs/examples/supabase`](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase):
-
-- `demo.sql`: the daily sales of two stores, North and South, 800 days up to today, made by the SQL itself. The table is in a schema the Data API does not expose (`bi_demo`): it is read through `bi.bi_query` only. Its policy: `store = (select auth.jwt() -> 'app_metadata' ->> 'store')`.
-- `accounts.js`: the two accounts, `north@demo.example.com` and `south@demo.example.com`, with their public passwords. They can only read the sales of their store.
-- `index.html`: a switch between the two accounts. The page signs in with `fetch` (`POST /auth/v1/token?grant_type=password`), gives the access token to `<source-supabase>`, and the dashboard asks again.
-- `config.js`: the URL and the publishable key of the project. Empty in the repository; the publish workflow writes it from the secrets. Empty, the page says "demo not configured".
+[unytics.io/bi-components/examples/supabase/](https://unytics.io/bi-components/examples/supabase/) runs on a free Supabase project (region eu-west-1): the daily sales of two stores in a schema the Data API does not expose (`bi_demo`), read through `bi.bi_query` only, with the policy `store = (select auth.jwt() -> 'app_metadata' ->> 'store')`, and two accounts with public passwords. Its files, its sandbox source, `sample.sql` to start a project of yours, and how to run it on your project: [`docs/examples/supabase`](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase).
 
 The workflow [`supabase-demo.yml`](https://github.com/unytics/bi-components/blob/main/.github/workflows/supabase-demo.yml) runs every Monday, on a change of the SQL, the example or the connector, and by hand. It keeps the project awake (a free project pauses after 7 days without activity) and tests it:
 
@@ -213,7 +208,3 @@ What the maintainer set up once:
 2. Authentication > Sign In / Providers: "Allow new users to sign up" off. The workflow creates the two accounts.
 3. Four repository secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the publishable key), `SUPABASE_SERVICE_ROLE_KEY` (the secret key), `SUPABASE_DB_URL` (the session pooler, port 5432, user `postgres.<ref>`). Each job of the workflow gets only the ones it needs; the page gets only the URL and the publishable key.
 4. After the first run of `install.sql`: Project Settings > Data API > Exposed schemas: add `bi`.
-
-## The example
-
-[`docs/examples/supabase`](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase) has two parts. `sample.sql` is the start of a project of yours: the orders of the other examples, a policy on the countries of `app_metadata`, and the same measures. The rest is the live demo above. To run the demo on your project: `install.sql`, then `demo.sql`, expose `bi`, create the two accounts (`SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/supabase_demo_users.mjs`), put the URL and the publishable key in `config.js`, and serve the repository (`npm run serve`, then `http://localhost:8000/docs/examples/supabase/`).

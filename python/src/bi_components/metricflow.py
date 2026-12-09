@@ -18,7 +18,7 @@ A query from a page is checked as the measures engine checks it (`validate_spec`
 
 What MetricFlow does not answer in one query (a comparison, weeks a year before, a histogram) is the layer of
 the engines (`bi_components.engine_layer`): simple queries, written here as MetricFlow queries, and their rows
-joined there. See https://unytics.io/bi-components/guides/metricflow/
+joined there. See https://unytics.io/bi-components/guides/semantic-layers/#metricflow
 """
 
 from __future__ import annotations

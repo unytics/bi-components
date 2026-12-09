@@ -62,7 +62,7 @@ There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<s
 - **Props are the attributes.** In camelCase (`breakdownBy`) or as in HTML (`breakdown-by`). `true` writes an attribute with no value (`horizontal`, `compare`), `false` or `undefined` none, a number its text, an object its JSON (`body={{ workspace }}`).
 - **Types.** Each prop has the type and the description of its attribute, from the [manifest](generative-ai.md#the-system-prompt): an editor completes `measure`, `breakdownBy`, `compare="year"`, and TypeScript refuses an attribute that does not exist. No `.d.ts` to write.
 - **The components are imported for you**, once, by the first wrapper on screen, in the browser only: server rendering (Next.js, Nuxt) writes the tags, and the browser draws them. A page that already loads `bi-components.js` with a `<script>` tag keeps it.
-- **ECharts** is loaded when the first chart renders, as with `import 'bi-components/components'`: from jsDelivr, and the console says so once. To serve it yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder and name that folder in the page (`index.html`, or the `<head>` of your layout): `<meta name="bi-components-libraries" content="/assets/bi-components/">`. See [Where echarts.js and ssf.js come from](install.md#where-echartsjs-and-ssfjs-come-from).
+- **ECharts** is loaded when the first chart renders, from jsDelivr unless you serve it: see [Install](#install) below.
 - **Vue needs no setting**: no `isCustomElement` in `vite.config.js`.
 
 | Component | Props besides the attributes |
@@ -91,7 +91,7 @@ Import the components once, in the entry point of the application:
 import 'bi-components/components';
 ```
 
-The file holds the components: about 70 kB compressed. They load ECharts when the first chart renders, from jsDelivr: the console says so once. To serve it yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder, and give that folder right after the import:
+The file holds the components: about 107 kB compressed. They load ECharts when the first chart renders, from jsDelivr: the console says so once. To serve it yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder, and give that folder right after the import:
 
 ``` js
 import 'bi-components/components';
@@ -317,69 +317,24 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
 - The module of the Host is imported when the first sandbox is shown.
 - `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](install.md#a-host-with-npm).
 
-Without the wrappers, create the frame when the component is mounted, and destroy it when it is removed. Each frame loads `bi-components.js` by its address, and ECharts and SSF next to it: copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it. See [A Host with npm](install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/ai-sdk.md) does this in Next.js.
+Without the wrappers (Svelte, or any framework), create the frame when the component is mounted, and destroy it when it is removed. Copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it: see [A Host with npm](install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/ai-sdk.md) does this in Next.js.
 
-=== "React"
+``` svelte
+<script>
+  import { embedDashboard } from 'bi-components';
+  let { html, resolveQuery } = $props();
 
-    ``` jsx
-    import { useEffect, useRef } from 'react';
-    import { embedDashboard } from 'bi-components';
-
-    export function GeneratedDashboard({ html, resolveQuery }) {
-      const container = useRef(null);
-      useEffect(() => {
-        const dashboard = embedDashboard(container.current, {
-          html, resolveQuery,
-          components: '/bi-components/bi-components.js',
-        });
-        return () => dashboard.destroy();
-      }, [html]);
-      return <div ref={container} style={{ height: 600 }} />;
-    }
-    ```
-
-=== "Vue"
-
-    ``` vue
-    <script setup>
-    import { ref, onMounted, onBeforeUnmount } from 'vue';
-    import { embedDashboard } from 'bi-components';
-
-    const props = defineProps(['html', 'resolveQuery']);
-    const container = ref(null);
-    let dashboard;
-    onMounted(() => {
-      dashboard = embedDashboard(container.value, {
-        html: props.html, resolveQuery: props.resolveQuery,
-        components: '/bi-components/bi-components.js',
-      });
+  function sandbox(node) {
+    const dashboard = embedDashboard(node, {
+      html, resolveQuery,
+      components: '/bi-components/bi-components.js',
     });
-    onBeforeUnmount(() => dashboard?.destroy());
-    </script>
+    return { destroy: () => dashboard.destroy() };
+  }
+</script>
 
-    <template>
-      <div ref="container" style="height: 600px"></div>
-    </template>
-    ```
-
-=== "Svelte"
-
-    ``` svelte
-    <script>
-      import { embedDashboard } from 'bi-components';
-      let { html, resolveQuery } = $props();
-
-      function sandbox(node) {
-        const dashboard = embedDashboard(node, {
-          html, resolveQuery,
-          components: '/bi-components/bi-components.js',
-        });
-        return { destroy: () => dashboard.destroy() };
-      }
-    </script>
-
-    <div use:sandbox style="height: 600px"></div>
-    ```
+<div use:sandbox style="height: 600px"></div>
+```
 
 The [React app](../examples/react-app.md#sandbox-a-dashboard-someone-else-wrote), the [Vue app](../examples/vue-app.md#sandbox-a-dashboard-someone-else-wrote) and the [SvelteKit app](../examples/svelte-app.md#sandbox-a-dashboard-someone-else-wrote) of the examples do this with a FastAPI server, and change the viewer with `setState`.
 

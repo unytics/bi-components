@@ -63,22 +63,7 @@ What a component sends, and what `query()` takes. The presence of the `table` at
 <bar-chart measure="revenue" by="region" compare="year">
 ```
 
-| HTML attribute | Query field |
-|---|---|
-| | `mode: "semantic"` |
-| `measure` | `metrics: string[]` |
-| `by` + `breakdown-by` | `dimensions: string[] \| null` |
-| `attributes="store_name,city"` | `attributes: string[] \| null` |
-| `time="day\|week\|month\|quarter\|year"` | `date_granularity` |
-| `compare="year\|month\|previous"` | `period_comparison_method` (`yoy`, `mom`, `prev_period`) |
-| `sort-by` (`"revenue desc"`), `limit` | `sort_by`, `sort_ascending`, `limit` |
-| `param-*` | `params` |
-| the filters of the page, minus the component's own dimension | `filters` |
-| the period of the page | `date_range` |
-
-`time` and `compare` written without a value follow the option of the same meaning (`date_granularity`, `period_comparison_method`), so an `<option-filter option="date_granularity">` can drive them.
-
-What your code answers, field by field: [Your metrics engine](query-engine.md).
+sends `{ "mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"], "period_comparison_method": "yoy", ... }`, with the filters and the period of the page. Each field, the attribute it comes from, and what your code answers: [Your metrics engine: from a tag to a query](query-engine.md#from-a-tag-to-a-query).
 
 ### SQL expressions: `table="..."`
 
@@ -123,14 +108,7 @@ The library carries `params` without interpreting them (they also keep two score
 
 ### `meta`
 
-Optional help for the display, in the answer `{ rows, meta }`:
-
-- `time_col`: name of the time column of a time series (`<line-chart measure="revenue" time="month">` has no `by`).
-- `formats`: `{ column: "eur" | "pct" | "int" | "dec" }`, used by axes, tooltips, score cards and tables. An explicit `format="eur"` / `format="revenue:eur"` attribute wins.
-- `comparisons`: `{ metric: column holding the comparison value }`. Score cards show a colored variation badge, line and bar charts draw the comparison period.
-- `labels`: `{ column: display name }`.
-
-In a static page, `meta.sql` holds the SQL that was run.
+Optional help for the display, in the answer `{ rows, meta }`: `formats`, `labels`, `time_col`, `comparisons`. See [Your metrics engine: the answer](query-engine.md#the-answer). In a static page, `meta.sql` holds the SQL that was run.
 
 ## `<source-api>`
 
@@ -190,7 +168,6 @@ const dashboard = embedDashboard(container, options);
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
 | `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV, Excel and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
 | `print` | `false` by default. `true`: `print()` of the handle can ask the frame for a copy of the dashboard and print it. See [Print a dashboard](sandbox.md#print-a-dashboard) and [its checks](security.md#print). |
-| `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
 | `autoHeight` | `false` by default: the iframe takes the height of `container`. `true`: the iframe takes the height of the dashboard, which its frame reports with a `SIZE` message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an [MCP App](mcp-apps.md). See the [security model](security.md#the-height-of-the-frame). |
 | `onReady()` | The first render of the dashboard is done. |
 | `onStateChange(state)` | The viewer changed a filter, the period or an option. |

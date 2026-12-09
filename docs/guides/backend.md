@@ -153,7 +153,7 @@ It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main
 - **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
 - **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
 
-It leaves out comparisons with a previous period (`compare="year"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Your metrics engine](query-engine.md) describes every field of a query and of an answer, in any language; in Python, [a file of measures](measures-and-sql.md#a-file-of-measures) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
+It leaves out comparisons (`compare="year"`), stricter checks and the two other kinds of queries, which step 3 adds. Every field of a query and of an answer: [Your metrics engine](query-engine.md). In Python, [a file of measures](measures-and-sql.md#a-file-of-measures) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
 
 ## 3. SQL expressions and named queries
 
@@ -183,13 +183,7 @@ def named(spec: dict, countries: list[str]) -> dict:
     return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
 ```
 
-**SQL expressions** let the page explore a table freely: `sum(revenue)`, `date_trunc('month', date)`. They are written in the page, so anyone can send any text: your server is the only check. Before any SQL is built, it makes sure that:
-
-- the table is one you expose, and every word of every expression is one of its columns or a safe function;
-- each expression is one expression: no statement, sub-query, comment or `;`;
-- the viewer's rights are added as filters, which apply to every row before any expression is computed.
-
-The library does exactly this, and builds the SQL (DuckDB dialect) from the query. It does so in Python (`pip install bi-components`) and in JavaScript, where its functions need no browser. Both run the same test cases:
+**SQL expressions** let the page ask any question of a table: `sum(revenue)`, `date_trunc('month', date)`. Anyone can send any text, so your server checks each expression against the tables you expose, and adds the viewer's rights as filters ([the rules](measures-and-sql.md#on-your-api)). The library does both and writes the SQL, in Python (`pip install bi-components`) and in JavaScript, with the same test cases:
 
 === "Python"
 
@@ -224,11 +218,9 @@ The library does exactly this, and builds the SQL (DuckDB dialect) from the quer
     }
     ```
 
-It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition): the page filters with `<value-filter>` and clicks instead. `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of step 2 already turns it into the error of that query. In another language, apply the same rules with a SQL parser before writing the query.
+It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition). `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of step 2 already turns it into the error of that query.
 
 The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](python.md).
-
-**Refuse what you do not want.** A server with no dictionary of measures refuses `semantic`; one that exposes no table refuses `table`. The error text is shown in the component that asked.
 
 ## Who is looking
 
@@ -270,7 +262,7 @@ A page has either a `<source-api>` or `<source-table>` elements, not both.
 
 ## A PDF on the server
 
-To send a dashboard by e-mail or to archive it, print it in a headless browser. With [Playwright](https://playwright.dev/), open the page with the session of the person the PDF is for, wait for the first render, and print:
+To send a dashboard by e-mail or archive it, print it in a headless browser such as [Playwright](https://playwright.dev/), with the session of the person the PDF is for:
 
 ``` js
 import { chromium } from 'playwright';
@@ -283,13 +275,10 @@ await page.pdf({ path: 'sales.pdf', format: 'A4', printBackground: true });
 await browser.close();
 ```
 
-`page.pdf()` prints the page as `Ctrl` + `P` does: charts redrawn as drawings, every row of the tables, filters as text, light colours. See [Print](../components.md#print) for the classes that place the rest. The PDF holds what the token may see: give it the rights of the person who receives it.
+`page.pdf()` prints as `Ctrl` + `P` does: see [Print](../components.md#print). The PDF holds what the token may see.
 
 ## Go further
 
 - [Your metrics engine](query-engine.md): the fields of a query, what `meta` holds, comparisons, time series, what to check.
-- [Components](../components.md): the attributes of each kind of query (`compare` and `granularity` with named measures, any SQL with expressions).
 - [Custom charts and scripts](custom-charts.md): `window.dashboard.query(...)` sends your own queries to the same endpoint.
-- [Python, FastAPI, Streamlit](python.md).
-
 Examples of this setup: [a dashboard on a FastAPI backend](../examples/fastapi-direct.md), a Markdown page of this site, with three viewer profiles whose rights are applied by the server; and [the same dashboard on Cube](../examples/cube.md#through-your-backend), whose server turns each query into a query of Cube.

@@ -157,7 +157,7 @@ def answer_batch(
     - `on_event(event)`: called after each query, to log it. `{"type": "query", "time", "mode", "measures",
       "dimensions", "row_count", "duration_ms", ...}`, or `{"type": "query_refused", ..., "refused_by": "engine",
       "error"}` (and `"exception"`, the class name, for an error that is not a `ValueError`). Never a row, never
-      a value of a filter. What it raises is logged, and the batch goes on. See the guide "Observability".
+      a value of a filter. What it raises is logged, and the batch goes on. See the guide "Evaluations and observability".
     - `capabilities`: what your engine accepts (`bi_components.capabilities(...)`, or a function returning it), the
       answer to `{"mode": "capabilities"}`. Without it, that query goes to `resolve` like the others: an engine of
       the package answers it, and a `resolve` that refuses it is an engine that accepts everything.

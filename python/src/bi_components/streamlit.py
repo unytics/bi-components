@@ -113,7 +113,7 @@ def dashboard(
     - `on_event(event)`: called with what happens, to log it: each query answered or refused (from `answer_batch`),
       and from the browser the dashboard loaded, the first figure, the end of the first render, a runtime error,
       a download. Plain dicts with `type`, `time` and `dashboard` (the `key`), never a data row. See the guide
-      "Observability". Without it, the browser sends no event.
+      "Evaluations and observability". Without it, the browser sends no event.
 
     Whatever the answers depend on besides the query (who is looking, a widget of the page) goes in
     `state["variables"]`: answers computed before it changed are then never shown.

@@ -88,8 +88,6 @@ const resolveQuery = async (spec) => {
 };
 ```
 
-The engine is the boundary, for every app: the checks in the browser are a first line, not the rule. See the [security model](security.md).
-
 ## How a measure becomes visible
 
 A measure exists once, in the engine. Every reader gets it from there:
@@ -133,9 +131,7 @@ The look of every dashboard, in every app, comes from one CSS file: the colors, 
 | A sandboxed dashboard | `embedDashboard(container, { resources: ['.../bi-components-theme.css'] })`, or the `resources` prop of `SandboxedDashboard` |
 | A page that uses daisyUI | The five lines that map its colours to the `--bic-*` variables: see [Colors](customization.md#colors). |
 
-The page around the components (the grid, the card of each chart) is `layout.css`, which a Host gives every frame unless `layout: false`. An app with its own design system overrides its rules or leaves it out: see [Layout](customization.md#make-it-yours).
-
-A sandboxed frame loads only the files listed in `resources`, and the server of the file must send `Access-Control-Allow-Origin`. Every variable is listed in [Theme, layout, formats, language](customization.md#the-theme-file).
+The server of the file must send `Access-Control-Allow-Origin` for a sandboxed frame. Every variable, and `layout.css` around the components: [Theme, layout, formats, language](customization.md#the-theme-file).
 
 A change to the file reaches every app at its next load, with no release. To try a change on one app first, publish it under a new name and point that app to it.
 
@@ -174,13 +170,4 @@ Ask every app to send its events to one endpoint of yours, with the name of the 
 
 ## What to give an app team
 
-A short page in your own docs, with:
-
-- the address of the endpoint, and how to get access (CORS, roles);
-- the address of the theme file;
-- the version to pin, and the contract it follows;
-- the list of measures and dimensions (written by `prompt_text()`);
-- the command of the validator, with the address of the capabilities;
-- where to send the events.
-
-With it, the steps of [A new app in a day](#a-new-app-in-a-day) need nobody from your team.
+A short page in your own docs, with what the steps of [A new app in a day](#a-new-app-in-a-day) need: the endpoint and how to get access, the theme file, the version to pin, the list of measures (written by `prompt_text()`), the validator command and where to send the events. Then those steps need nobody from your team.
