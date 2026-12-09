@@ -15,8 +15,8 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ;
 
 | # | Tâche | Pari | Taille | Qui |
 |---|---|---|---|---|
-| 1 | [Le modèle lit les chiffres : décisions et brief](#1-le-modele-lit-les-chiffres-decisions-et-brief) (cadrage en trois niveaux : Host, fil avec son état, panneau d'artefact ; dix-huit décisions ouvertes) | 1 | S | Mainteneur |
-| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) (dont le playground réécrit) | 1 | 6 × S, 5 × M, 1 × L, 1 × M à L | Agents |
+| 1 | [Le modèle lit les chiffres : décisions et brief](#1-le-modele-lit-les-chiffres-decisions-et-brief) (cadrage court, le prototype fait foi ; quinze décisions ouvertes) | 1 | S | Mainteneur |
+| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) (du prototype à la bibliothèque, dont le playground réécrit) | 1 | 7 × S, 3 × M, 1 × L, 1 × M à L | Agents |
 | 3 | [Évaluations avec de vrais modèles et de vraies questions](#3-evaluations-avec-de-vrais-modeles-et-de-vraies-questions) | 2 | M | Mainteneur et agent |
 | 4 | [Un deuxième utilisateur](#4-un-deuxieme-utilisateur) | 3 | continu | Mainteneur |
 | 5 | [Des tests stables, des publications sans accroc](#5-des-tests-stables-des-publications-sans-accroc) | tous | S | Agent |
@@ -33,29 +33,28 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ;
 
 ### 1 · Le modèle lit les chiffres : décisions et brief
 
-- **État : cadrage réécrit en trois niveaux** (décisions du mainteneur, 9 décembre 2026), **dix-huit décisions ouvertes**, chacune avec une recommandation : `table=` ou `query=`, la forme du composant d'état, les plafonds, pas de filtre dans le fil, pas de ré-agrégation, la définition signée visible dans le fil, l'outil `save_artifact`, ce que rend `Conversation.ask`, la carte sans Host, `computed_at`, `refresh` et la cadence, la clé et la rotation, les moteurs sans SQL, Open WebUI (un message autonome) et quel Host d'abord, le texte de confidentialité, pas de signature des entrées d'état, A2UI / Markdoc / json-render (le gel), l'évaluation, reprendre une conversation enregistrée. Voir le **[document de cadrage](model-reads-data.md)** : comment fait Claude (§1), le modèle (§4), le fil et son état (§5), l'artefact (§6), le protocole (§7), les protocoles de composants (§9), le playground réécrit (§10), les décisions ouvertes (§12), le plan en PR (§13).
+- **État** : le [prototype en ligne](https://unytics.io/bi-components/examples/conversation-artifacts/) fait foi sur l'architecture ; le **[document de cadrage](model-reads-data.md)** garde le modèle en bref (§1), les règles (§2), le plan (§3) et **quinze décisions ouvertes**, chacune avec une recommandation (§4) : plafonds, filtres dans le fil, `save_artifact`, carte sans Host, cadence de `refresh`, moteurs sans SQL, Open WebUI et le premier client, signer l'état, partage de conversation, dates du playground, valeur par défaut d'un filtre de période, noms lisibles des requêtes, badge « Exploratoire » dans le fil, `conversation.css` dans le package Python, polices du playground.
 - **Pourquoi** : le modèle ne voit jamais les données ; il ne peut ni interpréter ni raconter. Claude Data et le Data agent de ChatGPT le font déjà : le faire évite d'être en retard, ce qui est à nous, ce sont les droits portés par l'application, les lecteurs sans compte et n'importe quel moteur. Voir le [pari 1](strategy.md#pari-1-le-modele-lit-les-chiffres-puis-les-dessine).
-- **Décidé** (le détail et le pourquoi dans le cadrage) : l'outil `query_data` exécuté avec les droits de la personne qui converse rend au modèle un identifiant court, le schéma et des lignes bornées. **Trois niveaux** : le Host (session, serveur, enregistrement) ; **une iframe pour tout le fil**, dont le document garde un **composant d'état** (pour chaque identifiant, les colonnes, toutes les lignes, l'heure), seule copie des données, écrite par le Host seul : rouvrir réaffiche les chiffres sans requête ; **une iframe pour le panneau d'artefact**, sans état, rechargée d'un artefact à l'autre, dont les balises interrogent par des `<source-view>` signées par le serveur ou des mesures nommées, rejouées avec les droits de qui regarde, avec `meta.computed_at` et `refresh`. Des cartes `<artifact-card>`, ajoutées par le Host, ouvrent l'artefact par `open-artifact` / `artifact-opened` ; les deux iframes ne se parlent jamais. `<source-view>` n'est plus déprécié : c'est la forme de l'artefact. Repris : exploratoire et certifié (format de Claude Data), libellés et formats déclarés une fois, vraisemblance vérifiée par le serveur, pas de cache dans la bibliothèque, opt-in par `capabilities`. Pas copié : le partage avec les droits du partageur.
+- **Décidé** : le Host, **une** iframe pour tout le fil, **une** iframe de panneau d'artefact réutilisée ; elles ne se parlent jamais. L'agent lit par `query_data` (requête sémantique ou SQL vérifié) et reçoit `q_…`, le schéma et des lignes bornées. Le fil est un document autonome : une entrée d'état par résultat, écrite par le Host seul, citée par `table="q_…"` sans ré-agrégation ; rouvrir, c'est les mêmes chiffres sans requête. L'artefact naît sur demande seulement, n'a pas d'état, rejoue avec les droits de qui regarde, avec l'heure et « Actualiser » ; une modification est une nouvelle version. Un artefact s'écrit avec des mesures d'abord, sans valeur de filtre en dur ; une `<source-view>` est signée à l'enregistrement et revérifiée à chaque exécution.
 - **Fait quand** : le mainteneur a tranché les décisions ouvertes, et un premier jeu de vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? ») est écrit.
 
 ### 2 · Le modèle lit les chiffres : les premières PR
 
-Le détail, avec ce que chacune teste : [§13 du cadrage](model-reads-data.md#13-le-plan-en-petites-pr). Chacune fusionnable seule ; après e, deux chemins : le premier client (f, h, l) et le playground (g, i, j) :
+Le détail, avec le test clé de chacune : [§3 du cadrage](model-reads-data.md#3-du-prototype-a-la-bibliotheque-le-plan-en-petites-pr). Chacune fusionnable seule :
 
-- **a. La clé canonique** (S) : le hash d'une définition, en JavaScript et en Python.
-- **b. Le contrat** (S) : `capabilities.results`, la réponse de `query_data`, le mode `table` sur une définition signée, `meta.computed_at` et `refresh`.
-- **c. Définitions signées, en Python** (M) : une signature par définition, rotation, types, libellés et formats, vraisemblance, plafonds, schéma seul.
-- **d. Les requêtes certifiées** (S) : le format de Claude Data, badge « Certifié ».
-- **e. L'outil `query_data`** (M) : `Conversation`, Open WebUI, MCP. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.
-- **f. L'état et le moteur instantané** (M) : `state_engine.js`, `table="q_…"` au validateur, les éléments réservés au Host retirés.
-- **g. L'iframe du fil et `embedConversation`** (L) : le protocole, le streaming ; un document rouvert s'affiche sans aucune requête.
-- **h. L'artefact** (M) : `buildArtifact`, `<source-view>` signée, les vues passées à `resolveQuery`, l'heure, « Actualiser ». Le frame ne reçoit jamais le SQL.
-- **i. Enregistrer un artefact** (S) : `save_artifact`, les versions, la carte.
-- **j. Le playground réécrit** (M à L) : le fil en iframe, le panneau d'artefact, les conversations enregistrées migrées, le premier test navigateur du playground.
-- **k. L'exemple de cache** (S) : un `dict` en mémoire dans un serveur d'exemple, clé calculée après les droits.
-- **l. Open WebUI : le message autonome** (M) : chaque message garde ses entrées d'état ; l'artefact est une page du serveur d'outils.
-- **m. Les guides** (S) : *Generative AI*, *Security model*, *Sandbox*, *API*.
-- **Fait quand** : chez le premier client, avant le 31 janvier 2027, une conversation lit les chiffres et les commente avec des graphiques dans le fil ; rouverte le lendemain, elle réaffiche les mêmes chiffres sans requête ; un artefact créé depuis elle rejoue avec les droits de qui l'ouvre, avec l'heure des chiffres. Le playground réécrit est en ligne à la même date. Décision sur le pari le 15 février 2027.
+- **a. Le contrat** (S) : `capabilities.results`, `meta.computed_at`, `refresh` gardé par `sanitizeSpec`.
+- **b. L'heure dans les composants** (S) : « chiffres de 10 h » et « Actualiser ».
+- **c. Brancher un autre moteur dans le frame** (S) : le moteur d'état dans le frame d'`embedDashboard`.
+- **d. Libellés des axes** (S) : depuis `meta.labels` en mode table.
+- **e. `query_data` réel** (M) : `Conversation` Python puis JavaScript, MCP, Open WebUI, plafonds. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.
+- **f. Signature réelle** (M) : HMAC dérivée de `BIC_VIEWS_SECRET`, `extractViews` qui rend `signature` et `refresh`. Le frame ne reçoit jamais le SQL.
+- **g. `embedConversation` et le runtime du fil** (L) : le protocole sort du dossier d'exemple ; un document rouvert s'affiche sans aucune requête.
+- **h. Le validateur** (M) : colonnes et grain de l'état, avertissement sur une valeur de filtre littérale dans une `<source-view>`.
+- **i. La référence du prompt** (S) : fil ou artefact, mesures d'abord, pas de filtre en dur.
+- **j. Le playground réécrit** (M à L) : fil en iframe, versions d'artefact, conversations enregistrées migrées, premier test navigateur de l'interface.
+- **k. L'exemple de cache** (S) : un `dict` en mémoire, clé calculée après les droits.
+- **l. Le guide** (S) : *Generative AI*, *Security model*, *Sandbox*, *API*.
+- **Fait quand** : chez le premier client, avant le 31 janvier 2027, une conversation lit les chiffres et les commente, et un artefact créé sur demande rejoue ses requêtes avec l'heure des chiffres. Décision sur le pari le 15 février 2027.
 
 ### 3 · Évaluations avec de vrais modèles et de vraies questions
 
