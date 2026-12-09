@@ -3883,7 +3883,7 @@ Click a bar to filter the other figures of the page by its country or its catego
 <p>From a clone of the repository: the site takes BI Components from it (<code>"bi-components": "file:../../.."</code> in <code>package.json</code>; in your site, <code>"bi-components": "1.10.0"</code>).</p>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w">          </span><span class="c1"># at the root: dist/</span>
 <span class="nb">cd</span><span class="w"> </span>docs/examples/docusaurus
-npm<span class="w"> </span>ci
+npm<span class="w"> </span>install<span class="w">                      </span><span class="c1"># no lock file: the latest versions package.json allows</span>
 npm<span class="w"> </span>start<span class="w">                        </span><span class="c1"># http://localhost:3000/bi-components/examples/docusaurus/</span>
 </code></pre></div>
 <p><code>npm run build</code> writes the site in <code>dist/</code>, and <code>npm run serve</code> serves it.</p>
