@@ -1627,7 +1627,7 @@ The examples follow the three [setups](../guides/index.md): who writes the dashb
 
     What generative BI looks like with BI Components: recorded conversations on the left, the dashboards they produced on the right, with the HTML and the system prompt behind them.
 
-    It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures or by [MetricFlow](../guides/metricflow.md), or by [Cube](../guides/cube.md) from the frame (a choice of the account menu), row-level security for the viewer, and a hostile dashboard being stopped.
+    It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures, by [MetricFlow](../guides/metricflow.md), by the [dbt Semantic Layer](../guides/dbt-semantic-layer.md) or by the measures with views written by the model (*Exploration (views)*), or by [Cube](../guides/cube.md) from the page (a choice of the account menu), row-level security for the viewer, and a hostile dashboard being stopped.
 
     [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 
@@ -7072,7 +7072,7 @@ uvicorn app:app --app-dir docs/examples/cube --port 8000
 npx bi-components test-engine http://127.0.0.1:8000/api/queries
 ```
 
-With Cube 1.8.37 and its DuckDB driver, the [conformance suite](conformance.md) passes its 11 cases. The parity tests ([`python/tests/test_cube.py`](https://github.com/unytics/bi-components/blob/main/python/tests/test_cube.py)) send the same queries to the measures engine and to Cube: totals, groups, time series at every granularity, filters, row-level security, params, the three comparisons, histograms. The rows are the same, within rounding. Without a Cube server, the tests read what Cube answered from a recording; with one, `CUBE_URL=http://localhost:4000` runs them against it. The Docker file uses the image of the same version and was not run.
+With Cube 1.8.37 and its DuckDB driver, the [conformance suite](conformance.md) passes its 11 cases. The parity tests ([`python/tests/test_cube.py`](https://github.com/unytics/bi-components/blob/main/python/tests/test_cube.py)) send the same queries to the measures engine and to Cube: totals, groups, time series at every granularity, filters, row-level security, params, the three comparisons, histograms. The rows are the same, within rounding. Without a Cube server, the tests read what Cube answered from a recording; with one, `CUBE_URL=http://localhost:4000` runs them against it. The Docker file uses the image of the same version: it is the Cube that answers [the example](../examples/cube.md) on the site, built and deployed to Cloud Run when it changes.
 
 ## Names
 
@@ -7238,7 +7238,7 @@ Your data is in a [Supabase](https://supabase.com) project, and your users sign 
 <score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
-<script src="https://cdn.jsdelivr.net/npm/bi-components/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
 ```
 
 The page sends names (`revenue`, `country`, a grain, a period, filters). A Postgres function, `bi.bi_query`, finds the measures in a table you write, builds the SQL, and runs it as the signed-in user: the row-level security policies of your tables decide which rows each user sees.
@@ -7583,7 +7583,7 @@ Address: https://unytics.io/bi-components/guides/generative-ai/
 
 # Generative AI
 
-Language models are good at writing HTML. BI Components turn that into dashboards: the model writes a short page made of a dozen tags, and your application displays it in the [sandbox](sandbox.md), on real data, with the rights of the person looking at it.
+Language models are good at writing HTML. BI Components turn that into dashboards: the model writes a short page with a few of the 27 tags, and your application displays it in the [sandbox](sandbox.md), on real data, with the rights of the person looking at it.
 
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 
@@ -7743,9 +7743,9 @@ In an assistant such as Claude or ChatGPT, the loop is the conversation itself: 
 
 ## Check before you show
 
-Some mistakes of a model show nothing at all: a tag that does not exist (`<scatter-chart>`), a self-closed tag (`<bar-chart ... />`, which swallows the rest of the page), an attribute that does not exist (`group-by`). `validateDashboard` reads the HTML and finds them before anyone sees the dashboard. Each problem says where, what and how to fix it, so the loop is: generate, validate, give the problems back to the model, show only what passes.
+Some mistakes of a model show nothing at all: a tag that does not exist (`<scatter-plot>`, for `<scatter-chart>`), a self-closed tag (`<bar-chart ... />`, which swallows the rest of the page), an attribute that does not exist (`group-by`). `validateDashboard` reads the HTML and finds them before anyone sees the dashboard. Each problem says where, what and how to fix it, so the loop is: generate, validate, give the problems back to the model, show only what passes.
 
-Two of them are warnings, not errors, since a page may use its own elements and attributes: a custom element that is not a component (`<scatter-chart>`, or `<my-widget>`), and an attribute that looks like one of the component but is not (`group-by`). Any other attribute is accepted. A model has no elements or attributes of its own: give these two warnings back too, as below.
+Two of them are warnings, not errors, since a page may use its own elements and attributes: a custom element that is not a component (`<scatter-plot>`, or `<my-widget>`), and an attribute that looks like one of the component but is not (`group-by`). Any other attribute is accepted. A model has no elements or attributes of its own: give these two warnings back too, as below.
 
 ``` js
 import { embedDashboard, validateDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
@@ -8148,7 +8148,7 @@ npx bi-components eval evals/public --answers my-answers --only en-26 --json
 
 `evals/answers/blind-run` is a second baseline: another agent got only the system prompt and the first 50 questions, wrote the 50 dashboards in one go, and never saw the cases, the code or a validator. All 50 are valid, 49 send every expected query (`evals/results/blind-run.md`). The one miss, `en-34`, adds a breakdown by category to "revenue by country for Glasses and Sunglasses", a fair answer that the case does not accept yet. Both baselines come from the same kind of agent: the set needs runs of other models, with `--command` or `--hook`, to say more.
 
-Both were written with the prompt of 1.7.0, about 4,760 tokens. Since 1.8.0 the reference in the prompt leaves out what the engine of the set and its sandbox refuse (`table`, `where`, the sources, `<url-state>`), and the prompt is about 3,770 tokens: the answers are replayed with it, not written again. `<tab-group>` and the line on the layout added about 90 tokens (3,853), with the answers of `en-36` and `en-37`; `evals/results/blind-run.md` is the run of the first 50 cases, before them.
+Both were written with an older, longer prompt, and are replayed with the current one, about 3,850 tokens: its reference leaves out what the engine of the set and its sandbox refuse (`table`, `where`, the sources, `<url-state>`). `evals/results/blind-run.md` is the run of the first 50 cases, before `en-36` and `en-37` (`<tab-group>` and the layout).
 
 ``` text
 | | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
@@ -9543,7 +9543,7 @@ Write it as a `<script type="module">`: it runs after `bi-components.js`, loaded
 
 - **In a sandboxed frame, nothing to do.** The Host sees `echarts` in the dashboard and puts `echarts.js` before `bi-components.js`: `window.echarts` is there when the scripts of the dashboard run. This is what a model writes.
 
-A script of a page of your own that uses `window.echarts` as soon as it runs, with neither of these, fails: `window.echarts` is undefined then. Until 1.7.0, ECharts was inside `bi-components.js`, and such a script worked: give it one of the two ways above.
+A script of a page of your own that uses `window.echarts` as soon as it runs, with neither of these, fails: `window.echarts` is undefined then. Give it one of the two ways above.
 
 With the modules of `src/` (no build), ECharts comes with the modules: `window.echarts` is there when your scripts run.
 
@@ -9947,14 +9947,14 @@ Two numbers, which move apart:
 
 | | What it is | Who chooses |
 |---|---|---|
-| The version of BI Components | `1.8.0`: the tags, the components, the validator | Each app, pinned |
+| The version of BI Components | `1.10.0`: the tags, the components, the validator | Each app, pinned |
 | The version of the contract | `"1"`: what a query and an answer look like ([schemas](contract.md)) | The engine says it in its capabilities |
 
 **Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js`). An app then changes only when its team decides. Until 2.0.0, a minor version may change the tags: see [Install and versions](install.md#versions).
 
-**The engine follows the contract, not the library.** Apps on 1.7.0 and on 1.8.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps.
+**The engine follows the contract, not the library.** Apps on 1.9.0 and on 1.10.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps.
 
-**Publish the version you support**, in the README of the shared engine: "BI Components 1.8.0, contract 1". A new app starts there.
+**Publish the version you support**, in the README of the shared engine: "BI Components 1.10.0, contract 1". A new app starts there.
 
 ## Upgrading
 
@@ -10015,16 +10015,16 @@ There is nothing to build. You load one file, and it loads the others it needs f
 | `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
 | `layout.css` | `<link rel="stylesheet" href="...">`, if you want it; a Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](layout.md). |
 
-Their weight, in version 1.8.0:
+Their weight, in version 1.10.0:
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
-| `bi-components.js` | 199 kB | 68 kB |
-| `echarts.js` | 1,122 kB | 369 kB |
+| `bi-components.js` | 328 kB | 106 kB |
+| `echarts.js` | 1,122 kB | 368 kB |
 | `ssf.js` | 24 kB | 8 kB |
-| `bi-components-host.js` | 109 kB | 39 kB |
+| `bi-components-host.js` | 157 kB | 56 kB |
 
-A page of score cards and tables downloads 68 kB compressed (76 kB with a spreadsheet format), and a page with charts 437 kB. Until 1.7.0, `bi-components.js` held ECharts and SSF, and every page downloaded 454 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
+A page of score cards and tables downloads 106 kB compressed (113 kB with a spreadsheet format), and a page with charts 474 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
 
 **Keep the files together.** `bi-components.js` loads `echarts.js` and `ssf.js` from the folder it comes from. Copy the whole `dist/` folder, not one file: a chart next to a `bi-components.js` copied alone shows *bi-components.js loads echarts.js from the same folder: copy it next to it*.
 
@@ -10214,7 +10214,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
 | Push the page of the Host around by growing without end | The height of the frame is the Host's. With `autoHeight` (off by default), it follows the dashboard [within a bound](#the-height-of-the-frame). |
 
-Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, network requests). Other browsers have not been tested.
+Checked in Chromium, Firefox and WebKit by the end-to-end tests of each pull request (navigation, nested frames, WebRTC, network requests).
 
 ## What your application must do
 
@@ -13589,7 +13589,7 @@ The Mosaic version says more: which selection each chart follows, which gesture 
 
 **You are building a dashboard for the users of a product.** Use BI Components. Mosaic has no score card, no comparison with last year, no named measure, no currency format: you would write them. More importantly, a Mosaic page sends SQL statements to its data server, which runs them. That suits a tool for people trusted with the database, not a page open to customers who must each see their own rows.
 
-**A model writes the dashboard.** Use BI Components. The model writes HTML with a dozen tags, and your application shows it in a sandbox where it can only ask for what the viewer may see. A Mosaic specification is easy for a model to write too, but it holds SQL: file paths, statements, extensions to load. It must come from someone you trust.
+**A model writes the dashboard.** Use BI Components. The model writes HTML with a few of its 27 tags, and your application shows it in a sandbox where it can only ask for what the viewer may see. A Mosaic specification is easy for a model to write too, but it holds SQL: file paths, statements, extensions to load. It must come from someone you trust.
 
 **Your data is not in DuckDB.** Use BI Components: your endpoint queries Postgres, BigQuery, a semantic layer or an API, as it likes. Mosaic writes DuckDB SQL; another database is reached through DuckDB.
 

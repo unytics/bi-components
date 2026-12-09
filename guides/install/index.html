@@ -3742,7 +3742,7 @@
 </tr>
 </tbody>
 </table>
-<p>Their weight, in version 1.8.0:</p>
+<p>Their weight, in version 1.10.0:</p>
 <table>
 <thead>
 <tr>
@@ -3754,13 +3754,13 @@
 <tbody>
 <tr>
 <td><code>bi-components.js</code></td>
-<td>199 kB</td>
-<td>68 kB</td>
+<td>328 kB</td>
+<td>106 kB</td>
 </tr>
 <tr>
 <td><code>echarts.js</code></td>
 <td>1,122 kB</td>
-<td>369 kB</td>
+<td>368 kB</td>
 </tr>
 <tr>
 <td><code>ssf.js</code></td>
@@ -3769,12 +3769,12 @@
 </tr>
 <tr>
 <td><code>bi-components-host.js</code></td>
-<td>109 kB</td>
-<td>39 kB</td>
+<td>157 kB</td>
+<td>56 kB</td>
 </tr>
 </tbody>
 </table>
-<p>A page of score cards and tables downloads 68 kB compressed (76 kB with a spreadsheet format), and a page with charts 437 kB. Until 1.7.0, <code>bi-components.js</code> held ECharts and SSF, and every page downloaded 454 kB. The build fails when <code>bi-components.js</code> grows by more than 5% (<code>scripts/sizes.json</code> in the repository).</p>
+<p>A page of score cards and tables downloads 106 kB compressed (113 kB with a spreadsheet format), and a page with charts 474 kB. The build fails when <code>bi-components.js</code> grows by more than 5% (<code>scripts/sizes.json</code> in the repository).</p>
 <p><strong>Keep the files together.</strong> <code>bi-components.js</code> loads <code>echarts.js</code> and <code>ssf.js</code> from the folder it comes from. Copy the whole <code>dist/</code> folder, not one file: a chart next to a <code>bi-components.js</code> copied alone shows <em>bi-components.js loads echarts.js from the same folder: copy it next to it</em>.</p>
 <h3 id="where-echartsjs-and-ssfjs-come-from">Where <code>echarts.js</code> and <code>ssf.js</code> come from<a class="headerlink" href="#where-echartsjs-and-ssfjs-come-from" title="Permanent link">¶</a></h3>
 <p>The first of these that applies:</p>

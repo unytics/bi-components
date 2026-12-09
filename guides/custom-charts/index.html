@@ -3768,7 +3768,7 @@
 <p><strong>In a sandboxed frame, nothing to do.</strong> The Host sees <code>echarts</code> in the dashboard and puts <code>echarts.js</code> before <code>bi-components.js</code>: <code>window.echarts</code> is there when the scripts of the dashboard run. This is what a model writes.</p>
 </li>
 </ul>
-<p>A script of a page of your own that uses <code>window.echarts</code> as soon as it runs, with neither of these, fails: <code>window.echarts</code> is undefined then. Until 1.7.0, ECharts was inside <code>bi-components.js</code>, and such a script worked: give it one of the two ways above.</p>
+<p>A script of a page of your own that uses <code>window.echarts</code> as soon as it runs, with neither of these, fails: <code>window.echarts</code> is undefined then. Give it one of the two ways above.</p>
 <p>With the modules of <code>src/</code> (no build), ECharts comes with the modules: <code>window.echarts</code> is there when your scripts run.</p>
 <h2 id="ask-for-data">Ask for data<a class="headerlink" href="#ask-for-data" title="Permanent link">¶</a></h2>
 <p><code>dashboard.query</code> takes the same description a component sends, and returns <code>{ rows, meta }</code>:</p>
