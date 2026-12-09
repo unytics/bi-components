@@ -8,7 +8,7 @@ Your data is in a [Supabase](https://supabase.com) project, and your users sign 
 <score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>
 ```
 
 The page sends names (`revenue`, `country`, a grain, a period, filters). A Postgres function, `bi.bi_query`, finds the measures in a table you write, builds the SQL, and runs it as the signed-in user: the row-level security policies of your tables decide which rows each user sees.

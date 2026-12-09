@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { LIBRARIES, LIBRARY_FILES, createLoader, fallbackNotice, librariesFolder, libraryOn, libraryUrl, loadError } from '../src/libraries.js';
 import { installed, leaveImportsToTheBrowser, sizeProblem } from '../scripts/build.mjs';
 
-const FOLDER = 'https://cdn.test/npm/bi-components@1.10.0/dist/';
+const FOLDER = 'https://cdn.test/npm/bi-components@1.11.0/dist/';
 
 // A window, and a loadScript that "runs" a script by setting its global, after a turn of the event loop
 function fakePage({ fail = [] } = {}) {
@@ -148,9 +148,11 @@ test('the build fails when bi-components.js grows by more than 5% over the size 
   assert.match(sizeProblem({ 'bi-components.js': { gzip: 73600 } }, recorded), /bi-components\.js weighs 73\.6 kB compressed, 5\.1% more than the 70\.0 kB recorded.*npm run build -- --sizes/);
 });
 
-test('scripts/sizes.json records every published script', () => {
+// The build measures every file a page loads (MEASURED in scripts/build.mjs), layout.css included since 1.10.0,
+// and --sizes records them all: the file and the build agree
+test('scripts/sizes.json records every published file', () => {
   const sizes = JSON.parse(readFileSync(new URL('../scripts/sizes.json', import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(sizes).sort(), ['bi-components-host.js', 'bi-components.js', 'echarts.js', 'ssf.js']);
+  assert.deepEqual(Object.keys(sizes).sort(), ['bi-components-host.js', 'bi-components.js', 'echarts.js', 'layout.css', 'ssf.js']);
   // What the roadmap asks: the components and what they need, ECharts aside, under 250 kB compressed
   assert.ok(sizes['bi-components.js'].gzip + sizes['ssf.js'].gzip < 250000);
 });

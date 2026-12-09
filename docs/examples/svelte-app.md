@@ -67,7 +67,7 @@ SvelteKit 3 takes its options in `vite.config.js`. `paths.base` is `/bi-componen
 
 ## Run it locally
 
-From a clone of the repository: each app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.10.0"`).
+From a clone of the repository: each app takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your app, `"bi-components": "1.11.0"`).
 
 ```bash
 npm ci && npm run build                                          # at the root: dist/

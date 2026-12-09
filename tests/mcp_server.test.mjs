@@ -12,7 +12,7 @@ import { measuresCapabilities } from '../src/measures.js';
 
 const BIN = fileURLToPath(new URL('../bin/bi-components.mjs', import.meta.url));
 const DATA = fileURLToPath(new URL('../docs/examples/data/', import.meta.url));
-const SCRIPT = 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js';
+const SCRIPT = 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js';
 const MEASURES = {
   version: 1,
   table: 'orders',

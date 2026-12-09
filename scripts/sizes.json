@@ -1,7 +1,7 @@
 {
   "bi-components.js": {
     "bytes": 329911,
-    "gzip": 106808
+    "gzip": 106807
   },
   "echarts.js": {
     "bytes": 1121883,
@@ -13,6 +13,10 @@
   },
   "bi-components-host.js": {
     "bytes": 157010,
-    "gzip": 56388
+    "gzip": 56387
+  },
+  "layout.css": {
+    "bytes": 18289,
+    "gzip": 3395
   }
 }
