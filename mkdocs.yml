@@ -40,6 +40,7 @@ nav:
       # The page of the example is a section of the guide
       - An MCP App: https://unytics.io/bi-components/guides/mcp-apps/#run-the-example
       - Conversations in A2UI, json-render, Markdoc: examples/generative-ui/README.md
+      - "A conversation that keeps its figures (prototype)": https://unytics.io/bi-components/examples/conversation-artifacts/
   - Components: components.md
   - Guides:
     - Get started: guides/index.md
