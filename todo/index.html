@@ -3564,7 +3564,7 @@
 </tr>
 <tr>
 <td>2</td>
-<td><a href="#2-un-rendu-qui-leve-une-exception-ne-boucle-plus">Un rendu qui lève une exception ne boucle plus</a></td>
+<td>~~<a href="#2-un-rendu-qui-leve-une-exception-ne-boucle-plus">Un rendu qui lève une exception ne boucle plus</a>~~ <strong>Fait</strong></td>
 <td>Une page peut geler le navigateur</td>
 <td>S</td>
 <td>Publier</td>
@@ -3658,6 +3658,7 @@
 <li><strong>Taille</strong> : S.</li>
 <li><strong>Fait quand</strong> : un test e2e avec un composant qui lève à chaque rendu montre une erreur lisible, un nombre de rendus borné, et une page qui répond.</li>
 </ul>
+<p><strong>Fait</strong> le 9 décembre 2026. La cause : l'état d'erreur écrit <code>data-state</code> sur l'élément, et l'observateur d'attributs le prenait pour un changement de la page, parce que le Babel de Docusaurus (mode <em>loose</em>) avait changé <code>[...map]</code> en <code>[].concat(map)</code> et que les enregistrements ne se lisaient plus ; le composant se relançait, levait à nouveau, réécrivait <code>data-state</code>, sans jamais rendre la main. <code>watchAttributes</code> compare désormais les attributs eux-mêmes ; une garde (<code>src/components/render_guard.js</code>) garde l'erreur tant que les attributs, les filtres ou la langue ne changent pas, journalise une erreur JavaScript une fois, et arrête un composant après 10 échecs en 2 s. Test e2e « render loop », dans la page telle quelle et avec des enregistrements illisibles.</p>
 <h3 id="3-verifications-sur-de-vrais-comptes">3 · Vérifications sur de vrais comptes<a class="headerlink" href="#3-verifications-sur-de-vrais-comptes" title="Permanent link">¶</a></h3>
 <ul>
 <li><strong>Pourquoi</strong> : les guides décrivent des intégrations qui n'ont tourné que contre des simulations ou des images locales. Le premier adopteur qui essaie sur son compte trouvera ce que les tests ne voient pas.</li>
