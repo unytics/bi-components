@@ -265,7 +265,7 @@ export function validateTree(items, root, { measures, capabilities, dictionary, 
 
 // The problems as a message for the agent, each with the id of its component
 export function problemsText(errors, { intro = 'The components have problems. Fix them and send the components again:' } = {}) {
-  const lines = [...new Set(errors.map((error) => `- ${error.componentId ? `${error.componentId}: ` : ''}${error.message}`))];
+  const lines = Array.from(new Set(errors.map((error) => `- ${error.componentId ? `${error.componentId}: ` : ''}${error.message}`)));
   return `${intro}\n${lines.slice(0, 20).join('\n')}`;
 }
 
@@ -312,7 +312,7 @@ export function catalogReference({ manifest = MANIFEST, write }) {
   const lines = [
     '### Shared props',
     '',
-    ...[...shared.keys()],
+    ...Array.from(shared.keys()),
     `- ${PARAMS_PROP} (an object): anything else the engine understands: { "scope": "like_for_like" }. Not on filters.`,
     `- ${SPAN_PROP} (a number): in a Dashboard of several columns, how many this component takes.`,
   ];

@@ -297,7 +297,7 @@ class ChartElement extends HTMLElement {
 
   // The attributes, as { name: value }
   get attributes_map() {
-    return Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
+    return Object.fromEntries(Array.from(this.attributes).map((attribute) => [attribute.name, attribute.value]));
   }
 
   build_spec() {
@@ -480,7 +480,7 @@ class ChartElement extends HTMLElement {
           setTimeout(() => this.downloadElement && !this.downloadElement.contains(this.shadowRoot.activeElement) && this.toggle_download_menu(false));
         }
         // A menu is walked with the arrows
-        const items = [...this.downloadElement.querySelectorAll('[role="menuitem"]')];
+        const items = Array.from(this.downloadElement.querySelectorAll('[role="menuitem"]'));
         const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
         if (step) {
           event.preventDefault();

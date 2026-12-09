@@ -338,7 +338,7 @@ const normalize = (lang) => String(lang ?? '').trim().toLowerCase().replace(/_/g
 function chain(lang) {
   const parts = normalize(lang).split('-').filter(Boolean);
   const languages = parts.map((_, index) => parts.slice(0, parts.length - index).join('-'));
-  return [...new Set([...languages, 'en'])];
+  return Array.from(new Set([...languages, 'en']));
 }
 
 // The texts given by the Host or the page, in `variables.messages`: { fr: { key: text } }

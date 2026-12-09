@@ -61,7 +61,7 @@ function rowLine(row) {
 // options: { maxLength (4000), maxRows (10) }
 export function describeView(state = {}, answers = [], { maxLength = MAX_LENGTH, maxRows = MAX_ROWS } = {}) {
   const lines = ['What the viewer sees in the dashboard.', ...selection(state)];
-  const shown = [...(answers instanceof Map ? answers.values() : answers)].filter((answer) => answer && Array.isArray(answer.rows));
+  const shown = Array.from(answers instanceof Map ? answers.values() : answers).filter((answer) => answer && Array.isArray(answer.rows));
   shown.forEach(({ spec, rows }, index) => {
     lines.push(`${index + 1}. ${heading(spec)}: ${rows.length} row${rows.length === 1 ? '' : 's'}${rows.length > maxRows ? `, the first ${maxRows}` : ''}`);
     rows.slice(0, maxRows).forEach((row) => lines.push(`   ${rowLine(row)}`));

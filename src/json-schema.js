@@ -48,7 +48,7 @@ function equal(a, b) {
 }
 
 // The length of a text as JSON Schema counts it: in characters, not UTF-16 units
-const length = (text) => [...text].length;
+const length = (text) => Array.from(text).length;
 
 function resolve(root, ref) {
   if (!ref.startsWith('#')) {
@@ -207,5 +207,5 @@ function check(root, schema, value, path, errors) {
 export function schemaErrors(schema, value, ref = '#') {
   const errors = [];
   check(schema, resolve(schema, ref), value, '', errors);
-  return [...new Set(errors)];
+  return Array.from(new Set(errors));
 }

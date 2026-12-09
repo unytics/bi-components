@@ -72,7 +72,7 @@ class TagElement extends A2uiLitElement {
     if (id) {
       wanted.set('data-a2ui-id', id);
     }
-    for (const { name } of [...element.attributes]) {
+    for (const { name } of Array.from(element.attributes)) {
       if (!wanted.has(name)) {
         element.removeAttribute(name);
       }
@@ -178,7 +178,7 @@ export function biCatalog({ source, onChange, functions = [], ...options } = {})
   dashboards += 1;
   const dashboardTag = `${TAG_PREFIX}dashboard${dashboards > 1 ? `-${dashboards}` : ''}`;
   const dashboard = dashboardElement({ source, onChange });
-  const entries = [...loaded.components.values()].map((api) => {
+  const entries = Array.from(loaded.components.values()).map((api) => {
     const component = byName.get(api.name);
     const element = component ? elementOf(component) : dashboard;
     return {

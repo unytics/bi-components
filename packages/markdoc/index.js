@@ -139,7 +139,7 @@ function htmlAttributes(attributes) {
 
 // The text between {% source-view %} and {% /source-view %}: the SQL, from a code block or from plain text
 function textOf(node) {
-  const nodes = [...node.walk()];
+  const nodes = Array.from(node.walk());
   const fences = nodes.filter((child) => child.type === 'fence');
   if (fences.length) {
     return fences.map((fence) => fence.attributes.content).join('\n').trim();
@@ -268,7 +268,7 @@ export function validateMarkdoc(source, { setup, measures, capabilities, diction
       sourceLines.push((node.lines?.[0] ?? 0) + 1);
     }
   }
-  const opening = new RegExp(`<(${[...ours].map(escapeRegExp).join('|')})(?=[\\s>])`, 'g');
+  const opening = new RegExp(`<(${Array.from(ours).map(escapeRegExp).join('|')})(?=[\\s>])`, 'g');
   const htmlLines = [];
   let line = 1;
   let last = 0;

@@ -90,7 +90,7 @@ export function regroup(rows, columns, asked, metrics, parts) {
       group[name] = !values.length ? null : how === 'sum' ? values[0] + (values[1] ?? 0) : how === 'min' ? Math.min(...values) : Math.max(...values);
     }
   }
-  return [...groups.values()].map((group) => {
+  return Array.from(groups.values()).map((group) => {
     const out = Object.fromEntries(columns.map((column) => [column, group[column]]));
     for (const name of metrics) {
       const ratio = parts[name]?.ratio;
@@ -178,7 +178,7 @@ function rowsPart(spec, engine, asked, period, { role, shift = null, aligned = t
   if (merging && aligned && !Object.keys(bins).length) {
     // Days of the period compared with that move onto one day: added up from the parts of each measure; a
     // measure without parts is kept, and asked again for those days together (mergedParts)
-    measures = [...new Set(metrics.flatMap((name) => engine.measures[name]?.parts?.ratio || [name]))];
+    measures = Array.from(new Set(metrics.flatMap((name) => engine.measures[name]?.parts?.ratio || [name])));
   }
   else if (regrouped) {  // what each measure is added up from
     for (const name of metrics) {
@@ -187,7 +187,7 @@ function rowsPart(spec, engine, asked, period, { role, shift = null, aligned = t
         fail(`${engine.name || 'The engine'} cannot answer ${reason} with ${name}: only sums, counts, minimums, maximums and their ratios${engine.ratioHint || ''} can be added up again`);
       }
     }
-    measures = [...new Set(metrics.flatMap((name) => engine.measures[name].parts.ratio || [name]))];
+    measures = Array.from(new Set(metrics.flatMap((name) => engine.measures[name].parts.ratio || [name])));
   }
   if (!measures.length && engine.valuesMeasure) {  // the values of a dimension, for an engine that needs a measure
     measures = [engine.valuesMeasure];
@@ -263,7 +263,7 @@ export function mergedDays(before, [start, end], shift) {
       found.set(moved, [...(found.get(moved) || []), day]);
     }
   }
-  return [...found].filter(([, days]) => days.length > 1).map(([day, days]) => [day, [days[0], days[days.length - 1]]]);
+  return Array.from(found).filter(([, days]) => days.length > 1).map(([day, days]) => [day, [days[0], days[days.length - 1]]]);
 }
 
 // For the measures that cannot be added up (a distinct count), one query for each day of `merged`: its days of the

@@ -151,7 +151,7 @@ export function scatterPoints(rows, { by, x, y, size, color }) {
     maxSize = Math.max(maxSize, Math.abs(point.size ?? 0));
     groups.get(group).push(point);
   }
-  return { groups: [...groups].map(([name, points]) => ({ name, points })), labelValues, maxSize };
+  return { groups: Array.from(groups).map(([name, points]) => ({ name, points })), labelValues, maxSize };
 }
 
 // The diameter of a point whose size is `value`, in pixels: its area follows the value. The biggest gets
@@ -261,7 +261,7 @@ export function heatmapCells(rows, { x, y, measure, sorted = true }) {
       max = Math.max(max, value);
     }
   }
-  const labels = (map) => (sorted ? [...map.keys()].sort(byLabel) : [...map.keys()]);
+  const labels = (map) => (sorted ? Array.from(map.keys()).sort(byLabel) : Array.from(map.keys()));
   return { xLabels: labels(values.x), yLabels: labels(values.y), cells, values, min: cells.length ? min : 0, max: cells.length ? max : 0 };
 }
 

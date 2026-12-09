@@ -67,7 +67,7 @@ function oneCall(sql) {
   return depth === 1;
 }
 
-const references = (sql) => [...sql.matchAll(REFERENCE)].map((match) => match[1]);
+const references = (sql) => Array.from(sql.matchAll(REFERENCE)).map((match) => match[1]);
 
 // Reads and checks a file of measures (its JSON), as `load_measures` does in Python. Throws MeasuresError with
 // every problem found. `defaults` fills what a <source-table> knows: { table, time_column }.
@@ -569,7 +569,7 @@ export function modelFor(models, payload) {
     return owner;
   }
   const homes = asked.map((name) => [name, models.findIndex((model) => has(model, name))]).filter(([, index]) => index >= 0);
-  const distinct = [...new Set(homes.map(([, index]) => index))].sort((a, b) => a - b);
+  const distinct = Array.from(new Set(homes.map(([, index]) => index))).sort((a, b) => a - b);
   if (distinct.length > 1) {
     const first = homes.find(([, index]) => index === distinct[0])[0];
     const second = homes.find(([, index]) => index === distinct[1])[0];

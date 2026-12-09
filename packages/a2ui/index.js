@@ -232,12 +232,12 @@ export function validateA2ui(messages, { catalogId = CATALOG_ID, surfaceId, root
     if (surfaceId !== undefined && id !== surfaceId) {
       continue;
     }
-    const items = [...surface.components.values()].map(item);
+    const items = Array.from(surface.components.values()).map(item);
     const errors = [];
     for (const entry of items) {
       const from = entry.catalogId ?? surface.catalogId;
       if (from === catalogId && !ours.has(entry.name)) {
-        errors.push({ code: 'unknown-component', componentId: entry.id, message: `${entry.name} is not a component of this catalog: ${[...ours].join(', ')}` });
+        errors.push({ code: 'unknown-component', componentId: entry.id, message: `${entry.name} is not a component of this catalog: ${Array.from(ours).join(', ')}` });
       }
     }
     if (!surface.components.has(root)) {
@@ -266,5 +266,5 @@ export function a2uiToDashboardJson(messages, { surfaceId, root = 'root', manife
   if (!surface?.components.has(root)) {
     return null;
   }
-  return treeToDashboardJson([...surface.components.values()].map(item), root, { manifest }).json;
+  return treeToDashboardJson(Array.from(surface.components.values()).map(item), root, { manifest }).json;
 }

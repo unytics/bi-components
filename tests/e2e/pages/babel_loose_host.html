@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>embedDashboard compiled again by Babel in loose mode</title>
+  <!-- tests/e2e/run.mjs answers both files of dist/ compiled again by Babel: the Host module, and bi-components.js
+       here (the data, on DuckDB-WASM) and in the frame -->
+  <script src="../../../dist/bi-components.js"></script>
+</head>
+<body>
+  <div id="dashboard" style="height: 900px"></div>
+
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
+
+  <template id="dashboard-template">
+    <value-filter dimension="channel" type="segmented" table="orders"></value-filter>
+    <score-card title="Orders" table="orders" measure="count(*)"></score-card>
+    <bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
+    <data-table table="orders" by="country" measure="sum(revenue), count(*)"></data-table>
+  </template>
+
+  <script type="module">
+    import { embedDashboard, validateTableSpec } from '../../../dist/bi-components-host.js';
+
+    const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
+    const tables = { orders: columns.map((column) => column.column_name) };
+    window.embedded = embedDashboard(document.getElementById('dashboard'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      async resolveQuery(spec) {
+        validateTableSpec(spec, tables);
+        const { rows } = await window.dashboard.query(spec);
+        return { rows, meta: {} };
+      },
+    });
+  </script>
+</body>
+</html>

@@ -142,7 +142,7 @@ export function shareOf(value, scale) {
 // ---- link="https://shop.example.com/stores/{store}": a link per row ----
 
 // The names between braces, in the order written: "/s/{store}?c={city}" -> ["store", "city"]
-export const linkNames = (template) => [...String(template ?? '').matchAll(/\{([^{}]+)\}/g)].map((match) => match[1].trim());
+export const linkNames = (template) => Array.from(String(template ?? '').matchAll(/\{([^{}]+)\}/g)).map((match) => match[1].trim());
 
 // An address a link may open: http, https, or relative to the page. Not javascript:, data:, nor "//host"
 // (another site, written as if it were a path). Tabs and line breaks, which a browser drops from an address,
@@ -190,7 +190,7 @@ export function sparklineSpec(spec, metrics, rows, grain) {
   if (!by || !metrics.length || !rows.length || !grain) {
     return null;
   }
-  const values = [...new Set(rows.map((row) => row[by]).filter((value) => value !== null && value !== undefined))].slice(0, SPARKLINE_ROWS);
+  const values = Array.from(new Set(rows.map((row) => row[by]).filter((value) => value !== null && value !== undefined))).slice(0, SPARKLINE_ROWS);
   if (!values.length) {
     return null;
   }
@@ -220,7 +220,7 @@ export function sparklineSeries(result, keys, metrics) {
     return { lines, key };
   }
   const stamp = (value) => (value instanceof Date ? value.toISOString() : String(value));
-  const periods = [...new Set(rows.map((row) => stamp(row[time])))].sort();
+  const periods = Array.from(new Set(rows.map((row) => stamp(row[time])))).sort();
   const place = new Map(periods.map((period, index) => [period, index]));
   for (const row of rows) {
     const id = key(row);

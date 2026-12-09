@@ -35,7 +35,7 @@ export function drawPanels(element, { rows, meta = {} }, spec, echarts) {
     const content = element.contentElement;
     content.innerHTML = `<div class="bic-panels">${panels.map(() => '<div class="bic-panel"></div>').join('')}</div><div class="bic-panels-cut"></div>`;
     const group = `bic-panels-${element.uid}`;
-    const charts = [...content.querySelectorAll('.bic-panel')].map((panel) => {
+    const charts = Array.from(content.querySelectorAll('.bic-panel')).map((panel) => {
       const chart = element.init_chart(panel);
       chart.group = group;
       return chart;

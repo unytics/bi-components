@@ -71,7 +71,7 @@ export function mcpAppResource({ uri = 'ui://bi-components/dashboard.html', scri
   if (!Array.isArray(resources) || resources.some((resource) => typeof resource !== 'string')) {
     throw new Error('resources must be a list of addresses');
   }
-  const domains = [...new Set([origin(script, 'script'), ...resources.map((resource) => origin(resource, 'A resource'))])];
+  const domains = Array.from(new Set([origin(script, 'script'), ...resources.map((resource) => origin(resource, 'A resource'))]));
   const text = [
     '<!doctype html>',
     `<html lang="${String(lang).replace(/[^\w-]/g, '')}">`,

@@ -99,6 +99,8 @@
   "devDependencies": {
     "@a2ui/lit": "0.17.0",
     "@a2ui/web_core": "0.17.0",
+    "@babel/core": "7.29.0",
+    "@babel/preset-env": "7.29.0",
     "@duckdb/duckdb-wasm": "1.32.0",
     "@electric-sql/pglite": "0.6.3",
     "@json-render/core": "0.23.2",
