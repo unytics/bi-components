@@ -13,8 +13,7 @@
 
 ## Examples · 1 · Static page
 
-- [GitHub stars](https://unytics.io/bi-components/examples/github-stars/)
-- [Conference proposals](https://unytics.io/bi-components/examples/conference-proposals/)
+- [Data from any API](https://unytics.io/bi-components/examples/conference-proposals/)
 - [Cube: from the browser, or through your backend](https://unytics.io/bi-components/examples/cube/)
 - [Metrics documentation in Docusaurus](https://unytics.io/bi-components/examples/docusaurus-site/)
 
