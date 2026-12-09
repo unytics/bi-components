@@ -3626,7 +3626,7 @@
 <li>Tout passe : <code>npm test</code>, <code>npm run build</code>, <code>mkdocs build --strict</code>, les tests Python, les tests e2e touchés (Chromium en local, trois navigateurs en CI).</li>
 <li>Ajouter sa ligne au <code>## Unreleased</code> de <code>CHANGELOG.md</code> (section Documentation, §5), et cocher la ligne du plan dans ce document.</li>
 <li>Ne jamais nommer le premier client : écrire « un grand réseau de distribution ». Aucun nom de modèle dans les commits ni les PR.</li>
-<li>Ouvrir la PR ; <strong>ne la fusionner qu'avec l'accord du mainteneur</strong>.</li>
+<li>Ouvrir la PR. <strong>Le mainteneur a approuvé la fusion sur main de chaque PR de ce plan, dès que la CI est verte</strong> ; ne jamais désactiver ni affaiblir un test pour y arriver.</li>
 </ol>
 <h2 id="1-en-dix-lignes">1. En dix lignes<a class="headerlink" href="#1-en-dix-lignes" title="Permanent link">¶</a></h2>
 <table>
@@ -4625,13 +4625,13 @@ Compare
 <hr />
 <h2 id="6-questions-pour-le-mainteneur">6. Questions pour le mainteneur<a class="headerlink" href="#6-questions-pour-le-mainteneur" title="Permanent link">¶</a></h2>
 <ol>
-<li><strong>Quel Streamlit en ligne ?</strong> Je garde <code>streamlit-basic</code> et retire le playground Streamlit. Autre choix : ajouter à <code>streamlit-basic</code> une conversation enregistrée (<code>conversation</code> de Python), ce qui en ferait la démo exacte du cas d'origine. C'est une démo nouvelle, que la stratégie arrête ; mais c'est la seule qui sert l'axe 2.</li>
+<li><strong>Quel Streamlit en ligne ?</strong> Réglé : <code>streamlit-basic</code> reste tel quel pour l'instant ; le playground Streamlit est retiré.</li>
 <li><strong>« Geler » veut-il dire « encore testé en CI » ?</strong> La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.</li>
 <li><strong>L'app Vue</strong> : réglé. Gardée, en ligne en statique, avec ses deux sources ; React est en ligne en bac à sable.</li>
-<li><strong>Le serveur MCP en ligne</strong> : le garder jusqu'à 2.0.0 en attendant la vérification dans un client, ou le couper maintenant et ne garder que <code>npx bi-components mcp</code> ?</li>
+<li><strong>Le serveur MCP en ligne</strong> : réglé, il reste en ligne.</li>
 <li><strong>Cube</strong> : réglé. En ligne, la version interrogée depuis le navigateur ; deux sources (statique, bac à sable) ; la version derrière un backend est décrite dans la même page, sans service en ligne.</li>
 <li><strong>Supabase</strong> : réglé. La démo en ligne est vérifiée sur un vrai projet (#115), le connecteur reste dans le menu.</li>
-<li><strong>A2UI et json-render</strong> : garder les deux conversations, ou seulement Markdoc, la plus naturelle (stratégie §7) ?</li>
+<li><strong>A2UI et json-render</strong> : réglé, les trois conversations (A2UI, json-render, Markdoc) restent telles quelles.</li>
 <li><strong>Ordre des onglets</strong> : Guides avant Examples (proposé), ou garder Examples en premier pour montrer avant d'expliquer ?</li>
 </ol>
 
