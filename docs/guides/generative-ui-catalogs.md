@@ -78,7 +78,7 @@ The components have problems. Fix them and send the components again:
 - by_country: "contry" is not a dimension the server knows. Did you mean "country"? The dimensions are: country, channel, category, customer_type, order_amount.
 ```
 
-Components of other catalogs (a `Text`, a `Row` of the basic catalog) are left to them; what they hold is checked. `a2uiToDashboardJson(messages)` gives the JSON form alone, for `dashboardToHtml` or a Python backend.
+Components of other catalogs (a `Text`, a `Row` of the basic catalog) are left to them; what they hold is checked. For charts side by side, keep the `Row` of the basic catalog, or `span` on the grid of the `Dashboard`: the catalog has no row of its own, as `<bi-row>` is layout, not a component. `a2uiToDashboardJson(messages)` gives the JSON form alone, for `dashboardToHtml` or a Python backend.
 
 The validator runs in your agent and in the browser. It is a first line: your engine, on the server, decides what is answered, with the rights of the viewer. See [Security](security.md).
 

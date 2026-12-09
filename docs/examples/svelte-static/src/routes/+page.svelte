@@ -62,7 +62,7 @@
   <span class="note" data-testid="rows">{rows === null ? 'Loading orders.csv' : `${rows.toLocaleString('en')} orders in DuckDB-WASM`}</span>
 </div>
 
-<div class="bic-dashboard">
+<bi-dashboard>
   <period-filter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29"></period-filter>
   <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
   <value-filter dimension="country" type="select" label="Country"></value-filter>
@@ -72,13 +72,13 @@
   <score-card title="Average order" measure="avg_order_value" compare="year"></score-card>
   <score-card title="Web share" measure="web_share" compare="year"></score-card>
 
-  <div class="bic-row">
+  <bi-row>
     <bar-chart title="{MEASURES[measure]} by country" {measure} by="country" sort-by="{measure} desc" height="300px"></bar-chart>
     <line-chart title="{MEASURES[measure]} by week" {measure} time="week" height="300px"></line-chart>
-  </div>
-  <div class="bic-row">
+  </bi-row>
+  <bi-row>
     <bar-chart title="{MEASURES[measure]} by month and channel" {measure} time="month" breakdown-by="channel" stacked height="300px"></bar-chart>
     <pie-chart title="Orders by category" measure="orders" by="category" height="300px"></pie-chart>
-  </div>
+  </bi-row>
   <data-table title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc"></data-table>
-</div>
+</bi-dashboard>

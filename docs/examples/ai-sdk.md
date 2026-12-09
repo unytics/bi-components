@@ -23,7 +23,7 @@ The input of the tool: a list of tags, one object each.
 ```json
 { "title": "Revenue by country and by channel",
   "dashboard": [
-    { "tag": "div", "class": "bic-row", "children": [
+    { "tag": "bi-row", "children": [
       { "tag": "score-card", "measure": "revenue", "compare": "year" },
       { "tag": "score-card", "measure": "orders", "compare": "year" }
     ] },

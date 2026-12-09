@@ -91,7 +91,7 @@ The package also holds:
 | `bi-components/react`, `bi-components/vue` | Components for React and Vue, with types: see [React, Vue, Svelte](frameworks.md#react-and-vue-components). React and Vue are not installed with the package: your app has its own. |
 | `bi-components/theme.css` | The [theme file](customization.md#the-theme-file), to copy and change. |
 | `bi-components/layout.css` | The [layout](customization.md#layout) of the page around the components, for a page of your own. |
-| `bi-components/conversation.css` | The look of a conversation with a model: `<bi-conversation>`, `<bi-message role>`, `<artifact-card>`, or the classes `.bic-thread`, `.bic-message-user`, `.bic-message-assistant`, `.bic-artifact-card`. The comment at the top of the file lists them. |
+| `bi-components/conversation.css` | The look of a conversation with a model: `<bi-conversation>`, `<bi-message from="user">`, `<bi-message from="assistant">`, `<bi-artifact-card>`. The comment at the top of the file lists them. |
 | `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
 | `bi-components/schema/*.json` | The [contract](query-engine.md#the-contract). |
 

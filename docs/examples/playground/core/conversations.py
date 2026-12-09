@@ -14,10 +14,10 @@ OVERVIEW_V1 = """\
 <score-card measure="revenue"></score-card>
 <score-card measure="orders"></score-card>
 <score-card measure="avg_order_value"></score-card>
-<div class="bic-row">
+<bi-row>
   <line-chart measure="revenue" time="month" title="Monthly revenue" height="280px"></line-chart>
   <data-table by="country" measure="revenue,orders,avg_order_value" sort-by="revenue" title="By country"></data-table>
-</div>
+</bi-row>
 """
 
 OVERVIEW_V2 = """\
@@ -28,10 +28,10 @@ OVERVIEW_V2 = """\
 <score-card measure="revenue" compare="year"></score-card>
 <score-card measure="orders" compare="year"></score-card>
 <score-card measure="avg_order_value" compare="year"></score-card>
-<div class="bic-row">
+<bi-row>
   <line-chart measure="revenue" time="month" compare="year" title="Monthly revenue vs last year" height="280px"></line-chart>
   <bar-chart measure="revenue" by="country" breakdown-by="channel" stacked horizontal sort-by="revenue" title="Revenue by country and channel" height="280px"></bar-chart>
-</div>
+</bi-row>
 <data-table by="country" measure="revenue,orders,avg_order_value" sort-by="revenue" title="Countries"></data-table>
 """
 
@@ -55,10 +55,10 @@ REPORT_V1 = """\
   </section>
   <section>
     <h2>Channels</h2>
-    <div class="bic-row">
+    <bi-row>
       <bar-chart measure="revenue" by="channel" sort-by="revenue" title="Revenue" height="260px"></bar-chart>
       <line-chart measure="discount_rate" time="month" breakdown-by="channel" title="Discount rate" height="260px"></line-chart>
-    </div>
+    </bi-row>
   </section>
   <section>
     <h2>Countries</h2>
@@ -75,7 +75,7 @@ REPORT_V2 = """\
 <score-card measure="orders" compare="year"></score-card>
 <score-card measure="avg_order_value" compare="year"></score-card>
 <score-card measure="discount_rate" compare="year"></score-card>
-<div class="bic-row">
+<bi-row>
   <tab-group>
     <section>
       <h2>Trend</h2>
@@ -96,7 +96,7 @@ REPORT_V2 = """\
     <p><small>Click a country to filter the page.</small></p>
     <ol id="ranking"></ol>
   </section>
-</div>
+</bi-row>
 
 <details>
   <summary>How these figures are computed</summary>
@@ -142,10 +142,10 @@ DISCOUNTS_V1 = """\
 <score-card measure="discount_rate"></score-card>
 <score-card measure="revenue"></score-card>
 <score-card measure="net_revenue"></score-card>
-<div class="bic-row">
+<bi-row>
   <bar-chart measure="discount_rate" by="channel" sort-by="discount_rate" title="Discount rate by channel" height="280px"></bar-chart>
   <bar-chart measure="discount_rate" by="category" horizontal sort-by="discount_rate" title="Discount rate by category" height="280px"></bar-chart>
-</div>
+</bi-row>
 """
 
 DISCOUNTS_V2 = """\
@@ -155,10 +155,10 @@ DISCOUNTS_V2 = """\
 <score-card measure="discount_rate" compare="year"></score-card>
 <score-card measure="revenue" compare="year"></score-card>
 <score-card measure="net_revenue" compare="year"></score-card>
-<div class="bic-row">
+<bi-row>
   <bar-chart measure="discount_rate" by="channel" sort-by="discount_rate" title="Discount rate by channel" height="280px"></bar-chart>
   <line-chart measure="discount_rate" time="month" breakdown-by="channel" title="Discount rate over time" height="280px"></line-chart>
-</div>
+</bi-row>
 <data-table by="channel" measure="revenue,net_revenue,discount_rate,orders" sort-by="revenue" title="Revenue before and after discounts"></data-table>
 """
 
@@ -215,14 +215,14 @@ MIX_V2 = """\
 <score-card measure="revenue"></score-card>
 <score-card measure="avg_order_value"></score-card>
 <score-card measure="units"></score-card>
-<div class="bic-row">
+<bi-row>
   <section>
     <h2>Revenue and average order value by category</h2>
     <p><small>Click a bar to filter the page.</small></p>
     <div id="mix"></div>
   </section>
   <line-chart measure="revenue" time="month" title="Monthly revenue" height="320px"></line-chart>
-</div>
+</bi-row>
 
 <script type="module">
   const { dashboard, echarts } = window;
@@ -279,18 +279,18 @@ MIX_V2 = """\
 
 MARGIN_V1 = """\
 <h1>Revenue and margin by country</h1>
-<div class="bic-row">
+<bi-row>
   <bar-chart measure="revenue" by="country" sort-by="revenue" title="Revenue" height="280px"></bar-chart>
   <bar-chart measure="profit_margin" by="country" sort-by="profit_margin" title="Profit margin" height="280px"></bar-chart>
-</div>
+</bi-row>
 """
 
 MARGIN_V2 = """\
 <h1>Revenue and discounts by country</h1>
-<div class="bic-row">
+<bi-row>
   <bar-chart measure="revenue" by="country" sort-by="revenue" title="Revenue" height="280px"></bar-chart>
   <bar-chart measure="net_revenue" by="country" sort-by="net_revenue" title="Net revenue (after discounts)" height="280px"></bar-chart>
-</div>
+</bi-row>
 <data-table by="country" measure="revenue,net_revenue,discount_rate" sort-by="revenue" title="Detail"></data-table>
 """
 
@@ -380,10 +380,10 @@ CUBE_V1 = """\
 <score-card measure="orders" compare="year"></score-card>
 <score-card measure="avg_order_value" compare="year"></score-card>
 <line-chart measure="revenue" time="week" compare="year" title="Weekly revenue vs last year" height="280px"></line-chart>
-<div class="bic-row">
+<bi-row>
   <bar-chart measure="revenue" by="country" sort-by="revenue" title="Revenue by country" height="260px"></bar-chart>
   <data-table by="category" measure="revenue,orders,avg_order_value" sort-by="revenue" title="Categories"></data-table>
-</div>
+</bi-row>
 """
 
 CUBE_V2 = """\
@@ -395,10 +395,10 @@ CUBE_V2 = """\
 <score-card measure="orders" compare></score-card>
 <score-card measure="avg_order_value" compare></score-card>
 <line-chart measure="revenue" time="week" compare title="Weekly revenue" height="280px"></line-chart>
-<div class="bic-row">
+<bi-row>
   <bar-chart measure="revenue" by="country" sort-by="revenue" title="Revenue by country" height="260px"></bar-chart>
   <data-table by="category" measure="revenue,orders,avg_order_value" sort-by="revenue" title="Categories"></data-table>
-</div>
+</bi-row>
 """
 
 
@@ -421,10 +421,10 @@ EXPLORE_HEAD = """\
   from orders o join countries c using (country)
   group by 1, 2, 3
 </source-view>
-<div class="bic-row">
+<bi-row>
   <bar-chart table="regional_sales" measure="sum(revenue) as Revenue" by="region" breakdown-by="category" stacked title="Revenue by region and category"></bar-chart>
   <bar-chart table="regional_sales" measure='sum(revenue) / max(population_m) as "Revenue per million people"' by="country" title="Revenue per million people" format="eur"></bar-chart>
-</div>
+</bi-row>
 """
 
 EXPLORE_RANKS = """\

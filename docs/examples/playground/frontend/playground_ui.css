@@ -95,7 +95,7 @@
 .pg-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scroll-behavior: smooth; }
 /* The thread, its messages and the cards of the dashboards: conversation.css of BI Components, served before this
    file (core/playground.py, interface_css). Below, what is the playground's own. */
-.pg .bic-artifact-card[aria-current="true"] { background: #fdfcfa; }
+.pg bi-artifact-card > [aria-current="true"] { background: #fdfcfa; }
 .pg-actions { display: flex; gap: 2px; margin: 8px 0 0 -6px; }
 .pg-actions .pg-icon-btn { color: var(--faint); }
 .pg-actions .pg-icon-btn:hover { color: var(--ink-2); }

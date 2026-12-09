@@ -35,6 +35,8 @@
 //   'ignored' when it does nothing there (a warning). Neither is in the reference of a sandboxed dashboard.
 //   'engine': refused, unless the engine says it takes it (<source-view>: `views` in its capabilities). Then it is
 //   in the reference, with `sandboxSummary`.
+// - css: a tag of layout.css, with no attribute and no JavaScript: no component defines it (<bi-row>)
+// - internal (a tag): for a page of your own, not for a dashboard; never shown in the generated texts
 // - only: 'table', as for an attribute: the tag asks the engine for its tables, which only an engine that takes SQL
 //   expressions answers
 
@@ -313,9 +315,24 @@ export const MANIFEST = {
     },
     'tab-group': {
       kind: 'layout',
-      summary: 'Tabs: one <section> at a time, named by its first heading. Elsewhere, tags in reading order, no CSS: the page lays them out; <div class="bic-row"> puts its children side by side.',
+      summary: 'Tabs: one <section> at a time, named by its first heading.',
       example: '<tab-group><section><h2>Sales</h2><bar-chart measure="revenue" by="region"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>',
       content: 'sections',
+      attributes: {},
+    },
+    'bi-row': {
+      kind: 'layout',
+      css: true,
+      summary: 'Side by side, stacked on a narrow screen. Elsewhere, the page lays the tags out in order: no CSS.',
+      example: '<bi-row><line-chart measure="revenue"></line-chart><pie-chart measure="revenue" by="region"></pie-chart></bi-row>',
+      attributes: {},
+    },
+    'bi-dashboard': {
+      kind: 'layout',
+      css: true,
+      internal: true,
+      summary: 'A page of your own: its children get the layout of a dashboard, as the <body> of a frame does.',
+      example: '<bi-dashboard><h1>Sales</h1><score-card measure="revenue"></score-card></bi-dashboard>',
       attributes: {},
     },
     'url-state': {

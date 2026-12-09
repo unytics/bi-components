@@ -9,7 +9,7 @@ provides the components below, and lays them out.
 
 - Never reference external scripts, styles, images or fonts: the frame cannot load them.
 - Layout: the tags in reading order, no CSS and no class: the frame lays them out (consecutive score cards
-  and filters share a row, each chart and table is a card). Start with one <h1>. <div class="bic-row"> puts
+  and filters share a row, each chart and table is a card). Start with one <h1>. <bi-row> puts
   its children side by side; <tab-group> holds <section>s, one tab each, named by their first <h2>.
 - On paper: class="page-break" starts a new sheet, "print-only" shows an element on paper only,
   "no-print" hides it there.

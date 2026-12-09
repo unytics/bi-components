@@ -227,7 +227,7 @@ The option is off by default: without it the frame is never asked, and `print()`
 
 ## 6. Give dashboards a look
 
-The Host decides the look, the dashboard never does. Each frame gets `layout.css`, which lays out the tags in reading order (the model writes no CSS and no class but `bic-row`), then your theme file and stylesheets (`resources`), your rules (`css`), `theme` and `lang`. Leave `layout.css` out with `layout: false`, or give the frames a CSS framework the model knows. Every option, with examples: [Theme, layout, formats, language: in a sandboxed frame](customization.md#in-a-sandboxed-frame).
+The Host decides the look, the dashboard never does. Each frame gets `layout.css`, which lays out the tags in reading order (the model writes no CSS and no class: `<bi-row>` puts charts side by side), then your theme file and stylesheets (`resources`), your rules (`css`), `theme` and `lang`. Leave `layout.css` out with `layout: false`, or give the frames a CSS framework the model knows. Every option, with examples: [Theme, layout, formats, language: in a sandboxed frame](customization.md#in-a-sandboxed-frame).
 { #a-css-framework-for-generated-dashboards }
 
 ## An engine in the browser: DuckDB-WASM, Cube

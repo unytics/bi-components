@@ -120,8 +120,8 @@ class BundlerTest(unittest.TestCase):
     def test_the_thread_takes_the_conversation_css_of_the_library(self):
         # conversation.css of BI Components first, then the playground's own rules, which may override it
         css = playground.interface_css()
-        self.assertLess(css.index(".bic-message-user"), css.index(".pg {"))
-        self.assertIn('class="bic-message-user"', (bundler.FRONTEND / "playground_ui.js").read_text(encoding="utf-8"))
+        self.assertLess(css.index('bi-message[from="user"]'), css.index(".pg {"))
+        self.assertIn('<bi-message from="user">', (bundler.FRONTEND / "playground_ui.js").read_text(encoding="utf-8"))
 
     def test_fonts_are_embedded_when_they_can_be_fetched(self):
         css = bundler.font_faces(self.cache, lambda url: b"font")
@@ -364,14 +364,14 @@ class ConversationsTest(unittest.TestCase):
         for conversation_id, dashboard in self.dashboards():
             with self.subTest(conversation=conversation_id, dashboard=dashboard["title"]):
                 self.assertNotRegex(dashboard["html"], r"<style|\bstyle=|\.style\b|cssText")
-                # The one class of layout.css a model writes, and no other (no CSS framework)
-                self.assertEqual(set(re.findall(r'class="([^"]*)"', dashboard["html"])) - {"bic-row"}, set())
+                # No class: <bi-row> puts components side by side (no CSS framework, no class of layout.css)
+                self.assertEqual(set(re.findall(r'class="([^"]*)"', dashboard["html"])), set())
         css = (HERE / "core" / "dashboard.css").read_text(encoding="utf-8")
         self.assertNotRegex(css, r"url\(|@import|https?://")
 
     def test_system_prompt_has_the_dictionary_placeholders(self):
         prompt = (HERE / "core" / "system_prompt.md").read_text(encoding="utf-8")
-        for expected in ("{{dictionary}}", "<score-card", "<bar-chart", "<data-table", "window.dashboard.query", "no CSS and no class", 'class="bic-row"', "<tab-group>"):
+        for expected in ("{{dictionary}}", "<score-card", "<bar-chart", "<data-table", "window.dashboard.query", "no CSS and no class", "<bi-row", "<tab-group>"):
             self.assertIn(expected, prompt)
 
 

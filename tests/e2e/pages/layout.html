@@ -9,17 +9,17 @@
 </head>
 <body>
   <h1>Sales overview</h1>
-  <p>A dashboard with no class but bic-row and no CSS: layout.css lays it out.</p>
+  <p>A dashboard with no class and no CSS: layout.css lays it out.</p>
   <period-filter presets="all,90d,ytd"></period-filter>
   <value-filter dimension="country" type="segmented"></value-filter>
   <score-card measure="revenue" title="Revenue"></score-card>
   <score-card measure="revenue" title="Orders"></score-card>
   <score-card measure="revenue" title="Average order value"></score-card>
   <score-card measure="revenue" title="Units"></score-card>
-  <div class="bic-row">
+  <bi-row>
     <bar-chart id="left" measure="revenue" by="country" title="Revenue by country"></bar-chart>
     <bar-chart id="right" measure="revenue" by="channel" title="Revenue by channel"></bar-chart>
-  </div>
+  </bi-row>
   <tab-group>
     <section>
       <h2>Countries</h2>

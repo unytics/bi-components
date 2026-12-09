@@ -528,8 +528,16 @@ export interface OptionFilterAttributes {
   default?: string;
 }
 
-/** <tab-group>: Tabs: one <section> at a time, named by its first heading. Elsewhere, tags in reading order, no CSS: the page lays them out; <div class="bic-row"> puts its children side by side. */
+/** <tab-group>: Tabs: one <section> at a time, named by its first heading. */
 export interface TabGroupAttributes {
+}
+
+/** <bi-row>: Side by side, stacked on a narrow screen. Elsewhere, the page lays the tags out in order: no CSS. */
+export interface BiRowAttributes {
+}
+
+/** <bi-dashboard>: A page of your own: its children get the layout of a dashboard, as the <body> of a frame does. */
+export interface BiDashboardAttributes {
 }
 
 /** <url-state>: A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing. */
@@ -695,6 +703,8 @@ export interface TagAttributes {
   'value-filter': ValueFilterAttributes;
   'option-filter': OptionFilterAttributes;
   'tab-group': TabGroupAttributes;
+  'bi-row': BiRowAttributes;
+  'bi-dashboard': BiDashboardAttributes;
   'url-state': UrlStateAttributes;
   'source-table': SourceTableAttributes;
   'source-view': SourceViewAttributes;

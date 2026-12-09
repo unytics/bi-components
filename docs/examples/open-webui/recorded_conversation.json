@@ -9,13 +9,13 @@
     {
       "tool": "show_dashboard",
       "arguments": {
-        "html": "<h2>Revenue by country and channel</h2>\n<div class=\"bic-row\">\n  <score-card measure=\"revenue\"></score-card>\n  <score-card measure=\"orders\"></score-card>\n  <score-card measure=\"avg_order_value\"></score-card>\n</div>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n  <bar-chart measure=\"profit\" by=\"channel\"></bar-chart>\n</div>\n<line-chart measure=\"revenue\" time=\"month\" breakdown-by=\"channel\"></line-chart>"
+        "html": "<h2>Revenue by country and channel</h2>\n<bi-row>\n  <score-card measure=\"revenue\"></score-card>\n  <score-card measure=\"orders\"></score-card>\n  <score-card measure=\"avg_order_value\"></score-card>\n</bi-row>\n<bi-row>\n  <bar-chart measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n  <bar-chart measure=\"profit\" by=\"channel\"></bar-chart>\n</bi-row>\n<line-chart measure=\"revenue\" time=\"month\" breakdown-by=\"channel\"></line-chart>"
       }
     },
     {
       "tool": "show_dashboard",
       "arguments": {
-        "html": "<h2>Revenue by country and channel</h2>\n<div class=\"bic-row\">\n  <score-card measure=\"revenue\"></score-card>\n  <score-card measure=\"orders\"></score-card>\n  <score-card measure=\"avg_order_value\"></score-card>\n</div>\n<div class=\"bic-row\">\n  <bar-chart measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n  <bar-chart measure=\"revenue\" by=\"channel\"></bar-chart>\n</div>\n<line-chart measure=\"revenue\" time=\"month\" breakdown-by=\"channel\"></line-chart>"
+        "html": "<h2>Revenue by country and channel</h2>\n<bi-row>\n  <score-card measure=\"revenue\"></score-card>\n  <score-card measure=\"orders\"></score-card>\n  <score-card measure=\"avg_order_value\"></score-card>\n</bi-row>\n<bi-row>\n  <bar-chart measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n  <bar-chart measure=\"revenue\" by=\"channel\"></bar-chart>\n</bi-row>\n<line-chart measure=\"revenue\" time=\"month\" breakdown-by=\"channel\"></line-chart>"
       }
     },
     {

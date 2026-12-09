@@ -35,6 +35,16 @@ const LOCAL_ADDRESS = /^(data:|blob:|about:|#|javascript:)/i;
 
 // The content of these tags is not HTML
 const RAW_TEXT = ['script', 'style'];
+// Elements that never have content: no closing tag
+const VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
+
+// The classes of layout.css until 1.11, replaced by tags in 1.12.0: class -> tag
+const ROW = 'bi-row';
+const OLD_CLASSES = { 'bic-row': 'bi-row', 'bic-dashboard': 'bi-dashboard' };
+const oldClasses = (attributes) => {
+  const value = attributes.find((attribute) => attribute.name === 'class')?.value || '';
+  return value.split(/\s+/).filter((word) => Object.hasOwn(OLD_CLASSES, word));
+};
 
 // Names with a hyphen that HTML, SVG and MathML already own: they are not custom elements
 const NOT_CUSTOM = ['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph'];
@@ -159,16 +169,19 @@ const ATTRIBUTE = /([^\s/>=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
 // A small scanner, not an HTML parser: it finds the tags the validator needs (custom elements, whose name
 // has a hyphen, and <script>, <link>, <img>, <iframe>), opening and closing, with their attributes and their
 // offset in the text. Comments and the content of <script> and <style> are skipped, and so is the content
-// of the tags named in `rawText` (the SQL of a <source-view> may hold a "<").
+// of the tags named in `rawText` (the SQL of a <source-view> may hold a "<"). Any element with a class of
+// layout.css until 1.11 (bic-row, bic-dashboard) is found too, with its attributes. The closing tag of a tag named in `count` has `children`: the number of elements
+// right inside it (unclosed elements end at the closing tag of an element that holds them).
 //
 //   scanHtml('<bar-chart measure="revenue" stacked></bar-chart>')
 //   -> [{ type: 'open', name: 'bar-chart', offset: 0, selfClosed: false,
 //         attributes: [{ name: 'measure', value: 'revenue', offset: 11 }, { name: 'stacked', value: null, offset: 29 }] },
 //       { type: 'close', name: 'bar-chart', offset: 37 }]
-export function scanHtml(html, { rawText = [] } = {}) {
+export function scanHtml(html, { rawText = [], count = [] } = {}) {
   const text = String(html ?? '');
   const wanted = (name) => (name.includes('-') && !NOT_CUSTOM.includes(name)) || Object.hasOwn(RESOURCES, name);
   const tags = [];
+  const stack = [];  // the elements open: { name, children }, children counted for the tags of `count` only
   let position = 0;
   while (position < text.length) {
     const start = text.indexOf('<', position);
@@ -192,8 +205,11 @@ export function scanHtml(html, { rawText = [] } = {}) {
     if (match[1]) {
       const end = text.indexOf('>', position);
       position = end === -1 ? text.length : end + 1;
+      const index = stack.map((element) => element.name).lastIndexOf(name);
+      const closed = index === -1 ? null : stack[index];
+      stack.length = index === -1 ? stack.length : index;
       if (wanted(name)) {
-        tags.push({ type: 'close', name, offset: start });
+        tags.push({ type: 'close', name, offset: start, ...(closed && count.includes(name) ? { children: closed.children } : {}) });
       }
       continue;
     }
@@ -221,8 +237,14 @@ export function scanHtml(html, { rawText = [] } = {}) {
       attributes.push({ name: attribute[1].toLowerCase(), value: value === null ? null : decodeEntities(value), offset: position });
       position = ATTRIBUTE.lastIndex;
     }
-    if (wanted(name)) {
+    if (wanted(name) || oldClasses(attributes).length) {
       tags.push({ type: 'open', name, offset: start, selfClosed, attributes });
+    }
+    if (stack.length && count.includes(stack[stack.length - 1].name)) {
+      stack[stack.length - 1].children += 1;
+    }
+    if (!selfClosed && !VOID.includes(name)) {
+      stack.push({ name, children: 0 });
     }
     if (!selfClosed && (RAW_TEXT.includes(name) || rawText.includes(name))) {
       const closing = new RegExp(`</${name}(?![\\w-])`, 'ig');
@@ -457,8 +479,19 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   let components = 0;
   let unknownTags = 0;
 
-  for (const element of scanHtml(text, { rawText })) {
+  for (const element of scanHtml(text, { rawText, count: [ROW] })) {
     const { name, offset } = element;
+
+    // class="bic-row" and class="bic-dashboard": tags since 1.12.0
+    if (element.type === 'open') {
+      for (const word of oldClasses(element.attributes)) {
+        const at = element.attributes.find((attribute) => attribute.name === 'class').offset;
+        error('renamed', at, name, 'class', `class="${word}" was replaced in 1.12.0 by a tag: write <${OLD_CLASSES[word]}>...</${OLD_CLASSES[word]}> instead of <${name} class="${word}">...</${name}>.`);
+      }
+      if (!name.includes('-') && !Object.hasOwn(RESOURCES, name)) {
+        continue;
+      }
+    }
 
     if (Object.hasOwn(RESOURCES, name)) {
       const address = element.attributes?.find((attribute) => attribute.name === RESOURCES[name])?.value?.trim();
@@ -470,7 +503,11 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
 
     const tag = Object.hasOwn(manifest.tags, name) ? manifest.tags[name] : undefined;
     if (element.type === 'close') {
-      open[name]?.pop();
+      const opened = open[name]?.pop();
+      // A row of one element is a column: what it holds takes the whole width, as it would without it
+      if (name === ROW && opened !== undefined && element.children < 2) {
+        warning('row-children', opened, name, null, `<${ROW}> holds ${element.children ? 'one element' : 'nothing'}: it puts two elements or more side by side. Put in it the elements to show next to each other, or remove it.`);
+      }
       continue;
     }
     // Any custom element closes as a component does: self-closed or not closed, it swallows what follows

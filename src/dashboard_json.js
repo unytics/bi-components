@@ -5,7 +5,7 @@
 //   { "tag": "bar-chart", "measure": "revenue", "by": "country", "horizontal": true }
 //
 // A dashboard is a list of nodes. A node is an object, `tag` and its attributes, or a text. A node holds other
-// nodes in `children`: `{ "tag": "div", "class": "bic-row", "children": [...] }`. An attribute is a
+// nodes in `children`: `{ "tag": "bi-row", "children": [...] }`. An attribute is a
 // text, a number, or true for an attribute written without a value; false and null leave it out.
 // (`tag` and not `type`: <value-filter> has an attribute named type.)
 //
@@ -19,8 +19,8 @@
 import { MANIFEST } from './manifest.js';
 import { validateDashboard, decodeEntities } from './validate.js';
 
-// The elements of the layout the schema offers a model, around the components: headings, text, and a
-// { "tag": "div", "class": "bic-row" } for components side by side (layout.css). dashboardToHtml writes any
+// The elements of the layout the schema offers a model, around the components: headings and text. Components side
+// by side are a tag of the manifest, { "tag": "bi-row", "children": [...] } (layout.css). dashboardToHtml writes any
 // element; the validator decides.
 export const LAYOUT_TAGS = [
   'div', 'section', 'header', 'footer', 'article', 'aside',
@@ -359,7 +359,10 @@ export function dashboardJsonSchema({ manifest = MANIFEST, layout = LAYOUT_TAGS,
       }
     }
     properties.class = { type: 'string', description: 'Classes of the page, if it has its own.' };
-    if (tag.content === 'sections') {
+    if (tag.css) {
+      properties.children = { type: 'array', items: { $ref: '#/$defs/node' } };
+    }
+    else if (tag.content === 'sections') {
       properties.children = { type: 'array', items: { $ref: '#/$defs/node' }, description: 'The sections: { "tag": "section", "children": [{ "tag": "h2", "children": ["Sales"] }, ...] }.' };
     }
     else if (tag.content) {
@@ -377,7 +380,7 @@ export function dashboardJsonSchema({ manifest = MANIFEST, layout = LAYOUT_TAGS,
   }
   defs.element = {
     type: 'object',
-    description: 'An element of the layout around the components: a heading, a text, or components side by side: { "tag": "div", "class": "bic-row", "children": [...] }. The page lays out the rest in reading order. A text is a string in children.',
+    description: 'An element of the layout around the components: a heading or a text. The page lays out the rest in reading order. A text is a string in children.',
     properties: {
       tag: { type: 'string', enum: [...layout] },
       class: { type: 'string' },

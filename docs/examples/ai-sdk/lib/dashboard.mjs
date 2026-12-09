@@ -36,7 +36,7 @@ export const INSTRUCTIONS = [
   '',
   'A dashboard is a list of BI Components tags written as JSON, one object per tag: <bar-chart measure="revenue" by="country"></bar-chart>',
   'is { "tag": "bar-chart", "measure": "revenue", "by": "country" }. An attribute written without a value is true. The',
-  'frame lays the tags out in order; put components side by side with { "tag": "div", "class": "bic-row", "children": [...] }.',
+  'frame lays the tags out in order; put components side by side with { "tag": "bi-row", "children": [...] }.',
   'Never write table="...": the measures and dimensions are the names below, and nothing else.',
   '',
   componentsReference(undefined, { capabilities, setup: 'sandbox' }),

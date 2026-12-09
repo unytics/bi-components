@@ -53,7 +53,7 @@ Neither server imports the other. Each one imports `core/` and serves `frontend/
 
 - **The recorded conversations**: each assistant answer has a card that opens the dashboard as it was at that point.
 - **The views of the panel**: the dashboard (Preview), the HTML written by the model (Code), and the system prompt it was given (Prompt). "Expand" shows the dashboard alone.
-- **"A report with tabs and a ranking"**: a row of figures, a `<tab-group>`, and a ranking with progress bars written as a short script; no CSS and one class (`bic-row`).
+- **"A report with tabs and a ranking"**: a row of figures, a `<tab-group>`, and a ranking with progress bars written as a short script; no CSS and no class (`<bi-row>` for charts side by side).
 - **"When the model invents a measure"**: the unknown name is refused and shown in the component, then corrected at the next turn.
 - **"Stress test"**: a dashboard that tries to leave its sandbox and to read what it should not.
 - **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, MetricFlow when it is installed, Cube, or the dbt Semantic Layer when the server has `DBT_SL_TOKEN` and `DBT_SL_ENVIRONMENT_ID`, and `DBT_SL_HOST` outside the US: the same dashboards, the same figures; without them, the dbt Semantic Layer is shown disabled, with the reason), light / dark, and the figures of the last batch of queries.
@@ -98,7 +98,7 @@ A dashboard is its tags in reading order, with no CSS. The frame gets what lays 
 | `bi-components-host.js` | `embedDashboard`, in the page | imported by the page from `https://unytics.io/bi-components/dist/` (the build of the main branch) |
 | `bi-components.js` | what the frame runs: the components | downloaded by each frame from the same folder (one download: the browser caches it) |
 | `echarts.js` | ECharts, for the charts and the custom charts | downloaded by a frame that draws a chart, from the same folder |
-| `layout.css` | the page around the components: rows of figures, a card per chart, `bic-row` | downloaded by each frame from the same folder |
+| `layout.css` | the page around the components: rows of figures, a card per chart, `<bi-row>` | downloaded by each frame from the same folder |
 | `core/dashboard.css` | the colours of the playground (`--bic-*` variables) | copied into each frame |
 
 The policy of the frame names these files (and `ssf.js`, next to `bi-components.js`, for the spreadsheet formats), with their exact address; the frame can request nothing else.

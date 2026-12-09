@@ -17,12 +17,12 @@ export const RECORDED = [
         { tag: 'bar-chart', measure: 'turnover', by: 'country', 'breakdown-by': 'channel', stacked: true },
       ] },
       { title: 'Revenue by country and by channel', dashboard: [
-        { tag: 'div', class: 'bic-row', children: [
+        { tag: 'bi-row', children: [
           { tag: 'score-card', measure: 'revenue' },
           { tag: 'score-card', measure: 'orders' },
           { tag: 'score-card', measure: 'avg_order_value' },
         ] },
-        { tag: 'div', class: 'bic-row', children: [
+        { tag: 'bi-row', children: [
           { tag: 'bar-chart', measure: 'revenue', by: 'country', 'breakdown-by': 'channel', stacked: true, horizontal: true, 'sort-by': 'revenue', title: 'Revenue by country and channel' },
           { tag: 'pie-chart', measure: 'revenue', by: 'channel', title: 'Share of each channel' },
         ] },
@@ -35,7 +35,7 @@ export const RECORDED = [
     steps: [
       { title: 'Sales, the last 90 days', dashboard: [
         { tag: 'period-filter', presets: '90d,last_quarter,365d', default: '90d' },
-        { tag: 'div', class: 'bic-row', children: [
+        { tag: 'bi-row', children: [
           { tag: 'score-card', measure: 'revenue', compare: 'year' },
           { tag: 'score-card', measure: 'orders', compare: 'year' },
           { tag: 'score-card', measure: 'units', compare: 'year' },
@@ -50,7 +50,7 @@ export const RECORDED = [
     steps: [
       { title: 'The web, by category', dashboard: [
         { tag: 'value-filter', dimension: 'country', type: 'select', label: 'Country' },
-        { tag: 'div', class: 'bic-row', children: [
+        { tag: 'bi-row', children: [
           { tag: 'bar-chart', measure: 'web_revenue', by: 'category', 'sort-by': 'web_revenue', title: 'Web revenue' },
           { tag: 'bar-chart', measure: 'web_share', by: 'category', 'sort-by': 'web_share', title: 'Share of revenue made on the web' },
         ] },

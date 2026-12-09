@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 // --8<-- [start:import] (a part shown by docs/examples/assemble.md)
 import {
-  Dashboard, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
+  Dashboard, BiDashboard, BiRow, SourceTable, PeriodFilter, ValueFilter, ScoreCard, BarChart, LineChart, PieChart, DataTable,
 } from 'bi-components/vue';
 // --8<-- [end:import]
 // The sample orders and their file of measures, shared by every example (docs/examples/data)
@@ -38,7 +38,7 @@ const selection = computed(() => Object.entries(filters.value)
         <output class="selection" data-testid="selection">{{ selection || 'No filter: click a bar to filter the other components' }}</output>
       </div>
 
-      <div class="bic-dashboard">
+      <BiDashboard>
         <PeriodFilter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29" />
         <ValueFilter dimension="channel" type="segmented" label="Channel" />
         <ValueFilter dimension="country" type="select" label="Country" />
@@ -50,16 +50,16 @@ const selection = computed(() => Object.entries(filters.value)
         <!-- --8<-- [end:cards] -->
         <ScoreCard title="Web share" measure="web_share" compare="year" />
 
-        <div class="bic-row">
+        <BiRow>
           <BarChart :title="`${label} by country`" :measure="measure" by="country" :sort-by="`${measure} desc`" height="300px" />
           <LineChart :title="`${label} by week`" :measure="measure" time="week" height="300px" />
-        </div>
-        <div class="bic-row">
+        </BiRow>
+        <BiRow>
           <BarChart :title="`${label} by month and channel`" :measure="measure" time="month" breakdown-by="channel" stacked height="300px" />
           <PieChart title="Orders by category" measure="orders" by="category" height="300px" />
-        </div>
+        </BiRow>
         <DataTable title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc" />
-      </div>
+      </BiDashboard>
     </Dashboard>
   </main>
 </template>

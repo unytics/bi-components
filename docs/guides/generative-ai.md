@@ -59,7 +59,7 @@ For an engine of named measures, it leaves out `table`, `where`, `date-column`, 
 Things that work well in practice:
 
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.
-- **Forbid CSS, and let the frame lay the page out.** A Host gives every dashboard [`layout.css`](customization.md#layout): the model writes the tags in reading order, with `<div class="bic-row">` for charts side by side and `<tab-group>` for tabs, and one line of the prompt says so. A [CSS framework](customization.md#a-css-framework-for-generated-dashboards) the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.
+- **Forbid CSS, and let the frame lay the page out.** A Host gives every dashboard [`layout.css`](customization.md#layout): the model writes the tags in reading order, with `<bi-row>` for charts side by side and `<tab-group>` for tabs, and one line of the prompt says so. A [CSS framework](customization.md#a-css-framework-for-generated-dashboards) the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.
 - **Keep charts to one or two measures.** A bar, line or area chart takes several (`measure="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
 
 ## The conversation loop

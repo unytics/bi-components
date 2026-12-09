@@ -115,7 +115,7 @@ export const {
   ScatterChart, HistogramChart, HeatmapChart, FunnelChart, WaterfallChart,
   ScoreCard, InlineValue, DataTable,
   PeriodFilter, ValueFilter, OptionFilter, UrlState,
-  TabGroup,
+  TabGroup, BiRow, BiDashboard,
   SourceView,
   BarChartGrid, MetricsExplorer, TablesList, TableColumns,
 } = COMPONENTS;
