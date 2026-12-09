@@ -24,6 +24,7 @@ Prises le 9 décembre 2026, après relecture de cette proposition. Elles priment
 - **Svelte reste** : de plus en plus utilisé, et il montre que les balises marchent sans enveloppe.
 - **GitHub stars et Conference proposals deviennent « Data from any API »**, au lieu d'être retirés : ce sont les seuls exemples sur n'importe quelle API JSON, sans moteur ni backend.
 - **Un exemple, une façon de faire, un dossier copiable seul** (§3.0) : une seule version en ligne, deux sources liées (statique, bac à sable), toutes testées en CI. Les deux exemples de bac à sable (mesures nommées, SQL direct) restent deux apps, pas deux onglets.
+- **Les exemples se présentent selon trois axes indépendants** (front, mode, moteur ; §3.0 bis), DuckDB-WASM compté comme un moteur à part entière : une page « Assemble yours », un tableau moteurs × modes, un menu par groupes.
 - **« Host » sort des titres d'exemples** (jargon) ; il reste dans les guides, pour le rôle technique.
 
 ## Pour l'agent qui fait une PR de ce plan
@@ -55,10 +56,35 @@ Prises le 9 décembre 2026, après relecture de cette proposition. Elles priment
 
 ## 2. Le menu cible
 
-Ordre proposé : un nouveau venu rencontre d'abord « Get started », pas 25 exemples.
+Ordre décidé par le mainteneur : **Examples en premier**, pour montrer avant d'expliquer ; le menu des exemples passe de 25 à une vingtaine d'entrées à plat, et « All examples » renvoie vers « Get started » pour qui veut commencer.
 
 ```text
 Home
+Examples
+  All examples                                   examples/README.md (réécrit, deux fois plus court)
+  Assemble yours                                 nouvelle page : trois questions, le morceau qui change (§3.0 bis)
+  Start
+    Playground                                   (lien absolu)
+    Sales dashboard                              (lien absolu ; DuckDB-WASM)
+    Metrics explorer                             (lien absolu)
+  By engine
+    DuckDB-WASM, in the browser                  Sales dashboard (renvoi) ; Data from any API
+    A model-written dashboard, on named measures sandbox-semantic-layer (lien absolu ; était « Host with a semantic layer »)
+    A model-written dashboard, with direct SQL   sandbox-direct-queries (lien absolu ; était « Host with direct queries »)
+    FastAPI, your backend                        fastapi-direct
+    Cube: from the browser, or through your backend   cube.md
+    Supabase from the browser                    (lien absolu)
+  By front
+    A React app                                  en ligne : la version bac à sable ; sources : statique et bac à sable
+    A Vue app                                    en ligne : la version statique ; sources : statique et bac à sable
+    A Svelte app                                 en ligne : la version statique ; sources : statique et bac à sable
+    Metrics documentation in Docusaurus          gardé, sans lockfile (§3.1)
+    In a Streamlit app                           (lien absolu)
+  In a chat
+    A chat on the Vercel AI SDK
+    A dashboard in Open WebUI
+    An MCP App                                   page fusionnée dans le guide MCP Apps (lien)
+    Conversations in A2UI, json-render, Markdoc  generative-ui/README.md (une entrée au lieu de quatre)
 Guides
   Get started                                    guides/index.md (raccourci)
   The three setups
@@ -87,24 +113,6 @@ Guides
     Security model
     JavaScript API
 Components
-Examples
-  All examples                                   examples/README.md (réécrit, deux fois plus court)
-  Playground                                     (lien absolu)
-  Sales dashboard                                (lien absolu)
-  Metrics explorer                               (lien absolu)
-  Data from any API                              conference-proposals.md + github-stars.md (fusion)
-  A dashboard on a FastAPI backend
-  Cube: from the browser, or through your backend   cube.md + cube-backend.md
-  A model-written dashboard, on named measures   sandbox-semantic-layer (lien absolu ; était « Host with a semantic layer »)
-  A model-written dashboard, with direct SQL     sandbox-direct-queries (lien absolu ; était « Host with direct queries »)
-  In a Streamlit app                             (lien absolu)
-  A chat on the Vercel AI SDK
-  A dashboard in Open WebUI
-  A React app                                    en ligne : la version bac à sable ; sources : statique et bac à sable
-  A Vue app                                      en ligne : la version statique ; sources : statique et bac à sable
-  A Svelte app                                   en ligne : la version statique ; sources : statique et bac à sable
-  Metrics documentation in Docusaurus            gardé, sans lockfile (§3.1)
-  Conversations in A2UI, json-render, Markdoc    generative-ui/README.md (une entrée au lieu de quatre)
 Compare
   When to use something else                     un seul tableau de tous les produits
   Building it yourself, or a chart from the model   build-it-yourself + llm-charts
@@ -145,6 +153,31 @@ Où l'appliquer, et quelle version tourne sur le site :
 | Dashboard on a FastAPI backend | statique | statique ; bac à sable (le Host transmet au même serveur) |
 
 Pas de deuxième version pour le playground (son but est de générer des tableaux de bord), les bibliothèques d'agents et les conversations (toujours en bac à sable), Open WebUI et Streamlit (leur propre façon d'afficher), les deux exemples « A model-written dashboard » (déjà en bac à sable) et Data from any API.
+
+### 3.0 bis Trois axes : front, mode, moteur
+
+Nos exemples combinent trois axes indépendants :
+
+| Axe | Question pour le lecteur | Valeurs |
+|---|---|---|
+| **Front** | Où s'affiche le tableau de bord ? | HTML, React, Vue, Svelte, Docusaurus, Streamlit ; dans un chat : AI SDK, Open WebUI, MCP App, A2UI, json-render, Markdoc |
+| **Mode** | Qui écrit le tableau de bord ? | Vous : **statique**. Un modèle : **bac à sable** |
+| **Moteur** | Qui répond aux requêtes ? | **DuckDB-WASM dans le navigateur** (fichier de mesures ou SQL direct), FastAPI (fichier de mesures, MetricFlow, dbt Semantic Layer, vues), Cube, Supabase |
+
+Plus de cent combinaisons : un exemple par combinaison est impossible, et des combinaisons prises au hasard donnent l'impression d'un catalogue sans logique. Or les axes sont indépendants **par construction**, et c'est le message du produit : **un tableau de bord, n'importe quel front, n'importe quel moteur**. Changer d'axe ne change qu'un morceau :
+
+- **front** : l'enveloppe (rien pour HTML et Svelte, un composant pour React et Vue, un outil pour un chat) ;
+- **mode** : le HTML posé dans la page, ou passé à `embedDashboard` ;
+- **moteur** : en statique, la balise source (`<source-table>` pour DuckDB-WASM, `<source-api>`, `<source-cube>`, `<source-supabase>`) ; en bac à sable, le `resolveQuery` du Host.
+
+Présentation :
+
+1. **Une page « Assemble yours »** en tête des exemples, en trois questions (où, qui écrit, qui répond). Chaque réponse montre le seul morceau qui change, en quelques lignes tirées d'un exemple testé (inclusion `--8<--`, jamais recopiées), et renvoie vers l'exemple qui tourne le plus proche.
+2. **Un tableau moteurs × modes** (DuckDB-WASM, FastAPI, Cube, Supabase × statique, bac à sable) : dans chaque case, la balise source ou le `resolveQuery`, tirés des sources testées des PR 6 à 8. C'est la page de référence des moteurs (PR 11), reprise en bref par « Assemble yours ».
+3. **Les exemples couvrent chaque valeur de chaque axe au moins une fois**, pas toutes les combinaisons. Couverture actuelle : DuckDB-WASM (HTML statique et bac à sable, Vue, Svelte, les deux exemples de bac à sable), FastAPI (React, les chats), Cube et Supabase (HTML, deux sources). Les chats ne tournent que sur FastAPI : le tableau moteurs × modes montre comment en changer. On n'ajoute pas d'exemple pour remplir une case.
+4. **Le menu des exemples suit les axes** : Start, By engine, By front, In a chat (§2).
+5. **Le même tableau de bord de référence partout**, sur les mêmes mesures (`revenue`, `orders`, `avg_order_value`). Les tests « `dashboard.html` identique » (`tests/example_sources.test.mjs`) sont la preuve que les axes sont indépendants.
+6. Plus tard, si ça vaut le coup : un configurateur qui assemble le code à partir des mêmes morceaux testés.
 
 ### 3.1 Exemples
 
@@ -307,9 +340,9 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 | 6 · **Fait (#123)** | Décomposer React, Vue et Svelte en deux sources chacune (§3.0) | `APPS` de `scripts/build_apps.mjs` et de `versioned_library.py` (une app de plus par framework, une seule publiée : React en bac à sable, Vue et Svelte en statique), un test e2e par source, le test des `dashboard.html` identiques, job `apps`, `exclude_docs` ; liens « Source : statique · bac à sable » sur les trois pages | Worker : l'adresse de la version qui n'est plus publiée (React statique, Vue et Svelte bac à sable) vers celle qui l'est | L |
 | 7 · **Fait (#124)** | Deux sources pour Sales dashboard et FastAPI (§3.0) | Pour chacun, un dossier bac à sable à côté de la version publiée, son test e2e, le test des `dashboard.html` identiques, les liens sur la page | Aucune | M |
 | 8 · **Fait (#125)** | Deux sources pour Cube et Supabase (§3.0) | Idem ; Cube : la version bac à sable vient de l'actuel `dashboard.html` (après la PR 3, qui a fusionné la page backend) ; Supabase : le Host appelle `bi.bi_query` avec le jeton de l'utilisateur connecté, le cadre n'a pas de réseau | Aucune | M |
-| 9 | Menu des exemples et `examples/README.md` | Menu à plat (§2), une entrée pour les conversations, les deux exemples de bac à sable renommés (« A model-written dashboard, on named measures / with direct SQL »), `host.html` → `index.html`, un lien de l'un vers l'autre, page MCP App fusionnée dans le guide | `examples/mcp-app.md` → `guides/mcp-apps.md#run-the-example` ; Worker : `sandbox-semantic-layer/host.html` et `sandbox-direct-queries/host.html` → l'`index.html` de leur dossier | S |
+| 9 | Menu des exemples, `examples/README.md` et la page « Assemble yours » | Menu par groupes selon les axes (§2, §3.0 bis : Start, By engine, By front, In a chat), Examples reste le premier onglet ; nouvelle page « Assemble yours » (trois questions, morceaux inclus depuis les sources testées) ; une entrée pour les conversations, les deux exemples de bac à sable renommés (« A model-written dashboard, on named measures / with direct SQL »), `host.html` → `index.html`, un lien de l'un vers l'autre, page MCP App fusionnée dans le guide | `examples/mcp-app.md` → `guides/mcp-apps.md#run-the-example` ; Worker : `sandbox-semantic-layer/host.html` et `sandbox-direct-queries/host.html` → l'`index.html` de leur dossier | S |
 | 10 | Comparaisons : 16 → 7 | Les cinq pages fusionnées, la page Streamlit dans le guide Python, `compare/index.md` en un tableau | Onze entrées `mkdocs-redirects` (par ex. `compare/rill.md` → `compare/bi-tools.md`) | M |
-| 11 | Guides du moteur | Your metrics engine + contract + conformance ; Measures and SQL + measures ; Cube + MetricFlow + dbt SL | Cinq entrées, avec ancres (`guides/contract.md` → `guides/query-engine.md#the-contract`…) | M |
+| 11 | Guides du moteur | Your metrics engine + contract + conformance ; Measures and SQL + measures ; Cube + MetricFlow + dbt SL ; le tableau moteurs × modes (DuckDB-WASM, FastAPI, Cube, Supabase × statique, bac à sable ; §3.0 bis), morceaux inclus depuis les sources testées | Cinq entrées, avec ancres (`guides/contract.md` → `guides/query-engine.md#the-contract`…) | M |
 | 12 | Guides de l'IA | Generative AI + conversation ; Evaluations + observability | Deux entrées | M |
 | 13 | Guides des apps | Customization + layout ; docs-pages dans Static page ; section 6 de Sandbox réduite à un lien ; connecteur d'api.md dans engines ; versions de platform dans install | Deux entrées | M |
 | 14 | Raccourcir le reste, accueil et README | Les cibles de mots de §3 ; dédoublonner l'accueil et le README | Aucune | M |
@@ -347,4 +380,4 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 5. **Cube** : réglé. En ligne, la version interrogée depuis le navigateur ; deux sources (statique, bac à sable) ; la version derrière un backend est décrite dans la même page, sans service en ligne.
 6. **Supabase** : réglé. La démo en ligne est vérifiée sur un vrai projet (#115), le connecteur reste dans le menu.
 7. **A2UI et json-render** : réglé, les trois conversations (A2UI, json-render, Markdoc) restent telles quelles.
-8. **Ordre des onglets** : Guides avant Examples (proposé), ou garder Examples en premier pour montrer avant d'expliquer ?
+8. **Ordre des onglets** : réglé, Examples reste en premier.
