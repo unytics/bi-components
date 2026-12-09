@@ -1,0 +1,162 @@
+// The runtime of the conversation frame: one sandboxed frame for the whole thread. A classic script, given to
+// embedDashboard in `resources`: it runs in the frame before bi-components.js.
+//
+// It does three things:
+// 1. it adds to its document what the Host sends (the protocol below). It never writes the state itself and never
+//    sends its document back: what is saved is the text the Host keeps;
+// 2. it answers the components of the thread from the state of the document (the instant engine): each
+//    <script type="application/json" data-bi-state="q_..."> holds every row of one result. No query leaves the
+//    frame, so the Host refuses any QUERY_REQ from it;
+// 3. it draws the <artifact-card> elements, whose click asks the Host to open an artifact.
+//
+//   Host -> frame: conversation { html }      the whole document, when the frame is (re)loaded
+//                  message { id, role, delta } a piece of text while the agent writes
+//                  message { id, role, html, done: true }   the final message, checked by the Host
+//                  state { id, entry }        one state entry, sent before the message that cites it
+//                  artifact-opened { ref, version }   the panel shows this artifact: its cards are highlighted
+//   frame -> Host: ready                      the frame can take the document
+//                  open-artifact { ref, version }    a request, which the Host checks
+(() => {
+  const post = (message) => parent.postMessage(message, '*');
+  const stats = { answered: 0 };
+  window.conversationFrame = stats;  // read by the end-to-end test
+
+  const thread = () => document.querySelector('bi-conversation');
+  const timeOf = (iso) => (iso ? `${iso.slice(11, 16)} UTC, ${iso.slice(0, 10)}` : 'unknown time');
+
+  // ---- the instant engine: a table-mode query on q_... answered from the state of the document ----
+  function readEntry(id) {
+    const element = [...document.querySelectorAll('script[type="application/json"][data-bi-state]')].find((script) => script.dataset.biState === id);
+    if (!element) {
+      throw new Error(`No state entry ${id} in this conversation`);
+    }
+    return JSON.parse(element.textContent);
+  }
+
+  async function instantQuery(spec) {
+    if (typeof spec !== 'object' || !/^q_[0-9a-f]{8}$/.test(spec.table || '')) {
+      throw new Error('In the thread, a component reads a result: table="q_..."');
+    }
+    const answer = window.answerFromRows(spec.table, readEntry(spec.table), spec);
+    stats.answered += 1;
+    return answer;
+  }
+
+  // window.dashboard is made by bi-components.js (its sandboxed connector). The components call
+  // window.dashboard.query(spec): here that method reads the state instead of asking the Host.
+  function useInstantEngine(dashboard) {
+    if (dashboard && !dashboard.instant) {
+      dashboard.instant = true;
+      dashboard.query = (spec) => Promise.resolve(dashboard.whenReady).then(() => instantQuery(spec));
+    }
+  }
+  document.addEventListener('dashboard-ready', () => useInstantEngine(window.dashboard));
+  useInstantEngine(window.dashboard);
+
+  // ---- what the frame shows around the components ----
+  // Under each chart of the thread: the time of its figures, read from the state (display only, not in the document)
+  function annotate(root) {
+    for (const element of root.querySelectorAll('[table^="q_"]')) {
+      if (element.nextElementSibling?.classList.contains('figures-time')) {
+        continue;
+      }
+      const note = document.createElement('p');
+      note.className = 'figures-time';
+      try {
+        note.textContent = `Figures of ${timeOf(readEntry(element.getAttribute('table')).computed_at)}, kept in the conversation (${element.getAttribute('table')})`;
+      }
+      catch (error) {
+        note.textContent = error.message;
+      }
+      element.after(note);
+    }
+  }
+
+  customElements.define('artifact-card', class extends HTMLElement {
+    connectedCallback() {
+      if (this.firstChild) {
+        return;
+      }
+      const title = document.createElement('strong');
+      title.textContent = this.getAttribute('title') || 'Dashboard';
+      const version = document.createElement('span');
+      version.className = 'version';
+      version.textContent = `version ${this.getAttribute('version') || '1'}`;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Open';
+      button.onclick = () => post({ type: 'open-artifact', ref: this.getAttribute('ref'), version: Number(this.getAttribute('version')) || 1 });
+      const status = document.createElement('span');
+      status.className = 'status';
+      this.append(title, version, button, status);
+    }
+  });
+
+  function message({ id, role, delta, html, done }) {
+    let element = [...document.querySelectorAll('bi-message')].find((item) => item.id === id);
+    if (!element) {
+      element = document.createElement('bi-message');
+      element.id = id;
+      element.setAttribute('role', role === 'user' ? 'user' : 'assistant');
+      thread().insertBefore(element, thread().querySelector('script[data-bi-state]'));
+    }
+    if (done) {
+      element.removeAttribute('data-streaming');
+      element.innerHTML = html;
+      annotate(element);
+    }
+    else {
+      element.setAttribute('data-streaming', '');
+      let text = element.querySelector('.streaming-text');
+      if (!text) {
+        text = document.createElement('p');
+        text.className = 'streaming-text';
+        const pending = document.createElement('p');
+        pending.className = 'pending';
+        pending.textContent = 'Chart coming once the message is checked…';
+        element.append(text, pending);
+      }
+      text.textContent += delta;
+    }
+    element.scrollIntoView({ block: 'end' });
+  }
+
+  addEventListener('message', (event) => {
+    const data = event.data;
+    if (event.source !== parent || !data || typeof data.type !== 'string') {
+      return;
+    }
+    if (data.type === 'conversation') {
+      document.body.innerHTML = data.html;
+      annotate(document.body);
+      document.querySelector('bi-message:last-of-type')?.scrollIntoView({ block: 'end' });
+    }
+    else if (data.type === 'state') {
+      const script = document.createElement('script');
+      script.type = 'application/json';
+      script.dataset.biState = data.id;
+      script.textContent = JSON.stringify(data.entry);
+      thread().append(script);
+    }
+    else if (data.type === 'message') {
+      message(data);
+    }
+    else if (data.type === 'artifact-opened') {
+      for (const card of document.querySelectorAll('artifact-card')) {
+        const open = card.getAttribute('ref') === data.ref && Number(card.getAttribute('version')) === data.version;
+        card.toggleAttribute('data-open', open);
+        const status = card.querySelector('.status');
+        if (status) {
+          status.textContent = open ? 'open in the panel' : '';
+        }
+      }
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => post({ type: 'ready' }));
+  }
+  else {
+    post({ type: 'ready' });
+  }
+})();

@@ -1230,6 +1230,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/conversation-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A conversation that keeps its figures (prototype)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2681,6 +2709,11 @@
 <td>One recorded conversation in three formats: the agent places components next to the others of its interface, or writes them in its text. A reply refused by the validator and corrected, a filter sent back to the agent.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui">GitHub</a></td>
 </tr>
+<tr>
+<td><a href="conversation-artifacts/">A conversation that keeps its figures, and artifacts that replay</a> (prototype)</td>
+<td>A static page, the server simulated in it. One sandboxed frame for the whole thread, whose charts read the results kept in the document, with no query; one frame for the artifact panel, which replays signed definitions, shows the time of its figures and refreshes them. Save and reopen the conversation: the same figures, no query. A live view of the messages between the two frames and the Host.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts">GitHub</a></td>
+</tr>
 </tbody>
 </table>
 <h2 id="engines-and-data-used-by-the-examples">Engines and data, used by the examples<a class="headerlink" href="#engines-and-data-used-by-the-examples" title="Permanent link">¶</a></h2>
@@ -2715,7 +2748,7 @@
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build
 python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8000</span>
 </code></pre></div>
-<p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a>, or any other folder of plain HTML: <code>sales-dashboard-sandbox</code>, <code>sandbox-semantic-layer</code>, <code>sandbox-direct-queries</code>, <code>cube-sandbox</code> (on the Cube of the site), <code>supabase-sandbox</code> (on the project of its <code>config.js</code>). The conversations in A2UI, json-render and Markdoc also need <code>npm run build:examples</code>. The pages load ECharts and DuckDB-WASM from jsDelivr; the sandboxed frames load only <code>dist/bi-components.js</code>.</p>
+<p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a>, or any other folder of plain HTML: <code>sales-dashboard-sandbox</code>, <code>sandbox-semantic-layer</code>, <code>sandbox-direct-queries</code>, <code>conversation-artifacts</code>, <code>cube-sandbox</code> (on the Cube of the site), <code>supabase-sandbox</code> (on the project of its <code>config.js</code>). The conversations in A2UI, json-render and Markdoc also need <code>npm run build:examples</code>. The pages load ECharts and DuckDB-WASM from jsDelivr; the sandboxed frames load only <code>dist/bi-components.js</code>.</p>
 <p>The Markdown examples are pages of the site, served by <code>mkdocs serve</code>. The FastAPI one needs the playground's server on another port:</p>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
 <span class="nv">CORS_ORIGINS</span><span class="o">=</span>http://127.0.0.1:8000<span class="w"> </span>uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
