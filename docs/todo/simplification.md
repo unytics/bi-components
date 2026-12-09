@@ -315,7 +315,7 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 | 14 | Raccourcir le reste, accueil et README | Les cibles de mots de §3 ; dédoublonner l'accueil et le README | Aucune | M |
 | 15 | Écrire le gel | Bandeau « gelé : corrections seulement » sur Metrics explorer, A2UI et json-render ; règle dans `CONTRIBUTING.md` (feuille de route, item 7) | Aucune | S |
 
-**Hors de ce plan, côté bibliothèque** (une PR à part, qui touche `src/`, avec sa ligne CHANGELOG sous « Fixed ») : un test CI de la librairie recompilée par Babel en mode « loose », comme le font Docusaurus, Create React App ou un vieux Webpack (une page simple doit s'afficher), puis le code rendu compatible (pas de `[...map]` ni de `[...set]`). Elle peut passer à tout moment ; la PR 5 en profite.
+**Hors de ce plan, côté bibliothèque** (une PR à part, qui touche `src/`, avec sa ligne CHANGELOG sous « Fixed ») : un test CI de la librairie recompilée par Babel en mode « loose », comme le font Docusaurus, Create React App ou un vieux Webpack (une page simple doit s'afficher), puis le code rendu compatible (pas de `[...map]` ni de `[...set]`). Elle peut passer à tout moment ; la PR 5 en profite. **Fait (#119)** : `Array.from()` au lieu d'étaler un Map, un Set, un itérateur, une liste du DOM ou un texte ; un test navigateur affiche et filtre une page avec `dist/` recompilé comme le fait Docusaurus, et `tests/babel_loose.test.mjs` refuse ces formes dans `src/` et `packages/`.
 
 **Ordre et parallélisme.**
 

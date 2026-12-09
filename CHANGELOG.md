@@ -16,7 +16,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 ### Fixed
 
 - A component whose render throws no longer makes the page loop. Seen in a Docusaurus site whose Babel compiled `dist/bi-components.js` again: the score cards failed with "Cannot read properties of undefined (reading 'values')", and the page froze, drawing them again and again. The attributes a component writes on itself (`data-state`) were taken for changes made by the page. The component now shows its error once and renders again only when its attributes, the filters or its language change; a JavaScript error (a `TypeError`...) is logged once in the console; a component whose renders still fail 10 times in 2 s stops until a quiet moment. The other components keep working.
-- The components work when a bundler compiles `dist/bi-components.js` or `dist/bi-components-host.js` again with Babel in loose mode, as Docusaurus, Create React App or an old Webpack do: there `[...map]` became `[].concat(map)` and every component failed with "Cannot read properties of undefined (reading 'values')". The code no longer spreads a Map, a Set, an iterator, a list of the DOM or a text, nor reads a getter through `super`; a browser test renders and filters a page with the files compiled that way, and a unit test refuses those forms in `src/` and `packages/`.
+- The components work when a bundler compiles `dist/` again with Babel in loose mode (Docusaurus, Create React App, an old Webpack): every component failed there with "Cannot read properties of undefined (reading 'values')", because `[...map]` became `[].concat(map)`. A browser test renders a page with the files compiled that way.
 
 ## 1.10.0 (2026-12-09)
 
