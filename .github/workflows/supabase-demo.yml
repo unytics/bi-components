@@ -95,17 +95,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # sql/supabase/audit.sql, through the command of the package. Any `warn` fails too: the demo has nothing to look at
-      - name: bi-components check-supabase
+      # sql/supabase/audit.sql with psql. Any `fail` or `warn` fails the run: the demo has nothing to look at
+      - name: sql/supabase/audit.sql
         run: |
-          npm install --no-save --no-package-lock pg@8
-          node bin/bi-components.mjs check-supabase --db-url "$SUPABASE_DB_URL" --json > audit.json || true
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f sql/supabase/audit.sql | tee audit.txt
+          found=$(grep -cE '^ *(fail|warn) *\|' audit.txt || true)
+          if [ "$found" != 0 ]; then echo "::error::the audit found $found problem(s)"; exit 1; fi
+      # The same audit through `bi-components check-supabase` (the pg driver). Reported, not required: the first
+      # run on the real project got "password authentication failed" from pg with the connection string psql took
+      - name: bi-components check-supabase (pg)
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-package-lock pg@8 > /dev/null
           node -e '
-            const { ok, checks } = JSON.parse(require("fs").readFileSync("audit.json", "utf8"));
-            for (const c of checks) console.log(`${c.status.padEnd(4)}  ${c.check}  ${c.object}: ${c.detail}`);
-            const found = checks.filter((c) => c.status !== "ok");
-            if (!ok || found.length) { console.log(`::error::the audit found ${found.length} problem(s)`); process.exit(1); }
+            const { parse } = require("pg-connection-string");
+            const url = process.env.SUPABASE_DB_URL;
+            const parsed = parse(url);
+            const m = /^postgres(?:ql)?:\/\/([^:@\/]*):(.*)@([^@\/]+?)(?::(\d+))?\/([^?]*)/.exec(url) || [];
+            // Booleans only: never a part of the secret
+            console.log("pg parses the same user:", parsed.user === decodeURIComponent(m[1] || ""), "host:", parsed.host === m[3], "port:", String(parsed.port) === (m[4] || "5432"),
+              "password:", parsed.password === decodeURIComponent(m[2] || ""), "query string:", url.includes("?"));
           '
+          node bin/bi-components.mjs check-supabase --db-url "$SUPABASE_DB_URL"
 
   live:
     needs: audit
