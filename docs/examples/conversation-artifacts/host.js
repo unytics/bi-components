@@ -2,12 +2,13 @@
 // conversation and the artifacts, and is the only one to write. Two sandboxed frames, which never talk to each other:
 // - the conversation (conversation.js): one frame for the whole thread, which keeps its figures in its state;
 // - the artifact panel (embedDashboard): one frame, loaded again for each artifact or version, with no state: it
-//   replays its queries, which the Host answers with the definitions the server signed when the artifact was saved.
+//   replays its queries, which the Host passes to the server: named measures with the period and the filters of the
+//   page, and, for a <source-view>, the definition the server signed when the artifact was saved.
 // The conversation is played one step at a time (scenarios.js): there is no model in this page.
-import { embedDashboard, extractViews } from '../../dist/bi-components-host.js';  // built by `npm run build`
+import { embedDashboard, extractViews, validateDashboard } from '../../dist/bi-components-host.js';  // built by `npm run build`
 import { embedConversation, emptyConversation } from './conversation.js';
 import * as server from './mock_server.js';
-import { CONVERSATION } from './scenarios.js';
+import { CONVERSATION, QUERIES } from './scenarios.js';
 
 const $ = (id) => document.getElementById(id);
 // The look of the playground, which is the look of the library: conversation.css of BI Components for the thread
@@ -36,7 +37,7 @@ function summary(message) {
   if (message.delta) parts.push(JSON.stringify(message.delta));
   if (message.done) parts.push('(final)');
   if (message.reqId) parts.push(message.reqId);
-  if (spec && typeof spec === 'object') parts.push(`${spec.table || spec.mode} ${JSON.stringify(spec.metrics || [])}${spec.dimensions?.length ? ` by ${spec.dimensions.join(', ')}` : ''}`);
+  if (spec && typeof spec === 'object') parts.push(`${spec.table || spec.mode} ${JSON.stringify(spec.metrics || [])}${spec.dimensions?.length ? ` by ${spec.dimensions.join(', ')}` : ''}${spec.date_range ? ` period ${spec.date_range.join(' to ')}` : ' all periods'}${Object.keys(spec.filters || {}).length ? ` filters ${JSON.stringify(spec.filters)}` : ''}${spec.period_comparison_method ? ` compared ${spec.period_comparison_method}` : ''}`);
   if (message.type === 'QUERY_RES') parts.push(message.error ? `REJECTED: ${message.error}` : `${message.rows.length} row(s), computed_at ${message.meta?.computed_at}`);
   if (message.type === 'conversation') parts.push(`${message.html.length} characters`);
   if (message.note) parts.push(message.note);
@@ -87,8 +88,9 @@ function highlight(source) {
 // What each Code view shows: the text the Host holds. It never reads the document of a frame.
 const code = {
   thread: () => conversation.text,
-  // The saved artifact: its <source-view> with their SQL and signature, no row. Or what the frame received:
-  // the same page without the <source-view> (embedDashboard keeps them), with the bar the Host adds.
+  // The saved artifact: its tags of named measures and filters, its <source-view> with their SQL and signature, no
+  // row. Or what the frame received: the same page without the <source-view> (embedDashboard keeps them), with the
+  // bar the Host adds.
   panel: () => {
     if (!openArtifact) {
       return '<!-- No artifact open. Click "Open" on a card of the conversation. -->';
@@ -130,26 +132,28 @@ function copy(pane) {
 // ref -> { title, versions: [html, ...] }: what the Host saves. Each version is the page the model wrote, with the
 // signature the server added to each <source-view>, and no row.
 let artifacts = {};
-let openArtifact = null;  // { ref, version, saved, loaded, views: { name: { sql, signature } }, refreshSeen: {} }
+let openArtifact = null;  // { ref, version, saved, loaded, views: { name: { sql, signature, dateColumn } }, refreshSeen }
 
-// The attributes of the <source-view> tags of a saved artifact: extractViews gives name and sql, not the signature
-function signatures(html) {
+// The attributes of the <source-view> tags of a saved artifact that extractViews does not give: the signature, and
+// the date column the period of the page applies to
+function viewAttributes(html) {
   return Object.fromEntries([...html.matchAll(/<source-view\b([^>]*)>/gi)].map((match) => [
-    match[1].match(/\bname="([^"]*)"/)?.[1], match[1].match(/\bsignature="([^"]*)"/)?.[1],
+    match[1].match(/\bname="([^"]*)"/)?.[1],
+    { signature: match[1].match(/\bsignature="([^"]*)"/)?.[1], dateColumn: match[1].match(/\bdate-column="([^"]*)"/)?.[1] },
   ]));
 }
 
 // The time of the figures and "Refresh": a few lines the Host adds to the page when it loads it in the panel, not
 // saved with it. The library has no component for meta.computed_at yet. The probe is the query of the first
-// component of the page, cut to one row.
+// component of the page with a measure (a named measure, or an expression on a view), cut to one row.
 function withBar(html) {
   const body = extractViews(html).html;
-  const first = body.match(/<[a-z-]+\s[^>]*\btable="(\w+)"[^>]*>/);
-  const attribute = (name) => first?.[0].match(new RegExp(`\\b${name}="([^"]*)"`))?.[1] || '';
+  const first = body.match(/<[a-z-]+\s[^>]*\bmeasure="[^"]*"[^>]*>/)?.[0] || '';
+  const attribute = (name) => first.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] || '';
   const probe = {
-    table: first?.[1],
+    ...(attribute('table') ? { table: attribute('table') } : {}),
     dimensions: attribute('by').split(',').filter(Boolean),
-    metrics: [attribute('measure').split(',')[0]],
+    metrics: [attribute('table') ? attribute('measure') : attribute('measure').split(',')[0]],
     limit: 1,
   };
   return `${html.trim()}
@@ -185,21 +189,30 @@ const panel = embedDashboard($('panel'), {
   title: 'Artifact',
   html: PANEL_EMPTY,
   state: { theme: { mode: 'light' }, variables: { locale: 'en-GB' } },
-  // A query of the artifact frame: names only (table mode on the name of a view), never SQL. The Host adds the signed
-  // definition it read in the saved artifact, and the session of the viewer; the server checks the signature.
+  // A query of the artifact frame, never SQL: named measures (mode semantic), with the period and the filters of
+  // the page, or table mode on the name of a view of the artifact, with expressions. For a view, the Host adds the
+  // signed definition it read in the saved artifact; the server checks the signature. The session of the viewer
+  // goes with each query (one viewer in this demo).
   async resolveQuery(spec) {
-    if (spec.mode !== 'table' || !openArtifact?.views[spec.table]) {
+    const view = spec.mode === 'table' ? openArtifact?.views[spec.table] : null;
+    if (spec.mode !== 'semantic' && !view) {
       throw new Error(`Not a view of the open artifact: ${spec.table || spec.mode}`);
     }
+    // "Refresh" is one new token in the options of the page: the first query that carries it asks the server for
+    // the figures of now, the others read them
     const token = panel.state.options.refresh;
-    const refresh = token !== undefined && openArtifact.refreshSeen[spec.table] !== token;
-    openArtifact.refreshSeen[spec.table] = token;
-    const view = openArtifact.views[spec.table];
+    const refresh = token !== undefined && openArtifact.refreshSeen !== token;
+    openArtifact.refreshSeen = token;
     counts.server += 1;
     showCounts();
-    log({ direction: 'server', message: { type: 'replay', spec, view: { name: spec.table, signature: view.signature }, refresh } });
+    if (refresh) {
+      log({ direction: 'server', message: { type: 'refresh', note: `fresh figures: ${server.refresh()}` } });
+    }
+    log({ direction: 'server', message: spec.mode === 'semantic'
+      ? { type: 'measures', spec }
+      : { type: 'replay', spec, view: { name: spec.table, signature: view.signature } } });
     await pause(120);  // simulated network
-    return server.replay(spec, view, { refresh });
+    return spec.mode === 'semantic' ? server.query(spec) : server.replay(spec, view);
   },
   onLog: ({ direction, message }) => log({ direction: direction === 'in' ? 'panel-in' : 'panel-out', message }),
   onRuntimeError: (message) => console.warn('artifact runtime error', message),
@@ -213,11 +226,12 @@ function openArtifactVersion({ ref, version }) {
     return false;
   }
   const saved = versions[version - 1];
-  const signed = signatures(saved);
-  const definitions = Object.fromEntries(extractViews(saved).views.map((view) => [view.name, { sql: view.sql, signature: signed[view.name] }]));
-  openArtifact = { ref, version, saved, loaded: withBar(saved), views: definitions, refreshSeen: {} };
+  const attributes = viewAttributes(saved);
+  const definitions = Object.fromEntries(extractViews(saved).views.map((view) => [view.name, { sql: view.sql, ...attributes[view.name] }]));
+  openArtifact = { ref, version, saved, loaded: withBar(saved), views: definitions, refreshSeen: panel.state.options.refresh };
   showPanelHead();
-  note(`load ${ref} v${version} in the panel frame (${Object.keys(definitions).length} signed definition(s) kept by the Host, not sent to the frame)`);
+  const kept = Object.keys(definitions).length;
+  note(`load ${ref} v${version} in the panel frame: ${kept ? `${kept} signed definition(s) kept by the Host, not sent to the frame` : 'named measures only, nothing kept by the Host'}`);
   panel.load(openArtifact.loaded);
   showViews();
   return true;
@@ -284,19 +298,22 @@ async function agentAnswers(turn) {
   const id = conversation.startMessage();
   const thinking = pause(1200 + 600 * Math.random());
   const ids = {};
+  const queries = QUERIES((name) => server.SQL[name]);
   for (const name of turn.needs) {
-    const sql = server.QUERIES[name].sql;
-    const known = server.definitionId(sql);
+    const request = queries[name];
+    const known = server.queryId(request);
     if (conversation.entries()[known]) {
       ids[name] = known;  // already in the state of the conversation: the agent cites it, no new query
       note(`the agent cites ${known}, already in the state of the conversation`);
       continue;
     }
-    log({ direction: 'agent', message: { type: 'query_data', sql } });
+    // Named measures when the engine has them, SQL for the rest: either way, the result is kept with its period
+    const shown = request.sql ? { type: 'query_data', sql: request.sql } : { type: 'query_data', note: 'named measures', spec: { mode: 'semantic', ...request } };
+    log({ direction: 'agent', message: shown });
     await pause(250);
     counts.server += 1;
-    log({ direction: 'server', message: { type: 'query_data', sql } });
-    const result = server.queryData({ sql });
+    log({ direction: 'server', message: shown });
+    const result = server.queryData(request);
     await pause(250);
     log({ direction: 'server-in', message: { type: 'query_data result', id: result.id, note: `${result.entry.rows.length} row(s); the model reads the excerpt, the Host keeps the entry`, forModel: result.forModel } });
     conversation.addState(result.id, result.entry);
@@ -316,24 +333,31 @@ async function agentAnswers(turn) {
     await pause(70);
   }
 
-  // Only when the person asked for a dashboard: the page the model wrote, saved by the Host once the server has
-  // checked and signed its <source-view>. One dashboard in this conversation: a change is its next version.
+  // Only when the person asked for a dashboard: the page the model wrote, with the named measures of the engine
+  // (its capabilities), checked by the Host, then saved once the server has checked and signed its <source-view>,
+  // if it has any. One dashboard in this conversation: a change is its next version.
   const cards = [];
   if (turn.artifact) {
     const ref = 'd_1';
-    const written = turn.artifact.html((name) => server.QUERIES[name].sql);
+    const capabilities = server.capabilities();
+    note(`the agent reads the capabilities of the engine: measures ${capabilities.dictionary.measures.map((item) => item.name).join(', ')}; dimensions ${capabilities.dictionary.dimensions.map((item) => item.name).join(', ')}`);
+    const written = turn.artifact.html((name) => server.SQL[name]);
     const names = extractViews(written).views.map((view) => view.name);
-    log({ direction: 'agent', message: { type: 'save_artifact', ref, note: `${turn.artifact.title}: ${written.length} characters, source-view ${names.join(', ')}`, html: written } });
+    const measures = [...new Set([...written.matchAll(/<[a-z-]+ (?![^>]*\btable=)[^>]*\bmeasure="([^"]*)"/g)].flatMap((match) => match[1].split(',')))];
+    log({ direction: 'agent', message: { type: 'save_artifact', ref, note: `${turn.artifact.title}: ${written.length} characters, named measures ${measures.join(', ')}${names.length ? `, source-view ${names.join(', ')}` : ', no source-view'}`, html: written } });
+    // The Host checks the page against what the engine accepts, before it saves it
+    const { errors } = validateDashboard(written, { setup: 'sandbox', capabilities });
+    note(`validateDashboard with the capabilities of the engine: ${errors.length ? errors.map((error) => error.message).join('; ') : 'no error'}`, errors.length > 0);
     await pause(250);
     counts.server += 1;
-    log({ direction: 'server', message: { type: 'save_artifact', ref, note: `check and sign ${names.length} source-view(s)` } });
+    log({ direction: 'server', message: { type: 'save_artifact', ref, note: names.length ? `check and sign ${names.length} source-view(s)` : 'no source-view to sign' } });
     const { html: signedHtml, signed } = server.saveArtifact(written);
     await pause(250);
-    log({ direction: 'server-in', message: { type: 'save_artifact result', ref, note: `signed: ${signed.map((view) => view.name).join(', ')}`, signed } });
+    log({ direction: 'server-in', message: { type: 'save_artifact result', ref, note: signed.length ? `signed: ${signed.map((view) => view.name).join(', ')}` : 'saved: named measures only, nothing to sign', signed } });
     artifacts[ref] = artifacts[ref] || { title: turn.artifact.title, versions: [] };
     artifacts[ref].versions.push(signedHtml);
     const version = artifacts[ref].versions.length;
-    note(`artifact ${ref} version ${version} saved by the Host: ${signedHtml.length} characters, signed definitions, no row`);
+    note(`artifact ${ref} version ${version} saved by the Host: ${signedHtml.length} characters, ${signed.length ? 'signed definitions, ' : ''}no row`);
     cards.push({ ref, version, title: turn.artifact.title });
     showPanelHead();  // "Version 1 of 2" when the first version is open
     showCounts();
