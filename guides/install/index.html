@@ -2748,6 +2748,11 @@
 <td><code>&lt;link rel="stylesheet" href="..."&gt;</code>, if you want it; a Host adds it to each frame</td>
 <td>The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see <a href="../customization/#layout">Layout</a>.</td>
 </tr>
+<tr>
+<td><code>conversation.css</code></td>
+<td><code>&lt;link rel="stylesheet" href="..."&gt;</code> in the page or the frame that shows a conversation with a model</td>
+<td>The look of the thread: the message of the person in a bubble, the answer of the assistant in a reading font, its charts and tables as cards, the cards of the dashboards it made. The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> uses it. Light and dark, from the <code>--bic-*</code> variables. 5 kB, 2 kB compressed.</td>
+</tr>
 </tbody>
 </table>
 <p>Their weight, in version 1.11.0:</p>
@@ -2847,6 +2852,10 @@
 <tr>
 <td><code>bi-components/layout.css</code></td>
 <td>The <a href="../customization/#layout">layout</a> of the page around the components, for a page of your own.</td>
+</tr>
+<tr>
+<td><code>bi-components/conversation.css</code></td>
+<td>The look of a conversation with a model: <code>&lt;bi-conversation&gt;</code>, <code>&lt;bi-message role&gt;</code>, <code>&lt;artifact-card&gt;</code>, or the classes <code>.bic-thread</code>, <code>.bic-message-user</code>, <code>.bic-message-assistant</code>, <code>.bic-artifact-card</code>. The comment at the top of the file lists them.</td>
 </tr>
 <tr>
 <td><code>bi-components/manifest</code>, <code>bi-components/validate</code></td>

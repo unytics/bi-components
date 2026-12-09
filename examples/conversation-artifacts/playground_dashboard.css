@@ -1,0 +1,12 @@
+/* What the Host adds to every dashboard, after layout.css (which embedDashboard gives every frame). The dashboards
+   themselves contain no CSS: their tags come in reading order, and layout.css lays them out (see system_prompt.md).
+
+   The colours of the product: --bic-* variables, as in any page with BI Components (src/theme.css lists them).
+   light-dark(): the light value, then the dark one, which the frame uses when the playground is dark. */
+:root {
+  --bic-primary: light-dark(#0e7490, #22d3ee);
+  --bic-palette: light-dark(#0e7490, #22d3ee), light-dark(#8a93a8, #7f89a3), light-dark(#d99a00, #f2c14e),
+    light-dark(#c2410c, #fb923c), light-dark(#6d28d9, #a78bfa), light-dark(#15803d, #4ade80);
+  --bic-ground: light-dark(#faf9f5, #151a22);   /* the warm paper of the playground */
+  --bic-border: light-dark(#e3e0d5, #2f3846);
+}
