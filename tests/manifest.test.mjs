@@ -136,8 +136,8 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 });
 
 // The size of the reference for a model, in characters (about 4 per token): a measure, not a freeze (the freeze
-// of 1.8.0 was lifted on 8 December 2026, see CONTRIBUTING.md). A change that makes the reference longer raises
-// the budget, and says why. 1.8.0: 15,809 characters with a version. <tab-group> and the line on the layout
+// of 1.8.0 was lifted on 8 December 2026). A change that makes the reference longer raises the budget, and says
+// why. 1.8.0: 15,809 characters with a version. <tab-group> and the line on the layout
 // (layout.css): 350 more. <source-cube> (Cube from the browser): 420 more. compare takes the comparisons an engine
 // declares (yoy_364): 50 more. <metrics-explorer> (every measure by every dimension, inspired by Rill): 920 more.
 // <source-supabase> (Supabase from the browser): 700 more.

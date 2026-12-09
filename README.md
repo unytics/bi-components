@@ -62,7 +62,7 @@ For a model: `npx bi-components validate dashboard.html --setup sandbox` checks 
 ## Install
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>
 ```
 
 Or `npm install bi-components`, with wrappers for React and Vue (`bi-components/react`, `bi-components/vue`), and `pip install bi-components` for FastAPI and Streamlit. Files, weights and versions: [Install and versions](https://unytics.io/bi-components/guides/install/). Changes: [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md).

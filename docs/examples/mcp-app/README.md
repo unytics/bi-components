@@ -30,7 +30,7 @@ npm start          # MCP server on http://localhost:3001/mcp
 | Variable | |
 |---|---|
 | `PORT` | `3001` by default. |
-| `BI_COMPONENTS_HOST` | The address of `bi-components-host.js` the interface loads, and its frames the `bi-components.js` next to it. By default `https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js`. To try the main branch before it is published: `https://unytics.io/bi-components/dist/bi-components-host.js`. |
+| `BI_COMPONENTS_HOST` | The address of `bi-components-host.js` the interface loads, and its frames the `bi-components.js` next to it. By default `https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js`. To try the main branch before it is published: `https://unytics.io/bi-components/dist/bi-components-host.js`. |
 | `APP_DOMAIN` | The origin of your app, given as `_meta.ui.domain`. ChatGPT asks for it to publish an app. |
 | `MCP_PATH` | The path of the endpoint, `/mcp` by default. |
 

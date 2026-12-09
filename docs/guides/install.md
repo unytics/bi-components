@@ -10,7 +10,7 @@ There is nothing to build. You load one file, and it loads the others it needs f
 | `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
 | `layout.css` | `<link rel="stylesheet" href="...">`, if you want it; a Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](customization.md#layout). |
 
-Their weight, in version 1.10.0:
+Their weight, in version 1.11.0:
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
@@ -18,6 +18,7 @@ Their weight, in version 1.10.0:
 | `echarts.js` | 1,122 kB | 369 kB |
 | `ssf.js` | 24 kB | 8 kB |
 | `bi-components-host.js` | 157 kB | 56 kB |
+| `layout.css` | 18 kB | 3 kB |
 
 A page of score cards and tables downloads 107 kB compressed (115 kB with a spreadsheet format), and a page with charts 476 kB. The build fails when `bi-components.js` grows by more than 5% (`scripts/sizes.json` in the repository).
 
@@ -62,12 +63,12 @@ import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-compone
 **A fixed version**, from npm through jsDelivr, for a page that must keep working as it is:
 
 ``` html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/layout.css">
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/layout.css">
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>
 ```
 
 ``` js
-import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components-host.js';
+import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js';
 ```
 
 ## With npm
@@ -115,12 +116,12 @@ Two numbers, which move apart:
 
 | | What it is | Who chooses |
 |---|---|---|
-| The version of BI Components | `1.10.0`: the tags, the components, the validator | Each app, pinned |
+| The version of BI Components | `1.11.0`: the tags, the components, the validator | Each app, pinned |
 | The version of the contract | `"1"`: what a query and an answer look like ([schemas](query-engine.md#the-contract)) | The engine says it in its capabilities |
 
-**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
+**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
 
-**The engine follows the contract, not the library.** Apps on 1.9.0 and on 1.10.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: [Many apps, one engine](platform.md#upgrading).
+**The engine follows the contract, not the library.** Apps on 1.10.0 and on 1.11.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: [Many apps, one engine](platform.md#upgrading).
 
 ## What the browser downloads
 
@@ -149,7 +150,7 @@ In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloade
 <script type="module" src="https://unytics.io/bi-components/src/bi-components.js"></script>
 ```
 
-To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.10.0/src/bi-components.js`.
+To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.11.0/src/bi-components.js`.
 
 These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the script:
 

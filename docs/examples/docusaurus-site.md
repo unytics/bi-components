@@ -79,11 +79,11 @@ The `--bic-*` variables of the [theme file](../guides/customization.md#the-theme
 - **On this site**, the meta names the library of the documentation instead, at an address that changes with each version: a browser never keeps an old copy. It is an absolute address: Docusaurus changes pages without loading them, and keeps the meta of the first page.
 - **The data.** `staticDirectories` serves the sample data of the examples (`../data`) at the root of the site. In your site, put your files in `static/`. To answer from your server instead, put a `<SourceApi url="/api/queries" />` in `<Metrics>`: the pages do not change.
 - **A versioned address in production.** npm writes the version you installed, and webpack names the bundle after its content. Do the same for what you load by its address: a folder named after the version for ECharts and SSF, or jsDelivr with a version. See [Install and versions](../guides/install.md#versions).
-- **Without React**, the tags work as they are in MDX, with the attributes written as in HTML: `<score-card measure="revenue" compare="year"></score-card>`. Load the script once, with a version, in `scripts` of `docusaurus.config.js`: `{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js', defer: true }`.
+- **Without React**, the tags work as they are in MDX, with the attributes written as in HTML: `<score-card measure="revenue" compare="year"></score-card>`. Load the script once, with a version, in `scripts` of `docusaurus.config.js`: `{ src: 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js', defer: true }`.
 
 ## Run it locally
 
-From a clone of the repository: the site takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your site, `"bi-components": "1.10.0"`).
+From a clone of the repository: the site takes BI Components from it (`"bi-components": "file:../../.."` in `package.json`; in your site, `"bi-components": "1.11.0"`).
 
 ```bash
 npm ci && npm run build          # at the root: dist/
