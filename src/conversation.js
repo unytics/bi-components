@@ -80,7 +80,7 @@ export function systemPrompt({ instructions = DEFAULT_INSTRUCTIONS, reference = 
 // then says what is missing. The reply is the text without any block of HTML: what a person reads.
 export function extractHtml(text) {
   const answer = String(text ?? '');
-  const blocks = [...answer.matchAll(/```[ \t]*([\w-]*)[^\n]*\n([\s\S]*?)(?:```|$)/g)];
+  const blocks = Array.from(answer.matchAll(/```[ \t]*([\w-]*)[^\n]*\n([\s\S]*?)(?:```|$)/g));
   const isHtml = (match) => match[1].toLowerCase() === 'html';
   const startsWithTag = (match) => !match[1] && match[2].trim().startsWith('<');
   const block = blocks.filter(isHtml).pop() ?? blocks.filter(startsWithTag).pop();
@@ -109,7 +109,7 @@ export function correctionMessage(problems) {
     return `- ${Number.isInteger(problem?.line) ? `line ${problem.line}: ` : ''}${problem?.message ?? ''}`;
   });
   // Each line once (two attributes of a tag can name the same unknown measure)
-  const unique = [...new Set(lines)].slice(0, MAX_PROBLEMS);
+  const unique = Array.from(new Set(lines)).slice(0, MAX_PROBLEMS);
   return `The dashboard has problems. Fix them and answer with the whole dashboard again, in one \`\`\`html block:\n${unique.join('\n')}`;
 }
 

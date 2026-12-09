@@ -341,7 +341,7 @@ class PeriodFilter extends FilterElement {
     const range = this.dashboard.filters.getDateRange();
     this.start.value = range?.[0] || '';
     this.end.value = range?.[1] || '';
-    const preset = [...this.select.options].find((option) => JSON.stringify(this.range_of(option.value)) === JSON.stringify(range) && option.value !== 'custom');
+    const preset = Array.from(this.select.options).find((option) => JSON.stringify(this.range_of(option.value)) === JSON.stringify(range) && option.value !== 'custom');
     this.select.value = preset ? preset.value : 'custom';
     this.update_print_text();
   }
@@ -541,7 +541,7 @@ class ChoiceFilter extends FilterElement {
     }
     else {
       this.control.addEventListener('change', () => {
-        const values = [...this.control.selectedOptions].filter((option) => option.value !== '').map((option) => this.choices[option.value].value);
+        const values = Array.from(this.control.selectedOptions).filter((option) => option.value !== '').map((option) => this.choices[option.value].value);
         this.value = values.length > 1 ? values : (values[0] ?? null);
       });
     }

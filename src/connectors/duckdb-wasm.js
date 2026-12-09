@@ -72,7 +72,7 @@ const isFlat = (records) => (
 );
 
 function toCSV(records) {
-  const columns = [...new Set(records.flatMap((record) => Object.keys(record)))];
+  const columns = Array.from(new Set(records.flatMap((record) => Object.keys(record))));
   const cell = (value) => (value === null || value === undefined ? '' : `"${String(value).replace(/"/g, '""')}"`);
   return [columns, ...records.map((record) => columns.map((column) => record[column]))].map((row) => row.map(cell).join(',')).join('\n');
 }
@@ -247,7 +247,7 @@ class DuckDBEngine {
         return;
       }
       catch (error) {
-        const othersLoading = [...this.sources.values()].some((source) => source !== self && source.loading && !source.waiting);
+        const othersLoading = Array.from(this.sources.values()).some((source) => source !== self && source.loading && !source.waiting);
         if (!othersLoading) {
           if (lastTry) {
             throw error;
@@ -305,10 +305,10 @@ class DuckDBEngine {
   // Asked once the sources of the page have loaded (or the time is out).
   async capabilities(timeoutMs) {
     const started = Date.now();
-    while ([...this.sources.values()].some((source) => source.loading) && Date.now() - started < timeoutMs) {
+    while (Array.from(this.sources.values()).some((source) => source.loading) && Date.now() - started < timeoutMs) {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    const files = [...this.models.values()].map((model) => measuresCapabilities(model.data));
+    const files = Array.from(this.models.values()).map((model) => measuresCapabilities(model.data));
     const tables = {};
     for (const [name, source] of this.sources) {
       if (source.loaded && !source.error) {
@@ -341,11 +341,11 @@ class DuckDBEngine {
     // The sources of the page load in parallel with the first queries: wait until none is loading and one
     // file of measures is known, or until the time is out.
     for (;;) {
-      const loading = [...this.sources.values()].filter((source) => source.loading);
+      const loading = Array.from(this.sources.values()).filter((source) => source.loading);
       if (!loading.length && this.models.size) {
         break;
       }
-      const failed = [...this.sources.values()].find((source) => source.loaded && source.error && !this.models.size);
+      const failed = Array.from(this.sources.values()).find((source) => source.loaded && source.error && !this.models.size);
       if (!loading.length && failed) {
         throw failed.error;
       }
@@ -354,7 +354,7 @@ class DuckDBEngine {
       }
       await (loading.length ? timeout(Promise.race(loading.map((source) => source.ready)), timeoutMs, 'timeout').catch(() => {}) : new Promise((resolve) => setTimeout(resolve, 50)));
     }
-    const model = modelFor([...this.models.values()], spec);
+    const model = modelFor(Array.from(this.models.values()), spec);
     // The filters of the page are shared by every component: those on a dimension this file does not have
     // come from another table, and do not apply here.
     const filters = Object.fromEntries(Object.entries(spec.filters || {}).filter(([name]) => Object.hasOwn(model.dimensions, name)));

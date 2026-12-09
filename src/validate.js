@@ -877,7 +877,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       }
     }
     catch (exception) {
-      const known = [...Object.keys(tables || {}), ...viewNames];
+      const known = [...Object.keys(tables || {}), ...Array.from(viewNames)];
       const hint = tables && /^Unknown table/.test(exception.message) ? (known.length || !viewsTaken ? ` The tables are: ${known.join(', ')}.` : ' Write a <source-view> of that name.')
         : tables && Object.hasOwn(tables, queryAttrs.table?.trim()) && /^Unknown column/.test(exception.message) ? ` The columns of ${queryAttrs.table.trim()} are: ${tables[queryAttrs.table.trim()].join(', ')}.`
         : '';

@@ -43,7 +43,7 @@ function decode(text) {
 // { html, views: [{ name, sql, date_column, line, offset }] }. A view in an HTML comment is not one.
 export function extractViews(html) {
   const text = String(html ?? '');
-  const comments = [...text.matchAll(COMMENT)].map((match) => [match.index, match.index + match[0].length]);
+  const comments = Array.from(text.matchAll(COMMENT)).map((match) => [match.index, match.index + match[0].length]);
   const views = [];
   const kept = [];
   let position = 0;

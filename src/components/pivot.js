@@ -117,7 +117,7 @@ export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown
         seen.set(valueKey(row[breakdown]), row[breakdown] ?? null);
       }
     }
-    values = [...seen.values()];
+    values = Array.from(seen.values());
     if (values.length > columnLimit) {
       cut = { shown: columnLimit, total: values.length };
       values = values.slice(0, columnLimit);
@@ -194,7 +194,7 @@ export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown
     if (withTotals) {
       addTotals(entries, answers[`sub${k}:rows`], names);
     }
-    levels.push({ names, entries, rank: new Map([...entries.keys()].map((key, index) => [key, index])) });
+    levels.push({ names, entries, rank: new Map(Array.from(entries.keys()).map((key, index) => [key, index])) });
   }
   const nest = (entries, level, parents) => {
     if (level > levels.length) {
@@ -208,7 +208,7 @@ export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown
     }
     // Groups in the order of their query; a group it does not have goes last
     const order = (key) => rank.get(key) ?? Number.MAX_SAFE_INTEGER;
-    const sorted = [...groups.keys()].sort((a, b) => order(a) - order(b));
+    const sorted = Array.from(groups.keys()).sort((a, b) => order(a) - order(b));
     return sorted.flatMap((key) => {
       const first = groups.get(key)[0].row;
       const data = { ...Object.fromEntries(names.map((name) => [name, first[name]])), ...(found.get(key)?.data || {}) };
@@ -219,7 +219,7 @@ export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown
       return [subtotal, ...nest(groups.get(key), level + 1, [...parents, subtotal])];
     });
   };
-  const rows = nest([...main.values()], 1, []);
+  const rows = nest(Array.from(main.values()), 1, []);
 
   // The total row: the corner (totals) and, under the values, the breakdown alone (columns)
   let total = null;

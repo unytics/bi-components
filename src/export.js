@@ -150,7 +150,7 @@ export function fileName(text, extension) {
     .replace(/[^\p{L}\p{N}_-]+|\p{Default_Ignorable_Code_Point}+/gu, '-')
     .replace(/-{2,}/g, '-');
   // Cut by character, not by UTF-16 unit: half of a pair is not a character
-  const base = [...cleaned].slice(0, 80).join('').replace(/^-+|-+$/g, '');
+  const base = Array.from(cleaned).slice(0, 80).join('').replace(/^-+|-+$/g, '');
   const suffix = String(extension ?? '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10);
   return `${!base || RESERVED.test(base) ? `export${base ? `-${base}` : ''}` : base}${suffix ? `.${suffix}` : ''}`;
 }

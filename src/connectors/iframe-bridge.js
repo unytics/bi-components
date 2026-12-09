@@ -131,7 +131,7 @@ export function createIframeBridge(win = window) {
     batches.delete(key);
     const callers = batch.callers.filter((caller) => !caller.done);
     if (callers.length) {
-      const metrics = [...new Set(callers.flatMap((caller) => caller.metrics))];
+      const metrics = Array.from(new Set(callers.flatMap((caller) => caller.metrics)));
       send({ ...batch.spec, metrics, sort_by: null, limit: null }, callers, batch.timeoutMs);
     }
   }

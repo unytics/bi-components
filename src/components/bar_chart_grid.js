@@ -59,7 +59,7 @@ class BarChartGrid extends ChartElement {
 
   // In a page a Host prints: the copy of each chart of the grid
   print_body() {
-    return `<div class="bic-print-grid">${[...this.shadowRoot.querySelectorAll('bar-chart, line-chart')].map((chart) => chart.print_html()).join('')}</div>`;
+    return `<div class="bic-print-grid">${Array.from(this.shadowRoot.querySelectorAll('bar-chart, line-chart')).map((chart) => chart.print_html()).join('')}</div>`;
   }
 
   // The data of the grid is its list of dimensions
@@ -78,7 +78,7 @@ class BarChartGrid extends ChartElement {
 
   generate_html({ rows }) {
     // Attributes forwarded as-is to every chart of the grid
-    const forwarded = [...this.attributes].map((attribute) => attribute.name)
+    const forwarded = Array.from(this.attributes).map((attribute) => attribute.name)
       .filter((name) => ['table', 'measure', 'where', 'date-column', 'compare', 'format'].includes(name) || name.startsWith('param-'))
       .map((name) => `${name}="${escapeHtml(this.getAttribute(name))}"`)
       .join(' ');

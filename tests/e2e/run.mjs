@@ -485,6 +485,86 @@ await check('built file in a page: one script tag gives the components, DuckDB-W
   await empty.close();
 });
 
+// Docusaurus, Create React App or an old Webpack compile the libraries they bundle again, with Babel in loose mode.
+// There `[...map]` becomes `[].concat(map)`, `f(...set)` becomes `f.apply(undefined, set)`, `const [a] = iterator` reads
+// iterator[0], and `super.getter` runs on the prototype: the components must not rely on any of them. The options
+// are those of Docusaurus for the browser (@docusaurus/babel/lib/preset.js), without targets: a site with no
+// browserslist gets ES5, every transform at once.
+function compiledLoose(file) {
+  const require = createRequire(import.meta.url);
+  const babel = require('@babel/core');
+  const code = babel.transformSync(readFileSync(path.join(ROOT, 'dist', file), 'utf8'), {
+    babelrc: false, configFile: false, compact: true, sourceType: file.endsWith('-host.js') ? 'module' : 'script',
+    presets: [[require.resolve('@babel/preset-env'), { loose: true, modules: false, exclude: ['transform-typeof-symbol'] }]],
+  }).code;
+  assert.match(code, /\[\]\.concat\(/, 'Babel did not compile the spreads in loose mode');
+  return code;
+}
+
+// A page whose dist/bi-components.js and dist/bi-components-host.js are the files compiled again (frames included)
+async function openLoose(address) {
+  const files = Object.fromEntries(['bi-components.js', 'bi-components-host.js'].map((file) => [file, compiledLoose(file)]));
+  const page = await context.newPage();
+  page.problems = [];
+  page.served = [];
+  page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  await page.route(/\/dist\/bi-components(-host)?\.js(\?|$)/, (route) => {
+    const file = new URL(route.request().url()).pathname.split('/').pop();
+    page.served.push(file);
+    return route.fulfill({ body: files[file], headers: { 'content-type': 'text/javascript', 'access-control-allow-origin': '*' } });
+  });
+  await page.goto(address);
+  return page;
+}
+
+// The text of a component once it no longer reads `before` (the components settle again after a change)
+async function textChanged(frame, selector, before) {
+  await frame.waitForFunction(([s, b]) => window.bic.text(s).replace(/[\u00a0\u202f]/g, ' ') !== b, [selector, before], { timeout: 30000 });
+  await settle(frame);
+  return text(frame, selector);
+}
+
+await check('built file compiled again by Babel in loose mode (Docusaurus, Create React App): renders and filters', async () => {
+  step('the page');
+  const page = await openLoose(`${url}/tests/e2e/pages/babel_loose.html`);
+  await settle(page);
+  const all = await states(page);
+  assert.equal(all.length, 5, all.join(' '));
+  assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
+  const orders = await text(page, 'score-card', 1);
+  assert.match(orders, /Orders [\d,]+/);
+  // The comparison with the year before (a badge on the score card) and its sparkline
+  assert.match(await text(page, 'score-card', 0), /Revenue €[\d,]+ [+-−]?[\d.]+%/);
+  assert.ok(await page.evaluate(() => window.bic.find('score-card').shadowRoot.querySelector('svg')));
+  // A filter of the page applies to every component
+  step('a value filter');
+  await page.locator('value-filter button', { hasText: 'Web' }).click();
+  const web = await textChanged(page, 'score-card:nth-of-type(2)', orders);
+  assert.match(web, /Orders [\d,]+/);
+  step('a click on the chart');
+  await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
+  assert.notEqual(await text(page, 'score-card', 1), web);
+  assert.ok((await states(page)).every((state) => state.endsWith(':ready')));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('embedDashboard');
+  const host = await openLoose(`${url}/tests/e2e/pages/babel_loose_host.html`);
+  const frame = await dashboardFrame(host);
+  await settle(frame);
+  const embedded = await states(frame);
+  assert.equal(embedded.length, 3, embedded.join(' '));
+  assert.ok(embedded.every((state) => state.endsWith(':ready')), embedded.join(' '));
+  const before = await text(frame, 'score-card');
+  await frame.locator('value-filter button', { hasText: 'Store' }).click();
+  assert.match(await textChanged(frame, 'score-card', before), /Orders [\d,]+/);
+  assert.deepEqual(host.problems, []);
+  // The files compiled again were the ones run: the Host module, bi-components.js in the page and in the frame
+  assert.deepEqual([...host.served].sort(), ['bi-components-host.js', 'bi-components.js', 'bi-components.js']);
+  await host.close();
+});
+
 // The files of dist/ a page asked for, by name, in the order of the requests (every frame included)
 function distRequests(page) {
   const names = [];

@@ -359,7 +359,7 @@ export function mergeView(query, view, { prefix = '' } = {}) {
     if (!piece) {
       return false;
     }
-    const [name = ''] = new URLSearchParams(`&${piece.split('=', 1)[0]}`).keys();
+    const [name = ''] = Array.from(new URLSearchParams(`&${piece.split('=', 1)[0]}`).keys());
     return !own.has(name);
   });
   const params = new URLSearchParams();

@@ -246,7 +246,7 @@ export function summary(results, { model = '', set = '' } = {}) {
       answer_tokens: Math.round(mean(rows.map((row) => row.answer_tokens))),
     };
   };
-  const groups = (key) => Object.fromEntries([...new Set(results.map((row) => row[key]).filter(Boolean))].sort().map((value) => [value, figures(results.filter((row) => row[key] === value))]));
+  const groups = (key) => Object.fromEntries(Array.from(new Set(results.map((row) => row[key]).filter(Boolean))).sort().map((value) => [value, figures(results.filter((row) => row[key] === value))]));
   return { model, set, ...figures(results), by_lang: groups('lang'), by_level: groups('level') };
 }
 
@@ -281,7 +281,7 @@ export function markdownTable(total, results) {
       ['Case', 'Valid', 'Correctness', 'Missed'],
       ...results.map((row) => [
         row.id,
-        row.answered ? (row.valid ? 'yes' : `no (${[...new Set(row.errors.map((error) => error.code))].join(', ')})`) : 'no answer',
+        row.answered ? (row.valid ? 'yes' : `no (${Array.from(new Set(row.errors.map((error) => error.code))).join(', ')})`) : 'no answer',
         decimal(row.correctness),
         row.expected.filter((item) => item.score < 1).map((item) => `${item.label}${item.missed?.length ? ` [${item.missed.join(', ')}]` : ''}`).join('; '),
       ]),

@@ -112,7 +112,7 @@ class TabGroup extends Element {
   }
 
   get sections() {
-    return [...this.children].filter((child) => child.localName === 'section');
+    return Array.from(this.children).filter((child) => child.localName === 'section');
   }
 
   // The index of the open tab; set it to open another
@@ -135,7 +135,7 @@ class TabGroup extends Element {
     const sections = this.sections;
     this.selected = Math.max(0, Math.min(this.selected, sections.length - 1));
     const labels = sections.map((section, index) => this.label_of(section, index));
-    const tabs = [...this.tablist.children];
+    const tabs = Array.from(this.tablist.children);
     if (tabs.length !== labels.length || tabs.some((tab, index) => tab.textContent !== labels[index])) {
       this.tablist.replaceChildren(...labels.map((label, index) => {
         const tab = document.createElement('button');
@@ -176,7 +176,7 @@ class TabGroup extends Element {
     this.sections.forEach((section, index) => {
       section.hidden = index !== this.selected;
     });
-    [...this.tablist.children].forEach((tab, index) => {
+    Array.from(this.tablist.children).forEach((tab, index) => {
       tab.setAttribute('aria-selected', String(index === this.selected));
       tab.tabIndex = index === this.selected ? 0 : -1;  // one stop in the tab order; the arrows move between tabs
     });
@@ -203,7 +203,7 @@ class TabGroup extends Element {
     this.before_print();
     sections.forEach((section) => { section.hidden = false; });
     try {
-      return `<div class="bic-tab-group">${[...this.childNodes].map(serialize).join('')}</div>`;
+      return `<div class="bic-tab-group">${Array.from(this.childNodes).map(serialize).join('')}</div>`;
     }
     finally {
       sections.forEach((section, index) => { section.hidden = hidden[index]; });

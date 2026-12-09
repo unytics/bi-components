@@ -870,7 +870,9 @@ class BarChart extends Chart {
   get default_sort() {
     // Horizontal bars are rankings: biggest values first (with several measures, of the first one)
     const measure = splitList(this.attr('measure'))[0];
-    return this.is_horizontal ? { sort_by: measure, sort_ascending: false } : super.default_sort;
+    // Otherwise the sort of Chart, written again: Babel in loose mode reads `super.default_sort` on the prototype,
+    // where `this` is not the element
+    return this.is_horizontal ? { sort_by: measure, sort_ascending: false } : { sort_by: this.attr('by') || null, sort_ascending: true };
   }
 
 }

@@ -154,7 +154,7 @@ export function decodeState(searchParams, { prefix = '' } = {}) {
   }
   const valid = typeof dates.from === 'string' && typeof dates.to === 'string' && DATE.test(dates.from) && DATE.test(dates.to);
   return {
-    filters: tooManyFilters ? {} : Object.fromEntries([...filters].map(([dimension, values]) => [dimension, values.length === 1 ? values[0] : values])),
+    filters: tooManyFilters ? {} : Object.fromEntries(Array.from(filters).map(([dimension, values]) => [dimension, values.length === 1 ? values[0] : values])),
     dateRange: valid ? [dates.from, dates.to] : null,
     options: tooManyOptions ? {} : Object.fromEntries(options),
   };
@@ -165,7 +165,7 @@ export function decodeState(searchParams, { prefix = '' } = {}) {
 // broken escape such as "%zz" is kept as text). Read another way, a parameter decodeState takes as a filter
 // would not be recognized here, and would be written a second time at each change.
 function nameOf(piece) {
-  const [name = ''] = new URLSearchParams(`&${piece.split('=', 1)[0]}`).keys();
+  const [name = ''] = Array.from(new URLSearchParams(`&${piece.split('=', 1)[0]}`).keys());
   return name;
 }
 
