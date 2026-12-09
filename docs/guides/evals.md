@@ -178,7 +178,7 @@ npx bi-components eval evals/public --answers my-answers --only en-26 --json
 
 `evals/answers/blind-run` is a second baseline: another agent got only the system prompt and the first 50 questions, wrote the 50 dashboards in one go, and never saw the cases, the code or a validator. All 50 are valid, 49 send every expected query (`evals/results/blind-run.md`). The one miss, `en-34`, adds a breakdown by category to "revenue by country for Glasses and Sunglasses", a fair answer that the case does not accept yet. Both baselines come from the same kind of agent: the set needs runs of other models, with `--command` or `--hook`, to say more.
 
-Both were written with the prompt of 1.7.0, about 4,760 tokens. Since 1.8.0 the reference in the prompt leaves out what the engine of the set and its sandbox refuse (`table`, `where`, the sources, `<url-state>`), and the prompt is about 3,770 tokens: the answers are replayed with it, not written again. `<tab-group>` and the line on the layout added about 90 tokens (3,853), with the answers of `en-36` and `en-37`; `evals/results/blind-run.md` is the run of the first 50 cases, before them.
+Both were written with an older, longer prompt, and are replayed with the current one, about 3,850 tokens: its reference leaves out what the engine of the set and its sandbox refuse (`table`, `where`, the sources, `<url-state>`). `evals/results/blind-run.md` is the run of the first 50 cases, before `en-36` and `en-37` (`<tab-group>` and the layout).
 
 ``` text
 | | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |

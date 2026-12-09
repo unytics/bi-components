@@ -7,6 +7,9 @@ edit_uri: 'edit/main/docs'
 copyright: 'Copyright &copy; 2026 <a href="https://unytics.io" target="_blank" rel="noopener">Unytics</a>'
 docs_dir: docs
 site_dir: site
+# --strict then fails on a link to an anchor that is not in its page (a heading renamed, a page merged)
+validation:
+  anchors: warn
 nav:
   - Home: index.md
   - Examples:
