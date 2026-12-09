@@ -9,6 +9,7 @@
 //     the CopilotKit chat, removed          -> the AI SDK chat
 //     the Streamlit playground, offline     -> the playground
 //     Cube through your backend, offline    -> the page of the Cube example
+//     the React, Vue and Svelte apps        -> the one of their two versions the site runs
 // Other pages under /bi-components/examples are passed through to the static site untouched.
 //
 // Cloudflare never keeps what a Cloud Run service answers. A fetch() from a Worker reads through the cache of the
@@ -61,6 +62,14 @@ const MOVED = [
   [`${SITE}/examples/playground-streamlit`, `${SITE}/examples/playground`],
   [`${SITE}/examples/cube-backend/app`, `${SITE}/examples/cube`],
   [`${SITE}/examples/cube-backend`, `${SITE}/examples/cube`],
+  // The React, Vue and Svelte apps were split in two, one source each for static and sandbox (docs/examples/react-static,
+  // react-sandbox...). The site runs one version of each: React in its sandbox, Vue and Svelte static. The old app,
+  // which had both (examples/react/#sandbox, examples/svelte/sandbox/), leads to it. The sandbox route of Svelte goes
+  // first: the next rule would make it examples/svelte-static/sandbox.
+  [`${SITE}/examples/react`, `${SITE}/examples/react-sandbox`],
+  [`${SITE}/examples/vue`, `${SITE}/examples/vue-static`],
+  [`${SITE}/examples/svelte/sandbox`, `${SITE}/examples/svelte-static`],
+  [`${SITE}/examples/svelte`, `${SITE}/examples/svelte-static`],
 ];
 
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);

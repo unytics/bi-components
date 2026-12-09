@@ -1,0 +1,27 @@
+{
+  "name": "bi-components-svelte-sandbox-example",
+  "private": true,
+  "type": "module",
+  "description": "A SvelteKit app with BI Components in a sandbox: a dashboard written by someone else, in a sandboxed frame, answered by a FastAPI server with the rights of the viewer.",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "predev": "npm run copy-library",
+    "prebuild": "npm run copy-library",
+    "copy-library": "node -e \"require('fs').cpSync('node_modules/bi-components/dist', 'static/bi-components', { recursive: true })\"",
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "bi-components": "file:../../.."
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "4.0.1",
+    "@sveltejs/kit": "3.5.2",
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "svelte": "5.60.2",
+    "vite": "8.4.2"
+  }
+}

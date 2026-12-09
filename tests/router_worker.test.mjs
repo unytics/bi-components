@@ -69,6 +69,17 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/bi-components/examples/cube-backend', 'https://unytics.io/bi-components/examples/cube'],
     ['https://unytics.io/bi-components/examples/cube-backend/app/', 'https://unytics.io/bi-components/examples/cube/'],
     ['https://unytics.io/bi-components/examples/cube-backend/app', 'https://unytics.io/bi-components/examples/cube'],
+    // the React, Vue and Svelte apps were split in two: the old app leads to the version the site runs (React: the
+    // sandbox, the static view included; Vue and Svelte: static, the sandbox view included)
+    ['https://unytics.io/bi-components/examples/react/', 'https://unytics.io/bi-components/examples/react-sandbox/'],
+    ['https://unytics.io/bi-components/examples/react', 'https://unytics.io/bi-components/examples/react-sandbox'],
+    ['https://unytics.io/bi-components/examples/react/index.html', 'https://unytics.io/bi-components/examples/react-sandbox/index.html'],
+    ['https://unytics.io/bi-components/examples/vue/', 'https://unytics.io/bi-components/examples/vue-static/'],
+    ['https://unytics.io/bi-components/examples/vue', 'https://unytics.io/bi-components/examples/vue-static'],
+    ['https://unytics.io/bi-components/examples/svelte/', 'https://unytics.io/bi-components/examples/svelte-static/'],
+    ['https://unytics.io/bi-components/examples/svelte', 'https://unytics.io/bi-components/examples/svelte-static'],
+    ['https://unytics.io/bi-components/examples/svelte/sandbox/', 'https://unytics.io/bi-components/examples/svelte-static/'],
+    ['https://unytics.io/bi-components/examples/svelte/sandbox', 'https://unytics.io/bi-components/examples/svelte-static'],
   ]) {
     const { response, forwarded } = await call(from);
     assert.equal(response.status, 301, from);
@@ -145,6 +156,14 @@ test('neighbouring paths are left untouched', async () => {
     'https://unytics.io/bi-components/examples/streamlit-basics',
     'https://unytics.io/bi-components/examples/playground-streamlits/x',
     'https://unytics.io/bi-components/examples/cube-backends/',
+    // the pages of the React, Vue and Svelte apps, and the apps the site runs
+    'https://unytics.io/bi-components/examples/react-app/',
+    'https://unytics.io/bi-components/examples/vue-app/',
+    'https://unytics.io/bi-components/examples/svelte-app/',
+    'https://unytics.io/bi-components/examples/react-sandbox/',
+    'https://unytics.io/bi-components/examples/vue-static/',
+    'https://unytics.io/bi-components/examples/svelte-static/',
+    'https://unytics.io/bi-components/examples/svelte-static/_app/immutable/entry/start.js',
   ]) {
     const { response, forwarded } = await call(url);
     assert.equal(response.status, 200, url);

@@ -57,10 +57,11 @@ jobs:
 
       # The site serves /dist/bi-components.js (docs/dist is a link to dist/), built from this branch
       # and the conversations in A2UI, json-render and Markdoc, bundled with their packages (docs/examples/generative-ui/build)
-      # and the React, Vue and SvelteKit apps, built with Vite (docs/examples/react, docs/examples/vue, docs/examples/svelte), published at examples/<app>/
+      # and the React, Vue and SvelteKit apps the site runs, one of the two sources of each, built with Vite
+      # (docs/examples/react-sandbox, vue-static, svelte-static), published at examples/<app>/
       # Not the Docusaurus site, the slowest to build: the preview takes it from the published site
       - name: Build dist/ and the bundled examples
-        run: npm ci && npm run build && npm run build:examples && npm run build:apps -- react vue svelte
+        run: npm ci && npm run build && npm run build:examples && npm run build:apps -- react-sandbox vue-static svelte-static
 
       - name: Install mkdocs
         run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
@@ -68,7 +69,7 @@ jobs:
       - name: Build the site
         run: |
           mkdocs build --strict --site-dir preview/bi-components
-          python3 scripts/versioned_library.py preview/bi-components --apps=react,vue,svelte
+          python3 scripts/versioned_library.py preview/bi-components --apps=react-sandbox,vue-static,svelte-static
           cp .github/workflows/cloudflare/preview/_worker.js preview/_worker.js
           # Links written with the full address of the site stay in the preview
           grep -rl --include='*.html' 'href="https://unytics.io/bi-components/' preview \

@@ -25,7 +25,7 @@ class AppsTest(unittest.TestCase):
         folder = site / versioned_library.FOLDER / "0123456789ab"
         folder.mkdir(parents=True)
         (folder / "bi-components.js").write_text("")
-        app = site / "examples/react"
+        app = site / "examples/react-sandbox"
         (app / "bi-components").mkdir(parents=True)
         (app / "bi-components/bi-components.js").write_text("")
         (app / "index.html").write_text(INDEX)
@@ -35,45 +35,45 @@ class AppsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             site = self.site(tmp)
             self.assertNotEqual(versioned_library.check_apps(site), [])
-            self.assertTrue(versioned_library.publish_app(site, "examples/react", f"{versioned_library.FOLDER}/0123456789ab"))
-            html = (site / "examples/react/index.html").read_text()
+            self.assertTrue(versioned_library.publish_app(site, "examples/react-sandbox", f"{versioned_library.FOLDER}/0123456789ab"))
+            html = (site / "examples/react-sandbox/index.html").read_text()
             self.assertIn('content="../../assets/bi-components/0123456789ab/"', html)
-            self.assertFalse((site / "examples/react/bi-components").exists())
+            self.assertFalse((site / "examples/react-sandbox/bi-components").exists())
             self.assertEqual(versioned_library.check_apps(site), [])
 
     def test_each_prerendered_page_of_an_app_names_the_folder_from_where_it_is(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = self.site(tmp)
-            app = site / "examples/svelte"
+            app = site / "examples/svelte-static"
             (app / "bi-components").mkdir(parents=True)
             (app / "bi-components/bi-components.js").write_text("")
             (app / "index.html").write_text(INDEX)
-            (app / "sandbox").mkdir()
-            (app / "sandbox/index.html").write_text(INDEX.replace("./bi-components/", "../bi-components/"))
-            self.assertTrue(versioned_library.publish_app(site, "examples/svelte", f"{versioned_library.FOLDER}/0123456789ab"))
+            (app / "about").mkdir()
+            (app / "about/index.html").write_text(INDEX.replace("./bi-components/", "../bi-components/"))
+            self.assertTrue(versioned_library.publish_app(site, "examples/svelte-static", f"{versioned_library.FOLDER}/0123456789ab"))
             self.assertIn('content="../../assets/bi-components/0123456789ab/"', (app / "index.html").read_text())
-            self.assertIn('content="../../../assets/bi-components/0123456789ab/"', (app / "sandbox/index.html").read_text())
+            self.assertIn('content="../../../assets/bi-components/0123456789ab/"', (app / "about/index.html").read_text())
             self.assertFalse((app / "bi-components").exists())
             self.assertEqual([problem for problem in versioned_library.check_apps(site) if "svelte" in problem], [])
             # A page left with the copy's address is reported
-            (app / "sandbox/index.html").write_text(INDEX.replace("./bi-components/", "../bi-components/"))
-            self.assertEqual([problem for problem in versioned_library.check_apps(site) if "svelte" in problem], ["examples/svelte/sandbox/index.html: its <meta name=\"bi-components-libraries\"> does not name a versioned folder"])
+            (app / "about/index.html").write_text(INDEX.replace("./bi-components/", "../bi-components/"))
+            self.assertEqual([problem for problem in versioned_library.check_apps(site) if "svelte" in problem], ["examples/svelte-static/about/index.html: its <meta name=\"bi-components-libraries\"> does not name a versioned folder"])
 
     def test_a_missing_app_is_a_problem_only_when_required(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp)
-            self.assertFalse(versioned_library.publish_app(site, "examples/vue", "assets/bi-components/x"))
+            self.assertFalse(versioned_library.publish_app(site, "examples/vue-static", "assets/bi-components/x"))
             self.assertEqual(versioned_library.check_apps(site), [])
             self.assertEqual(len(versioned_library.check_apps(site, required=True)), len(versioned_library.APPS))
             # The Docusaurus site is built only when it or the library changes: the others can be required without it
-            self.assertEqual(versioned_library.check_apps(site, required=["examples/vue"]), ["examples/vue/index.html is missing: run `npm run build:apps` before `mkdocs build`"])
+            self.assertEqual(versioned_library.check_apps(site, required=["examples/vue-static"]), ["examples/vue-static/index.html is missing: run `npm run build:apps` before `mkdocs build`"])
 
     def test_an_app_without_the_meta_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = self.site(tmp)
-            (site / "examples/react/index.html").write_text("<html><head></head></html>")
+            (site / "examples/react-sandbox/index.html").write_text("<html><head></head></html>")
             with self.assertRaises(ValueError):
-                versioned_library.publish_app(site, "examples/react", "assets/bi-components/0123456789ab")
+                versioned_library.publish_app(site, "examples/react-sandbox", "assets/bi-components/0123456789ab")
 
     def test_each_page_of_a_docusaurus_site_names_the_folder_by_an_absolute_address(self):
         # The site changes pages without loading them: the meta of the first page stays, and must hold on every page
@@ -85,7 +85,7 @@ class AppsTest(unittest.TestCase):
             for name in ("index.html", "revenue/index.html", "404.html"):
                 (app / name).parent.mkdir(parents=True, exist_ok=True)
                 (app / name).write_text(page)
-            for name in ("examples/react", "examples/docusaurus"):
+            for name in ("examples/react-sandbox", "examples/docusaurus"):
                 self.assertTrue(versioned_library.publish_app(site, name, f"{versioned_library.FOLDER}/0123456789ab"))
             for name in ("index.html", "revenue/index.html", "404.html"):
                 self.assertIn('content="/bi-components/assets/bi-components/0123456789ab/"', (app / name).read_text())

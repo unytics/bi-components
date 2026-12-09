@@ -1,15 +1,17 @@
-// The React and Vue apps of the examples (docs/examples/react, docs/examples/vue), built, in a browser:
+// The React and Vue apps of the examples, two sources each (docs/examples/react-static, react-sandbox, vue-static,
+// vue-sandbox), built, in a browser: one check per source.
 //
-//   npm run build && npm run build:apps
-//   uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001      the API of the sandbox mode
+//   npm run build && npm run build:apps -- react vue
+//   uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001      the API of the sandbox apps
 //   API_URL=http://127.0.0.1:8001 node tests/apps.e2e.mjs
-//   SITE=site API_URL=... node tests/apps.e2e.mjs      the apps of the built site (mkdocs build), on the library of the site
+//   SITE=site API_URL=... node tests/apps.e2e.mjs      the apps of the built site (mkdocs build), on the library of the site:
+//                                                     the version of each the site runs (react-sandbox, vue-static)
 //
-// The apps are served as on the site: /examples/react/ and /examples/vue/, and /examples/playground/api/ forwarded
-// to the FastAPI server of the playground (on unytics.io, a Cloudflare Worker does it).
-// - Static mode: the components render on DuckDB-WASM, a filter and a prop of the app change the figures.
-// - Sandbox mode: the frame renders, its queries are answered by the server, and another viewer gets other rows.
-// Without API_URL the sandbox checks are skipped (a failure in continuous integration). BROWSER=chromium by default.
+// The apps are served as on the site: /examples/<app>/, and /examples/playground/api/ forwarded to the FastAPI server
+// of the playground (on unytics.io, a Cloudflare Worker does it).
+// - Static: the components render on DuckDB-WASM, a filter and a prop of the app change the figures.
+// - Sandbox: the frame renders, its queries are answered by the server, and another viewer gets other rows.
+// Without API_URL the sandbox apps are skipped (a failure in continuous integration). BROWSER=chromium by default.
 
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -18,15 +20,16 @@ import http from 'node:http';
 import path from 'node:path';
 import { launch, open, settle, dashboardFrame, ROOT } from './e2e/harness.mjs';
 
-const APPS = (process.env.APPS || 'react,vue').split(',');  // APPS=react: one of them
 const API_URL = process.env.API_URL?.replace(/\/$/, '');
 // SITE=site: the apps as the built site has them, pointed at the library of the site (versioned_library.py)
 const SITE = process.env.SITE && path.resolve(process.env.SITE);
+// APPS=react-static: some of them
+const APPS = (process.env.APPS || (SITE ? 'react-sandbox,vue-static' : 'react-static,react-sandbox,vue-static,vue-sandbox')).split(',');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.csv': 'text/csv', '.json': 'application/json' };
 
 for (const app of APPS) {
-  if (!SITE && !existsSync(path.join(ROOT, `docs/examples/${app}/dist/index.html`))) {
-    console.error(`docs/examples/${app}/dist is missing: run npm run build:apps`);
+  if (!existsSync(SITE ? path.join(SITE, `examples/${app}/index.html`) : path.join(ROOT, `docs/examples/${app}/dist/index.html`))) {
+    console.error(SITE ? `${SITE}/examples/${app} is missing: run npm run build:apps, then mkdocs build` : `docs/examples/${app}/dist is missing: run npm run build:apps`);
     process.exit(1);
   }
 }
@@ -36,7 +39,7 @@ if (!session) {
   process.exit(process.env.CI ? 1 : 0);
 }
 if (!API_URL) {
-  console.log('API_URL is not set: the sandbox checks are skipped.');
+  console.log('API_URL is not set: the sandbox apps are skipped.');
   if (process.env.CI) {
     process.exit(1);
   }
@@ -62,7 +65,7 @@ const server = http.createServer(async (request, response) => {
     response.end(Buffer.from(await answer.arrayBuffer()));
     return;
   }
-  const match = pathname.match(/^\/examples\/(react|vue)\/(.*)$/);
+  const match = pathname.match(/^\/examples\/((?:react|vue)-(?:static|sandbox))\/(.*)$/);
   const file = SITE
     ? path.join(SITE, pathname.endsWith('/') ? `${pathname}index.html` : pathname)
     : match && path.join(ROOT, `docs/examples/${match[1]}/dist`, match[2] || 'index.html');
@@ -106,8 +109,8 @@ async function check(name, run) {
   }
 }
 
-for (const app of APPS) {
-  await check(`${app}: static mode renders the components on DuckDB-WASM, and filters and props change them`, async () => {
+for (const app of APPS.filter((name) => name.endsWith('-static'))) {
+  await check(`${app}: the components render on DuckDB-WASM, and filters and props change them`, async () => {
     const page = await open(context, `${base}/examples/${app}/`);
     await settle(page);
     assert.deepEqual(page.problems, []);
@@ -129,13 +132,12 @@ for (const app of APPS) {
     assert.deepEqual(page.problems, []);
     await page.close();
   });
+}
 
-  if (!API_URL) {
-    continue;
-  }
-  await check(`${app}: sandbox mode renders the frame, the FastAPI server answers its queries with the rights of the viewer`, async () => {
+for (const app of API_URL ? APPS.filter((name) => name.endsWith('-sandbox')) : []) {
+  await check(`${app}: the frame renders, the FastAPI server answers its queries with the rights of the viewer`, async () => {
     batches.length = 0;
-    const page = await open(context, `${base}/examples/${app}/#sandbox`);
+    const page = await open(context, `${base}/examples/${app}/`);
     const frame = await dashboardFrame(page);
     await settle(frame);
     assert.deepEqual(page.problems, []);

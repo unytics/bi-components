@@ -84,13 +84,13 @@ Files of the semantic layer example:
 
 ## React, Vue and Svelte apps
 
-Three apps built with Vite, each in both setups an app can use: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The same dashboard in the three frameworks. [Guide](../guides/frameworks.md)
+Three frameworks, two apps each, built with Vite: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The site runs one of the two: the sandbox in React, the static app in Vue and Svelte. The same dashboard in the three frameworks. [Guide](../guides/frameworks.md)
 
 | Example | What it shows | Source |
 |---|---|---|
-| [A React app](react-app.md) ([open it](https://unytics.io/bi-components/examples/react/)) | React 19 and `bi-components/react`. **Static**: filters, score cards with a comparison, charts and a table on DuckDB-WASM and the file of measures; a measure chosen in the app, the selection read back by the app. **Sandbox**: `SandboxedDashboard`, every query sent to the FastAPI server of the playground, and a menu of viewers whose rights the server applies. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/react) |
-| [A Vue app](vue-app.md) ([open it](https://unytics.io/bi-components/examples/vue/)) | The same in Vue 3, with `<script setup>` and `bi-components/vue`. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/vue) |
-| [A SvelteKit app](svelte-app.md) ([open it](https://unytics.io/bi-components/examples/svelte/)) | The same in Svelte 5 and SvelteKit, prerendered with `adapter-static`: the tags written as they are, with no wrapper, the library loaded in `onMount`, and one route per mode. The sandbox is `embedDashboard` in an attachment. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte) |
+| [A React app](react-app.md) ([open it](https://unytics.io/bi-components/examples/react-sandbox/)) | React 19 and `bi-components/react`. **Static**: filters, score cards with a comparison, charts and a table on DuckDB-WASM and the file of measures; a measure chosen in the app, the selection read back by the app. **Sandbox**, online: `SandboxedDashboard`, every query sent to the FastAPI server of the playground, and a menu of viewers whose rights the server applies. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/react-static) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/react-sandbox) |
+| [A Vue app](vue-app.md) ([open it](https://unytics.io/bi-components/examples/vue-static/)) | The same in Vue 3, with `<script setup>` and `bi-components/vue`. The static app is online. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/vue-static) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/vue-sandbox) |
+| [A SvelteKit app](svelte-app.md) ([open it](https://unytics.io/bi-components/examples/svelte-static/)) | The same in Svelte 5 and SvelteKit, prerendered with `adapter-static`: the tags written as they are, with no wrapper, the library loaded in `onMount`. The sandbox is `embedDashboard` in an attachment. The static app is online. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-static) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-sandbox) |
 
 ## Generative UI: A2UI, json-render and Markdoc
 

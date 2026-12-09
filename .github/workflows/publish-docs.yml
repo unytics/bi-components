@@ -46,11 +46,12 @@ jobs:
       # The site serves /dist/bi-components.js (docs/dist is a link to dist/): the examples and the
       # playground load the build of the main branch from there
       # and the conversations in A2UI, json-render and Markdoc, bundled with their packages (docs/examples/generative-ui/build)
-      # and the React, Vue and SvelteKit apps, built with Vite (docs/examples/react, docs/examples/vue, docs/examples/svelte), published at examples/<app>/
+      # and the React, Vue and SvelteKit apps the site runs, one of the two sources of each, built with Vite
+      # (docs/examples/react-sandbox, vue-static, svelte-static), published at examples/<app>/
       # and the Docusaurus site of the examples (docs/examples/docusaurus), published at examples/docusaurus/: no lock file,
       # npm install takes the latest versions its package.json allows (tested by tests.yml when it changes, and weekly)
       - name: Build dist/ and the bundled examples
-        run: npm ci && npm run build && npm run build:examples && npm run build:apps
+        run: npm ci && npm run build && npm run build:examples && npm run build:apps -- react-sandbox vue-static svelte-static docusaurus
 
       # The project of the Supabase demo (examples/supabase/): its URL and its publishable key, public by design,
       # written to docs/examples/supabase/config.js. Never the secret key or the connection string of the database

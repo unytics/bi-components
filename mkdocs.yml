@@ -181,8 +181,11 @@ exclude_docs: |
   # README and SQL
   /examples/supabase/README.md
   /examples/supabase/*.sql
-  /examples/react/
-  /examples/vue/
-  /examples/svelte/
+  /examples/react-static/
+  /examples/react-sandbox/
+  /examples/vue-static/
+  /examples/vue-sandbox/
+  /examples/svelte-static/
+  /examples/svelte-sandbox/
   /examples/docusaurus/
   /site_theme_overrides/
