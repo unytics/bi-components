@@ -3604,7 +3604,7 @@
 <li><code>mock_semantic_backend.js</code>: a JavaScript simulation of a measures engine on fake data: 50 optical stores over 24 months. It keeps the example a static page. A real engine runs on a server: <a href="../guides/metricflow/">MetricFlow</a>, the semantic layer of dbt, or a <a href="../guides/measures/">file of measures</a>, as in the playground.</li>
 </ul>
 <h2 id="react-vue-and-svelte-apps">React, Vue and Svelte apps<a class="headerlink" href="#react-vue-and-svelte-apps" title="Permanent link">¶</a></h2>
-<p>Three apps built with Vite, each in both setups an app can use: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The same dashboard in the three frameworks. <a href="../guides/frameworks/">Guide</a></p>
+<p>Three frameworks, two apps each, built with Vite: the components in the app, on a static source, and a sandboxed dashboard whose queries a FastAPI server answers with the rights of the viewer. The site runs one of the two: the sandbox in React, the static app in Vue and Svelte. The same dashboard in the three frameworks. <a href="../guides/frameworks/">Guide</a></p>
 <table>
 <thead>
 <tr>
@@ -3615,19 +3615,19 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="react-app/">A React app</a> (<a href="https://unytics.io/bi-components/examples/react/">open it</a>)</td>
-<td>React 19 and <code>bi-components/react</code>. <strong>Static</strong>: filters, score cards with a comparison, charts and a table on DuckDB-WASM and the file of measures; a measure chosen in the app, the selection read back by the app. <strong>Sandbox</strong>: <code>SandboxedDashboard</code>, every query sent to the FastAPI server of the playground, and a menu of viewers whose rights the server applies.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/react">GitHub</a></td>
+<td><a href="react-app/">A React app</a> (<a href="https://unytics.io/bi-components/examples/react-sandbox/">open it</a>)</td>
+<td>React 19 and <code>bi-components/react</code>. <strong>Static</strong>: filters, score cards with a comparison, charts and a table on DuckDB-WASM and the file of measures; a measure chosen in the app, the selection read back by the app. <strong>Sandbox</strong>, online: <code>SandboxedDashboard</code>, every query sent to the FastAPI server of the playground, and a menu of viewers whose rights the server applies.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/react-static">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/react-sandbox">sandbox</a></td>
 </tr>
 <tr>
-<td><a href="vue-app/">A Vue app</a> (<a href="https://unytics.io/bi-components/examples/vue/">open it</a>)</td>
-<td>The same in Vue 3, with <code>&lt;script setup&gt;</code> and <code>bi-components/vue</code>.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/vue">GitHub</a></td>
+<td><a href="vue-app/">A Vue app</a> (<a href="https://unytics.io/bi-components/examples/vue-static/">open it</a>)</td>
+<td>The same in Vue 3, with <code>&lt;script setup&gt;</code> and <code>bi-components/vue</code>. The static app is online.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/vue-static">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/vue-sandbox">sandbox</a></td>
 </tr>
 <tr>
-<td><a href="svelte-app/">A SvelteKit app</a> (<a href="https://unytics.io/bi-components/examples/svelte/">open it</a>)</td>
-<td>The same in Svelte 5 and SvelteKit, prerendered with <code>adapter-static</code>: the tags written as they are, with no wrapper, the library loaded in <code>onMount</code>, and one route per mode. The sandbox is <code>embedDashboard</code> in an attachment.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte">GitHub</a></td>
+<td><a href="svelte-app/">A SvelteKit app</a> (<a href="https://unytics.io/bi-components/examples/svelte-static/">open it</a>)</td>
+<td>The same in Svelte 5 and SvelteKit, prerendered with <code>adapter-static</code>: the tags written as they are, with no wrapper, the library loaded in <code>onMount</code>. The sandbox is <code>embedDashboard</code> in an attachment. The static app is online.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-static">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-sandbox">sandbox</a></td>
 </tr>
 </tbody>
 </table>

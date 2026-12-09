@@ -3572,15 +3572,17 @@
 
 <h1 id="a-sveltekit-app">A SvelteKit app<a class="headerlink" href="#a-sveltekit-app" title="Permanent link">¶</a></h1>
 <p><span class="setup__tag">1 · Static page</span> <span class="setup__tag setup__tag--accent">3 · Sandbox</span></p>
-<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/svelte/">Open the app</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte">Source on GitHub</a></p>
-<p>A Svelte 5 app on SvelteKit, prerendered with <code>adapter-static</code>, which uses BI Components in the two ways an app can:</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/svelte-static/">Open the app</a></p>
+<p>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-static">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-sandbox">sandbox</a></p>
+<p>Two Svelte 5 apps on SvelteKit, prerendered with <code>adapter-static</code>, one for each way an app can use BI Components:</p>
 <ul>
-<li><strong>Static</strong> (<code>/</code>): the tags are written in a <code>.svelte</code> file, as any HTML element. Svelte needs no wrapper and no setting. The browser answers their queries: DuckDB-WASM loads the sample orders, and the <a href="../../guides/measures/">file of measures</a> says what <code>revenue</code> or <code>web_share</code> mean. No server.</li>
-<li><strong>Sandbox</strong> (<a href="https://unytics.io/bi-components/examples/svelte/sandbox/"><code>/sandbox/</code></a>): a dashboard written by someone else (a model, another user) is shown in a sandboxed frame, with <code>embedDashboard</code>. The app is the Host: it sends every query of the frame to a FastAPI server, which checks it and applies the rights of the viewer.</li>
+<li><strong>Static</strong> (<code>svelte-static</code>): the tags are written in a <code>.svelte</code> file, as any HTML element. Svelte needs no wrapper and no setting. The browser answers their queries: DuckDB-WASM loads the sample orders, and the <a href="../../guides/measures/">file of measures</a> says what <code>revenue</code> or <code>web_share</code> mean. No server.</li>
+<li><strong>Sandbox</strong> (<code>svelte-sandbox</code>): a dashboard written by someone else (a model, another user) is shown in a sandboxed frame, with <code>embedDashboard</code>. The app is the Host: it sends every query of the frame to a FastAPI server, which checks it and applies the rights of the viewer.</li>
 </ul>
-<p>It is the same app as the <a href="../react-app/">React app</a> and the <a href="../vue-app/">Vue app</a>: the same dashboard, the same server, the same figures. Two differences come from SvelteKit: each mode is a route, a page of its own in the build, and every page is HTML written at build time.</p>
+<p>The site runs the static version: Svelte needs no wrapper, the tags are written as they are. Each folder is a complete app: copy the one you need.</p>
+<p>They are the same apps as the <a href="../react-app/">React apps</a> and the <a href="../vue-app/">Vue apps</a>: the same dashboards, the same server, the same figures. One difference comes from SvelteKit: every page is HTML written at build time.</p>
 <h2 id="static-the-tags-in-svelte">Static: the tags in Svelte<a class="headerlink" href="#static-the-tags-in-svelte" title="Permanent link">¶</a></h2>
-<div class="highlight"><span class="filename">src/routes/+page.svelte</span><pre><span></span><code>&lt;script&gt;
+<div class="highlight"><span class="filename">svelte-static/src/routes/+page.svelte</span><pre><span></span><code>&lt;script&gt;
   import { onMount } from 'svelte';
   import { loadComponents } from '#lib/library.js';
   // The sample orders and their file of measures, shared by every example (docs/examples/data)
@@ -3670,7 +3672,7 @@
 <li><code>?url</code>: Vite gives the CSV file and the file of measures addresses named after their content (<code>assetsInlineLimit: 0</code> keeps the small file of measures a file).</li>
 </ul>
 <h2 id="where-the-library-comes-from">Where the library comes from<a class="headerlink" href="#where-the-library-comes-from" title="Permanent link">¶</a></h2>
-<div class="highlight"><span class="filename">src/lib/library.js</span><pre><span></span><code><span class="c1">// The library, in the browser only. Its modules use `window`, `customElements` and `HTMLElement` as soon as they</span>
+<div class="highlight"><span class="filename">svelte-static/src/lib/library.js</span><pre><span></span><code><span class="c1">// The library, in the browser only. Its modules use `window`, `customElements` and `HTMLElement` as soon as they</span>
 <span class="c1">// run: imported during prerendering (Node), they would fail. So they are imported from onMount, which never runs</span>
 <span class="c1">// on the server, and this module reads the page only when `browser` is true.</span>
 <span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">browser</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'$app/environment'</span><span class="p">;</span>
@@ -3695,12 +3697,12 @@
 <p><code>src/app.html</code>, the shell of every page, names one folder:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"bi-components-libraries"</span> <span class="na">content</span><span class="o">=</span><span class="s">"%sveltekit.assets%/bi-components/"</span><span class="p">&gt;</span>
 </code></pre></div>
-<p><code>npm run dev</code> and <code>npm run build</code> copy the <code>dist/</code> folder of the package to <code>static/bi-components/</code>. The static mode imports <code>bi-components.js</code> from there, and each sandboxed frame loads the same file, with ECharts next to it: one download for both.</p>
-<p>The folder is read once, when the app starts. SvelteKit changes pages without loading another document, and the folder is relative to the first page.</p>
+<p><code>npm run dev</code> and <code>npm run build</code> copy the <code>dist/</code> folder of the package to <code>static/bi-components/</code>. The static app imports <code>bi-components.js</code> from there, with ECharts next to it. The sandbox app has the same <code>src/app.html</code>: each sandboxed frame loads the <code>bi-components.js</code> of that folder.</p>
+<p>The folder is read once, when the app starts: SvelteKit changes pages without loading another document, and the folder is relative to the first page.</p>
 <p>On this site, the meta of each page names the folder of the library of the site instead, whose address changes with each version: a browser never keeps an old copy.</p>
 <h2 id="sandbox-a-dashboard-someone-else-wrote">Sandbox: a dashboard someone else wrote<a class="headerlink" href="#sandbox-a-dashboard-someone-else-wrote" title="Permanent link">¶</a></h2>
-<p>The dashboard is the HTML of the React and Vue apps, as a model writes it: tags and names of measures, no SQL (<code>src/lib/dashboard.html</code>). The app shows it, and answers its queries:</p>
-<div class="highlight"><span class="filename">src/routes/sandbox/+page.svelte</span><pre><span></span><code>&lt;script&gt;
+<p>The dashboard is the HTML of the React and Vue sandbox apps, as a model writes it: tags and names of measures, no SQL (<code>src/lib/dashboard.html</code>). The app shows it, and answers its queries:</p>
+<div class="highlight"><span class="filename">svelte-sandbox/src/routes/+page.svelte</span><pre><span></span><code>&lt;script&gt;
   import { resolve } from '$app/paths';
   import { LIBRARY } from '#lib/library.js';
   import { PROFILES, createResolveQuery } from '#lib/queries.js';
@@ -3767,20 +3769,10 @@
 </ul>
 <p><strong>The server</strong> is the FastAPI server of the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, used as it is: <code>POST api/queries</code> takes <code>{ profile, queries }</code> and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. On unytics.io the app and the server share one address, so the app calls <code>../playground/api/queries</code> and needs no CORS. In a real app, <code>profile</code> is not sent by the browser: the server reads who is looking from the session.</p>
 <h2 id="published-under-a-path">Published under a path<a class="headerlink" href="#published-under-a-path" title="Permanent link">¶</a></h2>
-<div class="highlight"><span class="filename">vite.config.js</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fileURLToPath</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:url'</span><span class="p">;</span>
+<div class="highlight"><span class="filename">svelte-static/vite.config.js</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fileURLToPath</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:url'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="nx">adapter</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@sveltejs/adapter-static'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sveltekit</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@sveltejs/kit/vite'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vite'</span><span class="p">;</span>
-
-<span class="c1">// Where the FastAPI server runs during `npm run dev` (see README.md)</span>
-<span class="kd">const</span><span class="w"> </span><span class="nx">API</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">API</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">'http://127.0.0.1:8001'</span><span class="p">;</span>
-<span class="kd">const</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="c1">// The sandboxed dashboard asks ../playground/api/queries, as on unytics.io: here, the FastAPI server</span>
-<span class="w">  </span><span class="nx">proxy</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'/playground/api'</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">target</span><span class="o">:</span><span class="w"> </span><span class="nx">API</span><span class="p">,</span><span class="w"> </span><span class="nx">rewrite</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">path</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">path</span><span class="p">.</span><span class="nx">replace</span><span class="p">(</span><span class="sr">/^\/playground/</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
-<span class="w">  </span><span class="c1">// A sandboxed frame has no origin: it may load the files of static/bi-components/ only with this header</span>
-<span class="w">  </span><span class="c1">// (GitHub Pages sends it for every file)</span>
-<span class="w">  </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'access-control-allow-origin'</span><span class="o">:</span><span class="w"> </span><span class="s1">'*'</span><span class="w"> </span><span class="p">},</span>
-<span class="p">};</span>
 
 <span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span>
 <span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
@@ -3789,7 +3781,7 @@
 <span class="w">      </span><span class="c1">// files, for GitHub Pages or any static host. In dist/, as the React and Vue apps</span>
 <span class="w">      </span><span class="nx">adapter</span><span class="o">:</span><span class="w"> </span><span class="nx">adapter</span><span class="p">({</span><span class="w"> </span><span class="nx">pages</span><span class="o">:</span><span class="w"> </span><span class="s1">'dist'</span><span class="p">,</span><span class="w"> </span><span class="nx">assets</span><span class="o">:</span><span class="w"> </span><span class="s1">'dist'</span><span class="w"> </span><span class="p">}),</span>
 <span class="w">      </span><span class="nx">paths</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="c1">// Where the app is published: /bi-components/examples/svelte on unytics.io (BASE_PATH, set by</span>
+<span class="w">        </span><span class="c1">// Where the app is published: /bi-components/examples/svelte-static on unytics.io (BASE_PATH, set by</span>
 <span class="w">        </span><span class="c1">// scripts/build_apps.mjs), the root of the dev server otherwise</span>
 <span class="w">        </span><span class="nx">base</span><span class="o">:</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">BASE_PATH</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">''</span><span class="p">,</span>
 <span class="w">      </span><span class="p">},</span>
@@ -3800,26 +3792,30 @@
 <span class="w">    </span><span class="nx">assetsInlineLimit</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="nx">server</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="p">...</span><span class="nx">server</span><span class="p">,</span>
 <span class="w">    </span><span class="c1">// The sample data (../data) and, in this repository, the library are outside the app folder</span>
 <span class="w">    </span><span class="nx">fs</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">allow</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">fileURLToPath</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="s1">'../../..'</span><span class="p">,</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">url</span><span class="p">))]</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="p">},</span>
-<span class="w">  </span><span class="nx">preview</span><span class="o">:</span><span class="w"> </span><span class="nx">server</span><span class="p">,</span>
 <span class="p">});</span>
 </code></pre></div>
-<p>SvelteKit 3 takes its options in <code>vite.config.js</code>. <code>paths.base</code> is <code>/bi-components/examples/svelte</code> on this site (<code>BASE_PATH</code>, set by <code>npm run build:apps</code>), empty with <code>npm run dev</code>. <code>src/routes/+layout.js</code> sets <code>prerender = true</code> and <code>trailingSlash = 'always'</code>: <code>/sandbox/</code> is the file <code>sandbox/index.html</code>, which GitHub Pages serves.</p>
+<p>SvelteKit 3 takes its options in <code>vite.config.js</code>. <code>paths.base</code> is <code>/bi-components/examples/svelte-static</code> on this site (<code>BASE_PATH</code>, set by <code>npm run build:apps</code>), empty with <code>npm run dev</code>. <code>src/routes/+layout.js</code> sets <code>prerender = true</code> and <code>trailingSlash = 'always'</code>: each route is a folder with its <code>index.html</code>, which GitHub Pages serves.</p>
 <h2 id="run-it-locally">Run it locally<a class="headerlink" href="#run-it-locally" title="Permanent link">¶</a></h2>
-<p>From a clone of the repository: the app takes BI Components from it (<code>"bi-components": "file:../../.."</code> in <code>package.json</code>; in your app, <code>"bi-components": "1.10.0"</code>).</p>
+<p>From a clone of the repository: each app takes BI Components from it (<code>"bi-components": "file:../../.."</code> in <code>package.json</code>; in your app, <code>"bi-components": "1.10.0"</code>).</p>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w">                                          </span><span class="c1"># at the root: dist/</span>
-pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
-uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
 </code></pre></div>
-<p>In a second terminal:</p>
-<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>docs/examples/svelte
+<p>The static app needs nothing more:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>docs/examples/svelte-static
 npm<span class="w"> </span>ci
 npm<span class="w"> </span>run<span class="w"> </span>dev
 </code></pre></div>
-<p>Open the address Vite prints. <code>vite.config.js</code> forwards <code>/playground/api</code> to the server on port 8001 (<code>API=http://127.0.0.1:9000 npm run dev</code> for another one). The static mode needs no server. <code>npm run build</code> writes the static files to <code>dist/</code>; <code>npm run preview</code> serves them.</p>
+<p>The sandbox app needs the FastAPI server. Start it, then the app in a second terminal:</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
+uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>docs/examples/svelte-sandbox
+npm<span class="w"> </span>ci
+npm<span class="w"> </span>run<span class="w"> </span>dev
+</code></pre></div>
+<p>Open the address Vite prints. <code>vite.config.js</code> forwards <code>/playground/api</code> to the server on port 8001 (<code>API=http://127.0.0.1:9000 npm run dev</code> for another one). <code>npm run build</code> writes the static files to <code>dist/</code>; <code>npm run preview</code> serves them.</p>
 <table>
 <thead>
 <tr>
@@ -3829,32 +3825,28 @@ npm<span class="w"> </span>run<span class="w"> </span>dev
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/routes/+layout.svelte"><code>src/routes/+layout.svelte</code></a></td>
-<td>The two modes, one route each (a page has one dashboard).</td>
-</tr>
-<tr>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/routes/+page.svelte"><code>src/routes/+page.svelte</code></a></td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-static/src/routes/+page.svelte"><code>svelte-static/src/routes/+page.svelte</code></a></td>
 <td>The tags in the app, on DuckDB-WASM.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/routes/sandbox/+page.svelte"><code>src/routes/sandbox/+page.svelte</code></a>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/lib/dashboard.html"><code>src/lib/dashboard.html</code></a></td>
-<td>The sandboxed dashboard and the menu of viewers.</td>
-</tr>
-<tr>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/lib/library.js"><code>src/lib/library.js</code></a></td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-static/src/lib/library.js"><code>svelte-static/src/lib/library.js</code></a></td>
 <td>The library, in the browser only.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/lib/queries.js"><code>src/lib/queries.js</code></a></td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-sandbox/src/routes/+page.svelte"><code>svelte-sandbox/src/routes/+page.svelte</code></a>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-sandbox/src/lib/dashboard.html"><code>svelte-sandbox/src/lib/dashboard.html</code></a></td>
+<td>The sandboxed dashboard and the menu of viewers.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-sandbox/src/lib/queries.js"><code>svelte-sandbox/src/lib/queries.js</code></a></td>
 <td><code>resolveQuery</code>: one <code>POST</code> per render.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/src/app.html"><code>src/app.html</code></a>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte/vite.config.js"><code>vite.config.js</code></a></td>
-<td>The shell of the pages, the options of SvelteKit, and the server during development.</td>
+<td><code>src/routes/+layout.svelte</code>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-static/src/app.html"><code>src/app.html</code></a>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-static/vite.config.js"><code>vite.config.js</code></a></td>
+<td>In each app: the title of the page, the shell of the pages, the options of SvelteKit, and the server during development.</td>
 </tr>
 </tbody>
 </table>
-<p>The tests of the repository build the app and open it in Chromium (<code>tests/svelte.e2e.mjs</code>), as it is built and as the site publishes it: the tags are in the prerendered HTML, the figures render, a filter and the measure change them, each viewer of the sandbox gets their own countries from the server, and the components render again after a change of page without reloading.</p>
+<p>The tests of the repository build both apps and open them in Chromium (<code>tests/svelte.e2e.mjs</code>), the static one also as the site publishes it: the tags are in the prerendered HTML, the figures render, a filter and the measure change them, and each viewer of the sandbox gets their own countries from the server.</p>
 
 
 

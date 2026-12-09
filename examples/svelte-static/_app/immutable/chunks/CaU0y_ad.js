@@ -1,0 +1,1 @@
+import"./CNee5LFR.js";var e=document.querySelector(`meta[name="bi-components-libraries"]`),t=e?new URL(e.content,document.baseURI).href:null;e&&(e.content=t);var n;function r(){return n??=customElements.get(`bar-chart`)?Promise.resolve():import(new URL(`bi-components.js`,t).href)}export{r as t};

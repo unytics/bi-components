@@ -3557,7 +3557,7 @@
 </ul>
 <p>React and Vue also have components of their own, <code>bi-components/react</code> and <code>bi-components/vue</code>: typed props and callbacks, nothing else. They are thin: each one writes its tag.</p>
 <p>The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5 (SvelteKit 3).</p>
-<p><strong>Three complete apps</strong>, in <a href="../../examples/react-app/">React</a>, in <a href="../../examples/vue-app/">Vue</a> and in <a href="../../examples/svelte-app/">SvelteKit</a>: Vite, the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. <a href="https://unytics.io/bi-components/examples/react/">Open the React app</a> · <a href="https://unytics.io/bi-components/examples/vue/">Open the Vue app</a> · <a href="https://unytics.io/bi-components/examples/svelte/">Open the SvelteKit app</a></p>
+<p><strong>Complete apps</strong>, in <a href="../../examples/react-app/">React</a>, in <a href="../../examples/vue-app/">Vue</a> and in <a href="../../examples/svelte-app/">SvelteKit</a>, two for each, with Vite: the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. <a href="https://unytics.io/bi-components/examples/react-sandbox/">Open the React sandbox app</a> · <a href="https://unytics.io/bi-components/examples/vue-static/">Open the Vue static app</a> · <a href="https://unytics.io/bi-components/examples/svelte-static/">Open the SvelteKit static app</a></p>
 <p>In a documentation site built with React, the same components go in the pages: <a href="../docs-pages/#in-docusaurus">Docusaurus</a>, with a <a href="../../examples/docusaurus-site/">site of metrics documentation</a> as an example.</p>
 <h2 id="react-and-vue-components">React and Vue components<a class="headerlink" href="#react-and-vue-components" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>bi-components
@@ -3753,7 +3753,7 @@
 <span class="p">&lt;/</span><span class="nt">template</span><span class="p">&gt;</span>
 </code></pre></div>
 <h3 id="svelte">Svelte<a class="headerlink" href="#svelte" title="Permanent link">¶</a></h3>
-<p>Svelte needs no setting and no wrapper. A complete app, with both modes (tags on DuckDB-WASM, and a sandboxed dashboard answered by a server): <a href="../../examples/svelte-app/">A SvelteKit app</a>.</p>
+<p>Svelte needs no setting and no wrapper. Two complete apps, tags on DuckDB-WASM and a sandboxed dashboard answered by a server: <a href="../../examples/svelte-app/">A SvelteKit app</a>.</p>
 <div class="highlight"><pre><span></span><code>&lt;script&gt;
   let { teams } = $props();
   let measure = $state('sum(revenue)');
@@ -3783,7 +3783,7 @@
   });
 &lt;/script&gt;
 </code></pre></div>
-<p>An embedded dashboard is created in the browser too: in an <a href="https://svelte.dev/docs/svelte/@attach">attachment</a> or an action, with <code>import('bi-components')</code> inside it (see <a href="#a-sandboxed-dashboard-in-a-component">below</a>). With <code>adapter-static</code> and an app published under a path, set <code>paths.base</code>, and name the folder of <code>echarts.js</code> and <code>ssf.js</code> in <code>src/app.html</code> with <code>%sveltekit.assets%</code>. The <a href="../../examples/svelte-app/">SvelteKit app</a> of the examples does all of this.</p>
+<p>An embedded dashboard is created in the browser too: in an <a href="https://svelte.dev/docs/svelte/@attach">attachment</a> or an action, with <code>import('bi-components')</code> inside it (see <a href="#a-sandboxed-dashboard-in-a-component">below</a>). With <code>adapter-static</code> and an app published under a path, set <code>paths.base</code>, and name the folder of <code>echarts.js</code> and <code>ssf.js</code> in <code>src/app.html</code> with <code>%sveltekit.assets%</code>. The <a href="../../examples/svelte-app/">SvelteKit apps</a> of the examples do all of this.</p>
 <p>No <code>bi-components/svelte</code> is needed: Svelte writes attributes and listens to events of custom elements as they are. Typed props would be its only gain.</p>
 <h2 id="a-sandboxed-dashboard-in-a-component">A sandboxed dashboard in a component<a class="headerlink" href="#a-sandboxed-dashboard-in-a-component" title="Permanent link">¶</a></h2>
 <p>With the wrappers, <code>SandboxedDashboard</code> creates the frame when it is mounted and destroys it when it is removed:</p>
