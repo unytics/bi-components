@@ -2484,10 +2484,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-ce-qui-existe-deja" class="md-nav__link">
+  <a href="#1-comment-fait-claude" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Ce qui existe déjà
+        1. Comment fait Claude
       
     </span>
   </a>
@@ -2495,10 +2495,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-les-decisions-et-pourquoi" class="md-nav__link">
+  <a href="#2-ce-qui-existe-deja" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Les décisions, et pourquoi
+        2. Ce qui existe déjà
       
     </span>
   </a>
@@ -2506,10 +2506,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-ce-qui-reste-a-nous" class="md-nav__link">
+  <a href="#3-les-decisions-et-pourquoi" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Ce qui reste à nous
+        3. Les décisions, et pourquoi
       
     </span>
   </a>
@@ -2517,10 +2517,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-ce-qui-reste-ouvert-pour-le-mainteneur" class="md-nav__link">
+  <a href="#4-ce-qui-reste-a-nous" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Ce qui reste ouvert pour le mainteneur
+        4. Ce qui reste à nous
       
     </span>
   </a>
@@ -2528,10 +2528,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-le-plan-en-petites-pr" class="md-nav__link">
+  <a href="#5-ce-qui-reste-ouvert-pour-le-mainteneur" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Le plan, en petites PR
+        5. Ce qui reste ouvert pour le mainteneur
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-le-plan-en-petites-pr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Le plan, en petites PR
       
     </span>
   </a>
@@ -2559,17 +2570,31 @@
 
 
 <h1 id="le-modele-lit-les-chiffres-puis-les-dessine-document-de-cadrage">Le modèle lit les chiffres, puis les dessine : document de cadrage<a class="headerlink" href="#le-modele-lit-les-chiffres-puis-les-dessine-document-de-cadrage" title="Permanent link">¶</a></h1>
-<p><em>9 décembre 2026, sur <code>origin/main</code> (6937112), après 1.11.0. Cadrage du <a href="../strategy/#pari-1-le-modele-lit-les-chiffres-puis-les-dessine">pari 1</a> et de l'<a href="../#1-le-modele-lit-les-chiffres-decisions-et-brief">item 1 de la feuille de route</a>. Aucun code n'a été modifié. Les décisions du §2 sont prises par le mainteneur ; celles du §4 restent ouvertes, chacune avec une recommandation. Le §5 remplace la liste a–f de l'item 2.</em></p>
+<p><em>9 décembre 2026, sur <code>origin/main</code> (1ecc92a), après 1.11.0. Cadrage du <a href="../strategy/#pari-1-le-modele-lit-les-chiffres-puis-les-dessine">pari 1</a> et de l'<a href="../#1-le-modele-lit-les-chiffres-decisions-et-brief">item 1 de la feuille de route</a>. Aucun code n'a été modifié. <strong>Révision du même jour</strong> : le mainteneur a décidé de copier la façon dont Claude fait (« ça me paraît beaucoup plus simple »). Le §1 décrit ce modèle ; le §3 l'adopte et réécrit les décisions ; le §5 garde ce qui reste ouvert, chaque point avec une recommandation ; le §6 remplace la liste a–i de l'item 2.</em></p>
 <h2 id="0-en-bref">0. En bref<a class="headerlink" href="#0-en-bref" title="Permanent link">¶</a></h2>
 <ol>
-<li><strong>L'agent demande les chiffres par un outil</strong>, <code>query_data</code> : du SQL (cas exploratoire) ou une requête certifiée avec ses paramètres. Le serveur vérifie, enregistre, signe, exécute <strong>avec les droits de la personne qui converse</strong>, et rend un <strong>identifiant</strong>, le <strong>schéma</strong> du résultat et des <strong>lignes bornées</strong>.</li>
-<li><strong>L'agent lit, analyse, commente</strong>, puis écrit un tableau de bord <strong>sans SQL</strong> : <code>&lt;bar-chart query="q_7f3a9c" measure="revenue" by="store"&gt;</code>. <code>measure</code> et <code>by</code> nomment des <strong>colonnes du résultat</strong>.</li>
-<li><strong>Libellés et formats déclarés une fois</strong>, avec la requête, dans le vocabulaire du fichier de mesures. Le serveur vérifie la vraisemblance des valeurs (un <code>pct</code> à 8 au lieu de 0,08).</li>
-<li><strong>Figé et daté</strong>, ou <strong>vivant</strong> avec les droits de celui qui regarde. Badge « Exploratoire » ou « Certifié ».</li>
-<li><strong><code>&lt;source-view&gt;</code> dans le bac à sable est déprécié</strong> dès que l'identifiant existe, retiré à la version suivante. Son mécanisme (vérifications, droits par table, signature, rejeu) devient celui de l'identifiant.</li>
-<li><strong>Opt-in</strong> : rien ne part vers le modèle si le moteur ne le déclare pas dans <code>capabilities</code>.</li>
+<li><strong>Dans la conversation</strong>, l'agent demande les chiffres par un outil, <code>query_data</code> : du SQL (cas exploratoire) ou une requête certifiée avec ses paramètres. Le serveur vérifie et exécute <strong>avec les droits de la personne qui converse</strong>. Les lignes (bornées) entrent dans l'historique ; le modèle lit, analyse, commente. La conversation est jetable : c'est l'atelier.</li>
+<li><strong>Le tableau de bord est un objet à part</strong>, que le <strong>Host</strong> enregistre. Il contient le HTML (des balises sans SQL : <code>&lt;bar-chart query="q_7f3a9c2b" measure="revenue" by="store"&gt;</code>) et <strong>la définition de chacune de ses requêtes, signée par notre serveur</strong>. Pas les données. Supprimer la conversation ne casse aucun tableau de bord.</li>
+<li><strong>À l'ouverture</strong>, chaque requête est rejouée <strong>avec les droits de la personne qui regarde</strong> (la session de l'application). Les résultats peuvent venir d'un <strong>cache côté moteur</strong>, dont la clé est le hash de <strong>la requête effective</strong> (la définition, ses paramètres, et les filtres et droits ajoutés pour cette personne), avec l'heure affichée (« chiffres de 10 h ») et une cadence de rafraîchissement. « Figé » n'est plus un mode : c'est un cache qui ne se rafraîchit pas tout seul, daté, actualisable à la demande.</li>
+<li><strong>Libellés et formats déclarés une fois</strong>, avec la requête, dans le vocabulaire du fichier de mesures. Le serveur vérifie la vraisemblance (un <code>pct</code> à 8 au lieu de 0,08).</li>
+<li><strong>Requêtes certifiées</strong> au format de Claude Data ; badges « Exploratoire » et « Certifié ».</li>
+<li><strong>Ce qu'on ne copie pas</strong> : le partage avec les droits du partageur. Chez nous, c'est toujours la personne qui regarde, par sa session d'application.</li>
+<li><strong><code>&lt;source-view&gt;</code> dans le bac à sable est déprécié</strong>, retiré à la version suivante. <strong>Opt-in</strong> par <code>capabilities</code>.</li>
 </ol>
-<h2 id="1-ce-qui-existe-deja">1. Ce qui existe déjà<a class="headerlink" href="#1-ce-qui-existe-deja" title="Permanent link">¶</a></h2>
+<h2 id="1-comment-fait-claude">1. Comment fait Claude<a class="headerlink" href="#1-comment-fait-claude" title="Permanent link">¶</a></h2>
+<p>Le modèle de référence. Les sources : la documentation publique de Claude Data et des artefacts, et la description des outils <code>Claude_Data</code> (résumées dans l'état de l'art, §2.1). Ce qui est déduit, et pas écrit, est marqué <em>[déduction]</em>.</p>
+<p><strong>Dans la conversation.</strong> Claude appelle l'outil du connecteur (SQL ou appel MCP). Le résultat entre dans la conversation ; le modèle le lit, l'analyse, le commente. La conversation est l'atelier : on peut la jeter.</p>
+<p><strong>Le tableau de bord est un artefact.</strong> Un objet distinct de la conversation : son propre identifiant, ses versions, son partage. Il survit à la conversation. Il contient :</p>
+<ul>
+<li>le code de la page ;</li>
+<li>des <em>datasets</em> : pour chaque graphique, la <strong>définition</strong> de sa requête (connecteur, outil, arguments), avec des paramètres <code>{{nom}}</code> bornés par une règle JSON Schema (<code>enum</code>, <code>pattern</code>, <code>minimum</code>/<code>maximum</code>).</li>
+</ul>
+<p>Il ne contient <strong>pas les données</strong>.</p>
+<p><strong>À l'ouverture.</strong> La page rejoue chaque requête <strong>avec les identifiants de la personne qui regarde</strong>. Une personne sans accès au connecteur voit la page sans ses parties vivantes.</p>
+<p><strong>Le cache.</strong> Les résultats sont rangés sous une clé de l'appel exact (<code>key</code>) et des valeurs des filtres (<code>params_key</code>). La page montre le cache tout de suite, le rafraîchit quand il est trop vieux selon une cadence propre à chaque tableau de bord, et affiche l'heure du résultat (<code>storedAt</code>). <em>[Déduction : le cache est côté plateforme, d'après la description des outils, qui nomment les résultats par <code>key</code> et <code>params_key</code> et disent qu'un résultat « that can be stored reaches the artifact's page ».]</em></p>
+<p><strong>Le partage en direct (bêta).</strong> Le partageur approuve une liste d'appels exacts, avec leurs règles. Les lecteurs choisissent les valeurs des filtres (refusées hors des règles) et les appels s'exécutent <strong>avec les droits du partageur</strong>. Si le partage est en pause (le partageur se déconnecte ou perd l'accès), la page montre les derniers résultats.</p>
+<p><strong>Les requêtes certifiées.</strong> Des fichiers JSON dans une bibliothèque de l'organisation : l'appel exact, les règles des paramètres, une description, des filtres typés (avec valeurs permises), des <em>hints</em> (comment tracer ou expliquer le résultat). Claude les réutilise pour les nouveaux tableaux de bord ; les graphiques qui s'en servent portent un badge. Une requête n'est certifiée que tant que l'appel est exactement celui-là.</p>
+<h2 id="2-ce-qui-existe-deja">2. Ce qui existe déjà<a class="headerlink" href="#2-ce-qui-existe-deja" title="Permanent link">¶</a></h2>
 <table>
 <thead>
 <tr>
@@ -2582,32 +2607,32 @@
 <tr>
 <td>Vérification du SQL sur l'arbre syntaxique (sqlglot) : un seul <code>SELECT</code>, CTE et <code>UNION</code> permis, pas de <code>WITH RECURSIVE</code>, rien qui écrit, tables de la liste seulement, pas de fonction de table, pas de fonction qualifiée ni inconnue, pas de fonction qui lit un fichier, l'environnement, un secret ou appelle un modèle. Le SQL exécuté est celui que sqlglot réécrit, jamais le texte du modèle</td>
 <td><code>python/src/bi_components/views.py</code>, <code>check_view</code></td>
-<td><strong>Inchangée</strong> : c'est la vérification du SQL exploratoire de <code>query_data</code></td>
+<td><strong>Inchangée</strong> : la vérification du SQL exploratoire de <code>query_data</code>, refaite à chaque rejeu</td>
 </tr>
 <tr>
 <td>Signature HMAC-SHA256 des vues, clé dérivée du secret, du dialecte et de la liste des tables ; rien n'est stocké (le jeton porte les vues) ; revérification à chaque lecture (<code>resolve</code>)</td>
 <td><code>ViewRegistry.register</code> / <code>resolve</code></td>
-<td>La signature de l'identifiant, et le jeton « sans état » de la requête pour le rejeu vivant</td>
+<td><strong>La signature des définitions</strong> embarquées dans le tableau de bord. Le jeton porte la définition, jamais des lignes</td>
 </tr>
 <tr>
 <td>Droits par table : chaque table lue par la vue est remplacée par ses lignes permises (<code>{colonne: valeurs}</code> des droits, sur les tables qui ont la colonne)</td>
 <td><code>_secured</code></td>
-<td><strong>Inchangé</strong> : appliqué à chaque exécution de <code>query_data</code> et à chaque rejeu vivant</td>
+<td><strong>Inchangé</strong> : appliqué à chaque exécution de <code>query_data</code> et à chaque rejeu</td>
 </tr>
 <tr>
 <td>La vue en CTE d'une requête en mode <code>table</code>, filtres de la page limités aux colonnes de la vue, <code>meta.certified: false</code>, <code>meta.view</code></td>
 <td><code>views_engine</code>, <code>applicable_filters</code></td>
-<td>Le rejeu vivant d'un identifiant : la requête enregistrée en CTE, filtrée par la page</td>
+<td>Le rejeu d'une définition : la requête signée en CTE, filtrée par la page</td>
 </tr>
 <tr>
 <td><code>&lt;source-view&gt;</code> retiré du HTML avant le frame</td>
 <td><code>extractViews</code> (<code>src/views.js</code>), <code>extract_views</code> ; <code>embedDashboard</code> l'appelle dans <code>load()</code> (<code>src/connectors/host-bridge.js</code>)</td>
-<td>Déprécié dans le bac à sable (§2.6)</td>
+<td>Déprécié dans le bac à sable (§3.10). Le même geste retire le bloc des définitions avant le frame (§3.7)</td>
 </tr>
 <tr>
 <td>Requêtes nommées : <code>{ mode: "named", name, filters, date_range, params }</code>, <code>dashboard.query('nom')</code> dans un script</td>
 <td><code>src/events.js</code>, <code>host-bridge.js</code>, <code>http-api.js</code> ; moteurs Python : <code>named_queries=</code> (<code>measures.py</code> <code>DuckDBEngine.resolve</code>, <code>metricflow.py</code>, <code>cube.py</code>, <code>dbt_semantic_layer.py</code> avec les <em>saved queries</em>) ; <code>capabilities.modes</code> contient <code>named</code></td>
-<td>Les requêtes certifiées, au format aligné sur Claude Data (§2.1). <strong>Aucune balise n'a d'attribut <code>query</code> aujourd'hui</strong> : le tableau des noms de <code>semantic-layers.md</code> écrit <code>query="category_mix"</code>, mais seuls les scripts peuvent demander une requête nommée. L'attribut est donc libre</td>
+<td>Les requêtes certifiées, au format de Claude Data (§3.2). <strong>Aucune balise n'a d'attribut <code>query</code> aujourd'hui</strong> : le tableau des noms de <code>semantic-layers.md</code> écrit <code>query="category_mix"</code>, mais seuls les scripts peuvent demander une requête nommée. L'attribut est donc libre</td>
 </tr>
 <tr>
 <td>Vocabulaire des formats : <code>eur</code>, <code>pct</code>, <code>int</code>, <code>dec</code>, une devise ISO 4217 (<code>usd</code>, <code>currency:USD</code>), un motif de tableur (<code>#,##0.00</code>) pour une carte</td>
@@ -2632,43 +2657,85 @@
 <tr>
 <td>Open WebUI : un serveur d'outils FastAPI, <code>bi_components_reference</code> et <code>show_dashboard</code>, droits tirés de l'adresse de la personne</td>
 <td><code>docs/examples/open-webui/server.py</code></td>
-<td>Le premier Host (§4.5)</td>
+<td>Le premier Host (§5.7)</td>
 </tr>
 <tr>
-<td>La clé canonique et le connecteur de rejeu, analysés, pas écrits</td>
-<td><a href="../frozen-dashboards/">frozen-dashboards.md</a>, §3.2, §3.4, §3.8</td>
-<td>La clé de l'identifiant et le rejeu figé</td>
+<td>La clé canonique, analysée, pas écrite</td>
+<td><a href="../frozen-dashboards/">frozen-dashboards.md</a>, §3.2</td>
+<td>La clé du cache (§3.8)</td>
 </tr>
 </tbody>
 </table>
 <p><strong>Ce qu'attend <code>pct</code>, dans le code</strong> : une <strong>fraction</strong>. <code>pct</code> devient <code>Intl.NumberFormat</code> en style <code>percent</code> (<code>formatOptions</code> de <code>src/format.js</code>), qui multiplie par 100 : <code>0.08</code> s'affiche « 8 % », <code>8</code> s'affiche « 800 % ». Le guide le dit (<code>customization.md</code> : « the value is a ratio: <code>0.123</code> »), et les seuils s'écrivent aussi en fraction (<code>pct:bad&lt;0.1</code>).</p>
-<h2 id="2-les-decisions-et-pourquoi">2. Les décisions, et pourquoi<a class="headerlink" href="#2-les-decisions-et-pourquoi" title="Permanent link">¶</a></h2>
-<h3 id="21-deux-cas-exploratoire-et-certifie">2.1 Deux cas : exploratoire et certifié<a class="headerlink" href="#21-deux-cas-exploratoire-et-certifie" title="Permanent link">¶</a></h3>
+<h2 id="3-les-decisions-et-pourquoi">3. Les décisions, et pourquoi<a class="headerlink" href="#3-les-decisions-et-pourquoi" title="Permanent link">¶</a></h2>
+<h3 id="31-le-modele-de-claude-adopte">3.1 Le modèle de Claude, adopté<a class="headerlink" href="#31-le-modele-de-claude-adopte" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Claude</th>
+<th>BI Components</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>La conversation : l'outil du connecteur, le résultat dans l'historique, jetable</td>
+<td><code>query_data</code> rend des lignes bornées au modèle, dans l'historique. Jetable. Sert à l'analyse, pas à l'affichage (§3.3)</td>
+</tr>
+<tr>
+<td>L'artefact, objet distinct qui survit à la conversation</td>
+<td>Le tableau de bord, objet durable que <strong>le Host enregistre</strong> (§3.7)</td>
+</tr>
+<tr>
+<td>Les <em>datasets</em> : la définition de chaque requête, paramètres <code>{{nom}}</code> sous règles JSON Schema, pas les données</td>
+<td>Le tableau de bord <strong>embarque</strong> la définition de ses requêtes (SQL ou appel nommé, paramètres sous règles JSON Schema, colonnes avec libellé et format), <strong>signée par notre serveur</strong>. Pas les données (§3.7)</td>
+</tr>
+<tr>
+<td>Rejeu avec les identifiants de la personne qui regarde</td>
+<td>Rejeu avec les droits de la personne qui regarde, par sa session d'application, comme aujourd'hui (§3.8)</td>
+</tr>
+<tr>
+<td>Cache de la plateforme (<code>key</code>, <code>params_key</code>), heure affichée (<code>storedAt</code>), cadence par tableau de bord Cache <strong>côté moteur</strong>, facultatif (un moteur qui a déjà son cache s'en passe), clé = hash de la requête effective, une fois les droits de la personne ajoutés ; heure affichée, cadence par tableau de bord. « Figé » = pas de rafraîchissement automatique (§3.8)</td>
+<td></td>
+</tr>
+<tr>
+<td>Requêtes certifiées : appel exact, règles, description, filtres typés, <em>hints</em>, badge</td>
+<td>Nos requêtes nommées prennent la même forme (§3.2)</td>
+</tr>
+<tr>
+<td>Partage en direct avec les droits du partageur</td>
+<td><strong>Pas copié</strong> (§3.9)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pourquoi.</strong> Une seule idée tient tout : la conversation sert à comprendre, le tableau de bord à regarder, et chacun a sa durée de vie. Le modèle précédent (des lignes figées rangées avec le tableau de bord, un mode figé et un mode vivant, des identifiants qui expirent avec la conversation) demandait un magasin de lignes par tableau de bord et des règles pour passer d'un mode à l'autre. Celui-ci n'a qu'un chemin : une définition, rejouée, mise en cache. Il est éprouvé, et une organisation qui connaît Claude Data y retrouve les mêmes notions.</p>
+<p><strong>Ce qui change par rapport à Claude.</strong> Chez Claude, la plateforme garde l'artefact ; personne d'autre n'y écrit. Chez nous, le HTML du tableau de bord passe par le modèle, le Host et le navigateur. Le serveur ne doit exécuter que des définitions qu'il a lui-même vérifiées : d'où la <strong>signature</strong>.</p>
+<h3 id="32-deux-cas-exploratoire-et-certifie">3.2 Deux cas : exploratoire et certifié<a class="headerlink" href="#32-deux-cas-exploratoire-et-certifie" title="Permanent link">¶</a></h3>
 <ul>
 <li><strong>Exploratoire, le cas principal.</strong> Les questions que personne n'a encore modélisées : « quels magasins perdent le plus sur la famille X le samedi, comparés à leur moyenne ? ». L'agent écrit son SQL ; les colonnes sont des agrégats qu'il nomme lui-même (<code>revenue</code>, <code>share_saturday</code>, <code>delta_vs_avg</code>). C'est la raison d'être du pari : une question nouvelle, pas une mesure déjà dans le dictionnaire.</li>
-<li><strong>Certifié.</strong> Une requête nommée du dictionnaire, au <strong>format des requêtes certifiées de Claude Data</strong> : un appel exact, des paramètres <code>{{nom}}</code> bornés par une règle JSON Schema (<code>enum</code>, <code>pattern</code>, <code>minimum</code>/<code>maximum</code>), une description, des <em>hints</em> (« comment tracer ou expliquer le résultat »). Une valeur hors des règles est refusée. Elle n'est certifiée que tant que l'appel et ses règles sont exactement ceux-là.</li>
+<li><strong>Certifié.</strong> Une requête nommée du dictionnaire, au <strong>format des requêtes certifiées de Claude Data</strong> : un appel exact, des paramètres <code>{{nom}}</code> bornés par une règle JSON Schema (<code>enum</code>, <code>pattern</code>, <code>minimum</code>/<code>maximum</code>), une description, des filtres typés, des <em>hints</em> (« comment tracer ou expliquer le résultat »). Une valeur hors des règles est refusée. Elle n'est certifiée que tant que l'appel et ses règles sont exactement ceux-là ; un badge « Certifié » le montre.</li>
 </ul>
 <p><strong>Pourquoi.</strong> Le cas exploratoire est celui que personne ne sert aujourd'hui dans une application ; c'est lui qui fait dire au modèle « le magasin perd 8 % sur la famille X, surtout le samedi ». Le cas certifié copie ce qui est éprouvé plutôt que d'inventer un format : une organisation qui a déjà certifié chez Claude Data retrouve les mêmes notions, et le badge veut dire la même chose.</p>
-<h3 id="22-le-flux">2.2 Le flux<a class="headerlink" href="#22-le-flux" title="Permanent link">¶</a></h3>
+<h3 id="33-dans-la-conversation-query_data">3.3 Dans la conversation : <code>query_data</code><a class="headerlink" href="#33-dans-la-conversation-query_data" title="Permanent link">¶</a></h3>
 <ol>
 <li>L'agent appelle <code>query_data</code> avec :<ul>
-<li><strong>exploratoire</strong> : <code>{ sql, columns? }</code> ;</li>
+<li><strong>exploratoire</strong> : <code>{ sql, params?, columns? }</code> ;</li>
 <li><strong>certifié</strong> : <code>{ name, params, columns? }</code>.</li>
 </ul>
 </li>
 <li>Le serveur :<ul>
-<li>vérifie le SQL sur son arbre syntaxique (<code>check_view</code>, inchangé) ;</li>
-<li>l'enregistre et le signe ;</li>
+<li>vérifie le SQL sur son arbre syntaxique (<code>check_view</code>, inchangé), ou l'appel et ses paramètres contre les règles ;</li>
 <li>l'exécute <strong>avec les droits de la personne qui converse</strong> (<code>_secured</code>), par le même chemin que les requêtes des balises, <strong>jamais avec un compte de service</strong> ;</li>
-<li>rend : un <strong>identifiant signé, lié au périmètre de droits</strong> ; le <strong>schéma</strong> du résultat (nom et type de chaque colonne, avec libellé et format, §2.4) ; des <strong>lignes bornées</strong> (quelques centaines au plus, ou un résumé) ; les avertissements de vraisemblance (§2.5).</li>
+<li>met le résultat en cache, si le moteur en a un (§3.8) ;</li>
+<li>rend : un <strong>identifiant court</strong> ; le <strong>schéma</strong> du résultat (nom et type de chaque colonne, avec libellé et format, §3.5) ; des <strong>lignes bornées</strong> (quelques centaines au plus, ou un résumé) ; l'heure ; les avertissements de vraisemblance (§3.6) ; et, à part, la <strong>définition signée</strong>.</li>
 </ul>
 </li>
+<li>Le Host <strong>garde la définition signée de son côté</strong> (identifiant → définition, pour la conversation) et ne la montre pas au modèle. Le modèle ne voit que l'identifiant, le schéma, les lignes.</li>
 <li><strong>Mode « schéma seul »</strong>, en option : le schéma et le nombre de lignes, aucune valeur. Pour les clients qui refusent que des chiffres partent chez le fournisseur du modèle. L'agent dessine alors sans commenter les chiffres.</li>
 </ol>
-<p>Exemple de réponse :</p>
+<p>Ce que voit le modèle :</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"q_7f3a9c2b"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"certified"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"computed_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-09T08:14:00Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"stored_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-09T10:00:00Z"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"columns"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"store"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Magasin"</span><span class="w"> </span><span class="p">},</span>
 <span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"revenue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"decimal"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Chiffre d'affaires"</span><span class="p">,</span><span class="w"> </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eur"</span><span class="w"> </span><span class="p">},</span>
@@ -2677,20 +2744,21 @@
 <span class="w">  </span><span class="nt">"rows"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"store"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Lyon 2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"revenue"</span><span class="p">:</span><span class="w"> </span><span class="mf">184230.5</span><span class="p">,</span><span class="w"> </span><span class="nt">"share_saturday"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.31</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
-<p><strong>Pourquoi.</strong> L'agent ne peut analyser que ce qu'il voit, et il ne doit voir que ce que la personne a le droit de voir : la sécurité par ligne s'applique à ses requêtes comme à celles des balises, sinon il devient une porte dérobée. Un compte de service lirait plus que la personne. Le schéma seul garde la moitié du bénéfice (le bon graphique, les bons noms) sans que rien ne parte.</p>
-<h3 id="23-le-tableau-de-bord-ne-contient-pas-de-sql">2.3 Le tableau de bord ne contient pas de SQL<a class="headerlink" href="#23-le-tableau-de-bord-ne-contient-pas-de-sql" title="Permanent link">¶</a></h3>
+<p><strong>Les lignes servent à l'analyse, pas à l'affichage.</strong> Elles restent dans l'historique de la conversation, comme tout résultat d'outil, et disparaissent avec elle. Le tableau de bord ne les reprend jamais : il rejoue la définition.</p>
+<p><strong>Pourquoi.</strong> L'agent ne peut analyser que ce qu'il voit, et il ne doit voir que ce que la personne a le droit de voir : la sécurité par ligne s'applique à ses requêtes comme à celles des balises, sinon il devient une porte dérobée. Un compte de service lirait plus que la personne. La définition signée n'a rien à faire dans le contexte du modèle : elle est longue, et il n'a pas à la recopier.</p>
+<h3 id="34-le-tableau-de-bord-ne-contient-pas-de-sql-dans-ses-balises">3.4 Le tableau de bord ne contient pas de SQL dans ses balises<a class="headerlink" href="#34-le-tableau-de-bord-ne-contient-pas-de-sql-dans-ses-balises" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">query</span><span class="o">=</span><span class="s">"q_7f3a9c2b"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"store"</span> <span class="na">title</span><span class="o">=</span><span class="s">"Chiffre d'affaires par magasin"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">query</span><span class="o">=</span><span class="s">"q_7f3a9c2b"</span> <span class="na">by</span><span class="o">=</span><span class="s">"store"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, share_saturday"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 </code></pre></div>
 <ul>
-<li><code>query="q_…"</code> renvoie au résultat.</li>
+<li><code>query="q_…"</code> renvoie à une définition.</li>
 <li>Dans le cas exploratoire, <code>measure</code>, <code>by</code> et les autres attributs d'encodage nomment des <strong>colonnes du résultat</strong>, pas des mesures du dictionnaire.</li>
-<li>Le validateur vérifie que les colonnes existent et que les colonnes de <code>measure</code> sont numériques. En cas d'erreur, il rend au modèle <strong>les colonnes disponibles</strong>, avec leur type : « <code>share_sat</code> n'est pas une colonne de q_7f3a9c2b. Ses colonnes : store (text), revenue (decimal), share_saturday (decimal). »</li>
+<li>Le validateur vérifie que l'identifiant est connu du Host, que les colonnes existent et que les colonnes de <code>measure</code> sont numériques. En cas d'erreur, il rend au modèle <strong>les colonnes disponibles</strong>, avec leur type : « <code>share_sat</code> n'est pas une colonne de q_7f3a9c2b. Ses colonnes : store (text), revenue (decimal), share_saturday (decimal). »</li>
 </ul>
-<p><strong>Pourquoi.</strong> Le SQL est vérifié une fois, au serveur, quand l'agent le demande ; il n'a rien à faire dans la page. Le frame reçoit des résultats, jamais une requête. Des colonnes nommées rendent l'erreur du modèle simple à corriger : il a vu ces noms dans la réponse de l'outil.</p>
-<h3 id="24-libelles-et-formats-declares-une-fois-avec-la-requete">2.4 Libellés et formats : déclarés une fois, avec la requête<a class="headerlink" href="#24-libelles-et-formats-declares-une-fois-avec-la-requete" title="Permanent link">¶</a></h3>
+<p><strong>Pourquoi.</strong> Le modèle recopie un identifiant court, pas une requête. Des colonnes nommées rendent son erreur simple à corriger : il a vu ces noms dans la réponse de l'outil.</p>
+<h3 id="35-libelles-et-formats-declares-une-fois-avec-la-requete">3.5 Libellés et formats : déclarés une fois, avec la requête<a class="headerlink" href="#35-libelles-et-formats-declares-une-fois-avec-la-requete" title="Permanent link">¶</a></h3>
 <ul>
-<li>Le moteur ne connaît que des <strong>noms</strong> et des <strong>types</strong>. Les libellés et les formats viennent de l'agent, <strong>une fois par colonne, avec la requête</strong> (<code>columns</code> de <code>query_data</code>), pas dans chaque balise.</li>
+<li>Le moteur ne connaît que des <strong>noms</strong> et des <strong>types</strong>. Les libellés et les formats viennent de l'agent, <strong>une fois par colonne, avec la requête</strong> (<code>columns</code> de <code>query_data</code>), pas dans chaque balise. Ils font partie de la définition signée.</li>
 <li>Les formats viennent de <strong>notre liste courte</strong>, le vocabulaire du fichier de mesures : <code>eur</code>, <code>pct</code> (une fraction : 0,08), <code>int</code>, <code>dec</code>, une devise ISO 4217. Pas de chaîne d3 libre.</li>
 <li><strong>Par défaut</strong>, sans déclaration :<ul>
 <li>libellé : le nom de la colonne rendu lisible (<code>share_saturday</code> → « Share saturday ») ;</li>
@@ -2700,9 +2768,9 @@
 <li><strong>Aucune heuristique sur les noms de colonnes</strong> : <code>taux_marge</code> n'est pas deviné <code>pct</code>.</li>
 <li>Une colonne qui est <strong>exactement une dimension connue</strong> (détectée sur l'arbre syntaxique : <code>select country, …</code> où <code>country</code> est la colonne d'une dimension du dictionnaire) prend le libellé du dictionnaire.</li>
 </ul>
-<p><strong>Pourquoi.</strong> nao fait écrire une chaîne d3 libre, préfixe compris, dans chaque balise : le même chiffre peut s'afficher de trois façons dans un tableau de bord, et une faute de frappe passe le validateur. Déclarer une fois rend le format vérifiable (§2.5) et le tableau de bord cohérent. Une heuristique sur les noms se tromperait en silence ; un défaut prévisible ne se trompe jamais sur la nature du chiffre.</p>
-<p><em>Conséquence à écrire dans la PR : <code>date</code> n'est pas un format aujourd'hui (§1). Il désigne ici l'affichage par défaut d'une colonne de type date (ISO, ou l'axe de temps), pas un nouveau format de nombre.</em></p>
-<h3 id="25-le-serveur-verifie-la-vraisemblance">2.5 Le serveur vérifie la vraisemblance<a class="headerlink" href="#25-le-serveur-verifie-la-vraisemblance" title="Permanent link">¶</a></h3>
+<p><strong>Pourquoi.</strong> nao fait écrire une chaîne d3 libre, préfixe compris, dans chaque balise : le même chiffre peut s'afficher de trois façons dans un tableau de bord, et une faute de frappe passe le validateur. Déclarer une fois rend le format vérifiable (§3.6) et le tableau de bord cohérent. Une heuristique sur les noms se tromperait en silence ; un défaut prévisible ne se trompe jamais sur la nature du chiffre.</p>
+<p><em>Conséquence à écrire dans la PR : <code>date</code> n'est pas un format aujourd'hui (§2). Il désigne ici l'affichage par défaut d'une colonne de type date (ISO, ou l'axe de temps), pas un nouveau format de nombre.</em></p>
+<h3 id="36-le-serveur-verifie-la-vraisemblance">3.6 Le serveur vérifie la vraisemblance<a class="headerlink" href="#36-le-serveur-verifie-la-vraisemblance" title="Permanent link">¶</a></h3>
 <p>Le serveur a les valeurs ; il vérifie qu'elles vont avec ce qui est déclaré, et renvoie un <strong>avertissement à l'agent avant qu'il dessine</strong> :</p>
 <ul>
 <li>une colonne déclarée <code>pct</code> dont les valeurs semblent déjà multipliées par 100 (la plupart entre 1 et 100, alors que <code>pct</code> attend 0,08 pour 8 %) ;</li>
@@ -2711,52 +2779,81 @@
 </ul>
 <p>Il vérifie la <strong>vraisemblance, pas le sens</strong> : il ne sait pas si « marge » est juste, seulement que 35 n'est pas une fraction plausible.</p>
 <p><strong>Pourquoi.</strong> L'erreur la plus fréquente d'un modèle sur un pourcentage est le facteur 100. Elle s'affiche « 3 500 % » sans que rien ne casse. Le serveur est le seul à voir à la fois la déclaration et les valeurs, et il le voit avant le dessin.</p>
-<h3 id="26-source-view-dans-le-bac-a-sable-deprecie-puis-retire">2.6 <code>&lt;source-view&gt;</code> dans le bac à sable : déprécié, puis retiré<a class="headerlink" href="#26-source-view-dans-le-bac-a-sable-deprecie-puis-retire" title="Permanent link">¶</a></h3>
+<h3 id="37-le-tableau-de-bord-un-objet-durable-avec-ses-definitions-signees">3.7 Le tableau de bord : un objet durable, avec ses définitions signées<a class="headerlink" href="#37-le-tableau-de-bord-un-objet-durable-avec-ses-definitions-signees" title="Permanent link">¶</a></h3>
 <ul>
-<li><strong>Déprécié</strong> dans la version qui livre l'identifiant : le validateur avertit et donne la nouvelle forme (<code>query_data</code>, puis <code>query="q_…"</code>).</li>
+<li><strong>Le Host l'enregistre</strong>, où il veut (sa base, ses fichiers), avec son propre identifiant et, s'il le souhaite, ses versions et son partage. Supprimer la conversation ne casse aucun tableau de bord.</li>
+<li><strong>Il embarque la définition de ses requêtes</strong>, pas les données. Une définition : le SQL vérifié (ou l'appel nommé), les paramètres <code>{{nom}}</code> avec leurs règles JSON Schema, les colonnes (nom, type, libellé, format), le dialecte, et la <strong>signature du serveur</strong>.</li>
+<li><strong>À l'enregistrement</strong>, le Host joint la définition signée de chaque identifiant utilisé par les balises, prise dans sa table de la conversation (§3.3), dans un bloc du tableau de bord :</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"application/bi-queries"</span><span class="p">&gt;</span>
+<span class="p">{</span><span class="w"> </span><span class="s2">"q_7f3a9c2b"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"sql"</span><span class="o">:</span><span class="w"> </span><span class="s2">"select store, sum(…) as revenue, …"</span><span class="p">,</span><span class="w"> </span><span class="s2">"params"</span><span class="o">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="s2">"columns"</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="err">…</span><span class="w"> </span><span class="p">],</span>
+<span class="w">                  </span><span class="s2">"dialect"</span><span class="o">:</span><span class="w"> </span><span class="s2">"duckdb"</span><span class="p">,</span><span class="w"> </span><span class="s2">"sig"</span><span class="o">:</span><span class="w"> </span><span class="s2">"v1.k3.…"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<ul>
+<li>Un identifiant sans définition est une erreur du validateur, rendue au modèle. Un bloc <code>application/bi-queries</code> écrit par le modèle lui-même est retiré : seul le Host l'ajoute.</li>
+<li><strong>Le frame ne voit jamais le SQL.</strong> <code>embedDashboard</code> retire le bloc avant de remettre le HTML au frame, comme il retire <code>&lt;source-view&gt;</code> aujourd'hui. Le frame demande <code>{ mode: "result", query: "q_7f3a9c2b", filters, params }</code>, c'est-à-dire seulement ce que le serveur peut vérifier. C'est <strong>la page du Host</strong> (le pont, <code>host-bridge.js</code>) qui ajoute la définition signée et l'envoie au serveur, avec la session de la personne, par son connecteur habituel.</li>
+</ul>
+<p><strong>Pourquoi la signature, que Claude n'a pas.</strong> Chez Claude, l'artefact ne sort pas de la plateforme. Chez nous, le HTML passe par le modèle, par le stockage du Host et par le navigateur : chacun pourrait y glisser une autre requête. La signature dit « ce SQL a passé <code>check_view</code> sur ce serveur, avec ce dialecte et ces tables ». Sans elle, l'adresse du serveur deviendrait une console SQL pour toute personne connectée. Avec elle, le serveur n'exécute que ce qu'il a vérifié, et revérifie quand même à chaque rejeu.</p>
+<h3 id="38-rejeu-avec-les-droits-de-qui-regarde-et-cache-cote-moteur">3.8 Rejeu avec les droits de qui regarde, et cache côté moteur<a class="headerlink" href="#38-rejeu-avec-les-droits-de-qui-regarde-et-cache-cote-moteur" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>À l'ouverture</strong>, chaque définition est rejouée <strong>avec les droits de la personne qui regarde</strong>, par sa session d'application, comme les balises aujourd'hui. Le serveur ajoute les droits et les restrictions de filtres à partir des cookies signés de la session.</li>
+<li><strong>Le cache appartient au côté moteur du contrat</strong>, pas au tableau de bord ni au Host. Ni le Host, ni le pont, ni le serveur MCP ne gardent de résultats.</li>
+<li><strong>Sa clé est le hash de la requête effective</strong> : la définition, ses paramètres et filtres, <strong>et les filtres et droits ajoutés pour cette personne</strong>. Elle ne peut donc se calculer qu'<strong>après</strong> l'ajout des restrictions : c'est le SQL réécrit par <code>_secured</code> et filtré par la page, normalisé par sqlglot (<a href="../frozen-dashboards/">frozen-dashboards.md</a>, §3.2, pour la forme canonique), avec ses paramètres liés. Il n'y a pas de « périmètre » à nommer ni à sérialiser à part : deux personnes aux droits différents ont deux requêtes effectives différentes, donc deux entrées, et une personne ne reçoit <strong>jamais</strong> le résultat restreint d'une autre.</li>
+<li><strong>Le cache est facultatif.</strong> La bibliothèque fournit un cache <strong>en mémoire</strong>, simple, dans ses moteurs Python (<code>cache=ResultCache()</code> au constructeur), pour les serveurs de référence et les exemples ; rien de plus : pas de magasin externe, pas de table. Il est <strong>désactivé par défaut</strong>. <strong>Un moteur qui a déjà son cache</strong> (c'est le cas du moteur du premier client, qui fait exactement ce cache) le déclare (<code>capabilities.results.cache: true</code>) et la bibliothèque n'en ajoute jamais un second autour de lui.</li>
+<li><strong>La fraîcheur passe par le contrat</strong>, quel que soit le cache : la page demande <code>{ mode: "result", …, max_age }</code> ; le moteur rend <code>meta.stored_at</code>. La page montre l'heure (« chiffres de 10 h », anglais et français). La cadence du tableau de bord donne <code>max_age</code> ; « Actualiser » envoie <code>max_age: 0</code>. Un moteur sans cache exécute toujours et rend l'heure de l'exécution.</li>
+<li><strong>« Figé » n'est plus un mode à part</strong> : c'est une cadence <code>manual</code> (<code>max_age</code> sans limite). Rien ne se rafraîchit tout seul ; l'heure est affichée ; « Actualiser » recalcule à la demande.</li>
+<li>Quand la personne qui regarde est celle qui a conversé, la requête effective est la même que celle de <code>query_data</code> : avec un cache, le tableau de bord montre à la première ouverture exactement les chiffres du texte, à la même heure.</li>
+<li><strong>Badge</strong> : « Exploratoire » (<code>meta.certified: false</code>) ou « Certifié ».</li>
+</ul>
+<p><strong>Pourquoi.</strong> Le texte de l'agent commente des chiffres précis ; l'heure affichée dit de quand ils sont, et la cadence <code>manual</code> les garde tels quels tant qu'on ne demande pas mieux. Une clé calculée après l'ajout des droits rend la fuite impossible par construction (<a href="../frozen-dashboards/#38-les-droits-la-fuite-de-donnees">frozen-dashboards.md</a>, §3.8) : on ne compare pas des étiquettes de droits, on compare les requêtes qui s'exécutent vraiment. Le cache est au moteur parce que c'est lui qui connaît la requête effective, et parce qu'un moteur qui cache déjà ne doit pas être doublé : deux caches empilés, c'est deux fraîcheurs à expliquer. Un seul chemin (rejouer, éventuellement depuis un cache) remplace le magasin de lignes figées par tableau de bord et le passage d'un mode à l'autre.</p>
+<h3 id="39-ce-quon-ne-copie-pas-les-droits-du-partageur">3.9 Ce qu'on ne copie pas : les droits du partageur<a class="headerlink" href="#39-ce-quon-ne-copie-pas-les-droits-du-partageur" title="Permanent link">¶</a></h3>
+<p>Chez Claude, un tableau de bord partagé en direct s'exécute avec les droits de celui qui partage. <strong>Chez nous, c'est toujours la personne qui regarde</strong>, par sa session d'application.</p>
+<p><strong>Pourquoi.</strong> Nos lecteurs ont déjà une session : celle de l'application qui affiche le tableau de bord, et c'est elle qui porte leurs droits, même sans compte BI. Le partage avec les droits d'un autre demanderait de garder l'accès d'une personne pour s'en servir au nom d'autres, une liste d'appels approuvés, un état « en pause », la reprise du connecteur : un mécanisme entier, et une façon de voir plus que ses droits. C'est plus simple sans, et c'est ce qui nous distingue : l'application décide déjà qui voit quoi.</p>
+<h3 id="310-source-view-dans-le-bac-a-sable-deprecie-puis-retire">3.10 <code>&lt;source-view&gt;</code> dans le bac à sable : déprécié, puis retiré<a class="headerlink" href="#310-source-view-dans-le-bac-a-sable-deprecie-puis-retire" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Déprécié</strong> dans la version qui livre <code>query_data</code> : le validateur avertit et donne la nouvelle forme (<code>query_data</code>, puis <code>query="q_…"</code>).</li>
 <li><strong>Retiré</strong> à la version suivante (il a été publié en 1.10.0) : le validateur le signale avec la nouvelle forme, comme 1.6.0 l'a fait pour les attributs renommés.</li>
-<li><strong>Restent</strong>, comme mécanisme derrière l'identifiant : <code>ViewRegistry</code>, <code>check_view</code>, les droits par table (<code>_secured</code>), la signature, le rejeu vivant (<code>views_engine</code>).</li>
+<li><strong>Restent</strong>, comme mécanisme derrière les définitions : <code>ViewRegistry</code>, <code>check_view</code>, les droits par table (<code>_secured</code>), la signature, le rejeu (<code>views_engine</code>).</li>
 </ul>
-<p><strong>Pourquoi.</strong> Deux chemins pour la même chose (du SQL écrit par le modèle, vérifié par le serveur) doubleraient la référence, le validateur et le guide de sécurité. Avec l'identifiant, le SQL ne passe plus par la page : c'est plus simple et plus sûr. Un seul chemin.</p>
-<h3 id="27-vivant-ou-fige-et-date">2.7 Vivant, ou figé et daté<a class="headerlink" href="#27-vivant-ou-fige-et-date" title="Permanent link">¶</a></h3>
-<ul>
-<li><strong>Figé</strong> : les lignes enregistrées, avec leur date (« chiffres du 9 décembre 2026 »), montrées <strong>seulement à une personne du même périmètre de droits</strong>. Une personne d'un autre périmètre déclenche une exécution vivante avec ses propres droits.</li>
-<li><strong>Vivant</strong> : la requête signée rejouée <strong>avec les droits de la personne qui regarde</strong>.</li>
-<li><strong>« Actualiser »</strong> fait passer un résultat figé en vivant.</li>
-<li><strong>Badge</strong> : « Exploratoire » (<code>meta.certified: false</code>) pour un résultat exploratoire, « Certifié » pour une requête certifiée.</li>
-</ul>
-<p><strong>Pourquoi.</strong> Le texte de l'agent commente des chiffres précis ; s'ils changent le lendemain sous le texte, le tableau de bord se contredit. D'où la date, visible. Le lien au périmètre empêche qu'un résultat figé montre à quelqu'un ce qu'il n'a pas le droit de voir (<a href="../frozen-dashboards/#38-les-droits-la-fuite-de-donnees">frozen-dashboards.md</a>, §3.8).</p>
-<h3 id="28-opt-in">2.8 Opt-in<a class="headerlink" href="#28-opt-in" title="Permanent link">¶</a></h3>
+<p><strong>Pourquoi.</strong> Deux chemins pour la même chose (du SQL écrit par le modèle, vérifié par le serveur) doubleraient la référence, le validateur et le guide de sécurité. Avec les définitions, le SQL ne passe plus par le frame. Un seul chemin.</p>
+<h3 id="311-opt-in">3.11 Opt-in<a class="headerlink" href="#311-opt-in" title="Permanent link">¶</a></h3>
 <p>La lecture des chiffres n'est active que si le moteur la déclare dans <code>capabilities</code> (par exemple <code>results: { modes: ["sql", "named"], rows: 200 }</code>, <code>rows: 0</code> pour le schéma seul). Sans elle, <code>query_data</code> n'est pas proposé au modèle, et tout marche comme en 1.11.0.</p>
 <p><strong>Pourquoi.</strong> Avec la lecture, BI Components ne peut plus dire « aucune donnée ne passe par le modèle ». C'est au propriétaire du moteur de l'accepter, pas à la bibliothèque.</p>
-<h2 id="3-ce-qui-reste-a-nous">3. Ce qui reste à nous<a class="headerlink" href="#3-ce-qui-reste-a-nous" title="Permanent link">¶</a></h2>
-<p>Ces étapes sont celles de Claude Data et de nao. Ce qui nous distingue ne change pas : les droits portés par la session <strong>de votre application</strong> pour des lecteurs sans compte, n'importe quel moteur par le contrat, le frame qui reçoit des résultats et jamais un accès, un modèle auto-hébergé possible.</p>
-<h2 id="4-ce-qui-reste-ouvert-pour-le-mainteneur">4. Ce qui reste ouvert pour le mainteneur<a class="headerlink" href="#4-ce-qui-reste-ouvert-pour-le-mainteneur" title="Permanent link">¶</a></h2>
-<p>Chaque point a une recommandation. Les deux derniers sont apparus en écrivant ce cadrage.</p>
+<h2 id="4-ce-qui-reste-a-nous">4. Ce qui reste à nous<a class="headerlink" href="#4-ce-qui-reste-a-nous" title="Permanent link">¶</a></h2>
+<p>Ces étapes sont celles de Claude Data et de nao. Ce qui nous distingue ne change pas : les droits portés par la session <strong>de votre application</strong> pour des lecteurs sans compte (jamais ceux d'un partageur), n'importe quel moteur par le contrat, le frame qui reçoit des résultats et jamais un accès ni une requête, un modèle auto-hébergé possible.</p>
+<h2 id="5-ce-qui-reste-ouvert-pour-le-mainteneur">5. Ce qui reste ouvert pour le mainteneur<a class="headerlink" href="#5-ce-qui-reste-ouvert-pour-le-mainteneur" title="Permanent link">¶</a></h2>
+<p>Chaque point a une recommandation.</p>
 <ol>
-<li><strong>Stockage des requêtes et des résultats.</strong>
-   <em>Recommandation</em> : deux pièces. (a) La <strong>requête</strong>, vérifiée et signée, dans un jeton sans état comme celui de <code>ViewRegistry</code> ; le Host le garde avec le tableau de bord. Le rejeu vivant ne dépend alors d'aucun stockage. (b) Les <strong>lignes</strong>, dans un magasin du serveur (mémoire, avec une interface pour une table ensuite). Durée : 24 h glissantes pour une conversation ; 30 jours pour un résultat figé gardé par un tableau de bord. Taille : 1 Mo par résultat au plus.</li>
-<li><strong>Format de l'identifiant et clé de signature.</strong>
-   <em>Recommandation</em> : <code>q_</code> suivi de 8 caractères hexadécimaux (le modèle le recopie : court, comme <code>query_f0ac20cd</code> chez nao), qui renvoient côté serveur à la clé canonique (<code>frozenKey</code>) et au hash du périmètre de droits. L'identifiant n'est pas un secret : le serveur revérifie le périmètre à chaque lecture. <strong>Réutiliser <code>BIC_VIEWS_SECRET</code></strong>, avec une clé dérivée par usage (HMAC du secret et de <code>"results"</code>), comme <code>ViewRegistry</code> dérive déjà la sienne : pas de nouveau secret à déployer.</li>
-<li><strong>Plafonds de lignes et résumé.</strong>
-   <em>Recommandation</em> : 200 lignes ou 20 ko par appel, 5 appels par tour (la proposition de l'item 1). Au-delà : le nombre de lignes, et par colonne numérique min, max, somme, plus les 50 premières lignes par la première mesure. Refuser un <code>SELECT</code> sans agrégat au niveau supérieur (des lignes de détail), sauf si le moteur le permet (<code>results.detail: true</code>).</li>
-<li><strong>Les identifiants d'un tour à l'autre.</strong>
-   <em>Recommandation</em> : la réponse de <code>query_data</code> (identifiant, schéma, lignes ou résumé) reste dans l'historique comme un résultat d'outil. Un identifiant expiré répond « résultat expiré, redemandez » : l'agent rappelle <code>query_data</code>. Le Host garde la correspondance identifiant → jeton pour les tableaux de bord affichés.</li>
+<li><strong>Les limites du cache en mémoire de la bibliothèque.</strong> (Où il vit et sa clé sont décidés, §3.8 : en mémoire, côté moteur, facultatif, clé = hash de la requête effective.)
+   <em>Recommandation</em> : 500 entrées au plus, la plus anciennement lue sortie en premier ; 1 Mo par résultat ; rien ne survit à un redémarrage. Une entrée disparue est recalculée, avec sa nouvelle heure : un tableau de bord <code>manual</code> montre alors des chiffres d'aujourd'hui, datés. Un moteur qui veut plus (partagé entre serveurs, durable) a son propre cache et le déclare.</li>
+<li><strong>La cadence.</strong>
+   <em>Recommandation</em> : un attribut du tableau de bord, enregistré par le Host avec le bloc des définitions (<code>"refresh": "1h"</code>), hors de la signature : ce n'est pas une question de sécurité. Valeurs : <code>15m</code>, <code>1h</code> (par défaut), <code>1d</code>, <code>manual</code>. La page la traduit en <code>max_age</code> (§3.8). Le moteur peut fixer un minimum (<code>capabilities.results.min_refresh</code>) pour qu'une page ne martèle pas l'entrepôt ; un moteur sans cache le respecte comme il peut.</li>
+<li><strong>La clé de signature et l'identifiant.</strong>
+   <em>Recommandation</em> : <strong>réutiliser <code>BIC_VIEWS_SECRET</code></strong>, avec une clé dérivée par usage (HMAC du secret et de <code>"definitions"</code>), comme <code>ViewRegistry</code> dérive déjà la sienne. La signature porte un numéro de clé (<code>k3</code>). L'identifiant : <code>q_</code> suivi de 8 caractères hexadécimaux tirés du hash de la définition (le modèle le recopie : court, comme <code>query_f0ac20cd</code> chez nao). Ce n'est pas un secret.</li>
+<li><strong>Un tableau de bord dont la clé a changé.</strong>
+   <em>Recommandation</em> : le serveur accepte aussi les anciennes clés listées (<code>BIC_VIEWS_SECRET_PREVIOUS</code>) pendant une période choisie par l'exploitant. Après : les parties concernées affichent « définition à re-signer », le reste de la page marche. Le Host re-signe par un appel de son serveur (<code>{ mode: "resign", definitions }</code>), réservé à une personne qui peut modifier le tableau de bord ; le serveur <strong>revérifie</strong> chaque SQL (<code>check_view</code>) avant de signer, il ne fait pas confiance à l'ancienne signature.</li>
+<li><strong>La taille des définitions.</strong>
+   <em>Recommandation</em> : 20 ko de SQL par définition, 50 définitions et 256 ko de bloc par tableau de bord. Au-delà, le validateur refuse, avec le chiffre.</li>
+<li><strong>L'API d'enregistrement du Host.</strong>
+   <em>Recommandation</em> : la bibliothèque ne stocke rien. Elle fournit <code>attachDefinitions(html, definitions, { refresh })</code> (JavaScript) et <code>attach_definitions</code> (Python) : ils retirent tout bloc écrit par le modèle, joignent les définitions des identifiants utilisés, refusent un identifiant inconnu. <code>Conversation</code> tient la table identifiant → définition de la conversation et l'expose (<code>answer["definitions"]</code>). Le Host enregistre le HTML obtenu comme il veut ; <code>embedDashboard</code> le lit.</li>
 <li><strong>Quel Host d'abord : Open WebUI ou le serveur MCP.</strong>
    <em>Recommandation</em> : <strong>Open WebUI d'abord</strong>. Le premier client en a besoin, le modèle peut y être auto-hébergé (les chiffres ne quittent pas l'entreprise), et le serveur d'outils est en Python, comme sqlglot et <code>ViewRegistry</code>. Le serveur MCP (JavaScript) suit : il <strong>transmet</strong> <code>query_data</code> au moteur par le contrat, sans vérifier le SQL lui-même.</li>
+<li><strong>Plafonds de lignes et résumé.</strong>
+   <em>Recommandation</em> : 200 lignes ou 20 ko par appel, 5 appels par tour. Au-delà : le nombre de lignes, et par colonne numérique min, max, somme, plus les 50 premières lignes par la première mesure. Refuser un <code>SELECT</code> sans agrégat au niveau supérieur (des lignes de détail), sauf si le moteur le permet (<code>results.detail: true</code>). Ces plafonds valent pour ce que voit le modèle ; le rejeu d'une balise garde les plafonds d'aujourd'hui.</li>
 <li><strong>Les moteurs sans SQL</strong> (Cube, dbt Semantic Layer, MetricFlow, Supabase RPC).
-   <em>Recommandation</em> : l'exploratoire y est une <strong>requête du contrat</strong> (mesures et dimensions nommées, filtres, période), enregistrée de la même façon ; ses colonnes sont les mesures et les dimensions, avec les libellés du dictionnaire. Le certifié y est une requête nommée (les <em>saved queries</em> de dbt). Supabase : certifié seulement (des RPC nommées), sauf moteur avec un chemin SQL. <code>capabilities.results.modes</code> dit lesquels : <code>sql</code>, <code>semantic</code>, <code>named</code>.</li>
+   <em>Recommandation</em> : l'exploratoire y est une <strong>requête du contrat</strong> (mesures et dimensions nommées, filtres, période), signée de la même façon ; ses colonnes sont les mesures et les dimensions, avec les libellés du dictionnaire. Le certifié y est une requête nommée (les <em>saved queries</em> de dbt). Supabase : certifié seulement (des RPC nommées), sauf moteur avec un chemin SQL. <code>capabilities.results.modes</code> dit lesquels : <code>sql</code>, <code>semantic</code>, <code>named</code>.</li>
 <li><strong>Ce qu'on dit aux clients sur la confidentialité.</strong>
-   <em>Recommandation</em>, dans le guide de sécurité : « Avec la lecture activée, les lignes que l'outil rend au modèle, au plus 200 lignes agrégées par appel, sont envoyées au fournisseur du modèle, sous ses conditions. Pour l'éviter : le mode schéma seul (<code>rows: 0</code>), ou un modèle auto-hébergé. Les tableaux de bord, eux, n'envoient rien au modèle. »</li>
+    <em>Recommandation</em>, dans le guide de sécurité : « Avec la lecture activée, les lignes que l'outil rend au modèle, au plus 200 lignes agrégées par appel, sont envoyées au fournisseur du modèle, sous ses conditions. Pour l'éviter : le mode schéma seul (<code>rows: 0</code>), ou un modèle auto-hébergé. Les tableaux de bord, eux, n'envoient rien au modèle : ils rejouent leurs requêtes au serveur. »</li>
 <li><strong>L'évaluation (pari 2).</strong>
-   <em>Recommandation</em> : vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? »), posées en trois modes : <strong>à l'aveugle</strong> (1.11.0), <strong>avec lecture</strong>, et <strong>Claude Data</strong> sur un moteur équivalent. Mesurer : tableau de bord valide et juste, chiffres cités dans le texte exacts, corrections, temps de réponse. <code>bi-components eval --read</code>, avec des réponses d'outil enregistrées pour que les scores se reproduisent.</li>
+    <em>Recommandation</em> : vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? »), posées en trois modes : <strong>à l'aveugle</strong> (1.11.0), <strong>avec lecture</strong>, et <strong>Claude Data</strong> sur un moteur équivalent. Mesurer : tableau de bord valide et juste, chiffres cités dans le texte exacts, corrections, temps de réponse. <code>bi-components eval --read</code>, avec des réponses d'outil enregistrées pour que les scores se reproduisent.</li>
 <li><strong><code>&lt;source-view&gt;</code> sur une page statique.</strong> La dépréciation vise le bac à sable : du SQL du modèle, vérifié par le serveur (1.10.0). Sur une page statique, <code>&lt;source-view&gt;</code> est le SQL de l'auteur, exécuté par DuckDB-WASM dans le navigateur (<code>static-page.md</code>, l'exemple <em>sales dashboard</em>), sans serveur ni droits.
-   <em>Recommandation</em> : le garder hors de la dépréciation. À confirmer.</li>
+    <em>Recommandation</em> : le garder hors de la dépréciation. À confirmer.</li>
 <li><strong>Ré-agréger un résultat dans une balise ?</strong> Un résultat par <code>store, channel</code> dessiné avec <code>by="store"</code> demanderait une somme, fausse pour un <code>pct</code>.
-    <em>Recommandation</em> : pas de ré-agrégation. <code>by</code> couvre les colonnes non numériques du résultat (son grain), sinon le validateur refuse et propose de redemander groupé par <code>store</code>. En figé, un filtre de la page sur une colonne du résultat filtre les lignes (c'est exact) ; sur une autre colonne, le composant dit « non filtré par X ».</li>
+    <em>Recommandation</em> : pas de ré-agrégation. <code>by</code> couvre les colonnes non numériques du résultat (son grain), sinon le validateur refuse et propose de redemander groupé par <code>store</code>. Un filtre de la page sur une colonne du résultat entre dans la requête rejouée (la définition en CTE, filtrée) ; sur une autre colonne, le composant dit « non filtré par X ».</li>
 </ol>
-<h2 id="5-le-plan-en-petites-pr">5. Le plan, en petites PR<a class="headerlink" href="#5-le-plan-en-petites-pr" title="Permanent link">¶</a></h2>
-<p>Il remplace la liste a–f de l'<a href="../#2-le-modele-lit-les-chiffres-les-premieres-pr">item 2</a>. Dans cet ordre ; chacune fusionnable seule ; <strong>aucune balise nouvelle avant la PR f</strong>. Les points ouverts du §4 sont pris avec leur recommandation tant que le mainteneur n'a pas dit autre chose.</p>
+<h2 id="6-le-plan-en-petites-pr">6. Le plan, en petites PR<a class="headerlink" href="#6-le-plan-en-petites-pr" title="Permanent link">¶</a></h2>
+<p>Il remplace la liste a–i de l'<a href="../#2-le-modele-lit-les-chiffres-les-premieres-pr">item 2</a>. Dans cet ordre ; chacune fusionnable seule ; c′ est facultative (elle sert les serveurs de référence et les exemples) ; <strong>aucune balise nouvelle avant la PR f</strong>. Les points ouverts du §5 sont pris avec leur recommandation tant que le mainteneur n'a pas dit autre chose.</p>
 <table>
 <thead>
 <tr>
@@ -2769,45 +2866,51 @@
 <tbody>
 <tr>
 <td><strong>a. La clé canonique</strong></td>
-<td><code>frozenKey(spec, options)</code> en JavaScript, <code>frozen_key</code> en Python ; SQL normalisé par sqlglot pour l'exploratoire. Phase 1 de <a href="../frozen-dashboards/#9-recommandation-et-plan">frozen-dashboards.md</a>, sans le connecteur</td>
+<td><code>frozenKey(spec, options)</code> en JavaScript, <code>frozen_key</code> en Python ; SQL normalisé par sqlglot ; le hash d'une définition (son identifiant). Phase 1 de <a href="../frozen-dashboards/#9-recommandation-et-plan">frozen-dashboards.md</a>, sans le connecteur</td>
 <td>S</td>
 <td>Cas communs <code>tests/fixtures/frozen_keys.json</code> dans les deux langages : ordre des clés, valeurs de filtres triées, ordre des colonnes gardé, deux SQL équivalents donnent la même clé</td>
 </tr>
 <tr>
 <td><strong>b. Le contrat</strong></td>
-<td><code>capabilities.results</code> (<code>modes</code>, <code>rows</code>, <code>detail</code>) ; la demande <code>{ mode: "register", sql \| name + params, columns }</code> et sa réponse (<code>id</code>, <code>columns</code>, <code>rows</code> ou <code>summary</code>, <code>warnings</code>, <code>meta</code>) ; la demande <code>{ mode: "result", id, … }</code> des balises. Schémas JSON, <code>checkCapabilities</code>, cas de <code>test-engine</code>. Champs facultatifs : le contrat reste <code>"1"</code></td>
+<td><code>capabilities.results</code> (<code>modes</code>, <code>rows</code>, <code>detail</code>, <code>cache</code>, <code>min_refresh</code>) ; la demande <code>{ mode: "register", sql \| name + params, columns }</code> et sa réponse (<code>id</code>, <code>definition</code> signée, <code>columns</code>, <code>rows</code> ou <code>summary</code>, <code>stored_at</code>, <code>warnings</code>, <code>meta</code>) ; la demande <code>{ mode: "result", definition, filters, params, max_age? }</code> et sa réponse (lignes, <code>meta.stored_at</code>). Schémas JSON, <code>checkCapabilities</code>, cas de <code>test-engine</code>. Champs facultatifs : le contrat reste <code>"1"</code></td>
 <td>S</td>
 <td>Schémas, <code>checkCapabilities</code> qui refuse une entrée mal formée, un moteur sans <code>results</code> inchangé</td>
 </tr>
 <tr>
-<td><strong>c. Le magasin de résultats, en Python</strong></td>
-<td><code>ResultStore</code> sur <code>ViewRegistry</code> : <code>check_view</code>, <code>_secured</code>, signature (clé dérivée de <code>BIC_VIEWS_SECRET</code>), identifiant lié au périmètre, durée de vie, plafonds, résumé, schéma seul. Types de la base (<code>cursor.description</code>) ramenés à <code>int</code>, <code>dec</code>, <code>date</code>, <code>text</code>, <code>bool</code> ; libellés et formats par défaut ; libellé du dictionnaire pour une dimension détectée sur l'arbre ; vérifications de vraisemblance (§2.5)</td>
+<td><strong>c. Définitions signées, en Python</strong></td>
+<td>Sur <code>ViewRegistry</code> : <code>check_view</code>, <code>_secured</code>, signature des définitions (clé dérivée de <code>BIC_VIEWS_SECRET</code>, numéro de clé, anciennes clés), revérification à chaque rejeu, règles JSON Schema des paramètres, <code>stored_at</code> dans la réponse. Plafonds, résumé, schéma seul. Types de la base (<code>cursor.description</code>) ramenés à <code>int</code>, <code>dec</code>, <code>date</code>, <code>text</code>, <code>bool</code> ; libellés et formats par défaut ; libellé du dictionnaire pour une dimension détectée sur l'arbre ; vérifications de vraisemblance (§3.6)</td>
 <td>M</td>
-<td>Un identifiant d'un autre périmètre est refusé ; un identifiant modifié est refusé ; l'expiration ; les plafonds ; un <code>pct</code> à 8 avertit, un <code>pct</code> à 0,08 non ; une colonne <code>country</code> prend le libellé du dictionnaire ; le schéma seul ne rend aucune valeur</td>
+<td>Une définition modifiée est refusée ; une signature d'une ancienne clé acceptée puis refusée après la période ; les plafonds ; un <code>pct</code> à 8 avertit, un <code>pct</code> à 0,08 non ; une colonne <code>country</code> prend le libellé du dictionnaire ; le schéma seul ne rend aucune valeur</td>
+</tr>
+<tr>
+<td><strong>c′. Le cache en mémoire, facultatif</strong></td>
+<td><code>ResultCache</code> dans les moteurs Python (<code>cache=</code>, désactivé par défaut, activé dans les serveurs de référence et les exemples) ; clé = hash de la requête effective, calculée après <code>_secured</code> et les filtres ; <code>max_age</code>, <code>stored_at</code> ; jamais ajouté autour d'un moteur qui déclare <code>results.cache</code></td>
+<td>S</td>
+<td><strong>Deux personnes aux droits différents ont deux entrées, et l'une ne reçoit jamais le résultat de l'autre</strong> ; <code>max_age: 0</code> recalcule ; <code>manual</code> jamais tout seul ; plafond d'entrées ; sans <code>cache=</code>, rien n'est gardé</td>
 </tr>
 <tr>
 <td><strong>d. Les requêtes certifiées</strong></td>
-<td>Le format aligné sur Claude Data dans <code>named_queries=</code> et le fichier de mesures : <code>description</code>, appel exact, <code>params</code> en JSON Schema avec <code>{{nom}}</code>, <code>hints</code>. Refus <code>value-refused</code> hors des règles. <code>meta.certified: true</code></td>
+<td>Le format de Claude Data dans <code>named_queries=</code> et le fichier de mesures : <code>description</code>, appel exact, <code>params</code> en JSON Schema avec <code>{{nom}}</code>, filtres typés, <code>hints</code>. Refus <code>value-refused</code> hors des règles. <code>meta.certified: true</code></td>
 <td>S</td>
 <td>Cas communs aux moteurs Python (mesures, MetricFlow, dbt, Cube) : paramètre hors <code>enum</code> refusé, appel modifié non certifié</td>
 </tr>
 <tr>
 <td><strong>e. L'outil <code>query_data</code></strong></td>
-<td>Dans <code>Conversation</code> (Python d'abord, puis <code>src/conversation.js</code>) : une boucle d'outils, en option. Dans le serveur d'outils Open WebUI de l'exemple. Dans le serveur MCP : transmis au moteur avec les en-têtes de la personne. Proposé seulement si <code>capabilities.results</code> existe</td>
+<td>Dans <code>Conversation</code> (Python d'abord, puis <code>src/conversation.js</code>) : une boucle d'outils, en option ; la table identifiant → définition, gardée hors du contexte du modèle. Dans le serveur d'outils Open WebUI de l'exemple. Dans le serveur MCP : transmis au moteur avec les en-têtes de la personne. Proposé seulement si <code>capabilities.results</code> existe</td>
 <td>M</td>
-<td><strong>Une personne limitée à un magasin ne lit pas les chiffres d'un autre par l'outil</strong> ; sans <code>results</code>, l'outil n'est pas proposé ; plafond d'appels par tour ; conversation enregistrée rejouée sans modèle</td>
+<td><strong>Une personne limitée à un magasin ne lit pas les chiffres d'un autre par l'outil</strong> ; la définition signée n'apparaît pas dans ce que voit le modèle ; sans <code>results</code>, l'outil n'est pas proposé ; plafond d'appels par tour ; conversation enregistrée rejouée sans modèle</td>
 </tr>
 <tr>
-<td><strong>f. Les balises renvoient au résultat</strong></td>
-<td>L'attribut <code>query</code> ; <code>measure</code>, <code>by</code> et les autres attributs nomment des colonnes ; validateur JavaScript et Python (colonnes, types, grain, colonnes disponibles dans le message) ; manifeste et référence ; badge « Certifié » ; un cas d'évaluation</td>
+<td><strong>f. Les balises renvoient aux définitions, et l'enregistrement</strong></td>
+<td>L'attribut <code>query</code> ; <code>measure</code>, <code>by</code> et les autres attributs nomment des colonnes ; validateur JavaScript et Python (identifiant connu, colonnes, types, grain, colonnes disponibles dans le message) ; <code>attachDefinitions</code> / <code>attach_definitions</code> et le bloc <code>application/bi-queries</code> (bloc du modèle retiré, tailles) ; manifeste et référence ; badge « Certifié » ; un cas d'évaluation</td>
 <td>M</td>
-<td>Colonne inconnue : erreur avec les colonnes ; <code>measure</code> sur une colonne texte refusée ; <code>by</code> plus court que le grain refusé ; budget de la référence mesuré</td>
+<td>Colonne inconnue : erreur avec les colonnes ; identifiant sans définition refusé ; bloc écrit par le modèle retiré ; <code>measure</code> sur une colonne texte refusée ; <code>by</code> plus court que le grain refusé ; budget de la référence mesuré</td>
 </tr>
 <tr>
-<td><strong>g. Figé et vivant</strong></td>
-<td>Le connecteur de rejeu (<code>createBatchConnector</code>) et <code>embedDashboard({ results })</code> ; la date visible (« chiffres du … », anglais et français) ; « Actualiser » ; périmètre différent → vivant ; filtres de la page sur les lignes figées</td>
-<td>S</td>
-<td>Navigateur : une page figée s'affiche sans requête au moteur ; « Actualiser » envoie la requête vivante ; un autre périmètre ne voit pas les lignes figées</td>
+<td><strong>g. Le rejeu dans la page</strong></td>
+<td><code>embedDashboard</code> lit le bloc et le retire avant le frame ; le pont envoie la définition signée au serveur avec la session ; l'heure visible (« chiffres de 10 h », anglais et français) ; « Actualiser » (<code>max_age: 0</code>) ; la cadence traduite en <code>max_age</code>, <code>manual</code> compris ; « définition à re-signer »</td>
+<td>M</td>
+<td>Navigateur : le frame ne reçoit jamais le SQL ; avec un moteur qui cache, une page s'affiche sans exécuter la requête ; « Actualiser » la recalcule et change l'heure ; une personne aux autres droits voit ses propres chiffres ; supprimer la conversation ne change rien à la page</td>
 </tr>
 <tr>
 <td><strong>h. Dépréciation de <code>&lt;source-view&gt;</code> dans le bac à sable</strong></td>
@@ -2817,18 +2920,18 @@
 </tr>
 <tr>
 <td><strong>i. Le guide</strong></td>
-<td>Une section de <em>Generative AI</em> et une de <em>Security model</em> : le flux, ce qui part chez le fournisseur du modèle, le schéma seul, le texte du §4.7</td>
+<td>Une section de <em>Generative AI</em> et une de <em>Security model</em> : la conversation et le tableau de bord, ce qui part chez le fournisseur du modèle, le schéma seul, la signature, le cache côté moteur et sa clé, le texte du §5.10, l'enregistrement par le Host</td>
 <td>S</td>
 <td><code>mkdocs build --strict</code></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Fait quand</strong> : chez le premier client, une conversation lit les chiffres, les commente et affiche un tableau de bord sur les mêmes résultats, avant le 31 janvier 2027. Décision sur le pari le 15 février 2027.</p>
+<p><strong>Fait quand</strong> : chez le premier client, une conversation lit les chiffres, les commente et enregistre un tableau de bord qui rejoue les mêmes requêtes, avec l'heure des chiffres, avant le 31 janvier 2027. Décision sur le pari le 15 février 2027.</p>
 <h3 id="migration-changelog-breaking">Migration, CHANGELOG, Breaking<a class="headerlink" href="#migration-changelog-breaking" title="Permanent link">¶</a></h3>
 <ul>
-<li><strong>Version N</strong> (celle qui livre a à i) : <code>### Added</code> pour <code>capabilities.results</code>, les modes <code>register</code> et <code>result</code>, <code>query_data</code>, l'attribut <code>query</code>, le badge « Certifié », <code>ResultStore</code>. <code>### Deprecated</code> pour <code>&lt;source-view&gt;</code> dans le bac à sable, <code>Conversation(views=)</code>, <code>answer["views"]</code> et <code>capabilities.views</code>. Rien de cassé : tout est en option, le contrat reste <code>"1"</code>.</li>
+<li><strong>Version N</strong> (celle qui livre a à i) : <code>### Added</code> pour <code>capabilities.results</code>, les modes <code>register</code> et <code>result</code>, <code>query_data</code>, l'attribut <code>query</code>, le bloc <code>application/bi-queries</code> et <code>attachDefinitions</code>, le cache en mémoire facultatif (<code>cache=</code>), le badge « Certifié ». <code>### Deprecated</code> pour <code>&lt;source-view&gt;</code> dans le bac à sable, <code>Conversation(views=)</code>, <code>answer["views"]</code> et <code>capabilities.views</code>. Rien de cassé : tout est en option, le contrat reste <code>"1"</code>.</li>
 <li><strong>Version N+1</strong> : <code>### Breaking</code> : <code>&lt;source-view&gt;</code> est refusé dans le bac à sable ; le validateur donne la nouvelle forme (<code>renamed</code>). <code>Conversation(views=)</code> et <code>capabilities.views</code> sont retirés. <code>ViewRegistry</code>, <code>check_view</code> et <code>views_engine</code> restent publics, comme mécanisme.</li>
-<li><strong>Migrer</strong> : là où le modèle écrivait <code>&lt;source-view name="top"&gt;select …&lt;/source-view&gt;</code> puis <code>table="top" measure="sum(revenue)"</code>, il appelle <code>query_data</code> avec le même SELECT, agrégé, puis écrit <code>query="q_…" measure="revenue"</code>. Côté serveur, le <code>ViewRegistry</code> existant sert tel quel au <code>ResultStore</code>, avec le même secret.</li>
+<li><strong>Migrer</strong> : là où le modèle écrivait <code>&lt;source-view name="top"&gt;select …&lt;/source-view&gt;</code> puis <code>table="top" measure="sum(revenue)"</code>, il appelle <code>query_data</code> avec le même SELECT, agrégé, puis écrit <code>query="q_…" measure="revenue"</code>. Le Host joint les définitions à l'enregistrement. Côté serveur, le <code>ViewRegistry</code> existant signe les définitions, avec le même secret.</li>
 <li><strong>2.0.0</strong> reste après les paris 1 et 2 : c'est là que la forme du contrat de lecture sera fixée.</li>
 </ul>
 
