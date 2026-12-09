@@ -1,0 +1,281 @@
+---
+title: Simplification de la documentation et des exemples (9 décembre 2026)
+search:
+  exclude: true
+robots: noindex, nofollow
+---
+
+# Simplifier : exemples, guides, comparaisons
+
+*9 décembre 2026. Proposition, pas encore décidée. Elle applique l'axe 4 « Réduire » de la [stratégie](strategy.md) et l'item 10 de la [feuille de route](index.md). Faite sur `origin/main` (e6efe05), en lecture seule. Le mainteneur décide ; un agent appliquera ensuite, PR par PR (§5).*
+
+Positionnement servi : *la couche d'affichage, écrite par un LLM, des moteurs de métriques que les entreprises possèdent déjà ; votre moteur répond, avec les droits de la personne qui regarde*. Cas central : une conversation sur ses chiffres, dans une app existante, avec un moteur maison. Tout ce qui suit est jugé contre ce cas.
+
+---
+
+## 1. En dix lignes
+
+| | Aujourd'hui | Proposé |
+|---|---|---|
+| Exemples | 24 (23 dans le menu, plus Supabase) | 15 (Supabase compris, s'il a sa démo vérifiée) |
+| Services Cloud Run | **8**, pas 4 comme le dit la stratégie (`deploy-playground.yml` : 4, `deploy-example-apps.yml` : 4) | 5 |
+| Guides | 30 pages, environ 60 000 mots | 21 pages, environ 30 000 mots |
+| Comparaisons | 16 pages, environ 33 000 mots | 7 pages, environ 9 000 mots |
+| Entrées du menu | 73 pages, 18 sections | 42 pages, 8 sections |
+| Frameworks d'exemple à suivre | 17 (Next.js, AI SDK, CopilotKit, SDK MCP, Cube, React/Vite, Vue, SvelteKit, Docusaurus, Open WebUI, Streamlit, FastAPI, dbt/MetricFlow, PostgREST, A2UI/Lit, json-render, Markdoc) | 13 (sans CopilotKit, SvelteKit, Docusaurus, Open WebUI) ; 20 000 lignes de fichiers de verrouillage en moins |
+| CI, `tests.yml` | environ 36 minutes-machine par exécution, plus de 200 exécutions la semaine passée | environ 31 (estimation : jobs `apps`, `example-apps`, `docs` et `python` plus courts) |
+| Déploiements | exemples 5 min, playground 4 min | exemples environ 3 min, playground environ 3,5 min |
+
+---
+
+## 2. Le menu cible
+
+Ordre proposé : un nouveau venu rencontre d'abord « Get started », pas 25 exemples.
+
+```text
+Home
+Guides
+  Get started                                    guides/index.md (raccourci)
+  The three setups
+    1 · Static page                              + « Charts in your docs » (fusion)
+    2 · Your backend
+    3 · Sandbox                                  sans la section « look » (renvoi)
+  Your metrics engine
+    Your metrics engine                          + The contract + Test your engine (fusion)
+    Measures and SQL                             + A file of measures (fusion)
+    Cube, MetricFlow, dbt Semantic Layer         3 pages en une
+    Supabase                                     seulement si la démo en ligne est vérifiée ; sinon hors menu, gelé
+    Write a connector for your engine            + « Another engine » de api.md
+  Generative AI
+    Generative AI                                + The conversation loop (fusion)
+    Evaluations and observability                2 pages en une
+    A2UI, json-render and Markdoc
+    MCP Apps                                     + la page d'exemple MCP App (fusion)
+  In your apps
+    React, Vue, Svelte
+    Python, FastAPI, Streamlit                   + « Streamlit seul ou avec BI Components » (de compare/streamlit.md)
+    Theme, layout, formats, language             + Layout (fusion)
+    Custom charts and scripts
+    Many apps, one engine                        sans la section « Versions » (renvoi vers Install)
+  Run it
+    Install and versions
+    Security model
+    JavaScript API
+Components
+Examples
+  All examples                                   examples/README.md (réécrit, deux fois plus court)
+  Playground                                     (lien absolu)
+  Sales dashboard                                (lien absolu)
+  Metrics explorer                               (lien absolu)
+  A dashboard on a FastAPI backend
+  Cube: from the browser, or through your backend   cube.md + cube-backend.md
+  A Host with a semantic layer
+  In a Streamlit app                             (lien absolu)
+  A chat on the Vercel AI SDK
+  An app in React or Vue                         react-app.md + vue-app.md
+  Conversations in A2UI, json-render, Markdoc    generative-ui/README.md (une entrée au lieu de quatre)
+Compare
+  When to use something else                     un seul tableau de tous les produits
+  Building it yourself, or a chart from the model   build-it-yourself + llm-charts
+  Assistants and data agents                     assistants + nao
+  Generative UI frameworks                       generative-ui (raccourci)
+  BI tools                                       lightdash + rill
+  Reports as code                                evidence + dbt-charts + mosaic
+  Embedded analytics                             luzmo + embeddable + metabase + cube
+```
+
+Hors menu mais gardés et liés depuis leur guide : `sandbox-direct-queries/host.html` (depuis Sandbox), les pages `a2ui.html`, `json-render.html`, `markdoc.html` (depuis leur README).
+
+---
+
+## 3. Décisions, par domaine
+
+Effort : S, environ une demi-journée d'agent ; M, une à deux journées.
+
+### 3.1 Exemples
+
+| Exemple | Décision | Raison | Ce qu'on perd | Effort |
+|---|---|---|---|---|
+| Playground (FastAPI) | **Garder** | Le cas central en une page : conversation, bac à sable, droits du lecteur, page hostile. Sert aussi l'API de `fastapi-direct` et des apps React/Vue | — | — |
+| Playground sur Streamlit | **Retirer le service**, garder le code (`playground/servers/streamlit`, testé dans le job `python`) | Le même playground une deuxième fois ; un service à une instance, affinité de session, timeout 3600 s | La démo en ligne de l'interface dans Streamlit ; reste lançable en local | S |
+| In a Streamlit app (`streamlit-basic`) | **Garder** | Le cas d'origine est dans Streamlit ; la page dit « Start here » | — | — |
+| Sales dashboard | **Garder** | La page de référence, statique, sans coût | — | — |
+| Metrics explorer | **Garder**, gelé (stratégie) | Statique, sans coût ; montre `<metrics-explorer>` | — | — |
+| GitHub stars | **Retirer** | Dépend d'une API hors dépôt (`unytics.io/github_star_history`) ; ni moteur, ni LLM, ni droits | Un exemple « script qui pousse des lignes » : une ligne du guide Static page suffit | S |
+| Conference proposals | **Retirer** | Dépend d'une API hors dépôt (`unytics.io/api_integrations/...`) ; hors positionnement | Un exemple de `<source-view>` qui aplatit du JSON et de `<bar-chart-grid>` ; la page Components les montre déjà | S |
+| Cube from the browser | **Garder**, et y fusionner Cube through your backend | Cube est la couche sémantique la plus répandue ; un seul exemple Cube suffit | — | M |
+| Cube through your backend | **Fusionner** dans la page Cube ; **retirer le service** `cube-backend` | Même tableau de bord que `fastapi-direct`, répondu par Cube ; un deuxième service Cube | La version en ligne ; reste lançable en local et testé dans le job `cube` | S |
+| A dashboard on a FastAPI backend | **Garder** | Le setup 2, sur le serveur du playground, sans coût propre | — | — |
+| Host with a semantic layer | **Garder** | Le plus petit Host à lire, statique | — | — |
+| Host with direct queries | **Garder hors menu** | Statique, sans coût, mais les expressions SQL ne sont pas le chemin par défaut | Une entrée du menu | S |
+| Chat on the Vercel AI SDK | **Garder** (service en ligne) | Le pont le plus répandu vers un chat ; mode enregistré, sans clé | — | — |
+| Chat on CopilotKit | **Retirer** (code, service, image, job) | Même app Next.js que l'AI SDK, à un framework près ; CopilotKit 1.91 et Next.js 16 à suivre | La démo CopilotKit ; dix lignes dans le guide Generative AI montrent l'outil `show_dashboard` | M |
+| MCP App | **Garder** le service jusqu'à la vérification dans un vrai client (feuille de route, item 3) ; **fusionner** sa page dans le guide MCP Apps | Probable mais non prouvé ; deux pages disent la même chose | Une page d'exemple séparée | S |
+| Open WebUI | **Retirer** (exemple, test du job `python`, vidéo de 1,5 Mo) | Docker local seulement, jamais essayé avec un vrai modèle ; une intégration de chat de plus sans demande | La vidéo et la recette du serveur d'outils ; une ligne du guide Generative AI le dit | S |
+| React app, Vue app | **Fusionner** en une page à onglets ; garder les deux apps | Les deux pages ne diffèrent que de 36 lignes une fois « React » et « Vue » échangés ; les enveloppes `bi-components/react` et `/vue` sont publiées | Une page | S |
+| SvelteKit app | **Retirer** | Pas d'enveloppe Svelte : ce sont les balises telles quelles, déjà dans le guide ; `BASE_PATH` spécial dans `build_apps.mjs`, son propre test e2e | La démo SvelteKit en ligne ; la section Svelte du guide reste | S |
+| Docusaurus site | **Retirer** | Cas marginal (stratégie) ; le site MkDocs lui-même montre des graphiques dans une doc ; 18 500 lignes de `package-lock.json`, le build le plus lent du job `docs` | La démo Docusaurus ; le bloc MDX reste dans le guide | S |
+| Conversations A2UI, json-render, Markdoc | **Garder**, une seule entrée de menu | Pages statiques, sans service ; seules démonstrations des paquets publiés | Trois entrées du menu | S |
+| Supabase | **Dépend de la démo** : en ligne et vérifiée sur un vrai projet, **garder** (gelée) ; sinon **geler** hors menu | Pas d'utilisateur ; une couche de définitions en SQL qui frôle la limite (stratégie §2) | — | — |
+| `data/`, `metricflow/` | **Garder** | Données et projet dbt communs aux tests et au playground | — | — |
+
+### 3.2 Services en ligne
+
+| Service Cloud Run | Décision | Raison |
+|---|---|---|
+| `bi-components-playground` | Garder | Cœur, et API des exemples |
+| `bi-components-streamlit` (playground Streamlit) | Retirer | Doublon du playground |
+| `bi-components-streamlit-example` | Garder | Cas d'origine |
+| `bi-components-cube` | Garder | Page Cube et moteur Cube du playground |
+| `bi-components-cube-backend` | Retirer | Deuxième démo Cube |
+| `bi-components-ai-sdk` | Garder | Seul chat en ligne |
+| `bi-components-copilotkit` | Retirer | Doublon de l'AI SDK |
+| `bi-components-mcp-app` | Garder, sous condition | À vérifier dans un client ; à retirer si personne ne le vérifie d'ici 2.0.0 |
+
+À la main, par le mainteneur, après la fusion de la PR qui les retire : `gcloud run services delete` pour les trois services, puis supprimer les images du registre.
+
+### 3.3 Guides
+
+| Guide | Décision | Raison | Ce qu'on perd | Effort |
+|---|---|---|---|---|
+| Get started | **Raccourcir** (1 325 → 700 mots) | Retirer « Three ways to ask for data » (dit dans Measures and SQL) et « How it fits together » (dit dans l'API) | — | S |
+| Static page | **Garder**, + « Charts in your docs » | La doc est un cas du setup 1 ; MkDocs, Docusaurus et Markdoc tiennent en une section | Une page | S |
+| Your backend | **Raccourcir** (2 326 → 1 400) | La section 3 répète les trois sortes de requêtes ; « A PDF on the server » est un détail | — | S |
+| Sandbox | **Raccourcir** (3 073 → 1 800) | La section 6 « Give dashboards a look » double Customization ; le tableau « can / cannot » double Security | — | S |
+| Your metrics engine | **Fusionner** avec The contract et Test your engine (5 950 → 3 000) | Trois pages pour un même objet ; la page dit elle-même « the same contract is in two JSON Schemas… see The contract », puis « see Test your engine » | Deux adresses | M |
+| Measures and SQL | **Fusionner** avec A file of measures (2 717 → 1 500) | Deux pages au nom presque identique ; l'accueil envoie « file of measures » vers la première | Une adresse | M |
+| MetricFlow, dbt Semantic Layer, Cube | **Fusionner** en une page (5 728 → 2 500) | Mêmes sections (Names, What it answers, Comparisons, What it refuses, Security) écrites trois fois ; dbt SL dit déjà « the same as the MetricFlow engine » | Trois adresses | M |
+| Supabase | **Garder** et geler si démo ; sinon hors menu (1 996 → 1 200) | Voir l'exemple | — | S |
+| Write a connector | **Garder**, + « Another engine » d'api.md | Même sujet, deux endroits | — | S |
+| Generative AI | **Fusionner** avec The conversation loop (3 471 → 2 000) | « Connect a model » renvoie à la boucle, qui redit les quatre étapes | Une adresse | M |
+| Evaluations, Observability | **Fusionner** (3 639 → 2 000) | La moitié d'Observability (« from a logged question to an evaluation case ») est un passage vers les évaluations ; l'historique des tokens de 1.7.0 dans Evaluations est à couper | Une adresse | M |
+| A2UI, json-render, Markdoc catalogs | **Raccourcir** (2 239 → 1 500) | Markdoc est aussi longuement dans compare/generative-ui | — | S |
+| MCP Apps | **Garder**, + la page d'exemple | Deux pages, un même serveur | — | S |
+| React, Vue, Svelte | **Raccourcir** (2 156 → 1 400) | Le code des apps est déjà dans la page d'exemple fusionnée | — | S |
+| Python, FastAPI, Streamlit | **Garder**, + Streamlit de compare | Le cas d'origine ; « Four examples, one engine » à mettre à jour (moins d'exemples) | — | S |
+| Theme, formats, language + Layout | **Fusionner** (2 778 → 1 800) | `layout.css` est une partie du thème ; trois endroits pour le look d'un frame | Une adresse | S |
+| Custom charts and scripts | **Garder** | Court, unique | — | — |
+| Many apps, one engine | **Raccourcir** (1 727 → 1 100) | « Versions » double Install, avec des numéros périmés | — | S |
+| Install and versions | **Garder**, corriger les poids | Les poids datent de 1.8.0 | — | S |
+| Security model | **Garder** (référence), corriger | C'est la page que les autres doivent citer au lieu de la répéter ; une phrase fausse sur les navigateurs | — | S |
+| JavaScript API | **Raccourcir** (5 316 → 4 000) | Référence ; retirer la prose qui redit Sandbox et Your metrics engine | — | S |
+
+### 3.4 Comparaisons
+
+Règle pour les pages fusionnées : un tableau par produit (« choisissez X si… / BI Components si… »), une ligne « écrit le … à partir de la version … », pas de « same dashboard, twice » ni de « Technical choices ». Ce sont ces blocs de code et ces analyses qui vieillissent le plus vite.
+
+| Page | Décision | Raison | Ce qu'on perd | Effort |
+|---|---|---|---|---|
+| When to use something else | **Garder**, un tableau de tous les produits avec une ligne chacun | Seule page qu'un visiteur lit en entier | — | S |
+| Building it yourself + A chart written by the model | **Fusionner** | Le vrai concurrent (stratégie) ; le graphique écrit par le modèle est le « fait soi-même » du LLM | Une adresse | S |
+| Claude and ChatGPT + nao | **Fusionner** : « Assistants and data agents » | Même question : un agent prêt à l'emploi ou votre app | Le détail de nao (2 984 mots) | S |
+| Generative UI | **Raccourcir** (2 720 → 1 200) | La partie Markdoc / Evidence double compare/evidence et le guide des catalogues | — | S |
+| Lightdash + Rill | **Fusionner** : « BI tools » | Deux outils de BI complets ; même conclusion | Les deux « same dashboard » et « technical choices » (6 400 mots) | M |
+| Evidence + dbt Charts + Mosaic | **Fusionner** : « Reports as code » | Trois formats de rapport ou de visualisation écrits par des développeurs | Trois analyses longues (9 600 mots) | M |
+| Streamlit | **Déplacer** dans le guide Python (10 lignes) | Complémentaire, pas concurrent : le cas d'origine est dans Streamlit | La comparaison détaillée (2 994 mots) | S |
+| Luzmo + Embeddable + Metabase + Cube | **Fusionner** : « Embedded analytics » | Quatre pages courtes de même forme ; « Cube as the engine » va dans le guide Cube | Quatre adresses | S |
+
+### 3.5 Accueil, README, référence
+
+| Page | Décision | Raison | Effort |
+|---|---|---|---|
+| Accueil (`docs/index.md`) | **Raccourcir** (1 226 → 800) : garder le héros, la démo à onglets, « In production », la sécurité en trois lignes ; réduire « Why not build it yourself » à un lien | Le pitch, les trois setups et la sécurité y sont, puis dans le README, puis dans Get started | S |
+| `README.md` | **Raccourcir** (1 729 → 900) : pitch, image, trois extraits, cinq liens ; retirer « Where to get the files » (Install), la liste « Documentation » qui recopie le menu ; corriger « Ideas » | Recopie l'accueil et Get started ; dit des choses fausses (§4) | S |
+| Components | **Garder** (référence de 10 500 mots, vivante) | La référence des balises ; hors du périmètre de cette cure | — |
+| `examples/README.md` | **Réécrire** (2 327 → 1 000) : un tableau « vous voulez → ouvrez », puis la liste | Trois tableaux et une section « run locally » qui redisent les pages | S |
+
+---
+
+## 4. Doublons et contradictions
+
+### Doublons
+
+| Sujet | Écrit à | Garder à |
+|---|---|---|
+| Les trois sortes de requêtes (mesures nommées, expressions SQL, requêtes nommées) | `guides/index.md:113-125`, `guides/query-engine.md:203-220`, `guides/measures-and-sql.md:1-13`, `guides/backend.md:158-232`, `guides/sandbox.md:103-131`, `guides/static-page.md:155-179` | Measures and SQL ; ailleurs, une phrase et un lien |
+| Ce qu'un tableau de bord peut et ne peut pas faire | `guides/sandbox.md:300-309`, `guides/generative-ai.md:171-182`, `guides/security.md:16-41`, `index.md:181-187`, `README.md:25`, `README.md:146-152` | Security model |
+| « Les vérifications du navigateur sont une première ligne » | `guides/security.md:9,36-37,85`, `guides/platform.md:91`, `guides/query-engine.md:280`, `guides/generative-ai.md:33`, `guides/generative-ui-catalogs.md:83`, `guides/cube.md:197`, `compare/generative-ui.md:68`, `index.md:185`, `README.md:25,86` | Security model, une fois |
+| Le look d'un frame | `guides/sandbox.md:234-283`, `guides/customization.md:215-231`, `guides/layout.md` | Theme, layout, formats, language |
+| La structure de chaque moteur | `guides/metricflow.md:112-168`, `guides/cube.md:97-162`, `guides/dbt-semantic-layer.md:78-125` (et `:92` « the same as the MetricFlow engine ») | Page fusionnée, un tableau des différences |
+| Le contrat | `guides/query-engine.md:1-16`, `guides/contract.md:1-10`, `guides/conformance.md`, `guides/api.md:56-134` (« The query », `meta`) | Your metrics engine ; l'API renvoie |
+| Écrire son connecteur | `guides/api.md:419-438`, `guides/engines.md` | Write a connector |
+| Valider un tableau de bord | `guides/generative-ai.md:94-135`, `guides/api.md:322-394`, `guides/python.md:94-145`, `README.md:132-136` | API pour la référence, Generative AI pour l'usage, Python en trois lignes |
+| La boucle de conversation | `guides/generative-ai.md:79-92`, `guides/conversation.md` | Generative AI fusionné |
+| « How it fits together » | `guides/index.md:127-139`, `guides/generative-ai.md:9-27`, `guides/api.md:5-30` | API |
+| Versions et épinglage | `guides/install.md:110-115`, `guides/platform.md:142-174`, `README.md:88-97`, en-tête de `CHANGELOG.md` | Install and versions |
+| Docusaurus | `guides/docs-pages.md:29-149`, `examples/docusaurus-site.md` | Une section de Static page |
+| Les apps par framework | `guides/frameworks.md:111-267`, `examples/react-app.md`, `examples/vue-app.md`, `examples/svelte-app.md` | Guide pour les principes, une page d'exemple pour le code |
+| Le serveur MCP | `guides/mcp-apps.md:55-76`, `examples/mcp-app.md` | MCP Apps |
+| « Pas encore essayé dans un client MCP » | `guides/mcp-apps.md:108,117`, `examples/mcp-app.md:19`, `examples/README.md:75`, `compare/assistants.md:61`, `examples/mcp-app/README.md:61` | MCP Apps, une fois |
+| Markdoc et Evidence | `compare/generative-ui.md:74-190`, `compare/evidence.md:116-133`, `guides/generative-ui-catalogs.md:192-255` | Le guide des catalogues ; une ligne dans les comparaisons |
+| Cube comme moteur | `compare/cube.md:12-26`, `guides/cube.md` | Guide |
+| Streamlit | `guides/python.md:37-70`, `guides/conversation.md:111`, `compare/streamlit.md`, `examples/streamlit-basic/README.md` | Guide Python |
+| Le pitch (moteur, LLM, sécurité, cas en production, trois setups) | `index.md`, `README.md`, `guides/index.md`, `compare/index.md:22-30` | Accueil ; le README le résume |
+
+### Contradictions et phrases périmées
+
+| Où | Ce qui est écrit | Ce qui est vrai |
+|---|---|---|
+| `guides/install.md:13-22` | Poids « in version 1.8.0 » : `bi-components.js` 68 kB compressés, Host 39 kB | `scripts/sizes.json` : 103 kB et 54 kB. La stratégie le dit (106 kB) |
+| `guides/security.md:41` | « Checked in Chromium… Other browsers have not been tested » | Les tests e2e tournent dans Chromium, Firefox et WebKit (`tests.yml`, job `browsers`) ; l'accueil le dit (`index.md:173`) |
+| `guides/generative-ai.md:96`, `:98` | `<scatter-chart>` donné comme « a tag that does not exist » | C'est une balise (`components.md:11`, `api.md:362`, `src/manifest.js:186`) |
+| `guides/platform.md:148,153,155` | « `1.8.0` », « apps on 1.7.0 and on 1.8.0 », « BI Components 1.8.0, contract 1 » | La même page épingle 1.10.0 (`:29`, `:151`) |
+| `docs/examples/mcp-app/README.md:33` | « Before 1.6.0 is published, use the build of the main branch » | 1.10.0 est publiée |
+| `README.md:215` | « Ideas: more engines plugged in (warehouses), layout components (tabs, columns), more examples » | `<tab-group>` existe ; la stratégie arrête les intégrations et les exemples |
+| `README.md:148`, `guides/generative-ai.md:3` | « A dozen declarative tags » | 27 balises (`components.md:9-17`) |
+| `README.md:185` | « The React and Vue apps of the examples » | Il y a aussi SvelteKit (réglé si on le retire) |
+| `guides/supabase.md:11` | `cdn.jsdelivr.net/npm/bi-components/dist/bi-components.js`, sans version | Partout ailleurs, la règle est d'épingler (`platform.md:151`, `install.md:65`) |
+| `guides/cube.md:95`, `examples/cube/README.md:82` | « The Docker file… was not run » | `deploy-playground.yml` construit `docs/examples/cube/Dockerfile` et le déploie sur Cloud Run |
+| `examples/README.md:34` | Le playground répond « by a file of measures or by MetricFlow, or by Cube » | Il a aussi le dbt Semantic Layer et les vues (« Exploration (views) ») |
+| `guides/evals.md:181`, `guides/install.md:22`, `guides/custom-charts.md:48` | Historique des versions 1.7.0 et 1.8.0 dans le texte | À sa place dans le CHANGELOG |
+| `strategy.md` §0, §5 | « quatre services Cloud Run » | Huit (§3.2) |
+
+---
+
+## 5. Plan, en petites PR
+
+Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune adresse publiée.
+
+**Comment le site redirige aujourd'hui.** Deux mécanismes, déjà en place :
+
+- **`mkdocs-redirects`** (`plugins.redirects.redirect_maps` de `mkdocs.yml`, sept entrées) : une page retirée devient une page HTML qui renvoie vers la nouvelle. Il ne marche que pour les pages Markdown. Il sait viser une ancre (`old.md: new.md#section`) depuis la version 1.2 (à vérifier dans la première PR qui s'en sert).
+- **Le Worker Cloudflare** (`.github/workflows/cloudflare/worker.js`, liste `MOVED`, réponse 301) : seulement sous `unytics.io/bi-components/examples*` (routes de `wrangler.toml`). C'est lui qui doit rediriger les apps et services retirés (`examples/svelte/`, `examples/docusaurus/`, `examples/copilotkit/live`, `examples/playground-streamlit`, `examples/cube-backend/app`), parce que ce ne sont pas des pages Markdown. Ajouter chaque entrée à `tests/router_worker.test.mjs`.
+
+À ajouter dès la PR 1 : `validation: { anchors: warn }` dans `mkdocs.yml`, pour que `--strict` attrape aussi les ancres cassées par les fusions.
+
+| # | PR | Contenu | Redirections | Effort |
+|---|---|---|---|---|
+| 1 | Corriger ce qui est faux | Toutes les lignes du tableau « Contradictions » (§4), sauf celles réglées par une fusion ; `validation.anchors` | Aucune | S |
+| 2 | Retirer les deux exemples sur API externe | `github-stars.md`, `conference-proposals.md`, leurs liens (`static-page.md`, `examples/README.md`) | `mkdocs-redirects` : les deux → `examples/README.md` ; Worker : `github_stars`, `conference_hall/...` pointent vers `examples` | S |
+| 3 | Retirer SvelteKit et Docusaurus, fusionner React et Vue | `APPS` de `scripts/build_apps.mjs` et de `versioned_library.py`, `tests/svelte.e2e.mjs`, `tests/docusaurus.e2e.mjs`, job `apps`, `exclude_docs`, commentaires de `publish-docs.yml` ; nouvelle page `examples/apps.md` | `mkdocs-redirects` : `react-app.md`, `vue-app.md`, `svelte-app.md` → `examples/apps.md`, `docusaurus-site.md` → `guides/static-page.md#in-your-docs` ; Worker : `examples/svelte` → `examples/apps`, `examples/docusaurus` → `examples/apps` | M |
+| 4 | Retirer CopilotKit et Open WebUI | Dossiers, page, vidéo et poster, image et service de `deploy-example-apps.yml`, job `example-apps`, test du job `python`, `APPS` du Worker, `deploy.sh` | `mkdocs-redirects` : `copilotkit.md` → `examples/ai-sdk.md`, `open-webui.md` → `guides/generative-ai.md` ; Worker : `examples/copilotkit/live` → `examples/ai-sdk/live` | M |
+| 5 | Retirer deux services en double | `playground-streamlit` et `cube-backend` : déploiement, Worker, `deploy.sh`, purge ; fusion de `cube-backend.md` dans `cube.md` ; le job `cube` garde le test local de `Dockerfile.app` ou le retire | Worker : `examples/playground-streamlit` → `examples/playground`, `examples/cube-backend` → `examples/cube` ; `mkdocs-redirects` : `cube-backend.md` → `cube.md` | S, puis suppression des services par le mainteneur |
+| 6 | Menu des exemples et `examples/README.md` | Menu à plat (§2), une entrée pour les conversations, `sandbox-direct-queries` hors menu, page MCP App fusionnée dans le guide | `examples/mcp-app.md` → `guides/mcp-apps.md#run-the-example` | S |
+| 7 | Comparaisons : 16 → 7 | Les cinq pages fusionnées, la page Streamlit dans le guide Python, `compare/index.md` en un tableau | Onze entrées `mkdocs-redirects` (par ex. `compare/rill.md` → `compare/bi-tools.md`) | M |
+| 8 | Guides du moteur | Your metrics engine + contract + conformance ; Measures and SQL + measures ; Cube + MetricFlow + dbt SL | Cinq entrées, avec ancres (`guides/contract.md` → `guides/query-engine.md#the-contract`…) | M |
+| 9 | Guides de l'IA | Generative AI + conversation ; Evaluations + observability | Deux entrées | M |
+| 10 | Guides des apps | Customization + layout ; docs-pages dans Static page ; section 6 de Sandbox réduite à un lien ; connecteur d'api.md dans engines ; versions de platform dans install | Deux entrées | M |
+| 11 | Raccourcir le reste, accueil et README | Les cibles de mots de §3 ; dédoublonner l'accueil et le README | Aucune | M |
+| 12 | Écrire le gel | Bandeau « gelé : corrections seulement » sur Supabase, Metrics explorer, A2UI et json-render ; règle dans `CONTRIBUTING.md` (feuille de route, item 7) | Aucune | S |
+
+Ordre : 1 d'abord (sans risque) ; 2 à 5 ensuite, parce qu'elles réduisent la CI et les services, donc la charge de toutes les PR suivantes ; 6 à 11 enfin. 7 à 10 sont indépendantes entre elles.
+
+**Au CHANGELOG**, dans « Unreleased », une section **Documentation** (aucun changement de la bibliothèque, aucune balise touchée) :
+
+- Removed: the examples GitHub stars, Conference proposals, SvelteKit app, Docusaurus site, CopilotKit chat and Open WebUI. They are in the history of the repository, at tag `v1.10.0`. Their addresses redirect to the closest page.
+- Removed: the online versions of the Streamlit playground, of the CopilotKit chat and of Cube through a backend. The FastAPI playground, the Streamlit example, Cube, the AI SDK chat and the MCP server stay online.
+- Changed: guides merged (30 → 21) and comparisons grouped (16 → 7). Every former address redirects.
+- Fixed: the sizes in *Install and versions*, the browsers in *Security model*, `<scatter-chart>` in *Generative AI*.
+
+---
+
+## 6. Questions pour le mainteneur
+
+1. **Quel Streamlit en ligne ?** Je garde `streamlit-basic` et retire le playground Streamlit. Autre choix : ajouter à `streamlit-basic` une conversation enregistrée (`conversation` de Python), ce qui en ferait la démo exacte du cas d'origine. C'est une démo nouvelle, que la stratégie arrête ; mais c'est la seule qui sert l'axe 2.
+2. **« Geler » veut-il dire « encore testé en CI » ?** La stratégie (axe 4) dit oui ; ce brief dit non. Je propose de retirer plutôt que de geler pour SvelteKit, Docusaurus, Open WebUI et CopilotKit : un exemple gelé sans test casse sans bruit, et la page reste en ligne.
+3. **L'app Vue** : la garder (l'enveloppe `bi-components/vue` est publiée), ou ne garder que React et un extrait Vue dans le guide ?
+4. **Le serveur MCP en ligne** : le garder jusqu'à 2.0.0 en attendant la vérification dans un client, ou le couper maintenant et ne garder que `npx bi-components mcp` ?
+5. **Cube** : garder en ligne le Cube interrogé depuis le navigateur (proposé), ou plutôt la version derrière un backend, plus proche de « le moteur est la frontière » ?
+6. **Supabase** : si la démo en ligne n'est pas vérifiée sur un vrai projet, la page sort-elle du menu ?
+7. **A2UI et json-render** : garder les deux conversations, ou seulement Markdoc, la plus naturelle (stratégie §7) ?
+8. **Ordre des onglets** : Guides avant Examples (proposé), ou garder Examples en premier pour montrer avant d'expliquer ?
