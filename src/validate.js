@@ -17,6 +17,7 @@ import { capabilitiesDictionary, checkCapabilities } from './capabilities.js';
 import { checkTableSpec, validateExpression, validateTableSpec } from './connectors/sql_compiler.js';
 import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from './components/series.js';
 import { chartQuery, checkChartAttributes } from './components/chart_shapes.js';
+import { extractViews, viewProblems } from './views.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
 
@@ -294,6 +295,8 @@ function suggestAttribute(name, tag) {
 // - capabilities: what the engine answered to { mode: 'capabilities' } (fetchCapabilities of src/capabilities.js).
 //   A tag that needs a mode, a comparison or a param the engine does not accept is an error. Its dictionary and its
 //   tables are used when `dictionary` and `tables` are not given. null (an engine that does not answer): no check.
+//   With `views` in them, a sandboxed dashboard may hold <source-view>: their names and their shape are checked
+//   here, their SQL by the server (bi_components.views).
 // - manifest: another manifest than the one of the library (a test, a fork)
 // Returns { ok, errors, warnings }: lists of { code, line, tag, attribute, message }, `ok` when no error.
 export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, manifest = MANIFEST } = {}) {
@@ -330,6 +333,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   const sandbox = setup === 'sandbox';
   const errors = [];
   const warnings = [];
+  // <source-view> in a sandbox, when the engine takes views: a table of the page, its columns known by the server only
+  const viewsTaken = Boolean(engine?.views);
+  const views = viewsTaken ? extractViews(text).views : [];
+  const viewNames = new Set(views.map((view) => view.name));
 
   const lineStarts = [0];
   for (let index = text.indexOf('\n'); index !== -1; index = text.indexOf('\n', index + 1)) {
@@ -488,8 +495,9 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     }
     components += 1;
     periodFilter ||= name === 'period-filter';
-    if (sandbox && tag.kind === 'source') {
-      error('not-allowed-in-sandbox', offset, name, null, `<${name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host. Remove it.`);
+    if (sandbox && tag.kind === 'source' && !(viewsTaken && tag.sandbox === 'engine')) {
+      const unless = tag.sandbox === 'engine' ? ', unless the engine takes views (views in its capabilities)' : '';
+      error('not-allowed-in-sandbox', offset, name, null, `<${name}> does not work in a sandboxed dashboard: the frame has no network, its data comes from the Host${unless}. Remove it.`);
     }
     // <url-state>: the frame cannot read or write the address of the page. The app keeps the selection there.
     if (sandbox && tag.sandbox === 'ignored') {
@@ -678,7 +686,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
 
     // A source of the page gives its tables a date column. In a sandbox it does not run (refused above).
     const sourceName = (attrs.name || '').trim();
-    if (tag.kind === 'source' && tag.attributes['date-column'] && sourceName && !sandbox && !Object.hasOwn(sources, sourceName)) {
+    if (tag.kind === 'source' && tag.attributes['date-column'] && sourceName && (!sandbox || (viewsTaken && tag.sandbox === 'engine')) && !Object.hasOwn(sources, sourceName)) {
       sources[sourceName] = { tag: name, dateColumn: (attrs['date-column'] || '').trim() || null };
     }
     if (hasTable && tag.attributes['date-column']) {
@@ -856,10 +864,12 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     const queryAttrs = tag.kind === 'filter' ? { table: rest.table, by: rest.dimension } : rest;
     try {
       const spec = chartQuery(tagName, buildQuerySpec(queryAttrs, {}, { multi: tag.attributes.measure?.type === 'measures' }), queryAttrs);
-      if (tables && !Object.hasOwn(tables, spec.table)) {
+      // A view of the page: its columns are known by the server, which checks its SQL
+      const view = viewNames.has(spec.table) && !(tables && Object.hasOwn(tables, spec.table));
+      if (tables && !view && !Object.hasOwn(tables, spec.table)) {
         throw new Error(`Unknown table: ${spec.table}`);  // table="constructor" is not a table
       }
-      if (tables) {
+      if (tables && !view) {
         validateTableSpec(spec, tables);
       }
       else {
@@ -867,11 +877,17 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       }
     }
     catch (exception) {
-      const hint = tables && /^Unknown table/.test(exception.message) ? ` The tables are: ${Object.keys(tables).join(', ')}.`
+      const known = [...Object.keys(tables || {}), ...viewNames];
+      const hint = tables && /^Unknown table/.test(exception.message) ? (known.length || !viewsTaken ? ` The tables are: ${known.join(', ')}.` : ' Write a <source-view> of that name.')
         : tables && Object.hasOwn(tables, queryAttrs.table?.trim()) && /^Unknown column/.test(exception.message) ? ` The columns of ${queryAttrs.table.trim()} are: ${tables[queryAttrs.table.trim()].join(', ')}.`
         : '';
       error('invalid-table-query', offset, tagName, null, `${exception.message}.${hint}`);
     }
+  }
+
+  // The views of the page, when the engine takes them: what can be said without reading their SQL
+  for (const problem of viewProblems(views, { tables: engine?.views?.tables, maxViews: engine?.views?.max_views })) {
+    error(problem.code, problem.offset, 'source-view', null, problem.message);
   }
 
   for (const [name, offsets] of Object.entries(open)) {

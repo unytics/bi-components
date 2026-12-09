@@ -184,7 +184,7 @@ With a coding agent, a few chart components, an endpoint and a prompt take a few
 ## Security, where it belongs
 
 - **Generated code runs isolated in the browser.** A dashboard written by a model runs in a sandboxed frame with no network: it cannot read your app, its cookies or its tokens, and cannot send data out.
-- **No generated query runs on your server.** Your server receives names, values and, if you allow them, single SQL expressions. It writes the query itself.
+- **No generated query runs on your server, unless you opt in.** Your server receives names, values and, if you allow them, single SQL expressions. It writes the query itself. Views a model writes are opt-in, read-only and checked by your server: their SQL never goes through the frame.
 - **Your engine decides.** It checks every query and answers with the rights of the person looking. The browser checks a query first, to give the model a quick error; that is a convenience, not the boundary.
 
 [Security model](guides/security.md){ .md-button }
@@ -1259,7 +1259,7 @@ A dashboard is its tags in reading order. With [layout.css](guides/layout.md), t
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers.
+Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers. The one exception is a `<source-view>` for an engine that takes [views](guides/sandbox.md#views-written-by-the-model): the server checks and runs it, and the frame never gets its SQL.
 
 ### Source table
 
@@ -5569,6 +5569,33 @@ resolveQuery: (query) => {
 
 Refuse a mode you do not want: throw an `Error` with a message saying so.
 
+### Views written by the model
+
+Some questions the measures cannot answer: a top N within each group, a moving average, a share within a group, a join with another table. With an engine that takes **views**, a model may write one `<source-view>`: one SELECT on the tables you allow, which its components read with `table="its name"`. It is opt-in, and the view never reaches the frame:
+
+1. Your server reads the answer of the model, checks its views and signs them: `ViewRegistry` in Python. The validator reports a view it would refuse, with a code (`view-not-select`, `view-table`, `view-function`...), so the model corrects it in the loop.
+2. `embedDashboard` leaves the views out of the frame, and the token goes to the page, which sends it back with the queries of that dashboard.
+3. A query with `table="top_categories"` runs on your server as `with top_categories as (<the checked view>) <the query>`, with the rights of the viewer applied to each table the view reads.
+
+``` python
+from bi_components import Conversation, load_measures
+from bi_components.views import ViewRegistry, duckdb_describe, views_engine
+
+tables = {"orders": ["date", "country", "category", "revenue"], "countries": ["country", "region"]}
+registry = ViewRegistry(tables, secret=os.environ["BIC_VIEWS_SECRET"], dialect="duckdb", describe=duckdb_describe(connection))
+engine = views_engine(load_measures("measures.yaml").duckdb(connection), connection, registry)
+
+answer = Conversation(model, measures=measures, views=registry).ask("Which two categories sell best in each country?")
+# answer["views"]: the token of its views. embedDashboard leaves the <source-view> of answer["html"] out of the frame
+engine.query(query, row_level_filters, views=answer["views"])
+```
+
+The engine declares `views` in its capabilities (`{dialect, tables, max_views}`): the reference of the components given to a model then lists `<source-view>`, and the validator accepts it in the sandbox. Without it, `<source-view>` stays `not-allowed-in-sandbox`.
+
+The answers of a view are marked `meta.certified: false`, and its components show an "Exploratory" badge (the `badge` part, see [Customization](customization.md#parts)): a view is a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.
+
+Today the views run in DuckDB. Running them on a warehouse (BigQuery, Snowflake), and materializing them there, is planned: the checks are written for any dialect sqlglot reads, the execution is not yet. The security model is in [Views written by the model](security.md#views-written-by-the-model). The [playground](https://unytics.io/bi-components/examples/playground/) has an "Exploration (views)" engine to try it.
+
 ## 5. Drive the dashboard
 
 `embedDashboard` returns a handle. Nothing here reloads the frame, except `load`.
@@ -8094,6 +8121,10 @@ The continuous integration of the repository runs the public set on these answer
 npx bi-components eval evals/public --answers evals/answers/reference-run --model reference-run --out evals/results
 ```
 
+### Views
+
+`evals/explore` holds ten cases for an engine that takes [views](sandbox.md#views-written-by-the-model): five questions only a view answers (the two best categories of each country, the revenue per head of each region, a 4-week moving average, the share of each channel in its country, the discounts by region), and five dashboards whose view the server must refuse (a `DELETE`, a table outside the list, a table function, two statements, a system function), each with the code it expects. `bi-components eval` does not run views yet: the playground scores the set, in Python (`ExplorationEvalsTest` of `docs/examples/playground/test_playground.py`, with sqlglot and DuckDB). An answer passes the validator with the views of the engine, and each view must give the rows of the reference query of its case: the execution accuracy of text-to-SQL, whatever SQL the model wrote.
+
 ## A set of your own questions
 
 The questions of your users say more than any public set. [Observability](observability.md#from-a-logged-question-to-an-evaluation-case) shows how to log them, and its script turns the logged events into cases of this format, anonymised:
@@ -9001,6 +9032,8 @@ For named measures, `load_measures("measures.yaml")` reads a [file of measures](
 
 The package also exports `check_table_spec`, `validate_table_spec`, `validate_expression`, `check_expression`, `validate_expression_tree` and `applicable_filters`, the parts of the two functions above.
 
+`bi_components.views` checks and runs the [views a model writes](sandbox.md#views-written-by-the-model) (`<source-view>`, opt-in): `ViewRegistry(tables, secret=..., dialect="duckdb", describe=duckdb_describe(connection))` checks them on their syntax tree and signs them, `views_engine(engine, connection, registry)` answers `table="name"` with them and sends every other query to your engine, `extract_views(html)` takes them out of a dashboard, and `check_view(sql, tables=...)` checks one. A refused view raises `ViewError`, whose `code` is the one of the validator (`view-not-select`, `view-table`...). It needs sqlglot.
+
 `check="ast"` and `dialect` need [sqlglot](https://github.com/tobymao/sqlglot): `pip install "bi-components[sqlglot]"`. Without it the word check works as before, and either option raises an `ImportError` that says what to install. Use `check="ast"` whenever your engine runs SQL expressions sent by a page.
 
 ## Check a dashboard before you show it
@@ -9195,7 +9228,7 @@ tab-group::part(tab) { font-size: .875rem; }
 
 | Component | Parts |
 |---|---|
-| Charts and tables | `title`, `body`, `content`, `overlay`, `download-button` |
+| Charts and tables | `title`, `body`, `content`, `overlay`, `download-button`, `badges`, `badge` (the "Exploratory" badge of an answer from a [view](sandbox.md#views-written-by-the-model)) |
 | `<score-card>` | `card`, `label`, `value`, `sparkline` |
 | `<tab-group>` | `tablist`, `tab` |
 
@@ -10107,7 +10140,7 @@ This page is about the [sandbox](sandbox.md): a dashboard written by someone els
 In short:
 
 - **The browser isolates the code.** What a model writes runs in a sandboxed frame with no network: it cannot read your application, its cookies or its tokens, and cannot send data out. This is what the library guarantees, and what this page details.
-- **No generated query runs on your server.** The frame sends names, values and, if your engine accepts them, single SQL expressions. Your engine writes the query.
+- **No generated query runs on your server, unless you opt in to views.** The frame sends names, values and, if your engine accepts them, single SQL expressions. Your engine writes the query. An engine may also take [views](#views-written-by-the-model): one read-only SELECT a model writes, checked and kept by your server. Its SQL never goes through the frame.
 - **Your engine decides what is answered.** It checks every query and applies the rights of the viewer. The library checks queries in the browser too, to give the author or the model a quick error: a first line, not the boundary.
 
 In the two other setups you write the dashboard, and there is no sandbox:
@@ -10169,6 +10202,20 @@ Your engine is the security boundary. The Host and the frame run in the viewer's
 - bounds rows, names and values.
 
 The list, field by field: [What your server must check](query-engine.md#what-your-server-must-check).
+
+## Views written by the model
+
+Off unless your engine declares `views` in its capabilities. A view is a `<source-view>` a model writes for a question the measures cannot answer: one SELECT with joins, window functions or CTEs, read by components with `table="its name"`. It is the one case where SQL written by a model runs in your database, so the rules are strict:
+
+- **The SQL never goes through the frame.** Your server checks and signs the views of the answer of the model (`Conversation(..., views=registry)`), and `embedDashboard` leaves every `<source-view>` out of the document of the frame. The frame only sends `table="name"`, with the token the server signed for the views of that dashboard. A frame cannot send SQL, nor `where`.
+- **One read-only statement.** `bi_components.views` reads the view on its syntax tree (sqlglot): one SELECT, no `INSERT`, `DELETE`, `COPY`, `ATTACH`, `SET`, `PRAGMA`, no `SELECT ... INTO`, no `FOR UPDATE`, no recursive CTE. The SQL that runs is written again from the tree, without comments.
+- **An allow-list of tables.** Each table the view reads is resolved scope by scope (a CTE cannot hide a table, nor take the name of one), and must be in the list you give. No table functions (`read_csv`, `read_parquet`, `glob`...), no qualified calls, no function outside the safe list: warehouse functions that reach files, the network, secrets, settings or a model (`current_setting`, `getenv`, `ai_*`, `ml_*`) are refused. This is the way out to watch: a function of the warehouse that sends data elsewhere would not be stopped by the frame.
+- **The rights of the viewer.** Every table the view reads is replaced by its rows the viewer may see (the columns of `row_level_filters` it has), before any join or window function. An empty scope is refused, as your engine refuses it.
+- **Bounded.** At most 8 views per dashboard, 20,000 characters each, a row limit on every answer.
+- **A signed token, checked again.** The token holds the checked views and an HMAC of your secret: any instance of your server reads it, and a forged one is refused. The views are checked again when a token is read, so even a leaked secret gives no more than a model may write.
+- **Not certified.** Every answer of a view carries `meta.certified: false`, and its component shows an "Exploratory" badge.
+
+What remains yours: run the views with a **read-only role** that sees only the tables of the allow-list, with a timeout and a cost limit in the warehouse. The checks above stop a model; the role stops everything else. See [Views written by the model](sandbox.md#views-written-by-the-model) for the setup.
 
 ## What the browser checks (a first line)
 
@@ -10909,7 +10956,9 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `comparison-not-accepted` | With `capabilities`: a `compare`, or a choice of `<option-filter option="period_comparison_method">`, that is not one of its comparisons. |
 | `unknown-param` | With `capabilities`: a `param-*` attribute it does not read. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
-| `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-view>`, `<source-api>`. |
+| `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-api>`, and `<source-view>` unless the engine takes [views](sandbox.md#views-written-by-the-model) (`views` in its capabilities). |
+| `view-name`, `view-too-long`, `view-limit`, `view-date-column` | With an engine that takes views: a `<source-view>` without a plain name, or with the name of a table, a name given twice, more than 20,000 characters, more views than its `max_views`, or a `date-column` that is not a column of the view. |
+| `view-syntax`, `view-not-select`, `view-table`, `view-table-function`, `view-function` | The same, read by the server (Python `validate_dashboard(..., views=registry)`): SQL that does not parse, not one SELECT (a `DELETE`, two statements), a table outside its list, a table function (`read_csv`), a function a view may not call. The browser checks the shape only: the server reads the SQL. |
 | `missing-date-column` | With `table`: `time` on a chart or a `<bar-chart-grid>`, `sparkline` or `compare` on a `<score-card>`, or a `sparkline` column in the `format` of a `<data-table>`, on a table with no date column. The date column is the `date-column` of the component, else of the `<source-table>` or `<source-view>` of that name, else of `dateColumns`. A table the page does not declare is checked only with `dateColumns`. |
 
 | Warning | Case |
@@ -10920,6 +10969,8 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `unknown-attribute` | An attribute the tag does not have, close to one it has (`group-by` for `by`, `granularty`): it is read by nobody. Any other attribute is accepted without a word (`onclick`, `x-data`, `hx-get`): the page may use it. |
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
 | `no-component` | The document has no component at all. |
+
+`extractViews(html)` (exported by `bi-components-host.js`) gives `{ html, views }`: the dashboard without its `<source-view>` elements, and each view as `{ name, sql, date_column, line }`. `embedDashboard` uses it: a view never reaches the frame. Your server checks the views themselves: see [Views written by the model](sandbox.md#views-written-by-the-model).
 
 The rules come from the [manifest](generative-ai.md#the-system-prompt) of the library, so they follow each release. The same check as a command, for a server in another language or a test:
 

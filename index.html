@@ -82,7 +82,7 @@
   <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
   
 
-    <meta name="bi-components-libraries" content="assets/bi-components/9ef24d27ba15/">
+    <meta name="bi-components-libraries" content="assets/bi-components/92b2b29a330c/">
 </head>
   
   
@@ -3906,7 +3906,7 @@
 <h2 id="security-where-it-belongs">Security, where it belongs<a class="headerlink" href="#security-where-it-belongs" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>Generated code runs isolated in the browser.</strong> A dashboard written by a model runs in a sandboxed frame with no network: it cannot read your app, its cookies or its tokens, and cannot send data out.</li>
-<li><strong>No generated query runs on your server.</strong> Your server receives names, values and, if you allow them, single SQL expressions. It writes the query itself.</li>
+<li><strong>No generated query runs on your server, unless you opt in.</strong> Your server receives names, values and, if you allow them, single SQL expressions. It writes the query itself. Views a model writes are opt-in, read-only and checked by your server: their SQL never goes through the frame.</li>
 <li><strong>Your engine decides.</strong> It checks every query and answers with the rights of the person looking. The browser checks a query first, to give the model a quick error; that is a convenience, not the boundary.</li>
 </ul>
 <p><a class="md-button" href="guides/security/">Security model</a></p>
@@ -3938,7 +3938,7 @@
 <p><br></p>
 <h2 id="open-source">Open source<a class="headerlink" href="#open-source" title="Permanent link">¶</a></h2>
 <p>BI Components is MIT licensed, on <a href="https://github.com/unytics/bi-components">GitHub</a>, and made by <a href="https://unytics.io">Unytics</a>. It is built on <a href="https://echarts.apache.org/">Apache ECharts</a>, <a href="https://duckdb.org/docs/api/wasm/overview">DuckDB-WASM</a> and standard <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Components">Web Components</a>.</p>
-<script type="module" src="assets/bi-components/9ef24d27ba15/bi-components.js"></script>
+<script type="module" src="assets/bi-components/92b2b29a330c/bi-components.js"></script>
 
 
 

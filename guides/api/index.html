@@ -4486,7 +4486,15 @@
 </tr>
 <tr>
 <td><code>not-allowed-in-sandbox</code></td>
-<td>With <code>setup: 'sandbox'</code>: a <code>where</code> attribute, <code>&lt;source-table&gt;</code>, <code>&lt;source-view&gt;</code>, <code>&lt;source-api&gt;</code>.</td>
+<td>With <code>setup: 'sandbox'</code>: a <code>where</code> attribute, <code>&lt;source-table&gt;</code>, <code>&lt;source-api&gt;</code>, and <code>&lt;source-view&gt;</code> unless the engine takes <a href="../sandbox/#views-written-by-the-model">views</a> (<code>views</code> in its capabilities).</td>
+</tr>
+<tr>
+<td><code>view-name</code>, <code>view-too-long</code>, <code>view-limit</code>, <code>view-date-column</code></td>
+<td>With an engine that takes views: a <code>&lt;source-view&gt;</code> without a plain name, or with the name of a table, a name given twice, more than 20,000 characters, more views than its <code>max_views</code>, or a <code>date-column</code> that is not a column of the view.</td>
+</tr>
+<tr>
+<td><code>view-syntax</code>, <code>view-not-select</code>, <code>view-table</code>, <code>view-table-function</code>, <code>view-function</code></td>
+<td>The same, read by the server (Python <code>validate_dashboard(..., views=registry)</code>): SQL that does not parse, not one SELECT (a <code>DELETE</code>, two statements), a table outside its list, a table function (<code>read_csv</code>), a function a view may not call. The browser checks the shape only: the server reads the SQL.</td>
 </tr>
 <tr>
 <td><code>missing-date-column</code></td>
@@ -4528,6 +4536,7 @@
 </tr>
 </tbody>
 </table>
+<p><code>extractViews(html)</code> (exported by <code>bi-components-host.js</code>) gives <code>{ html, views }</code>: the dashboard without its <code>&lt;source-view&gt;</code> elements, and each view as <code>{ name, sql, date_column, line }</code>. <code>embedDashboard</code> uses it: a view never reaches the frame. Your server checks the views themselves: see <a href="../sandbox/#views-written-by-the-model">Views written by the model</a>.</p>
 <p>The rules come from the <a href="../generative-ai/#the-system-prompt">manifest</a> of the library, so they follow each release. The same check as a command, for a server in another language or a test:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--dictionary<span class="w"> </span>dictionary.json<span class="w"> </span>--tables<span class="w"> </span>tables.json<span class="w"> </span>--json
 </code></pre></div>

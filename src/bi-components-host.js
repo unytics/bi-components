@@ -37,6 +37,9 @@ export { validateDashboard } from './validate.js';
 // The JSON form of the tags, for a tool result or a catalog of A2UI: dashboardToHtml(json), dashboardFromHtml(html),
 // validateDashboardJson(json, options) (each problem with its path), and the JSON Schema of the form
 export { dashboardToHtml, dashboardFromHtml, validateDashboardJson, dashboardJsonSchema, DashboardJsonError } from './dashboard_json.js';
+// <source-view> in a sandboxed dashboard: extractViews(html) gives { html, views } for your server, which checks and
+// runs the views (bi_components.views). embedDashboard never sends them to the frame.
+export { extractViews } from './views.js';
 // What the engine accepts, asked once ({ mode: 'capabilities' }), for validateDashboard(html, { capabilities }).
 // null for an engine that does not answer: it keeps working, nothing more is checked.
 export { fetchCapabilities } from './capabilities.js';

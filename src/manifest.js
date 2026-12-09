@@ -33,6 +33,8 @@
 // - semanticExample: the example for an engine that takes named measures only, when `example` has table
 // - sandbox (a tag or an attribute): 'refused' when a sandboxed dashboard refuses it (the validator reports an error),
 //   'ignored' when it does nothing there (a warning). Neither is in the reference of a sandboxed dashboard.
+//   'engine': refused, unless the engine says it takes it (<source-view>: `views` in its capabilities). Then it is
+//   in the reference, with `sandboxSummary`.
 // - only: 'table', as for an attribute: the tag asks the engine for its tables, which only an engine that takes SQL
 //   expressions answers
 
@@ -344,7 +346,8 @@ export const MANIFEST = {
     'source-view': {
       kind: 'source',
       summary: 'Static page: an SQL query on the source tables, used as table="name".',
-      sandbox: 'refused',
+      sandboxSummary: 'A view: one SELECT on the tables of the database (joins, windows, CTEs), used as table="name". The server checks and runs it. Its numbers are not certified: use the measures when they answer the question.',
+      sandbox: 'engine',
       example: '<source-view name="top_stores">select store, sum(revenue) as revenue from orders group by 1</source-view>',
       content: 'sql',
       requires: [['name']],
@@ -465,15 +468,20 @@ const shown = (item) => !item.internal;
 // What an engine takes, from its capabilities (src/capabilities.js): SQL expressions (table="..."), named measures,
 // and sources of the page (an engine that answered its capabilities is connected already). Everything without
 // capabilities: an engine that does not say.
+// `views`: the engine takes <source-view> (src/capabilities.js): { dialect, tables } of its capabilities.
 function accepted(capabilities, setup) {
   const modes = Array.isArray(capabilities?.modes) ? capabilities.modes : null;
-  return { table: !modes || modes.includes('table'), semantic: !modes || modes.includes('semantic'), sources: !modes, sandbox: setup === 'sandbox' };
+  const views = capabilities?.views && typeof capabilities.views === 'object' ? capabilities.views : null;
+  return { table: !modes || modes.includes('table'), semantic: !modes || modes.includes('semantic'), sources: !modes, sandbox: setup === 'sandbox', views };
 }
+
+// A tag the engine says it takes in a sandbox, or with its own sources: <source-view> with `views`
+const viewsTaken = (item, engine) => item.sandbox === 'engine' && Boolean(engine.views);
 
 // An attribute the engine takes: nothing that is SQL without the table mode, nothing only for named measures
 // without the semantic mode, nothing a sandboxed frame refuses or ignores
 function takes(attribute, engine) {
-  if (engine.sandbox && attribute.sandbox) {
+  if (engine.sandbox && attribute.sandbox && !viewsTaken(attribute, engine)) {
     return false;
   }
   if (!engine.table && (attribute.only === 'table' || attribute.type === 'table' || attribute.type === 'sql')) {
@@ -488,6 +496,14 @@ function describe(name, attribute, engine = accepted(null)) {
   const both = engine.table && engine.semantic;
   const only = !both ? '' : attribute.only === 'table' ? ' Only with table.' : attribute.only === 'semantic' ? ' Only without table.' : '';
   return `- ${name}${values}: ${attribute.description}${only}`;
+}
+
+// The SQL of a view, as the engine says it: its dialect, and the tables a view may read (their names only: what
+// they hold is for the application to tell the model)
+function viewsText(views) {
+  const tables = views.tables && typeof views.tables === 'object' ? Object.keys(views.tables) : [];
+  const dialect = typeof views.dialect === 'string' && views.dialect ? ` Write it in ${views.dialect} SQL.` : '';
+  return `${dialect}${tables.length ? ` It reads ${tables.join(', ')}.` : ''}`;
 }
 
 // What measure and by are, in the words of the modes the engine takes
@@ -512,7 +528,7 @@ function modesText(engine) {
 export function componentsReference(manifest = MANIFEST, { version, capabilities = null, setup } = {}) {
   const engine = accepted(capabilities, setup);
   const tags = Object.entries(manifest.tags)
-    .filter(([, tag]) => shown(tag) && takes(tag, engine) && (engine.sources || tag.kind !== 'source'))
+    .filter(([, tag]) => shown(tag) && takes(tag, engine) && (engine.sources || tag.kind !== 'source' || viewsTaken(tag, engine)))
     .map(([name, tag]) => [name, { ...tag, attributes: Object.fromEntries(Object.entries(tag.attributes).filter(([, attribute]) => shown(attribute) && takes(attribute, engine))) }])
     // A tag whose required attributes are all refused (<table-columns> needs table) is refused too
     .filter(([, tag]) => (tag.requires || []).every((group) => group.some((attribute) => attribute in tag.attributes)));
@@ -555,7 +571,8 @@ export function componentsReference(manifest = MANIFEST, { version, capabilities
       const isShared = ([attribute, definition]) => sharedKeys.has(keyOf(attribute, definition));
       const own = Object.entries(tag.attributes).filter((entry) => shown(entry[1]) && !isShared(entry));
       const common = Object.entries(tag.attributes).filter((entry) => shown(entry[1]) && isShared(entry)).map(([attribute]) => attribute);
-      lines.push('', !engine.table && tag.semanticExample ? tag.semanticExample : tag.example, `<${name}>: ${tag.summary}`);
+      const summary = viewsTaken(tag, engine) && tag.sandboxSummary ? `${tag.sandboxSummary}${viewsText(engine.views)}` : tag.summary;
+      lines.push('', !engine.table && tag.semanticExample ? tag.semanticExample : tag.example, `<${name}>: ${summary}`);
       if (common.length) {
         // The list, or what it lacks of the shared attributes when that is shorter: "all except max-height"
         const missing = shared.map(([, { name: attribute }]) => attribute).filter((attribute) => !common.includes(attribute));

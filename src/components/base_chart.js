@@ -85,6 +85,14 @@ const BASE_CSS = `
   }
   .bic-title { font-weight: 600; font-size: 1em; line-height: 1.35; margin-bottom: .5em; text-wrap: balance; }
   .bic-body { position: relative; min-height: 2.4em; }
+  /* An answer computed from a view written in the dashboard (meta.certified false), not from a measure of the engine.
+     ::part(badge) restyles it; the texts 'badge.exploratory' and 'badge.exploratory_title' (src/i18n.js) rename it */
+  .bic-marks { display: flex; margin: -.15em 0 .4em; }
+  .bic-marks[hidden] { display: none; }
+  .bic-mark {
+    font-size: .6875em; line-height: 1.5; padding: 0 .55em; border-radius: 999px; white-space: nowrap;
+    color: var(--bic-muted, inherit); border: 1px dashed color-mix(in srgb, currentColor 45%, transparent);
+  }
   .bic-content { transition: opacity .15s; }
   :host([data-state="loading"]) .bic-content { opacity: .45; }
   :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content, :host([data-state="waiting"]) .bic-content, :host([data-blank="true"]) .bic-content { visibility: hidden; }
@@ -289,6 +297,7 @@ class ChartElement extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style></style>
       <div class="bic-title" part="title" hidden></div>
+      <div class="bic-marks" part="badges" hidden><span class="bic-mark" part="badge"></span></div>
       <div class="bic-body" part="body">
         <div class="bic-content" part="content"></div>
         <div class="bic-overlay" part="overlay" hidden></div>
@@ -297,6 +306,7 @@ class ChartElement extends HTMLElement {
     this.styleElement = this.shadowRoot.querySelector('style');
     this.styleElement.textContent = BASE_CSS + this.css;
     this.titleElement = this.shadowRoot.querySelector('.bic-title');
+    this.badgesElement = this.shadowRoot.querySelector('.bic-marks');
     this.contentElement = this.shadowRoot.querySelector('.bic-content');
     this.overlayElement = this.shadowRoot.querySelector('.bic-overlay');
   }
@@ -630,6 +640,7 @@ class ChartElement extends HTMLElement {
         this.last_result = result;
         this.last_spec_json = spec_json;
       }
+      this.update_badge(this.last_result);
       // Same query as before (e.g. the selection of this very chart changed): no round trip.
       if (this.is_empty(this.last_result)) {
         this.set_state('empty');
@@ -645,9 +656,26 @@ class ChartElement extends HTMLElement {
         return;
       }
       this.last_result = undefined;
+      this.update_badge(undefined);
       this.set_state('error', error?.message || String(error));
     }
     this.done_first_render();
+  }
+
+  // "Exploratory" over a component whose answer comes from a view written in the dashboard (`meta.certified: false`,
+  // set by the engine), not from the measures of the engine: the viewer tells the two apart
+  update_badge(result) {
+    if (!this.badgesElement) {
+      return;
+    }
+    const exploratory = result?.meta?.certified === false;
+    this.badgesElement.hidden = !exploratory;
+    this.toggleAttribute('data-exploratory', exploratory);
+    if (exploratory) {
+      const badge = this.badgesElement.firstElementChild;
+      badge.textContent = this.msg('badge.exploratory');
+      badge.title = this.msg('badge.exploratory_title');
+    }
   }
 
   // The first render counts once, whatever it showed: `dashboard.ready()` is never held back

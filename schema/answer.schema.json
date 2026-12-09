@@ -78,6 +78,14 @@
         "sql": {
           "description": "The SQL the engine ran, for the author. Never required.",
           "type": "string"
+        },
+        "certified": {
+          "description": "false for an answer computed from a view written in the dashboard (<source-view>), not from the measures of the engine: the components show it as exploratory. Left out, or true: certified.",
+          "type": "boolean"
+        },
+        "view": {
+          "description": "The <source-view> the answer was computed from.",
+          "type": "string"
         }
       }
     },
@@ -154,6 +162,20 @@
           "description": "Table mode: the tables it exposes and their columns.",
           "type": "object",
           "additionalProperties": { "type": "array", "items": { "type": "string" } }
+        },
+        "views": {
+          "description": "Views written in the dashboard (<source-view>), checked and run by the server: the frame only sends table=\"name\". Needs the table mode. Opt-in: without it, a sandboxed dashboard refuses <source-view>.",
+          "type": "object",
+          "required": ["tables"],
+          "properties": {
+            "dialect": { "description": "The SQL the views are written in: the dialect of the database that runs them.", "type": "string", "minLength": 1 },
+            "tables": {
+              "description": "The tables a view may read, and their columns.",
+              "type": "object",
+              "additionalProperties": { "type": "array", "items": { "type": "string" } }
+            },
+            "max_views": { "description": "Views per dashboard.", "type": "integer", "minimum": 1 }
+          }
         }
       }
     },
