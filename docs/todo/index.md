@@ -5,173 +5,155 @@ search:
 robots: noindex, nofollow
 ---
 
-# Feuille de route : publier, prouver, réduire
+# Feuille de route : trois paris, puis le reste
 
-Cette liste découle de la [stratégie du 9 décembre 2026](strategy.md), qui s'appuie elle-même sur l'[analyse stratégique de décembre](analyse-strategique-2026-12.md). Les [trois listes précédentes](done/index.md) sont livrées.
+Cette liste découle de la [stratégie du 9 décembre 2026, après 1.11.0](strategy.md). Elle suit ses trois paris : **(1) le modèle lit les chiffres, puis les dessine** ; **(2) de vraies questions et de vrais modèles** ; **(3) un deuxième utilisateur**. Le reste sert à ne pas ralentir ces trois-là. Les [listes précédentes](done/index.md) sont livrées.
 
-Le cap ne change pas : BI Components affiche, dans vos applications, les tableaux de bord qu'écrivent vos développeurs et votre LLM, et c'est votre moteur de métriques qui y répond. Ce qui change, c'est l'ordre : **on arrête d'ajouter des intégrations**. Il faut d'abord publier ce qui est fait, le vérifier sur de vrais comptes et le mesurer avec de vrais modèles. Ensuite viennent l'exploration gouvernée (les vues sur l'entrepôt) et une cure d'amaigrissement.
-
-Aucune page du site ne renvoie ici. Tailles : S, environ une journée pour un agent avec une relecture ; M, deux à trois jours ; L, une semaine ou plus. Un item qui dépasse une semaine reçoit son propre brief avant de commencer.
+Règles : une version par mois au plus ; aucune intégration, aucun exemple, aucune page sans demande nommée ; [ce qui est gelé](strategy.md#7-le-gel-ce-qui-est-gele-ce-qui-ne-lest-pas) ne reçoit que des corrections. Tailles : S, environ une journée d'agent avec une relecture ; M, deux à trois jours ; L, une semaine ou plus. Aucune page du site ne renvoie ici.
 
 ## Ordre de priorité
 
-| # | Tâche | Pourquoi maintenant | Taille | Axe |
+| # | Tâche | Pari | Taille | Qui |
 |---|---|---|---|---|
-| 1 | ~~[Compléter le CHANGELOG et publier 1.10.0](#1-completer-le-changelog-et-publier-1100)~~ **Fait** (reste `BIC_VIEWS_SECRET`, à faire par le mainteneur) | Les guides en ligne décrivent des fonctions que npm et PyPI n'ont pas | S | Publier |
-| 2 | ~~[Un rendu qui lève une exception ne boucle plus](#2-un-rendu-qui-leve-une-exception-ne-boucle-plus)~~ **Fait** | Une page peut geler le navigateur | S | Publier |
-| 3 | [Vérifications sur de vrais comptes](#3-verifications-sur-de-vrais-comptes) | Des intégrations documentées n'ont jamais tourné hors simulation | M | Prouver |
-| 4 | [Évaluations avec de vrais modèles et de vraies questions](#4-evaluations-avec-de-vrais-modeles-et-de-vraies-questions) | La promesse centrale n'est pas mesurée | M | Prouver |
-| 5 | [Un cœur plus léger](#5-un-coeur-plus-leger) | 106 kB compressés au lieu de 68, plus une copie inutile dans chaque app Vite | M | Réduire |
-| 6 | [Petits défauts connus](#6-petits-defauts-connus) | Visibles par les lecteurs ou gênants en CI | S | Publier |
-| 7 | [Écrire le gel et geler ce qui n'a pas d'utilisateur](#7-ecrire-le-gel-et-geler-ce-qui-na-pas-dutilisateur) | La grammaire a été dégelée un jour après avoir été gelée | S | Réduire |
-| 8 | [Vues, phase 2 : l'entrepôt et la matérialisation](#8-vues-phase-2-lentrepot-et-la-materialisation) | Ce qui distingue le projet des data agents | L | Explorer |
-| 9 | [Les apps d'exemple dans Firefox et WebKit](#9-les-apps-dexemple-dans-firefox-et-webkit) | La bibliothèque l'est, ses exemples non | S | Publier |
-| 10 | [Une documentation deux fois plus courte](#10-une-documentation-deux-fois-plus-courte) | 93 000 mots, seize pages de comparaison | M | Réduire |
-| 11 | [Le cache de la zone Cloudflare](#11-le-cache-de-la-zone-cloudflare) | Une règle de contournement tient lieu de réglage | S | Publier |
-| 12 | [2.0.0 : le versionnage sémantique comme engagement](#12-200-le-versionnage-semantique-comme-engagement) | Après 3 et 4, pas avant | S | Publier |
+| 1 | [Le modèle lit les chiffres : décisions et brief](#1-le-modele-lit-les-chiffres-decisions-et-brief) | 1 | S | Mainteneur, puis agent |
+| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) | 1 | 4 × S, 2 × M | Agents |
+| 3 | [Évaluations avec de vrais modèles et de vraies questions](#3-evaluations-avec-de-vrais-modeles-et-de-vraies-questions) | 2 | M | Mainteneur et agent |
+| 4 | [Un deuxième utilisateur](#4-un-deuxieme-utilisateur) | 3 | continu | Mainteneur |
+| 5 | [Des tests stables, des publications sans accroc](#5-des-tests-stables-des-publications-sans-accroc) | tous | S | Agent |
+| 6 | [À faire par le mainteneur, hors code](#6-a-faire-par-le-mainteneur-hors-code) | | S | Mainteneur |
+| 7 | [Vérifications sur de vrais comptes](#7-verifications-sur-de-vrais-comptes) | 1, 3 | M | Mainteneur et agent |
+| 8 | [Petits défauts connus](#8-petits-defauts-connus) | | S | Agent |
+| 9 | [Un cœur plus léger](#9-un-coeur-plus-leger) | 3 | M | Agent |
+| 10 | [Des guides plus courts, pour de vrai](#10-des-guides-plus-courts-pour-de-vrai) | 3 | M | Agent |
+| 11 | [2.0.0](#11-200) | | S | Après les paris 1 et 2 |
 
-**Plus tard** (ne pas commencer sans demande) : [dashboards figés](#plus-tard-dashboards-figes), [ce qui manque à `<metrics-explorer>` par rapport à Rill](#plus-tard-metrics-explorer-et-rill).
+**Plus tard, sur demande seulement** : [vues sur l'entrepôt](#plus-tard-vues-sur-lentrepot), [pages figées pour la documentation](#plus-tard-pages-figees-pour-la-documentation), [`<metrics-explorer>` et Rill](#plus-tard-metrics-explorer-et-rill).
 
 ## Le détail
 
-### 1 · Compléter le CHANGELOG et publier 1.10.0
+### 1 · Le modèle lit les chiffres : décisions et brief
 
-- **Pourquoi** : depuis 1.9.0, l'essentiel du travail récent n'est pas publié. La section « Unreleased » oublie `<source-cube>` (#83), la couche moteur (#86), le site versionné (#87), le dbt Semantic Layer (#90), `<source-supabase>` (#105) et `<source-view>` dans le bac à sable (#107). Elle a aussi deux sections « Fixed ».
-- **Quoi** : reprendre les sections `## Changelog` des PR #83 à #108 ; regrouper Added / Changed / Breaking / Fixed. Écrire sous **Breaking** ce qui change des réponses : périodes de fin de mois (#83), jours fusionnés des comparaisons par jour (#92), filtres MetricFlow avec les droits du lecteur (#86). `embedDashboard({ connect })` n'a jamais été publié et n'a pas à y figurer. Version **1.10.0**, pas 2.0.0 (voir l'item 12). Avant de publier, configurer `BIC_VIEWS_SECRET` sur le playground déployé, pour que les jetons de vues ne dépendent pas d'un secret par défaut.
-- **Taille** : S.
-- **Fait quand** : `npm view bi-components version` et `pip index versions bi-components` donnent 1.10.0, la release GitHub `v1.10.0` existe, les versions épinglées des guides sont à jour, et chaque PR fusionnée depuis 1.9.0 a sa ligne dans le CHANGELOG.
+- **Pourquoi** : le modèle ne voit jamais les données ; il ne peut ni interpréter ni raconter. Voir le [pari 1](strategy.md#pari-1-le-modele-lit-les-chiffres-puis-les-dessine).
+- **Quoi** : le mainteneur tranche cinq questions, puis un agent écrit le brief (`docs/todo/model-reads-data.md`), qui reprend le cœur de [frozen-dashboards.md](frozen-dashboards.md) (§3.2 la clé canonique, §3.4 le connecteur de rejeu, §3.8 les droits).
+    1. Vivant ou figé par défaut quand le modèle a commenté les chiffres (proposition : figé, daté, avec « actualiser »).
+    2. Où vivent les résultats et combien de temps (proposition : le serveur du Host ; 24 h pour une conversation).
+    3. Ce que voit le modèle (proposition : agrégats seulement, 200 lignes ou 20 ko par appel, 5 appels par tour).
+    4. La grammaire : un attribut (`result="…"`) ou une requête `named` dont le nom est l'identifiant, sans attribut.
+    5. L'opt-in : une entrée de `capabilities` ; d'abord avec Open WebUI et un modèle auto-hébergé, ou dans le périmètre contractuel du premier client.
+- **Fait quand** : le brief est fusionné, avec les décisions, le découpage en PR et un premier jeu de vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? »).
 
-**Fait** le 9 décembre 2026 : CHANGELOG complet (section 1.10.0), version 1.10.0 publiée sur npm et PyPI, release GitHub `v1.10.0`, versions épinglées à jour. **Reste au mainteneur** : définir `BIC_VIEWS_SECRET` sur le playground déployé (un secret que lui seul peut poser), pour que les jetons de vues ne dépendent pas d'un secret par défaut.
+### 2 · Le modèle lit les chiffres : les premières PR
 
-### 2 · Un rendu qui lève une exception ne boucle plus
+Dans cet ordre, chacune fusionnable seule, aucune balise nouvelle avant la PR e :
 
-- **Pourquoi** : dans Docusaurus, un composant dont le rendu lève une exception a été relancé sans fin. Pour un lecteur, la page gèle.
-- **Quoi** : une garde dans le cycle de rendu des composants : après une exception, afficher l'erreur dans le composant, ne pas relancer tant que ses attributs ou sa réponse n'ont pas changé, et compter les rendus pour couper une boucle.
-- **Taille** : S.
-- **Fait quand** : un test e2e avec un composant qui lève à chaque rendu montre une erreur lisible, un nombre de rendus borné, et une page qui répond.
+- **a. La clé canonique** (S) : `frozenKey(spec, options)` en JavaScript et `frozen_key` en Python, sur des cas communs (`tests/fixtures/frozen_keys.json`). Phase 1 de [frozen-dashboards.md](frozen-dashboards.md#9-recommandation-et-plan).
+- **b. Le magasin de résultats signé, en Python** (S) : `ResultStore`, sur le modèle de `ViewRegistry` : identifiant HMAC lié à la clé canonique et au périmètre de droits, durée de vie, plafonds de ce qui est rendu au modèle (lignes, octets), résumé (nombre de lignes, totaux, extrêmes). En mémoire ; une table ensuite.
+- **c. L'outil `query_data`** (M) : dans le serveur MCP (visible du modèle) et dans `Conversation` (JavaScript et Python), qui gagne une boucle d'outils. La requête passe par le même chemin que celles des balises, avec les droits de la personne qui converse. Un test prouve qu'un lecteur limité à un magasin ne lit pas les chiffres d'un autre par cet outil.
+- **d. Le rejeu figé** (S) : le connecteur de rejeu (`createBatchConnector`) et `embedDashboard({ results })` : le frame reçoit les résultats du Host, jamais du HTML ; état « pas dans les résultats » en anglais et en français ; date visible.
+- **e. Les balises renvoient à un résultat** (M) : la forme décidée à l'item 1 ; validateur, référence, un cas d'évaluation ; mode vivant (requête relancée avec les droits du lecteur) et figé.
+- **f. Le guide** (S) : une section de *Generative AI* et une de *Security model* : ce qui part chez le fournisseur du modèle, comment l'éviter.
+- **Fait quand** : chez le premier client, une conversation lit les chiffres, les commente et affiche un tableau de bord sur les mêmes résultats, avant le 31 janvier 2027. Décision sur le pari le 15 février 2027.
 
-**Fait** le 9 décembre 2026. La cause : l'état d'erreur écrit `data-state` sur l'élément, et l'observateur d'attributs le prenait pour un changement de la page, parce que le Babel de Docusaurus (mode *loose*) avait changé `[...map]` en `[].concat(map)` et que les enregistrements ne se lisaient plus ; le composant se relançait, levait à nouveau, réécrivait `data-state`, sans jamais rendre la main. `watchAttributes` compare désormais les attributs eux-mêmes ; une garde (`src/components/render_guard.js`) garde l'erreur tant que les attributs, les filtres ou la langue ne changent pas, journalise une erreur JavaScript une fois, et arrête un composant après 10 échecs en 2 s. Test e2e « render loop », dans la page telle quelle et avec des enregistrements illisibles.
+### 3 · Évaluations avec de vrais modèles et de vraies questions
 
-### 3 · Vérifications sur de vrais comptes
+- **Pourquoi** : la promesse « faite pour les LLM » n'est pas mesurée ; le pari 1 a besoin d'un point de comparaison.
+- **Quoi** : `npx bi-components eval` avec deux ou trois modèles actuels (`--command`) sur le jeu public et sur un jeu de vraies questions anonymisées du premier client (privé si besoin, scores publiés). Valide, juste, corrections nécessaires, temps de réponse.
+- **Fait quand** : `docs/guides/evals.md` publie un tableau daté de scores par modèle, avec la commande pour le reproduire, avant le 15 janvier 2027.
 
-- **Pourquoi** : les guides décrivent des intégrations qui n'ont tourné que contre des simulations ou des images locales. Le premier adopteur qui essaie sur son compte trouvera ce que les tests ne voient pas.
-- **Quoi**, une liste à cocher, chacune avec ce qui a été corrigé :
-    - **dbt Cloud** : chaînes de granularité, casse des colonnes, dialecte, requêtes sauvegardées.
-    - **Supabase** : schéma exposé, passerelle, connexion supabase-js, `app_metadata` dans les politiques.
-      *Vérifié le 9 décembre 2026 sur un vrai projet (démo en ligne, `supabase-demo.yml` chaque semaine) : schéma `bi` exposé, clés `sb_publishable_`/`sb_secret_` (Authorization seulement avec le JWT de l'utilisateur), RLS par `app_metadata.store`, refus d'anon et des mesures inconnues, inscriptions fermées. Reste ouvert : `check-supabase` (pilotes Node `pg` et `postgres.js`) refusé par le pooler de session (28P01) là où psql passe ; connexion supabase-js non testée.*
-    - **Open WebUI** avec un vrai modèle (pas l'enregistrement).
-    - **MCP Apps** dans un vrai client (Claude ou ChatGPT) : ce qui marche, ce qui ne marche pas, dans le guide.
-    - **Safari sur iPhone** : hauteur des contrôles.
-- **Taille** : M (dépend de l'accès aux comptes ; à faire avec le mainteneur).
+### 4 · Un deuxième utilisateur
+
+- **Pourquoi** : c'est la seule preuve qui manque vraiment. Voir le [pari 3](strategy.md#pari-3-un-deuxieme-utilisateur-qui-ressemble-au-premier).
+- **Quoi** :
+    - une étude de cas anonymisée avec l'accord du premier client ;
+    - une démonstration de trente minutes sur le moteur d'un prospect ; dix démonstrations à des organisations à réseau (magasins, agences, sites) avant le 31 janvier 2027 ;
+    - « votre moteur en une journée », chronométré par une personne hors du projet, et le guide corrigé d'après ce qu'elle a bloqué ;
+    - mesurer ce qu'apportent les démos Supabase et Docusaurus (Plausible, référents GitHub) à fin janvier.
+- **Fait quand** : une équipe hors du premier client fait tourner BI Components sur son moteur, au 9 mars 2027.
+
+### 5 · Des tests stables, des publications sans accroc
+
+- **Pourquoi** : chaque fusion attend des relances ; 8 publications sur 14 ont échoué depuis le 8 décembre.
+- **Quoi** :
+    - tests instables : « render loop » dans Firefox et WebKit ; le tableau de bord de ventes dans Chromium ; un 403 passager du job `apps` sur `fastapi-direct`. Corriger la cause (attente, port, ordre de démarrage), pas ajouter des relances ;
+    - publication : lancer la release **juste après** la PR de version, pendant que les fichiers des workflows du tag sont ceux de main (`GITHUB_TOKEN` ne peut pas pousser un tag dont les workflows diffèrent de main ; 1.11.0 a marché ainsi). L'écrire dans `CONTRIBUTING.md`.
+- **Fait quand** : dix exécutions de `tests.yml` de suite sans relance, et une publication du premier coup.
+
+### 6 · À faire par le mainteneur, hors code
+
+- **Créer la release GitHub `v1.10.0`** : npm et PyPI ont 1.10.0, le tag et la release manquent (le tag n'a pas pu être poussé par `GITHUB_TOKEN`).
+- **Supprimer les services Cloud Run** `bi-components-copilotkit`, `bi-components-streamlit` et `bi-components-cube-backend`, et les images `cube-backend` et `copilotkit`. **Garder** l'image `streamlit`.
+- **Vérifier `BIC_VIEWS_SECRET`** sur le dépôt : le déploiement du playground s'en sert quand il existe (#111) ; sinon, les jetons de vues dépendent d'un secret par défaut.
+- **Le cache de la zone Cloudflare** : Browser TTL « respect existing headers », règles de cache par chemin, puis retirer la règle de contournement.
+
+### 7 · Vérifications sur de vrais comptes
+
+- **Pourquoi** : des intégrations documentées n'ont tourné que contre des simulations.
+- **Quoi**, par ordre d'utilité pour les paris :
+    - **Open WebUI avec un vrai modèle** (le premier client en a besoin ; terrain naturel du pari 1) ;
+    - **MCP Apps dans un vrai client** (Claude ou ChatGPT) : ce qui marche, ce qui ne marche pas, dans le guide ;
+    - **dbt Cloud** : granularités, casse des colonnes, dialecte, requêtes sauvegardées ;
+    - **Supabase** : fait sur un vrai projet le 9 décembre (démo vérifiée chaque semaine). Reste : `check-supabase` refusé (28P01) par le pooler de session avec le pilote Node `pg`, là où psql passe ; supabase-js non testé ;
+    - Safari sur iPhone : hauteur des contrôles.
 - **Fait quand** : chaque guide concerné dit « vérifié le … avec … », ou dit ce qui ne marche pas.
 
-### 4 · Évaluations avec de vrais modèles et de vraies questions
+### 8 · Petits défauts connus
 
-- **Pourquoi** : les 50 questions publiques sont générées, et les réponses de référence viennent d'un agent qui a écrit les cas. Aucun vrai modèle n'a été mesuré. C'est la promesse centrale du projet.
-- **Quoi** : faire tourner `npx bi-components eval` avec deux ou trois vrais modèles (`--command`) sur le jeu public et sur `evals/explore` ; ajouter un jeu de vraies questions anonymisées du cas d'origine (privé si besoin, avec seulement les scores publiés) ; ajouter des cas pour `<metrics-explorer>` et les vues, qui n'en ont pas tiré de vraies questions.
-- **Taille** : M.
-- **Fait quand** : `docs/guides/evals.md` publie un tableau de scores par modèle (valide, correct, corrections nécessaires), daté, avec la commande pour le reproduire.
+- `formatDelta` affiche « -0% ».
+- `layout.css` vers 720 pixels mélange filtres et score cards dans une même grille.
+- `python3 -m http.server` ne sert pas d'en-tête CORS : un frame du bac à sable (origine `null`) ne charge pas `layout.css`. Le dire dans le guide et donner une commande qui marche (ou faire tolérer l'échec au frame).
+- Le Worker de prévisualisation (`.github/workflows/cloudflare/preview/_worker.js`) liste encore `playground-streamlit`, qui n'est plus déployé.
+- **Fait quand** : un test pour chacun quand c'est possible, et les quatre corrigés.
 
-### 5 · Un cœur plus léger {#5-un-coeur-plus-leger}
+### 9 · Un cœur plus léger {#9-un-coeur-plus-leger}
 
-- **Pourquoi** : `bi-components.js` fait 106 kB compressés (68 kB en 1.8.0). `<metrics-explorer>` (environ 17 kB) et Supabase (environ 4 kB) sont payés par toutes les pages. Chaque app Vite ou SvelteKit embarque en plus une copie inutile d'environ 250 kB, à cause de l'adresse `components` par défaut dans le bundle du Host.
-- **Quoi** : charger à la demande `<metrics-explorer>`, les sources rares (`source-cube`, `source-supabase`) et l'export, comme `echarts.js` et `ssf.js` ; supprimer l'import statique qui fait embarquer `bi-components.js` aux apps ; publier dans le guide d'installation le poids d'une page « score cards + un graphique » (ECharts compris, 369 kB compressés aujourd'hui), pour que personne ne soit surpris.
-- **Taille** : M.
-- **Fait quand** : le cœur fait moins de 70 kB compressés, aucune balise ne change, et le build d'une app d'exemple ne contient plus de copie de `bi-components.js`.
+- **Pourquoi** : 107 kB compressés (68 en 1.8.0), plus 369 kB d'ECharts dès un graphique, sur les réseaux des magasins. Les apps Vite et SvelteKit embarquent une copie inutile de `bi-components.js` (adresse `components` par défaut dans le Host).
+- **Quoi** : charger à la demande `<metrics-explorer>` (gelé), les sources rares et l'export ; retirer l'import statique dans le Host ; publier le poids d'une page « score cards + un graphique ».
+- **Fait quand** : le cœur fait moins de 75 kB compressés, aucune balise ne change, et le build d'une app d'exemple ne contient plus de copie.
 
-### 6 · Petits défauts connus
+### 10 · Des guides plus courts, pour de vrai
 
-- **Pourquoi** : visibles, ou gênants pour la CI.
-- **Quoi** :
-    - `formatDelta` affiche « -0% » ;
-    - `layout.css` vers 720 pixels mélange filtres et score cards dans une même grille ;
-    - `npm run build -- --sizes` écrit une entrée `layout.css` que les tests refusent.
-- **Taille** : S.
-- **Fait quand** : un test pour chacun, et les trois corrigés.
+- **Pourquoi** : la simplification a fusionné 30 guides en 21, mais ils font 56 600 mots au lieu des 30 000 visés.
+- **Quoi** : couper, pas fusionner. Les sept guides les plus longs d'abord (`query-engine`, `security`, `api`, `semantic-layers`, `evals`, `customization`, `generative-ai` : 29 000 mots à eux seuls). Une page « votre moteur en une journée » qui suffit pour un premier tableau de bord (voir l'item 4).
+- **Fait quand** : les guides font moins de 35 000 mots, et `mkdocs build --strict` passe.
 
-### 7 · Écrire le gel et geler ce qui n'a pas d'utilisateur
+### 11 · 2.0.0
 
-- **Pourquoi** : la grammaire, gelée en 1.9.0, a été dégelée par #83 le lendemain. La surface (cinq sources, cinq moteurs, cinq paquets d'intégration, une vingtaine d'exemples) dépasse ce qu'une personne peut maintenir.
-- **Quoi** : dans `CONTRIBUTING.md`, une règle : aucune balise, aucun attribut, aucune intégration sans cas d'évaluation tiré d'une vraie question ou sans demande d'utilisateur. Marquer comme gelés (corrections de bugs seulement) : `<source-supabase>`, les exemples Open WebUI, Docusaurus et SvelteKit, la parité Rill de `<metrics-explorer>`. Dire dans chaque guide concerné ce que « gelé » veut dire.
-- **Taille** : S.
-- **Fait quand** : la règle est dans `CONTRIBUTING.md`, et chaque élément gelé l'indique dans son guide ou son README.
+- Après les paris 1 et 2, pas avant : le pari 1 peut changer le contrat. Revoir le contrat et la grammaire, retirer ce qui n'a pas d'usage, publier 2.0.0 et dire ce que couvre l'engagement.
 
-### 8 · Vues, phase 2 : l'entrepôt et la matérialisation
+### Plus tard : vues sur l'entrepôt
 
-- **Pourquoi** : les data agents écrivent déjà du SQL complet. Ce qui distingue BI Components, c'est de le faire dans le bon canal, à côté des chiffres certifiés et visiblement distinct d'eux. La phase 1 (#107) ne tourne que sur DuckDB. Voir [source-view.md](source-view.md), §10 et §11.
-- **Quoi** :
-    - **Matérialisation** sur Snowflake (tables `TRANSIENT`, schéma dédié, `DATA_RETENTION_TIME_IN_DAYS = 0`, tâche de nettoyage), BigQuery (dataset avec expiration par défaut, `CREATE TABLE IF NOT EXISTS … AS SELECT`) et Postgres (`UNLOGGED`, verrou consultatif). Le nom de la table est un hash du SQL normalisé, du dialecte, du **périmètre de droits du lecteur**, de la version du registre et de l'époque de fraîcheur. Création paresseuse, dédupliquée, avec dry run et plafonds de coût ; schéma lisible par l'API seule ; `meta.computed_at` affiché par le badge.
-    - **Vues et `<metrics-explorer>`** : un explorateur sur une vue.
-    - **Un outil MCP `create_view`**, pour les clients qui créent la vue par un outil plutôt que dans le HTML.
-    - **Un exécuteur d'évaluations JavaScript pour les vues**, comme celui de Python.
-    - Avant une mise en production : la revue de sécurité extérieure (voir « Hors code »).
-- **Taille** : L (deux semaines ; brief propre avant de commencer).
-- **Fait quand** : une même vue, ouverte par deux lecteurs de même périmètre, ne crée qu'une table ; deux périmètres différents en créent deux, et un test prouve qu'aucun ne lit la table de l'autre ; le guide « Views on your warehouse » décrit les trois entrepôts.
+La phase 2 de `<source-view>` (Snowflake, BigQuery, Postgres, matérialisation par périmètre de droits) : voir [source-view.md](source-view.md), §10 et §11. **Pas avant** que les vraies questions de l'item 3 montrent une part importante de questions que les mesures nommées ne couvrent pas, ou qu'un utilisateur la demande. Avant une mise en production : une revue de sécurité extérieure.
 
-### 9 · Les apps d'exemple dans Firefox et WebKit
+### Plus tard : pages figées pour la documentation
 
-- **Pourquoi** : la bibliothèque est testée dans trois navigateurs, les apps React, Vue, SvelteKit et Docusaurus seulement dans Chromium.
-- **Quoi** : faire tourner leurs tests e2e dans les trois navigateurs en CI.
-- **Taille** : S.
-- **Fait quand** : la CI les lance dans les trois navigateurs, au vert.
-
-### 10 · Une documentation deux fois plus courte
-
-- **Pourquoi** : environ 93 000 mots pour 30 guides et 16 pages de comparaison. Personne ne les lit en entier, et seize comparaisons ne se tiennent pas à jour.
-- **Quoi** : un guide « commencer avec votre moteur » qui suffit pour un premier tableau de bord ; guides raccourcis de moitié ; pages de comparaison regroupées en cinq ou six (BI embarquée, BI as code, outils de BI, assistants et data agents, generative UI, faire soi-même) ; une relecture par un anglophone natif.
-- **Proposition détaillée** : [simplification.md](simplification.md) (exemples 24 → 19, une version en ligne et deux sources par exemple, services Cloud Run 8 → 5, guides 30 → 21, comparaisons 16 → 7, menu 73 → 42 pages, plan en 15 PR). Pas encore appliquée.
-- **Taille** : M.
-- **Fait quand** : le nombre de mots des guides et des comparaisons a baissé de moitié, et `mkdocs build --strict` passe sans redirection cassée.
-
-### 11 · Le cache de la zone Cloudflare
-
-- **Pourquoi** : le site statique contourne le cache par une règle, faute de réglage propre de la zone.
-- **Quoi** : régler la zone (Browser TTL « respect existing headers », règles de cache par chemin), puis retirer la règle de contournement. Réglage manuel dans Cloudflare, par le mainteneur.
-- **Taille** : S.
-- **Fait quand** : après un déploiement, une nouvelle page charge la nouvelle bibliothèque sans rechargement forcé, et les fichiers versionnés sont servis depuis le cache.
-
-### 12 · 2.0.0 : le versionnage sémantique comme engagement
-
-- **Pourquoi** : à partir de 2.0.0, seule une version majeure peut casser un tableau de bord. Il ne faut pas s'y engager avant d'avoir vérifié le contrat sur de vrais comptes.
-- **Quoi** : après les items 3 et 4, revoir le contrat et la grammaire une dernière fois, retirer ce qui n'a pas d'usage, publier 2.0.0.
-- **Taille** : S (si 3 et 4 sont faits).
-- **Fait quand** : 2.0.0 est publiée, et le CHANGELOG dit ce que couvre l'engagement (balises, attributs, contrat, schémas).
-
-### Plus tard : dashboards figés
-
-Une page ou un rapport qui n'interroge plus le moteur : bonne analyse dans [frozen-dashboards.md](frozen-dashboards.md). **Pas maintenant**, à la demande du mainteneur. Taille : L.
+La commande `bi-components freeze`, les sorties sans script, les états bornés : voir [frozen-dashboards.md](frozen-dashboards.md). Sa phase 1 (clé canonique, rejeu) est absorbée par l'item 2 ; le reste attend une demande.
 
 ### Plus tard : `<metrics-explorer>` et Rill
 
-Ce qui n'est pas reproduit de Rill : pivot par glisser-déposer, choix des mesures et des dimensions, sélection de période à la souris, classements multi-mesures, seuils, couleurs « plus bas est mieux ». **Pas prévu** : l'explorateur reste un composant, pas un outil d'exploration. Un élément n'entre que s'il a un cas d'évaluation ou un utilisateur.
+Gelé. Pivot par glisser-déposer, choix des mesures, sélection de période à la souris, seuils : pas prévu sans utilisateur qui le demande.
 
 ## Hors code
 
-- **Une revue de sécurité extérieure** du bac à sable, des vérifications serveur et des vues, avec le rapport lié depuis [SECURITY.md](https://github.com/unytics/bi-components/blob/main/SECURITY.md). Avant la matérialisation en production.
-- **Une étude de cas** avec l'accord du grand réseau de distribution : l'architecture, le nombre d'utilisateurs, ce qu'un moteur maison apporte, sans le nommer s'il le faut.
-- **Un premier adopteur externe**, accompagné : une équipe qui a Cube ou MetricFlow et une app à elle.
+- **Une revue de sécurité extérieure** du bac à sable, des vérifications serveur, des vues et de l'outil `query_data`, avant toute matérialisation sur l'entrepôt.
+- **L'étude de cas** et le **deuxième utilisateur** : item 4.
 
 ## Pas prévu
 
 - La parité avec les outils de BI : cartes, drill-down, rafraîchissement automatique, envois planifiés, éditeur, sauvegarde.
-- Faire du fichier de mesures (ou des tables `bi.*` de Supabase) une couche sémantique concurrente des moteurs.
-- De nouvelles intégrations de framework, de chat, de site ou de base de données sans demande.
-- De nouveaux types de graphiques.
-- Courir après les étoiles plutôt qu'après des équipes qui ont le même problème.
+- Faire du fichier de mesures ou des tables `bi.*` de Supabase une couche sémantique concurrente.
+- De nouvelles intégrations, de nouveaux exemples, de nouvelles pages de comparaison, de nouveaux types de graphiques sans demande.
+- Les apps d'exemple dans Firefox et WebKit (ancien item 9) : abandonné. La bibliothèque l'est déjà ; ajouter six apps à trois navigateurs alourdirait une CI déjà instable sans protéger un utilisateur.
 
 ## Fait
 
-Livré depuis la [troisième liste](done/third-twelve.md), entre 1.9.0 et aujourd'hui, et publié dans 1.10.0 (item 1) :
+Depuis la [stratégie du matin du 9 décembre](strategy.md) :
 
-- Cube depuis le navigateur (`<source-cube>`, #83, #84) et dans le bac à sable via le Host (#88, #94) ;
-- la couche moteur partagée (#86) ;
-- le site qui charge une bibliothèque versionnée (#87) et le Worker Cloudflare sans cache pour Cloud Run (#98) ;
-- le dbt Semantic Layer comme moteur Python et dans le playground (#90, #96) ;
-- Markdoc : catalogue (#85) et conversation (#89) ;
-- `date-column` gardé dans le bac à sable (#91) ; jours fusionnés des comparaisons (#92) ;
-- exemples dédoublonnés et visibles (#93, #95) ; apps React et Vue (#97), SvelteKit (#102), Docusaurus (#103), Open WebUI et sa vidéo (#100, #108) ; apps en ligne sur Cloud Run (#104, #106) ;
-- `<metrics-explorer>` (#99) ;
-- `<source-supabase>` (#105) ;
-- `<source-view>` dans le bac à sable, sur DuckDB (#107) ;
-- les analyses [dashboards figés](frozen-dashboards.md) et [source-view](source-view.md) (#101).
-- la proposition de [simplification](simplification.md) des exemples, guides et comparaisons (pas encore appliquée).
+- **1.10.0** publiée sur npm et PyPI (#110) ; CHANGELOG complet. La release GitHub `v1.10.0` manque (item 6).
+- **Un rendu qui lève une exception ne boucle plus** (#114).
+- **Les composants marchent quand Babel recompile `dist/` en mode *loose*** (#119), avec un test.
+- **La démo Supabase en ligne**, sur un vrai projet, vérifiée chaque semaine (#115).
+- **Le plan de [simplification](simplification.md)**, lignes 1 à 14 (#117 à #132) : exemples 24 → 19, deux sources testées par exemple, menu des exemples par axes, comparaisons 16 → 7, guides 30 → 21, CopilotKit retiré, services Cloud Run déployés 8 → 5. La ligne 15 (écrire le gel sur le site et dans `CONTRIBUTING.md`) est annulée (#133, revenu par #135) : le gel est écrit dans la [stratégie](strategy.md#7-le-gel-ce-qui-est-gele-ce-qui-ne-lest-pas) seulement.
+- **Le gel et l'ancien item 7** : tranchés dans la stratégie. Gelés : `<metrics-explorer>`, les catalogues A2UI et json-render. Gardés et non gelés : `<source-supabase>`, Open WebUI, Docusaurus, Svelte.
+- **1.11.0** publiée sur npm, PyPI et GitHub (#134).
+
+Avant, entre 1.9.0 et 1.10.0 : Cube depuis le navigateur et en bac à sable (#83, #84, #88, #94), la couche moteur (#86), le site versionné (#87, #98), le dbt Semantic Layer (#90, #96), Markdoc (#85, #89), `<metrics-explorer>` (#99), `<source-supabase>` (#105), `<source-view>` sur DuckDB (#107), les apps de framework et Open WebUI (#97, #100, #102, #103, #108), les apps en ligne (#104, #106).

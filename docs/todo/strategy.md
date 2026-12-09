@@ -1,204 +1,246 @@
 ---
-title: Stratégie (9 décembre 2026)
+title: Stratégie (9 décembre 2026, après 1.11.0)
 search:
   exclude: true
 robots: noindex, nofollow
 ---
 
-# BI Components : où on en est, et où aller
+# BI Components : où on en est vraiment, et trois paris
 
-*9 décembre 2026. Document interne, franc par choix. Il fait suite à l'[analyse stratégique de décembre 2026](analyse-strategique-2026-12.md), qui a fixé le positionnement, et à la [troisième liste](done/third-twelve.md), entièrement livrée. Il intègre ce qui a été fusionné depuis 1.9.0 (#83 à #108) et un rapide tour du marché. Il débouche sur la [nouvelle feuille de route](index.md).*
+*9 décembre 2026, le soir de 1.11.0. Document interne, franc par choix. Il remplace la stratégie du matin même, qui a été en grande partie appliquée (1.10.0, le plan de [simplification](simplification.md), 1.11.0). Il prend plus de hauteur : moins sur ce qui a été livré, plus sur ce qui décidera si le projet compte dans six mois. Il débouche sur la [feuille de route](index.md). Le positionnement de l'[analyse de décembre](analyse-strategique-2026-12.md) reste la référence.*
 
 ---
 
 ## 0. En une page
 
-- **L'outil est utile, mais pour un public étroit**, et la preuve tient pour l'instant à un seul utilisateur : un grand réseau de distribution, en production, sur un moteur de métriques maison, dans une application Streamlit utilisée par des milliers de personnes. Hors de ce cas, il n'y a pas encore de preuve d'adoption : 13 étoiles, aucun fork, aucune issue extérieure, environ 800 téléchargements npm par mois (dont une bonne part de CI et de robots).
-- **Le positionnement de l'analyse de décembre est le bon, et il faut le tenir** : *la couche d'affichage, écrite par un LLM, des moteurs de métriques que les entreprises possèdent déjà*. Ce n'est ni un outil de BI, ni un agent, ni un service hébergé.
-- **Ce qui est bien** : un contrat versionné et testable (schémas JSON, capabilities, suite de conformité), une frontière de sécurité placée au bon endroit (le moteur, pas le navigateur), un validateur dont les erreurs reviennent au modèle, une couche moteur partagée qui rend les connecteurs courts, et une base de tests sérieuse (trois navigateurs en CI).
-- **Ce qui ne va pas** : la surface a explosé en deux jours (près de 90 commits les 8 et 9 décembre, cinq sources dans le navigateur, cinq moteurs Python, cinq paquets d'intégration, une vingtaine d'exemples dont quatre services en ligne). La grammaire, gelée en 1.9.0, a été dégelée le lendemain. Le bundle est repassé de 68 kB (1.8.0) à 106 kB compressés, et une page avec un seul graphique charge en plus les 369 kB d'ECharts. Le CHANGELOG « Unreleased » oublie la moitié de ce qui a été fusionné. Aucune évaluation n'a été faite avec un vrai modèle sur de vraies questions.
-- **Le risque principal n'est pas technique** : c'est un projet porté par une seule personne et des agents, qui ajoute des fonctionnalités plus vite qu'il ne peut les vérifier sur de vrais comptes (dbt Cloud, Supabase, Open WebUI avec un vrai modèle, un vrai client MCP Apps), ni les maintenir.
-- **Stratégie : quatre axes.** (1) Publier et stabiliser (1.10.0 maintenant, 2.0.0 quand le contrat est vérifié sur de vrais comptes). (2) Prouver sur le cas d'origine (évaluations réelles, observabilité, une étude de cas). (3) L'exploration gouvernée comme différence : les vues du modèle exécutées et matérialisées sur l'entrepôt, distinctes des chiffres certifiés. (4) Réduire : geler les exemples et connecteurs sans demande, alléger le bundle et la documentation. **On arrête d'ajouter des intégrations tant que ces quatre axes ne sont pas avancés.**
+- **Le produit est solide, l'adoption est nulle.** Un contrat testé, une sécurité au bon endroit, 1 235 tests unitaires JavaScript, environ 260 tests Python, 73 scénarios de navigateur dans trois navigateurs. Mais en dehors d'un grand réseau de distribution, le premier client, **il n'existe aucune trace d'un utilisateur** : 13 étoiles, 0 fork, 0 issue, 0 PR extérieure depuis la création du dépôt, 52 visiteurs uniques sur GitHub en quatorze jours. Les 817 téléchargements npm du mois et les 220 de PyPI viennent de dix publications en sept jours (miroirs, robots, CI), pas de lecteurs.
+- **Le projet produit plus vite qu'il n'apprend.** 135 PR en huit jours, 128 commits les 8 et 9 décembre, dix versions npm entre le 3 et le 9 décembre (quatre le 8). Chaque PR est utile prise seule ; ensemble, elles ont fait grossir la surface, puis l'ont réduite (plan de simplification en 14 PR), sans qu'un seul nouvel utilisateur ait été rencontré entre les deux.
+- **Le vrai manque n'est plus technique.** Ce sont trois choses que des agents ne peuvent pas faire seuls : un deuxième utilisateur réel, des mesures sur de vraies questions avec de vrais modèles, et des vérifications sur de vrais comptes. Tout ce qui demandait le mainteneur hors du code (évaluations, dbt Cloud, MCP Apps dans un vrai client, étude de cas, revue de sécurité) n'a pas avancé en deux versions. Tout ce qu'un agent pouvait faire seul a été fait, souvent deux fois.
+- **Le trou fonctionnel le plus important** : le modèle ne voit jamais les chiffres. Il écrit des balises, le moteur y répond dans la page, et le modèle ne peut ni lire, ni interpréter, ni raconter ce que montre son propre tableau de bord. C'est ce qui sépare BI Components de nao, de Claude ou de ChatGPT en mode analyse. Le mainteneur en fait une direction principale ; ce document en fait le premier pari (§5).
+- **Trois paris pour trois mois**, chacun avec le signal qui le réfute et une date : (1) le modèle lit les chiffres par une requête nommée, puis les dessine ; (2) de vraies questions et de vrais modèles confirment que la grammaire tient ; (3) un deuxième utilisateur, qui ressemble au premier.
+- **À arrêter** : publier plusieurs versions par jour ; ouvrir une intégration, un exemple ou une page sans demande ; annoncer une règle puis la retirer le lendemain ; compter les PR comme du progrès.
 
 ---
 
-## 1. Est-ce que l'outil est utile ?
+## 1. Où en est le projet, en chiffres
 
-### Pour qui
-
-Pour une équipe data ou plateforme qui a **déjà** :
-
-1. un moteur de métriques à elle (maison, ou Cube, MetricFlow, le dbt Semantic Layer) avec ses définitions, ses périodes comparables et ses droits ;
-2. des applications à elle (Streamlit, un portail, des applications métier, une documentation) ;
-3. des lecteurs sans compte sur l'entrepôt, sur un outil de BI ou sur un assistant ;
-4. l'envie d'y ajouter une conversation : « mon magasin contre la période comparable, par famille ».
-
-Pour cette combinaison, le marché n'offre pas de produit qui se branche sur **son** moteur sans imposer **ses** comptes ou **son** interface. Le vrai concurrent reste le développement maison, que les agents de code rendent moins cher chaque mois.
-
-### Pour quels cas
-
-| Cas | Utile ? | Preuve dans le dépôt |
-|---|---|---|
-| Une conversation sur ses chiffres, dans une app existante, avec un moteur maison | **Oui, c'est le cœur** | Le cas en production ; `Conversation` (JS et Python), validateur, bac à sable, `embedDashboard` |
-| Des tableaux de bord écrits par des développeurs dans leurs apps (React, Vue, Svelte) sur un moteur partagé | Oui | `bi-components/react`, `bi-components/vue`, guide *Many apps, one engine*, exemples React/Vue/SvelteKit |
-| Des tableaux de bord dans un assistant (Claude, ChatGPT) via MCP Apps | Probablement, non prouvé | `npx bi-components mcp`, serveur MCP en ligne ; jamais vérifié dans un vrai client MCP Apps |
-| Des graphiques vivants dans une documentation de métriques | Oui, marginal | Exemple Docusaurus, guide *Charts in your docs* |
-| Une page statique sur un CSV | Oui, mais ce n'est pas un marché | DuckDB-WASM, fichier de mesures ; Evidence et Observable font mieux ce cas |
-| Une exploration libre d'analyste | Non, sauf sous forme gouvernée | `<metrics-explorer>` et `<source-view>` s'en approchent ; Rill, Lightdash, Hex le font mieux |
-
-### Avec quelle preuve
-
-- **Forte** : un utilisateur en production à grande échelle, avec un moteur sur Snowflake et DuckDB. C'est la meilleure ressource du projet, et elle n'est pas publique.
-- **Moyenne** : des tests nombreux (environ 17 000 lignes de tests JavaScript et 4 500 lignes de tests Python pour 20 500 lignes de `src/` et 7 500 lignes de Python), une suite de conformité qui tourne en CI sur les moteurs Python et navigateur, trois navigateurs pour la bibliothèque.
-- **Faible** : les évaluations. Les 50 questions publiques sont générées, et les réponses de référence sont écrites par un agent qui a aussi écrit les cas (`docs/guides/evals.md` le dit). Aucun vrai modèle n'a été mesuré, aucune vraie question d'utilisateur n'est dans un jeu. La promesse « un modèle écrit bien ces balises » reste une hypothèse plausible, pas une mesure.
-- **Absente** : une deuxième équipe, interne ou externe, qui l'utilise sans l'auteur.
-
-**Conclusion** : oui, utile, et sans vrai équivalent pour ce cas précis. Mais tant qu'il n'y a qu'un utilisateur, le projet est un outil interne publié en open source, pas encore une bibliothèque adoptée.
-
----
-
-## 2. Positionnement recommandé
-
-> **BI Components affiche, dans vos applications, les tableaux de bord qu'écrivent vos développeurs et votre LLM, et c'est votre moteur de métriques qui y répond, avec les droits de la personne qui regarde.**
-
-### Ce qu'on fait
-
-- **Le contrat** entre les balises et le moteur (QuerySpec → `{ rows, meta }`, capabilities, schémas, suite de conformité). C'est le produit.
-- **La sortie d'un LLM** : une grammaire courte, une référence adaptée au moteur, un validateur dont les erreurs reviennent au modèle, la boucle de conversation.
-- **Le rendu sûr** : Web Components, bac à sable sans réseau, `embedDashboard`.
-- **Des connecteurs vers les couches sémantiques existantes**, courts grâce à la couche moteur : Cube, MetricFlow, le dbt Semantic Layer. Un connecteur n'entre que s'il a un utilisateur.
-- **L'exploration gouvernée** : les vues écrites par le modèle, vérifiées et exécutées par le serveur, visiblement « exploratoires ».
-
-### Ce qu'on ne fait pas
-
-- Pas d'outil de BI : pas d'éditeur, pas de sauvegarde de tableaux de bord, pas de planification, pas de cartes, pas de comptes.
-- Pas de service hébergé ni de moteur concurrent des couches sémantiques. Le fichier de mesures reste un moyen de démarrer, pas une couche sémantique. `<source-supabase>` et son `install.sql` (tables `bi.measures`, `bi.dimensions`) s'approchent de cette limite : à geler.
-- Pas de nouvelle intégration de framework, de chat ou de site sans utilisateur qui la demande. Les intégrations existantes suffisent à montrer le principe.
-- Pas de nouveaux types de graphiques ni de parité avec Rill pour `<metrics-explorer>`.
-
----
-
-## 3. Ce qui est bien
-
-1. **Le contrat est un fichier, et il est testé.** `schema/query-spec.schema.json`, `schema/answer.schema.json`, `{"mode": "capabilities"}`, et `npx bi-components test-engine <url>` qui dit ce qui passe et pourquoi. Peu de bibliothèques de visualisation ont cela.
-2. **La sécurité est au bon endroit, et elle est dite honnêtement.** Le moteur est la frontière ; les vérifications du navigateur sont une première ligne. Le frame a `connect-src 'none'` et ne voit jamais de jeton (y compris pour Cube dans le bac à sable, #88/#94). Quand les vues ont ouvert une brèche dans « aucune requête générée ne s'exécute sur votre serveur », la page de sécurité a changé en même temps (« unless you opt in to views »), comme l'analyse de `source-view.md` le demandait.
-3. **La couche moteur (#86)** a factorisé comparaisons, histogrammes, tri et `meta` : Cube, MetricFlow et le dbt Semantic Layer partagent le même code, en JavaScript et en Python, sur des fixtures communes. C'est ce qui rend crédible « écrivez le connecteur de votre moteur en une journée ».
-4. **Les comparaisons de périodes sont justes et partagées** (`bi-components/comparisons`, `yoy_364`, les jours fusionnés de #92). C'est un détail métier qu'un développement maison rate presque toujours.
-5. **La grammaire est mesurée** : `scripts/grammar_usage.mjs`, `REFERENCE_BUDGET`, une référence qui omet ce que le moteur ou le bac à sable refuse (12 966 caractères au lieu de 16 462 en 1.9.0).
-6. **`<source-view>` est fait dans le bon canal** (#107) : le SQL ne passe jamais par le frame, il est vérifié sur l'arbre syntaxique, signé, relu à chaque jeton, borné, et les réponses portent `meta.certified: false` avec un badge « Exploratory ». C'est exactement la forme recommandée.
-7. **Les ponts vers l'écosystème du LLM** (catalogues A2UI, json-render, Markdoc, AI SDK, CopilotKit, MCP) positionnent la bibliothèque comme le composant de données qui manque à ces frameworks, sans les concurrencer. Markdoc (#85, #89) est le plus naturel : du texte et des chiffres entre les phrases, validés ligne par ligne.
-8. **La publication est automatisée** : npm et PyPI par Trusted Publishing, une seule action, un site qui charge une bibliothèque versionnée (#87) et un Worker Cloudflare qui ne met plus en cache les réponses de Cloud Run (#98).
-9. **Les exemples tournent en ligne** avec un modèle enregistré, sans clé déployée : on peut essayer sans compte.
-
----
-
-## 4. Ce qui n'est pas bien
-
-1. **Le bundle a repris 38 kB compressés depuis 1.8.0.** `bi-components.js` fait 106 kB compressés (68 kB en 1.8.0), dont environ 17 kB pour `<metrics-explorer>` et 4 kB pour Supabase, payés par toutes les pages, même celles qui n'en ont pas besoin. Surtout, **une page avec un seul graphique charge aussi `echarts.js`, 369 kB compressés**, puisque la décision est de garder ECharts complet. Le critère de l'item 10 de la [troisième liste](done/third-twelve.md) (« score cards, bars et lines sous 250 kB ») n'est donc tenu que pour une page sans graphique. Sur les réseaux des magasins, c'est le chiffre qui compte.
-2. **Chaque application Vite ou SvelteKit embarque une copie inutile d'environ 250 kB** de `bi-components.js` (l'adresse `components` par défaut dans le bundle du Host).
-3. **Le CHANGELOG « Unreleased » est incomplet.** Il décrit `<metrics-explorer>`, Markdoc, les apps et Open WebUI, mais pas `<source-cube>` (#83), la couche moteur (#86), le dbt Semantic Layer (#90), `<source-supabase>` (#105), `<source-view>` dans le bac à sable (#107), le site versionné (#87), ni le changement des périodes de fin de mois (#83, qui change des réponses). Il a aussi deux sections « Fixed ». Une release faite aujourd'hui serait mal documentée.
-4. **Des vérifications sur de vrais comptes manquent** : dbt Cloud (chaînes de granularité, casse des colonnes, dialecte), Supabase (schéma exposé, passerelle, connexion supabase-js, `app_metadata`), Open WebUI avec un vrai modèle, MCP Apps dans un vrai client, Safari sur iPhone pour la hauteur des contrôles. Les guides décrivent des intégrations qui n'ont tourné que contre des simulations ou des images locales.
-5. **Les apps d'exemple (React, Vue, Svelte, Docusaurus) ne sont testées que dans Chromium**, alors que la bibliothèque l'est dans trois navigateurs.
-6. **Des défauts connus non corrigés** : un rendu de composant qui lève une exception peut boucler sans fin (vu dans Docusaurus) ; `formatDelta` affiche « -0% » ; `layout.css` vers 720 pixels mélange filtres et score cards dans une même grille ; `npm run build -- --sizes` écrit une entrée `layout.css` que les tests refusent.
-7. **La documentation est trop longue.** Environ 93 000 mots pour 30 guides et 16 pages de comparaison. L'analyse de décembre demandait des pages deux fois plus courtes ; elles se sont allongées. Seize pages de comparaison pour un projet à un utilisateur, c'est plus que ce que l'on peut tenir à jour face à des concurrents qui changent chaque mois.
-8. **`<metrics-explorer>` tire vers l'outil de BI.** Il est bien fait, mais c'est une exploration à la Rill, à l'opposé de « pas un outil de BI ». La liste de ce qui manque par rapport à Rill (pivot par glisser-déposer, choix des mesures, sélection de période à la souris, classements multi-mesures, seuils, couleurs « plus bas est mieux ») ne doit pas devenir une feuille de route.
-
----
-
-## 5. Ce qui n'est pas bien du tout (risques graves)
-
-1. **Surface trop large pour la capacité de maintenance.** Cinq sources dans le navigateur (`source-table`, `source-view`, `source-api`, `source-cube`, `source-supabase`), cinq moteurs ou registres Python (mesures, MetricFlow, dbt Semantic Layer, Cube, vues), cinq paquets d'intégration (React, Vue, A2UI, json-render, Markdoc), une vingtaine d'exemples, quatre services Cloud Run, un playground à quatre moteurs, une app Streamlit, et un Worker Cloudflare. Chaque dépendance (Docusaurus, SvelteKit, Open WebUI, CopilotKit, AI SDK, `dbt-sl-sdk`, supabase-js, Markdoc) change de version plusieurs fois par an. Pour une personne, c'est intenable sans geler la moitié.
-2. **La vitesse dépasse la vérification.** 77 commits le 8 décembre, 13 le 9. Les PR sont écrites et relues par des agents ; les « done when » sont souvent vérifiés contre des simulations. Le risque est une bibliothèque qui a l'air complète et qui casse au premier vrai compte d'un nouvel utilisateur, ce qui coûte plus en crédibilité que l'absence de la fonctionnalité.
-3. **La cohérence des décisions.** La grammaire a été déclarée gelée en 1.9.0 (« aucune nouvelle balise sans cas d'évaluation »), puis dégelée par #83, puis `<metrics-explorer>` a ajouté 920 caractères à la référence. Les vues et l'explorateur ont été ajoutés sans cas d'évaluation d'utilisateur réel. Une règle annoncée puis abandonnée en un jour affaiblit toutes les autres règles du projet, y compris celles de sécurité.
-4. **Le message de sécurité devient plus complexe.** Avec les vues, du SQL écrit par le modèle s'exécute dans la base. Le cadre est bon (opt-in, lecture seule, liste blanche, signature, plafonds), mais la vraie barrière est le rôle de l'entrepôt, et la matérialisation (prochaine étape) fait perdre la sécurité par ligne si le périmètre du lecteur n'est pas dans la clé. Aucune revue de sécurité extérieure n'a été faite (elle est listée « hors code » depuis la troisième liste). C'est le risque le plus grave pour un adopteur en entreprise.
-5. **Dépendance à un seul utilisateur, non nommable.** Toute la preuve repose sur un client qui ne peut pas être cité. Sans étude de cas validée par lui, ni deuxième utilisateur, le site ne peut montrer que des démonstrations.
-6. **Pas de release depuis 1.9.0 alors que l'essentiel du travail récent y est.** Les guides en ligne décrivent `<source-cube>`, `<source-supabase>`, les vues, le dbt Semantic Layer, que `npm install bi-components` ne fournit pas. Un visiteur qui suit un guide échoue.
-
----
-
-## 6. Concurrence : où on gagne, où on perd
-
-Tour rapide, décembre 2026. Le marché converge vers « l'agent » : Evidence propose un agent accessible par MCP dans Claude et ChatGPT, Lightdash met en avant une « BI agentique », Rill combine BI as code et accès par MCP, Luzmo a un widget conversationnel (Luzmo IQ) et un générateur de graphiques, Observable insiste sur une IA qui « montre son travail ». Les éditeurs de BI embarquée (Sisense, Reveal, Toucan, Zoho, Bold BI) annoncent tous des tableaux de bord générés par l'IA. Reveal décrit la même idée que BI Components : l'IA produit une définition déclarative de tableau de bord, pas du SQL.
-
-| Concurrent | Où on gagne | Où on perd |
-|---|---|---|
-| **Développement maison** (le vrai concurrent) | Contrat, comparaisons, validateur, bac à sable, export, tests : des mois de travail déjà faits | Un agent de code fait une version « suffisante » en quelques jours ; aucun risque de dépendance à un projet à un mainteneur |
-| **Luzmo, Embeddable, Metabase embarqué** | Aucun compte, votre moteur, vos pages, open source, pas de coût par lecteur | Éditeur visuel, support, SLA, sécurité auditée, références clients, multi-tenant prêt à l'emploi |
-| **Cube (Cloud, D3)** | Complémentaire : BI Components s'assoit sur Cube (`<source-cube>`, moteur Python, bac à sable) | Si Cube livre ses propres composants générés par l'IA, la valeur de la couche d'affichage baisse pour ses clients |
-| **Evidence, Observable Framework** | Tableaux de bord écrits à l'exécution par un modèle, bac à sable, votre moteur | Rapports as code, écosystème, communauté, agent intégré ; bien meilleurs pour une page statique |
-| **Rill, Lightdash, Superset** | Dans vos applications, sans compte, sans migrer les définitions | Exploration, gouvernance, partage, planification : un produit complet. `<metrics-explorer>` ne les rattrapera pas |
-| **Streamlit** | Complémentaire : le cas d'origine est dans Streamlit | Pour un tableau de bord écrit à la main en Python, Streamlit seul suffit |
-| **Snowflake Intelligence, data agents, Claude et ChatGPT** | Lecteurs sans compte, moteur maison, application existante | Pour des lecteurs qui ont un compte, l'assistant de la plateforme est déjà là, avec du SQL complet |
-| **Générateurs de tableaux de bord par IA** | Chiffres du moteur, pas inventés ; aucune donnée dans la sortie du modèle | Ils produisent un résultat joli en une phrase, sans moteur à brancher |
-
-**En résumé** : on gagne quand le moteur existe et que les lecteurs n'ont pas de compte. On perd dès qu'un acheteur veut un produit (éditeur, support, audit) ou qu'une plateforme intègre l'équivalent. La fenêtre existe, mais elle se referme : il faut des adopteurs avant que Cube, dbt ou Snowflake ne livrent leur propre couche d'affichage générée.
-
----
-
-## 7. Ce qui a été livré depuis 1.9.0, et ce qu'il faut en penser
-
-| Livraison | Avis |
+| | 9 décembre 2026, 1.11.0 |
 |---|---|
-| `<source-cube>`, moteur Cube, Cube dans le bac à sable via le Host (#83, #84, #88, #94) | **À garder.** Cube est la couche sémantique la plus répandue ; le bac à sable garde `connect-src 'none'` et le jeton reste dans le Host |
-| Couche moteur (#86) | **Le meilleur investissement de la période.** Elle rend les connecteurs courts et cohérents |
-| dbt Semantic Layer (#90, #96) | **À garder, à vérifier.** Jamais testé sur un vrai compte dbt Cloud |
-| Markdoc, catalogue et conversation (#85, #89) | **À garder.** La forme la plus naturelle pour du texte avec des chiffres ; pas de nouvel investissement |
-| `<metrics-explorer>` (#99) | **À garder, à geler et à charger à la demande.** Pas de parité Rill |
-| `<source-supabase>` (#105) | **À geler.** Utile pour une démonstration ; pas d'utilisateur, une couche de définitions en SQL qui frôle le « pas de couche sémantique concurrente », et une passerelle jamais vérifiée sur un vrai projet |
-| `<source-view>` dans le bac à sable, DuckDB (#107) | **La bonne direction.** C'est ce qui manque face aux data agents ; la phase 2 (entrepôt et matérialisation) est l'axe 3 |
-| Apps React, Vue, SvelteKit, Docusaurus, Open WebUI (#97, #100, #102, #103, #108) | **Assez.** Elles prouvent le principe ; chacune est une dépendance à maintenir. Ne plus en ajouter |
-| Apps en ligne sur Cloud Run (#104, #106) | **Utile pour essayer**, mais quatre services à surveiller et à payer |
-| Site versionné, Worker sans cache (#87, #98) | **Nécessaire.** Reste à régler le cache de la zone Cloudflare (règle de contournement, Browser TTL « respect existing headers ») |
-| Dédoublonnage et visibilité des exemples (#93, #95) | Bonne hygiène |
+| Âge de la forme actuelle | PR #1 le 2 décembre ; #135 le 9. Le dépôt existe depuis mars 2025 |
+| Versions publiées | 1.2.0 (3 décembre) à 1.11.0 (9 décembre) : dix versions en sept jours |
+| `bi-components.js` | 107 kB compressés (68 kB en 1.8.0, 74 kB en 1.9.0) ; `echarts.js` 369 kB en plus dès qu'un graphique s'affiche ; le Host 56 kB |
+| Code | environ 20 600 lignes dans `src/`, 7 500 lignes de Python |
+| Tests | 1 235 tests unitaires JavaScript, environ 260 tests Python, 73 scénarios de navigateur × 3 navigateurs |
+| Exemples | 19 (24 avant la simplification), chacun copiable seul, sources statique et bac à sable testées en CI |
+| Site | 49 entrées de menu (73 avant ; cible 42), 21 guides pour **56 600 mots** (cible 30 000), 7 comparaisons pour 9 500 mots (cible tenue) |
+| Services en ligne | **5 services Cloud Run** (playground, Streamlit, Cube, chat AI SDK, serveur MCP), un Worker Cloudflare (routage), un Worker de prévisualisation, un projet Supabase. Pas 4 comme le disait la version précédente. Trois anciens services (`bi-components-copilotkit`, `bi-components-streamlit`, `bi-components-cube-backend`) tournent encore sans être déployés : à supprimer |
+| CI | 292 exécutions de `tests.yml` les 8 et 9 décembre, 31 annulées ; 808 exécutions de workflows en tout. `release.yml` : 8 échecs sur 14 |
+| Adoption | 13 étoiles, 0 fork, 0 issue, 0 PR extérieure. Un utilisateur en production |
+
+### Ce qui est solide
+
+1. **Le contrat est un fichier, et il est testé** : schémas de requêtes et de réponses, `capabilities`, `npx bi-components test-engine`. Peu de bibliothèques de visualisation ont cela, et c'est ce qui rend crédible « votre moteur ».
+2. **La sécurité est au bon endroit et dite honnêtement** : le moteur est la frontière, le frame n'a pas de réseau (`connect-src 'none'`), aucun jeton n'y entre. Les vues écrites par le modèle sont vérifiées sur l'arbre syntaxique, signées, relues à chaque requête, marquées `meta.certified: false`.
+3. **La couche moteur** (#86) : Cube, MetricFlow, le dbt Semantic Layer partagent comparaisons, histogrammes, tri et `meta`, en JavaScript et en Python, sur des fixtures communes.
+4. **Les vrais défauts trouvés par de vrais usages sont corrigés vite et bien** : la boucle de rendu (#114) et Babel en mode *loose* (#119) sont venus de Docusaurus, avec un test qui les empêche de revenir.
+5. **Les exemples sont enfin cohérents** : une version en ligne, deux sources copiables, toutes lancées en CI. La démo Supabase tourne sur un vrai projet et elle est vérifiée chaque semaine.
+
+### Ce qui est fragile
+
+1. **Une seule preuve, et elle n'est pas publique.** Toute la crédibilité repose sur un client qu'on ne peut pas nommer, sans étude de cas.
+2. **La promesse centrale n'est pas mesurée.** « Un modèle écrit bien ces balises » : les 50 cas publics sont générés, leurs réponses de référence aussi. Aucun score d'un vrai modèle sur une vraie question n'est publié. L'item est dans la feuille de route depuis deux versions.
+3. **La documentation a perdu des pages, pas des mots.** 30 guides sont devenus 21, mais ils font 56 600 mots au lieu des 30 000 visés. Le plan a fusionné, il n'a pas coupé.
+4. **La grammaire grossit malgré les règles.** Gelée en 1.9.0, dégelée en 1.10.0 ; la référence pour un modèle est passée de 15 803 à 18 338 caractères.
+5. **Le poids.** 107 kB pour le cœur, 369 kB d'ECharts dès un graphique, sur des réseaux de magasins.
+6. **La CI ralentit chaque fusion** : tests instables (voir la [feuille de route](index.md), item 5), publication fragile (la release GitHub `v1.10.0` manque toujours).
 
 ---
 
-## 8. Stratégie à venir
+## 2. La fenêtre de marché, vue de plus haut
 
-### Axe 1 : publier et stabiliser
+### Qui peut rendre le projet inutile, et à quelle vitesse
 
-- **1.10.0 maintenant**, avec un CHANGELOG complet. Pas de 2.0.0 tout de suite : aucun attribut publié n'a été retiré depuis 1.9.0 (`embedDashboard({ connect })` n'a jamais été publié), mais des réponses changent (périodes de fin de mois, jours fusionnés), ce que la règle actuelle (« une version mineure peut changer l'API avant 2.0.0 ») permet.
-- **2.0.0 quand le contrat est vérifié sur de vrais comptes** (dbt Cloud, Cube, un client MCP Apps, le moteur du cas d'origine) : à partir de là, le versionnage sémantique est un engagement.
-- **Un vrai gel de la grammaire**, réécrit dans `CONTRIBUTING.md` : aucune balise ni attribut sans un cas d'évaluation tiré d'une vraie question ou d'une demande d'utilisateur.
-- *On arrête* : les nouvelles balises et les nouveaux attributs.
-- *Indicateurs* : une release par mois au plus ; zéro guide qui décrit une fonction non publiée ; CHANGELOG à jour à chaque fusion.
+| Menace | Où en est-elle (vérifié en décembre 2026) | Ce que ça retire à BI Components |
+|---|---|---|
+| **Les entrepôts livrent leur propre IA/BI** | Snowflake : vues sémantiques GA (juin 2025), Cortex Agents GA (novembre 2025), Semantic View Autopilot GA (février 2026). Databricks : un espace Genie s'intègre dans une app par iframe (GA en 2026), les metric views alimentent tableaux de bord et Genie | Une entreprise entièrement sur Snowflake ou Databricks, dont les lecteurs ont des comptes, n'a pas de raison d'adopter une bibliothèque tierce. **Déjà le cas** |
+| **Les couches sémantiques livrent leur affichage** | Cube : *Agentic Analytics* GA, intégrable dans les applications, graphiques personnalisés en HTML, CSS et Markdown (février 2026) | Pour un client de Cube Cloud, `<source-cube>` concurrence l'offre de son fournisseur. Reste utile sur Cube open source |
+| **Les assistants affichent une interface** | MCP Apps, extension officielle de MCP depuis le 26 janvier 2026, dans Claude, ChatGPT, VS Code, Goose | N'importe qui peut afficher un graphique dans un assistant. Ce qui reste : un tableau de bord vivant, répondu par *votre* moteur, avec les droits de la personne |
+| **Les standards d'interface générée** | A2UI 1.0 (Google, décembre 2026) ; json-render (Vercel) | Ils définissent l'enveloppe, pas les données. Le bon rôle : le catalogue de composants de données qui leur manque. Sans utilisateur, ce rôle n'a pas de valeur aujourd'hui |
+| **Le format commun des définitions** | Open Semantic Interchange, devenu Apache Ossie (incubation) ; MetricFlow sous Apache 2.0 comme implémentation de référence | À terme, « brancher votre moteur » pourrait devenir standard. À surveiller, rien à construire sans demande |
+| **Le développement maison** | Un agent de code produit une version « suffisante » en quelques jours | Le vrai concurrent, et il s'améliore chaque mois |
 
-### Axe 2 : prouver sur le cas d'origine
+**Vitesse** : pour les entreprises mono-plateforme, la fenêtre est déjà fermée. Pour les autres, elle se ferme à mesure que les plateformes ouvrent leurs agents par MCP : douze à dix-huit mois, pas plus.
 
-- **Évaluations réelles** : des questions réelles (anonymisées) du cas d'origine, mesurées avec deux ou trois vrais modèles, et publiées pour le jeu public.
-- **Observabilité en production** : taux de tableaux de bord valides du premier coup, nombre de corrections, erreurs vues par les lecteurs, questions par semaine.
-- **Une étude de cas** validée par le grand réseau de distribution, même sans le nommer : architecture, nombre d'utilisateurs, ce qu'un moteur maison apporte.
-- **Une revue de sécurité extérieure** du bac à sable, des vérifications serveur et des vues, avant la matérialisation.
-- *On arrête* : les démonstrations nouvelles qui ne servent pas ce cas.
-- *Indicateurs* : un score publié par modèle sur de vraies questions ; une deuxième application interne du même groupe en production ; un premier adopteur externe qui ouvre une issue.
+### La niche défendable, s'il y en a une
 
-### Axe 3 : l'exploration gouvernée
+Elle est étroite, et elle ressemble exactement au premier client :
 
-- **Phase 2 des vues** : exécution sur l'entrepôt avec matérialisation (Snowflake en tables `TRANSIENT`, BigQuery avec expiration du dataset, Postgres en `UNLOGGED`), nom haché sur le SQL normalisé, le dialecte et le **périmètre de droits du lecteur**, création paresseuse et dédupliquée, plafonds de coût, schéma lisible par l'API seule (voir [source-view.md](source-view.md), §11).
-- **Le récit certifié / exploratoire** est la différence face aux data agents qui écrivent du SQL sans distinguer les deux.
-- *On ne fait pas* : de pushdown en CTE sur l'entrepôt par défaut ; de nouvel attribut (`refresh`, `materialize`) sans cas d'évaluation.
-- *Indicateurs* : une vue matérialisée par périmètre et par époque (pas une par requête de composant) ; coût par question exploratoire mesuré ; zéro fuite de périmètre dans les tests.
+1. **un moteur de métriques maison ou multi-moteurs** (Snowflake et DuckDB, par exemple), que les plateformes ne couvrent pas ;
+2. **beaucoup de lecteurs sans compte**, chacun limité à son périmètre (un magasin, une agence, une région) : des milliers de personnes pour lesquelles une licence par siège de Snowflake, Databricks ou d'un outil de BI embarquée ne se justifie pas ;
+3. **des applications à soi**, y compris un chat auto-hébergé (Open WebUI) ou un assistant par MCP Apps ;
+4. **un modèle qui écrit**, et un moteur qui garantit les chiffres.
 
-### Axe 4 : réduire
+Réseaux de distribution, franchises, banques et assurances avec agences, santé avec établissements, logistique avec sites. **Ce n'est pas « les équipes data » en général**, et le site parle encore trop à tout le monde. Le deuxième utilisateur doit venir de là.
 
-- **Geler** `<source-supabase>`, les exemples Open WebUI, Docusaurus, SvelteKit et la parité Rill : ils restent, testés en CI, mais sans nouvelle fonction. Retirer ce qui casse et que personne n'utilise, plutôt que le réparer indéfiniment.
-- **Alléger** : charger à la demande `<metrics-explorer>`, les sources rares et l'export ; ne plus embarquer `bi-components.js` dans les apps Vite ; viser moins de 70 kB compressés pour le cœur.
-- **Raccourcir la documentation** : guides deux fois plus courts, pages de comparaison regroupées (cinq ou six au lieu de seize), une page « commencer avec votre moteur » qui suffit.
-- *Indicateurs* : nombre de dépendances d'exemple maintenues ; poids du cœur ; mots de la documentation ; temps pour qu'une équipe affiche un tableau de bord sur son moteur en suivant un seul guide (cible : moins d'une journée).
+---
 
-### Ce qu'on gèle ou arrête, en une liste
+## 3. L'adoption : la vérité inconfortable
 
-- nouvelles balises, attributs et types de graphiques ;
-- nouvelles intégrations de framework, de chat, de site ou de base de données sans demande ;
-- parité avec Rill pour `<metrics-explorer>` ;
-- `<source-supabase>` au-delà de la correction de bugs ;
-- dashboards figés ([frozen-dashboards.md](frozen-dashboards.md)) : bonne analyse, pas maintenant ;
-- nouvelles pages de comparaison.
+- **Aucun utilisateur extérieur connu.** Pas une issue, pas une question, pas une PR extérieure. Les trois référents « Teams » du trafic GitHub viennent probablement de l'entourage du premier client.
+- **Les téléchargements ne sont pas des utilisateurs.** npm : zéro avant le 3 décembre (première publication), puis 817 en cinq jours, au rythme des publications. PyPI : 220 en un jour, le lendemain de la première version.
+- **Le site parle à des visiteurs qui ne viennent pas.** Dix-neuf exemples, sept comparaisons, vingt et un guides, pour un trafic de quelques dizaines de personnes.
+
+**Ce qui ferait venir un deuxième utilisateur**, par ordre d'efficacité probable :
+
+1. **Le réseau du mainteneur**, comme pour le premier. Une démonstration de trente minutes sur le moteur du prospect, pas un lien vers le site. C'est le canal qui a déjà marché une fois.
+2. **Une étude de cas anonymisée** du premier client : l'architecture, le nombre de lecteurs, ce qu'un moteur maison apporte, ce que coûterait l'équivalent en licences. C'est la seule page qui parle au profil visé.
+3. **« Votre moteur en une journée »**, mesuré : une personne hors du projet suit un seul guide et chronomètre. Tant que ce n'est pas fait, on ne sait pas si l'entrée est praticable.
+4. **La démo Supabase et Docusaurus comme canaux d'acquisition** : le mainteneur les garde pour cela. Mesurer s'ils font venir quelqu'un (Plausible, référents GitHub) d'ici fin janvier.
+
+Ce qui n'en fera pas venir : un nouvel exemple, une nouvelle intégration, une nouvelle page de comparaison.
+
+---
+
+## 4. Le mode de travail : un mainteneur et des agents
+
+### Ce qu'il coûte
+
+- **La surface croît plus vite que les utilisateurs.** Le 8 décembre a ajouté cinq apps, deux sources, un explorateur et quatre services ; le 9 en a retiré une partie. Exemple net : CopilotKit ajouté en ligne (#104), retiré le lendemain (#118). Les services `playground-streamlit` et `cube-backend` déployés (#104), puis plus déployés (#120), et ils tournent encore.
+- **Des décisions qui ne tiennent pas un jour.** Gel de la grammaire en 1.9.0, dégel en 1.10.0. Gel écrit dans `CONTRIBUTING.md` et sur le site (#133), retiré une heure plus tard (#135). Une règle annoncée puis retirée affaiblit toutes les autres, y compris celles de sécurité.
+- **Des versions trop fréquentes.** Dix versions en sept jours, presque toutes avec une section *Breaking*. Pour un adopteur, c'est le signe d'une API qui n'est pas prête, même quand chaque changement est justifié.
+- **La CI comme goulot.** 292 exécutions de la suite en deux jours ; des tests instables (« render loop » dans Firefox et WebKit, le tableau de bord de ventes dans Chromium, un 403 passager sur `fastapi-direct`) qui demandent des relances à chaque fusion. 8 échecs de publication sur 14.
+- **La relecture du mainteneur est la ressource rare**, et elle part dans des dizaines de PR par jour au lieu des conversations avec des utilisateurs.
+- **Les documents d'analyse s'accumulent.** Plus de 2 000 lignes dans `docs/todo/` pour un projet à un utilisateur. Celui-ci inclus : il doit être le dernier de cette taille avant un nouveau signal du marché.
+
+### Ce qu'il faut arrêter
+
+1. **Plus d'une version par mois** (sauf correctif de sécurité ou de production). Les corrections s'accumulent dans `Unreleased`.
+2. **Toute intégration, tout exemple, toute page sans demande nommée** (un utilisateur, un prospect, ou le premier client).
+3. **Les plans de dix PR** sans signal extérieur. Un plan se justifie par un utilisateur ou par une mesure, pas par une relecture interne.
+4. **Annoncer une règle** qu'on n'est pas prêt à tenir un mois.
+5. **Mesurer l'avancement en PR.** Les indicateurs sont ceux des paris (§5).
+
+### Ce qu'il faut garder
+
+La vitesse sur les défauts réels (Babel, la boucle de rendu), la discipline des tests, le CHANGELOG à chaque fusion, et le fait que chaque PR reste petite et vérifiable.
+
+---
+
+## 5. Trois paris pour trois mois (jusqu'au 9 mars 2027)
+
+### Pari 1 : le modèle lit les chiffres, puis les dessine
+
+**Le constat, du mainteneur.** Aujourd'hui, les composants se dessinent à partir des balises, et le modèle ne voit jamais les données. Il ne peut donc ni les interpréter, ni dire « le magasin perd 8 % sur la famille X, surtout le samedi », ni choisir le bon graphique après avoir vu la forme des chiffres. nao le fait (son agent exécute la requête, voit les lignes, puis nomme le résultat, `query_f0ac20cd`, que ses graphiques dessinent) ; Claude et ChatGPT le font en mode analyse. Sans lecture, BI Components affiche ; il n'analyse pas. Pour une conversation sur ses chiffres, c'est le cœur du besoin.
+
+**La direction, en clair.** Le sens inverse de celui d'aujourd'hui :
+
+1. **Le modèle demande** au moteur par un outil (`query_data`, par exemple), avec une requête du contrat actuel (mesures nommées, ou une vue). Le serveur l'exécute **avec les droits de la personne qui converse**, par le même chemin que les requêtes des balises, jamais avec un compte de service.
+2. **Le modèle reçoit** un résultat borné : quelques centaines de lignes au plus, ou un résumé (nombre de lignes, totaux, extrêmes) quand le résultat est plus grand, avec `meta` (dont `certified` et `computed_at`). Le résultat porte un **identifiant** signé par le serveur.
+3. **Le modèle raisonne**, puis **écrit un tableau de bord** dont les balises renvoient à la requête par son identifiant, et un texte qui commente les chiffres qu'il a vus.
+4. **Deux façons de rejouer**, à choisir par le Host :
+    - **vivant** : la balise relance la requête enregistrée avec les droits de la personne qui regarde, et les filtres de la page s'appliquent ; les chiffres peuvent avoir changé depuis le commentaire ;
+    - **figé** : la balise affiche le résultat enregistré, daté (« chiffres du 9 décembre, 10 h ») ; le commentaire et le graphique disent la même chose. Un bouton « actualiser » repasse en vivant.
+
+**Ce qui existe déjà** : le mode `named` du contrat (`{"mode": "named", "name": ...}`, déjà accepté par les moteurs Python), la signature HMAC et la relecture des vues (`ViewRegistry`), `meta.certified` et le badge « Exploratory », le serveur MCP (`show_dashboard`, `run_queries`), la boucle `Conversation` (JavaScript et Python), et l'analyse des [dashboards figés](frozen-dashboards.md) : sa clé canonique et son connecteur de rejeu sont exactement la moitié « stockage et rejeu » de ce pari.
+
+**Les questions à trancher** (premier item de la feuille de route) :
+
+- **Qui stocke la requête et le résultat, et combien de temps.** Proposition : le serveur du Host, dans un magasin simple (mémoire, puis une table), clé = hash canonique de la requête + périmètre de droits ; durée courte pour le vivant (24 h, le temps de la conversation), plus longue pour un résultat figé gardé dans un tableau de bord sauvegardé.
+- **La signature.** Comme les vues : un identifiant que le serveur a signé, lié au périmètre de droits qui l'a produit. Un résultat figé ne s'affiche qu'à une personne du même périmètre ; une autre personne déclenche une exécution vivante avec ses propres droits.
+- **Ce que voit le modèle.** Des plafonds stricts (lignes, octets, nombre d'appels par tour), des agrégats par défaut, jamais de lignes de détail sans opt-in du moteur.
+- **La grammaire.** Un seul attribut, ou rien : la balise peut envoyer une requête `named` dont le nom est l'identifiant. À décider avec un cas d'évaluation, selon la règle de 1.9.0.
+
+**Les risques, francs** :
+
+- **Les données partent chez le fournisseur du modèle.** Aujourd'hui, BI Components peut dire « aucune donnée ne passe par le modèle » ; ce pari le retire. Il faut un opt-in explicite du moteur (`capabilities`), le dire dans le guide de sécurité, et le proposer d'abord avec un modèle auto-hébergé (Open WebUI) ou dans le périmètre contractuel du client.
+- **La sécurité par ligne doit s'appliquer aux requêtes du modèle**, pas seulement aux balises. Si l'outil passe par un autre chemin, le modèle devient une porte dérobée.
+- **Coût et latence.** Chaque tour ajoute des appels au moteur et des jetons. Une réponse qui prend 20 secondes perd l'usage en magasin.
+- **Cohérence.** Le texte commente des chiffres ; la balise vivante en montre d'autres le lendemain. D'où le figé par défaut pour un commentaire, avec sa date, et un signal visible quand le vivant diffère.
+- **Il change le positionnement.** « La couche d'affichage » devient « affichage et lecture ». C'est voulu, mais il faut le dire sur le site seulement une fois que ça marche chez le premier client.
+
+**Ce qu'il fait au document des dashboards figés** : il le remplace comme priorité et en reprend le cœur. Phase 1 du gel (clé canonique en JavaScript et en Python, connecteur de rejeu) devient la base du pari 1. La commande `freeze` pour la documentation et les sorties sans script restent « plus tard ».
+
+**Le signal qui le réfute** : au 15 février 2027, sur au moins vingt vraies questions du premier client, les réponses avec lecture des chiffres ne sont pas jugées meilleures (à l'aveugle) que les tableaux de bord seuls ; **ou** le premier client refuse que des lignes partent vers le modèle, même agrégées, et aucun modèle auto-hébergé ne suffit ; **ou** le temps de réponse médian dépasse 15 secondes. Dans ces cas, on garde la lecture pour des résumés côté serveur et on n'en fait pas l'axe du projet.
+
+**Date** : une première version chez le premier client avant le 31 janvier 2027 ; décision le 15 février 2027.
+
+### Pari 2 : de vraies questions et de vrais modèles confirment la grammaire
+
+**Le pari** : sur de vraies questions anonymisées du premier client, deux ou trois modèles actuels écrivent un tableau de bord valide et juste du premier coup dans au moins 80 % des cas, avec au plus une correction pour le reste. C'est la promesse « faite pour les LLM », jamais mesurée. Le pari 1 en a besoin comme point de comparaison.
+
+**Le signal qui le réfute** : moins de 70 % de tableaux de bord valides et justes, ou une part importante de questions (plus d'une sur cinq) que la grammaire ne peut pas exprimer et qu'un modèle résout mieux en écrivant directement du code de graphique sur l'API du moteur. Alors, la grammaire n'est pas l'atout ; c'est le contrat et le moteur, et il faut réduire la grammaire plutôt que l'enrichir.
+
+**Date** : scores publiés dans le guide des évaluations le 15 janvier 2027.
+
+### Pari 3 : un deuxième utilisateur, qui ressemble au premier
+
+**Le pari** : la niche (§2) existe hors du premier client. Une équipe d'une organisation à réseau (magasins, agences, sites), avec son moteur et des lecteurs sans compte, met BI Components en production, avec l'aide du mainteneur.
+
+**Le signal qui le réfute** : au 9 mars 2027, malgré dix démonstrations à des organisations de ce profil, aucune ne lance un essai sur son moteur. Alors BI Components est un outil interne publié en open source, et c'est très bien ainsi : on le traite comme tel (une version par trimestre, la surface réduite à ce que le premier client utilise, le site réduit à une page et au playground).
+
+**Date** : dix démonstrations faites au 31 janvier 2027 ; un essai lancé au 9 mars 2027.
+
+---
+
+## 6. Les 8 et 9 décembre, honnêtement
+
+| | Ça valait le coup | Ça ne valait pas le coup |
+|---|---|---|
+| **Le moteur** | La couche moteur (#86) ; les comparaisons par jour justes (#92) ; Cube en bac à sable sans jeton dans le frame (#88, #94) | Le dbt Semantic Layer (#90) sans compte dbt Cloud pour le vérifier : du code qui a l'air fini |
+| **Le navigateur** | La boucle de rendu (#114) et Babel *loose* (#119) : de vrais défauts, de vrais tests | `<metrics-explorer>` (#99) : 17 kB payés par toutes les pages, gelé le lendemain, sans demande. Bien fait, mais au mauvais moment |
+| **Les vues** | `<source-view>` (#107) : le bon canal, honnête sur « non certifié », et une pièce du pari 1 | La phase 2 (matérialisation sur l'entrepôt) n'a pas de demande : elle attend le pari 1 |
+| **Les exemples** | Supabase sur un vrai projet, vérifié chaque semaine (#115) ; deux sources testées par exemple (#123 à #125) | CopilotKit ajouté en ligne puis retiré (#104, #118) ; deux services déployés puis arrêtés (#120) ; six apps de framework au lieu de trois, chacune avec sa CI |
+| **Le site** | Comparaisons 16 → 7 (#130) ; le menu par axes (#126) | Guides : 21 pages mais 56 600 mots ; le site est toujours trop gros pour son trafic |
+| **La publication** | La publication automatisée, la relance sans doublon (#112, #113) | Dix versions en sept jours ; la release GitHub `v1.10.0` toujours absente |
+| **Les décisions** | Les décisions du mainteneur écrites avant le plan de simplification : elles ont évité des retraits regrettables | Le gel écrit sur le site puis retiré (#133, #135) ; la grammaire gelée puis dégelée ; deux documents de stratégie le même jour |
+
+**Bilan** : la moitié du travail des deux jours a servi un utilisateur (le premier client ou un futur). L'autre moitié a d'abord ajouté de la surface, puis payé pour la retirer.
+
+---
+
+## 7. Le gel : ce qui est gelé, ce qui ne l'est pas
+
+**Où il est écrit** : ici seulement, par décision du mainteneur. Pas dans `CONTRIBUTING.md`, pas de bandeau sur le site (#133, revenu par #135). Les agents qui travaillent sur ce dépôt lisent ce document ; c'est là que la règle s'applique.
+
+**Ce que « gelé » veut dire** : la partie reste en ligne, testée à chaque PR, reçoit les corrections de bugs et les mises à jour qu'impose une dépendance. Elle ne reçoit **aucune fonction nouvelle** tant qu'un utilisateur ne la demande pas. Une demande nommée lève le gel pour ce qui est demandé, pas plus.
+
+**Gelés** :
+
+- **`<metrics-explorer>`** : pas de parité avec Rill (pivot par glisser-déposer, choix des mesures, sélection de période à la souris, seuils…). À sortir du cœur (chargement à la demande) quand le poids sera traité.
+- **Les catalogues A2UI et json-render** : ils restent générés depuis le manifeste, donc à jour des balises, mais sans travail propre. A2UI 1.0 vient de sortir : on ne suit sa migration que si quelqu'un l'utilise.
+
+**Pas gelés, et pourquoi** (l'item 7 de l'ancienne feuille de route proposait de les geler ; le mainteneur les garde, voir les [décisions de la simplification](simplification.md#decisions-du-mainteneur-et-pourquoi)) :
+
+- **`<source-supabase>`** : une démo en ligne vérifiée sur un vrai projet chaque semaine, et un canal d'acquisition. Maintenu normalement ; à mesurer (pari 3, §3).
+- **Open WebUI** : le premier client en a besoin (chat auto-hébergé, modèle au choix). C'est même le terrain naturel du pari 1, puisque les données n'y quittent pas l'entreprise. À vérifier avec un vrai modèle.
+- **Docusaurus** : un canal d'acquisition, sans lockfile pour en limiter le coût ; c'est lui qui a révélé les deux défauts du 9 décembre.
+- **Svelte** : de plus en plus utilisé, et il montre que les balises marchent sans enveloppe.
+
+Ils ne sont pas gelés, mais la règle générale s'applique à eux comme au reste : **pas de nouvelle fonction ni de nouvel exemple sans demande**. La différence avec le gel : ils peuvent évoluer avec leur écosystème sans qu'on le justifie.
+
+**La grammaire** : pas de gel annoncé, une règle de pratique : une balise ou un attribut n'entre qu'avec un cas d'évaluation tiré d'une vraie question. Le pari 1 en sera le premier test.
+
+---
+
+## 8. Ce qu'on ne fait pas (inchangé, et plus que jamais)
+
+- Pas d'outil de BI : pas d'éditeur, pas de sauvegarde de tableaux de bord par l'utilisateur, pas de planification, pas de comptes.
+- Pas de service hébergé, pas de couche sémantique concurrente (le fichier de mesures et les tables `bi.*` de Supabase restent des moyens de démarrer).
+- Pas de nouvelle intégration de framework, de chat, de site ou de base sans demande.
+- Pas de nouveaux types de graphiques.
+- Pas de 2.0.0 avant les paris 1 et 2 : le pari 1 peut changer le contrat.
 
 ---
 
 ## Sources
 
-- Le dépôt : `CHANGELOG.md`, `package.json`, `src/manifest.js`, `docs/guides/security.md`, `docs/guides/evals.md`, `docs/compare/`, les PR #83 à #108, `npm run build` (poids des fichiers).
-- npm : [téléchargements du dernier mois](https://api.npmjs.org/downloads/point/last-month/bi-components) ; GitHub : étoiles et forks du dépôt.
-- Marché : [Evidence Agent](https://evidence.dev/blog/evidence-agent), [Lightdash, agentic BI](https://lightdash.com/agentic-bi), [Rill, blog](https://www.rilldata.com/blog), [Observable, state of BI 2026](https://observablehq.com/blog/state-of-bi-and-data-analytics-2026), [Luzmo, Analytics 2.0](https://www.luzmo.com/blog/analytics-2-0-the-future-is-here), [Reveal, tableaux de bord générés](https://www.revealbi.io/blog/ai-powered-analytics), [Toucan, comparatif 2026](https://www.toucantoco.com/en/blog/best-ai-embedded-analytics-tools), [dbt, BI's second unbundling](https://roundup.getdbt.com/p/bis-second-unbundling).
+- Le dépôt, à `1650671` (1.11.0) : `CHANGELOG.md`, `scripts/sizes.json`, `mkdocs.yml`, `.github/workflows/`, `docs/todo/simplification.md`, `docs/todo/frozen-dashboards.md`, `src/mcp_server.js`, `python/src/bi_components/views.py` et `conversation.py`, `npm test` (1 235 tests).
+- GitHub, 9 décembre 2026 : étoiles, forks, issues, PR, trafic des quatorze derniers jours, exécutions des workflows depuis le 8 décembre.
+- [npm, téléchargements du dernier mois](https://api.npmjs.org/downloads/point/last-month/bi-components) et dates de publication ; [pypistats](https://pypistats.org/packages/bi-components).
+- MCP Apps : [annonce du 26 janvier 2026](https://blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/), [Thoughtworks Radar](https://www.thoughtworks.com/radar/platforms/mcp-apps).
+- Snowflake : [annonces du Summit, juin 2025](https://docs.snowflake.com/en/release-notes/2025/june-summit) (vues sémantiques GA), [Semantic View Autopilot](https://www.snowflake.com/en/blog/semantic-view-autopilot/) (février 2026).
+- Databricks : [notes de version AI/BI 2026](https://docs.databricks.com/ai-bi/release-notes/2026) (Genie intégré par iframe, metric views).
+- Cube : [Agentic Analytics en GA](https://cube.dev/blog/cube-agentic-analytics), [intégration dans les applications](https://cube.dev/blog/announcing-embedded-agentic-analytics), [journal du 13 février 2026](https://cube.dev/changelog/2026-02-13-changelog-launch).
+- A2UI : [A2UI 1.0](https://developers.googleblog.com/en/a2ui-10-build-delightful-fast-reliable-agentic-experiences/) (décembre 2026), [InfoQ](https://infoq.com/news/2026/12/google-a2ui-1/).
+- Open Semantic Interchange : [dbt Labs](https://www.getdbt.com/blog/the-osi-spec-updates), [Apache Ossie](https://ossie.apache.org/updates/).
+- nao : la [comparaison avec les assistants](../compare/assistants.md#nao).
