@@ -1298,7 +1298,7 @@ await check('score card in the sandbox: value, comparison and sparkline arrive, 
   await page.close();
 });
 
-await check('conversation and artifacts · prototype: a scripted conversation, answers drawn from the state with no query, an artifact of named measures only on request, its period filter, one view signed at save, Code views, refresh, save and reopen', async () => {
+await check('conversation and artifacts · prototype: a scripted conversation, answers drawn from the state with no query, an artifact of named measures only on request, its period filter, one view checked at save and again at each run (a changed view refused, its SQL never in the frame), Code views, refresh, save and reopen', async () => {
   const page = await open(context, `${url}/docs/examples/conversation-artifacts/index.html?speed=8`);  // ?speed: the same turns, faster
   await page.waitForFunction(() => window.demo && document.querySelector('#console').textContent.includes('conversation'));
   // The document of a frame of embedDashboard is nested in the iframe it creates: the one under `selector`
@@ -1399,17 +1399,17 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.ok(await page.locator('#thread-code').isHidden());
   assert.ok(await page.locator('#thread iframe').isVisible());
 
-  step('turn 4: the person asks for a dashboard; named measures and a period filter, nothing to sign; a card');
+  step('turn 4: the person asks for a dashboard; named measures and a period filter, no SQL to check; a card');
   await turn();
   thread = await threadFrame(8);
   assert.equal(await cards(thread), 1);
   assert.equal(await logged('save_artifact', 'server'), 1);
   const saved1 = await page.evaluate(() => window.demo.artifacts.d_1.versions[0]);
-  assert.doesNotMatch(saved1, /<source-view|signature=|select |"rows"|q_[0-9a-f]{8}/);
+  assert.doesNotMatch(saved1, /<source-view|select |"rows"|q_[0-9a-f]{8}/);
   assert.match(saved1, /<period-filter default="2026-11-01, 2026-11-30"/);
   assert.match(saved1, /<score-card measure="revenue">/);
   assert.match(saved1, /<bar-chart measure="revenue" by="region"/);
-  assert.match(await consoleText(), /save_artifact d_1 no source-view to sign/);
+  assert.match(await consoleText(), /save_artifact d_1 no source-view to check/);
   assert.match(await consoleText(), /validateDashboard with the capabilities of the engine: no error/);
 
   step('the card opens the artifact in the panel: named measures, on the period of the question, with the time of its figures');
@@ -1488,12 +1488,19 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.deepEqual((await states(panel)).filter((state) => !/filter/.test(state)), ['score-card:ready', 'score-card:ready', 'score-card:ready', 'bar-chart:ready', 'data-table:ready', 'data-table:ready', 'bar-chart:ready']);
   assert.equal(await page.locator('#panel iframe').count(), 1);  // one panel frame, loaded again
   assert.ok(await thread.evaluate(() => document.querySelector('bi-artifact-card[version="2"]').hasAttribute('data-open') && !document.querySelector('bi-artifact-card[version="1"]').hasAttribute('data-open')));
-  // One <source-view>, for what no measure says (a window over the region), signed by the server, with no date in it
+  // One <source-view>, for what no measure says (a window over the region), checked by the server at the save, with
+  // no date in it, then checked again at each run
   const saved2 = await page.evaluate(() => window.demo.artifacts.d_1.versions[1]);
   assert.equal((saved2.match(/<source-view /g) || []).length, 1);
-  assert.match(saved2, /<source-view name="region_share" date-column="date" refresh="1h" signature="v1\.k1\.[0-9a-f]{16}">/);
+  assert.match(saved2, /<source-view name="region_share" date-column="date" refresh="1h">/);
   assert.doesNotMatch(saved2, /'\d{4}-\d{2}/);
-  assert.match(await consoleText(), /signed: region_share/);
+  assert.match(await consoleText(), /checked: region_share \(one SELECT, tables sales, no date\)/);
+  assert.ok(await logged('replay', 'server') > 0);
+  assert.equal(await logged('replay result', 'server-in'), await logged('replay', 'server'));
+  assert.match(await consoleText(), /region_share: SQL checked again \(one SELECT, allowed tables, no date\), rights of the viewer applied/);
+  // The frame never gets the SQL: not in its document, not in a message to or from it
+  assert.doesNotMatch(await panel.evaluate(() => document.documentElement.outerHTML), /from sales|source-view/);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('#console details.panel-in, #console details.panel-out')].filter((entry) => /from sales|over \(partition/.test(entry.textContent)).length), 0);
   // The period of the page applies to the date column of the view, its filters to its columns: with the North
   // only, its three stores share the whole revenue of the region
   assert.match(await consoleText(), /replay region_share \["sum\(revenue\) \/ sum\(region_revenue\) as share_of_region"\] by store period 2026-11-01 to 2026-11-30/);
@@ -1508,6 +1515,20 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.match(await consoleText(), /measures semantic \["revenue","basket"\] by store period 2026-11-01 to 2026-11-30 filters \{"region":"North"\} compared yoy/);
   const stores = await panel.evaluate(() => window.bic.components().filter((element) => element.localName === 'data-table')[1].shadowRoot.textContent.replace(/\s+/g, ' '));
   assert.match(stores, /Lille.*[−-]6\.1/);
+  // A saved view changed to read a table that is not allowed: refused at the next run, the frame shows the error
+  const replays2 = await logged('replay', 'server');
+  await page.evaluate(() => { window.demo.artifacts.d_1.versions[1] = window.demo.artifacts.d_1.versions[1].replace('from sales', 'from customers'); });
+  await page.click('#version-previous');
+  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of 2');
+  await settle(await inner('#panel', () => document.querySelectorAll('bar-chart').length === 1 && document.querySelector('.computed-at')?.textContent.includes('UTC')));
+  await page.click('#version-next');
+  await page.waitForFunction(() => document.getElementById('console').textContent.includes('table not allowed: customers'));
+  const tampered = await inner('#panel', () => document.querySelectorAll('bar-chart').length === 2);
+  await settle(tampered);
+  assert.ok((await states(tampered)).includes('bar-chart:error'), JSON.stringify(await states(tampered)));
+  assert.ok(await logged('replay refused', 'server-in') > 0);
+  assert.ok(await logged('replay', 'server') > replays2);
+  await page.evaluate(() => { window.demo.artifacts.d_1.versions[1] = window.demo.artifacts.d_1.versions[1].replace('from customers', 'from sales'); });
   // The header of the panel, as in the playground: the previous version, in the same frame
   await page.click('#version-previous');
   await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of 2');

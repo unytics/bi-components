@@ -1,7 +1,7 @@
 // The server of the application, simulated in the page to keep this example a static page. In production it is
 // your backend: it runs query_data for the model with the rights of the person in the conversation, answers the
-// named measures of an artifact, checks and signs the <source-view> of an artifact the model wrote when the Host
-// saves it, and replays them with the rights of the person looking at it.
+// named measures of an artifact, checks the <source-view> of an artifact the model wrote when the Host saves it,
+// and, at each run, checks their SQL again and replays them with the rights of the person looking at it.
 //
 // What is simulated, and how:
 // - the data: one table, `sales`, one row per store and per day: twelve stores in four regions, from September to
@@ -14,11 +14,13 @@
 //   a JavaScript function. On a view, it computes the expressions of the components (sum(...) and + - * /) on the
 //   rows of the view, after the period and the filters of the page. A real server checks the SQL on its syntax
 //   tree (bi_components.views, check_view) and runs it on the database;
-// - the signature: a hash of a secret and the SQL, not an HMAC. A real server uses HMAC-SHA256 with a key derived
-//   from BIC_VIEWS_SECRET. The point shown is the same: the server runs only what it signed itself;
+// - no signature: the server checks the SQL of a view at the save and again at each run (one SELECT, allowed tables
+//   only, no date written in it), then applies the rights of the viewer. A viewer who changed a view can only run a
+//   SELECT on the allowed tables within their own rights, which query_data gives them already;
 // - the rights: one viewer, who sees every store.
 
-const SECRET = 'demo-secret-never-in-the-page-in-production';
+// The tables a <source-view> may read. A real server takes them from its configuration (bi_components.views).
+const ALLOWED_TABLES = ['sales'];
 
 const REGIONS = { North: ['Lille', 'Amiens', 'Dunkirk'], 'Paris area': ['Paris Centre', 'Versailles', 'Nanterre'], South: ['Marseille', 'Nice', 'Toulon'], West: ['Nantes', 'Rennes', 'Brest'] };
 // [revenue, tickets] per store in November 2026, and its average basket in November 2025
@@ -34,7 +36,7 @@ const TODAY = '2026-12-09';
 // The share of the sales of a day by day of the week, Sunday first
 const WEEKDAY = [0.5, 0.8, 0.85, 0.95, 0.95, 1.1, 1.45];
 
-// A small hash (FNV-1a, 32 bits), in hexadecimal: the identifier of a query and the fake signature
+// A small hash (FNV-1a, 32 bits), in hexadecimal: the identifier of a query
 function hash(text) {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -44,7 +46,6 @@ function hash(text) {
   return h.toString(16).padStart(8, '0');
 }
 const normalize = (sql) => String(sql).replace(/\s+/g, ' ').trim();
-export const sign = (sql) => `v1.k1.${hash(`${SECRET}\u0000${normalize(sql)}`)}${hash(`${normalize(sql)}\u0000${SECRET}`)}`;
 // The identifier of a result of query_data: a hash of its SQL, or of its query of named measures
 export const queryId = (request) => `q_${hash(request.sql ? normalize(request.sql) : JSON.stringify(request))}`;
 const round = (value, digits = 2) => (value === null || !Number.isFinite(value) ? null : Math.round(value * 10 ** digits) / 10 ** digits);
@@ -340,31 +341,45 @@ export function queryData(request) {
 
 // ------------------------------ the artifacts ------------------------------
 
-// The save of an artifact the model wrote. An artifact of named measures has nothing to sign. Each
-// <source-view name="..."> holds the SQL of the model: the server checks it (here: a statement it knows, with no
-// value of a filter; a real server checks the syntax tree with the rights of the person) and adds its signature. A
-// signature the model wrote is dropped. Returns { html, signed: [{ name, signature }] } or throws.
+// The check of the SQL of a <source-view>, at the save and again at each run: one SELECT, only the allowed
+// tables, no date written in it. This mock looks at the text; a real server checks the syntax tree (check_view).
+// Returns { known, tables } or throws.
+export function checkView(name, sql) {
+  const text = normalize(sql).replace(/;\s*$/, '');
+  if (text.includes(';') || !/^(select|with)\b/i.test(text)) {
+    throw new Error(`${name}: one SELECT only`);
+  }
+  const tables = [...new Set([...text.matchAll(/\b(?:from|join)\s+([A-Za-z_][\w.]*)/gi)].map((match) => match[1].toLowerCase()))];
+  const refused = tables.filter((table) => !ALLOWED_TABLES.includes(table));
+  if (refused.length) {
+    throw new Error(`${name}: table not allowed: ${refused.join(', ')}. Allowed: ${ALLOWED_TABLES.join(', ')}`);
+  }
+  if (/'\d{4}-\d{2}(-\d{2})?'/.test(text)) {
+    throw new Error(`${name}: a date written in the SQL of an artifact never changes. Use a <period-filter> with a default value: the period of the page applies to the date column of the view.`);
+  }
+  const known = VIEWS[text];
+  if (!known) {
+    throw new Error(`${name}: this demo server only runs the views of its scenarios`);
+  }
+  return { known, tables };
+}
+
+// The save of an artifact the model wrote. An artifact of named measures has nothing to check. Each
+// <source-view name="..."> holds the SQL of the model: the server checks it (checkView) before the Host saves the
+// page, to refuse early. Nothing is added to the page: the check is done again at each run. Returns
+// { html, checked: [{ name, tables }] } or throws.
 const VIEW_TAG = /<source-view\b([^>]*)>([\s\S]*?)<\/source-view>/gi;
 const NAME = /\bname="([A-Za-z_]\w{0,62})"/;
 export function saveArtifact(html) {
-  const signed = [];
-  const out = String(html).replace(VIEW_TAG, (whole, attributes, sql) => {
+  const checked = [];
+  for (const [, attributes, sql] of String(html).matchAll(VIEW_TAG)) {
     const name = attributes.match(NAME)?.[1];
     if (!name) {
       throw new Error('A <source-view> without a valid name');
     }
-    if (/'\d{4}-\d{2}(-\d{2})?'/.test(sql)) {
-      throw new Error(`${name}: a date written in the SQL of an artifact never changes. Use a <period-filter> with a default value: the period of the page applies to the date column of the view.`);
-    }
-    if (!VIEWS[normalize(sql)]) {
-      throw new Error(`${name}: this demo server only signs the SQL of its scenarios`);
-    }
-    const signature = sign(sql);
-    signed.push({ name, signature });
-    const others = attributes.replace(/\s+signature="[^"]*"/gi, '');
-    return `<source-view${others} signature="${signature}">${sql}</source-view>`;
-  });
-  return { html: out, signed };
+    checked.push({ name, tables: checkView(name, sql).tables });
+  }
+  return { html: String(html), checked };
 }
 
 // An expression of a component on a view, as the demo computes it: sum(column), min, max, avg, count(*), numbers,
@@ -435,16 +450,12 @@ function expression(text, columns) {
 }
 
 // The replay of a <source-view> of an artifact: a table-mode query of its frame (names and expressions, never SQL),
-// the signed definition the Host read in the saved artifact, and the rights of the viewer (one viewer in this demo).
-// The period of the page applies to the date column of the view, the filters of the page to its columns.
+// the definition the Host read in the saved artifact, and the rights of the viewer (one viewer in this demo, who sees
+// every store). The SQL is checked again at each run (checkView), as if it had never been checked: the saved text
+// may have changed since the save. The period of the page applies to the date column of the view, the filters of
+// the page to its columns: names and values, never SQL.
 export function replay(spec, view) {
-  if (!view?.signature || view.signature !== sign(view.sql)) {
-    throw new Error(`${spec.table}: definition to sign again (the signature does not match its SQL)`);
-  }
-  const known = VIEWS[normalize(view.sql)];
-  if (!known) {
-    throw new Error(`${spec.table}: this demo server only replays the views of its scenarios`);
-  }
+  const { known } = checkView(spec.table, view?.sql);
   const { columns } = known;
   const dateColumn = spec.date_column || view.dateColumn;
   if (spec.date_range && !columns.includes(dateColumn)) {

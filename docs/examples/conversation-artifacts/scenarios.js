@@ -8,12 +8,12 @@
 // figures of the thread stay as they were computed: the question named a period, the answer keeps it.
 //
 // A dashboard (an artifact) is made only when the person asks for one. Then the model writes a new page: nothing is
-// copied from the thread. It is written with the named measures of the engine first (measure="revenue"): nothing
-// to sign, and the engine applies the period and the filters of the page. The period the question named is the
+// copied from the thread. It is written with the named measures of the engine first (measure="revenue"): no SQL
+// to check, and the engine applies the period and the filters of the page. The period the question named is the
 // default value of a <period-filter>, never a value in SQL: the viewer changes it, and the figures stay current.
 // A <source-view> only for what the measures cannot say; here, in version 2, the share of each store in the
 // revenue of its region (a window over the region, computed before the filters of the page). The server checks
-// and signs its SQL when the Host saves the page. As in the playground, the page has no CSS: its tags in reading
+// its SQL when the Host saves the page, and again at each run. As in the playground, the page has no CSS: its tags in reading
 // order, which the layout of the frame puts in cards. A request to change it gives a new version of the same
 // artifact. `sql(name)` is the SQL the agent wrote, which the simulated server knows.
 
