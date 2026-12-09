@@ -15,8 +15,8 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ;
 
 | # | Tâche | Pari | Taille | Qui |
 |---|---|---|---|---|
-| 1 | [Le modèle lit les chiffres : décisions et brief](#1-le-modele-lit-les-chiffres-decisions-et-brief) (cadrage écrit, dix décisions ouvertes) | 1 | S | Mainteneur |
-| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) | 1 | 6 × S, 3 × M | Agents |
+| 1 | [Le modèle lit les chiffres : décisions et brief](#1-le-modele-lit-les-chiffres-decisions-et-brief) (cadrage écrit sur le modèle de Claude, treize décisions ouvertes) | 1 | S | Mainteneur |
+| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) | 1 | 6 × S, 4 × M | Agents |
 | 3 | [Évaluations avec de vrais modèles et de vraies questions](#3-evaluations-avec-de-vrais-modeles-et-de-vraies-questions) | 2 | M | Mainteneur et agent |
 | 4 | [Un deuxième utilisateur](#4-un-deuxieme-utilisateur) | 3 | continu | Mainteneur |
 | 5 | [Des tests stables, des publications sans accroc](#5-des-tests-stables-des-publications-sans-accroc) | tous | S | Agent |
@@ -33,25 +33,26 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ;
 
 ### 1 · Le modèle lit les chiffres : décisions et brief
 
-- **État : cadrage écrit, décisions ouvertes** : stockage des requêtes et des résultats, format de l'identifiant et clé de signature, plafonds de lignes et résumé, identifiants d'un tour à l'autre, quel Host d'abord, moteurs sans SQL, texte de confidentialité, évaluation, `<source-view>` sur une page statique, ré-agrégation dans une balise. Voir le **[document de cadrage](model-reads-data.md)** : huit décisions prises par le mainteneur (§2), les dix ouvertes avec une recommandation chacune (§4), le plan en PR (§5).
+- **État : cadrage écrit, sur le modèle de Claude** (décision du mainteneur, 9 décembre 2026), **décisions ouvertes** : les limites du cache en mémoire, la cadence de rafraîchissement, la clé de signature et l'identifiant, un tableau de bord dont la clé a changé, la taille des définitions, l'API d'enregistrement du Host, quel Host d'abord (Open WebUI recommandé), plafonds de lignes et résumé, moteurs sans SQL, texte de confidentialité, évaluation, `<source-view>` sur une page statique, ré-agrégation dans une balise. Voir le **[document de cadrage](model-reads-data.md)** : comment fait Claude (§1), les décisions prises (§3), les treize ouvertes avec une recommandation chacune (§5), le plan en PR (§6).
 - **Pourquoi** : le modèle ne voit jamais les données ; il ne peut ni interpréter ni raconter. Claude Data et le Data agent de ChatGPT le font déjà : le faire évite d'être en retard, ce qui est à nous, ce sont les droits portés par l'application, les lecteurs sans compte et n'importe quel moteur. Voir le [pari 1](strategy.md#pari-1-le-modele-lit-les-chiffres-puis-les-dessine).
-- **Décidé** (le détail et le pourquoi dans le cadrage) : deux cas, exploratoire (le principal : du SQL, des colonnes nommées par l'agent) et certifié (au format des requêtes certifiées de Claude Data) ; l'outil `query_data` exécuté avec les droits de la personne qui converse, qui rend un identifiant signé, le schéma et des lignes bornées (ou le schéma seul) ; des balises sans SQL, `query="q_…"`, dont `measure` et `by` nomment des colonnes du résultat ; libellés et formats déclarés une fois avec la requête ; une vérification de vraisemblance par le serveur ; `<source-view>` déprécié dans le bac à sable puis retiré ; vivant ou figé et daté, badges « Exploratoire » et « Certifié » ; opt-in par `capabilities`.
+- **Décidé** (le détail et le pourquoi dans le cadrage) : on copie Claude. Dans la conversation, l'outil `query_data` exécuté avec les droits de la personne qui converse rend un identifiant court, le schéma et des lignes bornées (ou le schéma seul), qui restent dans l'historique, pour l'analyse. Le tableau de bord est un objet durable que le Host enregistre : des balises sans SQL, `query="q_…"`, dont `measure` et `by` nomment des colonnes du résultat, et la définition de chaque requête, signée par notre serveur, jointe par le Host ; pas les données. À l'ouverture, rejeu avec les droits de la personne qui regarde ; cache facultatif côté moteur (en mémoire dans la bibliothèque ; un moteur qui a déjà son cache s'en passe), clé = hash de la requête effective une fois les droits ajoutés, heure affichée, cadence par tableau de bord, « figé » = cadence `manual`. Deux cas, exploratoire (le principal) et certifié (au format de Claude Data) ; libellés et formats déclarés une fois ; vraisemblance vérifiée par le serveur ; `<source-view>` déprécié dans le bac à sable puis retiré ; badges « Exploratoire » et « Certifié » ; opt-in par `capabilities`. Pas copié : le partage avec les droits du partageur.
 - **Fait quand** : le mainteneur a tranché les décisions ouvertes, et un premier jeu de vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? ») est écrit.
 
 ### 2 · Le modèle lit les chiffres : les premières PR
 
-Le détail, avec ce que chacune teste : [§5 du cadrage](model-reads-data.md#5-le-plan-en-petites-pr). Dans cet ordre, chacune fusionnable seule, aucune balise nouvelle avant la PR f :
+Le détail, avec ce que chacune teste : [§6 du cadrage](model-reads-data.md#6-le-plan-en-petites-pr). Dans cet ordre, chacune fusionnable seule, aucune balise nouvelle avant la PR f :
 
-- **a. La clé canonique** (S) : `frozenKey` en JavaScript et `frozen_key` en Python, sur des cas communs.
-- **b. Le contrat** (S) : `capabilities.results`, les modes `register` et `result`, leurs schémas.
-- **c. Le magasin de résultats, en Python** (M) : `ResultStore` sur `ViewRegistry` ; identifiant lié au périmètre de droits, types, libellés et formats par défaut, vraisemblance, plafonds, schéma seul.
+- **a. La clé canonique** (S) : `frozenKey` en JavaScript et `frozen_key` en Python, le hash d'une définition.
+- **b. Le contrat** (S) : `capabilities.results`, les modes `register` (qui rend la définition signée) et `result` (qui la rejoue), leurs schémas.
+- **c. Définitions signées, en Python** (M) : signature sur `ViewRegistry`, types, libellés et formats par défaut, vraisemblance, plafonds, schéma seul.
+- **c′. Le cache en mémoire, facultatif** (S) : côté moteur, désactivé par défaut, clé = hash de la requête effective (après les droits) ; jamais ajouté à un moteur qui a déjà son cache.
 - **d. Les requêtes certifiées** (S) : le format de Claude Data dans `named_queries=` et le fichier de mesures.
-- **e. L'outil `query_data`** (M) : `Conversation` (Python d'abord), le serveur d'outils Open WebUI, le serveur MCP. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.
-- **f. Les balises renvoient au résultat** (M) : l'attribut `query`, colonnes du résultat, validateur, badge « Certifié », un cas d'évaluation.
-- **g. Figé et vivant** (S) : le connecteur de rejeu, la date visible, « Actualiser ».
+- **e. L'outil `query_data`** (M) : `Conversation` (Python d'abord), le serveur d'outils Open WebUI, le serveur MCP ; la définition signée gardée hors du contexte du modèle. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.
+- **f. Les balises renvoient aux définitions, et l'enregistrement** (M) : l'attribut `query`, colonnes du résultat, validateur, `attachDefinitions` et le bloc `application/bi-queries`, badge « Certifié », un cas d'évaluation.
+- **g. Le rejeu dans la page** (M) : le bloc retiré avant le frame, la définition envoyée par le pont, l'heure visible, « Actualiser », la cadence (`manual` pour figé).
 - **h. Dépréciation de `<source-view>` dans le bac à sable** (S) : retiré à la version suivante (Breaking).
 - **i. Le guide** (S) : *Generative AI* et *Security model* : ce qui part chez le fournisseur du modèle, comment l'éviter.
-- **Fait quand** : chez le premier client, une conversation lit les chiffres, les commente et affiche un tableau de bord sur les mêmes résultats, avant le 31 janvier 2027. Décision sur le pari le 15 février 2027.
+- **Fait quand** : chez le premier client, une conversation lit les chiffres, les commente et enregistre un tableau de bord qui rejoue les mêmes requêtes, avec l'heure des chiffres, avant le 31 janvier 2027. Décision sur le pari le 15 février 2027.
 
 ### 3 · Évaluations avec de vrais modèles et de vraies questions
 
