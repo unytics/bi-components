@@ -344,7 +344,7 @@ Chaque PR se fusionne seule, passe `mkdocs build --strict`, et ne casse aucune a
 | 10 | Comparaisons : 16 → 7 | Les cinq pages fusionnées, la page Streamlit dans le guide Python, `compare/index.md` en un tableau | Onze entrées `mkdocs-redirects` (par ex. `compare/rill.md` → `compare/bi-tools.md`) | M |
 | 11 | Guides du moteur | Your metrics engine + contract + conformance ; Measures and SQL + measures ; Cube + MetricFlow + dbt SL ; le tableau moteurs × modes (DuckDB-WASM, FastAPI, Cube, Supabase × statique, bac à sable ; §3.0 bis), morceaux inclus depuis les sources testées | Cinq entrées, avec ancres (`guides/contract.md` → `guides/query-engine.md#the-contract`…) | M |
 | 12 | Guides de l'IA | Generative AI + conversation ; Evaluations + observability | Deux entrées | M |
-| 13 · **Fait (#PR)** | Guides des apps | Customization + layout ; docs-pages dans Static page ; section 6 de Sandbox réduite à un lien ; connecteur d'api.md dans engines ; versions de platform dans install | Deux entrées | M |
+| 13 · **Fait (#129)** | Guides des apps | Customization + layout ; docs-pages dans Static page ; section 6 de Sandbox réduite à un lien ; connecteur d'api.md dans engines ; versions de platform dans install | Deux entrées | M |
 | 14 | Raccourcir le reste, accueil et README | Les cibles de mots de §3 ; dédoublonner l'accueil et le README | Aucune | M |
 | 15 | Écrire le gel | Bandeau « gelé : corrections seulement » sur Metrics explorer, A2UI et json-render ; règle dans `CONTRIBUTING.md` (feuille de route, item 7) | Aucune | S |
 
