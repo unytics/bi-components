@@ -55,7 +55,7 @@ What each part does:
 - `<source-table>` loads a file into the database of the browser and names it.
 - Each component describes what it shows: a `measure` (any SQL aggregate) of a `table`, split `by` a column or an expression.
 - The `<script>` loads BI Components, one file with no code to write. It makes the tags work; DuckDB-WASM is downloaded from jsDelivr when the first table loads. The tag can also go in the `<head>`.
-- The `<link>` is optional: `layout.css` lays out the page around the components (a grid, the score cards in one row, a card for each chart). Without it, the components look the same, one under the other. See [Layout](layout.md).
+- The `<link>` is optional: `layout.css` lays out the page around the components (a grid, the score cards in one row, a card for each chart). Without it, the components look the same, one under the other. See [Layout](customization.md#layout).
 
 ### 2. Open it in a browser
 
@@ -183,16 +183,71 @@ The page is static, so any host works: your own website or web application, GitH
 
 The tags are standard custom elements. They also work inside:
 
-- **a Markdown site** such as mkdocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file. See [Charts in your docs](docs-pages.md);
+- **a documentation site** such as MkDocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file. See [Charts in your docs](#charts-in-your-docs);
 - **a framework** such as React, Vue or Svelte: `npm install bi-components`, then `import 'bi-components/components'`. See [React, Vue, Svelte](frameworks.md).
 
 To keep a page working as it is, load a fixed version of the script rather than the latest one: see [Install and versions](install.md).
+
+## Charts in your docs
+
+The tags work in any page that accepts HTML, and that includes the Markdown of a documentation site. No plugin, no build step: the figures in the page are live, and filter each other. This site is written with MkDocs, and its [home page](../index.md) and [components page](../components.md) hold dashboards on a CSV file.
+
+It suits the documentation of a data product (its volumes, its freshness, read from the published file), a report published as a page (a Parquet file written each night by a job, the page written once), or the docs of a team that show what they describe. Use [named measures](measures-and-sql.md) when the page is for many readers: each figure is defined once, in a file next to the data. The components (about 470 kB compressed with ECharts) and DuckDB-WASM (a few MB, downloaded by the first table) are kept by the browser: fine for a report, heavy for a page that shows one figure.
+
+### MkDocs
+
+Write the tags in the Markdown file, and load the script once, in the page or in the theme:
+
+``` markdown
+# Orders of the week
+
+The figures below are read from `orders.parquet`, published every night.
+
+<source-table name="orders" url="../data/orders.parquet" date-column="date" measures-file="../data/measures.json"></source-table>
+
+<score-card measure="revenue" compare="year"></score-card>
+<bar-chart measure="revenue" by="country"></bar-chart>
+
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js" defer></script>
+```
+
+- With `md_in_html` (Material for MkDocs), tags can sit inside grids and tabs, as on the home page of this site.
+- To load the script on every page, add it to `extra_javascript` in `mkdocs.yml`.
+- The addresses of the files are relative to the page as it is served. MkDocs serves `guide.md` at `guide/`: one more `../` than in the Markdown folder.
+- With the instant navigation of Material for MkDocs, the components follow the change of page: a `<source-table>` of the new page loads its data.
+
+Hugo and Jekyll take the same tags in the Markdown or the template of the page, and the script once in the layout, with a version.
+
+### Docusaurus
+
+A page of [Docusaurus](https://docusaurus.io) is MDX: use the React components of `bi-components/react`, inside a component of your site that declares the data of the page in `<BrowserOnly>`:
+
+``` mdx title="docs/revenue.mdx"
+<Metrics>
+  <ValueFilter dimension="channel" type="segmented" />
+  <ScoreCard measure="revenue" compare="year" sparkline="week" />
+  <LineChart measure="revenue" time="week" compare="year" />
+</Metrics>
+```
+
+`docusaurus build` renders each page in Node, where the components cannot run: never `import 'bi-components/components'` at the top of a file, and keep the figures out of the prerendered HTML. The [example](../examples/docusaurus-site.md), a site of metrics documentation ([live](https://unytics.io/bi-components/examples/docusaurus/)), shows the whole site: `<Metrics>`, the light and dark switch, the filters of each page, the definitions read from the file of measures, and where ECharts is served from. Without React, the tags also work as they are in MDX, with the script in `scripts` of `docusaurus.config.js`.
+
+### Markdoc
+
+[Markdoc](https://markdoc.dev) does not let HTML through: a `<bar-chart>` in a Markdoc page is shown as text. Write the tags as Markdoc tags instead, with the config of `bi-components/markdoc`:
+
+``` markdown
+{% score-card measure="revenue" compare=true /%}
+{% bar-chart measure="revenue" by="country" horizontal=true /%}
+```
+
+Each one renders as its element, `<bar-chart measure="revenue" by="country" horizontal>`. Load the script once in the layout of the site. See [Markdoc](generative-ui-catalogs.md#markdoc).
 
 ## Go further
 
 - [Components](../components.md): every tag and its attributes.
 - [Custom charts and scripts](custom-charts.md): `window.dashboard` gives your scripts the same data and filters, and `dashboard.sql()` runs any SQL on the local database.
-- [Theme, formats, language](customization.md).
+- [Theme, layout, formats, language](customization.md).
 
 Examples of this setup:
 

@@ -12,7 +12,7 @@ The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5 
 
 **Complete apps**, in [React](../examples/react-app.md), in [Vue](../examples/vue-app.md) and in [SvelteKit](../examples/svelte-app.md), two for each, with Vite: the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React sandbox app](https://unytics.io/bi-components/examples/react-sandbox/) · [Open the Vue static app](https://unytics.io/bi-components/examples/vue-static/) · [Open the SvelteKit static app](https://unytics.io/bi-components/examples/svelte-static/)
 
-In a documentation site built with React, the same components go in the pages: [Docusaurus](docs-pages.md#in-docusaurus), with a [site of metrics documentation](../examples/docusaurus-site.md) as an example.
+In a documentation site built with React, the same components go in the pages: [Docusaurus](static-page.md#docusaurus), with a [site of metrics documentation](../examples/docusaurus-site.md) as an example.
 
 ## React and Vue components
 

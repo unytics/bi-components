@@ -67,10 +67,8 @@ nav:
     - In your apps:
       - React, Vue, Svelte: guides/frameworks.md
       - Python, FastAPI, Streamlit: guides/python.md
-      - Theme, formats, language: guides/customization.md
-      - Layout: guides/layout.md
+      - Theme, layout, formats, language: guides/customization.md
       - Custom charts and scripts: guides/custom-charts.md
-      - Charts in your docs: guides/docs-pages.md
       - Many apps, one engine: guides/platform.md
     - Run it:
       - Install and versions: guides/install.md
@@ -152,6 +150,9 @@ plugins:
         examples/cube-backend.md: examples/cube.md#through-your-backend
         examples/github-stars.md: examples/conference-proposals.md#github-stars
         examples/mcp-app.md: guides/mcp-apps.md#run-the-example
+        # Merged guides: their page leads to the section that holds them
+        guides/layout.md: guides/customization.md#layout
+        guides/docs-pages.md: guides/static-page.md#charts-in-your-docs
 extra_css:
   - stylesheets/extra.css
 extra:

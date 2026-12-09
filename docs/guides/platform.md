@@ -133,26 +133,15 @@ The look of every dashboard, in every app, comes from one CSS file: the colors, 
 | A sandboxed dashboard | `embedDashboard(container, { resources: ['.../bi-components-theme.css'] })`, or the `resources` prop of `SandboxedDashboard` |
 | A page that uses daisyUI | The five lines that map its colours to the `--bic-*` variables: see [Colors](customization.md#colors). |
 
-The page around the components (the grid, the card of each chart) is `layout.css`, which a Host gives every frame unless `layout: false`. An app with its own design system overrides its rules or leaves it out: see [Layout](layout.md#make-it-yours).
+The page around the components (the grid, the card of each chart) is `layout.css`, which a Host gives every frame unless `layout: false`. An app with its own design system overrides its rules or leaves it out: see [Layout](customization.md#make-it-yours).
 
-A sandboxed frame loads only the files listed in `resources`, and the server of the file must send `Access-Control-Allow-Origin`. Every variable is listed in [Theme, formats, language](customization.md#the-theme-file).
+A sandboxed frame loads only the files listed in `resources`, and the server of the file must send `Access-Control-Allow-Origin`. Every variable is listed in [Theme, layout, formats, language](customization.md#the-theme-file).
 
 A change to the file reaches every app at its next load, with no release. To try a change on one app first, publish it under a new name and point that app to it.
 
 ## Versions
 
-Two numbers, which move apart:
-
-| | What it is | Who chooses |
-|---|---|---|
-| The version of BI Components | `1.10.0`: the tags, the components, the validator | Each app, pinned |
-| The version of the contract | `"1"`: what a query and an answer look like ([schemas](contract.md)) | The engine says it in its capabilities |
-
-**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/bi-components.js`). An app then changes only when its team decides. Until 2.0.0, a minor version may change the tags: see [Install and versions](install.md#versions).
-
-**The engine follows the contract, not the library.** Apps on 1.9.0 and on 1.10.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps.
-
-**Publish the version you support**, in the README of the shared engine: "BI Components 1.10.0, contract 1". A new app starts there.
+Pin the version of BI Components in each app, and let the engine follow the version of the contract: apps on different versions talk to the same engine. See [Install and versions: versions](install.md#versions). Publish the version you support in the README of the shared engine, "BI Components 1.10.0, contract 1": a new app starts there.
 
 ## Upgrading
 

@@ -1,6 +1,6 @@
-# Theme, formats, language
+# Theme, layout, formats, language
 
-Components take their look from the page around them. A few CSS variables, kept in one theme file, cover most needs, in every setup.
+Components take their look from the page around them. A few CSS variables, kept in one theme file, cover most needs, in every setup. An optional stylesheet, `layout.css`, lays out the page around them.
 
 ## The theme file
 
@@ -29,7 +29,7 @@ The same file gives the same look to a page of your own and to a dashboard writt
 
 A variable you leave out keeps its default. The file can come before or after `bi-components.js`. The defaults are in the cascade layer `bic`, so any rule of yours wins, whatever its order or specificity.
 
-The look of each component (text, colours, tables, score cards, filters, the colours of the charts) is in the component itself, and reads these variables. The page around the components (the grid, the card around each chart) is in an optional file, `layout.css`: see [Layout](layout.md).
+The look of each component (text, colours, tables, score cards, filters, the colours of the charts) is in the component itself, and reads these variables. The page around the components (the grid, the card around each chart) is in an optional file, `layout.css`: see [Layout](#layout).
 
 ## Colors
 
@@ -115,6 +115,75 @@ window.dashboard.sync({ theme: { mode: 'dark' } });   // or 'light'
 ```
 
 Nothing is reloaded and no query is sent again. A print is always light.
+
+## Layout
+
+Each component carries its own look in its shadow DOM, so a page with only `bi-components.js` already looks right. `layout.css` only arranges the page around the components, in the light DOM: the grid of the page, the score cards in one row, the card around each chart and table, the headings and paragraphs. A dashboard written as tags in reading order, with no CSS and no class, looks finished with it. A Host or an app with its own design system, which puts charts in its own cards, leaves it out and gets no double frame.
+
+- The page is a column of blocks with one gap between them, on a grid of 12 columns.
+- Consecutive `<score-card>`s share one row, in equal columns: up to four in a row, two on a tablet, and the value shrinks to fit. Consecutive filters share one row too.
+- Each chart, table and score card sits in a card: the surface colour, a fine edge, no shadow.
+- Headings, paragraphs and `<tab-group>` take the whole width. A paragraph stops at 72 characters.
+- Below 600 px wide, everything stacks in one column. The page does not scroll sideways.
+- A print has no background, and charts and cards are not cut across two sheets.
+
+Two classes, for what the order of the tags cannot say:
+
+| Class | |
+|---|---|
+| `bic-row` | On a `<div>`: its children side by side, in equal columns that end together, stacked below 600 px. |
+| `bic-dashboard` | On any element of a page of your own: its children get the layout above. A page that links `layout.css`, and a frame of `embedDashboard`, get it on `<body>`. |
+
+``` html
+<h1>Sales</h1>
+<period-filter presets="all,90d,ytd"></period-filter>
+<score-card measure="revenue" compare="year"></score-card>
+<score-card measure="orders" compare="year"></score-card>
+<score-card measure="avg_order_value" compare="year"></score-card>
+<div class="bic-row">
+  <bar-chart measure="revenue" by="country" title="Revenue by country"></bar-chart>
+  <line-chart measure="revenue" time="month" title="Revenue by month"></line-chart>
+</div>
+<data-table by="country" measure="revenue, orders" title="Countries"></data-table>
+```
+
+Tabs are a component, [`<tab-group>`](../components.md#tabs): they need behaviour (keys, roles for a screen reader, a print that shows every tab).
+
+### Use it
+
+**A page of your own**, one line, before or after the script:
+
+``` html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.10.0/dist/layout.css">
+```
+
+It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to `bi-components.js` on this site, and in the static files of the Python package. Without `data-theme` on `<html>`, the page follows the light or dark mode of the system.
+
+**A Host** gives `layout.css` to every frame, from the folder of `bi-components.js`; `layout: false` leaves it out: see [In a sandboxed frame](#in-a-sandboxed-frame).
+
+**A model**: one line of the system prompt is enough. The playground says: *the tags in reading order, no CSS and no class: the frame lays them out. `<div class="bic-row">` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line.
+
+### Make it yours
+
+Three levels, from the smallest change, in a page of your own or from a Host:
+
+1. **Set variables.** The colours, the font, the corners and the gap are the `--bic-*` variables of the [theme file](#the-theme-file): a `<link>` in a page, `resources` or `css` in a Host. The components, the charts and `layout.css` read the same ones.
+2. **Override a rule.** Every rule of `layout.css` is in the cascade layer `bic`, with selectors of no specificity (`:where()`). Any rule of yours wins, whatever its order or its selector:
+
+    ``` css
+    body { max-width: 1200px; margin-inline: auto; }
+    bar-chart, line-chart { border-radius: 0; box-shadow: 0 1px 2px #0002; }
+    ```
+
+    From a Host: `css: ':where(body) { max-width: 1200px; margin: auto; }'`.
+
+3. **Leave it out.** Do not link it, or `layout: false` in a Host, with your own stylesheet in `resources`; describe its classes in the prompt. The components keep their look; the page is yours.
+
+Inside a component, rules of the page do not reach: use the variables, or the [parts](#parts) it shows.
+
+### Why classes, not layout components
+
+The layout could have been components (`<dashboard-row>`, `<dashboard-card>`). The order of the tags and two classes are better here: a model has nothing to learn but `bic-row`, and a wrong class does no harm; the page is laid out before any script runs, and in a print copy; a Host with its own design system drops one stylesheet instead of restyling each component; and any CSS rule overrides it, as for the rest of the page. Tabs need behaviour (keys, roles, a print that shows every tab), so they are a component: its tab list is in its shadow DOM, and the `<section>`s it holds stay in the page, where `layout.css` lays them out.
 
 ## Number formats
 
@@ -214,7 +283,19 @@ Give each chart a `title`: it is the first thing read.
 
 ## In a sandboxed frame
 
-The Host sets all of this from outside, for dashboards it did not write:
+The Host sets all of this from outside, for dashboards it did not write. A frame starts with the components and `layout.css`, from the folder of `bi-components.js`; the model writes no CSS and no class but `bic-row`.
+
+``` js
+embedDashboard(element, {
+  html, resolveQuery,
+  resources: ['/brand/bi-components-theme.css'],   // stylesheets and scripts every dashboard gets
+  css: ':root { --bic-primary: #4f46e5; }',        // your own rules, after the stylesheets
+  theme: 'dark',
+  lang: 'en',
+});
+```
+
+The rule behind every option: **the Host decides, the dashboard never does.** The list of files is in your code, and the policy of the frame is fixed before the first line of the dashboard is read. A dashboard cannot import a library by its address: one you want every dashboard to have goes in `resources`. Those files must be served with `Access-Control-Allow-Origin`, as jsDelivr and GitHub Pages do; `css` is written in each frame, with no request.
 
 | | In a page of your own | In a sandbox, from the Host |
 |---|---|---|
@@ -226,6 +307,26 @@ The Host sets all of this from outside, for dashboards it did not write:
 | Texts of the components | `BIComponents.setMessages(lang, texts)` | `state: { variables: { messages: { [lang]: texts } } }` |
 | Locale of numbers | `window.dashboard.sync({ variables: { locale } })` | `state: { variables: { locale } }` |
 | The page around the components | `<link rel="stylesheet" href=".../layout.css">` | Included by default; `layout: false` leaves it out |
-| A CSS framework | Your page loads what it wants | The `resources` option |
+| A CSS framework | Your page loads what it wants | The `resources` option (below) |
+| The title read by screen readers | The page's own | The `title` option |
 
-See [Give dashboards a look](sandbox.md#6-give-dashboards-a-look).
+All the options of `embedDashboard`: [JavaScript API](api.md#options).
+
+### A CSS framework for generated dashboards
+
+A framework the model already knows is an option too: it writes class names only. A Host can give its frames [daisyUI](https://daisyui.com/) and the [Tailwind browser runtime](https://tailwindcss.com/docs/installation/play-cdn), with `layout: false`:
+
+``` js
+embedDashboard(element, {
+  html, resolveQuery, layout: false,
+  resources: [
+    'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
+    'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',
+  ],
+  css: ':root { --bic-bg: var(--color-base-100); --bic-fg: var(--color-base-content); --bic-border: var(--color-base-300); --bic-primary: var(--color-primary); }',
+});
+```
+
+- Both are a single file with no dependency, and work in the sandbox as they are.
+- Map the daisyUI colours to the `--bic-*` variables once, as above: see [Colors](#colors).
+- The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see [the system prompt](generative-ai.md#the-system-prompt). It costs more characters than the one line on `layout.css`, and the Tailwind runtime is a script that compiles classes in each frame.
