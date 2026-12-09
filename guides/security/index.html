@@ -16,7 +16,7 @@
         <link rel="prev" href="../install/">
       
       
-        <link rel="next" href="../observability/">
+        <link rel="next" href="../api/">
       
       
         
@@ -1912,34 +1912,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../conversation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The conversation loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../evals/" class="md-nav__link">
         
   
@@ -1947,7 +1919,7 @@
   <span class="md-ellipsis">
     
   
-    Evaluations
+    Evaluations and observability
   
 
     
@@ -2572,34 +2544,6 @@
   
 </nav>
       
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../observability/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Observability
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -3714,7 +3658,7 @@
 <li><strong>Anything the Host stores or shows to other people is a way out.</strong> The dashboard chooses the filter values, the options and the text of its error reports. If the Host saves that state in a shared place (a saved view, a shareable URL) or shows a dashboard's errors to its author, the author can encode the viewer's data in it and read it later.<ul>
 <li>Keep what comes from the iframe private to the viewer. Do not persist it in anything the author can read.</li>
 <li>Never give <code>onRuntimeError</code> messages to the author or to a shared log without review. <code>embedDashboard</code> clips them (500 characters, 2000 for the stack) and bounds filter values (256 characters), which limits the volume but does not close the channel.</li>
-<li>The same holds for the events of <code>onEvent</code> (see <a href="../observability/">Observability</a>): they hold no data row, but the names of a refused query and the message of a runtime error are written by the dashboard. Keep the log private to your team.</li>
+<li>The same holds for the events of <code>onEvent</code> (see <a href="../evals/#observability">Observability</a>): they hold no data row, but the names of a refused query and the message of a runtime error are written by the dashboard. Keep the log private to your team.</li>
 </ul>
 </li>
 <li><strong><code>variables</code> are readable by the dashboard.</strong> Never put tokens, e-mail addresses or anything secret in them.</li>

@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unytics.io/bi-components/guides/api/">
       
       
-        <link rel="prev" href="../observability/">
+        <link rel="prev" href="../security/">
       
       
         <link rel="next" href="../../compare/">
@@ -1912,34 +1912,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../conversation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The conversation loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../evals/" class="md-nav__link">
         
   
@@ -1947,7 +1919,7 @@
   <span class="md-ellipsis">
     
   
-    Evaluations
+    Evaluations and observability
   
 
     
@@ -2374,34 +2346,6 @@
     
   
     Security model
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../observability/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Observability
   
 
     
@@ -3732,7 +3676,7 @@
 </tr>
 </tbody>
 </table>
-<p>The page dispatches <code>dashboard-ready</code> on <code>document</code> each time a connector installs <code>window.dashboard</code>. With <code>&lt;source-api&gt;</code>, it also dispatches <code>bic:event</code> for each query answered or refused, the first figure and the first render: see <a href="../observability/#on-a-page-with-source-api">Observability</a>.</p>
+<p>The page dispatches <code>dashboard-ready</code> on <code>document</code> each time a connector installs <code>window.dashboard</code>. With <code>&lt;source-api&gt;</code>, it also dispatches <code>bic:event</code> for each query answered or refused, the first figure and the first render: see <a href="../evals/#on-a-page-with-source-api">Observability</a>.</p>
 <h2 id="the-query">The query<a class="headerlink" href="#the-query" title="Permanent link">¶</a></h2>
 <p>What a component sends, and what <code>query()</code> takes. The presence of the <code>table</code> attribute decides its mode.</p>
 <h3 id="named-measures-no-table">Named measures: no <code>table</code><a class="headerlink" href="#named-measures-no-table" title="Permanent link">¶</a></h3>
@@ -3989,7 +3933,7 @@
 </tr>
 <tr>
 <td><code>onEvent(event)</code></td>
-<td>What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with <code>type</code>, <code>time</code> and <code>dashboard</code>, never a data row. An error it throws never reaches the dashboard. See <a href="../observability/">Observability</a>.</td>
+<td>What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with <code>type</code>, <code>time</code> and <code>dashboard</code>, never a data row. An error it throws never reaches the dashboard. See <a href="../evals/#observability">Observability</a>.</td>
 </tr>
 <tr>
 <td><code>dashboardId</code></td>
@@ -4142,7 +4086,7 @@
 </table>
 <p>The page of that resource calls <code>showMcpDashboard(element, { resources, css, lang })</code>. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in <code>embedDashboard</code> the <code>structuredContent.html</code> of each result of the tool, never its arguments. Its queries go to the tool <code>run_queries</code> as <code>{ queries: { id: query } }</code>, and it expects <code>structuredContent: { answers: { id: { rows, meta } | { error } } }</code>. Other options: <code>queryTool</code> (<code>'run_queries'</code>), <code>timeoutMs</code> (30,000), <code>describe</code> (<code>true</code>: tell the model what is on screen after each change, with <code>describeView</code>), <code>onError(error)</code>.</p>
 <h2 id="createconversationoptions"><code>createConversation(options)</code><a class="headerlink" href="#createconversationoptions" title="Permanent link">¶</a></h2>
-<p>The conversation loop: <code>createConversation({ model, measures }).ask(question)</code> sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns <code>{ ok, html, reply, problems, warnings, corrections, attempts, history, id }</code>. Also <code>import { createConversation } from 'bi-components/conversation'</code>. The options, the events and the Python and Streamlit versions are in <a href="../conversation/">The conversation loop</a>.</p>
+<p>The conversation loop: <code>createConversation({ model, measures }).ask(question)</code> sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns <code>{ ok, html, reply, problems, warnings, corrections, attempts, history, id }</code>. Also <code>import { createConversation } from 'bi-components/conversation'</code>. The options, the events and the Python and Streamlit versions are in <a href="../generative-ai/#the-conversation-loop">The conversation loop</a>.</p>
 <h2 id="the-json-form">The JSON form<a class="headerlink" href="#the-json-form" title="Permanent link">¶</a></h2>
 <p>The same tags as JSON, one to one with the HTML, for what speaks JSON: the input or the result of a tool, a catalog of A2UI, a structured output. Exported by <code>bi-components-host.js</code>, and by <code>src/dashboard_json.js</code>, which runs in Node.</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dashboardToHtml</span><span class="p">,</span><span class="w"> </span><span class="nx">dashboardFromHtml</span><span class="p">,</span><span class="w"> </span><span class="nx">validateDashboardJson</span><span class="p">,</span><span class="w"> </span><span class="nx">dashboardJsonSchema</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>

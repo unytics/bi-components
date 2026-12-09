@@ -57,8 +57,7 @@
 ## Guides · Generative AI
 
 - [Generative AI](https://unytics.io/bi-components/guides/generative-ai/)
-- [The conversation loop](https://unytics.io/bi-components/guides/conversation/)
-- [Evaluations](https://unytics.io/bi-components/guides/evals/)
+- [Evaluations and observability](https://unytics.io/bi-components/guides/evals/)
 - [A2UI, json-render and Markdoc catalogs](https://unytics.io/bi-components/guides/generative-ui-catalogs/)
 - [MCP Apps, in Claude or ChatGPT](https://unytics.io/bi-components/guides/mcp-apps/)
 
@@ -76,7 +75,6 @@
 
 - [Install and versions](https://unytics.io/bi-components/guides/install/)
 - [Security model](https://unytics.io/bi-components/guides/security/)
-- [Observability](https://unytics.io/bi-components/guides/observability/)
 - [JavaScript API](https://unytics.io/bi-components/guides/api/)
 
 ## Compare

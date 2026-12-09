@@ -5298,7 +5298,7 @@ embedDashboard(element, {
 
 Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the [security model](security.md#what-your-application-must-do).
 
-To log what happens (each query answered or refused, the time to the first figure, errors), give `onEvent`: see [Observability](observability.md).
+To log what happens (each query answered or refused, the time to the first figure, errors), give `onEvent`: see [Observability](evals.md#observability).
 
 ### The selection in the address
 
@@ -7277,26 +7277,13 @@ The playground is a chat with recorded conversations. For each answer you can se
   <div class="flow__box flow__box--yours"><strong>Your application</strong>Checks every query, applies the viewer's rights, answers</div>
 </div>
 
-1. Your chat sends the conversation to a model, with a **system prompt** that describes the components and your data dictionary.
-2. The model answers with HTML. Your application gives it to `embedDashboard`, which shows it in a **sandboxed frame**.
-3. The components ask for data. Your engine refuses the names it does not know, applies the viewer's rights and answers. The page checks the shape of each query first, to give the model a quick error.
-4. A refused query shows its reason in the component. Send that text back to the model: the next version is fixed.
-
-Steps 2 and 3 are what this project provides, and they are the [sandbox setup](sandbox.md), unchanged: it does not depend on who wrote the HTML. Steps 1 and 4 are a few lines around the model of your choice.
+The model gets a **system prompt** that describes the tags and your data dictionary, and answers with HTML. The [conversation loop](#the-conversation-loop) checks that HTML and sends the problems back to the model. `embedDashboard` shows what passed in a **sandboxed frame**, whose components ask your engine for data: it refuses the names it does not know, applies the viewer's rights and answers. Everything after the model is the [sandbox setup](sandbox.md), unchanged: it does not depend on who wrote the HTML.
 
 ## Why this format suits a model
 
-Letting a model write what your users will run is first a security question. That is where most of the work went:
-
-- **What it writes is contained.** Generated HTML and JavaScript run in a sandboxed frame that can reach no server. They cannot read your page, its cookies or its tokens, and cannot send data anywhere.
-- **Your engine decides.** The frame can only *ask* your application for data, with names and values. Your engine checks each request on the server and refuses anything you did not allow; the check in the browser is a first line, not the boundary.
-- **The viewer's rights apply, whoever wrote the page.** Row-level security is added by your application for the person looking at the dashboard. A dashboard shared by someone else never shows more than its viewer may see.
-- **Mistakes are visible, not dangerous.** A refused request shows its reason in the component, which is also what you feed back to the model.
-
-The format itself helps too:
-
-- **Small and declarative.** `<bar-chart measure="revenue" by="country">` is the whole chart. There is no code to get wrong, no library version, no build.
-- **Custom code is possible, and contained.** When no component fits, the model can write a script with [ECharts](https://echarts.apache.org/) and the same data access as the components. It runs in the same sandbox.
+- **What it writes is contained.** The HTML and its scripts run in a frame that can reach no server and cannot read your page. Your engine checks every request on the server, with the rights of the viewer, whoever wrote the page. See the [security model](security.md).
+- **Small and declarative.** `<bar-chart measure="revenue" by="country">` is the whole chart. There is no code to get wrong, no library version, no build. When no tag fits, the model can write a script with [ECharts](https://echarts.apache.org/) and the same data access, in the same sandbox.
+- **Mistakes are visible, not dangerous.** The validator and a refused query say what is wrong, in words the model reads: it corrects the page in one turn.
 - **Iteration is cheap.** "Compare with last year" changes one attribute. The whole page is small enough to be rewritten at each turn.
 
 ## The system prompt
@@ -7393,58 +7380,152 @@ import { MANIFEST, componentsReference } from 'bi-components/manifest';
 const reference = componentsReference(MANIFEST, { capabilities, setup: 'sandbox' });
 ```
 
-For an engine of named measures, it leaves out `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>` and `<table-columns>`: about 2,400 characters. With `setup: 'sandbox'`, for a dashboard in a sandboxed frame, it leaves out what the frame refuses or ignores: the sources, `where` and `<url-state>` (the app keeps the selection in its address). In Python: `components_reference(capabilities=..., setup="sandbox")`. The conversation loop, the MCP server and the evaluations do it for you.
+For an engine of named measures, it leaves out `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>` and `<table-columns>`: about 2,400 characters. With `setup: 'sandbox'`, it leaves out what a sandboxed frame refuses or ignores: the sources, `where` and `<url-state>` (the app keeps the selection in its address). In Python: `components_reference(capabilities=..., setup="sandbox")`. The conversation loop, the MCP server and the evaluations do it for you.
 
 Things that work well in practice:
 
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.
 - **Forbid CSS, and let the frame lay the page out.** A Host gives every dashboard [`layout.css`](layout.md): the model writes the tags in reading order, with `<div class="bic-row">` for charts side by side and `<tab-group>` for tabs, and one line of the prompt says so. A [CSS framework](sandbox.md#a-css-framework-for-generated-dashboards) the model knows (daisyUI, Tailwind) is an option, for a product that uses it already; it needs more lines in the prompt.
-- **Feed errors back.** When a component shows "Unknown metrics: profit_margin", send that text to the model: it corrects the page in one turn. The playground has a recorded example of this.
 - **Keep charts to one or two measures.** A bar, line or area chart takes several (`measure="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
 
-## Connect a model
+## The conversation loop
 
-The library does the loop: [The conversation loop](conversation.md) (`createConversation` in JavaScript, `Conversation` in Python, `conversation` in Streamlit). You give it a function that calls your model. What it does:
-
-1. **Ask.** Send the conversation and the system prompt, with your dictionary filled in, to the model.
-2. **Extract.** Take the HTML block of its answer.
-3. **Show.** Give it to the dashboard you embedded: `dashboard.load(html)`.
-4. **Correct.** When a component reports an error (`onRuntimeError` for a script, the text of a refused query from your `resolveQuery`), send it back as the next message.
-
-Between 2 and 3, [check the HTML](#check-before-you-show): most mistakes are caught before the dashboard is displayed. The example below is that loop written by hand.
-
-Nothing else changes when the author is a model: the sandbox, the validation and your engine are those of the [sandbox setup](sandbox.md).
-
-In an assistant such as Claude or ChatGPT, the loop is the conversation itself: an MCP server gives the model a tool that checks and shows the dashboard. See [MCP Apps](mcp-apps.md). In [Open WebUI](../examples/open-webui.md), the open-source chat interface, a tool server does the same: its tool checks the dashboard with the Python validator and answers with the page Open WebUI shows. Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person; it will run with *their* rights.
-
-## Check before you show
-
-Some mistakes of a model show nothing at all: a tag that does not exist (`<scatter-plot>`, for `<scatter-chart>`), a self-closed tag (`<bar-chart ... />`, which swallows the rest of the page), an attribute that does not exist (`group-by`). `validateDashboard` reads the HTML and finds them before anyone sees the dashboard. Each problem says where, what and how to fix it, so the loop is: generate, validate, give the problems back to the model, show only what passes.
-
-Two of them are warnings, not errors, since a page may use its own elements and attributes: a custom element that is not a component (`<scatter-plot>`, or `<my-widget>`), and an attribute that looks like one of the component but is not (`group-by`). Any other attribute is accepted. A model has no elements or attributes of its own: give these two warnings back too, as below.
+A question goes to your model, the model writes a dashboard, the validator checks it, the problems go back to the model, and only a dashboard that passes is shown. The library does this loop for you: `createConversation` in JavaScript, [`Conversation`](#in-python) in Python, [`conversation`](#in-streamlit) in Streamlit. The model call stays yours: no provider is built in.
 
 ``` js
-import { embedDashboard, validateDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+import { createConversation, embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
 
-const dictionary = { metrics: ['revenue', 'orders'], dimensions: ['country', 'channel'], attributes: [] };
-const dashboard = embedDashboard(container, { html: '', resolveQuery });
+const dashboard = embedDashboard(element, { resolveQuery });
+const conversation = createConversation({ model, measures });   // measures: the JSON of your file of measures
 
-async function answer(messages) {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const html = extractHtml(await askModel(messages));  // your model, your extraction
-    const { errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary });
-    // The model has no elements or attributes of its own: for it, these are mistakes
-    const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'unknown-attribute'].includes(warning.code))];
-    if (!problems.length) {
-      return dashboard.load(html);
-    }
-    const report = problems.map((error) => `line ${error.line}: ${error.message}`).join('\n');
-    messages = [...messages, { role: 'assistant', content: html }, { role: 'user', content: `Fix these errors:\n${report}` }];
-  }
+const answer = await conversation.ask('Revenue by country, compared with last year');
+if (answer.ok) {
+  dashboard.load(answer.html);
 }
 ```
 
-With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows; with its `synonyms`, `measure="turnover"` gets `Did you mean "revenue"?`. A [file of measures](measures.md#the-validator) gives this dictionary. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
+`model` is a function you write, a few lines around the SDK of your provider. Keep the key of your provider on your server: in a browser, `model` calls your own endpoint, which calls the model.
+
+``` js
+async function model({ system, messages }) {
+  // system: the system prompt. messages: [{ role: 'user' | 'assistant', content: text }]
+  const response = await fetch('/api/model', { method: 'POST', body: JSON.stringify({ system, messages }) });
+  return (await response.json()).text;   // the text of the model
+}
+```
+
+### What `ask` does
+
+1. Sends the **system prompt** and the conversation to `model`. The prompt has three parts: short instructions, the [reference of the tags](#the-system-prompt) without what the frame and your engine refuse, and your data dictionary.
+2. Takes the **HTML block** of the answer: the last ` ```html ` block, or the answer itself when it is only HTML. The text around it is the `reply`.
+3. **Validates** it with [`validateDashboard`](#check-before-you-show), with your names and `setup: 'sandbox'`. An unknown tag or attribute is a problem too: a model has none of its own.
+4. When there are problems, sends them back as the next message, and goes back to 1. **Two corrections** at most (`maxCorrections`).
+5. Returns the last answer:
+
+| Field | |
+|---|---|
+| `ok` | The dashboard has no problem. Show it only then. |
+| `html` | The dashboard. `null` when the model wrote no HTML. |
+| `reply` | The sentences of the model, without the HTML. |
+| `problems` | What is still wrong: `{ code, line, message }`. Empty when `ok`. |
+| `warnings` | The other warnings of the validator. |
+| `corrections` | How many times the problems went back to the model. |
+| `attempts` | Each answer of the model, with its problems. |
+| `history` | The conversation for the next question: this question and the last answer, not the corrections. |
+| `id` | The conversation id and the number of the question: `sales-3`. Give it to the dashboard (`dashboardId`) so its events and those of the loop go together. |
+
+The conversation keeps its `history`: the next `ask` goes on from it. `ask(question, history)` uses another one, for a conversation you stored.
+
+Some mistakes only show when the dashboard runs: a query your engine refuses, a script that fails. Send their texts back as the next question:
+
+``` js
+import { correctionMessage } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+const shown = [];   // filled by onEvent of embedDashboard: query_refused (error), runtime_error (message)
+const fixed = await conversation.ask(correctionMessage(shown));
+```
+
+### Options
+
+| Option | |
+|---|---|
+| `model` | Your function `({ system, messages }) => text`. Required. |
+| `measures` | The JSON of a [file of measures](measures.md): names, labels, descriptions and synonyms for the prompt and the validator. |
+| `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](contract.md)). The reference in the prompt then leaves out what the engine refuses. |
+| `dictionary` | Or the names alone: `{ metrics, dimensions, attributes, synonyms }`. |
+| `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
+| `system` | Replace the whole system prompt. The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) gives its own. |
+| `maxCorrections` | 2. |
+| `strictWarnings` | The warnings treated as problems: `['unknown-tag', 'unknown-attribute']`. |
+| `validate` | Another validator: `(html) => ({ errors, warnings })`. |
+| `onEvent` | The events of the loop, below. |
+| `id` | Names the conversation in the events. |
+| `history` | A stored conversation to go on from. |
+
+`systemPrompt`, `dictionaryText`, `extractHtml` and `correctionMessage` are exported too, to build your own loop from the same parts.
+
+### Events
+
+With `onEvent`, as for [embedDashboard](evals.md#observability):
+
+| `type` | Fields besides `type`, `time`, `dashboard` (the `id` of the answer) |
+|---|---|
+| `question` | `question`, `turn` |
+| `validation` | `attempt`, `ok`, `errors` (the messages) |
+| `correction` | `attempt`, `reason` (`validation` or `no-html`), `errors` |
+| `answer` | `question`, `ok`, `corrections`, `html`, `duration_ms`, `model_ms` |
+| `model_error` | `attempt`, `message`. The error of `model` is then thrown to you. |
+
+With the `query` events of the dashboard that shows the answer, an `answer` is what an [evaluation case](evals.md#from-a-logged-question-to-an-evaluation-case) needs.
+
+### In Python
+
+``` python
+from bi_components import Conversation, load_measures
+
+def model(*, system, messages):
+    return my_client.complete(system=system, messages=messages)   # your provider: returns the text
+
+conversation = Conversation(model, measures=load_measures("measures.yaml"))
+answer = conversation.ask("Revenue by country, compared with last year")
+if answer["ok"]:
+    show(answer["html"])
+```
+
+The same loop, the same prompt, the same messages, and the same fields in a dict (`max_corrections`, `strict_warnings`, `on_event`). The validator is [`validate_dashboard`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. It also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension. `validate=` takes another validator.
+
+### In Streamlit
+
+``` python
+from bi_components import Conversation
+from bi_components.streamlit import conversation
+
+conversation(Conversation(model, measures=measures), resolve_query=resolve, key="chat")
+```
+
+It draws the questions and the replies, a [dashboard](python.md#streamlit) for each answer that passed, the problems of one that did not, and a box for the next question. When a dashboard shows errors, a button sends them back to the model. The history is kept in the session, under `key`, so the `Conversation` can be created at each run. It takes the arguments of `dashboard` (`height`, `theme`, `state`, `on_event`) for every dashboard, and `show_html=True` adds the HTML under each one. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) runs it with a toy model that needs no key.
+
+### In a chat you do not build
+
+In an assistant such as Claude or ChatGPT, the loop is the conversation itself: an MCP server gives the model a tool that checks and shows the dashboard. See [MCP Apps](mcp-apps.md). In [Open WebUI](../examples/open-webui.md), the open-source chat interface you host, with the model of your choice, a tool server does the same, in Python: its tool checks the dashboard with `validate_dashboard`, and its answer is the page Open WebUI shows in the conversation.
+
+Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person: it runs with *their* rights.
+
+## Check before you show
+
+Some mistakes of a model show nothing at all: a tag that does not exist (`<scatter-plot>`, for `<scatter-chart>`), a self-closed tag (`<bar-chart ... />`, which swallows the rest of the page), an attribute that does not exist (`group-by`). `validateDashboard` reads the HTML and finds them before anyone sees the dashboard. Each problem says where, what and how to fix it.
+
+``` js
+import { validateDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+const dictionary = { metrics: ['revenue', 'orders'], dimensions: ['country', 'channel'], attributes: [] };
+const { errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary });
+// The model has no elements or attributes of its own: for it, these are mistakes
+const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'unknown-attribute'].includes(warning.code))];
+const report = problems.map((problem) => `line ${problem.line}: ${problem.message}`).join('\n');   // for the model
+```
+
+An unknown element (`<my-widget>`) and an attribute that looks like one of the component (`group-by`) are warnings, not errors, since a page may have its own; any other attribute is accepted. The conversation loop treats both as problems. With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows; with its `synonyms`, `measure="turnover"` gets `Did you mean "revenue"?`. A [file of measures](measures.md#the-validator) gives this dictionary. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
 
 On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:
 
@@ -7476,7 +7557,7 @@ Give the model `dashboardJsonSchema({ descriptions: false })` as the input of a 
 
 The [**Vercel AI SDK** example](../examples/ai-sdk.md) draws a dashboard as the result of a tool, in a React app: the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
 
-On **CopilotKit**, the same tool is a frontend tool that takes the HTML. Its handler answers the model with the errors, its render draws a dashboard that passed. `validateDashboard` comes from `bi-components/validate`, `capabilities` is what your engine answered to `{ mode: 'capabilities' }`, and `Dashboard` calls `embedDashboard`, as in the AI SDK example:
+On **CopilotKit**, the same tool is a frontend tool that takes the HTML. Its handler answers the model with the errors, its render draws a dashboard that passed. `validateDashboard` comes from `bi-components/validate`, and `Dashboard` calls `embedDashboard`, as in the AI SDK example:
 
 ``` tsx
 const check = (html) =>
@@ -7496,33 +7577,20 @@ useFrontendTool({
 });
 ```
 
-In a chat interface you run rather than build, [**Open WebUI**](../examples/open-webui.md), the tool is on a server of yours, in Python: it checks the HTML with `validate_dashboard`, and its answer is the page shown in the conversation.
+An agent built on A2UI or json-render places components from a catalog instead: BI Components ships one for each, `bi-components/a2ui` and `bi-components/json-render`, with your measures in their instructions and the validator on what the agent wrote. `bi-components/markdoc` gives the tags as Markdoc tags, for an agent or a site that writes Markdoc. See [A2UI, json-render and Markdoc catalogs](generative-ui-catalogs.md), and [the same conversation in the three formats](../examples/generative-ui/README.md).
 
-An agent built on A2UI or json-render places components from a catalog instead: BI Components ships one for each, `bi-components/a2ui` and `bi-components/json-render`, with your measures in their instructions and the validator on what the agent wrote. See [A2UI, json-render and Markdoc catalogs](generative-ui-catalogs.md). The same page shows `bi-components/markdoc`, the tags as Markdoc tags, for an agent or a site that writes Markdoc.
-
-## A semantic layer, or SQL expressions
+## Named measures, or SQL expressions
 
 Both work, with the same components and the same sandbox. You choose what the model is allowed to ask for:
 
 | | The model writes | Your application checks | Choose it when |
 |---|---|---|---|
 | **Named measures** | Names of your dictionary: `measure="revenue" by="country"` | That each name exists; it then computes the measure its own way | You have governed definitions (a semantic layer, dbt metrics, SQL views) and want one definition of each figure |
-| **SQL expressions** | Expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | Your engine refuses statements, sub-queries and unsafe functions, and accepts only the tables and columns you expose (the Host checks first, as a convenience) | You want the model to explore tables freely, without defining measures first |
+| **SQL expressions** | Expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | Your engine refuses statements, sub-queries and unsafe functions, and accepts only the tables and columns you expose (the Host checks first, as a convenience) | You want the model to explore the data freely, without defining measures first |
 
 In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. One application can accept both, and also queries it holds by their names. The playground uses named measures; the [direct SQL example](../examples/sandbox-direct-queries/index.html) shows the other way, with the SQL that was run. In code: [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries).
 
-## What a generated dashboard can and cannot do
-
-A dashboard written by a model, or by another user, is untrusted code. It runs with the rights of the **viewer**, not of its author.
-
-| It can | It cannot |
-|---|---|
-| Ask for what your engine allows (measures of the dictionary, or expressions on exposed tables), within the viewer's rights | Send a SQL statement or a sub-query, or get a measure, table or column your engine refuses |
-| Display anything inside its frame, including custom charts | Read your page, cookies, storage or tokens |
-| Set filters and options | See more rows than the viewer is allowed to |
-| | Send data to another server |
-
-The details, including what remains your application's responsibility, are in the [security model](security.md).
+A generated dashboard runs with the rights of its **viewer**, not of its author: it can ask for what your engine allows and set filters, but never read your page, see more rows than the viewer may, or send data to another server. What remains your application's responsibility is in the [security model](security.md).
 
 ## Want this on your data?
 
@@ -7530,140 +7598,16 @@ The playground runs on sample data. Setting it up in a company means plugging yo
 
 ---
 
-Page: The conversation loop
-Address: https://unytics.io/bi-components/guides/conversation/
-
-# The conversation loop
-
-A question goes to your model, the model writes a dashboard, the validator checks it, the problems go back to the model, and only a dashboard that passes is shown. The library does this loop for you, in JavaScript and in Python. The model call stays yours: no provider is built in.
-
-``` js
-import { createConversation, embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
-
-const dashboard = embedDashboard(element, { resolveQuery });
-const conversation = createConversation({ model, measures });   // measures: the JSON of your file of measures
-
-const answer = await conversation.ask('Revenue by country, compared with last year');
-if (answer.ok) {
-  dashboard.load(answer.html);
-}
-```
-
-`model` is a function you write, a few lines around the SDK of your provider:
-
-``` js
-async function model({ system, messages }) {
-  // system: the system prompt. messages: [{ role: 'user' | 'assistant', content: text }]
-  const response = await fetch('/api/model', { method: 'POST', body: JSON.stringify({ system, messages }) });
-  return (await response.json()).text;   // the text of the model
-}
-```
-
-Keep the key of your provider on your server: in a browser, `model` calls your own endpoint, which calls the model.
-
-## What `ask` does
-
-1. Sends the **system prompt** and the conversation to `model`. The prompt has three parts: short instructions, the [reference of the tags](https://unytics.io/bi-components/dist/components-reference.txt), and your data dictionary. The reference leaves out what the sandboxed frame refuses or ignores (the sources, `where`, `<url-state>`), and with `capabilities` what your engine refuses: for an engine of named measures, `table`, `date-column`, `bins`.
-2. Takes the **HTML block** of the answer: the last ` ```html ` block, or the answer itself when it is only HTML. The text around it is the `reply`.
-3. **Validates** it with [`validateDashboard`](generative-ai.md#check-before-you-show), with your names and `setup: 'sandbox'`. An unknown tag or attribute is a problem too: a model has none of its own.
-4. When there are problems, sends them back as the next message, and goes back to 1. **Two corrections** at most (`maxCorrections`).
-5. Returns the last answer:
-
-| Field | |
-|---|---|
-| `ok` | The dashboard has no problem. Show it only then. |
-| `html` | The dashboard. `null` when the model wrote no HTML. |
-| `reply` | The sentences of the model, without the HTML. |
-| `problems` | What is still wrong: `{ code, line, message }`. Empty when `ok`. |
-| `warnings` | The other warnings of the validator. |
-| `corrections` | How many times the problems went back to the model. |
-| `attempts` | Each answer of the model, with its problems. |
-| `history` | The conversation for the next question: this question and the last answer, not the corrections. |
-| `id` | The conversation id and the number of the question: `sales-3`. Give it to the dashboard (`dashboardId`) so its events and those of the loop go together. |
-
-The conversation keeps its `history`: the next `ask` goes on from it. `ask(question, history)` uses another one, for a conversation you stored.
-
-## After the dashboard is shown
-
-The validator reads text. Some mistakes only show when the dashboard runs: a query your engine refuses, a script that fails. Send their texts back as the next question:
-
-``` js
-import { correctionMessage } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
-
-const shown = [];   // filled by onEvent of embedDashboard: query_refused (error), runtime_error (message)
-const fixed = await conversation.ask(correctionMessage(shown));
-```
-
-## Options
-
-| Option | |
-|---|---|
-| `model` | Your function `({ system, messages }) => text`. Required. |
-| `measures` | The JSON of a [file of measures](measures.md): names, labels, descriptions and synonyms for the prompt and the validator. |
-| `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](contract.md)). The reference in the prompt then leaves out what the engine refuses. |
-| `dictionary` | Or the names alone: `{ metrics, dimensions, attributes, synonyms }`. |
-| `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
-| `system` | Replace the whole system prompt. The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) gives its own. |
-| `maxCorrections` | 2. |
-| `strictWarnings` | The warnings treated as problems: `['unknown-tag', 'unknown-attribute']`. |
-| `validate` | Another validator: `(html) => ({ errors, warnings })`. |
-| `onEvent` | The events of the loop, below. |
-| `id` | Names the conversation in the events. |
-| `history` | A stored conversation to go on from. |
-
-`systemPrompt`, `dictionaryText`, `extractHtml` and `correctionMessage` are exported too, to build your own loop from the same parts.
-
-## Events
-
-With `onEvent`, as for [embedDashboard](observability.md):
-
-| `type` | Fields besides `type`, `time`, `dashboard` (the `id` of the answer) |
-|---|---|
-| `question` | `question`, `turn` |
-| `validation` | `attempt`, `ok`, `errors` (the messages) |
-| `correction` | `attempt`, `reason` (`validation` or `no-html`), `errors` |
-| `answer` | `question`, `ok`, `corrections`, `html`, `duration_ms`, `model_ms` |
-| `model_error` | `attempt`, `message`. The error of `model` is then thrown to you. |
-
-With the `query` events of the dashboard that shows the answer, an `answer` is what an [evaluation case](observability.md#from-a-logged-question-to-an-evaluation-case) needs.
-
-## In Python
-
-``` python
-from bi_components import Conversation, load_measures
-
-def model(*, system, messages):
-    return my_client.complete(system=system, messages=messages)   # your provider: returns the text
-
-conversation = Conversation(model, measures=load_measures("measures.yaml"))
-answer = conversation.ask("Revenue by country, compared with last year")
-if answer["ok"]:
-    show(answer["html"])
-```
-
-The same loop, the same prompt, the same messages, and the same fields in a dict (`max_corrections`, `strict_warnings`, `on_event`). The validator is [`validate_dashboard`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. It says what the JavaScript validator says, and it also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension. The model gets these problems before anyone sees the dashboard. `validate=` takes another validator.
-
-### In Streamlit
-
-``` python
-from bi_components import Conversation
-from bi_components.streamlit import conversation
-
-conversation(Conversation(model, measures=measures), resolve_query=resolve, key="chat")
-```
-
-It draws the questions and the replies, a [dashboard](python.md#streamlit) for each answer that passed, the problems of one that did not, and a box for the next question. When a dashboard shows errors, a button sends them back to the model. The history is kept in the session, under `key`, so the `Conversation` can be created at each run. It takes the arguments of `dashboard` (`height`, `theme`, `state`, `on_event`) for every dashboard, and `show_html=True` adds the HTML under each one.
-
-The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) runs it with a toy model that needs no key.
-
----
-
-Page: Evaluations
+Page: Evaluations and observability
 Address: https://unytics.io/bi-components/guides/evals/
 
-# Evaluations
+# Evaluations and observability
 
-Does a model write the right dashboard for the questions of your users? `npx bi-components eval` measures it on a set of questions, and gives one table per model:
+Two ways to know whether a model writes the right dashboards. [Evaluations](#evaluations) measure a model and a prompt on a set of questions, before you ship. [Observability](#observability) logs what happens around your dashboards once they are used: which questions people ask, which queries your engine refuses, how long the first figure takes. Real questions then become [evaluation cases](#from-a-logged-question-to-an-evaluation-case).
+
+## Evaluations
+
+`npx bi-components eval` runs a set of questions through a model, and gives one table per model:
 
 ``` bash
 npx bi-components eval evals/public --command "./ask-my-model.sh" --model my-model --out results/
@@ -7703,7 +7647,7 @@ A case is checked on the queries, never on the HTML: two dashboards that ask the
 
 "Rendered with no error" counts the dashboards whose queries the engine all answered and whose components show no error.
 
-## Plug your model
+### Plug your model
 
 No provider is built in, and no key is needed by the library. Three ways to get the answers:
 
@@ -7736,14 +7680,7 @@ export default async ({ system, question, model }) => {
 
 `--save-answers <dir>` keeps the answers: `--answers <dir>` scores them again later, without the model, after a change of the grammar or of the validator.
 
-Rendering needs Playwright and DuckDB-WASM, which `bi-components` does not install:
-
-``` bash
-npm install --no-save playwright @duckdb/duckdb-wasm
-npx playwright install chromium
-```
-
-`--no-render` skips the browser: validity and cost only.
+Rendering needs Playwright and DuckDB-WASM, which `bi-components` does not install: `npm install --no-save playwright @duckdb/duckdb-wasm`, then `npx playwright install chromium`. `--no-render` skips the browser: validity and cost only.
 
 | Other options | |
 |---|---|
@@ -7754,7 +7691,7 @@ npx playwright install chromium
 | `--baseline <file.json>` | An earlier `<model>.json` of the same answers: exits with 1 when a case that was valid is not anymore |
 | `--print-prompt` | Prints the system prompt of the set |
 
-## A set of cases
+### A set of cases
 
 A folder with a `suite.json`, a prompt, and the cases:
 
@@ -7788,7 +7725,7 @@ evals/public/
 | `data_range` | The first and last days of the data: two periods are the same when they cover the same days of data (`2026-01-01..2026-12-31` and `2026-01-01..2026-11-30` when the data ends on 30 November). |
 | `setup`, `state` | The setup of the validator (`sandbox` by default), and the state given to `embedDashboard` (`dateRange: null`: all the data). |
 
-## A case
+### A case
 
 ``` json
 {
@@ -7833,15 +7770,16 @@ To write the expected queries of a new case, write a right dashboard for it, run
 npx bi-components eval evals/public --answers my-answers --only en-26 --json
 ```
 
-## The public set
+### The public set
 
 `evals/public` has 52 questions on the sample orders of this site (`docs/examples/data`): 37 in English and 15 in French, from one key figure ("What was our total revenue?") to a comparison with last year, a top N, a period, two filters and a breakdown over time ("Monthly orders from new customers in 2026, compared with the year before"). Two ask for a layout: three tabs (`en-36`) and two charts side by side (`en-37`).
 
-`evals/answers/reference-run` has an answer for each. **They were written by an agent given only the system prompt of the set** (`--print-prompt`), as a model would be, without the code of the library or the expected queries. The same agent wrote the cases, so they are a baseline that checks the set and the runner, not a benchmark of a model: every one of them is valid and correct. A real model is measured with `--command` or `--hook`.
+Two baselines check the set and the runner. They are not a benchmark of a model:
 
-`evals/answers/blind-run` is a second baseline: another agent got only the system prompt and the first 50 questions, wrote the 50 dashboards in one go, and never saw the cases, the code or a validator. All 50 are valid, 49 send every expected query (`evals/results/blind-run.md`). The one miss, `en-34`, adds a breakdown by category to "revenue by country for Glasses and Sunglasses", a fair answer that the case does not accept yet. Both baselines come from the same kind of agent: the set needs runs of other models, with `--command` or `--hook`, to say more.
+- `evals/answers/reference-run` has an answer for each case, **written by an agent given only the system prompt of the set** (`--print-prompt`), without the code of the library or the expected queries. The same agent wrote the cases: every answer is valid and correct.
+- `evals/answers/blind-run`: another agent got only the system prompt and the first 50 questions, and never saw the cases, the code or a validator. All 50 are valid, 49 send every expected query (`evals/results/blind-run.md`). The one miss, `en-34`, adds a breakdown by category to "revenue by country for Glasses and Sunglasses", a fair answer that the case does not accept yet.
 
-Both were written with an older, longer prompt, and are replayed with the current one, about 3,850 tokens: its reference leaves out what the engine of the set and its sandbox refuse (`table`, `where`, the sources, `<url-state>`). `evals/results/blind-run.md` is the run of the first 50 cases, before `en-36` and `en-37` (`<tab-group>` and the layout).
+Both come from the same kind of agent: the set needs runs of other models, with `--command` or `--hook`, to say more. Replayed with the current prompt, about 3,850 tokens:
 
 ``` text
 | | Cases | Valid | Correct | Correctness | Rendered with no error | Prompt tokens | Answer tokens |
@@ -7855,21 +7793,159 @@ The continuous integration of the repository runs the public set on these answer
 npx bi-components eval evals/public --answers evals/answers/reference-run --model reference-run --out evals/results
 ```
 
-### Views
+#### Views
 
 `evals/explore` holds ten cases for an engine that takes [views](sandbox.md#views-written-by-the-model): five questions only a view answers (the two best categories of each country, the revenue per head of each region, a 4-week moving average, the share of each channel in its country, the discounts by region), and five dashboards whose view the server must refuse (a `DELETE`, a table outside the list, a table function, two statements, a system function), each with the code it expects. `bi-components eval` does not run views yet: the playground scores the set, in Python (`ExplorationEvalsTest` of `docs/examples/playground/test_playground.py`, with sqlglot and DuckDB). An answer passes the validator with the views of the engine, and each view must give the rows of the reference query of its case: the execution accuracy of text-to-SQL, whatever SQL the model wrote.
 
-## A set of your own questions
+## Observability
 
-The questions of your users say more than any public set. [Observability](observability.md#from-a-logged-question-to-an-evaluation-case) shows how to log them, and its script turns the logged events into cases of this format, anonymised:
+One callback receives every event: `onEvent` in JavaScript, `on_event` in Python. An event is a plain object, ready for `JSON.stringify` or `json.dumps`:
+
+``` json
+{"type": "query", "time": "2026-12-08T09:15:02.120Z", "dashboard": "sales-42", "mode": "semantic",
+ "measures": ["revenue"], "dimensions": ["region"], "filters": ["store_code"], "compare": "yoy",
+ "date_range": ["2026-06-01", "2026-11-29"], "row_count": 12, "duration_ms": 84}
+```
+
+**An event never holds data.** No row, no value of a filter: a query is described by its names (measures, dimensions, which dimensions are filtered) and by counts.
+
+### In a Host
+
+``` js
+const dashboard = embedDashboard(element, {
+  html, resolveQuery,
+  dashboardId: 'sales-42',                                    // copied into each event
+  onEvent: (event) => navigator.sendBeacon('/api/events', JSON.stringify(event)),
+});
+```
+
+| `type` | When | Fields besides `type`, `time`, `dashboard` |
+|---|---|---|
+| `load` | `load(html)` was called, or `html` given at start | `html_length` |
+| `first_figure` | The first answer the dashboard draws | `duration_ms` since `load` |
+| `ready` | Every component has rendered once (the moment of `onReady`) | `duration_ms` since `load` |
+| `query` | A query was answered | `mode`, `measures`, `dimensions`, `filters`, `granularity`, `compare`, `date_range`, `name` (named), `table` (table mode), `row_count`, `duration_ms` |
+| `query_refused` | A query was refused | The same names, `refused_by` (`'browser'`: the checks of `embedDashboard`; `'resolveQuery'`: your function or your engine), `error`, `duration_ms` |
+| `runtime_error` | A script of the dashboard failed | `message`, `line` |
+| `download` | The dashboard asked to save a file | `file_type`, `saved`, `error` when refused |
+| `print` | `print()` of the handle | `printed`, `error` when it failed |
+
+`first_figure` is measured on the Host, when the first answer is sent to the frame: drawing it takes a few milliseconds more. `dashboardId` changes with `dashboard.configure({ dashboardId })`, before `load`.
+
+Your own events go in the same stream with `dashboard.emit(type, fields)`, which adds `time` and `dashboard`: `emit('question', { text })`, `emit('validation', { ok, errors })`, `emit('correction', { reason })`. The [conversation loop](generative-ai.md#events) sends these events itself, with the same `id` as the dashboard.
+
+An error thrown by `onEvent`, or a promise it returns that rejects, is written to the console. The dashboard goes on.
+
+### On a page with `<source-api>`
+
+A page of your own has no Host: its events are `bic:event` events on `document`, with the same objects as `detail`. Your server sees the queries too, with [`on_event`](#in-python).
+
+``` js
+document.addEventListener('bic:event', (event) => {
+  navigator.sendBeacon('/api/events', JSON.stringify({ ...event.detail, page: location.pathname }));
+});
+```
+
+They are `query`, `query_refused` (`refused_by: 'server'`, or a query that timed out), `first_figure` and `ready`. `dashboard` is `null`: add what identifies the page yourself.
+
+### In Python
+
+`answer_batch` calls `on_event` after each query:
+
+``` python
+@app.post("/api/queries")
+def queries(body: dict, user = Depends(current_user)):
+    def log(event):
+        # `dashboard`: given by the page, <source-api url="/api/queries" body='{"dashboard": "sales"}'>
+        logger.info(json.dumps({**event, "dashboard": body.get("dashboard"), "user": pseudonym(user.id)}))
+    return answer_batch(body, resolve, on_event=log)
+
+@app.post("/api/events")       # the bic:event of the page, sent with navigator.sendBeacon
+async def browser_event(request: Request):
+    event = json.loads((await request.body())[:10_000])
+    if isinstance(event, dict) and event.get("type") in {"first_figure", "ready"}:  # the queries are logged above
+        logger.info(json.dumps(event))
+    return {}
+```
+
+`pseudonym` is yours: a keyed hash of the user, which you can count but not read back.
+
+The events of `answer_batch` are `query` and `query_refused` (`refused_by: "engine"`). For an exception that is not a `ValueError`, `error` is "Query failed", as the browser sees it, and `exception` its class name; the detail goes to the logger `bi_components`. Whatever `on_event` raises is logged there too, and the batch goes on.
+
+In Streamlit, `dashboard(..., on_event=log)` gets the queries from `answer_batch` and the other events from the browser (`load`, `first_figure`, `ready`, `runtime_error`, `download`, and queries refused by the browser). `dashboard` is the `key` of the element:
+
+``` python
+import json
+from bi_components.streamlit import dashboard
+
+def log(event):
+    with open("events.jsonl", "a", encoding="utf-8") as file:   # or a table, your log collector
+        file.write(json.dumps(event) + "\n")
+
+dashboard(html, resolve_query=resolve, key="sales", on_event=log)
+```
+
+The events of the browser reach Python with the next rerun of the script, a quarter of a second after they happen. Without `on_event`, the browser sends none, and causes no rerun. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) logs every event as one line of JSON.
+
+### What to log
+
+- **The question and the dashboard written for it**, with the version of your dictionary and of the model. Your application has them; the library does not.
+- **The validator result** and **each correction**: why the dashboard went back to the model (a validator error, a refused query, a runtime error), and how many rounds it took.
+- **Queries answered and refused**, with `refused_by` and `error`: a refused name is a measure your users want, or a word the model gets wrong.
+- **`first_figure`** and **`ready`**: what the viewer waits for.
+- **Who**, as an identifier you can count but not read back: a hash of the user, their team or store type.
+
+Keep the events of one view together with an identifier (`dashboardId`, a session): the queries of a view say what the dashboard really asked.
+
+!!! warning "Some text in the events is written by the dashboard"
+    The names of a refused query and the message of a `runtime_error` come from the dashboard, which may have been written by a model or by someone else. A dashboard could hide what its viewer sees in them. Keep the log private to your team, and never show it to the author of a dashboard. See the [security model](security.md#what-your-application-must-do).
+
+From the same events, per week:
+
+| Figure | From | What it says |
+|---|---|---|
+| **Active users** | Distinct users with a `ready` | Who uses the dashboards, by team or store type. |
+| **Questions per week** | Your `question` events | Whether the habit holds. |
+| **Dashboards with no validator error** | `validation` with `ok: true` / all `validation` | How often the model gets it right the first time. Follow it when you change the model or the prompt. |
+| **Queries refused** | `query_refused` / (`query` + `query_refused`), by `refused_by` and `error` | Missing measures, words the model gets wrong, rights that block. The most common errors are the next measures to add. |
+| **Time to the first figure** | `first_figure.duration_ms`, median and 90th percentile | What the viewer waits for, after the model. |
+
+## From a logged question to an evaluation case
+
+The questions of your users say more than any public set. A case is a question and the queries a right dashboard sends; its `expect` comes from the `query` events of a view that worked (no refused query, no runtime error): one expected query per query the dashboard sent, with its measures, dimensions, time, comparison and period. An event has the names of the filtered dimensions, not their values: `filtered` checks that the dimension is filtered, whatever the value.
+
+``` json
+{
+  "id": "case-001",
+  "question": "Revenue of <name> by month compared with last year",
+  "dictionary": {"metrics": ["revenue", "orders"], "dimensions": ["store", "region"]},
+  "expect": {"queries": [
+    {"measures": ["revenue"], "dimensions": [], "time": "month", "comparison": "yoy", "filtered": ["store"]}
+  ]}
+}
+```
+
+`dictionary` is what the model was given, for the record. Before a question becomes a case, remove what names someone or something:
+
+| In the question | Becomes | Why |
+|---|---|---|
+| A person, a customer, a store name | `<name>` | Nobody should be found in the cases. Give the script a list: the values of your store and customer dimensions, your staff. |
+| A store code, an order number (`M001`, `FR-0042`) | `<code>` | Codes identify a store as well as a name. |
+| An amount (`12 480,50 €`, `$1,200`) | `<amount>` | A figure can be confidential, and the case does not need it. |
+| An e-mail address, a date | `<email>`, `<date>` | |
+
+Keep the words that matter to the answer: the measures, the dimensions, "compared with last year", "by month". A question that is only a name once replaced ("and for <name>?") needs the conversation before it: make the case by hand, or drop it.
+
+The Streamlit example has a script that does both, the cases and the anonymisation:
 
 ``` bash
+BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit-basic/app.py
 python docs/examples/streamlit-basic/events_to_cases.py events.jsonl my-set/cases/ --names names.txt
 ```
 
-Then add a `suite.json` with your file of measures, your prompt and the address of your engine (`engine`), or a copy of your data. Keep the set with you: it holds the questions of your company.
+It writes one file per question (`case-001.json`, `case-002.json`...), ready for the `cases/` folder of a [set of cases](#a-set-of-cases). Then add a `suite.json` with your file of measures, your prompt and the address of your engine (`engine`), or a copy of your data. Keep the set with you: it holds the questions of your company.
 
-Read each case before you keep it: the expected queries are those of a dashboard that worked, not always the best answer. Add `anyOf` where another answer is right too.
+Read each case before you keep it: a rule never catches every name, and the expected queries are those of a dashboard that worked, not always the best answer. Add `anyOf` where another answer is right too.
 
 ---
 
@@ -8534,7 +8610,7 @@ There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<s
 |---|---|
 | `SourceApi` | `headers`: an object, or a function called for each request. A new function at each render never asks again. |
 | `SourceTable` | `data`: records from the state of your app, instead of `url`. A new list loads the table again. |
-| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, variables, theme }`), `onEvent(event)` ([observability](observability.md)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
+| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, variables, theme }`), `onEvent(event)` ([observability](evals.md#observability)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
 | `SandboxedDashboard` | A dashboard written by someone else: the options of `embedDashboard` as props. See [below](#a-sandboxed-dashboard-in-a-component). |
 | Every component | `className` (React) or `class`, `style`, `ref` (the element), and the events of the DOM (`onClick`). |
 
@@ -8921,14 +8997,14 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 | `theme` | `"light"` or `"dark"`. |
 | `state` | What the dashboard starts with: `{"filters": {...}, "date_range": [start, end], "options": {...}, "variables": {...}}`. When you change one of them later, it is pushed to the running dashboard, without a reload, and its components ask again. |
 | `key` | As for any Streamlit element. Give one when a page shows several dashboards. |
-| `on_event` | A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See [Observability](observability.md). |
+| `on_event` | A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See [Observability](evals.md#observability). |
 
 !!! warning "Say what the answers depend on"
     Whatever changes the answers besides the query (who is looking, a widget of the page) goes in `state["variables"]`. The dashboard then asks again when it changes, and an answer computed before is never shown.
 
 A switch inside the dashboard (`<option-filter option="with_tax" type="toggle">`) is an option of the page, not a part of a query. `resolve_query` gets the options next to the query, under `"options"`; `validate_spec` drops that key, so read it first, and check it as any input.
 
-A conversation, where each answer is a dashboard written by your model and checked before it is shown, is `bi_components.streamlit.conversation`, built on `dashboard`: see [The conversation loop](conversation.md#in-streamlit).
+A conversation, where each answer is a dashboard written by your model and checked before it is shown, is `bi_components.streamlit.conversation`, built on `dashboard`: see [The conversation loop](generative-ai.md#in-streamlit).
 
 How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.
 
@@ -8941,7 +9017,7 @@ A page runs in the browser of a visitor: anyone can send your endpoint any query
 | `validate_spec(raw, max_limit=10000)` | The shape of the query: a known `mode`, lists of at most 50 names, filter values that are plain and short, dates as `YYYY-MM-DD`, a `limit` between 1 and `max_limit`, a sort on a column of the query, `bins` on one dimension of the query with a width above 0. Unknown fields are dropped. In table mode: a plain table name, and expressions with no statement, sub-query, comment or unsafe function. | Which measures, dimensions, tables and named queries exist. |
 | `restrict_filters(filters, {"region": [...]})` | Row-level security. The values asked are intersected with the allowed ones, so a click on an allowed value still narrows the result. A condition (`{"between": [a, b]}`, `{"contains": "text"}`) on a limited dimension becomes the allowed values that pass it. Refused: only values outside the allowed ones, or a user allowed nothing (an empty list never means "no restriction"). | Who the user is, and what they may see. |
 | `compile_sql(spec, tables=..., date_columns=..., check="words", dialect="duckdb")` | With `tables`: the table is one of them, and every word of every expression is one of its columns or a safe function. With `check="ast"` as well: each expression, read as a syntax tree, holds only columns of the table, literals, operators and safe functions, and the whole statement reads that table only ([details](measures-and-sql.md#the-check-on-the-syntax-tree)). Values are written as escaped literals. `bins` (a [histogram](query-engine.md#a-histogram)) groups its dimension by `floor(x / width) * width`. `dialect` writes the SQL for another database. | Running the SQL. Without `tables` nothing is checked: only for queries your own code wrote. |
-| `answer_batch(body, resolve, max_queries=100, on_event=None)` | The body is a batch, of at most `max_queries` queries. A `QueryError` or a `ValueError` raised by `resolve` becomes the error of that query alone. Any other exception is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. Dates and `Decimal` values are made plain for JSON. `on_event` is called after each query, answered or refused, with its names and duration, never its rows: see [Observability](observability.md). | The HTTP layer: `answer_batch` takes a `dict` and returns one. Answer a `QueryError` it raises itself with a 400. |
+| `answer_batch(body, resolve, max_queries=100, on_event=None)` | The body is a batch, of at most `max_queries` queries. A `QueryError` or a `ValueError` raised by `resolve` becomes the error of that query alone. Any other exception is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. Dates and `Decimal` values are made plain for JSON. `on_event` is called after each query, answered or refused, with its names and duration, never its rows: see [Observability](evals.md#observability). | The HTTP layer: `answer_batch` takes a `dict` and returns one. Answer a `QueryError` it raises itself with a 400. |
 
 Other arguments of `validate_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_metric` (a metric to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](query-engine.md#your-own-parameters) and returns those to keep. Without it they are dropped.
 
@@ -9005,7 +9081,7 @@ Without sqlglot, the SQL expressions are checked word by word, as in the browser
 | `checks` | `"engine"` (the default) or `"browser"`. |
 | `max_limit` | The biggest `limit` your engine accepts, as given to `validate_spec` (10000). |
 
-[`Conversation`](conversation.md#in-python) uses it: the problems go back to the model.
+[`Conversation`](generative-ai.md#in-python) uses it: the problems go back to the model.
 
 ## Another database than DuckDB
 
@@ -9755,7 +9831,7 @@ Every app sends its queries to the same address: `<source-api url="https://metri
 - **What they may see.** Row-level rules, in the engine, from the user. An app can narrow with `body` (a workspace, a store), never widen.
 - **What a query may ask.** Named measures and dimensions only (`semantic` mode) is the safest choice for apps written by other teams: no SQL leaves the browser. See [What your server must check](query-engine.md#what-your-server-must-check).
 
-An app that shows dashboards written by a model (a [sandbox](sandbox.md)) calls the same endpoint from its `resolveQuery`. The [conversation loop](conversation.md) writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.
+An app that shows dashboards written by a model (a [sandbox](sandbox.md)) calls the same endpoint from its `resolveQuery`. The [conversation loop](generative-ai.md#the-conversation-loop) writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.
 
 ``` js
 const resolveQuery = async (spec) => {
@@ -9789,7 +9865,7 @@ So adding a measure is one change in the engine. No app is deployed again:
 
 Publish the list for people too. `model.prompt_text()` (Python) or `measuresText(model)` (JavaScript) writes it from the file of measures: put it in the README of the shared engine.
 
-**Remove a measure** in two steps: first stop offering it (drop it from the capabilities, keep answering it), then remove it once no saved dashboard uses it. The [events](observability.md) of the apps say which measures are still asked for.
+**Remove a measure** in two steps: first stop offering it (drop it from the capabilities, keep answering it), then remove it once no saved dashboard uses it. The [events](evals.md#observability) of the apps say which measures are still asked for.
 
 ## One theme { #one-theme }
 
@@ -9859,7 +9935,7 @@ For each app team, when they are ready: bump the pinned version, run the validat
 | [The conformance suite](conformance.md): `npx bi-components test-engine <address>` | Your team, in the CI of the engine | An answer of the wrong shape, a sort or a limit not applied, a comparison not named, a batch that fails as a whole |
 | [Capabilities](contract.md#capabilities) | The engine answers, every app reads | A mode, a comparison or a param the engine refuses, before a viewer sees it |
 | [The validator](api.md#validatedashboardhtml-options) | Each app, in CI; a Host, before it shows a generated dashboard | A wrong attribute, an unknown measure, a tag not closed |
-| [Events](observability.md) | Each app sends them to one place | Queries refused in production, slow first figures, dashboards with errors |
+| [Events](evals.md#observability) | Each app sends them to one place | Queries refused in production, slow first figures, dashboards with errors |
 
 Ask every app to send its events to one endpoint of yours, with the name of the app: `onEvent` of a Host, `bic:event` of a page, or the `Dashboard` component. The queries refused by the engine, by app, are where to start each week.
 
@@ -10101,7 +10177,7 @@ The browser no longer lets data out directly, so the remaining ways out go **thr
 1. **Anything the Host stores or shows to other people is a way out.** The dashboard chooses the filter values, the options and the text of its error reports. If the Host saves that state in a shared place (a saved view, a shareable URL) or shows a dashboard's errors to its author, the author can encode the viewer's data in it and read it later.
     - Keep what comes from the iframe private to the viewer. Do not persist it in anything the author can read.
     - Never give `onRuntimeError` messages to the author or to a shared log without review. `embedDashboard` clips them (500 characters, 2000 for the stack) and bounds filter values (256 characters), which limits the volume but does not close the channel.
-    - The same holds for the events of `onEvent` (see [Observability](observability.md)): they hold no data row, but the names of a refused query and the message of a runtime error are written by the dashboard. Keep the log private to your team.
+    - The same holds for the events of `onEvent` (see [Observability](evals.md#observability)): they hold no data row, but the names of a refused query and the message of a runtime error are written by the dashboard. Keep the log private to your team.
 2. **`variables` are readable by the dashboard.** Never put tokens, e-mail addresses or anything secret in them.
 3. **Other message listeners of your page.** The dashboard can call `postMessage` on any window above it. `embedDashboard` only accepts messages from its own iframe; your other `message` listeners must check `event.source` or `event.origin` (which is `"null"` for the dashboard) too.
 4. **The viewer can be fooled.** The dashboard can ask the viewer to copy a text, scan a QR code or type a password. Show clearly, outside the frame, who wrote the dashboard, and never let a dashboard's content look like your own interface.
@@ -10302,206 +10378,6 @@ Found a way out of the sandbox? See [SECURITY.md](https://github.com/unytics/bi-
 
 ---
 
-Page: Observability
-Address: https://unytics.io/bi-components/guides/observability/
-
-# Observability
-
-Log what happens around your dashboards: which questions people ask, which queries your engine refuses, how long the first figure takes. Two uses: real questions become [evaluation cases](#from-a-logged-question-to-an-evaluation-case), and a few figures show whether the dashboards are used.
-
-One callback receives every event: `onEvent` in JavaScript, `on_event` in Python. An event is a plain object, ready for `JSON.stringify` or `json.dumps`:
-
-``` json
-{"type": "query", "time": "2026-12-08T09:15:02.120Z", "dashboard": "sales-42", "mode": "semantic",
- "measures": ["revenue"], "dimensions": ["region"], "filters": ["store_code"], "compare": "yoy",
- "date_range": ["2026-06-01", "2026-11-29"], "row_count": 12, "duration_ms": 84}
-```
-
-**An event never holds data.** No row, no value of a filter: a query is described by its names (measures, dimensions, which dimensions are filtered) and by counts.
-
-## In a Host
-
-``` js
-const dashboard = embedDashboard(element, {
-  html, resolveQuery,
-  dashboardId: 'sales-42',                                    // copied into each event
-  onEvent: (event) => navigator.sendBeacon('/api/events', JSON.stringify(event)),
-});
-```
-
-| `type` | When | Fields besides `type`, `time`, `dashboard` |
-|---|---|---|
-| `load` | `load(html)` was called, or `html` given at start | `html_length` |
-| `first_figure` | The first answer the dashboard draws | `duration_ms` since `load` |
-| `ready` | Every component has rendered once (the moment of `onReady`) | `duration_ms` since `load` |
-| `query` | A query was answered | `mode`, `measures`, `dimensions`, `filters`, `granularity`, `compare`, `date_range`, `name` (named), `table` (table mode), `row_count`, `duration_ms` |
-| `query_refused` | A query was refused | The same names, `refused_by` (`'browser'`: the checks of `embedDashboard`; `'resolveQuery'`: your function or your engine), `error`, `duration_ms` |
-| `runtime_error` | A script of the dashboard failed | `message`, `line` |
-| `download` | The dashboard asked to save a file | `file_type`, `saved`, `error` when refused |
-| `print` | `print()` of the handle | `printed`, `error` when it failed |
-
-`first_figure` is measured on the Host, when the first answer is sent to the frame: drawing it takes a few milliseconds more. `dashboardId` changes with `dashboard.configure({ dashboardId })`, before `load`.
-
-Your own events go in the same stream with `dashboard.emit(type, fields)`, which adds `time` and `dashboard`. The result of the validator, for instance:
-
-``` js
-import { embedDashboard, validateDashboard } from 'bi-components';
-
-const { ok, errors } = validateDashboard(html, { setup: 'sandbox', dictionary });
-dashboard.configure({ dashboardId: answerId });
-dashboard.emit('validation', { ok, errors: errors.map((error) => error.message) });
-dashboard.load(html);
-```
-
-Log the question too, and the correction you asked the model for, in the same way: `emit('question', { text })`, `emit('correction', { reason })`.
-
-An error thrown by `onEvent`, or a promise it returns that rejects, is written to the console. The dashboard goes on.
-
-## On a page with `<source-api>`
-
-A page of your own has no Host: its events are `bic:event` events on `document`, with the same objects as `detail`. Your server sees the queries too, with [`on_event`](#in-python).
-
-``` js
-document.addEventListener('bic:event', (event) => {
-  navigator.sendBeacon('/api/events', JSON.stringify({ ...event.detail, page: location.pathname }));
-});
-```
-
-They are `query`, `query_refused` (`refused_by: 'server'`, or a query that timed out), `first_figure` and `ready`. `dashboard` is `null`: add what identifies the page yourself.
-
-## In Python
-
-`answer_batch` calls `on_event` after each query:
-
-``` python
-@app.post("/api/queries")
-def queries(body: dict, user = Depends(current_user)):
-    def log(event):
-        # `dashboard`: given by the page, <source-api url="/api/queries" body='{"dashboard": "sales"}'>
-        logger.info(json.dumps({**event, "dashboard": body.get("dashboard"), "user": pseudonym(user.id)}))
-    return answer_batch(body, resolve, on_event=log)
-```
-
-`pseudonym` is yours: a keyed hash of the user, which you can count but not read back.
-
-The events are `query` and `query_refused` (`refused_by: "engine"`). For an exception that is not a `ValueError`, `error` is "Query failed", as the browser sees it, and `exception` its class name; the detail goes to the logger `bi_components`. Whatever `on_event` raises is logged there too, and the batch goes on.
-
-In Streamlit, `dashboard(..., on_event=log)` gets the queries from `answer_batch` and the other events from the browser (`load`, `first_figure`, `ready`, `runtime_error`, `download`, and queries refused by the browser). `dashboard` is the `key` of the element:
-
-``` python
-import json
-from bi_components.streamlit import dashboard
-
-def log(event):
-    print(json.dumps(event), flush=True)   # or a file, a table, your log collector
-
-dashboard(html, resolve_query=resolve, key="sales", on_event=log)
-```
-
-The events of the browser reach Python with the next rerun of the script, a quarter of a second after they happen. Without `on_event`, the browser sends none, and causes no rerun. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) logs every event as one line of JSON.
-
-## What to log
-
-- **The question and the dashboard written for it**, with the version of your dictionary and of the model. Your application has them; the library does not.
-- **The validator result** (`validateDashboard`): `ok`, and the messages of the errors.
-- **Each correction**: why the dashboard was sent back to the model (a validator error, a refused query, a runtime error), and how many rounds it took.
-- **Queries answered and refused**, with `refused_by` and `error`: a refused name is a measure your users want, or a word the model gets wrong.
-- **`first_figure`** and **`ready`**: what the viewer waits for.
-- **Who**, as an identifier you can count but not read back: a hash of the user, their team or store type.
-
-Keep the events of one view together with an identifier (`dashboardId`, a session): the queries of a view say what the dashboard really asked.
-
-!!! warning "Some text in the events is written by the dashboard"
-    The names of a refused query and the message of a `runtime_error` come from the dashboard, which may have been written by a model or by someone else. A dashboard could hide what its viewer sees in them. Keep the log private to your team, and never show it to the author of a dashboard. See the [security model](security.md#what-your-application-must-do).
-
-## From a logged question to an evaluation case
-
-A case is a question, and the queries a right dashboard sends. The format is the one of [the evaluations](evals.md):
-
-``` json
-{
-  "id": "case-001",
-  "question": "Revenue of <name> by month compared with last year",
-  "dictionary": {"metrics": ["revenue", "orders"], "dimensions": ["store", "region"]},
-  "expect": {"queries": [
-    {"measures": ["revenue"], "dimensions": [], "time": "month", "comparison": "yoy", "filtered": ["store"]}
-  ]}
-}
-```
-
-`expect` comes from the `query` events of a view that worked (no refused query, no runtime error): one expected query per query the dashboard sent, with its measures, dimensions, time, comparison and period. An event has the names of the filtered dimensions, not their values: `filtered` checks that the dimension is filtered, whatever the value. `dictionary` is what the model was given, for the record. The evaluations compare the expected queries with those of the dashboard a model writes, not with its HTML.
-
-Before a question becomes a case, remove what names someone or something:
-
-| In the question | Becomes | Why |
-|---|---|---|
-| A person, a customer, a store name | `<name>` | Nobody should be found in the cases. Give the script a list: the values of your store and customer dimensions, your staff. |
-| A store code, an order number (`M001`, `FR-0042`) | `<code>` | Codes identify a store as well as a name. |
-| An amount (`12 480,50 €`, `$1,200`) | `<amount>` | A figure can be confidential, and the case does not need it. |
-| An e-mail address, a date | `<email>`, `<date>` | |
-
-Keep the words that matter to the answer: the measures, the dimensions, "compared with last year", "by month". A question that is only a name once replaced ("and for <name>?") needs the conversation before it: make the case by hand, or drop it.
-
-The Streamlit example has a script that does both, the cases and the anonymisation:
-
-``` bash
-BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit-basic/app.py
-python docs/examples/streamlit-basic/events_to_cases.py events.jsonl cases/ --names names.txt
-```
-
-It writes one file per question (`case-001.json`, `case-002.json`...), ready for the `cases/` folder of a [set of cases](evals.md#a-set-of-cases). Read each case before you keep it: a rule never catches every name.
-
-## Figures that show the value
-
-From the same events, per week:
-
-| Figure | From | What it says |
-|---|---|---|
-| **Active users** | Distinct users with a `ready` | Who uses the dashboards, by team or store type. |
-| **Questions per week** | Your `question` events | Whether the habit holds. |
-| **Dashboards with no validator error** | `validation` with `ok: true` / all `validation` | How often the model gets it right the first time. Follow it when you change the model or the prompt. |
-| **Queries refused** | `query_refused` / (`query` + `query_refused`), by `refused_by` and `error` | Missing measures, words the model gets wrong, rights that block. The most common errors are the next measures to add. |
-| **Time to the first figure** | `first_figure.duration_ms`, median and 90th percentile | What the viewer waits for, after the model. |
-
-## Two short examples
-
-**FastAPI**, the queries of a `<source-api>` page and the events of its browser, in one log:
-
-``` python
-import json, logging
-from fastapi import FastAPI, Request
-from bi_components import answer_batch
-
-app = FastAPI()
-events = logging.getLogger("dashboard.events")
-
-@app.post("/api/queries")
-def queries(body: dict):
-    return answer_batch(body, resolve, on_event=lambda event: events.info(json.dumps(event)))
-
-@app.post("/api/events")       # the bic:event of the page, sent with navigator.sendBeacon
-async def browser_event(request: Request):
-    event = json.loads((await request.body())[:10_000])
-    if isinstance(event, dict) and event.get("type") in {"first_figure", "ready"}:  # the queries are logged above
-        events.info(json.dumps(event))
-    return {}
-```
-
-**Streamlit**, every event in a JSONL file:
-
-``` python
-import json
-from bi_components.streamlit import dashboard
-
-def log(event):
-    with open("events.jsonl", "a", encoding="utf-8") as file:
-        file.write(json.dumps(event) + "\n")
-
-dashboard(html, resolve_query=resolve, key="sales", on_event=log)
-```
-
----
-
 Page: JavaScript API
 Address: https://unytics.io/bi-components/guides/api/
 
@@ -10558,7 +10434,7 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'`, `'image/png'` or the Excel type (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `content` is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, `{ columns: [{ key, label, format }], rows }`, from which the file is written. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
 | `ready()` | Called automatically when every component has rendered once: a Host gets `onReady`, a page of your own the `dashboard-rendered` event on `document`. |
 
-The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`. With `<source-api>`, it also dispatches `bic:event` for each query answered or refused, the first figure and the first render: see [Observability](observability.md#on-a-page-with-source-api).
+The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`. With `<source-api>`, it also dispatches `bic:event` for each query answered or refused, the first figure and the first render: see [Observability](evals.md#on-a-page-with-source-api).
 
 ## The query
 
@@ -10703,7 +10579,7 @@ const dashboard = embedDashboard(container, options);
 | `onStateChange(state)` | The viewer changed a filter, the period or an option. |
 | `onRuntimeError({ message, line, stack })` | A script of the dashboard failed. Text written by the dashboard: see the [security model](security.md#what-your-application-must-do). |
 | `onLog({ direction, message })` | Every message between the frame and the Host, for debugging. |
-| `onEvent(event)` | What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with `type`, `time` and `dashboard`, never a data row. An error it throws never reaches the dashboard. See [Observability](observability.md). |
+| `onEvent(event)` | What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with `type`, `time` and `dashboard`, never a data row. An error it throws never reaches the dashboard. See [Observability](evals.md#observability). |
 | `dashboardId` | Copied into each event as `dashboard`. Change it with `configure` before `load`. |
 
 An unknown option is refused, with the list of those that exist.
@@ -10804,7 +10680,7 @@ The page of that resource calls `showMcpDashboard(element, { resources, css, lan
 
 ## `createConversation(options)`
 
-The conversation loop: `createConversation({ model, measures }).ask(question)` sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns `{ ok, html, reply, problems, warnings, corrections, attempts, history, id }`. Also `import { createConversation } from 'bi-components/conversation'`. The options, the events and the Python and Streamlit versions are in [The conversation loop](conversation.md).
+The conversation loop: `createConversation({ model, measures }).ask(question)` sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns `{ ok, html, reply, problems, warnings, corrections, attempts, history, id }`. Also `import { createConversation } from 'bi-components/conversation'`. The options, the events and the Python and Streamlit versions are in [The conversation loop](generative-ai.md#the-conversation-loop).
 
 ## The JSON form
 

@@ -1912,34 +1912,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../conversation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The conversation loop
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../evals/" class="md-nav__link">
         
   
@@ -1947,7 +1919,7 @@
   <span class="md-ellipsis">
     
   
-    Evaluations
+    Evaluations and observability
   
 
     
@@ -2498,34 +2470,6 @@
     
   
     Security model
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../observability/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Observability
   
 
     
@@ -3584,7 +3528,7 @@
 </tr>
 <tr>
 <td><code>on_event</code></td>
-<td>A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See <a href="../observability/">Observability</a>.</td>
+<td>A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See <a href="../evals/#observability">Observability</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -3593,7 +3537,7 @@
 <p>Whatever changes the answers besides the query (who is looking, a widget of the page) goes in <code>state["variables"]</code>. The dashboard then asks again when it changes, and an answer computed before is never shown.</p>
 </div>
 <p>A switch inside the dashboard (<code>&lt;option-filter option="with_tax" type="toggle"&gt;</code>) is an option of the page, not a part of a query. <code>resolve_query</code> gets the options next to the query, under <code>"options"</code>; <code>validate_spec</code> drops that key, so read it first, and check it as any input.</p>
-<p>A conversation, where each answer is a dashboard written by your model and checked before it is shown, is <code>bi_components.streamlit.conversation</code>, built on <code>dashboard</code>: see <a href="../conversation/#in-streamlit">The conversation loop</a>.</p>
+<p>A conversation, where each answer is a dashboard written by your model and checked before it is shown, is <code>bi_components.streamlit.conversation</code>, built on <code>dashboard</code>: see <a href="../generative-ai/#in-streamlit">The conversation loop</a>.</p>
 <p>How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.</p>
 <h2 id="what-each-function-checks">What each function checks<a class="headerlink" href="#what-each-function-checks" title="Permanent link">¶</a></h2>
 <p>A page runs in the browser of a visitor: anyone can send your endpoint any query. A refused query raises <code>bi_components.QueryError</code>, a <code>ValueError</code>, with a message written for the author of the dashboard.</p>
@@ -3623,7 +3567,7 @@
 </tr>
 <tr>
 <td><code>answer_batch(body, resolve, max_queries=100, on_event=None)</code></td>
-<td>The body is a batch, of at most <code>max_queries</code> queries. A <code>QueryError</code> or a <code>ValueError</code> raised by <code>resolve</code> becomes the error of that query alone. Any other exception is logged (logger <code>bi_components</code>) and answered with "Query failed": its detail never reaches the browser. Dates and <code>Decimal</code> values are made plain for JSON. <code>on_event</code> is called after each query, answered or refused, with its names and duration, never its rows: see <a href="../observability/">Observability</a>.</td>
+<td>The body is a batch, of at most <code>max_queries</code> queries. A <code>QueryError</code> or a <code>ValueError</code> raised by <code>resolve</code> becomes the error of that query alone. Any other exception is logged (logger <code>bi_components</code>) and answered with "Query failed": its detail never reaches the browser. Dates and <code>Decimal</code> values are made plain for JSON. <code>on_event</code> is called after each query, answered or refused, with its names and duration, never its rows: see <a href="../evals/#observability">Observability</a>.</td>
 <td>The HTTP layer: <code>answer_batch</code> takes a <code>dict</code> and returns one. Answer a <code>QueryError</code> it raises itself with a 400.</td>
 </tr>
 </tbody>
@@ -3719,7 +3663,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="../conversation/#in-python"><code>Conversation</code></a> uses it: the problems go back to the model.</p>
+<p><a href="../generative-ai/#in-python"><code>Conversation</code></a> uses it: the problems go back to the model.</p>
 <h2 id="another-database-than-duckdb">Another database than DuckDB<a class="headerlink" href="#another-database-than-duckdb" title="Permanent link">¶</a></h2>
 <p><code>compile_sql</code> writes DuckDB SQL. For another database, give its dialect, any dialect of <a href="https://github.com/tobymao/sqlglot">sqlglot</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">sql</span> <span class="o">=</span> <span class="n">compile_sql</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">TABLES</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="s2">"ast"</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="s2">"bigquery"</span><span class="p">)</span>
