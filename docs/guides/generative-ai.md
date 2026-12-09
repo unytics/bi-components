@@ -18,11 +18,11 @@ The playground is a chat with recorded conversations. For each answer you can se
   <div class="flow__box flow__box--yours"><strong>Your application</strong>Checks every query, applies the viewer's rights, answers</div>
 </div>
 
-The model gets a **system prompt** that describes the tags and your data dictionary, and answers with HTML. The [conversation loop](#the-conversation-loop) checks that HTML and sends the problems back to the model. `embedDashboard` shows what passed in a **sandboxed frame**, whose components ask your engine for data: it refuses the names it does not know, applies the viewer's rights and answers. Everything after the model is the [sandbox setup](sandbox.md), unchanged: it does not depend on who wrote the HTML.
+The model gets a **system prompt** that describes the tags and your data dictionary, and answers with HTML. The [conversation loop](#the-conversation-loop) checks it and sends the problems back to the model. What passes is shown by the [sandbox setup](sandbox.md), unchanged: it does not depend on who wrote the HTML.
 
 ## Why this format suits a model
 
-- **What it writes is contained.** The HTML and its scripts run in a frame that can reach no server and cannot read your page. Your engine checks every request on the server, with the rights of the viewer, whoever wrote the page. See the [security model](security.md).
+- **What it writes is contained.** The HTML and its scripts run in a frame that can reach no server and cannot read your page; your engine answers with the rights of the viewer. See the [security model](security.md).
 - **Small and declarative.** `<bar-chart measure="revenue" by="country">` is the whole chart. There is no code to get wrong, no library version, no build. When no tag fits, the model can write a script with [ECharts](https://echarts.apache.org/) and the same data access, in the same sandbox.
 - **Mistakes are visible, not dangerous.** The validator and a refused query say what is wrong, in words the model reads: it corrects the page in one turn.
 - **Iteration is cheap.** "Compare with last year" changes one attribute. The whole page is small enough to be rewritten at each turn.
@@ -199,7 +199,7 @@ const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'un
 const report = problems.map((problem) => `line ${problem.line}: ${problem.message}`).join('\n');   // for the model
 ```
 
-An unknown element (`<my-widget>`) and an attribute that looks like one of the component (`group-by`) are warnings, not errors, since a page may have its own; any other attribute is accepted. The conversation loop treats both as problems. With `dictionary`, a measure or a dimension the server does not know is an error too, with the names it knows; with its `synonyms`, `measure="turnover"` gets `Did you mean "revenue"?`. A [file of measures](measures-and-sql.md#the-validator) gives this dictionary. With `setup: 'sandbox'`, so is what a sandboxed frame refuses: a `where` attribute, a `<source-table>`. The validator reads text and runs nothing: your application still checks every query. The codes and the options are in the [JavaScript API](api.md#validatedashboardhtml-options).
+An unknown element (`<my-widget>`) and an attribute that looks like one of the component (`group-by`) are warnings, since a page may have its own; the conversation loop treats both as problems. With `dictionary` (a [file of measures](measures-and-sql.md#the-validator) gives it), an unknown measure is an error, with the names it knows and its synonyms: `measure="turnover"` gets `Did you mean "revenue"?`. With `setup: 'sandbox'`, so is what a sandboxed frame refuses. The validator reads text and runs nothing: your application still checks every query. Every code and option: [JavaScript API](api.md#validatedashboardhtml-options).
 
 On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:
 
@@ -255,16 +255,9 @@ An agent built on A2UI or json-render places components from a catalog instead: 
 
 ## Named measures, or SQL expressions
 
-Both work, with the same components and the same sandbox. You choose what the model is allowed to ask for:
+Both work, with the same components and the same sandbox, and one application can accept both. The model writes names of your dictionary (`measure="revenue" by="country"`), for one governed definition of each figure, or SQL expressions on the tables you expose (`table="orders" measure="sum(revenue)"`), to ask any question without defining measures first. It never sends a full SQL statement: your engine builds the query. The playground uses named measures; the [direct SQL example](../examples/sandbox-direct-queries/index.html) shows the other way, with the SQL that was run. When to choose which, and what your engine checks: [Measures and SQL](measures-and-sql.md).
 
-| | The model writes | Your application checks | Choose it when |
-|---|---|---|---|
-| **Named measures** | Names of your dictionary: `measure="revenue" by="country"` | That each name exists; it then computes the measure its own way | You have governed definitions (a semantic layer, dbt metrics, SQL views) and want one definition of each figure |
-| **SQL expressions** | Expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | Your engine refuses statements, sub-queries and unsafe functions, and accepts only the tables and columns you expose (the Host checks first, as a convenience) | You want the model to explore the data freely, without defining measures first |
-
-In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. One application can accept both, and also queries it holds by their names. The playground uses named measures; the [direct SQL example](../examples/sandbox-direct-queries/index.html) shows the other way, with the SQL that was run. In code: [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries).
-
-A generated dashboard runs with the rights of its **viewer**, not of its author: it can ask for what your engine allows and set filters, but never read your page, see more rows than the viewer may, or send data to another server. What remains your application's responsibility is in the [security model](security.md).
+A generated dashboard runs with the rights of its **viewer**, not of its author: see the [security model](security.md).
 
 ## Want this on your data?
 

@@ -14,9 +14,5 @@
   "bi-components-host.js": {
     "bytes": 157010,
     "gzip": 56388
-  },
-  "layout.css": {
-    "bytes": 18289,
-    "gzip": 3395
   }
 }

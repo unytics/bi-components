@@ -36,9 +36,8 @@ You have a metrics engine, or an API that computes your figures: start with [you
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-- **You add** `<source-table>`. Components ask with SQL expressions (`table="orders" measure="sum(revenue)"`), or by name (`measure="revenue"`) when the source has a [file of measures](measures-and-sql.md): `measures-file="measures.json"`.
-- **Choose it when** what a viewer may see fits in a file. The file is served as your page is: to anyone, to signed-in users only, or written for each viewer with only their rows.
-- **No query server**: any host works, from a Markdown site such as this one to your own application.
+- **You add** `<source-table>`, with a [file of measures](measures-and-sql.md) (`measures-file="measures.json"`) to ask by name.
+- **Choose it when** what a viewer may see fits in a file, served as your page is: to anyone, to signed-in users, or written for each viewer with their rows. No query server: any host works.
 
 [Static page guide](static-page.md){ .md-button } [Live example](https://unytics.io/bi-components/examples/sales-dashboard/){ .md-button }
 
@@ -61,7 +60,7 @@ You have a metrics engine, or an API that computes your figures: start with [you
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-- **You add** `<source-api>`, and one endpoint on your server. The components send named measures, SQL expressions or named queries: your endpoint accepts those you choose.
+- **You add** `<source-api>`, and one endpoint on your server.
 - **Choose it when** you write the dashboards yourself and the data must stay on your server: too large to download, or computed by your own engine.
 - **Not for** a dashboard written by someone else: its scripts would run in your page. That is setup 3.
 
@@ -87,8 +86,7 @@ embedDashboard(document.getElementById('dashboard'), {
 ```
 
 - **You add** one call to `embedDashboard` in your page, and a function that answers a query.
-- **Choose it when** you do not write the dashboard: a model generates it, or your users build and share their own.
-- **What you get**: the dashboard can only *ask* your page for data. It cannot read your page, your cookies or the network, and it sees what its viewer may see, whoever wrote it.
+- **Choose it when** a model generates the dashboard, or your users build and share their own. It can only *ask* your page for data, and sees what its viewer may see, whoever wrote it.
 
 [Sandbox guide](sandbox.md){ .md-button } [Generative AI guide](generative-ai.md){ .md-button } [Playground](https://unytics.io/bi-components/examples/playground/){ .md-button }
 
@@ -98,11 +96,7 @@ embedDashboard(document.getElementById('dashboard'), {
 
 | | 1 · Static page | 2 · Your backend | 3 · Sandbox |
 |---|---|---|---|
-| Dashboard written by | You | You | A model, your users |
-| Queries answered by | DuckDB-WASM, in the browser | Your server | Your server, through your page |
-| What you add | `<source-table>` | `<source-api>` and one endpoint | `embedDashboard()` and `resolveQuery` |
 | File to load | `bi-components.js` | `bi-components.js` | `bi-components-host.js` |
-| Queries name data with | SQL expressions, named measures (with a file of measures), and the views of the page by their names | Named measures, SQL expressions, named queries: those your server accepts | The same as your backend |
 | Access rules | Whoever may download the file: serve it to whom you choose, with the rows you choose | Your server, on every query | Your server, on every query |
 | Server code | None | One endpoint | Usually one endpoint |
 
@@ -110,40 +104,12 @@ embedDashboard(document.getElementById('dashboard'), {
 
 An application often uses two of them: setup 2 for the dashboards its team writes, setup 3 for those its users generate. Both can call the same endpoint.
 
-## Three ways to ask for data
-
-The tags are the same everywhere. What changes is how a query names what it wants:
-
-| | **SQL expressions** | **Named measures** | **Named queries** |
-|---|---|---|---|
-| Written | `<bar-chart table="orders" measure="sum(revenue)" by="country">` | `<bar-chart measure="revenue" by="country">` | `dashboard.query('category_mix')`, in a script |
-| Who knows what it means | The page: the expression is written there | Your engine: your own, a semantic layer, or a file of measures | Your server: it holds the whole query |
-| Extras | Any SQL aggregate or expression | `compare="year"`, `time="month"`, formats and labels given by the server | Rows of any shape, for a custom chart |
-| Static page | ✓ | ✓ with `measures-file` on the `<source-table>` | ✓ a `<source-view>` of the page |
-| Your backend, sandbox | ✓ checked by your server | ✓ | ✓ |
-
-One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all, for what the dictionary did not plan. See [Measures and SQL](measures-and-sql.md). [Your metrics engine](query-engine.md#three-kinds-of-queries) shows how a server handles each; [Components](../components.md#attributes-of-every-component) lists the attributes of the tags.
-
-## How it fits together
-
-Every component, and every script you write, talks to a single object: `window.dashboard`. It runs queries and holds the filters, the period and the theme. Each setup installs its own version of it, which is why a dashboard does not change when the setup does.
-
-``` text
- <score-card>  <bar-chart>  <data-table>  <value-filter>  your scripts
-        \           |            |            |           /
-         +---------------- window.dashboard ---------------+
-              |                    |                    |
-       1 · Static page       2 · Your backend       3 · Sandbox
-       <source-table>        <source-api>           embedDashboard()
-       DuckDB-WASM           POST to your API       postMessage to your page
-```
+A query names what it wants in one of three ways, in every setup: a named measure (`measure="revenue"`), a SQL expression on a table (`table="orders" measure="sum(revenue)"`), or a named query, from a script. Your endpoint accepts those you choose. Direct SQL needs no definition at all; named measures give one definition of each figure. See [Measures and SQL](measures-and-sql.md).
 
 ## Next
 
 - [Components](../components.md): every tag and its attributes, with live examples.
-- [Your metrics engine](query-engine.md): what your server receives and what it returns, for setups 2 and 3.
-- [Generative AI](generative-ai.md): the system prompt and the loop that make a model write dashboards.
-- [React, Vue, Svelte](frameworks.md): React and Vue components with types, the tags in any framework, a sandbox in a component.
-- [Many apps, one engine](platform.md): for the team that runs the engine: one endpoint, one theme, a pinned version per app.
-- [Install and versions](install.md): the two files, a CDN or npm, pinning a version.
+- [Your metrics engine](query-engine.md): what your server receives and returns, for setups 2 and 3.
+- [Generative AI](generative-ai.md): the system prompt and the loop.
+- [React, Vue, Svelte](frameworks.md), [Python](python.md), [Many apps, one engine](platform.md), [Install and versions](install.md).
 - [Examples](../examples/README.md): working pages for each setup, with their source.

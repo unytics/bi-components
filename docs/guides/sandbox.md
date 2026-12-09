@@ -121,13 +121,7 @@ resolveQuery: (query) => {
 },
 ```
 
-**Named measures** give one definition of each figure, and nothing but names crosses the frame: they are what a model handles best.
-
-**SQL expressions** let a dashboard explore a table freely. Before `resolveQuery`, the Host has checked each expression: one expression, no statement or sub-query, no comment, no function outside a list of safe ones. `validateTableSpec` adds which tables and columns exist. These checks give a quick error in the browser; they are not the security boundary. Your server checks every query itself, as for any request: `compileSQL` (or `compile_sql` in Python) does both checks and writes the SQL. See [What your engine must check](security.md#what-your-engine-must-check).
-
-**Named queries** keep a whole query on your side, for a custom chart that needs rows of a shape no component asks for.
-
-Refuse a mode you do not want: throw an `Error` with a message saying so.
+Before `resolveQuery`, the Host has checked each SQL expression (one expression, no statement, no function outside a safe list), and `validateTableSpec` adds which tables and columns exist. That gives a quick error in the browser; your server checks every query again, with `compileSQL` (or `compile_sql` in Python): see [Measures and SQL](measures-and-sql.md#on-your-api) and [what your engine must check](security.md#what-your-engine-must-check). Refuse a mode you do not want: throw an `Error` that says so.
 
 ### Views written by the model
 
@@ -152,9 +146,9 @@ engine.query(query, row_level_filters, views=answer["views"])
 
 The engine declares `views` in its capabilities (`{dialect, tables, max_views}`): the reference of the components given to a model then lists `<source-view>`, and the validator accepts it in the sandbox. Without it, `<source-view>` stays `not-allowed-in-sandbox`.
 
-The answers of a view are marked `meta.certified: false`, and its components show an "Exploratory" badge (the `badge` part, see [Customization](customization.md#parts)): a view is a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.
+The answers of a view carry `meta.certified: false`, and its components show an "Exploratory" badge (the `badge` [part](customization.md#parts)): a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.
 
-Today the views run in DuckDB. Running them on a warehouse (BigQuery, Snowflake), and materializing them there, is planned: the checks are written for any dialect sqlglot reads, the execution is not yet. The security model is in [Views written by the model](security.md#views-written-by-the-model). The [playground](https://unytics.io/bi-components/examples/playground/) has an "Exploration (views)" engine to try it.
+Today the views run in DuckDB; running and materializing them on a warehouse (BigQuery, Snowflake) is planned. The rules: [Views written by the model](security.md#views-written-by-the-model). To try it: the "Exploration (views)" engine of the [playground](https://unytics.io/bi-components/examples/playground/).
 
 ## 5. Drive the dashboard
 
@@ -254,14 +248,7 @@ The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](semantic-
 
 ## What a dashboard can and cannot do
 
-| It can | It cannot |
-|---|---|
-| Ask for what your engine allows, within the viewer's rights | Send a SQL statement, or get a measure, table or column your engine refuses |
-| Display anything inside its frame, including custom charts | Read your page, its cookies, storage or tokens |
-| Set filters and options | See more rows than its viewer is allowed to |
-| Run scripts with ECharts and the same data access as the components | Send data to another server |
-
-What the sandbox guarantees, the attacks it was tested against, and what remains your application's job: [Security model](security.md).
+It can ask for what your engine allows, show anything in its frame and run scripts with ECharts. It cannot read your page, send data to another server, or see more rows than its viewer may. What the sandbox guarantees, the attacks it was tested against, and what remains your application's job: [Security model](security.md).
 
 ## The files
 
