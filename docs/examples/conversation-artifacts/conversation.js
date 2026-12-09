@@ -9,6 +9,7 @@
 //
 // The Host keeps the text of the document. It adds messages and state entries to its text, then sends them to the
 // frame, which adds them to its own copy. It never reads the document of the frame back: saving is keeping `text`.
+// `onChange(text)` is called each time that text changes (the Code view of the page shows it).
 import { embedDashboard } from '../../dist/bi-components-host.js';  // built by `npm run build`
 
 const OWN_TYPES = ['ready', 'open-artifact'];
@@ -46,7 +47,7 @@ export function cleanModelHtml(html) {
   return { html: doc.body.innerHTML.trim(), removed };
 }
 
-export function embedConversation(container, { document: saved, css = '', onOpenArtifact, onLog = () => {} } = {}) {
+export function embedConversation(container, { document: saved, css = '', onOpenArtifact, onLog = () => {}, onChange = () => {} } = {}) {
   let text = saved || emptyConversation();
   let ready = false;
   // The last message number of a document: new messages follow it
@@ -106,6 +107,7 @@ export function embedConversation(container, { document: saved, css = '', onOpen
     const at = text.search(/<script type="application\/json" data-bi-state=/);
     const index = at >= 0 ? at : text.lastIndexOf('</bi-conversation>');
     text = `${text.slice(0, index)}${fragment}\n${text.slice(index)}`;
+    onChange(text);
   };
 
   const conversation = {
@@ -147,6 +149,7 @@ export function embedConversation(container, { document: saved, css = '', onOpen
       }
       const index = text.lastIndexOf('</bi-conversation>');
       text = `${text.slice(0, index)}<script type="application/json" data-bi-state="${id}">${scriptJson(entry)}</script>\n${text.slice(index)}`;
+      onChange(text);
       post({ type: 'state', id, entry });
       return true;
     },
@@ -160,6 +163,7 @@ export function embedConversation(container, { document: saved, css = '', onOpen
     // Another document (a saved one) in the same frame: the frame is loaded again, then gets the text
     load(nextText) {
       text = nextText;
+      onChange(text);
       ready = false;
       sequence = lastId();
       SHELL.then((shell) => frame.load(shell));
