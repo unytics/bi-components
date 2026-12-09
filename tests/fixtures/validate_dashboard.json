@@ -6015,6 +6015,18 @@
    "warnings": []
   },
   {
+   "file": "docs/examples/conversation-artifacts/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "no-component",
+     "line": 1,
+     "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
+    }
+   ]
+  },
+  {
    "file": "docs/examples/cube-sandbox/dashboard.html",
    "options": {},
    "errors": [],

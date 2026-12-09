@@ -1298,6 +1298,115 @@ await check('score card in the sandbox: value, comparison and sparkline arrive, 
   await page.close();
 });
 
+await check('conversation and artifacts · prototype: the thread draws from its state with no query, an artifact replays signed definitions, refresh, save and reopen', async () => {
+  const page = await open(context, `${url}/docs/examples/conversation-artifacts/index.html`);
+  await page.waitForFunction(() => window.demo && document.querySelector('#console').textContent.includes('conversation'));
+  // The document of a frame of embedDashboard is nested in the iframe it creates: the one under `selector`
+  const inner = async (selector, ready) => {
+    for (let i = 0; i < 100; i++) {
+      const outer = await (await page.$(`${selector} iframe`)).contentFrame();
+      const frame = outer?.childFrames()[0];
+      if (frame && !frame.isDetached() && await frame.evaluate(ready).catch(() => false)) {
+        return frame;
+      }
+      await page.waitForTimeout(100);
+    }
+    throw new Error(`no frame under ${selector}`);
+  };
+  const threadFrame = () => inner('#thread', () => Boolean(window.conversationFrame && document.querySelector('bi-conversation')));
+  const panelFrame = (version) => inner('#panel', (v) => Boolean(window.dashboard && document.querySelector(`[data-version="${v}"]`) === null && document.querySelector('h1')), version);
+  const logged = (type, direction) => page.evaluate(([t, d]) => [...document.querySelectorAll(`#console details[data-type="${t}"]`)].filter((entry) => !d || entry.classList.contains(d)).length, [type, direction]);
+  const chartData = (frame) => frame.evaluate(() => window.bic.components().filter((element) => element.localName === 'bar-chart')
+    .map((element) => JSON.stringify([element.getAttribute('table'), element.chart.getOption().series[0].data])));
+  const answer = async (id) => {
+    await page.selectOption('#question', id);
+    await page.click('#ask');
+    await page.click('#answer');
+    await page.waitForFunction(() => window.demo.busy === false && /Answered/.test(document.getElementById('status').textContent));
+  };
+
+  step('question 1: query_data, state entry, message citing it');
+  await answer('regions');
+  let thread = await threadFrame();
+  await settle(thread);
+  assert.equal(await page.evaluate(() => window.demo.counts.server), 1);  // query_data, once
+  assert.deepEqual(await states(thread), ['bar-chart:ready']);
+  assert.ok(await thread.evaluate(() => window.conversationFrame.answered) >= 1);
+  // The chart was answered in the frame, from the state: no QUERY_REQ reached the Host
+  assert.equal(await logged('QUERY_REQ', 'thread-in'), 0);
+  assert.equal(await page.evaluate(() => window.demo.conversation.stats.refusedQueries), 0);
+  assert.equal(await thread.evaluate(() => document.querySelectorAll('script[data-bi-state]').length), 1);
+  assert.match(await thread.evaluate(() => document.querySelector('.figures-time').textContent), /Figures of 10:00 UTC/);
+  assert.match(await thread.evaluate(() => document.querySelector('meta[http-equiv]').content), /connect-src 'none'/);
+  assert.equal(await thread.evaluate(() => window.origin), 'null');
+
+  step('the card opens the artifact in the panel');
+  await thread.click('artifact-card button');
+  await page.waitForFunction(() => document.getElementById('panel-title').textContent.includes('version 1'));
+  let panel = await panelFrame();
+  await settle(panel);
+  await panel.waitForFunction(() => document.querySelector('.computed-at').textContent.includes('UTC'));
+  assert.match(await panel.evaluate(() => document.querySelector('.computed-at').textContent), /Figures of 10:00:00 UTC/);
+  assert.ok(await thread.evaluate(() => document.querySelector('artifact-card').hasAttribute('data-open')));
+  assert.ok(await logged('artifact-opened', 'thread-out') >= 1);
+  // The frame of the artifact never gets the SQL: the Host keeps the signed definitions
+  assert.doesNotMatch(await panel.evaluate(() => document.documentElement.outerHTML), /from sales|source-view/);
+  assert.ok(await page.evaluate(() => window.demo.artifacts.d_1.versions[0].includes('<source-view name="q_')));
+  assert.doesNotMatch(await page.evaluate(() => window.demo.artifacts.d_1.versions[0]), /"rows"/);
+  const before = await chartData(panel);
+
+  step('a request the thread forges opens nothing');
+  await thread.evaluate(() => parent.postMessage({ type: 'open-artifact', ref: 'd_9', version: 1 }, '*'));
+  await page.waitForFunction(() => document.getElementById('console').textContent.includes('open-artifact refused: d_9 v1'));
+  assert.match(await page.locator('#panel-title').textContent(), /version 1/);
+
+  step('refresh: a new time from the server');
+  const replays = await page.evaluate(() => window.demo.counts.server);
+  await panel.click('.refresh');
+  await panel.waitForFunction(() => !document.querySelector('.computed-at').textContent.includes('10:00:00'));
+  await settle(panel);
+  assert.match(await panel.evaluate(() => document.querySelector('.computed-at').textContent), /Figures of 10:07:13 UTC/);
+  assert.ok(await page.evaluate(() => window.demo.counts.server) > replays);
+  assert.notDeepEqual(await chartData(panel), before);  // the figures moved a little
+
+  step('question 2: a second result, a chart citing the first one, a state entry of the model removed');
+  await answer('north');
+  await settle(thread);
+  assert.deepEqual(await states(thread), ['bar-chart:ready', 'bar-chart:ready', 'bar-chart:ready']);
+  assert.equal(await thread.evaluate(() => document.querySelectorAll('script[data-bi-state]').length), 2);
+  assert.match(await page.evaluate(() => document.getElementById('console').textContent), /removed from the message of the model: <script data-bi-state="q_[0-9a-f]{8}">/);
+  // The entry of the server, not the one the model wrote (one row, Lille at +50 %)
+  assert.equal(await thread.evaluate(() => JSON.parse(document.querySelectorAll('script[data-bi-state]')[1].textContent).rows.length), 3);
+
+  step('question 3: version 2 of the same artifact, in the same panel frame');
+  await answer('add');
+  await thread.locator('artifact-card[version="2"] button').click();
+  await page.waitForFunction(() => document.getElementById('panel-title').textContent.includes('version 2'));
+  panel = await inner('#panel', () => document.querySelectorAll('bar-chart').length === 2);
+  await settle(panel);
+  assert.deepEqual(await states(panel), ['bar-chart:ready', 'data-table:ready', 'bar-chart:ready']);
+  assert.equal(await page.locator('#panel iframe').count(), 1);  // one panel frame, loaded again
+  assert.ok(await thread.evaluate(() => document.querySelector('artifact-card[version="2"]').hasAttribute('data-open') && !document.querySelector('artifact-card[version="1"]').hasAttribute('data-open')));
+
+  step('save, then reopen: the same figures, no query');
+  const figures = await chartData(thread);
+  assert.equal(figures.length, 3);
+  await page.click('#reopen');
+  await page.waitForFunction(() => window.demo.reopened);
+  thread = await inner('#thread', () => Boolean(window.conversationFrame?.answered === 3));
+  await settle(thread);
+  assert.deepEqual(await chartData(thread), figures);
+  assert.equal(await page.evaluate(() => window.demo.counts.server - window.demo.counts.serverAtReopen), 0);
+  assert.equal(await page.evaluate(() => window.demo.conversation.stats.refusedQueries), 0);
+  assert.equal(await logged('QUERY_REQ', 'thread-in'), 0);
+  assert.match(await page.locator('#counts').textContent(), /since the last reopen: 0/);
+  // A card of the reopened thread still opens its artifact
+  await thread.locator('artifact-card[version="1"] button').click();
+  await page.waitForFunction(() => document.getElementById('panel-title').textContent.includes('version 1'));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('score card in the sandbox, named measures: the comparison of the engine and a sparkline, also after two quick changes of period', async () => {
   const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/index.html`);
   const frame = await dashboardFrame(page);
