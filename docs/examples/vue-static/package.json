@@ -1,0 +1,22 @@
+{
+  "name": "bi-components-vue-static-example",
+  "private": true,
+  "type": "module",
+  "description": "A Vue app with BI Components on a static source: the components in the app, answered by DuckDB-WASM in the browser. No server.",
+  "scripts": {
+    "predev": "npm run copy-library",
+    "prebuild": "npm run copy-library",
+    "copy-library": "node -e \"require('fs').cpSync('node_modules/bi-components/dist', 'public/bi-components', { recursive: true })\"",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "bi-components": "file:../../..",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "vite": "8.4.2"
+  }
+}

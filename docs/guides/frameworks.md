@@ -10,7 +10,7 @@ React and Vue also have components of their own, `bi-components/react` and `bi-c
 
 The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5 (SvelteKit 3).
 
-**Three complete apps**, in [React](../examples/react-app.md), in [Vue](../examples/vue-app.md) and in [SvelteKit](../examples/svelte-app.md): Vite, the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React app](https://unytics.io/bi-components/examples/react/) · [Open the Vue app](https://unytics.io/bi-components/examples/vue/) · [Open the SvelteKit app](https://unytics.io/bi-components/examples/svelte/)
+**Complete apps**, in [React](../examples/react-app.md), in [Vue](../examples/vue-app.md) and in [SvelteKit](../examples/svelte-app.md), two for each, with Vite: the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React sandbox app](https://unytics.io/bi-components/examples/react-sandbox/) · [Open the Vue static app](https://unytics.io/bi-components/examples/vue-static/) · [Open the SvelteKit static app](https://unytics.io/bi-components/examples/svelte-static/)
 
 In a documentation site built with React, the same components go in the pages: [Docusaurus](docs-pages.md#in-docusaurus), with a [site of metrics documentation](../examples/docusaurus-site.md) as an example.
 
@@ -227,7 +227,7 @@ watchEffect(() => {
 
 ### Svelte
 
-Svelte needs no setting and no wrapper. A complete app, with both modes (tags on DuckDB-WASM, and a sandboxed dashboard answered by a server): [A SvelteKit app](../examples/svelte-app.md).
+Svelte needs no setting and no wrapper. Two complete apps, tags on DuckDB-WASM and a sandboxed dashboard answered by a server: [A SvelteKit app](../examples/svelte-app.md).
 
 ``` svelte
 <script>
@@ -261,7 +261,7 @@ Svelte needs no setting and no wrapper. A complete app, with both modes (tags on
 </script>
 ```
 
-An embedded dashboard is created in the browser too: in an [attachment](https://svelte.dev/docs/svelte/@attach) or an action, with `import('bi-components')` inside it (see [below](#a-sandboxed-dashboard-in-a-component)). With `adapter-static` and an app published under a path, set `paths.base`, and name the folder of `echarts.js` and `ssf.js` in `src/app.html` with `%sveltekit.assets%`. The [SvelteKit app](../examples/svelte-app.md) of the examples does all of this.
+An embedded dashboard is created in the browser too: in an [attachment](https://svelte.dev/docs/svelte/@attach) or an action, with `import('bi-components')` inside it (see [below](#a-sandboxed-dashboard-in-a-component)). With `adapter-static` and an app published under a path, set `paths.base`, and name the folder of `echarts.js` and `ssf.js` in `src/app.html` with `%sveltekit.assets%`. The [SvelteKit apps](../examples/svelte-app.md) of the examples do all of this.
 
 No `bi-components/svelte` is needed: Svelte writes attributes and listens to events of custom elements as they are. Typed props would be its only gain.
 

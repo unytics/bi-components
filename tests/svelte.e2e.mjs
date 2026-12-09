@@ -1,18 +1,19 @@
-// The SvelteKit app of the examples (docs/examples/svelte), built as the site publishes it, in a browser:
+// The SvelteKit app of the examples, two sources (docs/examples/svelte-static, svelte-sandbox), built as the site
+// publishes it, in a browser:
 //
-//   npm run build && npm run build:apps
-//   uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001      the API of the sandbox mode
+//   npm run build && npm run build:apps -- svelte
+//   uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001      the API of the sandbox app
 //   API_URL=http://127.0.0.1:8001 node tests/svelte.e2e.mjs
-//   SITE=site API_URL=... node tests/svelte.e2e.mjs      the app of the built site (mkdocs build), on the library of the site
+//   SITE=site API_URL=... node tests/svelte.e2e.mjs      the app of the built site (mkdocs build), on the library of the
+//                                                       site: the version the site runs (svelte-static)
 //
-// The app is served as on unytics.io: /bi-components/examples/svelte/, with /bi-components/examples/playground/api/
+// Each app is served as on unytics.io: /bi-components/examples/<app>/, with /bi-components/examples/playground/api/
 // forwarded to the FastAPI server of the playground (on unytics.io, a Cloudflare Worker does it). With SITE, the whole
 // site is served at /bi-components/.
 // - Prerendering: the tags are in the HTML of the build, and no module of the library ran on the server.
-// - Static mode: the components render on DuckDB-WASM, a filter and the state of the app change the figures.
-// - Sandbox mode: the frame renders, its queries are answered by the server, and another viewer gets other rows.
-// - Changing pages without reloading: back to the static mode, the components render again.
-// Without API_URL the sandbox checks are skipped (a failure in continuous integration). BROWSER=chromium by default.
+// - Static: the components render on DuckDB-WASM, a filter and the state of the app change the figures.
+// - Sandbox: the frame renders, its queries are answered by the server, and another viewer gets other rows.
+// Without API_URL the sandbox app is skipped (a failure in continuous integration). BROWSER=chromium by default.
 
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -23,15 +24,19 @@ import { launch, open, settle, dashboardFrame, ROOT } from './e2e/harness.mjs';
 
 // SITE=site: the app as the built site has it, pointed at the library of the site (versioned_library.py)
 const SITE = process.env.SITE && path.resolve(process.env.SITE);
-const BUILD = SITE ? path.join(SITE, 'examples/svelte') : path.join(ROOT, 'docs/examples/svelte/dist');
-const APP = '/bi-components/examples/svelte/';
 const API = '/bi-components/examples/playground/api/';
 const API_URL = process.env.API_URL?.replace(/\/$/, '');
+// APPS=svelte-static: one of them
+const APPS = (process.env.APPS || (SITE ? 'svelte-static' : 'svelte-static,svelte-sandbox')).split(',');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.csv': 'text/csv', '.json': 'application/json' };
+const build = (app) => (SITE ? path.join(SITE, `examples/${app}`) : path.join(ROOT, `docs/examples/${app}/dist`));
+const address = (app) => `/bi-components/examples/${app}/`;
 
-if (!existsSync(path.join(BUILD, 'index.html'))) {
-  console.error(`${path.relative(ROOT, BUILD)} is missing: run npm run build:apps${SITE ? ', then mkdocs build' : ''}`);
-  process.exit(1);
+for (const app of APPS) {
+  if (!existsSync(path.join(build(app), 'index.html'))) {
+    console.error(`${path.relative(ROOT, build(app))} is missing: run npm run build:apps${SITE ? ', then mkdocs build' : ''}`);
+    process.exit(1);
+  }
 }
 const session = await launch();
 if (!session) {
@@ -39,7 +44,7 @@ if (!session) {
   process.exit(process.env.CI ? 1 : 0);
 }
 if (!API_URL) {
-  console.log('API_URL is not set: the sandbox checks are skipped.');
+  console.log('API_URL is not set: the sandbox app is skipped.');
   if (process.env.CI) {
     process.exit(1);
   }
@@ -66,12 +71,13 @@ const server = http.createServer(async (request, response) => {
     return;
   }
   // As GitHub Pages: a folder is its index.html
-  const root = SITE || BUILD;
-  const prefix = SITE ? '/bi-components/' : APP;
-  const relative = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : null;
+  const app = SITE ? null : APPS.find((name) => pathname.startsWith(address(name)));
+  const root = SITE || (app && build(app));
+  const prefix = SITE ? '/bi-components/' : app && address(app);
+  const relative = prefix && pathname.startsWith(prefix) ? pathname.slice(prefix.length) : null;
   const file = relative === null ? null : path.join(root, relative.endsWith('/') || relative === '' ? `${relative}index.html` : relative);
   try {
-    if (!file?.startsWith(root)) {
+    if (!root || !file?.startsWith(root)) {
       throw new Error('outside the app');
     }
     // A sandboxed frame has no origin: it may load bi-components.js only when served with this header, as GitHub Pages does
@@ -92,9 +98,9 @@ const COUNTRIES = ['Belgium', 'France', 'Germany', 'Italy', 'Spain'];
 // Where the pages say the library is, and where it is loaded from: the copy of dist/ the build carries, or in the
 // site, the folder of the library of the site (assets/bi-components/<hash>/)
 const LIBRARY_META = SITE
-  ? { index: /<meta name="bi-components-libraries" content="\.\.\/\.\.\/assets\/bi-components\/\w{12}\/">/, sandbox: /<meta name="bi-components-libraries" content="\.\.\/\.\.\/\.\.\/assets\/bi-components\/\w{12}\/">/ }
-  : { index: /<meta name="bi-components-libraries" content="\.\/bi-components\/">/, sandbox: /<meta name="bi-components-libraries" content="\.\.\/bi-components\/">/ };
-const LIBRARY = SITE ? /^\/bi-components\/assets\/bi-components\/\w{12}\/$/ : new RegExp(`^${APP}bi-components/$`);
+  ? /<meta name="bi-components-libraries" content="\.\.\/\.\.\/assets\/bi-components\/\w{12}\/">/
+  : /<meta name="bi-components-libraries" content="\.\/bi-components\/">/;
+const library = (app) => (SITE ? /^\/bi-components\/assets\/bi-components\/\w{12}\/$/ : new RegExp(`^${address(app)}bi-components/$`));
 const folderOf = (url) => new URL('.', url).pathname;
 // The components settle again after a change: wait until the figure moves, then for the end of the render
 async function changed(frame, read, before) {
@@ -121,50 +127,55 @@ async function check(name, run) {
   }
 }
 
-await check('svelte: the build is prerendered, with the tags in the HTML and the address of the site', async () => {
-  const html = await readFile(path.join(BUILD, 'index.html'), 'utf8');
-  assert.match(html, /<bar-chart title="Revenue by country" measure="revenue" by="country"/);
-  assert.match(html, /<source-table name="orders" url="\/bi-components\/examples\/svelte\/_app\/immutable\/assets\/orders\.[\w-]+\.csv"/);
-  assert.match(html, LIBRARY_META.index);
-  const sandbox = await readFile(path.join(BUILD, 'sandbox/index.html'), 'utf8');
-  assert.match(sandbox, LIBRARY_META.sandbox);
-  assert.match(sandbox, /<div class="sandbox"><\/div>/, 'the frame is created in the browser, not at build time');
-});
+if (APPS.includes('svelte-static')) {
+  const app = 'svelte-static';
+  await check(`${app}: the build is prerendered, with the tags in the HTML and the address of the site`, async () => {
+    const html = await readFile(path.join(build(app), 'index.html'), 'utf8');
+    assert.match(html, /<bar-chart title="Revenue by country" measure="revenue" by="country"/);
+    assert.match(html, new RegExp(`<source-table name="orders" url="${address(app)}_app/immutable/assets/orders\\.[\\w-]+\\.csv"`));
+    assert.match(html, LIBRARY_META);
+  });
 
-await check('svelte: static mode renders the components on DuckDB-WASM, and filters and the state of the app change them', async () => {
-  const page = await open(context, `${base}${APP}`);
-  await settle(page);
-  assert.deepEqual(page.problems, []);
-  assert.match(await text(page, 'score-card[measure="revenue"]'), /€/);
-  assert.deepEqual([...await labels(page, 'bar-chart')].sort(), COUNTRIES);
-  assert.equal(await page.locator('data-table').evaluate((element) => element.shadowRoot.querySelectorAll('tbody tr').length), 4);
-  // An event of a tag (ondata-loaded), handled by the app
-  await page.getByTestId('rows').filter({ hasText: /^\d[\d,]* orders in DuckDB-WASM$/ }).waitFor();
-  // The components come from the folder named by the page, with ECharts next to them
-  const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /\/(bi-components|echarts)\.js$/.test(name)));
-  assert.ok(scripts.some((name) => name.endsWith('/bi-components.js') && LIBRARY.test(folderOf(name))), scripts.join(', '));
-  assert.ok(scripts.some((name) => name.endsWith('/echarts.js') && LIBRARY.test(folderOf(name))), scripts.join(', '));
+  await check(`${app}: the components render on DuckDB-WASM, and filters and the state of the app change them`, async () => {
+    const page = await open(context, `${base}${address(app)}`);
+    await settle(page);
+    assert.deepEqual(page.problems, []);
+    assert.match(await text(page, 'score-card[measure="revenue"]'), /€/);
+    assert.deepEqual([...await labels(page, 'bar-chart')].sort(), COUNTRIES);
+    assert.equal(await page.locator('data-table').evaluate((element) => element.shadowRoot.querySelectorAll('tbody tr').length), 4);
+    // An event of a tag (ondata-loaded), handled by the app
+    await page.getByTestId('rows').filter({ hasText: /^\d[\d,]* orders in DuckDB-WASM$/ }).waitFor();
+    // The components come from the folder named by the page, with ECharts next to them
+    const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /\/(bi-components|echarts)\.js$/.test(name)));
+    assert.ok(scripts.some((name) => name.endsWith('/bi-components.js') && library(app).test(folderOf(name))), scripts.join(', '));
+    assert.ok(scripts.some((name) => name.endsWith('/echarts.js') && library(app).test(folderOf(name))), scripts.join(', '));
 
-  // A filter of the dashboard: every component follows, and the app reads the selection (dashboard.subscribe)
-  const revenue = await text(page, 'score-card[measure="revenue"]');
-  await page.locator('value-filter[dimension="channel"] button', { hasText: 'Web' }).click();
-  assert.notEqual(await changed(page, () => text(page, 'score-card[measure="revenue"]'), revenue), revenue);
-  assert.match(await page.getByTestId('selection').textContent(), /channel: Web/);
+    // A filter of the dashboard: every component follows, and the app reads the selection (dashboard.subscribe)
+    const revenue = await text(page, 'score-card[measure="revenue"]');
+    await page.locator('value-filter[dimension="channel"] button', { hasText: 'Web' }).click();
+    assert.notEqual(await changed(page, () => text(page, 'score-card[measure="revenue"]'), revenue), revenue);
+    assert.match(await page.getByTestId('selection').textContent(), /channel: Web/);
 
-  // State of the app ($state), written into attributes: the charts ask again
-  const before = await values(page, 'bar-chart');
-  await page.locator('.toolbar select').selectOption('orders');
-  await changed(page, () => values(page, 'bar-chart'), before);
-  assert.equal(await page.locator('bar-chart').first().getAttribute('title'), 'Orders by country');
-  assert.equal(await page.locator('bar-chart').first().getAttribute('measure'), 'orders');
-  assert.deepEqual(page.problems, []);
-  await page.close();
-});
+    // State of the app ($state), written into attributes: the charts ask again
+    const before = await values(page, 'bar-chart');
+    await page.locator('.toolbar select').selectOption('orders');
+    await changed(page, () => values(page, 'bar-chart'), before);
+    assert.equal(await page.locator('bar-chart').first().getAttribute('title'), 'Orders by country');
+    assert.equal(await page.locator('bar-chart').first().getAttribute('measure'), 'orders');
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+}
 
-if (API_URL) {
-  await check('svelte: sandbox mode renders the frame, the FastAPI server answers its queries with the rights of the viewer', async () => {
+if (APPS.includes('svelte-sandbox') && API_URL) {
+  const app = 'svelte-sandbox';
+  await check(`${app}: the frame renders, the FastAPI server answers its queries with the rights of the viewer`, async () => {
+    const html = await readFile(path.join(build(app), 'index.html'), 'utf8');
+    assert.match(html, LIBRARY_META);
+    assert.match(html, /<div class="sandbox"><\/div>/, 'the frame is created in the browser, not at build time');
+
     batches.length = 0;
-    const page = await open(context, `${base}${APP}sandbox/`);
+    const page = await open(context, `${base}${address(app)}`);
     const frame = await dashboardFrame(page);
     await settle(frame);
     assert.deepEqual(page.problems, []);
@@ -187,25 +198,6 @@ if (API_URL) {
     await page.close();
   });
 }
-
-await check('svelte: from the sandbox to the static mode without reloading, the components render again', async () => {
-  const page = await open(context, `${base}${APP}sandbox/`);
-  await page.waitForSelector('.sandbox iframe');
-  await page.getByRole('link', { name: 'Static' }).click();
-  await page.waitForURL(`${base}${APP}`);
-  assert.equal(await page.locator('.sandbox iframe').count(), 0, 'the frame is destroyed');
-  await settle(page);
-  assert.deepEqual([...await labels(page, 'bar-chart')].sort(), COUNTRIES);
-  // ECharts came from the folder of the library, read on the first page (sandbox/): not ../bi-components/ of this one
-  const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /\/echarts\.js$/.test(name)));
-  assert.equal(scripts.length, 1, scripts.join(', '));
-  assert.match(folderOf(scripts[0]), LIBRARY);
-  // What the frame was loading when it was removed is cancelled; without a server, its queries fail: not
-  // problems of the static page
-  const problems = page.problems.filter((problem) => !problem.includes('net::ERR_ABORTED') && (API_URL || !/playground\/api|404/.test(problem)));
-  assert.deepEqual(problems, []);
-  await page.close();
-});
 
 await browser.close();
 server.close();

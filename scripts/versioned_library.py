@@ -18,8 +18,8 @@ in a folder named after their content, assets/bi-components/<hash>/, and point t
   the bi-components.js next to it;
 - the other scripts of the pages (`host.js`, `build/a2ui.js`) get `?v=<hash of the file>`.
 
-The React, Vue and SvelteKit apps of the examples (APPS), built by Vite (scripts/build_apps.mjs) and copied into the
-site by mkdocs_hooks.py, bundle their code under addresses Vite names after their content. They name the folder of
+The React, Vue and SvelteKit apps of the examples that the site runs (APPS: one of the two sources of each, static or
+sandbox), built by Vite (scripts/build_apps.mjs) and copied into the site by mkdocs_hooks.py, bundle their code under addresses Vite names after their content. They name the folder of
 bi-components.js, echarts.js and ssf.js once, in the <head> of each page (`<meta name="bi-components-libraries"
 content="./bi-components/">`, a copy of dist/ made by their build; SvelteKit prerenders one page per route): in the
 site, the meta names the folder of this deploy instead, and the copy goes. Their sandboxed frames load the
@@ -69,8 +69,11 @@ LOCAL = re.compile(r"^(?![a-z][a-z0-9+.-]*:|//|/|#|data:)", re.IGNORECASE)  # a 
 SKIP = ("assets/", "dist/", "src/", "schema/")  # folders of the site whose files are not rewritten
 LIBRARIES_META = "bi-components-libraries"
 # Pages that must load the library from the folder (checked by `check`)
-# The apps of the examples (see the docstring), and the copy of dist/ each one carries
-APPS = ("examples/react", "examples/vue", "examples/svelte", "examples/docusaurus")
+# The apps of the examples (see the docstring), and the copy of dist/ each one carries. React runs its sandbox version
+# (a menu of viewers shows the server applying their rights), Vue and Svelte their static one; the other sources are
+# built and tested (tests.yml), not published. The addresses of the apps before they were split in two
+# (examples/react/, examples/svelte/sandbox/...) redirect to these (MOVED in the Cloudflare Worker).
+APPS = ("examples/react-sandbox", "examples/vue-static", "examples/svelte-static", "examples/docusaurus")
 APP_LIBRARY = "bi-components"
 LIBRARIES_TAG = re.compile(r"""(<meta\s+name=(["'])bi-components-libraries\2\s+content=)(["'])([^"']*)\3""", re.IGNORECASE)
 EXPECTED = ("index.html", "examples/cube/index.html", "examples/conference-proposals/index.html", "examples/sales-dashboard/index.html")
@@ -209,7 +212,7 @@ def publish(site: Path, dist: Path = ROOT / "dist", keep_from: str | None = None
 
 
 def _app_pages(site: Path, app: str) -> list[Path]:
-    """The HTML pages of an app: index.html, and the other prerendered pages of a SvelteKit app (sandbox/index.html) or
+    """The HTML pages of an app: index.html, and the other prerendered pages of a SvelteKit app (one per route) or
     of the Docusaurus site (revenue/index.html, 404.html)."""
     return sorted(path for path in (site / app).rglob("*.html") if APP_LIBRARY not in path.relative_to(site / app).parts[:1])
 
@@ -313,7 +316,7 @@ def check(site: Path, apps: bool | Iterable[str] = False) -> list[str]:
 
 
 if __name__ == "__main__":
-    # python3 scripts/versioned_library.py site [--apps | --apps=react,vue]   (the apps of the examples that must be there:
+    # python3 scripts/versioned_library.py site [--apps | --apps=react-sandbox,vue-static]   (the apps of the examples that must be there:
     # all of them, or those named; the Docusaurus site is built only when it or the library changes, see tests.yml)
     apps: bool | list[str] = False
     for argument in sys.argv[1:]:

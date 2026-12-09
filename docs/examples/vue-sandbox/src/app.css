@@ -1,0 +1,39 @@
+/* The app around the dashboard. The components take their colours from the --bic-* variables (theme.css) */
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#0b1020, #e8ecf8);
+  --muted: light-dark(#4a5270, #a3abc6);
+  --ground: light-dark(#ffffff, #0a0d18);
+  --zone: light-dark(#eef2ff, #141a30);
+  --edge: light-dark(#d5dcf0, #2a3150);
+  --accent: light-dark(#1240e0, #7d9bff);
+  --bic-accent: var(--accent);
+  --bic-ground: var(--ground);
+}
+
+body {
+  display: block;
+  margin: 0;
+  padding: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.app { max-width: 1200px; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); }
+h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; font-weight: 700; }
+.about { max-width: 70ch; color: var(--muted); margin: .75rem 0 1.25rem; }
+
+.toolbar {
+  display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center;
+  padding: .75rem 1rem; margin-bottom: 1rem; background: var(--zone); border-radius: 8px;
+}
+.toolbar label { display: inline-flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-weight: 600; }
+.toolbar select {
+  min-height: 44px; padding: 0 .75rem; font: inherit; font-weight: 400; color: var(--ink);
+  background: var(--ground); border: 1px solid var(--edge); border-radius: 6px;
+}
+.toolbar select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.note { color: var(--muted); }
+
+.sandbox { min-height: 600px; }

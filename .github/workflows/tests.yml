@@ -270,15 +270,16 @@ jobs:
           BROWSER: ${{ matrix.browser }}
           SHARD: ${{ matrix.shard }}/2
 
-  # The React, Vue and SvelteKit apps of the examples (docs/examples/react, docs/examples/vue, docs/examples/svelte): built
-  # with Vite, then opened in Chromium. The static mode on DuckDB-WASM; the sandbox mode answered by the FastAPI server of the playground, as on unytics.io.
+  # The React, Vue and SvelteKit apps of the examples, two sources each (docs/examples/react-static, react-sandbox...):
+  # built with Vite, then opened in Chromium, one check per source, even those the site does not run. The static apps on
+  # DuckDB-WASM; the sandbox apps answered by the FastAPI server of the playground, as on unytics.io.
   # And the Docusaurus site of the examples (docs/examples/docusaurus): its MDX pages, their filters, its dark mode.
   # It has no lock file: npm install takes the latest versions its package.json allows, as a new site does. So it is
   # built only when a change touches it or the library, and in the weekly run: a breaking release of one of its
   # dependencies shows there, not in an unrelated pull request. The site publishes it on every deploy (publish-docs.yml).
   apps:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -329,11 +330,12 @@ jobs:
         env:
           API_URL: http://127.0.0.1:8001
           DOCUSAURUS: ${{ steps.docusaurus.outputs.build }}
-      # The same apps as the site publishes them: copied by mkdocs_hooks.py, on the library of the site (versioned_library.py)
+      # The apps the site runs (react-sandbox, vue-static, svelte-static) as it publishes them: copied by mkdocs_hooks.py,
+      # on the library of the site (versioned_library.py)
       - name: The apps in the built site
         run: |
           pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
-          if [ "$DOCUSAURUS" = yes ]; then apps=--apps; else apps=--apps=react,vue,svelte; fi
+          if [ "$DOCUSAURUS" = yes ]; then apps=--apps; else apps=--apps=react-sandbox,vue-static,svelte-static; fi
           mkdocs build --strict && python3 scripts/versioned_library.py site $apps
           SITE=site node tests/apps.e2e.mjs
           SITE=site node tests/svelte.e2e.mjs
@@ -382,11 +384,11 @@ jobs:
           node-version: 22
           cache: npm
       # And the conversations in A2UI, json-render and Markdoc (docs/examples/generative-ui/build), bundled with their packages,
-      # and the apps of the examples: React, Vue and SvelteKit with Vite (scripts/build_apps.mjs). Not the Docusaurus
+      # and the apps of the examples the site runs: React, Vue and SvelteKit with Vite (scripts/build_apps.mjs). Not the Docusaurus
       # site, the slowest: the job `apps` builds it, in the site too, when a change touches it
       - name: Build dist/, which the site publishes (docs/dist), and the bundled examples
-        run: npm ci && npm run build && npm run build:examples && npm run build:apps -- react vue svelte
+        run: npm ci && npm run build && npm run build:examples && npm run build:apps -- react-sandbox vue-static svelte-static
       - run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
       - run: mkdocs build --strict
       # The pages load the library from a versioned address, never from src/ or dist/ (scripts/versioned_library.py)
-      - run: python3 scripts/versioned_library.py site --apps=react,vue,svelte
+      - run: python3 scripts/versioned_library.py site --apps=react-sandbox,vue-static,svelte-static
