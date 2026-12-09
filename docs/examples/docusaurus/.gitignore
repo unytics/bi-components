@@ -2,3 +2,5 @@ node_modules/
 dist/
 static/bi-components/
 .docusaurus/
+# Not in the repository: its tests install the latest versions package.json allows, as a new site does
+package-lock.json

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { route } from '../.github/workflows/cloudflare/preview/_worker.js';
 
-test('preview worker: the site is served, the Python examples come from the published site', () => {
+test('preview worker: the site is served, the Python examples and the Docusaurus site come from the published site', () => {
   const cases = [
     ['/', { redirect: '/bi-components/' }],
     // the static site, examples included
@@ -18,6 +18,9 @@ test('preview worker: the site is served, the Python examples come from the publ
     ['/bi-components/examples/playground', { redirect: 'https://unytics.io/bi-components/examples/playground' }],
     ['/bi-components/examples/playground-streamlit/', { redirect: 'https://unytics.io/bi-components/examples/playground-streamlit/' }],
     ['/bi-components/examples/streamlit-basic/', { redirect: 'https://unytics.io/bi-components/examples/streamlit-basic/' }],
+    // the Docusaurus site, which the preview does not build; its page is in the preview
+    ['/bi-components/examples/docusaurus/revenue/', { redirect: 'https://unytics.io/bi-components/examples/docusaurus/revenue/' }],
+    ['/bi-components/examples/docusaurus-site/', { asset: true }],
     // the API called by examples/fastapi-direct
     ['/bi-components/examples/playground/api/queries', { forward: 'https://unytics.io/bi-components/examples/playground/api/queries' }],
   ];

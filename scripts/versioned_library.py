@@ -46,6 +46,7 @@ import sys
 import tarfile
 import tempfile
 from pathlib import Path
+from typing import Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = "assets/bi-components"  # in the site
@@ -241,12 +242,14 @@ def publish_app(site: Path, app: str, folder: str) -> bool:
     return True
 
 
-def check_apps(site: Path, required: bool = False) -> list[str]:
-    """Each page of each app of the site names a versioned folder, and the app carries no copy of dist/."""
+def check_apps(site: Path, required: bool | Iterable[str] = False) -> list[str]:
+    """Each page of each app of the site names a versioned folder, and the app carries no copy of dist/.
+    `required`: True when every app must be there, or the apps that must (`examples/react`...)."""
     problems = []
+    required = set(APPS if required is True else required or ())
     for app in APPS:
         if not (site / app / "index.html").is_file():
-            if required:
+            if app in required:
                 problems.append(f"{app}/index.html is missing: run `npm run build:apps` before `mkdocs build`")
             continue
         for file in _app_pages(site, app):
@@ -266,9 +269,9 @@ def check_apps(site: Path, required: bool = False) -> list[str]:
     return problems
 
 
-def check(site: Path, apps: bool = False) -> list[str]:
+def check(site: Path, apps: bool | Iterable[str] = False) -> list[str]:
     """What is wrong in a built site: a page that still loads src/ or dist/, a versioned address that is missing.
-    `apps`: the apps of the examples must be in the site (the published one has them)."""
+    `apps`: the apps of the examples must be in the site (the published one has them), all of them or those named."""
     problems = check_apps(site, required=apps)
     pages_with_library = set()
     for file in sorted(site.rglob("*")):
@@ -310,10 +313,20 @@ def check(site: Path, apps: bool = False) -> list[str]:
 
 
 if __name__ == "__main__":
-    # python3 scripts/versioned_library.py site [--apps]   (--apps: the apps of the examples must be there)
-    arguments = [argument for argument in sys.argv[1:] if argument != "--apps"]
+    # python3 scripts/versioned_library.py site [--apps | --apps=react,vue]   (the apps of the examples that must be there:
+    # all of them, or those named; the Docusaurus site is built only when it or the library changes, see tests.yml)
+    apps: bool | list[str] = False
+    for argument in sys.argv[1:]:
+        if argument == "--apps":
+            apps = True
+        elif argument.startswith("--apps="):
+            apps = [f"examples/{name}" for name in argument.removeprefix("--apps=").split(",") if name]
+            unknown = sorted(set(apps) - set(APPS))
+            if unknown:
+                sys.exit(f"No such app: {', '.join(unknown)} (the apps: {', '.join(APPS)})")
+    arguments = [argument for argument in sys.argv[1:] if not argument.startswith("--apps")]
     site = Path(arguments[0] if arguments else "site")
-    found = check(site, apps="--apps" in sys.argv[1:])
+    found = check(site, apps=apps)
     for problem in found:
         print(problem, file=sys.stderr)
     if found:
