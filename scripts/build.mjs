@@ -6,6 +6,8 @@
 //   them from its own folder when a component needs them (src/libraries.js): ECharts for the first chart.
 // - dist/layout.css: the page around the components (rows, cards), src/layout.css as it is. Optional in a page of
 //   your own; embedDashboard gives it to its frames unless `layout: false`.
+// - dist/conversation.css: the look of a conversation with a model (thread, messages, cards of dashboards),
+//   src/conversation.css as it is. For the page or the frame that shows a thread.
 // - dist/bi-components-host.js: embedDashboard and restrictFilters, a small module (src/bi-components-host.js). By default,
 //   its frames load the bi-components.js next to it, and may load the libraries next to that.
 //
@@ -129,6 +131,8 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   await writeLibraries(outdir);
   // The layout of a dashboard page (src/layout.css): linked by a page of your own, given to every frame by embedDashboard
   copyFileSync(path.join(ROOT, 'src', 'layout.css'), path.join(outdir, 'layout.css'));
+  // The look of a conversation with a model (src/conversation.css): the playground uses it for its thread
+  copyFileSync(path.join(ROOT, 'src', 'conversation.css'), path.join(outdir, 'conversation.css'));
   return outdir;
 }
 
@@ -140,7 +144,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
 export const SIZES_FILE = path.join(ROOT, 'scripts', 'sizes.json');
 export const WATCHED = 'bi-components.js';
 export const TOLERANCE = 0.05;
-const MEASURED = ['bi-components.js', ...Object.values(LIBRARIES).map((library) => library.file), 'bi-components-host.js', 'layout.css'];
+const MEASURED = ['bi-components.js', ...Object.values(LIBRARIES).map((library) => library.file), 'bi-components-host.js', 'layout.css', 'conversation.css'];
 
 export function measure(outdir) {
   return Object.fromEntries(MEASURED.map((name) => {

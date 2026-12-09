@@ -1342,6 +1342,10 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.deepEqual(await states(thread), ['score-card:ready']);
   assert.equal(await cards(thread), 0);
   assert.match(await thread.evaluate(() => document.querySelector('.figures-time').textContent), /Figures of 10:00 UTC/);
+  // conversation.css of BI Components, as in the thread of the playground: the bubble of the person, the reading
+  // font of the assistant
+  assert.deepEqual(await thread.evaluate(() => [getComputedStyle(document.querySelector('bi-message[role="user"]')).backgroundColor,
+    getComputedStyle(document.querySelector('bi-message[role="assistant"] p')).fontSize]), ['rgb(240, 238, 230)', '16px']);
   assert.match(await thread.evaluate(() => document.querySelector('meta[http-equiv]').content), /connect-src 'none'/);
   assert.equal(await thread.evaluate(() => window.origin), 'null');
 
@@ -1366,8 +1370,12 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.match(await page.locator('#thread-code-text').textContent(), /<script type="application\/json" data-bi-state="q_[0-9a-f]{8}">/);
   assert.equal(await page.locator('#thread-code-text').textContent(), await page.evaluate(() => window.demo.conversation.text));
   assert.ok(await page.locator('#thread-copy').isVisible());
+  // The code replaces the frame: the frame is not drawn under it
+  assert.ok(await page.locator('#thread iframe').isHidden());
+  assert.ok(await page.locator('#thread-code-text').isVisible());
   await page.click('[data-pane="thread"] [data-view="preview"]');
   assert.ok(await page.locator('#thread-code').isHidden());
+  assert.ok(await page.locator('#thread iframe').isVisible());
 
   step('turn 4: the person asks for a dashboard; the server signs its source-view at save; a card');
   await turn();
@@ -1381,7 +1389,7 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
 
   step('the card opens the artifact in the panel, with the time of its figures');
   await thread.click('artifact-card button');
-  await page.waitForFunction(() => document.getElementById('panel-title').textContent.includes('version 1'));
+  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of ' + (window.demo.artifacts.d_1?.versions.length));
   let panel = await inner('#panel', () => Boolean(window.dashboard && document.querySelector('.computed-at')?.textContent.includes('UTC')));
   await settle(panel);
   assert.match(await panel.evaluate(() => document.querySelector('.computed-at').textContent), /Figures of 10:00:00 UTC/);
@@ -1393,16 +1401,18 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   step('the Code view of the artifact: saved, then received by the frame');
   await page.click('[data-pane="panel"] [data-view="code"]');
   assert.match(await page.locator('#panel-code-text').textContent(), /<source-view name="regions" refresh="1h" signature="/);
+  assert.ok(await page.locator('#panel iframe').isHidden());
   await page.click('[data-panel-code="received"]');
   assert.doesNotMatch(await page.locator('#panel-code-text').textContent(), /source-view|from sales/);
   assert.match(await page.locator('#panel-code-text').textContent(), /<bar-chart table="regions"/);
   await page.click('[data-panel-code="saved"]');
   await page.click('[data-pane="panel"] [data-view="preview"]');
+  assert.ok(await page.locator('#panel iframe').isVisible());
 
   step('a request the thread forges opens nothing');
   await thread.evaluate(() => parent.postMessage({ type: 'open-artifact', ref: 'd_9', version: 1 }, '*'));
   await page.waitForFunction(() => document.getElementById('console').textContent.includes('open-artifact refused: d_9 v1'));
-  assert.match(await page.locator('#panel-title').textContent(), /version 1/);
+  assert.equal(await page.locator('#version').textContent(), 'Version 1 of 1');
 
   step('refresh: a new time from the server');
   const replays = await page.evaluate(() => window.demo.counts.server);
@@ -1420,13 +1430,28 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   thread = await threadFrame(10);
   assert.equal(await cards(thread), 2);
   await thread.locator('artifact-card[version="2"] button').click();
-  await page.waitForFunction(() => document.getElementById('panel-title').textContent.includes('version 2'));
+  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 2 of 2');
   panel = await inner('#panel', () => document.querySelectorAll('bar-chart').length === 2);
   await settle(panel);
   assert.deepEqual(await states(panel), ['score-card:ready', 'score-card:ready', 'bar-chart:ready', 'data-table:ready', 'bar-chart:ready']);
   assert.equal(await page.locator('#panel iframe').count(), 1);  // one panel frame, loaded again
   assert.ok(await thread.evaluate(() => document.querySelector('artifact-card[version="2"]').hasAttribute('data-open') && !document.querySelector('artifact-card[version="1"]').hasAttribute('data-open')));
   assert.equal((await page.evaluate(() => window.demo.artifacts.d_1.versions[1]).then((html) => html.match(/signature="/g))).length, 3);
+  // The header of the panel, as in the playground: the previous version, in the same frame
+  await page.click('#version-previous');
+  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of 2');
+  await thread.waitForFunction(() => document.querySelector('artifact-card[version="1"]').hasAttribute('data-open'));
+  await settle(await inner('#panel', () => document.querySelectorAll('bar-chart').length === 1 && document.querySelector('.computed-at')?.textContent.includes('UTC')));
+  assert.equal(await page.locator('#panel iframe').count(), 1);
+  await page.click('#version-next');
+  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 2 of 2');
+  await settle(await inner('#panel', () => document.querySelectorAll('bar-chart').length === 2 && document.querySelector('.computed-at')?.textContent.includes('UTC')));
+
+  step('the theme of the dashboards, as in the playground');
+  await page.click('#theme [data-mode="dark"]');
+  await inner('#panel', () => document.documentElement.dataset.theme === 'dark');
+  await page.click('#theme [data-mode="light"]');
+  await inner('#panel', () => document.documentElement.dataset.theme === 'light');
 
   step('save, then reopen: the same figures, no query');
   const figures = await chartData(thread);
@@ -1444,7 +1469,7 @@ await check('conversation and artifacts · prototype: a scripted conversation, a
   assert.match(await page.locator('#counts').textContent(), /since the last reopen: 0/);
   // A card of the reopened thread still opens its artifact
   await thread.locator('artifact-card[version="1"] button').click();
-  await page.waitForFunction(() => document.getElementById('panel-title').textContent.includes('version 1'));
+  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of ' + (window.demo.artifacts.d_1?.versions.length));
   await settle(await inner('#panel', () => document.querySelectorAll('bar-chart').length === 1 && document.querySelector('.computed-at')?.textContent.includes('UTC')));
 
   step('restart: an empty conversation');

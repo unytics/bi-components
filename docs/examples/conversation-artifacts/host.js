@@ -10,7 +10,14 @@ import * as server from './mock_server.js';
 import { CONVERSATION } from './scenarios.js';
 
 const $ = (id) => document.getElementById(id);
-const css = await fetch('../examples.css').then((response) => response.text());
+// The look of the playground. The thread: conversation.css of BI Components, which the playground uses for its own
+// thread. The artifact: what the playground gives every dashboard, the layout.css of embedDashboard and the colours
+// of its core/dashboard.css. playground_dashboard.css (and playground_ui.css, the look of this page) are links to
+// the files of the playground in this folder: the site does not serve the folder of the playground, whose address
+// goes to the playground itself. The frames get them inline in `css`:
+// as `resources`, a sandboxed frame would download them with CORS, which a plain local server does not answer.
+const read = (file) => fetch(file).then((response) => response.text());
+const [conversationCss, dashboardCss] = await Promise.all([read('../../dist/conversation.css'), read('playground_dashboard.css')]);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---------------------------------- the log ----------------------------------
@@ -99,6 +106,9 @@ function showViews() {
       button.setAttribute('aria-pressed', String(button.dataset.view === views[pane]));
     }
     $(`${pane}-code`).hidden = !isCode;
+    // The frame stays loaded (its figures and state are kept), but is not shown under the code: a frame can be drawn
+    // over what comes after it in some browsers
+    $(pane).style.visibility = isCode ? 'hidden' : '';
     $(`${pane}-copy`).hidden = !isCode;
     if (isCode) {
       $(`${pane}-code-text`).innerHTML = highlight(code[pane]());
@@ -164,10 +174,15 @@ function withBar(html) {
 `;
 }
 
-const PANEL_EMPTY = '<p class="lead">No artifact open. When the agent has made a dashboard, click "Open" on its card in the conversation.</p>';
+const PANEL_EMPTY = '<p>No artifact open. When the agent has made a dashboard, click its card in the conversation.</p>';
+// As the panel of the playground: layout.css (embedDashboard gives it) and the colours of core/dashboard.css. The
+// page of the agent has no CSS: its tags in reading order. The bar of the time of the figures is the Host's.
+const PANEL_CSS = `${dashboardCss}
+.artifact-bar { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: .8rem; color: var(--bic-muted); }
+.artifact-bar button { font: inherit; color: inherit; background: var(--bic-bg); border: 1px solid var(--bic-border); border-radius: 6px; padding: .2em .7em; cursor: pointer; }
+`;
 const panel = embedDashboard($('panel'), {
-  css,
-  layout: false,
+  css: PANEL_CSS,
   title: 'Artifact',
   html: PANEL_EMPTY,
   state: { theme: { mode: 'light' }, variables: { locale: 'en-GB' } },
@@ -202,33 +217,45 @@ function openArtifactVersion({ ref, version }) {
   const signed = signatures(saved);
   const definitions = Object.fromEntries(extractViews(saved).views.map((view) => [view.name, { sql: view.sql, signature: signed[view.name] }]));
   openArtifact = { ref, version, saved, loaded: withBar(saved), views: definitions, refreshSeen: {} };
-  $('panel-title').textContent = `${artifacts[ref].title} · version ${version}`;
+  showPanelHead();
   note(`load ${ref} v${version} in the panel frame (${Object.keys(definitions).length} signed definition(s) kept by the Host, not sent to the frame)`);
   panel.load(openArtifact.loaded);
   showViews();
   return true;
 }
 
+// The header of the panel, as in the playground: the title, "Version n of m", previous and next
+function showPanelHead() {
+  const versions = openArtifact ? artifacts[openArtifact.ref].versions.length : 0;
+  $('panel-title').textContent = openArtifact ? artifacts[openArtifact.ref].title : 'No artifact open';
+  $('version').textContent = openArtifact ? `Version ${openArtifact.version} of ${versions}` : '';
+  $('version-previous').disabled = !openArtifact || openArtifact.version <= 1;
+  $('version-next').disabled = !openArtifact || openArtifact.version >= versions;
+}
+
+function showVersion(step) {
+  const target = { ref: openArtifact.ref, version: openArtifact.version + step };
+  if (openArtifactVersion(target)) {
+    conversation.artifactOpened(target);  // its card is highlighted in the thread
+  }
+}
+
 // ------------------------------ the conversation ------------------------------
 
-function THREAD_CSS() {
-  return `
-    body { padding: .75rem; }
-    bi-conversation { display: flex; flex-direction: column; gap: .75rem; }
-    bi-message { display: block; padding: .6rem .8rem; border-radius: .6rem; border: 1px solid var(--bic-border); }
-    bi-message[role="user"] { align-self: flex-end; max-width: 80%; background: var(--bic-primary); color: var(--bic-bg); border: 0; }
-    bi-message p { margin: .3rem 0; }
-    bi-message .pending, .figures-time { font-size: .78rem; opacity: .65; }
-    .figures-time { margin-top: 0 !important; }
-    artifact-card { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; padding: .5rem .7rem; border: 1px solid var(--bic-border); border-radius: .5rem; }
-    artifact-card .version, artifact-card .status { font-size: .8rem; opacity: .7; }
-    artifact-card[data-open] { border-color: var(--bic-primary); box-shadow: 0 0 0 2px var(--bic-primary) inset; }
-  `;
-}
+// The thread: conversation.css (<bi-conversation>, <bi-message role>, the cards), with the colours of the
+// playground. Below, only what is this example's: the frame is a page of its own, and the time of the figures.
+const THREAD_CSS = `${dashboardCss}
+${conversationCss}
+html, body { margin: 0; padding: 0; background: var(--bic-ground); }
+/* The font of the page, which the charts read too (as layout.css gives a dashboard) */
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+bi-conversation { padding-top: 20px; }
+bi-message p.figures-time, bi-message p.pending { margin: 0 0 14px; font: 400 12px/1.4 system-ui, sans-serif; color: var(--bic-muted); }
+`;
 
 const conversation = embedConversation($('thread'), {
   document: emptyConversation(CONVERSATION.title),
-  css: css + THREAD_CSS(),
+  css: THREAD_CSS,
   onOpenArtifact: openArtifactVersion,
   onLog: log,
   onChange: () => views.thread === 'code' && showViews(),
@@ -309,6 +336,7 @@ async function agentAnswers(turn) {
     const version = artifacts[ref].versions.length;
     note(`artifact ${ref} version ${version} saved by the Host: ${signedHtml.length} characters, signed definitions, no row`);
     cards.push({ ref, version, title: turn.artifact.title });
+    showPanelHead();  // "Version 1 of 2" when the first version is open
     showCounts();
   }
   const { removed } = conversation.finishMessage(id, html, { cards });
@@ -336,7 +364,7 @@ async function step() {
   showCounts();
   showStep();
   const last = position === STEPS.length ? ' The conversation is over: save and reopen it, or restart.' : '';
-  setBusy(false, `Answered.${withCard ? ' Click "Open" on the new card to load the dashboard in the panel.' : ''}${last}`);
+  setBusy(false, `Answered.${withCard ? ' Click the new card to load the dashboard in the panel.' : ''}${last}`);
 }
 
 // A new, empty conversation: the server, the artifacts and the panel start over
@@ -353,7 +381,7 @@ function restart() {
   $('console').replaceChildren();
   logged = 0;
   $('counter').textContent = '';
-  $('panel-title').textContent = 'one sandboxed frame, loaded again for each artifact or version';
+  showPanelHead();
   panel.load(PANEL_EMPTY);
   conversation.load(emptyConversation(CONVERSATION.title));
   note('a new, empty conversation');
@@ -393,6 +421,18 @@ for (const button of document.querySelectorAll('[data-panel-code]')) {
   button.onclick = () => {
     views.panelCode = button.dataset.panelCode;
     showViews();
+  };
+}
+document.querySelector('.pg-title span').textContent = CONVERSATION.title;
+$('version-previous').onclick = () => showVersion(-1);
+$('version-next').onclick = () => showVersion(1);
+// The theme of the dashboards, as in the account menu of the playground
+for (const button of document.querySelectorAll('#theme button')) {
+  button.onclick = () => {
+    for (const other of document.querySelectorAll('#theme button')) {
+      other.setAttribute('aria-pressed', String(other === button));
+    }
+    panel.setState({ theme: { ...panel.state.theme, mode: button.dataset.mode } });
   };
 }
 $('thread-copy').onclick = () => copy('thread');

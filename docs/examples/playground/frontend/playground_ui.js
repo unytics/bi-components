@@ -84,7 +84,7 @@ function skeleton(data) {
     <div class="pg-title"><span data-slot="title"></span><i class="pg-badge" data-slot="recorded" title="No model is running: this conversation was recorded">Recorded</i></div>
     <div class="pg-top-actions"><button class="pg-btn" data-action="open-panel" data-slot="open-panel" hidden>${icon("dashboard")}Dashboard</button></div>
   </header>
-  <div class="pg-scroll"><div class="pg-thread" data-slot="thread"></div></div>
+  <div class="pg-scroll"><div class="pg-thread bic-thread" data-slot="thread"></div></div>
   <div class="pg-composer-wrap">
     <form class="pg-composer">
       <textarea rows="1" placeholder="Reply..." aria-label="Reply"></textarea>
@@ -274,20 +274,20 @@ function create(root, data, send, ask) {
     slot("recorded").hidden = Boolean(inst.ui.conversation.live);
     slot("thread").innerHTML = inst.ui.conversation.messages.map((message, number) => {
       if (message.role === "user") {
-        return `<div class="pg-user">${escapeHtml(message.text)}</div>`;
+        return `<div class="bic-message-user">${escapeHtml(message.text)}</div>`;
       }
       if (message.pending) {
-        return `<div class="pg-assistant pg-pending"><p>Writing the dashboard, then checking it...</p></div>`;
+        return `<div class="bic-message-assistant pg-pending"><p>Writing the dashboard, then checking it...</p></div>`;
       }
       let card = "";
       if (message.dashboard) {
         index += 1;
-        card = `<button class="pg-card" data-action="show-version" data-index="${index}" aria-current="${index === current}">
-          <span class="pg-card-icon">${icon("dashboard", 20, 1.5)}</span>
-          <span class="pg-card-text"><b>${escapeHtml(message.dashboard.title)}</b><small>Dashboard · Version ${index + 1}</small></span>
-          <span class="pg-card-open">Open</span></button>`;
+        card = `<button class="bic-artifact-card" data-action="show-version" data-index="${index}" aria-current="${index === current}">
+          <span class="bic-artifact-card-icon">${icon("dashboard", 20, 1.5)}</span>
+          <span class="bic-artifact-card-text"><b>${escapeHtml(message.dashboard.title)}</b><small>Dashboard · Version ${index + 1}</small></span>
+          <span class="bic-artifact-card-open">Open</span></button>`;
       }
-      return `<div class="pg-assistant">${paragraphs(message.text)}${card}
+      return `<div class="bic-message-assistant">${paragraphs(message.text)}${card}
         <div class="pg-actions">
           <button class="pg-icon-btn small" data-action="copy-message" data-number="${number}" title="Copy" aria-label="Copy">${icon("copy", 15)}</button>
           <button class="pg-icon-btn small" data-action="new-chat" title="Retry" aria-label="Retry">${icon("retry", 15)}</button>

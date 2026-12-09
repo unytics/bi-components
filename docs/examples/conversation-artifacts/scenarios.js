@@ -8,7 +8,8 @@
 //
 // A dashboard (an artifact) is made only when the person asks for one. Then the model writes a new page: nothing is
 // copied from the thread. Its data are <source-view name="..."> with the SQL of the model, which the server checks
-// and signs when the Host saves the page. A request to change it gives a new version of the same artifact.
+// and signs when the Host saves the page. As in the playground, the page has no CSS: its tags in reading order,
+// which the layout of the frame puts in cards. A request to change it gives a new version of the same artifact.
 // `sql(name)` is the SQL the agent wrote for query_data.
 
 const DASHBOARD_TITLE = 'Sales, November 2026';
@@ -60,14 +61,10 @@ ${sql('total')}
 ${sql('regions')}
 </source-view>
 <h1>${DASHBOARD_TITLE}</h1>
-<div class="grid">
-  <div class="card"><score-card table="total" measure="revenue" title="Revenue"></score-card></div>
-  <div class="card"><score-card table="total" measure="basket" title="Average basket"></score-card></div>
-</div>
-<div class="grid">
-  <div class="card"><bar-chart table="regions" by="region" measure="revenue" title="Revenue by region" height="220px"></bar-chart></div>
-  <div class="card"><data-table table="regions" by="region" measure="revenue,tickets,basket"></data-table></div>
-</div>
+<score-card table="total" measure="revenue" title="Revenue"></score-card>
+<score-card table="total" measure="basket" title="Average basket"></score-card>
+<bar-chart table="regions" by="region" measure="revenue" title="Revenue by region" height="240px"></bar-chart>
+<data-table table="regions" by="region" measure="revenue,tickets,basket" title="Regions"></data-table>
 `,
       },
     },
@@ -89,15 +86,11 @@ ${sql('regions')}
 ${sql('north_stores')}
 </source-view>
 <h1>${DASHBOARD_TITLE}</h1>
-<div class="grid">
-  <div class="card"><score-card table="total" measure="revenue" title="Revenue"></score-card></div>
-  <div class="card"><score-card table="total" measure="basket" title="Average basket"></score-card></div>
-</div>
-<div class="grid">
-  <div class="card"><bar-chart table="regions" by="region" measure="revenue" title="Revenue by region" height="220px"></bar-chart></div>
-  <div class="card"><data-table table="regions" by="region" measure="revenue,tickets,basket"></data-table></div>
-  <div class="card wide"><bar-chart table="north_stores" by="store" measure="basket_gap" title="Basket gap against a year ago, North" height="200px"></bar-chart></div>
-</div>
+<score-card table="total" measure="revenue" title="Revenue"></score-card>
+<score-card table="total" measure="basket" title="Average basket"></score-card>
+<bar-chart table="regions" by="region" measure="revenue" title="Revenue by region" height="240px"></bar-chart>
+<data-table table="regions" by="region" measure="revenue,tickets,basket" title="Regions"></data-table>
+<bar-chart table="north_stores" by="store" measure="basket_gap" title="Basket gap against a year ago, North" height="220px"></bar-chart>
 `,
       },
     },

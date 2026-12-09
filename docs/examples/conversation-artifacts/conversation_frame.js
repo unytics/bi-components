@@ -72,23 +72,22 @@
     }
   }
 
+  // A card of a dashboard (conversation.css of BI Components): the whole card is a button, which asks the Host to
+  // open this version
+  const DASHBOARD_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>';
   customElements.define('artifact-card', class extends HTMLElement {
     connectedCallback() {
       if (this.firstChild) {
         return;
       }
-      const title = document.createElement('strong');
-      title.textContent = this.getAttribute('title') || 'Dashboard';
-      const version = document.createElement('span');
-      version.className = 'version';
-      version.textContent = `version ${this.getAttribute('version') || '1'}`;
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = 'Open';
+      button.className = 'bic-artifact-card';
+      button.innerHTML = `<span class="bic-artifact-card-icon">${DASHBOARD_ICON}</span><span class="bic-artifact-card-text"><b></b><small></small></span><span class="bic-artifact-card-open">Open</span>`;
+      button.querySelector('b').textContent = this.getAttribute('title') || 'Dashboard';
+      button.querySelector('small').textContent = `Dashboard · Version ${this.getAttribute('version') || '1'}`;
       button.onclick = () => post({ type: 'open-artifact', ref: this.getAttribute('ref'), version: Number(this.getAttribute('version')) || 1 });
-      const status = document.createElement('span');
-      status.className = 'status';
-      this.append(title, version, button, status);
+      this.append(button);
     }
   });
 
@@ -145,10 +144,7 @@
       for (const card of document.querySelectorAll('artifact-card')) {
         const open = card.getAttribute('ref') === data.ref && Number(card.getAttribute('version')) === data.version;
         card.toggleAttribute('data-open', open);
-        const status = card.querySelector('.status');
-        if (status) {
-          status.textContent = open ? 'open in the panel' : '';
-        }
+        card.querySelector('.bic-artifact-card')?.setAttribute('aria-current', String(open));
       }
     }
   });

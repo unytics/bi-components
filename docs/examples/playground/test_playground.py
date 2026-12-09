@@ -117,6 +117,12 @@ class BundlerTest(unittest.TestCase):
         for own in ("st.components", "embedDashboard(", "srcdoc", "pending_queries"):
             self.assertNotIn(own, source)
 
+    def test_the_thread_takes_the_conversation_css_of_the_library(self):
+        # conversation.css of BI Components first, then the playground's own rules, which may override it
+        css = playground.interface_css()
+        self.assertLess(css.index(".bic-message-user"), css.index(".pg {"))
+        self.assertIn('class="bic-message-user"', (bundler.FRONTEND / "playground_ui.js").read_text(encoding="utf-8"))
+
     def test_fonts_are_embedded_when_they_can_be_fetched(self):
         css = bundler.font_faces(self.cache, lambda url: b"font")
         self.assertEqual(css.count("@font-face"), len(bundler.FONTS))

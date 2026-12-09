@@ -42,6 +42,7 @@
     "./markdoc/schema.json": "./packages/markdoc/bi-components.markdoc.json",
     "./theme.css": "./src/theme.css",
     "./layout.css": "./dist/layout.css",
+    "./conversation.css": "./dist/conversation.css",
     "./conversation": "./src/conversation.js",
     "./cube": "./src/connectors/cube.js",
     "./supabase": "./src/connectors/supabase.js",
