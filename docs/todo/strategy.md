@@ -128,6 +128,8 @@ Ce qui n'en fera pas venir : un nouvel exemple, une nouvelle intégration, une n
 
 ### Pari 1 : le modèle lit les chiffres, puis les dessine
 
+**Cadrage** : [le modèle lit les chiffres](model-reads-data.md) (décisions prises, décisions ouvertes, plan en PR).
+
 **Le constat, du mainteneur.** Le modèle ne voit jamais les données. Il ne peut ni les interpréter, ni dire « le magasin perd 8 % sur la famille X, surtout le samedi », ni choisir le bon graphique après avoir vu la forme des chiffres. Sans lecture, BI Components affiche ; il n'analyse pas.
 
 **La direction, en clair** :

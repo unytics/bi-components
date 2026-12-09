@@ -15,8 +15,8 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ;
 
 | # | Tâche | Pari | Taille | Qui |
 |---|---|---|---|---|
-| 1 | [Le modèle lit les chiffres : décisions et brief](#1-le-modele-lit-les-chiffres-decisions-et-brief) | 1 | S | Mainteneur, puis agent |
-| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) | 1 | 4 × S, 2 × M | Agents |
+| 1 | [Le modèle lit les chiffres : décisions et brief](#1-le-modele-lit-les-chiffres-decisions-et-brief) (cadrage écrit, dix décisions ouvertes) | 1 | S | Mainteneur |
+| 2 | [Le modèle lit les chiffres : les premières PR](#2-le-modele-lit-les-chiffres-les-premieres-pr) | 1 | 6 × S, 3 × M | Agents |
 | 3 | [Évaluations avec de vrais modèles et de vraies questions](#3-evaluations-avec-de-vrais-modeles-et-de-vraies-questions) | 2 | M | Mainteneur et agent |
 | 4 | [Un deuxième utilisateur](#4-un-deuxieme-utilisateur) | 3 | continu | Mainteneur |
 | 5 | [Des tests stables, des publications sans accroc](#5-des-tests-stables-des-publications-sans-accroc) | tous | S | Agent |
@@ -33,26 +33,24 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ;
 
 ### 1 · Le modèle lit les chiffres : décisions et brief
 
+- **État : cadrage écrit, décisions ouvertes** : stockage des requêtes et des résultats, format de l'identifiant et clé de signature, plafonds de lignes et résumé, identifiants d'un tour à l'autre, quel Host d'abord, moteurs sans SQL, texte de confidentialité, évaluation, `<source-view>` sur une page statique, ré-agrégation dans une balise. Voir le **[document de cadrage](model-reads-data.md)** : huit décisions prises par le mainteneur (§2), les dix ouvertes avec une recommandation chacune (§4), le plan en PR (§5).
 - **Pourquoi** : le modèle ne voit jamais les données ; il ne peut ni interpréter ni raconter. Claude Data et le Data agent de ChatGPT le font déjà : le faire évite d'être en retard, ce qui est à nous, ce sont les droits portés par l'application, les lecteurs sans compte et n'importe quel moteur. Voir le [pari 1](strategy.md#pari-1-le-modele-lit-les-chiffres-puis-les-dessine).
-- **Quoi** : le mainteneur tranche six questions, puis un agent écrit le brief (`docs/todo/model-reads-data.md`), qui reprend le cœur de [frozen-dashboards.md](frozen-dashboards.md) (§3.2 la clé canonique, §3.4 le connecteur de rejeu, §3.8 les droits) et le format des requêtes certifiées de Claude Data.
-    1. Vivant ou figé par défaut quand le modèle a commenté les chiffres (proposition : figé, daté, avec « actualiser »).
-    2. Où vivent les résultats et combien de temps (proposition : le serveur du Host ; 24 h pour une conversation).
-    3. Ce que voit le modèle (proposition : agrégats seulement, 200 lignes ou 20 ko par appel, 5 appels par tour).
-    4. La grammaire : un attribut (`result="…"`) ou une requête `named` dont le nom est l'identifiant, sans attribut.
-    5. L'opt-in : une entrée de `capabilities` ; d'abord avec Open WebUI et un modèle auto-hébergé, ou dans le périmètre contractuel du premier client.
-    6. Aligner les requêtes nommées sur le format des requêtes certifiées de Claude Data (appel exact, paramètres `{{nom}}` bornés par JSON Schema, *hints*, badge, versionnage) (proposition : oui, pour le mode `named` et la signature).
-- **Fait quand** : le brief est fusionné, avec les décisions, le découpage en PR et un premier jeu de vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? »).
+- **Décidé** (le détail et le pourquoi dans le cadrage) : deux cas, exploratoire (le principal : du SQL, des colonnes nommées par l'agent) et certifié (au format des requêtes certifiées de Claude Data) ; l'outil `query_data` exécuté avec les droits de la personne qui converse, qui rend un identifiant signé, le schéma et des lignes bornées (ou le schéma seul) ; des balises sans SQL, `query="q_…"`, dont `measure` et `by` nomment des colonnes du résultat ; libellés et formats déclarés une fois avec la requête ; une vérification de vraisemblance par le serveur ; `<source-view>` déprécié dans le bac à sable puis retiré ; vivant ou figé et daté, badges « Exploratoire » et « Certifié » ; opt-in par `capabilities`.
+- **Fait quand** : le mainteneur a tranché les décisions ouvertes, et un premier jeu de vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? ») est écrit.
 
 ### 2 · Le modèle lit les chiffres : les premières PR
 
-Dans cet ordre, chacune fusionnable seule, aucune balise nouvelle avant la PR e :
+Le détail, avec ce que chacune teste : [§5 du cadrage](model-reads-data.md#5-le-plan-en-petites-pr). Dans cet ordre, chacune fusionnable seule, aucune balise nouvelle avant la PR f :
 
-- **a. La clé canonique** (S) : `frozenKey(spec, options)` en JavaScript et `frozen_key` en Python, sur des cas communs (`tests/fixtures/frozen_keys.json`). Phase 1 de [frozen-dashboards.md](frozen-dashboards.md#9-recommandation-et-plan).
-- **b. Le magasin de résultats signé, en Python** (S) : `ResultStore`, sur le modèle de `ViewRegistry` et au format décidé à l'item 1 (question 6) : identifiant HMAC lié à la clé canonique et au périmètre de droits, durée de vie, plafonds de ce qui est rendu au modèle (lignes, octets), résumé (nombre de lignes, totaux, extrêmes). En mémoire ; une table ensuite.
-- **c. L'outil `query_data`** (M) : dans le serveur MCP (visible du modèle) et dans `Conversation` (JavaScript et Python), qui gagne une boucle d'outils. La requête passe par le même chemin que celles des balises, avec les droits de la personne qui converse. Un test prouve qu'un lecteur limité à un magasin ne lit pas les chiffres d'un autre par cet outil.
-- **d. Le rejeu figé** (S) : le connecteur de rejeu (`createBatchConnector`) et `embedDashboard({ results })` : le frame reçoit les résultats du Host, jamais du HTML ; état « pas dans les résultats » en anglais et en français ; date visible.
-- **e. Les balises renvoient à un résultat** (M) : la forme décidée à l'item 1 ; validateur, référence, un cas d'évaluation ; mode vivant (requête relancée avec les droits du lecteur) et figé.
-- **f. Le guide** (S) : une section de *Generative AI* et une de *Security model* : ce qui part chez le fournisseur du modèle, comment l'éviter.
+- **a. La clé canonique** (S) : `frozenKey` en JavaScript et `frozen_key` en Python, sur des cas communs.
+- **b. Le contrat** (S) : `capabilities.results`, les modes `register` et `result`, leurs schémas.
+- **c. Le magasin de résultats, en Python** (M) : `ResultStore` sur `ViewRegistry` ; identifiant lié au périmètre de droits, types, libellés et formats par défaut, vraisemblance, plafonds, schéma seul.
+- **d. Les requêtes certifiées** (S) : le format de Claude Data dans `named_queries=` et le fichier de mesures.
+- **e. L'outil `query_data`** (M) : `Conversation` (Python d'abord), le serveur d'outils Open WebUI, le serveur MCP. Un test prouve qu'une personne limitée à un magasin ne lit pas les chiffres d'un autre.
+- **f. Les balises renvoient au résultat** (M) : l'attribut `query`, colonnes du résultat, validateur, badge « Certifié », un cas d'évaluation.
+- **g. Figé et vivant** (S) : le connecteur de rejeu, la date visible, « Actualiser ».
+- **h. Dépréciation de `<source-view>` dans le bac à sable** (S) : retiré à la version suivante (Breaking).
+- **i. Le guide** (S) : *Generative AI* et *Security model* : ce qui part chez le fournisseur du modèle, comment l'éviter.
 - **Fait quand** : chez le premier client, une conversation lit les chiffres, les commente et affiche un tableau de bord sur les mêmes résultats, avant le 31 janvier 2027. Décision sur le pari le 15 février 2027.
 
 ### 3 · Évaluations avec de vrais modèles et de vraies questions
