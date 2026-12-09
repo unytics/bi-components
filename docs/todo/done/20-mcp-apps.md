@@ -11,7 +11,7 @@ Priority 10 of the [roadmap](second-ten.md). Size: L, in five parts. Needs nothi
 
 ## Why
 
-nao serves its charts and stories as MCP Apps, drawn inside Claude and ChatGPT; "a kit to do the same with a BI Components dashboard does not exist" (`docs/compare/nao.md`). dbt Charts has "a connector for Claude and ChatGPT", Rill and Lightdash an MCP server (`docs/compare/dbt-charts.md`, `rill.md`, `lightdash.md`). Streamlit, since 1.67, has "a dashboard an agent can read: its figures as data, over HTTP or MCP, with no more access than the viewer" (`docs/compare/streamlit.md`).
+nao serves its charts and stories as MCP Apps, drawn inside Claude and ChatGPT; "a kit to do the same with a BI Components dashboard does not exist" (`docs/compare/assistants.md#nao`). dbt Charts has "a connector for Claude and ChatGPT", Rill and Lightdash an MCP server (`docs/compare/reports-as-code.md#dbt-charts`, `rill.md`, `lightdash.md`). Streamlit, since 1.67, has "a dashboard an agent can read: its figures as data, over HTTP or MCP, with no more access than the viewer" (`docs/compare/streamlit.md`).
 
 A dashboard of BI Components is already HTML made for a sandboxed frame with no network, whose data comes through messages. What exists now, and did not when the first brief was written:
 

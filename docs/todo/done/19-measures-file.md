@@ -13,10 +13,10 @@ Priority 9 of the [roadmap](second-ten.md). Size: L, in four parts, one pull req
 
 Evidence, Lightdash, Rill and nao each have a file where measures are defined once:
 
-- Evidence's `metrics/*.yaml`: for each measure its SQL, its own filter, its format, its label, a description and synonyms for the model; a measure computed from others (`{revenue} / {orders}`) (`docs/compare/evidence.md`, "Measures").
-- Lightdash: measures in the YAML of a dbt project, with types, formats, filters, joins, and descriptions "for people and agents" (`docs/compare/lightdash.md`).
-- Rill's metrics views: SQL expressions, formats, derived measures, a time column (`docs/compare/rill.md`).
-- nao compiles dbt MetricFlow (`docs/compare/nao.md`: "BI Components documents the endpoint, and leaves every engine to write").
+- Evidence's `metrics/*.yaml`: for each measure its SQL, its own filter, its format, its label, a description and synonyms for the model; a measure computed from others (`{revenue} / {orders}`) (`docs/compare/reports-as-code.md#evidence`, "Measures").
+- Lightdash: measures in the YAML of a dbt project, with types, formats, filters, joins, and descriptions "for people and agents" (`docs/compare/bi-tools.md#lightdash`).
+- Rill's metrics views: SQL expressions, formats, derived measures, a time column (`docs/compare/bi-tools.md#rill`).
+- nao compiles dbt MetricFlow (`docs/compare/assistants.md#nao`: "BI Components documents the endpoint, and leaves every engine to write").
 
 BI Components leaves the dictionary to your server. What exists today:
 

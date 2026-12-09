@@ -11,7 +11,7 @@ Priority 8 of the [roadmap](second-ten.md). Size: L, in three parts, one pull re
 
 ## Why
 
-Five comparisons ask for it. dbt Charts renders a whole board as PDF, PNG or SVG, on the server. Evidence has an Excel export and "a page that prints well: page breaks, blocks kept together, content for print only". Lightdash exports Excel and a PDF of a dashboard. nao exports a story to PDF. Rill exports a canvas as PDF or Excel. The "What X has that BI Components does not" sections of `docs/compare/dbt-charts.md`, `evidence.md`, `lightdash.md`, `nao.md` and `rill.md` list it.
+Five comparisons ask for it. dbt Charts renders a whole board as PDF, PNG or SVG, on the server. Evidence has an Excel export and "a page that prints well: page breaks, blocks kept together, content for print only". Lightdash exports Excel and a PDF of a dashboard. nao exports a story to PDF. Rill exports a canvas as PDF or Excel. The "What X has that BI Components does not" sections of `docs/compare/reports-as-code.md#dbt-charts`, `evidence.md`, `lightdash.md`, `nao.md` and `rill.md` list it.
 
 What exists today:
 

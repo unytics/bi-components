@@ -13,12 +13,12 @@ Priority 6 of the [roadmap](second-ten.md). Size: L. Better after [item 1](11-si
 
 Six comparison pages ask for more in the cells of a table:
 
-- [dbt Charts](../../compare/dbt-charts.md): "Sparklines in cells, links per cell, conditional formats with rules, frozen columns."
-- [Evidence](../../compare/evidence.md): "A sparkline in a cell. Conditional colors for a row. A link per row, images, groups of columns, frozen columns."
-- [Lightdash](../../compare/lightdash.md): "Conditional formats on rules: a color when a value is above a threshold, on a cell or a key figure. Frozen columns, hidden columns."
-- [nao](../../compare/nao.md): "Conditional formats in a table. BI Components has three fixed cell formats."
-- [Rill](../../compare/rill.md): "Column widths, wrapping, alignment and a label per column. Conditional formats by rules."
-- [Streamlit](../../compare/streamlit.md): "Column types: a link, an image, a sparkline. Pinned columns."
+- [dbt Charts](../../compare/reports-as-code.md#dbt-charts): "Sparklines in cells, links per cell, conditional formats with rules, frozen columns."
+- [Evidence](../../compare/reports-as-code.md#evidence): "A sparkline in a cell. Conditional colors for a row. A link per row, images, groups of columns, frozen columns."
+- [Lightdash](../../compare/bi-tools.md#lightdash): "Conditional formats on rules: a color when a value is above a threshold, on a cell or a key figure. Frozen columns, hidden columns."
+- [nao](../../compare/assistants.md#nao): "Conditional formats in a table. BI Components has three fixed cell formats."
+- [Rill](../../compare/bi-tools.md#rill): "Column widths, wrapping, alignment and a label per column. Conditional formats by rules."
+- [Streamlit](../../guides/python.md#streamlit-alone-or-with-bi-components): "Column types: a link, an image, a sparkline. Pinned columns."
 
 What BI Components does today:
 
