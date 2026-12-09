@@ -56,7 +56,7 @@ export function numberFormat(format) {
 const INVALID_XML = /[^\t\n\r -퟿-�\u{10000}-\u{10FFFF}]/gu;
 const xml = (text) => String(text).replace(INVALID_XML, '').replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
 // Excel reads "_x0041_" in a text as the character it codes: "_x" is written "_x005F_x" to stay as it is
-const cellText = (text) => xml([...String(text)].slice(0, MAX_CELL_TEXT).join('').replace(/_x([0-9A-Fa-f]{4})_/g, '_x005F_x$1_'));
+const cellText = (text) => xml(Array.from(String(text)).slice(0, MAX_CELL_TEXT).join('').replace(/_x([0-9A-Fa-f]{4})_/g, '_x005F_x$1_'));
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?Z?$/;
@@ -120,7 +120,7 @@ function columnName(index) {
 const own = (row, key) => (row && typeof row === 'object' && Object.hasOwn(row, key) ? row[key] : null);
 
 function sheetXml(columns, rows, styleOf) {
-  const widths = columns.map((column) => Math.min(60, Math.max(8, [...String(column.label)].length + 2)));
+  const widths = columns.map((column) => Math.min(60, Math.max(8, Array.from(String(column.label)).length + 2)));
   const lines = [];
   // The header: bold (style 1)
   lines.push(`<row r="1">${columns.map((column, index) => `<c r="${columnName(index)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${cellText(column.label)}</t></is></c>`).join('')}</row>`);
@@ -149,7 +149,7 @@ function sheetXml(columns, rows, styleOf) {
       }
       else {
         cells.push(`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${cellText(cell.value)}</t></is></c>`);
-        length = Math.max(...cell.value.split('\n').map((part) => [...part].length));
+        length = Math.max(...cell.value.split('\n').map((part) => Array.from(part).length));
       }
       widths[index] = Math.min(60, Math.max(widths[index], length + 1));
     });
@@ -189,7 +189,7 @@ function stylesXml(formats) {
 
 // The name of a sheet: 31 characters at most, none of []:*?/\
 function sheetName(name) {
-  const cleaned = [...String(name ?? '').replace(INVALID_XML, '').replace(/[[\]:*?/\\]/g, ' ').trim()].slice(0, 31).join('').replace(/^'+|'+$/g, '').trim();
+  const cleaned = Array.from(String(name ?? '').replace(INVALID_XML, '').replace(/[[\]:*?/\\]/g, ' ').trim()).slice(0, 31).join('').replace(/^'+|'+$/g, '').trim();
   return cleaned || 'Sheet1';
 }
 

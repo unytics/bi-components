@@ -545,7 +545,7 @@ export function componentsReference(manifest = MANIFEST, { version, capabilities
       }
     }
   }
-  const shared = [...uses.values()].filter(({ count }) => count >= 3).map(({ name, attribute }) => [attribute, { name }]);
+  const shared = Array.from(uses.values()).filter(({ count }) => count >= 3).map(({ name, attribute }) => [attribute, { name }]);
   const sharedKeys = new Set(shared.map(([attribute, { name }]) => keyOf(name, attribute)));
 
   const lines = [

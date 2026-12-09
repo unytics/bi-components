@@ -83,7 +83,7 @@ export function createDashboard(engine, initialState = {}) {
   }
 
   function emit(type, detail = {}) {
-    for (const callback of [...listeners]) {
+    for (const callback of Array.from(listeners)) {
       try {
         callback({ type, ...detail });
       }
@@ -165,7 +165,7 @@ export function createDashboard(engine, initialState = {}) {
     },
     // The required filters that have no value yet: [{ key, label }]
     missing() {
-      return [...required].filter(([key]) => (key === 'period' ? !state.dateRange : isEmpty(state.filters[key])))
+      return Array.from(required).filter(([key]) => (key === 'period' ? !state.dateRange : isEmpty(state.filters[key])))
         .map(([key, owners]) => ({ key, label: owners.values().next().value }));
     },
     getOptions: () => clone(state.options),

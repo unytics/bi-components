@@ -4574,7 +4574,7 @@ Compare
 </tr>
 </tbody>
 </table>
-<p><strong>Hors de ce plan, côté bibliothèque</strong> (une PR à part, qui touche <code>src/</code>, avec sa ligne CHANGELOG sous « Fixed ») : un test CI de la librairie recompilée par Babel en mode « loose », comme le font Docusaurus, Create React App ou un vieux Webpack (une page simple doit s'afficher), puis le code rendu compatible (pas de <code>[...map]</code> ni de <code>[...set]</code>). Elle peut passer à tout moment ; la PR 5 en profite.</p>
+<p><strong>Hors de ce plan, côté bibliothèque</strong> (une PR à part, qui touche <code>src/</code>, avec sa ligne CHANGELOG sous « Fixed ») : un test CI de la librairie recompilée par Babel en mode « loose », comme le font Docusaurus, Create React App ou un vieux Webpack (une page simple doit s'afficher), puis le code rendu compatible (pas de <code>[...map]</code> ni de <code>[...set]</code>). Elle peut passer à tout moment ; la PR 5 en profite. <strong>Fait (#119)</strong> : <code>Array.from()</code> au lieu d'étaler un Map, un Set, un itérateur, une liste du DOM ou un texte ; un test navigateur affiche et filtre une page avec <code>dist/</code> recompilé comme le fait Docusaurus, et <code>tests/babel_loose.test.mjs</code> refuse ces formes dans <code>src/</code> et <code>packages/</code>.</p>
 <p><strong>Ordre et parallélisme.</strong></p>
 <ol>
 <li><strong>PR 1</strong> d'abord : sans risque, elle ne retire rien.</li>

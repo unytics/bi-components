@@ -142,8 +142,8 @@ export function buildSeries(rows, { metrics, breakdown, labelKey, labels = {}, c
       add(compared.name, label, row[compared.column], { metric: drawn[0], kind: 'comparison', axis: descriptions.get(drawn[0]).axis, stack: null });
     }
   }
-  const allLabels = [...labelValues.keys()];
-  const series = [...collected.values()].map((item) => ({ ...item, values: allLabels.map((label) => item.values.get(label) ?? null) }));
+  const allLabels = Array.from(labelValues.keys());
+  const series = Array.from(collected.values()).map((item) => ({ ...item, values: allLabels.map((label) => item.values.get(label) ?? null) }));
   return { labels: allLabels, labelValues, series };
 }
 
@@ -326,7 +326,7 @@ export function tooltipRows(rows, labelKey, measures) {
 // added are the raw ones (`raw`, kept by toPercent): a stack in percent shows its amount.
 export function stackTotals(series) {
   const totals = series.map((item) => item.values.map(() => null));
-  const stacks = [...new Set(series.filter((item) => item.stack).map((item) => item.stack))];
+  const stacks = Array.from(new Set(series.filter((item) => item.stack).map((item) => item.stack)));
   for (const stack of stacks) {
     const members = series.map((item, index) => [item, index]).filter(([item]) => item.stack === stack);
     members[0][0].values.forEach((_, label) => {
@@ -400,8 +400,8 @@ export function splitPanels(rows, { repeat, labelKey, metrics, max = 12 }) {
     groups.get(key).cells.set(label, row);
   }
   const number = (value) => (value === null || value === undefined || value === '' ? NaN : Number(value));
-  const total = (group) => [...group.cells.values()].reduce((sum, row) => sum + (Number.isFinite(number(row[metrics[0]])) ? number(row[metrics[0]]) : 0), 0);
-  let kept = [...groups.values()];
+  const total = (group) => Array.from(group.cells.values()).reduce((sum, row) => sum + (Number.isFinite(number(row[metrics[0]])) ? number(row[metrics[0]]) : 0), 0);
+  let kept = Array.from(groups.values());
   if (kept.length > max) {
     kept = kept.map((group) => ({ group, total: total(group) })).sort((a, b) => b.total - a.total).slice(0, max).map(({ group }) => group);
   }
@@ -411,7 +411,7 @@ export function splitPanels(rows, { repeat, labelKey, metrics, max = 12 }) {
   kept.sort(ascending);
 
   // Dates are put in order: a panel may have a period that the first rows do not have
-  const labels = [...labelValues.keys()];
+  const labels = Array.from(labelValues.keys());
   if (labels.every((label) => /^\d{4}-\d{2}-\d{2}/.test(label))) {
     labels.sort();
   }

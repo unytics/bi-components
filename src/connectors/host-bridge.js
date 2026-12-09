@@ -649,7 +649,7 @@ export class HostBridge {
 
   destroy() {
     this.target?.removeEventListener('message', this.listener);
-    for (const reqId of [...this.printRequests.keys()]) {
+    for (const reqId of Array.from(this.printRequests.keys())) {
       this.settlePrint(reqId, { error: 'The dashboard was removed' });
     }
   }

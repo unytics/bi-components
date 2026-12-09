@@ -39,7 +39,7 @@ export function checkCapabilities(value) {
   if (!Array.isArray(value.modes) || value.modes.some((mode) => !MODES.includes(mode))) {
     refuse(`modes is a list of ${MODES.join(', ')}`);
   }
-  const checked = { ...value, modes: [...new Set(value.modes)] };
+  const checked = { ...value, modes: Array.from(new Set(value.modes)) };
   if (value.comparisons !== undefined) {
     if (!Array.isArray(value.comparisons)) {
       refuse('comparisons is a list of names, or of { name, label }');

@@ -307,7 +307,7 @@ class MetricsExplorer extends ChartElement {
       result = { ...(await this.load(setup, null)), compare_error: error?.message || String(error) };
     }
     // Only the answers of this render are kept for the next one
-    for (const json of [...this.cache.keys()]) {
+    for (const json of Array.from(this.cache.keys())) {
       if (!this.used.has(json)) {
         this.cache.delete(json);
       }
@@ -384,7 +384,7 @@ class MetricsExplorer extends ChartElement {
     const others = omit(filters, dimension);
     const size = this.rows_per_board;
     const top = await this.ask_compared(`board:${dimension}`, this.spec_for({ metrics: [measure], by: dimension, filters: others, limit: size + 1, sort: `${measure} desc`, method }), method, { dimensions: [dimension] });
-    const values = [...new Set([...top.rows.slice(0, size).map((row) => row[dimension]), ...(this.selection_of(dimension).mode === 'include' ? this.selected_values(dimension) : [])])];
+    const values = Array.from(new Set([...top.rows.slice(0, size).map((row) => row[dimension]), ...(this.selection_of(dimension).mode === 'include' ? this.selected_values(dimension) : [])]));
     if (!values.length) {
       return { dimension, top, series: { rows: [], meta: {} }, values };
     }

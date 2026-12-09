@@ -548,9 +548,9 @@ class DataTable extends ChartElement {
       return;
     }
     // (measured before any cell sticks: the offsets of the columns as they are laid out)
-    const lefts = [...table.tHead.rows[0].cells].slice(0, count).map((cell) => cell.offsetLeft);
+    const lefts = Array.from(table.tHead.rows[0].cells).slice(0, count).map((cell) => cell.offsetLeft);
     // (the first header row only: a pivot has a second one, of measures, under its groups)
-    const rows = [table.tHead.rows[0], ...[...table.tBodies].flatMap((body) => [...body.rows]), ...(table.tFoot ? [...table.tFoot.rows] : [])];
+    const rows = [table.tHead.rows[0], ...Array.from(table.tBodies).flatMap((body) => Array.from(body.rows)), ...(table.tFoot ? Array.from(table.tFoot.rows) : [])];
     for (const row of rows) {
       for (let index = 0; index < count && index < row.cells.length && row.cells[index].colSpan === 1; index += 1) {
         const cell = row.cells[index];

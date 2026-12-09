@@ -102,18 +102,18 @@ export function serialize(node) {
   if (name === 'style') {
     return `<style>${node.textContent}</style>`;
   }
-  const attributes = [...node.attributes].map((attribute) => ` ${attribute.name}="${quoted(attribute.value)}"`).join('');
+  const attributes = Array.from(node.attributes).map((attribute) => ` ${attribute.name}="${quoted(attribute.value)}"`).join('');
   if (VOID.has(name)) {
     return `<${name}${attributes}>`;
   }
-  return `<${name}${attributes}>${[...node.childNodes].map(serialize).join('')}</${name}>`;
+  return `<${name}${attributes}>${Array.from(node.childNodes).map(serialize).join('')}</${name}>`;
 }
 
 // The styles of the page, then its body, each component as its `print_html()`: a static copy, which the Host
 // checks before it prints it (`buildPrintDocument` of host-bridge.js).
 export function snapshotHtml(doc = globalThis.document) {
-  const styles = [...doc.head.querySelectorAll('style')].map((style) => `<style>${style.textContent}</style>`).join('\n');
-  return `${styles}\n${[...doc.body.childNodes].map(serialize).join('')}`;
+  const styles = Array.from(doc.head.querySelectorAll('style')).map((style) => `<style>${style.textContent}</style>`).join('\n');
+  return `${styles}\n${Array.from(doc.body.childNodes).map(serialize).join('')}`;
 }
 
 // Resolves when no component is loading any more, or after `timeoutMs`
