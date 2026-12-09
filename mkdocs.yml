@@ -55,8 +55,7 @@ nav:
       - Write a connector for your engine: guides/engines.md
     - Generative AI:
       - Generative AI: guides/generative-ai.md
-      - The conversation loop: guides/conversation.md
-      - Evaluations: guides/evals.md
+      - Evaluations and observability: guides/evals.md
       - A2UI, json-render and Markdoc catalogs: guides/generative-ui-catalogs.md
       - MCP Apps, in Claude or ChatGPT: guides/mcp-apps.md
     - In your apps:
@@ -70,7 +69,6 @@ nav:
     - Run it:
       - Install and versions: guides/install.md
       - Security model: guides/security.md
-      - Observability: guides/observability.md
       - JavaScript API: guides/api.md
   - Compare:
     - When to use something else: compare/index.md
@@ -154,6 +152,9 @@ plugins:
         guides/metricflow.md: guides/semantic-layers.md#metricflow
         guides/dbt-semantic-layer.md: guides/semantic-layers.md#dbt-semantic-layer
         guides/cube.md: guides/semantic-layers.md#cube
+        # Merged guides of the AI
+        guides/conversation.md: guides/generative-ai.md#the-conversation-loop
+        guides/observability.md: guides/evals.md#observability
 extra_css:
   - stylesheets/extra.css
 extra:

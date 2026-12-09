@@ -75,7 +75,7 @@ Every app sends its queries to the same address: `<source-api url="https://metri
 - **What they may see.** Row-level rules, in the engine, from the user. An app can narrow with `body` (a workspace, a store), never widen.
 - **What a query may ask.** Named measures and dimensions only (`semantic` mode) is the safest choice for apps written by other teams: no SQL leaves the browser. See [What your server must check](query-engine.md#what-your-server-must-check).
 
-An app that shows dashboards written by a model (a [sandbox](sandbox.md)) calls the same endpoint from its `resolveQuery`. The [conversation loop](conversation.md) writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.
+An app that shows dashboards written by a model (a [sandbox](sandbox.md)) calls the same endpoint from its `resolveQuery`. The [conversation loop](generative-ai.md#the-conversation-loop) writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.
 
 ``` js
 const resolveQuery = async (spec) => {
@@ -109,7 +109,7 @@ So adding a measure is one change in the engine. No app is deployed again:
 
 Publish the list for people too. `model.prompt_text()` (Python) or `measuresText(model)` (JavaScript) writes it from the file of measures: put it in the README of the shared engine.
 
-**Remove a measure** in two steps: first stop offering it (drop it from the capabilities, keep answering it), then remove it once no saved dashboard uses it. The [events](observability.md) of the apps say which measures are still asked for.
+**Remove a measure** in two steps: first stop offering it (drop it from the capabilities, keep answering it), then remove it once no saved dashboard uses it. The [events](evals.md#observability) of the apps say which measures are still asked for.
 
 ## One theme { #one-theme }
 
@@ -179,7 +179,7 @@ For each app team, when they are ready: bump the pinned version, run the validat
 | [The conformance suite](query-engine.md#test-your-engine): `npx bi-components test-engine <address>` | Your team, in the CI of the engine | An answer of the wrong shape, a sort or a limit not applied, a comparison not named, a batch that fails as a whole |
 | [Capabilities](query-engine.md#capabilities) | The engine answers, every app reads | A mode, a comparison or a param the engine refuses, before a viewer sees it |
 | [The validator](api.md#validatedashboardhtml-options) | Each app, in CI; a Host, before it shows a generated dashboard | A wrong attribute, an unknown measure, a tag not closed |
-| [Events](observability.md) | Each app sends them to one place | Queries refused in production, slow first figures, dashboards with errors |
+| [Events](evals.md#observability) | Each app sends them to one place | Queries refused in production, slow first figures, dashboards with errors |
 
 Ask every app to send its events to one endpoint of yours, with the name of the app: `onEvent` of a Host, `bic:event` of a page, or the `Dashboard` component. The queries refused by the engine, by app, are where to start each week.
 

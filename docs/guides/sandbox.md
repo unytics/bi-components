@@ -181,7 +181,7 @@ embedDashboard(element, {
 
 Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the [security model](security.md#what-your-application-must-do).
 
-To log what happens (each query answered or refused, the time to the first figure, errors), give `onEvent`: see [Observability](observability.md).
+To log what happens (each query answered or refused, the time to the first figure, errors), give `onEvent`: see [Observability](evals.md#observability).
 
 ### The selection in the address
 
