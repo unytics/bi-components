@@ -5275,6 +5275,53 @@
    "warnings": []
   },
   {
+   "name": "frozen figures only: a filter of the page is an error",
+   "options": {},
+   "html": "<period-filter></period-filter>\n<value-filter dimension=\"region\" choices=\"North, South\"></value-filter>\n<option-filter option=\"exclude_discounts\" type=\"toggle\"></option-filter>\n<score-card table=\"q_1a2b3c4d\" measure=\"revenue\"></score-card>\n<bar-chart table=\"q_0f0f0f0f\" by=\"store\" measure=\"revenue\"></bar-chart>",
+   "errors": [
+    {
+     "code": "frozen-filter",
+     "line": 1,
+     "tag": "period-filter",
+     "message": "Frozen figures (table=\"q_…\") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore."
+    },
+    {
+     "code": "frozen-filter",
+     "line": 2,
+     "tag": "value-filter",
+     "message": "Frozen figures (table=\"q_…\") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore."
+    },
+    {
+     "code": "frozen-filter",
+     "line": 3,
+     "tag": "option-filter",
+     "message": "Frozen figures (table=\"q_…\") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "frozen figures next to a live component: the filters serve the live one",
+   "options": {},
+   "html": "<value-filter dimension=\"region\" choices=\"North, South\"></value-filter>\n<bar-chart table=\"q_0f0f0f0f\" by=\"region\" measure=\"revenue\"></bar-chart>\n<bar-chart by=\"region\" measure=\"revenue\"></bar-chart>",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "frozen figures with no filter",
+   "options": "sandbox",
+   "html": "<data-table table=\"q_1a2b3c4d\" by=\"store\" measure=\"revenue\"></data-table>\n<url-state></url-state>",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "ignored-in-sandbox",
+     "line": 2,
+     "tag": "url-state",
+     "message": "<url-state> has no effect in a sandboxed dashboard: the app keeps the selection in the address (readUrlState and writeUrlState). Remove it."
+    }
+   ]
+  },
+  {
    "name": "a result of query_data in a sandbox: plain columns, no SQL",
    "options": "sandbox",
    "html": "<data-table table=\"q_1a2b3c4d\" by=\"store\" measure=\"revenue, (select 1)\"></data-table>",

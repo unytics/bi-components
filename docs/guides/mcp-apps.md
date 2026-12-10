@@ -27,6 +27,8 @@ The server has four tools and one resource:
 
 A tag whose `table` names an entry of state in the page reads it (`src/state_results.js`): the rows are already aggregated, never aggregated again, and no query leaves. The client keeps the result of the tool with the conversation: reopened, the visual shows the same figures, the ones the model read. A tag that cites a result the page does not hold says "figures not kept"; it never asks the engine instead. Only the server writes these entries: one written by the model is removed.
 
+These figures are frozen: nothing in them is clickable. A click on a bar, a legend or a row filters nothing and highlights nothing, and the filters of the page do not change them (hover and tooltips stay). `validate_dashboard` refuses a `<period-filter>`, `<value-filter>` or `<option-filter>` in a dashboard whose every component cites a result (`frozen-filter`); next to a live component, the filters are allowed and serve that one only. To filter and explore, make a live dashboard or an artifact.
+
 **A live dashboard**, when the person asks for one: named measures and dimensions, without `table`. It has no state: its interface asks `run_queries`, and filters, periods and comparisons work. A `<source-view>` is allowed for what the measures cannot say; `embedDashboard` keeps it from the frame, and the interface sends its SQL with each query, which the server checks again at each run.
 
 ### The interface

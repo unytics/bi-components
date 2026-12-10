@@ -6,7 +6,8 @@
 // 3. renders the result (`generate_html`)
 // 4. re-renders when `window.dashboard.subscribe` reports a change
 
-import { buildQuerySpec, displayName, namedIn, splitList } from '../query_spec.js';
+import { buildQuerySpec, displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
+import { isStateResult } from '../state_results.js';
 import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
 import { escapeHtml, formatDelta, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
 import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
@@ -173,6 +174,19 @@ class ChartElement extends HTMLElement {
     return true;
   }
 
+  // Frozen figures: the component reads a result of query_data (table="q_...", src/state_results.js). It is not
+  // interactive: a click filters nothing, nothing shows a pointer or a selection, and the filters of the page
+  // change nothing in it (they serve the live components of the page, if any). Hover and tooltips stay.
+  get frozen() {
+    return isStateResult(this.getAttribute('table'));
+  }
+
+  // The values of `dimension` selected in the page, as text: what the component highlights. None in frozen figures,
+  // and none for a condition on the dimension (a range selects no value).
+  selected_values(dimension) {
+    return !dimension || this.frozen || !this.dashboard ? [] : selectedValues(this.dashboard.filters.get(dimension)).map(String);
+  }
+
   get css() {
     return '';
   }
@@ -303,7 +317,8 @@ class ChartElement extends HTMLElement {
   build_spec() {
     const attrs = this.attributes_map;
     const filters = this.dashboard?.filters;
-    const state = filters ? { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() } : {};
+    // Frozen figures take no filter of the page: their query never changes with them
+    const state = !filters ? {} : this.frozen ? { filters: {}, dateRange: null, options: filters.getOptions() } : { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() };
     return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort, defaultBreakdownLimit: this.default_breakdown_limit, excludeBreakdownFilter: Boolean(this.exclude_breakdown_filter) });
   }
 
@@ -337,7 +352,8 @@ class ChartElement extends HTMLElement {
       }
       return;
     }
-    if (this.rerender_when_filter_changes) {
+    // (frozen figures do not follow the filters of the page)
+    if (this.rerender_when_filter_changes && !(this.frozen && ['filters', 'dateRange'].includes(change.type))) {
       this.render({ force: change.type === 'variables' });
     }
   }
@@ -623,7 +639,8 @@ class ChartElement extends HTMLElement {
     try {
       // A required filter without a value: no query, a message instead. A component that shows the dimension
       // of that filter is one way to choose a value: it is not held back.
-      const missing = (this.dashboard.filters.missing?.() || []).filter(({ key }) => key !== this.by);
+      // Frozen figures wait for no filter.
+      const missing = this.frozen ? [] : (this.dashboard.filters.missing?.() || []).filter(({ key }) => key !== this.by);
       if (missing.length) {
         const { key, label } = missing[0];
         this.last_result = undefined;
