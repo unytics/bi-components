@@ -1,6 +1,6 @@
 """The MCP server of the example, through the in-memory client of FastMCP: the tools and their _meta.ui, the resource
 and its policy, query_data, show_dashboard with the entries of state (frozen figures only), run_queries,
-save_artifact and the page of a saved artifact, the data moved to end yesterday.
+save_artifact and the page of a saved artifact (a Host), the data moved to end yesterday.
 
     pytest docs/examples/mcp-app          # from the root of the repository, with requirements.txt installed
 """
@@ -359,23 +359,57 @@ def test_save_artifact_refuses_what_a_live_dashboard_may_not_hold(html, message)
     assert message in result.content[0].text, result.content[0].text
 
 
-def test_the_page_of_a_saved_artifact_asks_the_api_of_this_server():
+def test_save_artifact_keeps_the_scripts_of_the_model():
+    # They run in the sandboxed frame of the page, as in a Claude artifact; the rules on the tags stay
+    html = ARTIFACT + '\n<p id="note"></p>\n<script>document.getElementById("note").textContent = "Written by a script";</script>'
+    result = call("save_artifact", {"title": "Stores", "html": html})
+    assert not result.is_error, result.content[0].text
+    assert server.artifacts.get(result.structured_content["id"])["html"] == html
+
+
+def artifact_data(page: str) -> dict:
+    found = re.search(r'<script type="application/json" id="artifact-data">(.*?)</script>', page, re.DOTALL)
+    assert found, page
+    return json.loads(found.group(1))
+
+
+def test_the_page_of_a_saved_artifact_is_a_host_that_embeds_it_in_a_sandboxed_frame():
     from fastapi.testclient import TestClient
     client = TestClient(server.app)
-    saved = save().structured_content
+    html = ARTIFACT + '\n<p id="note"></p>\n<script>if (1 < 2) document.getElementById("note").textContent = "</script><!-- & -->";</script>'
+    saved = call("save_artifact", {"title": "Stores </title><b>&</b>", "html": html}).structured_content
     response = client.get(f"/mcp/artifacts/{saved['id']}")
     assert response.status_code == 200 and "text/html" in response.headers["content-type"]
     page = response.text
-    # The same tags, the library of this server instead of jsDelivr, and a <source-api> to /api/queries
-    assert "<title>Stores</title>" in page
-    assert '<script src="/mcp/static/bi-components.js" defer></script>' in page
-    assert '<source-api url="/mcp/api/queries"></source-api>' in page
-    assert "cdn.jsdelivr.net" not in page
-    assert '<bar-chart measure="revenue" by="store"></bar-chart>' in page and "<source-view name=\"south\"" in page
-    # Written by a model: no script of its own runs on this origin
+    # The page of the Host: its title escaped, its script (a file of this server), and the HTML of the model as data:
+    # JSON in which nothing can close the element, never markup of the page
+    assert "<title>Stores &lt;/title&gt;&lt;b&gt;&amp;&lt;/b&gt;</title>" in page
+    assert '<script type="module" src="/mcp/artifact.js"></script>' in page
+    data = page.split('id="artifact-data">', 1)[1].split("</script>", 1)[0]
+    assert "<" not in data and ">" not in data and "&" not in data
+    assert artifact_data(page) == {
+        "title": "Stores </title><b>&</b>", "html": html, "queries": "/mcp/api/queries",
+        "resources": ["/mcp/static/fonts/inter.css", "/mcp/static/fonts/inter-latin-wght-normal.woff2"],
+    }
+    assert "<bar-chart" not in page and "<source-view" not in page and "<source-api" not in page
+    assert "Version 1 of 1" in page
+    # Scripts: the files of this server, and inline scripts, which this page has none of: the frame of embedDashboard
+    # (srcdoc) inherits this policy, and runs the scripts of the model under its own, with no network
     policy = response.headers["content-security-policy"]
-    assert "script-src 'self'" in policy and "unsafe-inline" not in policy.split("style-src")[0]
-    assert client.get(f"/mcp/artifacts/{saved['id']}?version=1").status_code == 200
+    assert "script-src 'self' 'unsafe-inline';" in policy and "default-src 'none'" in policy and "connect-src 'self'" in policy
+    assert "frame-ancestors 'none'" in policy and "unsafe-eval" not in policy
+    assert re.findall(r"<script\b[^>]*>", page) == ['<script type="module" src="/mcp/artifact.js">', '<script type="application/json" id="artifact-data">']
+    # The script of the Host, and the library it imports
+    script = client.get("/mcp/artifact.js")
+    assert script.status_code == 200 and "javascript" in script.headers["content-type"]
+    assert "from './static/bi-components-host.js'" in script.text and "embedDashboard(" in script.text
+    assert client.get("/mcp/static/bi-components-host.js").status_code == 200
+    # Versions
+    call("save_artifact", {"title": "Stores, v2", "html": ARTIFACT, "artifact": saved["id"]})
+    first = client.get(f"/mcp/artifacts/{saved['id']}?version=1")
+    assert first.status_code == 200 and "Version 1 of 2" in first.text and f'href="/mcp/artifacts/{saved["id"]}"' in first.text
+    assert artifact_data(first.text)["html"] == html
+    assert artifact_data(client.get(f"/mcp/artifacts/{saved['id']}").text)["html"] == ARTIFACT
     assert client.get(f"/mcp/artifacts/{saved['id']}?version=9").status_code == 404
     assert client.get("/mcp/artifacts/nothing").status_code == 404
 
@@ -395,6 +429,13 @@ def test_the_api_of_the_artifacts_is_run_queries():
     assert rows(answers["named"]) == rows(by_tool["named"])
     assert rows(answers["view"]) == rows(by_tool["view"])
     assert "may not read" in answers["outside"]["error"]
+    # As the Host sends it: the query of the frame on table="south", the definition of the view added by the page
+    host = {"mode": "table", "table": "south", "metrics": ["sum(revenue)"], "dimensions": ["store"], "date_range": ["2026-11-01", "2026-11-30"],
+            "view": {"sql": "select date, store, revenue from sales where region = 'South'", "date_column": "date"}}
+    rows_in_november = client.post("/mcp/api/queries", json={"queries": {"0": host}}).json()["answers"]["0"]["rows"]
+    total = server.connection.execute("select sum(revenue) from sales where region = 'South' and date between '2026-11-01' and '2026-11-30'").fetchone()[0]
+    assert sorted(row["store"] for row in rows_in_november) == ["Marseille", "Nice", "Toulon"]
+    assert sum(row["sum(revenue)"] for row in rows_in_november) == pytest.approx(total)
     assert client.post("/mcp/api/queries", json={"queries": "no"}).status_code == 400
 
 

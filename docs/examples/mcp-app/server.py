@@ -15,11 +15,13 @@ Five tools, written with FastMCP on the modules of the Python package:
   (answer_batch). Visible to the model, so that a Claude artifact (bi-components.js in a page of claude.ai) can
   call it: an artifact is not an MCP App, and does not see a tool kept for the app;
 - save_artifact (for the model, when the person asks): keeps the HTML of a Claude artifact in the application, as a
-  version of an artifact, served at PUBLIC_URL/artifacts/{id}, whose queries go to PUBLIC_URL/api/queries.
+  version of an artifact. Its page, PUBLIC_URL/artifacts/{id}, is a Host (artifact.js): it shows the HTML in the
+  sandboxed frame of embedDashboard, where the scripts of the model run as in a Claude artifact, and answers the
+  queries of the frame through PUBLIC_URL/api/queries, with the rights of whoever opens it.
 
 One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in
-the image, no Node.js when it runs), Inter, the font of the playground, the saved artifacts and the HTTP API of their
-queries (the protocol of the source-api tag, the same function as run_queries). The dashboards look as in the playground:
+the image, no Node.js when it runs), Inter, the font of the playground, the page of the saved artifacts and the HTTP
+API of their queries (the same function as run_queries). The dashboards look as in the playground:
 layout.css and that font, in the light or dark theme of the client, not its colours. The data:
 docs/examples/data/sales.csv, fake sales, in DuckDB, moved in time when the server starts so that their last day is
 yesterday (DEMO_TODAY, YYYY-MM-DD, sets today: for the tests).
@@ -45,7 +47,7 @@ from urllib.parse import urlsplit
 
 import duckdb
 from fastapi import Body, FastAPI, HTTPException, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastmcp import FastMCP
 from fastmcp.apps import AppConfig, ResourceCSP
@@ -537,39 +539,67 @@ def health() -> dict:
 
 @app.post(f"{MCP_PATH}/api/queries")
 def api_queries(body: Annotated[dict[str, Any], Body()]) -> dict:
-    """The queries of a saved artifact, with the protocol of the source-api tag: the same function, engine and rights as
-    run_queries."""
+    """The queries of the page of a saved artifact (artifact.js), with the protocol of the source-api tag: the same
+    function, engine and rights as run_queries. A real server takes the viewer from the session of the request."""
     try:
         return {"answers": answer_queries(body.get("queries"))}
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from None
 
 
-# The library line of the HTML of an artifact (jsDelivr, at its version) and its layout.css: the page served here
-# loads the files of this server instead
-LIBRARY_TAGS = re.compile(r"<script\b[^>]*\bsrc\s*=\s*[\"']?[^\"'>\s]*bi-components(?:\.min)?\.js[^>]*>\s*</script\s*>\s*|<link\b[^>]*\bhref\s*=\s*[\"']?[^\"'>\s]*layout(?:\.min)?\.css[^>]*>\s*", re.IGNORECASE)
-# The HTML was written by a model: on this origin it runs no script of its own, and loads nothing from elsewhere
-ARTIFACT_POLICY = "; ".join([
-    "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+# The page of a saved artifact is a Host, as every page of the examples that shows HTML written by a model: it shows
+# the artifact in the sandboxed frame of embedDashboard (artifact.js), where the scripts of the model run, with no
+# access to this origin, its cookies or its API, and answers the queries of the frame through /api/queries with the
+# rights of whoever opens the page. The HTML of the artifact is data of the page (JSON), never its markup.
+HOST_SCRIPT = HERE / "artifact.js"
+# The policy of the Host page. Scripts: the files of this server, and inline scripts, which the page itself has
+# none of: a frame whose document is given inline (srcdoc) inherits the policy of its parent, and the frame of
+# embedDashboard runs the inline scripts of the dashboard (its own policy, buildCsp, keeps them from the network).
+HOST_POLICY = "; ".join([
+    "default-src 'none'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
     "font-src 'self' data:", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
 ])
 
 
-def artifact_page(saved: dict) -> str:
-    """A saved artifact as a page of its own: the same HTML, the library of this server, and a source-api tag that
-    sends its queries to /api/queries, with the rights of whoever opens it."""
+def in_script(value: Any) -> str:
+    """JSON in a <script type="application/json">: nothing in it can close the element or open a comment."""
+    return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
+
+def artifact_page(saved: dict, versions: int) -> str:
+    """The Host page of a saved artifact: its title and version, and artifact.js, which shows the HTML (given as
+    JSON) in the sandboxed frame of embedDashboard, and sends its queries to /api/queries."""
+    title = html_text.escape(saved["title"])
+    latest = saved["version"] == versions
+    version = f"Version {saved['version']} of {versions}" + ("" if latest else f' · <a href="{MCP_PATH}/artifacts/{saved["id"]}">the latest</a>')
+    data = {
+        "title": saved["title"],
+        "html": saved["html"],
+        "queries": f"{MCP_PATH}/api/queries",
+        "resources": [f"{MCP_PATH}/static/fonts/inter.css", f"{MCP_PATH}/static/fonts/{FONT_FILE}"],
+    }
     return "\n".join([
         "<!doctype html>",
         '<html lang="en">',
         "<head>",
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        f"<title>{html_text.escape(saved['title'])}</title>",
-        f'<script src="{MCP_PATH}/static/bi-components.js" defer></script>',
+        f"<title>{title}</title>",
+        f'<link rel="stylesheet" href="{MCP_PATH}/static/fonts/inter.css">',
+        "<style>",
+        "body { margin: 0; font-family: var(--bic-font, system-ui, sans-serif); color: #1f2937; background: #fff; }",
+        "header { padding: 16px 24px 8px; } h1 { margin: 0 0 4px; font-size: 1.25rem; } header p { margin: 0; color: #6b7280; font-size: 0.875rem; }",
+        "#artifact { padding: 0 8px 16px; } #artifact iframe { width: 100%; border: 0; }",
+        "</style>",
+        f'<script type="module" src="{MCP_PATH}/artifact.js"></script>',
         "</head>",
         "<body>",
-        f'<source-api url="{MCP_PATH}/api/queries"></source-api>',
-        LIBRARY_TAGS.sub("", saved["html"]).strip(),
+        "<header>",
+        f"<h1>{title}</h1>",
+        f'<p>{version} · saved {html_text.escape(saved["created_at"])}<span id="computed"></span></p>',
+        "</header>",
+        '<main id="artifact"></main>',
+        f'<script type="application/json" id="artifact-data">{in_script(data)}</script>',
         "</body>",
         "</html>",
     ]) + "\n"
@@ -580,7 +610,13 @@ def artifact_route(artifact: str, version: int | None = None) -> HTMLResponse:
     saved = artifacts.get(artifact, version)
     if saved is None:
         raise HTTPException(status_code=404, detail="No such artifact")
-    return HTMLResponse(artifact_page(saved), headers={"Content-Security-Policy": ARTIFACT_POLICY, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+    page = artifact_page(saved, len(artifacts.versions(artifact)))
+    return HTMLResponse(page, headers={"Content-Security-Policy": HOST_POLICY, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+
+@app.get(f"{MCP_PATH}/artifact.js")
+def artifact_script_route() -> FileResponse:
+    return FileResponse(HOST_SCRIPT, media_type="text/javascript", headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
 
 
 @app.get(f"{MCP_PATH}/static/fonts/inter.css")

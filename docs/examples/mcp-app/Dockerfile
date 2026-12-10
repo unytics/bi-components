@@ -40,7 +40,7 @@ COPY --from=build /repo/node_modules/@fontsource-variable/inter/files/inter-lati
 COPY docs/examples/mcp-app/requirements.txt docs/examples/mcp-app/
 RUN pip install --no-cache-dir -r docs/examples/mcp-app/requirements.txt
 COPY docs/examples/data/sales.csv docs/examples/data/sales_measures.json docs/examples/data/
-COPY docs/examples/mcp-app/server.py docs/examples/mcp-app/
+COPY docs/examples/mcp-app/server.py docs/examples/mcp-app/artifact.js docs/examples/mcp-app/
 USER nobody
 EXPOSE 8080
 CMD ["sh", "-c", "exec uvicorn server:app --app-dir docs/examples/mcp-app --host 0.0.0.0 --port \"$PORT\" --no-server-header"]
