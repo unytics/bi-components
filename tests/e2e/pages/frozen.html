@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Frozen figures next to live components</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
+
+  <!-- Frozen figures: results of query_data, their rows written in the page. Not interactive -->
+  <bar-chart id="frozen" table="q_c0c0c0c0" by="country" measure="revenue"></bar-chart>
+  <bar-chart id="frozen-breakdown" table="q_d0d0d0d0" by="country" breakdown-by="channel" measure="revenue"></bar-chart>
+  <data-table id="frozen-table" table="q_c0c0c0c0" by="country" measure="revenue"></data-table>
+
+  <!-- Live components: they follow the filters of the page -->
+  <score-card id="card" table="orders" measure="count(*)"></score-card>
+  <bar-chart id="live" table="orders" by="country" measure="count(*)"></bar-chart>
+
+  <script type="application/json" data-bi-state="q_c0c0c0c0">{"columns":[{"name":"country","type":"text"},{"name":"revenue","type":"number"}],"rows":[{"country":"France","revenue":4000},{"country":"Italy","revenue":3000},{"country":"Spain","revenue":2000}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":3}}</script>
+  <script type="application/json" data-bi-state="q_d0d0d0d0">{"columns":[{"name":"country","type":"text"},{"name":"channel","type":"text"},{"name":"revenue","type":"number"}],"rows":[{"country":"France","channel":"Web","revenue":2500},{"country":"France","channel":"Store","revenue":1500},{"country":"Italy","channel":"Web","revenue":1000},{"country":"Italy","channel":"Store","revenue":2000}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":4}}</script>
+</body>
+</html>

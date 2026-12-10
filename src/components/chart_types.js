@@ -67,7 +67,7 @@ class ShapeChart extends Chart {
   }
 
   get selection() {
-    return this.by ? [].concat(this.dashboard.filters.get(this.by) ?? []).map(String) : [];
+    return this.selected_values(this.by);
   }
 
   // The background of the page: white on a printed sheet
@@ -182,6 +182,9 @@ class HistogramChart extends ShapeChart {
   // (The click of Chart filters on a value: a bin is a range.)
   init_chart(element) {
     const chart = super.init_chart(element);
+    if (this.frozen) {
+      return chart;
+    }
     chart.on('click', (params) => {
       const bar = this.bars?.[params.dataIndex];
       if (bar && this.by) {
@@ -221,7 +224,7 @@ class HistogramChart extends ShapeChart {
     // No value to filter on: init_chart filters on the bin
     this.label_values = new Map();
     // The filter on by is left out of the query: every bin is drawn, the selected one highlighted
-    const selected = selectedBin(bars, this.dashboard.filters.get(this.by));
+    const selected = this.frozen ? -1 : selectedBin(bars, this.dashboard.filters.get(this.by));
     const labels = meta.labels || {};
     const format = this.format_of(measure, meta);
     const color = themePalette(this.dashboard.theme)[0];

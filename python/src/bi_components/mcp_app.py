@@ -105,7 +105,7 @@ def rules_text() -> str:
         "  never aggregated again: by names every text or date column of the result (a score-card cites a result of",
         "  one row). The server writes its rows in the dashboard: it shows the same figures each time, with no query.",
         '  A label of your own: measure="ca_2025 as CA 2025"; format and sort-by name the label or the column.',
-        "  No filter, compare, time or <period-filter> on a result.",
+        "  Its figures are frozen: no click filters them, and no filter, compare, time or <period-filter> applies.",
         "- A live dashboard, only when asked for one (to explore, to filter, to keep): the measures and dimensions below,",
         "  without table. Its figures are computed when it is shown; filters and comparisons work.",
         "- Measures first. A <source-view> only for what the measures cannot say (a join, a window, several steps), with",
@@ -116,7 +116,7 @@ def rules_text() -> str:
         "- No where attribute, no external script, style, image or font.",
         "- The tags in reading order, no CSS and no class: the frame lays them out. <bi-row> puts its children side by",
         "  side; <tab-group> holds <section>s, one tab each, named by their first <h2>.",
-        "- In a live dashboard, clicking a bar, a point or a row filters the other components.",
+        "- Only in a live dashboard does clicking a bar, a point or a row filter the other components.",
     ])
 
 

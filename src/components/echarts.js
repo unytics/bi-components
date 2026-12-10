@@ -222,6 +222,19 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}/;
 const SELECT_ICON = 'path://M432.45,595.444c0,2.177-4.661,6.82-11.305,6.82c-6.475,0-11.306-4.567-11.306-6.82s4.852-6.812,11.306-6.812C427.841,588.632,432.452,593.191,432.45,595.444L432.45,595.444z M421.155,589.876c-3.009,0-5.448,2.495-5.448,5.572s2.439,5.572,5.448,5.572c3.01,0,5.449-2.495,5.449-5.572C426.604,592.371,424.165,589.876,421.155,589.876L421.155,589.876z M421.146,591.891c-1.916,0-3.47,1.589-3.47,3.549c0,1.959,1.554,3.548,3.47,3.548s3.469-1.589,3.469-3.548C424.614,593.479,423.062,591.891,421.146,591.891L421.146,591.891zM421.146,591.891';
 
 
+// The chart of frozen figures (table="q_..."): nothing in it is clickable. Its marks show no pointer and its legend
+// hides nothing; hover and tooltips stay. No handler is registered: a click filters nothing.
+function inert(chart) {
+  const setOption = chart.setOption.bind(chart);
+  const still = (item) => (item && typeof item === 'object' ? { ...item, cursor: 'default' } : item);
+  chart.setOption = (option, ...rest) => setOption(option && typeof option === 'object' ? {
+    ...option,
+    ...(option.series ? { series: Array.isArray(option.series) ? option.series.map(still) : still(option.series) } : {}),
+    ...(option.legend && typeof option.legend === 'object' && !Array.isArray(option.legend) ? { legend: { ...option.legend, selectedMode: false } } : {}),
+  } : option, ...rest);
+  return chart;
+}
+
 class Chart extends ChartElement {
 
   // Each tag says its own: bar, line, pie or doughnut
@@ -397,6 +410,9 @@ class Chart extends ChartElement {
       registerAppTheme(this.dashboard.theme);
     }
     const chart = echarts.init(element, 'app');
+    if (this.frozen) {
+      return inert(chart);
+    }
     chart.on('click', (params) => {
       const dimension = this.by;
       const value = this.label_values?.get(this.label_of(params));
@@ -596,14 +612,14 @@ class Chart extends ChartElement {
     const is_pie = ['pie', 'doughnut'].includes(this.chart_type);
     this.legend_dimension = is_pie ? by : breakdown || undefined;
     this.legend_values = is_pie ? built.labelValues : breakdown ? new Map(rows.map((row) => [String(row[breakdown]), row[breakdown]])) : undefined;
-    const legend_selection = (this.legend_dimension ? selectedValues(this.dashboard.filters.get(this.legend_dimension)) : []).map(String);
+    const legend_selection = this.selected_values(this.legend_dimension);
     const faded = (name) => legend_selection.length > 0 && !legend_selection.includes(name);
     // The values not selected are faded in the legend too
     const legend_data = (names) => names.map((name) => (faded(name) ? { name, textStyle: { opacity: 0.4 } } : { name }));
     const labels = built.labels;
     const is_time = labels.length > 0 && labels.every((label) => ISO_DATE.test(label));
     // Only values are highlighted: a condition on the dimension (a range) selects no bar
-    const selection = (has_by ? selectedValues(this.dashboard.filters.get(by)) : []).map(String);
+    const selection = has_by ? this.selected_values(by) : [];
     const horizontal = this.is_horizontal;
     // On a time axis a point is [time, value]; with horizontal bars time is the Y axis: [value, time]
     this.label_index = horizontal ? 1 : 0;

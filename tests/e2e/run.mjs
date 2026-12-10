@@ -3253,6 +3253,73 @@ await check('mcp app: a visual of the conversation reads the rows show_dashboard
   await page.close();
 });
 
+await check('frozen figures (table="q_...") are not interactive: a click on them filters nothing, next to live components that still filter', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/frozen.html`);
+  const frame = page.mainFrame();
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['bar-chart:ready', 'bar-chart:ready', 'data-table:ready', 'score-card:ready', 'bar-chart:ready']);
+  const filters = () => page.evaluate(() => window.dashboard.filters.getAll());
+  const card = await text(frame, '#card');
+
+  step('the frozen chart shows no pointer, its legend hides nothing');
+  const look = await page.evaluate(() => {
+    const option = (selector) => window.bic.find(selector).chart.getOption();
+    return {
+      cursors: option('#frozen').series.map((series) => series.cursor),
+      legend: option('#frozen-breakdown').legend[0].selectedMode,
+      live: option('#live').series.map((series) => series.cursor ?? 'pointer'),
+    };
+  });
+  assert.deepEqual(look, { cursors: ['default'], legend: false, live: ['pointer'] });
+
+  step('a click on a frozen bar changes no filter, and the live components are not filtered');
+  await clickChart(page, frame, '#frozen', 'Italy');
+  assert.deepEqual(await filters(), {});
+  assert.equal(await text(frame, '#card'), card);
+  step('nor does its legend, or a row of a frozen table');
+  await page.evaluate(() => window.bic.find('#frozen-breakdown').chart.dispatchAction({ type: 'legendToggleSelect', name: 'Web' }));
+  const row = await page.evaluate(() => {
+    const table = window.bic.find('#frozen-table');
+    const tr = table.shadowRoot.querySelector('tbody tr');
+    tr.click();
+    return { value: tr.hasAttribute('data-value'), cursor: getComputedStyle(tr).cursor };
+  });
+  assert.deepEqual(row, { value: false, cursor: 'auto' });
+  await settle(frame);
+  assert.deepEqual(await filters(), {});
+  assert.equal(await text(frame, '#card'), card);
+
+  step('a click on the live chart still filters, and the frozen figures neither change nor highlight the selection');
+  await clickChart(page, frame, '#live', 'Italy');
+  assert.deepEqual(await filters(), { country: 'Italy' });
+  assert.notEqual(await text(frame, '#card'), card);
+  const frozen = await page.evaluate(() => ({
+    bars: window.bic.find('#frozen').chart.getOption().series[0].data.length,
+    colors: (() => {
+      const chart = window.bic.find('#frozen').chart;
+      const data = chart.getModel().getSeriesByIndex(0).getData();
+      return [0, 1, 2].map((index) => data.getItemVisual(index, 'style').fill);
+    })(),
+    selected: window.bic.find('#frozen-table').shadowRoot.querySelectorAll('tr.selected').length,
+    rows: window.bic.find('#frozen-table').shadowRoot.querySelectorAll('tbody tr').length,
+  }));
+  assert.equal(frozen.bars, 3);
+  assert.equal(new Set(frozen.colors).size, 1, JSON.stringify(frozen.colors));
+  assert.equal(frozen.selected, 0);
+  assert.equal(frozen.rows, 3);
+
+  step('a click on the background of a frozen chart does not clear the selection made on the live one');
+  const corner = await page.evaluate(() => {
+    const box = window.bic.find('#frozen').contentElement.getBoundingClientRect();
+    return { x: box.x + box.width - 4, y: box.y + 4 };
+  });
+  await page.mouse.click(corner.x, corner.y);
+  await settle(frame);
+  assert.deepEqual(await filters(), { country: 'Italy' });
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('mcp app: "column as Label" on a result, as a model writes it: the labels shown, formats and sort-by by label or column; by on two columns of grain', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html?scenario=labels`);
   const frame = await dashboardFrame(page);

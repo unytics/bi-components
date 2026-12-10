@@ -110,6 +110,11 @@ RAW_TEXT = ("script", "style")
 VOID = ("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
 
 # The classes of layout.css until 1.11, replaced by tags in 1.12.0: class -> tag
+# The components that show data, and the filters of the page: a filter in a page of frozen figures only (every
+# component reads a result of query_data, table="q_...") is an error. The figures of a result never change.
+DATA_KINDS = ("chart", "value", "table", "explore")
+PAGE_FILTERS = ("period-filter", "value-filter", "option-filter")
+FROZEN_FILTER = 'Frozen figures (table="q_…") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore.'
 ROW = "bi-row"
 OLD_CLASSES = {"bic-row": "bi-row", "bic-dashboard": "bi-dashboard"}
 
@@ -645,6 +650,10 @@ def validate_dashboard(
     sources: dict[str, dict] = {}  # name -> {tag, date_column} of the first <source-table> or <source-view> of that name
     dated: list[dict] = []  # the tags with `table` the period of the page applies to, or that need a date column
     period_filter = False
+    # Frozen figures (table="q_..."): a filter of the page serves only the live components, if any
+    page_filters: list[tuple[str, int]] = []  # the names and lines of the <period-filter>, <value-filter> and <option-filter>
+    frozen_data = 0
+    live_data = 0
     components = 0
     unknown_tags = 0
 
@@ -922,6 +931,13 @@ def validate_dashboard(
             if attribute["name"] in known:
                 present.add(attribute["name"])
         has_table = bool(known.get("table") and trim(attrs.get("table") or ""))
+        if tag["kind"] in DATA_KINDS:
+            if has_table and is_state_result(attrs.get("table")):
+                frozen_data += 1
+            else:
+                live_data += 1
+        if name in PAGE_FILTERS:
+            page_filters.append((name, line))
         one_measure = (known.get("measure") or {}).get("type") == "measure"
         or_table = ', or a <data-table measure="..."> for several' if "data-table" in the_manifest["tags"] and name != "data-table" else ""
         several = f"<{name}> shows one measure. Write one <{name}> per measure{or_table}."
@@ -1088,6 +1104,10 @@ def validate_dashboard(
     for name, lines_open in open_tags.items():
         for line in lines_open:
             error("unclosed-tag", line, name, None, f"<{name}> is not closed: what follows ends up inside it and disappears. Add </{name}>.")
+    # Every component of the page reads frozen figures: a filter would change nothing, and a reader would think it did
+    if frozen_data and not live_data:
+        for name, line in page_filters:
+            error("frozen-filter", line, name, None, FROZEN_FILTER)
     if not components and not unknown_tags:
         examples = ", ".join(f"<{current}>" for current in current_tags[:3])
         warning("no-component", 1, None, None, f"The document has no component. A dashboard is HTML with tags such as {examples}.")

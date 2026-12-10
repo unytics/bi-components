@@ -63,7 +63,7 @@ Chacune fusionnable seule. **Dépendances** : o (serveur MCP Python) après a ; 
 Chacune a une recommandation, prise par défaut tant que le mainteneur n'a pas tranché.
 
 1. **Plafonds.** *Recommandation* : pour le modèle, 200 lignes ou 20 ko par appel, 5 appels par tour ; pour l'état, 5 000 lignes ou 1 Mo par entrée et 20 Mo par conversation, au-delà `truncated: true` et « résultat coupé » sur les graphiques.
-2. **Filtres et clics croisés dans le fil.** *Recommandation* : aucun filtre ni `compare` ; un clic met seulement en évidence. On filtre dans un artefact.
+2. **Filtres et clics croisés dans le fil.** *Décidé (10 décembre 2026)* : les chiffres figés (`table="q_…"`) ne sont pas interactifs. Aucun clic, aucun filtre : rien n'est cliquable (pas de curseur, pas de légende qui masque), aucune mise en évidence, même d'un filtre posé par un autre composant ; les filtres de la page ne les changent pas. Le survol et les infobulles restent. Les validateurs refusent `<period-filter>`, `<value-filter>` et `<option-filter>` dans un tableau de bord dont tous les composants lisent des chiffres figés (`frozen-filter`) ; à côté d'un composant vivant, les filtres servent celui-ci seulement. On filtre dans un artefact.
 3. **Comment l'artefact est créé.** *Recommandation* : un outil `save_artifact({ title, html, artifact? })` ; repli pour les Hosts sans outils : un bloc ` ```html artifact ` reconnu par `Conversation`.
 4. **La carte sans Host** (document ouvert seul). *Recommandation* : titre, version et « s'ouvre dans l'application », pas de copie figée.
 5. **Cadence de `refresh`.** *Recommandation* : attribut `refresh` de chaque `<source-view>` (`15m`, `1h` par défaut, `1d`, `manual`) ; les mesures nommées prennent la cadence de l'artefact.

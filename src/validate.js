@@ -41,6 +41,11 @@ const RAW_TEXT = ['script', 'style'];
 const VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
 
 // The classes of layout.css until 1.11, replaced by tags in 1.12.0: class -> tag
+// The components that show data, and the filters of the page: a filter in a page of frozen figures only (every
+// component reads a result of query_data, table="q_...") is an error. The figures of a result never change.
+const DATA_KINDS = ['chart', 'value', 'table', 'explore'];
+const PAGE_FILTERS = ['period-filter', 'value-filter', 'option-filter'];
+const FROZEN_FILTER = 'Frozen figures (table="q_…") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore.';
 const ROW = 'bi-row';
 const OLD_CLASSES = { 'bic-row': 'bi-row', 'bic-dashboard': 'bi-dashboard' };
 const oldClasses = (attributes) => {
@@ -478,6 +483,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   const sources = Object.create(null);  // name -> { tag, dateColumn } of the first <source-table> or <source-view> of that name
   const dated = [];  // the tags with `table` the period of the page applies to, or that need a date column
   let periodFilter = false;
+  // Frozen figures (table="q_..."): a filter of the page serves only the live components, if any
+  const pageFilters = [];  // the offsets and names of the <period-filter>, <value-filter> and <option-filter>
+  let frozenData = 0;
+  let liveData = 0;
   let components = 0;
   let unknownTags = 0;
 
@@ -565,6 +574,17 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       }
     }
     const hasTable = Boolean(tag.attributes.table && (attrs.table || '').trim());
+    if (DATA_KINDS.includes(tag.kind)) {
+      if (hasTable && isStateResult(attrs.table)) {
+        frozenData += 1;
+      }
+      else {
+        liveData += 1;
+      }
+    }
+    if (PAGE_FILTERS.includes(name)) {
+      pageFilters.push({ name, offset });
+    }
     // One measure per component, unless its `measure` takes a list
     const oneMeasure = tag.attributes.measure?.type === 'measure';
     const several = `<${name}> shows one measure. Write one <${name}> per measure${manifest.tags['data-table'] && name !== 'data-table' ? ', or a <data-table measure="..."> for several' : ''}.`;
@@ -941,7 +961,13 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       error('unclosed-tag', offset, name, null, `<${name}> is not closed: what follows ends up inside it and disappears. Add </${name}>.`);
     }
   }
-  if (!components && !unknownTags) {
+  // Every component of the page reads frozen figures: a filter would change nothing, and a reader would think it did
+  if (frozenData && !liveData) {
+    for (const { name, offset } of pageFilters) {
+      error('frozen-filter', offset, name, null, FROZEN_FILTER);
+    }
+  }
+    if (!components && !unknownTags) {
     warning('no-component', 0, null, null, `The document has no component. A dashboard is HTML with tags such as ${currentTags.slice(0, 3).map((current) => `<${current}>`).join(', ')}.`);
   }
 
