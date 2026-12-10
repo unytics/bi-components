@@ -13,8 +13,8 @@
 //   drawn with data from the server, with no console error;
 // - MCP: initialize, tools/list, the resource of the interface and the library it loads, query_data then
 //   show_dashboard (the rows of the result kept in the dashboard, a live or wrong dashboard refused), run_queries (a
-//   view outside the allowed tables refused), save_artifact and the page of the saved artifact, drawn in Chromium
-//   with its queries answered by the server;
+//   view outside the allowed tables refused), save_artifact and the page of the saved artifact: a Host that draws
+//   it in Chromium in a sandboxed frame, where a script of the artifact runs, its queries answered by the server;
 // - Cube: both pages draw every component, and a Western Europe viewer sees its three countries only.
 
 import assert from 'node:assert/strict';
@@ -185,7 +185,7 @@ if (AI_SDK_URL) {
 }
 
 if (MCP_URL) {
-  await check('MCP: save_artifact keeps a live dashboard, whose page draws every component with the queries of this server', async () => {
+  await check('MCP: save_artifact keeps a live dashboard, whose page draws it in a sandboxed frame, its script run there, its queries answered by this server', async () => {
     const version = (await rpc('tools/call', { name: 'bi_components_reference', arguments: {} })).content[0].text.match(/bi-components@([0-9.]+)\/dist\/bi-components\.js/)[1];
     const html = [
       `<script src="https://cdn.jsdelivr.net/npm/bi-components@${version}/dist/bi-components.js" defer></script>`,
@@ -194,6 +194,9 @@ if (MCP_URL) {
       '<bar-chart measure="revenue" by="region"></bar-chart>',
       '<source-view name="south" date-column="date">select date, store, revenue from sales where region = \'South\'</source-view>',
       '<data-table table="south" by="store" measure="sum(revenue) as revenue"></data-table>',
+      '<p id="note"></p>',
+      // A script of the model: it runs in the frame, as in a Claude artifact, and changes nothing of the page around it
+      '<script>document.getElementById("note").textContent = "Written by a script " + (1 < 2); document.title = "changed by the frame"; try { parent.document.body.textContent = "reached the page"; } catch (error) { document.getElementById("note").dataset.parent = "refused"; }</script>',
     ].join('\n');
     const saved = await rpc('tools/call', { name: 'save_artifact', arguments: { title: 'Stores (test)', html } });
     assert.ok(!saved.isError, JSON.stringify(saved.content));
@@ -201,9 +204,20 @@ if (MCP_URL) {
     assert.equal(artifactVersion, 1);
     assert.equal(url, `${MCP_URL.replace(/\/$/, '')}/artifacts/${id}`);
     const page = await open(url);
-    const { states } = await drawnDashboard(page, { frames: false });
+    // The components are drawn in the frame of embedDashboard, not in the page of the Host
+    const { frame, states } = await drawnDashboard(page);
+    assert.notEqual(frame, page.mainFrame());
     assert.equal(states.length, 3, states.join(' '));
-    assert.deepEqual(page.problems, []);  // a script refused by the policy of the page would be one
+    assert.equal(await page.locator('score-card, bar-chart, data-table').count(), 0);
+    assert.equal(await page.locator('iframe[sandbox="allow-scripts"]').count(), 1);
+    await frame.waitForFunction(() => document.getElementById('note')?.textContent === 'Written by a script true', null, { timeout: TIMEOUT });
+    assert.equal(await frame.evaluate(() => document.getElementById('note').dataset.parent), 'refused');
+    // The page of the Host is untouched: its title, its header, and the time of the figures it got from the server
+    assert.equal(await page.title(), 'Stores (test)');
+    assert.equal(await page.locator('h1').textContent(), 'Stores (test)');
+    await page.getByText('figures computed', { exact: false }).waitFor({ timeout: TIMEOUT });
+    assert.equal(await page.locator('#note').count(), 0);
+    assert.deepEqual(page.problems, []);  // a script refused by a policy would be one
     await page.context().close();
   });
 }
