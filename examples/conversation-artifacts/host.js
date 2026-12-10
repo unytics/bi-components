@@ -6,7 +6,7 @@
 //   page, and, for a <source-view>, its definition read in the saved artifact, which the server checks again at
 //   each run.
 // The conversation is played one step at a time (scenarios.js): there is no model in this page.
-import { embedDashboard, extractViews, validateDashboard } from '../../assets/bi-components/4405a700f5ed/bi-components-host.js';  // built by `npm run build`
+import { embedDashboard, extractViews, validateDashboard } from '../../assets/bi-components/e50db64d9fac/bi-components-host.js';  // built by `npm run build`
 import { embedConversation, emptyConversation } from './conversation.js';
 import * as server from './mock_server.js';
 import { CONVERSATION, QUERIES } from './scenarios.js';
