@@ -67,6 +67,16 @@ if (MCP_URL) {
     assert.equal(library.status, 200);
     assert.equal(library.headers.get('access-control-allow-origin'), '*');
     assert.match(await library.text(), /showMcpDashboard/);
+    // Every dashboard gets the look of the library: layout.css (next to the library) and Inter, served here too
+    const options = JSON.parse(page.text.match(/showMcpDashboard\(document\.getElementById\('dashboard'\), (.*)\);/)[1]);
+    assert.equal(options.hostStyles, false);
+    for (const file of [new URL('layout.css', script).href, ...options.resources]) {
+      assert.equal(new URL(file).origin, new URL(script).origin, file);
+      const response = await fetch(file);
+      assert.equal(response.status, 200, file);
+      assert.equal(response.headers.get('access-control-allow-origin'), '*', file);
+      assert.match(response.headers.get('content-type'), /text\/css|font\/woff2/, file);
+    }
   });
 
   await check('MCP: query_data, then show_dashboard keeps the rows of the result it cites; a wrong dashboard is refused', async () => {
@@ -78,6 +88,11 @@ if (MCP_URL) {
     const shown = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${extract.id}" by="region" measure="revenue"></bar-chart>` } });
     assert.ok(!shown.isError, JSON.stringify(shown.content));
     assert.ok(shown.structuredContent.html.includes(`data-bi-state="${extract.id}"`));
+    // A model names the columns of a result with labels of its own
+    const sql = "select region, sum(revenue) filter (where date between '2025-09-01' and '2025-11-30') as ca_2025, sum(revenue) filter (where date between '2026-09-01' and '2026-11-30') as ca_2026, ca_2026 / ca_2025 - 1 as evolution from sales group by region";
+    const compared = JSON.parse((await rpc('tools/call', { name: 'query_data', arguments: { sql } })).content[0].text.split('\n')[0]).id;
+    const labels = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${compared}" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" format="CA 2025:eur, CA 2026:eur, Évolution:pct:line:right" sort-by="ca_2026 desc"></bar-chart>` } });
+    assert.ok(!labels.isError, JSON.stringify(labels.content));
     const refused = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: '<bar-chart measure="profit" by="region"></bar-chart>' } });
     assert.equal(refused.isError, true);
     assert.match(refused.content[0].text, /profit/);

@@ -62,6 +62,24 @@ def test_the_resource_and_its_policy():
     assert content.meta["ui"]["csp"] == {"resourceDomains": ["http://localhost:8080"]}
     # The interface loads the library from the server itself, under the MCP endpoint
     assert 'import { showMcpDashboard } from "http://localhost:8080/mcp/static/bi-components-host.js";' in content.text
+    # Each dashboard gets Inter, served here too (the origin of resourceDomains covers it), and keeps the look of the
+    # library: not the colours and the font of the client
+    options = json.loads(re.search(r"showMcpDashboard\(document\.getElementById\('dashboard'\), (.*)\);", content.text).group(1))
+    assert options["resources"] == ["http://localhost:8080/mcp/static/fonts/inter.css", "http://localhost:8080/mcp/static/fonts/inter-latin-wght-normal.woff2"]
+    assert options["hostStyles"] is False
+
+
+def test_the_files_the_interface_loads_are_served_with_cors():
+    from fastapi.testclient import TestClient
+    client = TestClient(server.app)
+    for path, kind in [("bi-components-host.js", "javascript"), ("layout.css", "text/css"), ("fonts/inter.css", "text/css"), ("fonts/inter-latin-wght-normal.woff2", "font/woff2")]:
+        response = client.get(f"/mcp/static/{path}")
+        assert response.status_code == 200, path
+        assert kind in response.headers["content-type"], path
+        assert response.headers["access-control-allow-origin"] == "*"
+    stylesheet = client.get("/mcp/static/fonts/inter.css").text
+    assert 'src: url("inter-latin-wght-normal.woff2") format("woff2")' in stylesheet
+    assert '--bic-font: "Inter"' in stylesheet
 
 
 def test_the_reference():
@@ -121,6 +139,39 @@ def test_show_dashboard_writes_the_entries_of_the_results_it_cites_only():
     text = result.content[0].text
     assert "2 components" in text and regions in text and "removed" in text
     assert "1690700" not in text
+
+
+# The year before and the year after, by region: a result whose columns the model names with labels of its own
+COMPARISON = """select region,
+  sum(revenue) filter (where date between '2025-09-01' and '2025-11-30') as ca_2025,
+  sum(revenue) filter (where date between '2026-09-01' and '2026-11-30') as ca_2026,
+  ca_2026 / ca_2025 - 1 as evolution
+from sales group by region"""
+
+
+def test_column_as_label_on_a_result_as_a_model_writes_it():
+    name, extract = query(sql=COMPARISON)
+    assert [column["name"] for column in extract["columns"]] == ["region", "ca_2025", "ca_2026", "evolution"]
+    html = (
+        f'<bar-chart table="{name}" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" '
+        'format="CA 2025:eur, CA 2026:eur, Évolution:pct:line:right" sort-by="ca_2026 desc" height="320px"></bar-chart>\n'
+        f'<data-table table="{name}" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" '
+        'format="CA 2025:eur:bar, CA 2026:eur:bar, Évolution:pct" sort-by="ca_2026 desc"></data-table>'
+    )
+    result = call("show_dashboard", {"html": html})
+    assert not result.is_error, result.content[0].text
+    entry = state_entries(result.structured_content["html"])[name]
+    assert [row["region"] for row in entry["rows"]] == [row["region"] for row in extract["rows"]]
+    # A label never stands for a column the result does not have
+    refused = call("show_dashboard", {"html": f'<bar-chart table="{name}" by="region" measure="margin as Marge"></bar-chart>'})
+    assert refused.is_error and "has no column margin as Marge. Its columns: region, ca_2025, ca_2026, evolution" in refused.content[0].text
+
+
+def test_a_result_of_two_columns_of_grain_is_drawn_by_both():
+    name, _ = query(measures=["revenue"], by=["region"], time="month", period=["2026-09-01", "2026-11-30"])
+    assert not call("show_dashboard", {"html": f'<data-table table="{name}" by="region, date" measure="revenue as CA"></data-table>'}).is_error
+    refused = call("show_dashboard", {"html": f'<bar-chart table="{name}" by="region" measure="revenue"></bar-chart>'})
+    assert refused.is_error and "by must name date too" in refused.content[0].text
 
 
 def test_a_result_no_longer_in_memory_is_computed_again_from_its_query():

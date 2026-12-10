@@ -43,8 +43,9 @@ def _origin(url: Any, label: str) -> str:
 
 
 def resource_domains(script: str, resources: Iterable[str] = ()) -> list[str]:
-    """The origins the page of the interface loads from: `bi-components-host.js` (and the bi-components.js next to
-    it, which its frames load), and the stylesheets every dashboard gets."""
+    """The origins the page of the interface loads from: `bi-components-host.js` (and the bi-components.js and
+    layout.css next to it, which its frames load), and the stylesheets and fonts every dashboard gets. A client of
+    MCP Apps lets the page load scripts, stylesheets, images and fonts from these origins (`resourceDomains`)."""
     return list(dict.fromkeys([_origin(script, "script"), *(_origin(resource, "A resource") for resource in resources)]))
 
 
@@ -53,14 +54,18 @@ def _in_script(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
-def mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", lang: str = "en") -> str:
+def mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", lang: str = "en", host_styles: bool = True) -> str:
     """The HTML of the `ui://` resource: a page that loads `script` (the address of bi-components-host.js, of a
-    pinned version or served by your server) and shows the dashboard of each result of show_dashboard."""
+    pinned version or served by your server) and shows the dashboard of each result of show_dashboard.
+
+    `resources`: stylesheets (.css), scripts (.js) and fonts (.woff2) every dashboard gets, in its frame, besides
+    layout.css. `host_styles=False` keeps the look of the library and of these resources rather than the colours and
+    the font of the client; the theme of the client, light or dark, applies either way."""
     if not isinstance(script, str) or not re.search(r"\.m?js$", urlsplit(script).path):
         raise ValueError("mcp_app_page needs script: the address of bi-components-host.js")
     resources = list(resources)
     resource_domains(script, resources)  # full http(s) addresses only
-    options = {"resources": resources, "css": css, "lang": lang}
+    options = {"resources": resources, "css": css, "lang": lang, **({} if host_styles else {"hostStyles": False})}
     language = re.sub(r"[^\w-]", "", str(lang))
     return "\n".join([
         "<!doctype html>",
@@ -68,7 +73,7 @@ def mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", l
         "<head>",
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        "<style>html, body { margin: 0; background: transparent; } #dashboard { min-height: 2rem; }</style>",
+        "<style>html, body { margin: 0; background: transparent; } #dashboard { min-height: 2rem; border-radius: 12px; overflow: hidden; }</style>",
         "</head>",
         "<body>",
         '<div id="dashboard"></div>',
@@ -97,6 +102,7 @@ def rules_text() -> str:
         '- To draw that result, cite it: table="q_...", with by and measure naming its columns as they are. A result is',
         "  never aggregated again: by names every text or date column of the result (a score-card cites a result of",
         "  one row). The server writes its rows in the dashboard: it shows the same figures each time, with no query.",
+        '  A label of your own: measure="ca_2025 as CA 2025"; format and sort-by name the label or the column.',
         "  No filter, compare, time or <period-filter> on a result.",
         "- A live dashboard, only when asked for one (to explore, to filter, to keep): the measures and dimensions below,",
         "  without table. Its figures are computed when it is shown; filters and comparisons work.",
@@ -145,10 +151,21 @@ def reference_text(capabilities: dict | None, *, context: str = "") -> str:
     return "\n\n".join(part for part in parts if part) + "\n"
 
 
+def _column_of(columns: dict, name: str) -> str | None:
+    """The column of a result a name of a tag reads: the column itself, or "column as Label" (split_alias), whose label
+    is shown. None when it names none (`columnOf` of src/state_results.js)."""
+    if name in columns:
+        return name
+    parts = split_alias(name)
+    expression = parts["expression"].strip()
+    return expression if parts["alias"] and expression in columns else None
+
+
 def result_problems(html: Any, entries: dict[str, dict]) -> list[dict[str, Any]]:
     """What the tags that cite a result of query_data ask that its rows cannot give, as the browser would say it
-    (src/state_results.js): `[{"line", "message"}]`. A column the result does not have, a `by` shorter than its grain
-    (a result is never aggregated again), `time` on a result. Results missing from `entries` are not checked."""
+    (src/state_results.js): `[{"line", "message"}]`. A column the result does not have (`column as Label` reads the
+    column and shows the label), a `by` shorter than its grain (a result is never aggregated again), `time` on a
+    result. Results missing from `entries` are not checked."""
     problems: list[dict[str, Any]] = []
     for item in scan_html(html):
         attrs = {attribute["name"]: attribute["value"] for attribute in item.get("attributes") or []}
@@ -156,10 +173,13 @@ def result_problems(html: Any, entries: dict[str, dict]) -> list[dict[str, Any]]
         if item["type"] != "open" or not is_state_result(table) or table not in entries:
             continue
         columns = {column["name"]: column for column in entries[table].get("columns") or [] if isinstance(column, dict)}
-        by = [*split_list(attrs.get("by") or attrs.get("dimension") or ""), *split_list(attrs.get("breakdown-by") or "")]
-        measures = [split_alias(measure)["expression"] for measure in split_list(attrs.get("measure") or "")]
+        by_written = [*split_list(attrs.get("by") or attrs.get("dimension") or ""), *split_list(attrs.get("breakdown-by") or "")]
+        measures_written = split_list(attrs.get("measure") or "")
+        read = {name: _column_of(columns, name) for name in [*by_written, *measures_written]}
+        by = [read[name] for name in by_written]
+        measures = [read[name] for name in measures_written]
         where = f"<{item['name']} table=\"{table}\">"
-        unknown = [name for name in [*by, *measures] if name not in columns]
+        unknown = [name for name in [*by_written, *measures_written] if read[name] is None]
         if unknown:
             problems.append({"line": item["line"], "message": f"{where}: {table} has no column {', '.join(unknown)}. Its columns: {', '.join(columns)}."})
             continue

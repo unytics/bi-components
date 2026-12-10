@@ -7,7 +7,7 @@ import { libraryOn } from '../libraries.js';
 import { ChartElement, followDashboard } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { escapeHtml, parseFormat } from '../format.js';
-import { displayName, selectedValues, splitList } from '../query_spec.js';
+import { displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
 import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent, tooltipRows } from './series.js';
 import { drawPanels, panelsCss } from './panels.js';
 import { describeChart } from '../describe.js';
@@ -525,7 +525,7 @@ class Chart extends ChartElement {
   // The format of a measure, as chart_option finds it
   described_format(name, meta, spec) {
     const options = this.series_options;
-    return options.formats[name] ?? options.formats[displayName(name)] ?? (options.shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
+    return namedIn(options.formats, name) ?? (options.shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
   }
 
   // "Bar chart, Revenue by country. 5 points. Revenue: lowest €1,234 (Spain), highest..." (describe.js)
@@ -568,7 +568,7 @@ class Chart extends ChartElement {
     const options = this.series_options;
     // The format of a measure: its own (format="revenue:eur"), else the one of the chart (format="eur"), else
     // the one the server gives
-    const format_of = (name) => options.formats[name] ?? options.formats[displayName(name)] ?? (options.shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
+    const format_of = (name) => namedIn(options.formats, name) ?? (options.shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
     const format = format_of(metric);
     // colors="Web:#2563eb" or colors="#2563eb, #f59e0b": given to ECharts, which draws on a canvas. var(--name)
     // is read from the page, so that it follows the theme.

@@ -503,9 +503,9 @@ def chart_query(tag: str, spec: dict, attrs: dict[str, str]) -> dict:
 # ---------------------------------------------------------------------------
 
 def pick_columns(raw: Any, columns: list[str]) -> list[str]:
-    """The columns named in a list, by their whole text or their alias, whatever the case."""
+    """The columns named in a list, by their whole text, their alias or the expression of the alias, whatever the case."""
     wanted = [str(name).lower() for name in (raw if isinstance(raw, list) else split_list(raw))]
-    return [column for column in columns if column.lower() in wanted or display_name(column).lower() in wanted]
+    return [column for column in columns if any(name.lower() in wanted for name in (column, display_name(column), split_alias(column)["expression"]))]
 
 
 _LINK_NAME = re.compile(r"\{([^{}]+)\}")

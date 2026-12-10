@@ -11,7 +11,8 @@
 # PUBLIC_URL is the public address of the MCP endpoint: the endpoint is served at its path, and the interface loads
 # PUBLIC_URL/static/bi-components-host.js (the client lets it load from that origin only).
 
-# dist/ of the repository: bi-components-host.js, and the bi-components.js, layout.css, echarts.js its frames load
+# dist/ of the repository: bi-components-host.js, and the bi-components.js, layout.css, echarts.js its frames load;
+# and Inter (SIL Open Font License), from the npm package @fontsource-variable/inter, with its license
 FROM node:22-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
@@ -27,6 +28,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=8080 \
     PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp \
     STATIC_DIR=/app/dist \
+    FONTS_DIR=/app/fonts \
     DATA_DIR=/app/docs/examples/data
 WORKDIR /app
 # The package of the repository carries dist/ and the schemas (python/setup.py reads them from the repository)
@@ -34,6 +36,7 @@ COPY package.json ./
 COPY schema/ schema/
 COPY python/ python/
 COPY --from=build /repo/dist/ dist/
+COPY --from=build /repo/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2 /repo/node_modules/@fontsource-variable/inter/LICENSE fonts/
 COPY docs/examples/mcp-app/requirements.txt docs/examples/mcp-app/
 RUN pip install --no-cache-dir -r docs/examples/mcp-app/requirements.txt
 COPY docs/examples/data/sales.csv docs/examples/data/sales_measures.json docs/examples/data/

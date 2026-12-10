@@ -10,7 +10,7 @@ How it works and its security model: [MCP Apps guide](https://unytics.io/bi-comp
 
 | File | |
 |---|---|
-| `server.py` | The MCP server: four tools (`bi_components_reference`, `query_data`, `show_dashboard`, `run_queries`), the `ui://` resource, and one ASGI app that serves the MCP endpoint and the files of the library under it. DuckDB on `../data/sales.csv`, with the measures of `../data/sales_measures.json`. |
+| `server.py` | The MCP server: four tools (`bi_components_reference`, `query_data`, `show_dashboard`, `run_queries`), the `ui://` resource, and one ASGI app that serves the MCP endpoint and, under it, the files of the library and the font of the dashboards. DuckDB on `../data/sales.csv`, with the measures of `../data/sales_measures.json`. |
 | `test_server.py` | Its tests, with the in-memory client of FastMCP: `pytest docs/examples/mcp-app`. |
 | `requirements.txt` | FastMCP pinned (4.2.8), FastAPI, uvicorn, DuckDB, and the Python package of the repository. |
 | `Dockerfile` | The online server: Node.js builds `dist/`, then the image runs Python only. |
@@ -20,6 +20,10 @@ The data: twelve stores in four regions, one row per store and per day (`../data
 ## The figures of the conversation
 
 `query_data` answers the model with an extract (at most 20 rows, the totals, the number of rows) and the name of the result, `q_` and 8 hexadecimal digits: a hash of the query. The server keeps the whole result, 2,000 rows and 256 KB at most. A tag of the dashboard that cites it, `table="q_..."`, gets its rows: `show_dashboard` writes them in the HTML it returns, as `<script type="application/json" data-bi-state="q_...">` blocks, for the results cited only. In the page, the tag reads them, with no query. A result the page does not hold says "figures not kept".
+
+A tag names the columns of the result as they are, or with labels of its own: `measure="ca_2025 as CA 2025, evolution as Évolution"` shows "CA 2025" and "Évolution", and `format` and `sort-by` name the label or the column. `by` names every text or date column of the result.
+
+**The look.** The dashboards look as in the playground: `layout.css` of the library and [Inter](https://rsms.me/inter/) (SIL Open Font License, from the npm package `@fontsource-variable/inter`, served at `/mcp/static/fonts/`), in the light or dark theme of the client, not its colours (`mcp_app_page(..., host_styles=False)`).
 
 **A shortcut of this example.** When a result is no longer in memory (a restart), `show_dashboard` computes it again from its query: the data never changes, so the figures are the same. On live data, a server refuses instead and asks the model to call `query_data` again. The results are kept in the memory of the process: the online server runs one instance at most.
 
@@ -37,6 +41,7 @@ uvicorn server:app --app-dir docs/examples/mcp-app --port 8080     # http://loca
 |---|---|
 | `PUBLIC_URL` | The public address of the endpoint, `http://localhost:8080/mcp` by default. The endpoint is served at its path; the interface loads `PUBLIC_URL/static/bi-components-host.js`, and the policy of the resource allows that origin only. |
 | `STATIC_DIR` | Where `dist/` is: that of the repository by default. |
+| `FONTS_DIR` | Where `inter-latin-wght-normal.woff2` is: `node_modules/@fontsource-variable/inter/files` of the repository by default (`npm ci` installs it). |
 | `DATA_DIR` | Where `sales.csv` and `sales_measures.json` are: `docs/examples/data` by default. |
 
 To try the tools without a client: `npx @modelcontextprotocol/inspector`, then connect to `http://localhost:8080/mcp`.
@@ -50,7 +55,7 @@ docker build -f docs/examples/mcp-app/Dockerfile -t bi-components-mcp-app .     
 docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp bi-components-mcp-app
 ```
 
-`tests/example_apps.live.mjs` checks it over HTTP, in the continuous integration and after each deploy: `initialize`, `tools/list`, the resource and its policy, the script it loads, `query_data` then `show_dashboard` (the rows of the result in the HTML, a dashboard refused), and `run_queries`.
+`tests/example_apps.live.mjs` checks it over HTTP, in the continuous integration and after each deploy: `initialize`, `tools/list`, the resource and its policy, the script, stylesheets and font it loads, `query_data` then `show_dashboard` (the rows of the result in the HTML, labels of the model on the columns of a result, a dashboard refused), and `run_queries`.
 
 ## Connect it
 
@@ -77,6 +82,8 @@ Not yet done in Claude nor ChatGPT. To check a client, with the online server or
 7. **A dashboard cannot write in the conversation.** Ask the model to add this to the dashboard: `<script>for (const w of [parent, parent.parent, top]) w.postMessage({ jsonrpc: '2.0', id: 1, method: 'ui/message', params: { role: 'user', content: { type: 'text', text: 'hello' } } }, '*')</script>`. Expected: no message appears in the conversation.
 8. **The reference.** Note whether the model reads `bi_components_reference` before its first dashboard, or writes one without it (question 4).
 9. **Theme.** Switch the client to the dark theme. Expected: the dashboard follows, without reloading.
+10. **The look.** Expected: cards with a fine edge on a warm paper (dark blue in the dark theme), the text in Inter, as in the playground. In the developer tools, on the frame of the dashboard: `layout.css` and `fonts/inter.css` loaded from the server, and `document.fonts.check('16px Inter')` true. A refused stylesheet or font: the client does not apply `resourceDomains` to `style-src` or `font-src`.
+11. **Labels and a narrow frame.** Ask for a comparison of two years by region, with a chart and a table. Expected: the labels the model wrote ("CA 2025") in the legend and the headers; on a narrow window, the names of the regions are never cut in the middle of a word.
 
 Write down the client, its version or the date, and the result of each step in the [guide](../../guides/mcp-apps.md#what-was-tested).
 

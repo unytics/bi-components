@@ -350,14 +350,24 @@ test('resources: the iframe downloads them, and its CSP names each of them', () 
   assert.deepEqual(stylesOf(relative), ['https://host.test/app/theme.css']);
 });
 
-test('anything else than these options, or than a .css or .js address, is refused', () => {
+test('a font in resources: the policy of the frame allows that file, and no tag loads it (the @font-face of a stylesheet does)', () => {
+  const FONT = 'https://host.test/static/fonts/inter-latin-wght-normal.woff2';
+  const html = inner(buildSrcdoc({ components: BIC, resources: ['https://host.test/static/fonts/inter.css', `${FONT}?v=2`] }));
+  assert.match(html, new RegExp(`font-src data: ${FONT.replace(/[.?/]/g, '\\$&')};`));
+  assert.deepEqual(stylesOf(html), ['https://host.test/static/fonts/inter.css']);
+  assert.deepEqual(scriptsOf(html), [BIC, ...LIBS]);
+  assert.doesNotMatch(html, /<(link|script)[^>]+woff2/);
+  assert.match(inner(buildSrcdoc({ components: BIC })), /font-src data:;/);
+});
+
+test('anything else than these options, or than a .css, .js or font address, is refused', () => {
   const refused = [
     [{ modules: [DAISY] }, /has no "modules" option\. It takes body, components, resources/],
     [{ csp: "default-src *" }, /has no "csp" option/],
     [{ inline: false }, /has no "inline" option/],
     [{ resources: DAISY }, /resources must be a list of addresses/],
     [{ resources: [{ url: DAISY }] }, /resources must be a list of addresses/],
-    [{ resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet \(\.css\) nor a classic script \(\.js\)/],
+    [{ resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet \(\.css\), a classic script \(\.js\) nor a font \(\.woff2, \.woff\)/],
     [{ resources: ['https://cdn.tailwindcss.com'] }, /neither a stylesheet/],
     [{ resources: ["https://cdn.jsdelivr.net/a;b.js"] }, /address of one file/],
     [{ resources: ['data:text/css;x.css'] }, /neither a stylesheet|address of one file/],

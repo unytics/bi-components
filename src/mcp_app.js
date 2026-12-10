@@ -77,11 +77,11 @@ const resultText = (result) => (Array.isArray(result?.content) ? result.content 
 // The protocol and the Host. `showMcpDashboard` is the public API; this is its body, with the window and the
 // function that embeds given, for the tests.
 //
-// options: { container, win, embed, components, resources, css, lang, timeoutMs, initializeTimeoutMs,
+// options: { container, win, embed, components, resources, css, hostStyles, lang, timeoutMs, initializeTimeoutMs,
 //            batchWindowMs, maxQueriesPerCall, contextDelayMs, describe, onError }
 export function startMcpApp(options) {
   const {
-    container, win, embed, components, resources = [], css = '', lang = 'en',
+    container, win, embed, components, resources = [], css = '', lang = 'en', hostStyles: adoptHostStyles = true,
     timeoutMs = 30000, initializeTimeoutMs = 10000, batchWindowMs = BATCH_WINDOW_MS,
     maxQueriesPerCall = MAX_QUERIES_PER_CALL, contextDelayMs = CONTEXT_DELAY_MS, describe = true,
     queryTool = 'run_queries',
@@ -228,7 +228,9 @@ export function startMcpApp(options) {
       ...(components ? { components } : {}),
       html,
       resources,
-      css: [hostStyles(hostContext), css].filter(Boolean).join('\n'),
+      // The colours and the font of the client, unless the server gives the dashboard its own look (hostStyles:
+      // false, and its stylesheets in resources): the light or dark theme of the client applies either way
+      css: [adoptHostStyles ? hostStyles(hostContext) : '', css].filter(Boolean).join('\n'),
       theme: themeOf(hostContext),
       lang: langOf(hostContext, lang),
       title: 'Dashboard',
@@ -378,7 +380,10 @@ export function startMcpApp(options) {
 }
 
 // Shows, in `container`, the dashboard of each result of the tool `show_dashboard`, in the interface of an
-// MCP App. options: { components, resources, css, lang, timeoutMs, describe, queryTool, onError }
+// MCP App. options: { components, resources, css, hostStyles, lang, timeoutMs, describe, queryTool, onError }
+// - resources: stylesheets, scripts and fonts every dashboard gets (embedDashboard), besides layout.css;
+// - hostStyles: false to keep the look of the library (or of `resources`) rather than the colours and the font the
+//   client gives (`hostContext.styles`). The theme, light or dark, is the client's either way.
 export function showMcpDashboard(container, options = {}) {
   if (!container || typeof container.append !== 'function') {
     throw new Error('showMcpDashboard needs the element the dashboard goes in');

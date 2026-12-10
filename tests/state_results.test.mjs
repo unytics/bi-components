@@ -48,6 +48,34 @@ test('answerFromState: the columns asked, never aggregated again, with the label
   assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { metrics: ['revenue'], dimensions: ['region'], date_granularity: 'month' }), /"time" cannot regroup it/);
 });
 
+test('answerFromState: "column as Label" reads the column and shows the label; sort-by names the label or the column', () => {
+  const spec = { metrics: ['revenue as CA 2026', 'tickets as Tickets vendus'], dimensions: ['region as Région'], sort_by: 'tickets', sort_ascending: false };
+  const answer = answerFromState('q_1a2b3c4d', ENTRY, spec);
+  // The rows keep the names the tag wrote: the components find their columns there
+  assert.deepEqual(answer.rows[0], { 'region as Région': 'Paris area', 'revenue as CA 2026': 554800, 'tickets as Tickets vendus': 7640 });
+  assert.deepEqual(answer.rows.map((row) => row['region as Région']), ['Paris area', 'South', 'North']);
+  assert.deepEqual(answer.meta.labels, { 'region as Région': 'Région', 'revenue as CA 2026': 'CA 2026', 'tickets as Tickets vendus': 'Tickets vendus' });
+  assert.deepEqual(answer.meta.formats, { 'revenue as CA 2026': 'eur', 'tickets as Tickets vendus': 'int' });
+  // sort-by="CA 2026 asc": buildQuerySpec gives the measure that carries the label
+  const ascending = answerFromState('q_1a2b3c4d', ENTRY, { ...spec, sort_by: 'revenue as CA 2026', sort_ascending: true });
+  assert.deepEqual(ascending.rows.map((row) => row['revenue as CA 2026']), [350500, 428700, 554800]);
+  // A label never stands for a column of the result: the column must exist
+  assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { metrics: ['margin as Marge'], dimensions: ['region'] }), /has no column margin as Marge\. Its columns: region, revenue, tickets/);
+  // The grain is covered by a dimension under a label
+  assert.doesNotThrow(() => answerFromState('q_1a2b3c4d', ENTRY, { metrics: ['revenue'], dimensions: ['region as Région'] }));
+});
+
+test('answerFromState: a result of two columns of grain is drawn by both', () => {
+  const entry = {
+    columns: [{ name: 'region', type: 'text' }, { name: 'mois', type: 'date' }, { name: 'ca', type: 'number' }],
+    rows: [{ region: 'North', mois: '2026-10-01', ca: 1 }, { region: 'North', mois: '2026-11-01', ca: 2 }, { region: 'South', mois: '2026-10-01', ca: 3 }],
+    meta: {},
+  };
+  const answer = answerFromState('q_1a2b3c4d', entry, { metrics: ['ca as CA'], dimensions: ['region', 'mois'] });
+  assert.deepEqual(answer.rows, [{ region: 'North', mois: '2026-10-01', 'ca as CA': 1 }, { region: 'North', mois: '2026-11-01', 'ca as CA': 2 }, { region: 'South', mois: '2026-10-01', 'ca as CA': 3 }]);
+  assert.throws(() => answerFromState('q_1a2b3c4d', entry, { metrics: ['ca'], dimensions: ['region'] }), /one row per region, mois: "by" must name mois/);
+});
+
 test('readState: the entry of a result in the document, or null', () => {
   const doc = fakeDocument({ q_1a2b3c4d: JSON.stringify(ENTRY), q_00000000: '{not json' });
   assert.deepEqual(readState(doc, 'q_1a2b3c4d'), ENTRY);

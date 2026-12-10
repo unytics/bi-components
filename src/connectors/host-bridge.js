@@ -26,13 +26,13 @@ import { extractViews } from '../views.js';
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
 // ('https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js': that file only).
-export function buildCsp({ scripts = [], styles = [] } = {}) {
+export function buildCsp({ scripts = [], styles = [], fonts = [] } = {}) {
   return [
     "default-src 'none'",
     ["script-src 'unsafe-inline'", ...scripts].join(' '),  // inline scripts + the files named
     ["style-src 'unsafe-inline'", ...styles].join(' '),
     'img-src data: blob:',
-    'font-src data:',
+    ['font-src data:', ...fonts].join(' '),
     "connect-src 'none'",   // no fetch / XHR / WebSocket / EventSource / beacon
     "form-action 'none'",
     "base-uri 'none'",
@@ -951,7 +951,7 @@ export function buildDashboardDocument({ body = '', head = [], css = '', csp = D
     ...head.filter((resource) => resource.type === 'style').map(resourceTag),
     `<style>${css}</style>`,
     `<script>${LOCKDOWN}</script>`,
-    ...head.filter((resource) => resource.type !== 'style').map(resourceTag),
+    ...head.filter((resource) => resource.type === 'script').map(resourceTag),
     '</head>',
     // Shadow roots declared in HTML are the one place the lockdown script cannot watch
     `<body>${String(body).replace(/shadowroot(?=mode|clonable|delegatesfocus|serializable)/gi, 'data-blocked-shadowroot')}</body>`,
@@ -959,22 +959,24 @@ export function buildDashboardDocument({ body = '', head = [], css = '', csp = D
   ].join('\n');
 }
 
-// Stylesheets (.css) and classic scripts (.js) the Host gives every dashboard, by their URL (relative to
-// `base`, the address of the page by default). The iframe downloads them: its policy names each file.
+// Stylesheets (.css), classic scripts (.js) and fonts (.woff2, .woff) the Host gives every dashboard, by their URL
+// (relative to `base`, the address of the page by default). The iframe downloads them: its policy names each file.
+// A font is only allowed: the @font-face of a stylesheet given too loads it.
+const RESOURCE_TYPES = { css: 'style', js: 'script', woff2: 'font', woff: 'font' };
 function frameResources(resources = [], base = globalThis.location?.href) {
   if (!Array.isArray(resources) || resources.some((resource) => typeof resource !== 'string')) {
     fail(`resources must be a list of addresses, got ${JSON.stringify(resources)}`);
   }
-  const allowed = { scripts: [], styles: [] };  // what the iframe may download
+  const allowed = { scripts: [], styles: [], fonts: [] };  // what the iframe may download
   const head = resources.map((resource) => {
     const url = new URL(resource, base).href;
-    const extension = new URL(url).pathname.match(/\.(css|js)$/i)?.[1].toLowerCase();
+    const extension = new URL(url).pathname.match(/\.(css|js|woff2?)$/i)?.[1].toLowerCase();
     if (!extension) {
-      fail(`resources: ${resource} is neither a stylesheet (.css) nor a classic script (.js)`);
+      fail(`resources: ${resource} is neither a stylesheet (.css), a classic script (.js) nor a font (.woff2, .woff)`);
     }
-    const type = extension === 'css' ? 'style' : 'script';
+    const type = RESOURCE_TYPES[extension];
     allowed[`${type}s`].push(fileSource(url));
-    return type === 'style' ? { type, href: url } : { type, src: url };
+    return type === 'script' ? { type, src: url } : { type, href: url };
   });
   return { allowed, head };
 }

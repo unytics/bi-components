@@ -41,8 +41,11 @@ export const parseMeasures = splitList;
 
 
 // "sum(ca) as ca" -> { expression: "sum(ca)", alias: "ca" }  (only a top-level, trailing alias)
+// The alias is a name in double quotes ("Chiffre d'affaires"), or words of letters and digits separated by spaces,
+// the first starting with a letter: "ca_2025 as CA 2025", "evolution as Évolution".
 export function splitAlias(text) {
-  const match = String(text ?? '').match(/^(.*\S)\s+as\s+(?:"([^"]+)"|([A-Za-z_]\w*))$/is);
+  // ([aA][sS], not the flag i: with u, it would read "aſ" as "as")
+  const match = String(text ?? '').match(/^(.*\S)\s+[aA][sS]\s+(?:"([^"]+)"|([\p{L}_][\p{L}\p{N}_]*(?: +[\p{L}\p{N}_]+)*))$/su);
   const count = (char) => (match ? match[1].split(char).length : 0);
   if (match && count('(') === count(')')) {  // balanced: the alias is not inside a call such as cast(x as date)
     return { expression: match[1], alias: match[2] || match[3] };
@@ -52,6 +55,10 @@ export function splitAlias(text) {
 
 // Name shown to people for a measure or a dimension: its alias when it has one.
 export const displayName = (text) => splitAlias(text).alias || text;
+
+// What an attribute that names columns (format="CA 2025:eur") gives a column: by its whole text, its alias, or the
+// expression the alias names ("ca_2025:eur" for measure="ca_2025 as CA 2025").
+export const namedIn = (map, column) => map?.[column] ?? map?.[displayName(column)] ?? map?.[splitAlias(column).expression];
 
 
 // "sum(cost) desc" -> { sort_by: "sum(cost)", sort_ascending: false }
