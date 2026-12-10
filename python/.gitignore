@@ -4,6 +4,9 @@ src/bi_components/frontend/bi-components-host.js
 src/bi_components/frontend/echarts.js
 src/bi_components/frontend/ssf.js
 src/bi_components/frontend/layout.css
+src/bi_components/frontend/inter.woff2
+src/bi_components/frontend/inter-LICENSE.txt
+src/bi_components/frontend/conversation.css
 src/bi_components/frontend/components-reference.txt
 src/bi_components/frontend/bi-components.manifest.json
 src/bi_components/schema/

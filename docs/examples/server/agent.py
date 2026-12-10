@@ -121,7 +121,7 @@ class Agent:
         self.public_url = public_url
         self.artifact_url = artifact_url or (lambda saved: f"?artifact={saved['id']}")
         self.template = template.read_text(encoding="utf-8")
-        self.results: dict[str, MemoryResultStore] = {}   # one store per engine: the same query, another engine
+        self.results: dict[str, MemoryResultStore] = {}   # one store per engine and rights: the same query, other rows
         self._references: dict[str, str] = {}
 
     # --- the tools ---
@@ -140,7 +140,11 @@ class Agent:
             engine = CubeForTheTools(self.cube, rows if rows is not None else self.engines.running[self.engines.default])
         else:
             engine = self.engines.running[engine_id]
-        results = self.results.setdefault(engine_id, MemoryResultStore())
+        # One store per engine and rights: the name of a result is a hash of its query, and the same query gives other
+        # rows to a viewer with other rights. A store they shared would let show_dashboard draw the rows another read.
+        # By rights, not by profile: an unknown profile has the rights of no access, so the stores stay few.
+        rights = json.dumps(self.identity.rights(profile), sort_keys=True, default=str)
+        results = self.results.setdefault(f"{engine_id}:{rights}", MemoryResultStore())
         return mcp_server(engine=engine, results=results, artifacts=self.artifacts, identity=Viewer(self.identity, profile),
                           public_url=self.public_url, context=self.context, artifact_url=self.artifact_url)
 

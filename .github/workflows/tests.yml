@@ -47,7 +47,7 @@ jobs:
       # The requirements install the package from the repository (./python)
       # The example server has the MetricFlow and dbt extras: the playground offers the engines, and their parity
       # tests run. The dbt Semantic Layer engine is tested on a fake API, with MetricFlow computing the rows
-      - run: pip install -r docs/examples/server/requirements.txt -r docs/examples/streamlit-basic/requirements.txt httpx jsonschema pytest
+      - run: pip install -r docs/examples/server/requirements.txt -r docs/examples/streamlit/requirements.txt httpx jsonschema pytest
       # With python/tests/test_conformance.py: `bi-components test-engine` (Node) against the Python engine, on the
       # orders of the examples. The browser jobs run the same cases against the engine of the browser.
       # LiveTest of python/tests/test_dbt_semantic_layer.py runs against a dbt account only when the repository has
@@ -67,6 +67,8 @@ jobs:
       # The example server (docs/examples/server): its MCP tools with the in-memory client of FastMCP, the playground
       # page and its API. The job example-apps checks its image over HTTP.
       - run: python -m pytest -v docs/examples/server
+      # The Streamlit example (docs/examples/streamlit): its conversation and its dashboards, in Streamlit's AppTest
+      - run: python -m pytest -v docs/examples/streamlit
       - run: python -m unittest docs/examples/open-webui/test_open_webui.py
 
   # The dbt project of the examples (docs/examples/metricflow): dbt builds it on DuckDB, the semantic manifest
@@ -178,9 +180,10 @@ jobs:
           # loads the library of this commit, which the MCP server serves (not the one published on the site)
           docker run -d --name server -p 8082:8080 -e PUBLIC_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp \
             -e BI_COMPONENTS_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp/static/bi-components.js bi-components-server
-          # The basic Streamlit example, on its own image (deploy-streamlit-and-cube.yml)
-          docker build -f docs/examples/streamlit-basic/Dockerfile -t bi-components-streamlit-basic .
-          docker run -d --name streamlit-basic -p 8083:8080 bi-components-streamlit-basic
+          # The Streamlit example, on its own image (deploy-streamlit-and-cube.yml). Its WebSocket is opened from this
+          # address here, from unytics.io online
+          docker build -f docs/examples/streamlit/Dockerfile -t bi-components-streamlit .
+          docker run -d --name streamlit -p 8083:8080 -e ALLOWED_ORIGIN=http://localhost:8083 bi-components-streamlit
       - name: Install Playwright
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
@@ -192,18 +195,19 @@ jobs:
           AI_SDK_URL: http://localhost:8081/bi-components/examples/ai-sdk/live
           MCP_URL: http://localhost:8082/bi-components/examples/mcp-app/mcp
           PLAYGROUND_URL: http://localhost:8082/bi-components/examples/playground/
+          STREAMLIT_URL: http://localhost:8083/bi-components/examples/streamlit/
           # The same visual in the playground, on the page of an artifact and on a static page: one style
           SAME_STYLE: 1
       - name: The Streamlit example answers
         run: |
           for i in $(seq 1 30); do
-            curl -fs http://localhost:8083/bi-components/examples/streamlit-basic/_stcore/health && exit 0
+            curl -fs http://localhost:8083/bi-components/examples/streamlit/_stcore/health && exit 0
             sleep 2
           done
           exit 1
       - name: Logs of the applications
         if: always()
-        run: for app in ai-sdk server streamlit-basic; do echo "== $app"; docker logs $app 2>&1 | tail -50; done
+        run: for app in ai-sdk server streamlit; do echo "== $app"; docker logs $app 2>&1 | tail -50; done
 
   # <source-supabase> against a real Postgres and a real PostgREST (what a Supabase project runs): the roles and
   # auth.jwt() of Supabase (tests/fixtures/supabase/supabase.sql), sql/supabase/install.sql, the sample and its orders.

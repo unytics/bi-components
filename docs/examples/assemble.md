@@ -48,10 +48,10 @@ The three are independent: choose one answer to each, then start from the closes
 --8<-- "docs/examples/docusaurus/docs/revenue.mdx:cards"
 ```
 
-**Streamlit.** One element of the page, in Python; the queries are answered in Python too. Closest example: [in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/).
+**Streamlit.** One element of the page, in Python; the queries are answered in Python too. Closest example: [in a Streamlit app](https://unytics.io/bi-components/examples/streamlit/).
 
-``` python title="streamlit-basic/app.py"
---8<-- "docs/examples/streamlit-basic/app.py:dashboard"
+``` python title="streamlit/app.py"
+--8<-- "docs/examples/streamlit/app.py:dashboard"
 ```
 
 **A chat.** A tool of the model returns the dashboard, and the chat draws it in a sandboxed frame. Closest examples: [a chat on the Vercel AI SDK](ai-sdk.md) (below), [a dashboard in Open WebUI](open-webui.md), [an MCP App](../guides/mcp-apps.md#run-the-example) for Claude or ChatGPT. To place components among the other components of an agent's interface, or in its text: [the conversations in A2UI, json-render and Markdoc](generative-ui/README.md).

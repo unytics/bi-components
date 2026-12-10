@@ -1,11 +1,12 @@
 """Logged events -> evaluation cases: one JSON file per question asked, with what the right dashboard asked.
 
-    BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit-basic/app.py
-    python docs/examples/streamlit-basic/events_to_cases.py events.jsonl cases/ --names names.txt
+    BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit/app.py
+    python docs/examples/streamlit/events_to_cases.py events.jsonl cases/ --names names.txt
 
 It reads the events of `app.py` (one JSON object per line, see the guide "Observability"): the `dashboard` event
-the application writes for its fixed dashboard, and the `answer` events of its conversation (the question, the
-dictionary), with the `query` events of the same session and dashboard.
+the application writes for its fixed dashboard, with the `query` events of its queries, and the `answer` events of
+its conversation (the question, the dictionary), with the `query` events of the same turn: each call of query_data
+the server answered (`dashboard` is the key of the turn).
 For each question it writes a case in the format of `npx bi-components eval` (see the guide "Evaluations"):
 
     {
@@ -18,7 +19,7 @@ For each question it writes a case in the format of `npx bi-components eval` (se
       ]}
     }
 
-One expected query per query the dashboard sent. The events hold the names of the filtered dimensions, never their
+One expected query per query the dashboard, or the model, sent. The events hold the names of the filtered dimensions, never their
 values: `filtered` checks that the dimension is filtered, whatever the value. `dictionary` is what the model was
 given, for the record: the runner gives the model the file of measures of the set.
 
@@ -27,7 +28,8 @@ and every name listed with `--names` (one per line: people, stores, customers), 
 Read each case before you keep it: a rule never catches every name.
 
 A dashboard with a refused query, or with a runtime error, makes no case: it is not a right answer. Review it,
-correct it, and add it by hand. No dependency.
+correct it, and add it by hand. A call of query_data the server refused (`tool_refused`: an unknown name, which the
+model then corrects) does not count: the model reads the refusal and asks again, as in Claude. No dependency.
 """
 
 from __future__ import annotations
@@ -38,9 +40,6 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
-
-# How `correction_message` of the package starts: a question that only sends errors back
-CORRECTION = "The dashboard has problems."
 
 # What is replaced in a question, in this order. A placeholder says what was there, so the case still reads.
 PATTERNS = [
@@ -106,16 +105,12 @@ def read_events(lines) -> list[dict]:
 def is_question(event: dict) -> bool:
     if event["type"] == "dashboard":
         return bool(event.get("question"))
-    return (
-        event["type"] == "answer" and event.get("ok") is True and isinstance(event.get("question"), str)
-        and not event["question"].startswith(CORRECTION)
-    )
+    return event["type"] == "answer" and event.get("ok") is True and isinstance(event.get("question"), str)
 
 
 def cases(events: list[dict], names: list[str] = (), dictionary: dict | None = None) -> list[dict]:
     """One case per `dashboard` event, or `answer` event of a conversation, that has a question, built from the events
-    of the same session and dashboard. An answer that failed the validator, or that only fixed the errors of the
-    dashboard before it (its question is the correction message), makes no case."""
+    of the same session and dashboard. An answer that failed (the model raised an error) makes no case."""
     by_view = defaultdict(list)
     for event in events:
         by_view[(event.get("session"), event.get("dashboard"))].append(event)

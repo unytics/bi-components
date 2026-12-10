@@ -118,7 +118,7 @@ test('anyOf: the best alternative counts; no query at all scores 0', () => {
   assert.deepEqual(none.expected[0].missed, ['measures', 'params']);
 });
 
-// The format written by docs/examples/streamlit-basic/events_to_cases.py (python/tests/test_events_to_cases.py)
+// The format written by docs/examples/streamlit/events_to_cases.py (python/tests/test_events_to_cases.py)
 test('a case made from logged events: filtered dimensions, whatever their values', () => {
   const testCase = {
     id: 'case-001', question: 'Revenue by country for store <code> vs last year', dictionary: { metrics: ['revenue'] },

@@ -1,4 +1,4 @@
-"""docs/examples/streamlit-basic/events_to_cases.py: logged events -> evaluation cases.
+"""docs/examples/streamlit/events_to_cases.py: logged events -> evaluation cases.
 
     python3 -m unittest discover python/tests
 """
@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / "docs" / "examples" / "streamlit-basic" / "events_to_cases.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "docs" / "examples" / "streamlit" / "events_to_cases.py"
 spec = importlib.util.spec_from_file_location("events_to_cases", SCRIPT)
 script = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(script)
@@ -75,17 +75,17 @@ class CasesTest(unittest.TestCase):
         }])
 
     def test_the_answers_of_a_conversation(self):
-        # The events of bi_components.streamlit.conversation: `answer` from Conversation, the queries of its dashboard
+        # The events of the conversation of app.py: `answer` for each question, and one event per call of query_data
+        # of the turn (`dashboard` is the key of the turn)
         found = script.cases([
-            event("question", dashboard="c-1", question="Turnover by channel", turn=1),
-            event("validation", dashboard="c-1", attempt=0, ok=False, errors=['"turnover" is not a measure']),
-            event("answer", dashboard="c-1", question="Turnover by channel", ok=True, corrections=1, html="<bar-chart></bar-chart>", dictionary=DICTIONARY),
-            event("query", dashboard="c-1", mode="semantic", measures=["revenue"], dimensions=["channel"], row_count=3),
-            # Still wrong after the corrections: never shown, no case
-            event("answer", dashboard="c-2", question="Profit by store", ok=False, corrections=2, html="<score-card></score-card>", dictionary=DICTIONARY),
-            # A turn that only sends the errors of the dashboard before it back: no case
-            event("answer", dashboard="c-3", question="The dashboard has problems. Fix them and answer...\n- Unknown metrics: margin", ok=True, corrections=0, dictionary=DICTIONARY),
-            event("query", dashboard="c-3", mode="semantic", measures=["revenue"], dimensions=[], row_count=1),
+            event("answer", dashboard="t-1", question="Turnover by channel", ok=True, dictionary=DICTIONARY, tools=["query_data", "query_data", "show_dashboard"]),
+            # A name the server refused, which the model corrected: the turn is still a right answer
+            event("tool_refused", dashboard="t-1", tool="query_data", measures=["turnover"], dimensions=["channel"], granularity=None),
+            event("query", dashboard="t-1", tool="query_data", measures=["revenue"], dimensions=["channel"], granularity=None),
+            # The model failed: no case
+            event("answer", dashboard="t-2", question="Profit by store", ok=False, error="TimeoutError"),
+            # A turn with no query (a reply in words): no case
+            event("answer", dashboard="t-3", question="Thanks", ok=True, dictionary=DICTIONARY, tools=[]),
         ])
         self.assertEqual(found, [{"id": "case-001", "question": "Turnover by channel", "dictionary": DICTIONARY,
                                   "expect": {"queries": [{"measures": ["revenue"], "dimensions": ["channel"], "time": None}]}}])

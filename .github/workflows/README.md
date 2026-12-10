@@ -48,10 +48,10 @@ Builds two images and deploys each as its own Cloud Run service, on every push t
 
 | Service | Image | Address on `unytics.io` |
 |---|---|---|
-| `bi-components-streamlit-example` | [`docs/examples/streamlit-basic/Dockerfile`](../../docs/examples/streamlit-basic/Dockerfile) (BI Components from the build the Python package carries) | `/bi-components/examples/streamlit-basic/` |
+| `bi-components-streamlit-example` | [`docs/examples/streamlit/Dockerfile`](../../docs/examples/streamlit/Dockerfile) (BI Components from the build the Python package carries) | `/bi-components/examples/streamlit/` |
 | `bi-components-cube` | [`docs/examples/cube/Dockerfile`](../../docs/examples/cube/Dockerfile) | `/bi-components/examples/cube-api` (the REST API the page `examples/cube/` calls) |
 
-The Streamlit service keeps the name it was created with, so that no orphan service is left behind; it keeps each visitor's session in memory, over a WebSocket: one instance, with session affinity. The playground is served by the example server of `deploy-example-apps.yml`. The playground once served by Streamlit is gone; its former address, `/bi-components/examples/playground-streamlit/`, redirects to the playground.
+The Streamlit service keeps the name it was created with, so that no orphan service is left behind (the example was `streamlit-basic`: its former address, `/bi-components/examples/streamlit-basic/`, redirects to `/bi-components/examples/streamlit/`); it keeps each visitor's session in memory, over a WebSocket: one instance, with session affinity. The playground is served by the example server of `deploy-example-apps.yml`. The playground once served by Streamlit is gone; its former address, `/bi-components/examples/playground-streamlit/`, redirects to the playground.
 
 It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare) (with `cloudflare/deploy.sh`, which both deploy workflows run), which forwards each of these addresses, and those of the example applications below, to its service (WebSockets included) and redirects the addresses that moved: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), and the examples that were renamed or removed. Other pages under `/bi-components/examples/` pass through to the static site.
 
