@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unytics.io/bi-components/guides/mcp-apps/">
       
       
-        <link rel="prev" href="../generative-ui-catalogs/">
+        <link rel="prev" href="../conversations-and-artifacts/">
       
       
         <link rel="next" href="../frameworks/">
@@ -1201,6 +1201,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/claude-artifact/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A live dashboard in a Claude artifact
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/generative-ui/" class="md-nav__link">
         
   
@@ -1838,6 +1866,34 @@
     
   
     A2UI, json-render and Markdoc catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conversations-and-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conversations and artifacts
   
 
     
@@ -2715,6 +2771,7 @@
 <h1 id="mcp-apps-a-dashboard-in-the-conversation">MCP Apps: a dashboard in the conversation<a class="headerlink" href="#mcp-apps-a-dashboard-in-the-conversation" title="Permanent link">¶</a></h1>
 <p>Give an assistant one MCP server, and "how did the stores do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.</p>
 <p>This works with clients of <a href="https://modelcontextprotocol.io/docs/extensions/apps">MCP Apps</a>, an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the <a href="../sandbox/">sandbox setup</a>, with the client as the page. The server is written in Python with <a href="https://gofastmcp.com">FastMCP</a>, on the modules of the <a href="../python/">Python package</a>; the browser keeps the JavaScript of the library (<code>showMcpDashboard</code>, <code>embedDashboard</code>).</p>
+<p>For the model as a whole, frozen figures in the conversation, live dashboards in artifacts, and who answers the queries in each place, read <a href="../conversations-and-artifacts/">Conversations and artifacts</a> first.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">¶</a></h2>
 <p>The server has five tools, one resource, and two routes of its own:</p>
 <table>
@@ -3437,6 +3494,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </
 <p>Then ask: "How did each region do this month? Show it in a chart." Then: "Make me a dashboard of revenue by store, with a period filter, as an artifact." Then: "Save it in the application."</p>
 <p>The <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client">README of the example</a> lists the steps to check a client.</p>
 <h2 id="a-live-dashboard-in-a-claude-artifact">A live dashboard in a Claude artifact<a class="headerlink" href="#a-live-dashboard-in-a-claude-artifact" title="Permanent link">¶</a></h2>
+<p>The smallest page, its capability and how to ask Claude for one: <a href="../../examples/claude-artifact/">the example</a>.</p>
 <p>A Claude artifact (a page of claude.ai) can call the MCP connectors of the person who looks at it, through a capability of the page: <code>await window.claude.use("mcp")</code>. The components of such a page ask the connector for their figures, with the connection and the rights of whoever opens it: the page holds no figure, and a colleague who opens a shared dashboard sees their own.</p>
 <p>The page is the tags of a live dashboard, and one line that loads the library at the exact version of the server's package (<code>artifact_script()</code>), so that an artifact never changes under its author when the library does:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
@@ -3523,7 +3581,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </
 <li><strong>Downloads and print</strong> in a client. They will come with <code>ui/download-file</code>, once it is stable, as the <code>downloads</code> function of <code>embedDashboard</code>.</li>
 <li><strong>Buttons that ask the model a question</strong> (<code>ui/message</code> from the dashboard).</li>
 <li><strong>Authentication and rights per user</strong> (OAuth for third-party clients: postponed). The example has no authentication: every session sees every store, and a saved artifact has no author. FastMCP verifies OAuth tokens (<code>JWTVerifier</code>, <code>RemoteAuthProvider</code>), and a tool reads the claims of the token (<code>get_access_token()</code>), to give <code>restrict_filters</code> the rights of the person.</li>
-<li><strong>Results and artifacts kept across instances</strong>: the example keeps them in memory. The figures of the conversation stay in the entries of state of each result, with no store on the server: see the plan of <a href="https://github.com/unytics/bi-components/blob/main/docs/todo/model-reads-data.md">the model reads the figures</a>.</li>
+<li><strong>Results and artifacts kept across instances</strong>: the example keeps them in memory. The figures of the conversation stay in the entries of state of each result, with no store on the server: see <a href="../conversations-and-artifacts/">Conversations and artifacts</a>.</li>
 </ul>
 
 

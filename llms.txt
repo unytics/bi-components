@@ -29,6 +29,7 @@
 
 - [A chat on the Vercel AI SDK](https://unytics.io/bi-components/examples/ai-sdk/)
 - [A dashboard in Open WebUI](https://unytics.io/bi-components/examples/open-webui/)
+- [A live dashboard in a Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/)
 - [Conversations in A2UI, json-render, Markdoc](https://unytics.io/bi-components/examples/generative-ui/)
 
 ## Guides
@@ -54,6 +55,7 @@
 - [Generative AI](https://unytics.io/bi-components/guides/generative-ai/)
 - [Evaluations and observability](https://unytics.io/bi-components/guides/evals/)
 - [A2UI, json-render and Markdoc catalogs](https://unytics.io/bi-components/guides/generative-ui-catalogs/)
+- [Conversations and artifacts](https://unytics.io/bi-components/guides/conversations-and-artifacts/)
 - [MCP Apps, in Claude or ChatGPT](https://unytics.io/bi-components/guides/mcp-apps/)
 
 ## Guides · In your apps

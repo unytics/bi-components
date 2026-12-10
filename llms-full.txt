@@ -1226,7 +1226,7 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-live-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector.
+Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-live-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector. [Conversations and artifacts](guides/conversations-and-artifacts.md#who-loads-what-who-runs-the-queries) sums up who answers in each place.
 
 A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`views_engine` of `bi_components.views` accepts it; see [Views written by the model](guides/sandbox.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
 
@@ -1579,7 +1579,7 @@ Each example answers three questions: where the dashboard renders, who writes it
 | Answer the queries with your own server | [FastAPI, your backend](fastapi-direct.md) |
 | Answer with Cube, or with Supabase and no server | [Cube](cube.md), [Supabase from the browser](supabase/index.html) |
 | Use the components in a React, Vue or Svelte app | [a React app](react-app.md), [a Vue app](vue-app.md), [a Svelte app](svelte-app.md) |
-| Show dashboards in a chat | [the AI SDK](ai-sdk.md), [Open WebUI](open-webui.md), [Claude or ChatGPT](../guides/mcp-apps.md#run-the-example) |
+| Show dashboards in a chat | [the AI SDK](ai-sdk.md), [Open WebUI](open-webui.md), [Claude or ChatGPT](../guides/mcp-apps.md#run-the-example), [a Claude artifact](claude-artifact.md) |
 
 ## Start
 
@@ -1617,6 +1617,7 @@ Each example answers three questions: where the dashboard renders, who writes it
 | [A chat on the Vercel AI SDK](ai-sdk.md) | A Next.js app: the tool `showDashboard` checks the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), the page draws it with `embedDashboard`. [Try it online](https://unytics.io/bi-components/examples/ai-sdk/live) with recorded answers, or run it with the key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
 | [A dashboard in Open WebUI](open-webui.md) | The open-source chat, with any model: a tool server checks the dashboard with the Python validator and shows it; a refused one goes back to the model. Run with Docker; checked in Open WebUI 0.14.0 with a recorded model. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui) |
 | [An MCP App](../guides/mcp-apps.md#run-the-example) | An MCP server in Python (FastMCP) whose answers are dashboards in the conversation of Claude or ChatGPT. Online at `https://unytics.io/bi-components/examples/mcp-app/mcp`. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
+| [A live dashboard in a Claude artifact](claude-artifact.md) | The page Claude writes when asked for a dashboard to explore: the tags of named measures and one script line. Its components call `run_queries` of the MCP server above, with the rights of whoever opens it; `save_artifact` keeps it as a page of the server. [Guide](../guides/conversations-and-artifacts.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
 | [Conversations in A2UI, json-render, Markdoc](generative-ui/README.md) | One recorded conversation in three formats: the agent places components next to the others of its interface, or writes them in its text. A reply refused by the validator and corrected, a filter sent back to the agent. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui) |
 | [A conversation that keeps its figures, and artifacts that replay](conversation-artifacts/index.html) (prototype) | A static page, the server simulated in it. One sandboxed frame for the whole thread, whose charts read the results kept in the document, with no query; one frame for the artifact panel, which replays its queries (the SQL of a view checked again by the server at each run), shows the time of its figures and refreshes them. A button plays a conversation step by step: answers with text, charts and tables in the thread, and a dashboard only when the person asks for one, written by the agent with the named measures of the engine and a period filter (no date in its SQL), then a second version with one `<source-view>` the server checks when it is saved and again at each run. Save and reopen the conversation: the same figures, no query. A Code view in each frame, in the look of the playground. A live view of the messages between the two frames and the Host. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts) |
 
@@ -4542,6 +4543,63 @@ On 8 December 2026, Open WebUI 0.14.0 (`pip install open-webui==0.14.0`), the re
 - a dashboard whose script posts `input:prompt` and `input:prompt:submit` to `parent`, `parent.parent` and `top` put nothing in the message box and asked for nothing.
 
 Not checked: a real model, the Docker images (no Docker daemon where this was written), a dark theme.
+
+---
+
+Page: A live dashboard in a Claude artifact
+Address: https://unytics.io/bi-components/examples/claude-artifact/
+
+# A live dashboard in a Claude artifact
+
+[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) · [Guide](../guides/conversations-and-artifacts.md)
+
+A Claude artifact is a page of claude.ai. With the MCP server of the [MCP App example](../guides/mcp-apps.md#run-the-example) as a connector, its components ask that connector for their figures each time the page is opened, with the connection and the rights of whoever opens it. The page holds no figure: a colleague who opens a shared dashboard sees their own, and its filters and periods work.
+
+## The page
+
+The tags of a live dashboard, on the named measures of the server (`revenue`, `tickets`, `basket`; dimensions `region`, `store`), and one script line at an exact version of the library. No source tag: in Claude, `bi-components.js` finds `window.claude` and sends the queries to `run_queries`.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js" defer></script>
+
+<h1>Sales</h1>
+<period-filter default="this_month"></period-filter>
+<value-filter dimension="region"></value-filter>
+<bi-row>
+  <score-card measure="revenue"></score-card>
+  <score-card measure="tickets"></score-card>
+  <score-card measure="basket"></score-card>
+</bi-row>
+<bar-chart measure="revenue" by="store"></bar-chart>
+<line-chart measure="revenue" time="day"></line-chart>
+```
+
+The period follows the calendar: `this_month` is always the current month, and the data of the example end yesterday. Two dates (`default="2026-11-01, 2026-11-30"`) give a fixed period.
+
+## The capability
+
+The artifact declares the connector it calls, by its name in Claude, and the one tool the page uses:
+
+```json
+{"mcp":{"servers":[{"server":"Sales MCP","tools":["run_queries"]}]}}
+```
+
+`Sales MCP` stands for the name you gave the connector in Claude. Claude may ask the viewer to allow it (the page then shows "Allow"); `listTools()` only lists the declared connectors they have, and the first that has `run_queries` answers. A viewer without a connector of that name sees "None of your connectors answers run_queries...".
+
+## Ask Claude for one
+
+1. Add the server as a custom connector in Claude (Settings, Connectors, Add custom connector): `https://unytics.io/bi-components/examples/mcp-app/mcp`, or your own. Turn it on in the conversation.
+2. Ask: "Make me a dashboard of revenue by store, with a period filter, as an artifact."
+3. Claude reads `bi_components_reference`, which tells it how to write such a page: named measures first, the script line at the version of the server's package, the capability, a `<period-filter>` whose default is the relative period of the question. It writes the artifact; the page calls `run_queries`, not the model.
+4. To keep it outside Claude, ask: "Save it in the application." The model calls `save_artifact` with the same HTML, and gives the address of the page the server serves, `/artifacts/{id}`, whose queries go to `/api/queries` with the rights of whoever opens it.
+
+The artifact is not the frozen chart of the conversation: for "how did each region do this month?", the model reads the figures with `query_data` and draws them with `show_dashboard`, with no filter. See [Conversations and artifacts](../guides/conversations-and-artifacts.md).
+
+## Limits
+
+- The script line needs that version of `bi-components` on npm, which jsDelivr serves.
+- The page uses the first declared connector that has `run_queries`; removing the connector shows no figure.
+- More in [MCP Apps, A live dashboard in a Claude artifact](../guides/mcp-apps.md#a-live-dashboard-in-a-claude-artifact).
 
 ---
 
@@ -8181,6 +8239,83 @@ See also [A2UI, json-render, Markdoc, CopilotKit, AI SDK](../compare/generative-
 
 ---
 
+Page: Conversations and artifacts
+Address: https://unytics.io/bi-components/guides/conversations-and-artifacts/
+
+# Conversations and artifacts
+
+An assistant that answers with figures needs two things: figures it has read, frozen in the conversation, and dashboards that stay live for whoever opens them. BI Components does both with the same tags. This page explains the model as a whole; [MCP Apps](mcp-apps.md) gives the details of the server, and [A live dashboard in a Claude artifact](../examples/claude-artifact.md) the smallest artifact.
+
+## One HTML for every place
+
+A dashboard is the same HTML wherever it is shown: tags such as `<score-card measure="revenue">` and `<bar-chart measure="revenue" by="region">`, and at most one script line. What changes from one place to another is who loads the files of the library and who answers the queries, never the tags. The validators, in JavaScript and Python, accept the script line, and `embedDashboard` removes it before the dashboard goes into its frame, which has its own.
+
+## In the conversation: frozen figures
+
+1. **The model reads.** It calls `query_data`: named measures and dimensions, or one `SELECT` the server checks. It gets an extract (the columns, at most 20 rows, the totals) and the name of the result, `q_` and 8 hexadecimal digits. The server ran the query with the rights of the person who converses, and keeps the whole result (2,000 rows and 100,000 characters at most).
+2. **The model answers** from the extract, in its text.
+3. **The model draws** with `show_dashboard`: tags that cite the result, `<bar-chart table="q_9250f54d" by="region" measure="revenue">`. The server checks the HTML and writes the rows of each result it cites in it, as `<script type="application/json" data-bi-state="q_...">` blocks. Only the server writes them: one written by the model is removed.
+
+`show_dashboard` accepts frozen figures only. Every component cites a result, and no filter is allowed; nothing is clickable (no cross-filter, no legend that hides a series), hover and tooltips stay. A visual sends no query and calls no tool. The whole result is at most 120,000 characters, under what Claude shows (about 150,000); a larger one is refused and the model is told to cite fewer or more aggregated results.
+
+**Kept by the client.** Claude or ChatGPT keeps the result of the tool with the conversation, and draws it again with our `ui://` resource, which it reads from the server each time. Reopened, the visual shows the same figures, with no query. Each visual keeps the version of the library that produced it (`structuredContent.version`), loaded from jsDelivr, so a later release does not break an old conversation. The interface comes from the connector: when the person removes the connector, the visuals of the server are no longer shown; when they add it again, they come back.
+
+## Live dashboards: artifacts
+
+A dashboard to explore, filter and share is made only when the person asks for one. It holds no figure: it asks for them each time it is opened, with the rights of whoever opens it.
+
+**A Claude artifact.** The model writes the tags of named measures, filters with a relative default (`<period-filter default="this_month">`), and one script line at an exact version:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js" defer></script>
+```
+
+The page names no source. `bi-components.js` sees `window.claude.use` and installs the connector of Claude (`src/connectors/claude-mcp.js`): it asks `listTools()` and calls `run_queries` on the first connector that has it. The artifact declares the connector and the tool it uses, `{"mcp":{"servers":[{"server":"Sales MCP","tools":["run_queries"]}]}}`; `listTools()` only lists the declared connectors the viewer has, so the one that answers is the declared one. The viewer's own connection is used, with their rights; Claude asks for their consent when it needs to (the page shows "Allow"). A `<source-view>` is allowed for what the measures cannot say: its SQL leaves with each query, and the server checks it again at each run.
+
+**Saved in your application.** When the person asks, the model calls `save_artifact` with the same HTML. The server checks it as a live dashboard (no `table="q_..."`, no date written in the SQL of a view), keeps it with a version, and serves it at `/artifacts/{id}`: the same HTML, the library of the server, and a `<source-api>` to `/api/queries`, which is the same function as `run_queries`, with the rights of whoever opens the page.
+
+**In your own application**, a dashboard written by a model goes in `embedDashboard`: one sandboxed iframe with no network, whose queries the Host answers (`resolveQuery`), with the session of the page. See the [sandbox setup](sandbox.md).
+
+## Who loads what, who runs the queries
+
+| Context | Who loads which files | Who runs the queries |
+|---|---|---|
+| A conversation in an MCP client (Claude, ChatGPT) | The client shows `ui://bi-components/dashboard.html`; it loads `bi-components-host.js` from our server, and its frame loads `bi-components.js`, `layout.css` and `echarts.js` at the version of the result, from jsDelivr, or from the server for its own version | Nobody: the figures are in the result. `query_data` ran them before, on the server, with the rights of the person who converses |
+| A Claude artifact | Its script line loads `bi-components.js` from jsDelivr, at the exact version; the library adds `layout.css` and Inter from the same folder, and loads `echarts.js` when a chart needs it | `run_queries` of the first declared connector that has it, through `window.claude.use("mcp")`, with the viewer's connection and rights |
+| A saved artifact, `/artifacts/{id}` | The server: the same HTML with its own `bi-components.js` and a `<source-api>` | `/api/queries` on the server, the same function as `run_queries`, with the rights of the viewer |
+| Your application | The Host page imports `bi-components-host.js`; `embedDashboard` gives its frame `bi-components.js` and `layout.css` | The Host (`resolveQuery`), with the session of the page; the frame has no network |
+| A plain page, `<source-table>` | The script line; DuckDB-WASM from jsDelivr when the first query needs it. `<source-table>` is the only tag that installs it | DuckDB-WASM, in the browser, on the files of the page |
+| A plain page, `<source-view>` | Nothing more: it is no connector | The connector of the page: a view of DuckDB-WASM with `<source-table>`; sent with each query with `<source-api>` and in a Claude artifact, for the server to check and run; not supported by Cube and Supabase |
+| A plain page, `<source-api>` | The script line | Your backend, one `POST` per batch of queries |
+| A plain page, `<source-cube>` | The script line | Cube, called from the browser with a token for the viewer |
+| A plain page, `<source-supabase>` | The script line | Postgres, through `bi.bi_query`, with the session of the signed-in user and the row-level security of your tables |
+| A plain page, no source tag | The script line | Nobody: each component says "No data source" (DuckDB-WASM is never installed by default) |
+
+**Opened from disk** (`file://`): the library still adds `layout.css` and Inter from the folder of its script (Firefox may refuse the font: the page then uses the system font). Browsers do not let such a page fetch a file next to it, so a `<source-table>` on a local file needs the folder served (`python3 -m http.server`). Outside Claude there is no `window.claude`: with no source tag, the page says "No data source".
+
+The source tags are described in [Components](../components.md#data-sources).
+
+## Security
+
+- **Read-only.** `query_data`, `show_dashboard` and `run_queries` are marked read-only; `save_artifact` writes, and its description tells the model to call it only when the person asks.
+- **The rights of the viewer.** `run_queries` and `/api/queries` apply the rights of whoever opens the dashboard, not of its author. Anyone with the developer tools can call them: the server checks every query (`validate_spec`).
+- **The SQL of a view is checked at each run** (`check_view`: one `SELECT`, the allowed tables only, no table function), not only when the artifact is saved. There is no signature: a viewer can run a `SELECT` on the allowed tables within their own rights, which they already can with `query_data`.
+- **Size caps.** A result of `query_data`: 2,000 rows and 100,000 characters. A result of `show_dashboard`: 120,000 characters. An answer of `run_queries`: 2,000 rows and 256 KB, 1 MB per call. The HTML of a dashboard or an artifact: 200,000 characters.
+- **Only the server writes the figures of the conversation**; an entry of state written by the model is removed, and a visual never queries.
+- **A saved artifact runs no script of its HTML**: its page allows the scripts of the server only (`script-src 'self'`).
+
+More in [MCP Apps, Security](mcp-apps.md#security) and the [security model](security.md).
+
+## Known limits
+
+- **A Claude artifact needs a version of the library on npm.** Its script line names the version of the server's package on jsDelivr: a server built from an unpublished version gives artifacts that load nothing.
+- **The first connector that has `run_queries` answers.** There is no tag to name another; the declaration of the artifact decides which connectors are listed.
+- **The name of the connector must match.** The declaration names the connector as it is named in Claude. A colleague who opens a shared artifact needs a connector of that name; otherwise the page says that none of their connectors answers `run_queries`.
+- **No connector, no visual.** Removing the connector hides the frozen visuals as well as the live ones.
+- **No authentication in the example.** Every session sees every store, and a saved artifact has no author; OAuth for third-party clients is planned.
+
+---
+
 Page: MCP Apps, in Claude or ChatGPT
 Address: https://unytics.io/bi-components/guides/mcp-apps/
 
@@ -8189,6 +8324,8 @@ Address: https://unytics.io/bi-components/guides/mcp-apps/
 Give an assistant one MCP server, and "how did the stores do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
 
 This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the [sandbox setup](sandbox.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](python.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`).
+
+For the model as a whole, frozen figures in the conversation, live dashboards in artifacts, and who answers the queries in each place, read [Conversations and artifacts](conversations-and-artifacts.md) first.
 
 ## How it works
 
@@ -8902,6 +9039,8 @@ The [README of the example](https://github.com/unytics/bi-components/tree/main/d
 
 ## A live dashboard in a Claude artifact
 
+The smallest page, its capability and how to ask Claude for one: [the example](../examples/claude-artifact.md).
+
 A Claude artifact (a page of claude.ai) can call the MCP connectors of the person who looks at it, through a capability of the page: `await window.claude.use("mcp")`. The components of such a page ask the connector for their figures, with the connection and the rights of whoever opens it: the page holds no figure, and a colleague who opens a shared dashboard sees their own.
 
 The page is the tags of a live dashboard, and one line that loads the library at the exact version of the server's package (`artifact_script()`), so that an artifact never changes under its author when the library does:
@@ -8992,7 +9131,7 @@ The example's [README](https://github.com/unytics/bi-components/tree/main/docs/e
 - **Downloads and print** in a client. They will come with `ui/download-file`, once it is stable, as the `downloads` function of `embedDashboard`.
 - **Buttons that ask the model a question** (`ui/message` from the dashboard).
 - **Authentication and rights per user** (OAuth for third-party clients: postponed). The example has no authentication: every session sees every store, and a saved artifact has no author. FastMCP verifies OAuth tokens (`JWTVerifier`, `RemoteAuthProvider`), and a tool reads the claims of the token (`get_access_token()`), to give `restrict_filters` the rights of the person.
-- **Results and artifacts kept across instances**: the example keeps them in memory. The figures of the conversation stay in the entries of state of each result, with no store on the server: see the plan of [the model reads the figures](https://github.com/unytics/bi-components/blob/main/docs/todo/model-reads-data.md).
+- **Results and artifacts kept across instances**: the example keeps them in memory. The figures of the conversation stay in the entries of state of each result, with no store on the server: see [Conversations and artifacts](conversations-and-artifacts.md).
 
 ---
 

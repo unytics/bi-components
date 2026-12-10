@@ -1202,6 +1202,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../examples/claude-artifact/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A live dashboard in a Claude artifact
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../examples/generative-ui/" class="md-nav__link">
         
   
@@ -2000,6 +2028,34 @@
     
   
     A2UI, json-render and Markdoc catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/conversations-and-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conversations and artifacts
   
 
     
@@ -4096,7 +4152,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li>Its look: <code>--bic-primary</code>, <code>--bic-muted</code>, <code>--bic-border</code>, and <code>::part(tablist)</code>, <code>::part(tab)</code>.</li>
 </ul>
 <h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">¶</a></h2>
-<p>Invisible elements that say where the data comes from. A page has one connector: <code>&lt;source-table&gt;</code> elements (DuckDB-WASM, in the browser), or one <code>&lt;source-api&gt;</code>, one <code>&lt;source-cube&gt;</code> or one <code>&lt;source-supabase&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers, and neither has a dashboard in a <a href="../guides/mcp-apps/#a-live-dashboard-in-a-claude-artifact">Claude artifact</a>: an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by <code>&lt;source-table&gt;</code> only), and a source tag added later installs its connector.</p>
+<p>Invisible elements that say where the data comes from. A page has one connector: <code>&lt;source-table&gt;</code> elements (DuckDB-WASM, in the browser), or one <code>&lt;source-api&gt;</code>, one <code>&lt;source-cube&gt;</code> or one <code>&lt;source-supabase&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers, and neither has a dashboard in a <a href="../guides/mcp-apps/#a-live-dashboard-in-a-claude-artifact">Claude artifact</a>: an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by <code>&lt;source-table&gt;</code> only), and a source tag added later installs its connector. <a href="../guides/conversations-and-artifacts/#who-loads-what-who-runs-the-queries">Conversations and artifacts</a> sums up who answers in each place.</p>
 <p>A <code>&lt;source-view&gt;</code> is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With <code>&lt;source-table&gt;</code>, it is a view of the database in the browser. With <code>&lt;source-api&gt;</code> and in a Claude artifact, each table-mode query on its name leaves with its SQL, <code>view: { sql, date_column }</code>, for the server to check and run at each run (<code>views_engine</code> of <code>bi_components.views</code> accepts it; see <a href="../guides/sandbox/#views-written-by-the-model">Views written by the model</a>). <code>&lt;source-cube&gt;</code> and <code>&lt;source-supabase&gt;</code> have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.</p>
 <h3 id="source-table">Source table<a class="headerlink" href="#source-table" title="Permanent link">¶</a></h3>
 <p>Loads a file, or records given by a script, into the database of the browser: the <a href="../guides/static-page/">static page setup</a>. The <code>orders</code> table of this page is one, <a href="#components">at the top</a>.</p>
