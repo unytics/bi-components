@@ -1,6 +1,6 @@
 {
   "name": "bi-components",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "type": "module",
   "description": "Dashboards on your metrics engine: HTML tags that your apps, your developers and your LLM write, answered by your own engine. dist/bi-components.js adds them to any page with one script tag; dist/bi-components-host.js shows dashboards written by someone else in sandboxed frames (embedDashboard). The modules of src/ also work without any build.",
   "license": "MIT",

@@ -12,7 +12,7 @@ Live: <https://unytics.io/bi-components/examples/docusaurus/>. What each file do
 
 ## Run it
 
-From a clone of the repository (the site takes BI Components from it: `"bi-components": "file:../../.."`; in your site, `"bi-components": "1.11.0"`):
+From a clone of the repository (the site takes BI Components from it: `"bi-components": "file:../../.."`; in your site, `"bi-components": "1.12.0"`):
 
 ```bash
 npm ci && npm run build          # at the root: dist/
