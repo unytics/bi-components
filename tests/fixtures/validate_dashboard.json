@@ -5301,9 +5301,71 @@
    "warnings": []
   },
   {
-   "name": "frozen figures next to a live component: the filters serve the live one",
+   "name": "frozen figures next to a live component: the filters are an error all the same",
    "options": {},
    "html": "<value-filter dimension=\"region\" choices=\"North, South\"></value-filter>\n<bar-chart table=\"q_0f0f0f0f\" by=\"region\" measure=\"revenue\"></bar-chart>\n<bar-chart by=\"region\" measure=\"revenue\"></bar-chart>",
+   "errors": [
+    {
+     "code": "frozen-filter",
+     "line": 1,
+     "tag": "value-filter",
+     "message": "Frozen figures (table=\"q_…\") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "frozenOnly: a component that reads no result of query_data is an error, and so is every filter",
+   "options": {
+    "frozenOnly": true,
+    "setup": "sandbox"
+   },
+   "html": "<period-filter default=\"this_month\"></period-filter>\n<bar-chart table=\"q_0f0f0f0f\" by=\"region\" measure=\"revenue\"></bar-chart>\n<score-card measure=\"revenue\"></score-card>\n<data-table table=\"sales\" by=\"region\" measure=\"sum(revenue)\"></data-table>",
+   "errors": [
+    {
+     "code": "frozen-filter",
+     "line": 1,
+     "tag": "period-filter",
+     "message": "Frozen figures (table=\"q_…\") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore."
+    },
+    {
+     "code": "not-frozen",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> reads no result of query_data: here every component draws one. Call query_data, then cite its name: table=\"q_...\". A live dashboard (named measures, filters) is an artifact."
+    },
+    {
+     "code": "not-frozen",
+     "line": 4,
+     "tag": "data-table",
+     "message": "<data-table> reads no result of query_data: here every component draws one. Call query_data, then cite its name: table=\"q_...\". A live dashboard (named measures, filters) is an artifact."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "frozenOnly: a filter alone is an error",
+   "options": {
+    "frozenOnly": true
+   },
+   "html": "<value-filter dimension=\"region\" choices=\"North, South\"></value-filter>",
+   "errors": [
+    {
+     "code": "frozen-filter",
+     "line": 1,
+     "tag": "value-filter",
+     "message": "Frozen figures (table=\"q_…\") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "frozenOnly: frozen figures only, no filter",
+   "options": {
+    "frozenOnly": true,
+    "setup": "sandbox"
+   },
+   "html": "<h2>November</h2>\n<bi-row>\n<score-card table=\"q_1a2b3c4d\" measure=\"revenue\"></score-card>\n<bar-chart table=\"q_0f0f0f0f\" by=\"store\" measure=\"revenue\"></bar-chart>\n</bi-row>",
    "errors": [],
    "warnings": []
   },

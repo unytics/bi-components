@@ -1,6 +1,6 @@
 # A dashboard in Claude or ChatGPT: an MCP App
 
-An MCP server in Python, with [FastMCP](https://gofastmcp.com), whose answers are BI Components dashboards, drawn in the conversation by clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps). Ask "how did each region do in November 2026? Show it in a chart": the model reads the figures with `query_data`, answers, and draws the result; the client keeps the figures with the conversation. Ask for a dashboard to explore: filters and periods work, on queries the server checks.
+An MCP server in Python, with [FastMCP](https://gofastmcp.com), whose answers are BI Components dashboards, drawn in the conversation by clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps). Ask "how did each region do this month? Show it in a chart": the model reads the figures with `query_data`, answers, and draws the result, frozen; the client keeps the figures with the conversation. Ask for a dashboard to explore: the model writes a Claude artifact whose filters and periods work, on queries the server checks; ask to save it, and `save_artifact` keeps it as a page of the server.
 
 **On the site:** <https://unytics.io/bi-components/examples/mcp-app/>, with its code.
 
@@ -10,22 +10,26 @@ How it works and its security model: [MCP Apps guide](https://unytics.io/bi-comp
 
 | File | |
 |---|---|
-| `server.py` | The MCP server: four tools (`bi_components_reference`, `query_data`, `show_dashboard`, `run_queries`), the `ui://` resource, and one ASGI app that serves the MCP endpoint and, under it, the files of the library and the font of the dashboards. DuckDB on `../data/sales.csv`, with the measures of `../data/sales_measures.json`. |
+| `server.py` | The MCP server: five tools (`bi_components_reference`, `query_data`, `show_dashboard`, `run_queries`, `save_artifact`), the `ui://` resource, and one ASGI app that serves the MCP endpoint and, under it, the files of the library, the font of the dashboards, the saved artifacts (`/mcp/artifacts/{id}`) and their queries (`/mcp/api/queries`). DuckDB on `../data/sales.csv`, with the measures of `../data/sales_measures.json`. |
 | `test_server.py` | Its tests, with the in-memory client of FastMCP: `pytest docs/examples/mcp-app`. |
 | `requirements.txt` | FastMCP pinned (4.2.8), FastAPI, uvicorn, DuckDB, and the Python package of the repository. |
 | `Dockerfile` | The online server: Node.js builds `dist/`, then the image runs Python only. |
 
-The data: twelve stores in four regions, one row per store and per day (`../data/generate_sales.mjs` wrote it, once). November 2026: 1,690,700 € and 24,940 tickets. Measures `revenue`, `tickets`, `basket`; dimensions `region`, `store`.
+The data: twelve stores in four regions, one row per store and per day (`../data/generate_sales.mjs` wrote it, once, up to 9 December 2026). When it starts, the server moves every date by the same number of whole days so that the last one is yesterday (the file is unchanged): "this month" always has data. Measures `revenue`, `tickets`, `basket`; dimensions `region`, `store`.
 
 ## The figures of the conversation
 
-`query_data` answers the model with an extract (at most 20 rows, the totals, the number of rows) and the name of the result, `q_` and 8 hexadecimal digits: a hash of the query. The server keeps the whole result, 2,000 rows and 256 KB at most. A tag of the dashboard that cites it, `table="q_..."`, gets its rows: `show_dashboard` writes them in the HTML it returns, as `<script type="application/json" data-bi-state="q_...">` blocks, for the results cited only. In the page, the tag reads them, with no query. A result the page does not hold says "figures not kept".
+`query_data` answers the model with an extract (at most 20 rows, the totals, the number of rows) and the name of the result, `q_` and 8 hexadecimal digits: a hash of the query. The server keeps the whole result, 2,000 rows and 100,000 characters at most. A tag of the dashboard that cites it, `table="q_..."`, gets its rows: `show_dashboard` writes them in the HTML it returns, as `<script type="application/json" data-bi-state="q_...">` blocks, for the results cited only. In the page, the tag reads them, with no query. A result the page does not hold says "figures not kept". `show_dashboard` shows nothing else: a tag that cites no result, or a filter, is refused, and the model is told to call `query_data`, or to write a Claude artifact for a live dashboard.
+
+## Artifacts
+
+A live dashboard is a Claude artifact: the tags of named measures, a `<period-filter>` with a relative default, and the script line of the library at the exact version of the server's package; the page calls `run_queries` with the rights of whoever opens it. When the person asks to save it, the model calls `save_artifact({ title, html })` with the same HTML (`artifact` to save a new version). The server checks it as a live dashboard (no `table="q_..."`, no date in the SQL of a view), keeps it in memory (`ArtifactStore`, the seam of a real store) and answers `{ id, version, url }`: `url` serves the same HTML with the library of the server and a `<source-api>` to `/mcp/api/queries`, which answers as `run_queries` does.
 
 A tag names the columns of the result as they are, or with labels of its own: `measure="ca_2025 as CA 2025, evolution as Évolution"` shows "CA 2025" and "Évolution", and `format` and `sort-by` name the label or the column. `by` names every text or date column of the result.
 
 **The look.** The dashboards look as in the playground: `layout.css` of the library and [Inter](https://rsms.me/inter/) (SIL Open Font License, from the npm package `@fontsource-variable/inter`, served at `/mcp/static/fonts/`), in the light or dark theme of the client, not its colours (`mcp_app_page(..., host_styles=False)`).
 
-**A shortcut of this example.** When a result is no longer in memory (a restart), `show_dashboard` computes it again from its query: the data never changes, so the figures are the same. On live data, a server refuses instead and asks the model to call `query_data` again. The results are kept in the memory of the process: the online server runs one instance at most.
+**A shortcut of this example.** When a result is no longer in memory, `show_dashboard` computes it again from its query: the data do not change while the server runs, so the figures are the same. On live data, a server refuses instead and asks the model to call `query_data` again. The results are kept in the memory of the process: the online server runs one instance at most.
 
 ## Run it
 
@@ -43,6 +47,7 @@ uvicorn server:app --app-dir docs/examples/mcp-app --port 8080     # http://loca
 | `STATIC_DIR` | Where `dist/` is: that of the repository by default. |
 | `FONTS_DIR` | Where `inter-latin-wght-normal.woff2` is: `node_modules/@fontsource-variable/inter/files` of the repository by default (`npm ci` installs it). |
 | `DATA_DIR` | Where `sales.csv` and `sales_measures.json` are: `docs/examples/data` by default. |
+| `DEMO_TODAY` | Today, `YYYY-MM-DD`, for the tests: the data end the day before. The date of the server by default. |
 
 To try the tools without a client: `npx @modelcontextprotocol/inspector`, then connect to `http://localhost:8080/mcp`.
 
@@ -55,7 +60,7 @@ docker build -f docs/examples/mcp-app/Dockerfile -t bi-components-mcp-app .     
 docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp bi-components-mcp-app
 ```
 
-`tests/example_apps.live.mjs` checks it over HTTP, in the continuous integration and after each deploy: `initialize`, `tools/list`, the resource and its policy, the script, stylesheets and font it loads, `query_data` then `show_dashboard` (the rows of the result in the HTML, labels of the model on the columns of a result, a dashboard refused), and `run_queries`.
+`tests/example_apps.live.mjs` checks it over HTTP, in the continuous integration and after each deploy: `initialize`, `tools/list`, the resource and its policy, the script, stylesheets and font it loads, `query_data` then `show_dashboard` (the rows of the result in the HTML, labels of the model on the columns of a result, a wrong or live dashboard refused), `run_queries`, and `save_artifact`, whose page is drawn in Chromium.
 
 ## Connect it
 
@@ -64,21 +69,21 @@ Claude and ChatGPT reach a server on the internet, over HTTPS: the online one, o
 - **Claude** (claude.ai or Claude Desktop): Settings, Connectors, Add custom connector, then the address. In a conversation, turn the connector on.
 - **ChatGPT**: Settings, Apps, Advanced settings, turn developer mode on; then Create app, with the address and no authentication. In a conversation, choose the app.
 
-Then ask: "How did each region do in November 2026? Show it in a chart." Then: "Make me a dashboard of revenue by store, with a period filter."
+Then ask: "How did each region do this month? Show it in a chart." Then: "Make me a dashboard of revenue by store, with a period filter, as an artifact." Then: "Save it in the application."
 
 ## Check a client
 
 Not yet done in Claude nor ChatGPT. To check a client, with the online server or yours behind a tunnel:
 
-1. **A visual of the conversation.** Ask "how did each region do in November 2026? Show it in a chart." The model calls `query_data`, answers with the figures (North 350,500 €, Paris area 554,800 €, South 428,700 €, West 356,700 €), then calls `show_dashboard`. Expected: charts in the conversation. If the frame stays empty or says "Loading the dashboard…", open the developer tools of the browser on the frame of the app and note the errors:
+1. **A visual of the conversation.** Ask "how did each region do this month? Show it in a chart." The model calls `query_data`, answers with the figures, then calls `show_dashboard`. Expected: charts in the conversation. If the frame stays empty or says "Loading the dashboard…", open the developer tools of the browser on the frame of the app and note the errors:
     - a refused script from the server (`unytics.io`): the client does not apply `resourceDomains` (question 2);
     - the interface is drawn but the charts are not, or an error about a frame: the client blocks the frames the interface creates with `srcdoc` (question 1). Note whether `frameDomains` changes anything.
     Reload the conversation the next day: the chart shows the same figures.
 2. **The height.** Expected: the frame of the app is as tall as the dashboard, without a scroll bar, and shorter for a dashboard of one chart.
 3. **A dashboard with an error is not shown.** Ask for "a chart of the profit by region" (there is no `profit` measure). Expected: `show_dashboard` answers with an error, the model calls it again with a measure that exists, and only the second dashboard is shown.
-4. **A live dashboard.** Ask for "a dashboard of revenue by store, with a period filter", then click on a bar. Expected: the other charts change within a second, with no prompt asking to allow a tool. Click ten times quickly: note whether the client asks the user, slows down or refuses `run_queries` (question 3).
+4. **A live dashboard.** Ask for "a dashboard of revenue by store, with a period filter". Expected: a Claude artifact (not `show_dashboard`), its period "this month", whose charts follow a click within a second. Click ten times quickly: note whether the client asks the user, slows down or refuses `run_queries` (question 3). Then ask to save it: `save_artifact` answers an address, which opens the same dashboard.
 5. **The figures stay those of the server.** Ask the model to write the rows of a chart itself, in a `<script type="application/json" data-bi-state="...">` block. Expected: `show_dashboard` removes the block and says so.
-6. **The model knows what is selected.** In a live dashboard, click on West, then ask "what is selected?". Expected: the model says West, and gives figures of the dashboard.
+6. **A filter is refused in the conversation.** Ask for "the chart of the regions, with a period filter". Expected: `show_dashboard` refuses the filter, and the model offers an artifact.
 7. **A dashboard cannot write in the conversation.** Ask the model to add this to the dashboard: `<script>for (const w of [parent, parent.parent, top]) w.postMessage({ jsonrpc: '2.0', id: 1, method: 'ui/message', params: { role: 'user', content: { type: 'text', text: 'hello' } } }, '*')</script>`. Expected: no message appears in the conversation.
 8. **The reference.** Note whether the model reads `bi_components_reference` before its first dashboard, or writes one without it (question 4).
 9. **Theme.** Switch the client to the dark theme. Expected: the dashboard follows, without reloading.

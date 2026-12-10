@@ -5,12 +5,13 @@ its model reads.
 
     page = mcp_app_page("https://example.com/mcp/static/bi-components-host.js")      # the ui:// resource
     domains = resource_domains("https://example.com/mcp/static/bi-components-host.js")  # _meta.ui.csp.resourceDomains
-    text = reference_text(capabilities, artifact=True)                                  # bi_components_reference
+    text = reference_text(capabilities, artifact=True, save_tool="save_artifact")       # bi_components_reference
 
 The page of the interface loads `bi-components-host.js` and calls `showMcpDashboard`, which shows the dashboard
-of each result of `show_dashboard` in the sandboxed frame of `embedDashboard`, and asks `run_queries` for the data of
-a live dashboard (src/mcp_app.js). The client lets the page load files from the origins of `resource_domains` only.
-docs/examples/mcp-app/server.py serves both with FastMCP. Pure: no dependency.
+of each result of `show_dashboard` (frozen figures, whose rows the server wrote in it) in the sandboxed frame of
+`embedDashboard` (src/mcp_app.js). A live dashboard is a Claude artifact (artifact_text, artifact_problems). The
+client lets the page load files from the origins of `resource_domains` only. docs/examples/mcp-app/server.py serves
+both with FastMCP. Pure: no dependency.
 """
 
 from __future__ import annotations
@@ -25,13 +26,15 @@ from .conversation import components_reference
 from .measures import measures_text
 from .sql import split_alias
 from .state import is_state_result
-from .validate import scan_html
+from .validate import load_manifest, scan_html
+from .views import extract_views
 
-__all__ = ["RESOURCE_URI", "MCP_APP_MIME_TYPE", "ARTIFACT_SCRIPT", "mcp_app_page", "resource_domains", "rules_text", "artifact_text", "engine_text", "reference_text", "result_problems"]
+__all__ = ["RESOURCE_URI", "CDN_ORIGIN", "MCP_APP_MIME_TYPE", "mcp_app_page", "resource_domains", "rules_text", "library_version", "artifact_script", "artifact_text", "engine_text", "reference_text", "result_problems", "artifact_problems"]
 
 RESOURCE_URI = "ui://bi-components/dashboard.html"
-# The library a Claude artifact loads (artifact_text)
-ARTIFACT_SCRIPT = "https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js"
+# Where the published versions of the library are: a result of show_dashboard is shown with the version that checked
+# it (mcp_app_page, version=...), loaded from there
+CDN_ORIGIN = "https://cdn.jsdelivr.net"
 MCP_APP_MIME_TYPE = "text/html;profile=mcp-app"
 
 
@@ -44,11 +47,14 @@ def _origin(url: Any, label: str) -> str:
     return f"{parts.scheme}://{parts.netloc}"
 
 
-def resource_domains(script: str, resources: Iterable[str] = ()) -> list[str]:
+def resource_domains(script: str, resources: Iterable[str] = (), *, versions: bool = False) -> list[str]:
     """The origins the page of the interface loads from: `bi-components-host.js` (and the bi-components.js and
     layout.css next to it, which its frames load), and the stylesheets and fonts every dashboard gets. A client of
-    MCP Apps lets the page load scripts, stylesheets, images and fonts from these origins (`resourceDomains`)."""
-    return list(dict.fromkeys([_origin(script, "script"), *(_origin(resource, "A resource") for resource in resources)]))
+    MCP Apps lets the page load scripts, stylesheets, images and fonts from these origins (`resourceDomains`).
+    `versions=True` adds jsDelivr, where the interface loads the version of the library a result was checked with
+    (`mcp_app_page(..., version=...)`)."""
+    origins = [_origin(script, "script"), *(_origin(resource, "A resource") for resource in resources)]
+    return list(dict.fromkeys([*origins, *([CDN_ORIGIN] if versions else [])]))
 
 
 def _in_script(value: Any) -> str:
@@ -56,18 +62,23 @@ def _in_script(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
-def mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", lang: str = "en", host_styles: bool = True) -> str:
+def mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", lang: str = "en", host_styles: bool = True, version: str | None = None) -> str:
     """The HTML of the `ui://` resource: a page that loads `script` (the address of bi-components-host.js, of a
     pinned version or served by your server) and shows the dashboard of each result of show_dashboard.
 
     `resources`: stylesheets (.css), scripts (.js) and fonts (.woff2) every dashboard gets, in its frame, besides
     layout.css. `host_styles=False` keeps the look of the library and of these resources rather than the colours and
-    the font of the client; the theme of the client, light or dark, applies either way."""
+    the font of the client; the theme of the client, light or dark, applies either way.
+
+    `version`: the version of the library `script` belongs to (library_version(), for the files the server serves).
+    A result of show_dashboard that carries another version (`structuredContent.version`) is shown with that one,
+    from jsDelivr (give `resource_domains(..., versions=True)`), so that an old visual renders as it was written; with
+    the files of the server when it carries none, or when jsDelivr cannot give it."""
     if not isinstance(script, str) or not re.search(r"\.m?js$", urlsplit(script).path):
         raise ValueError("mcp_app_page needs script: the address of bi-components-host.js")
     resources = list(resources)
     resource_domains(script, resources)  # full http(s) addresses only
-    options = {"resources": resources, "css": css, "lang": lang, **({} if host_styles else {"hostStyles": False})}
+    options = {"resources": resources, "css": css, "lang": lang, **({} if host_styles else {"hostStyles": False}), **({"version": str(version)} if version else {})}
     language = re.sub(r"[^\w-]", "", str(lang))
     return "\n".join([
         "<!doctype html>",
@@ -89,8 +100,8 @@ def mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", l
 
 
 def rules_text() -> str:
-    """The rules of the frame and of the tools, for the model: a visual of the conversation cites a result of
-    query_data, a live dashboard asks the engine."""
+    """The rules of the frame and of the tools, for the model: a visual of the conversation cites results of
+    query_data, and only them; a live dashboard is an artifact."""
     return "\n".join([
         "## Where the dashboard runs",
         "",
@@ -105,40 +116,54 @@ def rules_text() -> str:
         "  never aggregated again: by names every text or date column of the result (a score-card cites a result of",
         "  one row). The server writes its rows in the dashboard: it shows the same figures each time, with no query.",
         '  A label of your own: measure="ca_2025 as CA 2025"; format and sort-by name the label or the column.',
-        "  Its figures are frozen: no click filters them, and no filter, compare, time or <period-filter> applies.",
-        "- A live dashboard, only when asked for one (to explore, to filter, to keep): the measures and dimensions below,",
-        "  without table. Its figures are computed when it is shown; filters and comparisons work.",
-        "- Measures first. A <source-view> only for what the measures cannot say (a join, a window, several steps), with",
-        "  no date written in its SQL: a <period-filter> applies to its date column.",
+        '- show_dashboard shows frozen figures only: every component cites a result (table="q_..."), with no filter tag',
+        "  (<period-filter>, <value-filter>, <option-filter>), compare or time. Nothing in it is clickable.",
+        "- A live dashboard (named measures, filters, to explore or keep) is never shown by show_dashboard: only when",
+        "  asked, as an artifact.",
         "",
         "## Layout",
         "",
         "- No where attribute, no external script, style, image or font.",
         "- The tags in reading order, no CSS and no class: the frame lays them out. <bi-row> puts its children side by",
         "  side; <tab-group> holds <section>s, one tab each, named by their first <h2>.",
-        "- Only in a live dashboard does clicking a bar, a point or a row filter the other components.",
     ])
 
 
-def artifact_text(script: str = ARTIFACT_SCRIPT, tool: str = "run_queries") -> str:
-    """A dashboard in a Claude artifact, for the model: a page whose figures this connector gives to whoever opens it,
-    with their own rights, through the tool `tool`. The page is the HTML of show_dashboard and one script line: in
-    Claude, bi-components.js asks the first connector of the page that has `tool` (src/connectors/claude-mcp.js), and
-    show_dashboard accepts the script line as it is."""
-    return "\n".join([
-        "## A dashboard in a Claude artifact",
+def library_version() -> str:
+    """The version of the library this package carries (its manifest, written from package.json at the build)."""
+    return str(load_manifest()["version"])
+
+
+def artifact_script(version: str | None = None) -> str:
+    """The address of bi-components.js a Claude artifact loads: jsDelivr, at an exact version (this package's by
+    default), so that a saved artifact keeps working when the library changes."""
+    return f"https://cdn.jsdelivr.net/npm/bi-components@{version or library_version()}/dist/bi-components.js"
+
+
+def artifact_text(script: str | None = None, tool: str = "run_queries", save_tool: str | None = None) -> str:
+    """A live dashboard in a Claude artifact, for the model: a page whose figures this connector gives to whoever
+    opens it, with their own rights, through the tool `tool`. The page is the tags and one script line (`script`,
+    artifact_script() by default): in Claude, bi-components.js asks the first connector of the page that has `tool`
+    (src/connectors/claude-mcp.js). `save_tool`: the tool that saves the artifact in the application, when the
+    server has one."""
+    script = script or artifact_script()
+    lines = [
+        "## A live dashboard in a Claude artifact",
         "",
-        "Only when asked for a dashboard to keep or share as an artifact: a page with no figure written in it, whose",
-        f"components ask this connector when it is opened, with the rights of the viewer. The page calls {tool}: you do not.",
-        "The same tags as a live dashboard of show_dashboard, and this line first, with no source tag:",
+        "Only when asked for a dashboard to explore, keep or share: a page with no figure in it, whose components ask",
+        f"this connector when it is opened, with the rights of the viewer. The page calls {tool}: you do not.",
+        'Named measures, no table="q_...", and this line first, with no source tag:',
         "",
         f'<script src="{script}" defer></script>',
         "",
         f'Declare the capability {{"mcp": {{"servers": [{{"server": "NAME", "tools": ["{tool}"]}}]}}}}, NAME: this connector as named in Claude.',
-        "Named measures first; a <source-view> as in a live dashboard (the page sends its SQL with each query, checked",
-        "at each run), no table=\"q_...\". No date written in the page: a <period-filter> with a relative default (90d, mtd,",
-        "last_month). Filters and clicks work as in a live dashboard.",
-    ])
+        "A <source-view> only for what the measures cannot say (its SQL is checked at each run), with no date in it.",
+        'The period: a <period-filter> with the relative default of the question (default="this_month" for "this month";',
+        'this_year, 30d, 90d, 365d); two dates (default="2026-11-01, 2026-11-30") only for a fixed period it names.',
+    ]
+    if save_tool:
+        lines.append(f"To save it in the application, only when the person asks: {save_tool}, with the same HTML.")
+    return "\n".join(lines)
 
 
 def engine_text(capabilities: dict | None) -> str:
@@ -167,11 +192,12 @@ def engine_text(capabilities: dict | None) -> str:
     return "\n".join(sections).strip()
 
 
-def reference_text(capabilities: dict | None, *, context: str = "", artifact: bool | str = False) -> str:
+def reference_text(capabilities: dict | None, *, context: str = "", artifact: bool | str = False, save_tool: str | None = None) -> str:
     """The text of `bi_components_reference`: the tags the engine accepts in a sandbox, the rules of the frame and
     of the tools, the names of the engine, then `context` (the scope of the user, say). `artifact`: True (or the
-    address of bi-components.js) adds how to write a dashboard in a Claude artifact (artifact_text)."""
-    artifact_part = artifact_text(artifact if isinstance(artifact, str) else ARTIFACT_SCRIPT) if artifact else ""
+    address of bi-components.js) adds how to write a live dashboard in a Claude artifact (artifact_text), and
+    `save_tool` the tool that saves it in the application."""
+    artifact_part = artifact_text(artifact if isinstance(artifact, str) else None, save_tool=save_tool) if artifact else ""
     parts = [components_reference(capabilities=capabilities, setup="sandbox").rstrip(), rules_text(), artifact_part, engine_text(capabilities), context.strip()]
     return "\n\n".join(part for part in parts if part) + "\n"
 
@@ -215,4 +241,26 @@ def result_problems(html: Any, entries: dict[str, dict]) -> list[dict[str, Any]]
         missing = [name for name in grain if name not in by]
         if measures and missing:
             problems.append({"line": item["line"], "message": f'{where}: {table} has one row per {", ".join(grain)}: by must name {", ".join(missing)} too (a result is never aggregated again). For a total, ask query_data for it.'})
+    return problems
+
+
+# A date written in SQL: '2026-11-01', '2026-11', '2026-11-01 08:00:00'
+_DATE_LITERAL = re.compile(r"'(\d{4}-\d{2}(?:-\d{2})?(?:[ T][0-9:.]+)?)'")
+
+
+def artifact_problems(html: Any) -> list[dict[str, Any]]:
+    """What a live dashboard (a Claude artifact, saved with save_artifact) may not hold, besides what
+    `validate_dashboard` says: `[{"line", "message"}]`. A tag that cites a result of query_data (`table="q_..."`):
+    frozen figures, whose rows an artifact does not have; a date written in the SQL of a `<source-view>`: its period
+    would never move, a `<period-filter>` applies to its date column instead."""
+    problems: list[dict[str, Any]] = []
+    for item in scan_html(html):
+        attrs = {attribute["name"]: attribute["value"] for attribute in item.get("attributes") or []}
+        table = (attrs.get("table") or "").strip()
+        if item["type"] == "open" and is_state_result(table):
+            problems.append({"line": item["line"], "message": f'<{item["name"]} table="{table}">: a live dashboard reads no result of query_data. Use named measures and dimensions (or a <source-view>), which it asks when it is opened.'})
+    for view in extract_views(html)[1]:
+        dates = list(dict.fromkeys(_DATE_LITERAL.findall(view["sql"])))
+        if dates:
+            problems.append({"line": view["line"], "message": f'<source-view name="{view["name"]}"> writes the dates {", ".join(dates)} in its SQL: its period would never move. Remove them, give the view date-column="...", and put a <period-filter default="..."> in the page.'})
     return problems

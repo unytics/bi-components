@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startMcpApp, showMcpDashboard, hostStyles } from '../src/mcp_app.js';
+import { startMcpApp, showMcpDashboard, hostStyles, componentsFor, NO_ENGINE } from '../src/mcp_app.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -48,10 +48,10 @@ function setup(options = {}) {
     answer(requests('ui/initialize')[0], { protocolVersion: '2026-01-26', hostInfo: { name: 'fake', version: '1' }, hostCapabilities: { serverTools: {} }, hostContext });
     await sleep(0);
   }
-  async function showDashboard(html = '<bar-chart></bar-chart>', hostContext) {
+  async function showDashboard(html = '<bar-chart></bar-chart>', hostContext, version) {
     await initialize(hostContext);
     notify('ui/notifications/tool-input', { arguments: { html: '<p>raw</p>' } });
-    notify('ui/notifications/tool-result', { content: [{ type: 'text', text: 'Dashboard shown' }], structuredContent: { html } });
+    notify('ui/notifications/tool-result', { content: [{ type: 'text', text: 'Dashboard shown' }], structuredContent: { html, ...(version ? { version } : {}) } });
     await sleep(0);
     return embedded[0];
   }
@@ -180,65 +180,18 @@ test('requests of the client: ping and teardown are answered, any other is not f
   assert.deepEqual(answers[2], { jsonrpc: '2.0', id: 'c', error: { code: -32601, message: 'Method not found: tools/call' } });
 });
 
-test('queries: those of a render leave in one call of run_queries, and each gets its own answer or error', async () => {
-  const { showDashboard, requests, answer } = setup();
-  const { settings } = await showDashboard();
-  const specs = [
-    { mode: 'table', table: 'orders', metrics: ['sum(revenue)'], dimensions: ['country'] },
-    { mode: 'table', table: 'orders', metrics: ['secret'], dimensions: [] },
-    { mode: 'table', table: 'orders', metrics: ['count(*)'], dimensions: [] },
-  ];
-  const results = specs.map((spec) => settings.resolveQuery(spec).then((value) => ({ value }), (error) => ({ error: error.message })));
-  await sleep(30);
-  const calls = requests('tools/call');
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].params.name, 'run_queries');
-  assert.deepEqual(calls[0].params.arguments, { queries: { q1: specs[0], q2: specs[1], q3: specs[2] } });
-  answer(calls[0], {
-    content: [{ type: 'text', text: '3 answers' }],
-    structuredContent: { answers: { q1: { rows: [{ country: 'Italy', 'sum(revenue)': 5 }], meta: {} }, q2: { error: 'Unknown column: secret' }, q3: { rows: [{ 'count(*)': 9 }] } } },
+test('no query leaves the conversation: a tag that cites no result of query_data gets a message, and no tool is called', async () => {
+  const { showDashboard, requests } = setup();
+  const { settings } = await showDashboard('<bar-chart measure="revenue" by="region"></bar-chart>');
+  await assert.rejects(settings.resolveQuery({ mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] }), (error) => {
+    assert.equal(error.message, NO_ENGINE);
+    assert.match(error.message, /results of query_data only/);
+    return true;
   });
-  assert.deepEqual(await Promise.all(results), [
-    { value: { rows: [{ country: 'Italy', 'sum(revenue)': 5 }], meta: {} } },
-    { error: 'Unknown column: secret' },
-    { value: { rows: [{ 'count(*)': 9 }], meta: {} } },
-  ]);
-});
-
-test('queries: 100 at most in a call, the next ones in another', async () => {
-  const { showDashboard, requests, answer } = setup({ maxQueriesPerCall: 2 });
-  const { settings } = await showDashboard();
-  const results = [1, 2, 3].map((index) => settings.resolveQuery({ mode: 'table', table: 't', metrics: [`m${index}`] }));
   await sleep(30);
-  const calls = requests('tools/call');
-  assert.deepEqual(calls.map((call) => Object.keys(call.params.arguments.queries)), [['q1', 'q2'], ['q3']]);
-  calls.forEach((call) => answer(call, { structuredContent: { answers: Object.fromEntries(Object.keys(call.params.arguments.queries).map((id) => [id, { rows: [{ id }] }])) } }));
-  assert.deepEqual((await Promise.all(results)).map(({ rows }) => rows[0].id), ['q1', 'q2', 'q3']);
-});
-
-test('queries: a refused call, an error of the tool, a missing answer and a timeout reach the components that asked', async () => {
-  const { showDashboard, requests, send, answer } = setup({ timeoutMs: 40 });
-  const { settings } = await showDashboard();
-  const spec = { mode: 'table', table: 't', metrics: ['m'] };
-  const refused = settings.resolveQuery(spec).catch((error) => error.message);
-  await sleep(20);
-  send({ jsonrpc: '2.0', id: requests('tools/call')[0].id, error: { code: -32000, message: 'Tool call denied by the user' } });
-  assert.equal(await refused, 'Tool call denied by the user');
-
-  const failed = settings.resolveQuery(spec).catch((error) => error.message);
-  await sleep(20);
-  answer(requests('tools/call')[1], { isError: true, content: [{ type: 'text', text: 'Too many queries' }] });
-  assert.equal(await failed, 'Too many queries');
-
-  const missing = settings.resolveQuery(spec).catch((error) => error.message);
-  await sleep(20);
-  answer(requests('tools/call')[2], { structuredContent: { answers: {} } });
-  assert.equal(await missing, 'No answer for this query');
-
-  const late = settings.resolveQuery(spec).catch((error) => error.message);
-  assert.equal(await late, 'tools/call: no answer after 40 ms');
-  // The answer after the timeout settles nothing, and throws nothing
-  answer(requests('tools/call')[3], { structuredContent: { answers: { q4: { rows: [] } } } });
+  assert.deepEqual(requests('tools/call'), []);
+  // The selection is never told to the model: frozen figures do not change
+  assert.equal(settings.onStateChange, undefined);
 });
 
 test('theme: a change of the client is pushed to the dashboard, without a reload', async () => {
@@ -258,46 +211,6 @@ test('a second result shows another dashboard in the same frame', async () => {
   await sleep(0);
   assert.equal(embedded.length, 1);
   assert.deepEqual(dashboard.loads, ['<line-chart></line-chart>']);
-});
-
-test('the model is told what the viewer sees, 1 s after the last change, from what the Host holds', async () => {
-  const { showDashboard, requests, answer } = setup({ contextDelayMs: 30 });
-  const dashboard = await showDashboard();
-  const { settings } = dashboard;
-  const spec = { mode: 'table', table: 'orders', metrics: ['sum(revenue)'], dimensions: ['country'], filters: {} };
-  const asked = settings.resolveQuery(spec);
-  await sleep(15);
-  answer(requests('tools/call')[0], { structuredContent: { answers: { q1: { rows: [{ country: 'Italy', 'sum(revenue)': 5 }, { country: 'Spain', 'sum(revenue)': 3 }] } } } });
-  await asked;
-  assert.equal(requests('ui/update-model-context').length, 0);  // no change of selection yet
-  // Two clicks in a row: one update, after the last one and its answers
-  dashboard.state.filters = { country: 'Spain' };
-  settings.onStateChange(dashboard.state);
-  await sleep(10);
-  dashboard.state.filters = { country: 'Italy' };
-  settings.onStateChange(dashboard.state);
-  const again = settings.resolveQuery({ ...spec, filters: { country: 'Italy' } });
-  await sleep(15);
-  answer(requests('tools/call')[1], { structuredContent: { answers: { q2: { rows: [{ country: 'Italy', 'sum(revenue)': 5 }] } } } });
-  await again;
-  await sleep(50);
-  const updates = requests('ui/update-model-context');
-  assert.equal(updates.length, 1);
-  const [{ type, text }] = updates[0].params.content;
-  assert.equal(type, 'text');
-  assert.match(text, /Filters: country = Italy\./);
-  // The latest answer of the chart only: the same query with another selection replaced it
-  assert.match(text, /1\. sum\(revenue\) by country \(table orders\): 1 row\n {3}country: Italy \| sum\(revenue\): 5$/);
-  // A client that refuses the update breaks nothing
-  answer(updates[0], undefined);
-});
-
-test('describe: false sends nothing to the model', async () => {
-  const { showDashboard, requests } = setup({ contextDelayMs: 10, describe: false });
-  const dashboard = await showDashboard();
-  dashboard.settings.onStateChange(dashboard.state);
-  await sleep(30);
-  assert.equal(requests('ui/update-model-context').length, 0);
 });
 
 test('the size of the interface is reported to the client when it changes', async () => {
@@ -341,21 +254,36 @@ test('showMcpDashboard needs an element', () => {
   assert.throws(() => showMcpDashboard(null), /needs the element/);
 });
 
-test('queries: a query on a <source-view> of the dashboard leaves with its SQL, kept by the interface', async () => {
-  const html = '<source-view name="share" date-column="date">select date, store, revenue from sales</source-view>\n<bar-chart table="share" measure="sum(revenue)" by="store"></bar-chart>';
-  const { showDashboard, requests, answer } = setup();
-  const { settings } = await showDashboard(html);
-  // The interface gives embedDashboard the whole HTML: embedDashboard takes the view out before the frame
-  assert.equal(settings.html, html);
-  const results = [
-    settings.resolveQuery({ mode: 'table', table: 'share', metrics: ['sum(revenue)'], dimensions: ['store'] }),
-    settings.resolveQuery({ mode: 'semantic', metrics: ['revenue'], dimensions: [] }),
-  ];
-  await sleep(30);
-  const call = requests('tools/call')[0];
-  const { queries } = call.params.arguments;
-  assert.deepEqual(queries.q1.view, { sql: 'select date, store, revenue from sales', date_column: 'date' });
-  assert.equal(queries.q2.view, undefined);
-  answer(call, { structuredContent: { answers: { q1: { rows: [] }, q2: { rows: [] } } } });
-  await Promise.all(results);
+
+test('componentsFor: the version a result was checked with, from jsDelivr; the files of the server otherwise', () => {
+  const components = 'https://example.com/mcp/static/bi-components.js';
+  assert.equal(componentsFor('1.11.0', { components, own: '1.12.0' }), 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js');
+  assert.equal(componentsFor('1.12.0-rc.1', { components }), 'https://cdn.jsdelivr.net/npm/bi-components@1.12.0-rc.1/dist/bi-components.js');
+  assert.equal(componentsFor('1.12.0', { components, own: '1.12.0' }), components);
+  for (const version of [undefined, null, '', '1', 'latest', '1.11.0/../../evil', '1.11.0"><script>', 11]) {
+    assert.equal(componentsFor(version, { components, own: '1.12.0' }), components, String(version));
+  }
+});
+
+test('a result of another version is shown with that version; of none or of the server, with its files; the frame changes with the version', async () => {
+  const probed = [];
+  const { showDashboard, notify, embedded } = setup({ version: '1.12.0', probe: async (url) => { probed.push(url); return true; } });
+  const first = await showDashboard('<bar-chart></bar-chart>', undefined, '1.11.0');
+  assert.equal(first.settings.components, 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js');
+  assert.deepEqual(probed, ['https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js']);
+  notify('ui/notifications/tool-result', { structuredContent: { html: '<line-chart></line-chart>', version: '1.12.0' } });
+  await sleep(0);
+  assert.equal(first.destroyed, true);
+  assert.equal(embedded[1].settings.components, 'https://example.com/bi-components.js');
+  notify('ui/notifications/tool-result', { structuredContent: { html: '<pie-chart></pie-chart>' } });
+  await sleep(0);
+  assert.equal(embedded.length, 2);
+  assert.deepEqual(embedded[1].loads, ['<pie-chart></pie-chart>']);
+  assert.equal(probed.length, 1);
+});
+
+test('a version jsDelivr cannot give (not published, offline): the files of the server', async () => {
+  const { showDashboard } = setup({ version: '1.12.0', probe: async () => false });
+  const dashboard = await showDashboard('<bar-chart></bar-chart>', undefined, '9.9.9');
+  assert.equal(dashboard.settings.components, 'https://example.com/bi-components.js');
 });

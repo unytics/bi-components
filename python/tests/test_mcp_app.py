@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components.mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, engine_text, mcp_app_page, reference_text, resource_domains, result_problems  # noqa: E402
+from bi_components.mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, artifact_problems, artifact_script, engine_text, library_version, mcp_app_page, reference_text, resource_domains, result_problems  # noqa: E402
 from bi_components.state import cited_results, is_state_result, state_block, with_state, without_state  # noqa: E402
 
 HOST_SCRIPT = "https://example.com/mcp/static/bi-components-host.js"
@@ -36,6 +36,14 @@ class PageTest(unittest.TestCase):
         self.assertIn("\\u003c/script>\\u003cscript>alert(1)\\u003c/script>", page)
         self.assertEqual(RESOURCE_URI, "ui://bi-components/dashboard.html")
         self.assertEqual(MCP_APP_MIME_TYPE, "text/html;profile=mcp-app")
+
+    def test_the_version_of_the_files_of_the_server_and_jsdelivr(self):
+        page = mcp_app_page(HOST_SCRIPT, version="1.12.0")
+        options = json.loads(re.search(r"showMcpDashboard\(document\.getElementById\('dashboard'\), (.*)\);", page).group(1))
+        self.assertEqual(options["version"], "1.12.0")
+        self.assertNotIn("version", mcp_app_page(HOST_SCRIPT))
+        self.assertEqual(resource_domains(HOST_SCRIPT, versions=True), ["https://example.com", "https://cdn.jsdelivr.net"])
+        self.assertEqual(resource_domains("https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components-host.js", versions=True), ["https://cdn.jsdelivr.net"])
 
     def test_the_origins_of_the_page(self):
         self.assertEqual(resource_domains(HOST_SCRIPT), ["https://example.com"])
@@ -63,21 +71,47 @@ class ReferenceTest(unittest.TestCase):
         self.assertIn("- sales: date, region, revenue", text)
         self.assertTrue(text.rstrip().endswith("Today is 2026-12-09."))
 
-    def test_a_dashboard_in_a_claude_artifact_only_when_asked(self):
+    def test_the_conversation_shows_frozen_figures_only(self):
+        text = reference_text(CAPABILITIES)
+        self.assertIn("show_dashboard shows frozen figures only", text)
+        self.assertIn("never shown by show_dashboard", text)
+
+    def test_a_live_dashboard_in_a_claude_artifact_only_when_asked(self):
         self.assertNotIn("Claude artifact", reference_text(CAPABILITIES))
         text = reference_text(CAPABILITIES, artifact=True)
-        self.assertIn("## A dashboard in a Claude artifact", text)
-        self.assertIn('<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>', text)
+        self.assertIn("## A live dashboard in a Claude artifact", text)
+        # The library at the exact version of this package: a saved artifact never changes under its author
+        version = library_version()
+        self.assertRegex(version, r"^\d+\.\d+\.\d+")
+        self.assertEqual(artifact_script(), f"https://cdn.jsdelivr.net/npm/bi-components@{version}/dist/bi-components.js")
+        self.assertIn(f'<script src="{artifact_script()}" defer></script>', text)
+        self.assertNotIn("bi-components@1/", text)
         self.assertIn('{"mcp": {"servers": [{"server": "NAME", "tools": ["run_queries"]}]}}', text)
-        self.assertIn("No date written in the page", text)
+        # The period: the relative default of the question, two dates for a fixed period only
+        self.assertIn('default="this_month" for "this month"', text)
+        self.assertIn("this_year, 30d, 90d, 365d", text)
         # A <source-view> goes with the queries on its name: the server checks it at each run
-        self.assertIn("a <source-view> as in a live dashboard", text)
+        self.assertIn("A <source-view> only for what the measures cannot say", text)
         # No source tag: in Claude, bi-components.js finds the connector that has run_queries
         self.assertNotIn("source-claude", text)
         self.assertIn("with no source tag", text)
+        self.assertNotIn("save_artifact", text)
+        self.assertIn("only when the person asks: save_artifact, with the same HTML", reference_text(CAPABILITIES, artifact=True, save_tool="save_artifact"))
         self.assertIn('<script src="https://example.com/b.js" defer></script>', reference_text(CAPABILITIES, artifact="https://example.com/b.js"))
         # Short: it goes in a prompt
         self.assertLess(len(text) - len(reference_text(CAPABILITIES)), 900)
+
+    def test_what_a_live_dashboard_may_not_hold(self):
+        html = """<period-filter default="this_month"></period-filter>
+<bar-chart table="q_1a2b3c4d" by="region" measure="revenue"></bar-chart>
+<source-view name="south" date-column="date">select date, revenue from sales where region = 'South'</source-view>
+<source-view name="november">select * from sales where date between '2026-11-01' and '2026-11-30'</source-view>
+<bar-chart measure="revenue" by="region"></bar-chart>"""
+        problems = artifact_problems(html)
+        self.assertEqual([problem["line"] for problem in problems], [2, 4])
+        self.assertIn("reads no result of query_data", problems[0]["message"])
+        self.assertIn("writes the dates 2026-11-01, 2026-11-30 in its SQL", problems[1]["message"])
+        self.assertEqual(artifact_problems('<period-filter default="90d"></period-filter>\n<bar-chart measure="revenue" by="region"></bar-chart>'), [])
 
     def test_the_comparisons_of_the_engine(self):
         self.assertIn('compare="year" (Same period, a year before)', engine_text(CAPABILITIES))
