@@ -1,7 +1,7 @@
 // What <data-table> computes before it draws: the query of its total row, and the rows it shows.
 // Pure functions, no DOM: this file runs in the browser and in Node (tests).
 
-import { displayName, isAggregate, splitList } from '../query_spec.js';
+import { displayName, isAggregate, splitAlias, splitList } from '../query_spec.js';
 
 
 // The query of the total row: the same one without dimensions, attributes, order and limit. It returns one
@@ -95,7 +95,7 @@ const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 // ("sum(revenue) as Revenue" is Revenue), whatever the case.
 export function pickColumns(raw, columns) {
   const wanted = (Array.isArray(raw) ? raw : splitList(raw)).map((name) => String(name).toLowerCase());
-  return columns.filter((column) => wanted.includes(column.toLowerCase()) || wanted.includes(displayName(column).toLowerCase()));
+  return columns.filter((column) => [column, displayName(column), splitAlias(column).expression].some((name) => wanted.includes(name.toLowerCase())));
 }
 
 // The smallest and the largest number of a column, and the largest absolute value: what the bars and the

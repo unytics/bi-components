@@ -28,7 +28,10 @@ __all__ = [
 # From src/query_spec.js: the two functions the compiler needs
 # ---------------------------------------------------------------------------
 
-_ALIAS = pattern(r'(.*\S)\s+as\s+(?:"([^"]+)"|([A-Za-z_]\w*))', re.IGNORECASE | re.DOTALL)
+# The alias: a name in double quotes, or words of letters and digits separated by spaces, the first starting with a
+# letter ("CA 2025", "Évolution"). Letters of any language: compiled without re.ASCII, `\s` and `\S` as in JavaScript,
+# and [aA][sS] rather than re.IGNORECASE, which would read "aſ" as "as".
+_ALIAS = re.compile(r'(.*[^{s}])[{s}]+[aA][sS][{s}]+(?:"([^"]+)"|([^\W\d]\w*(?: +\w+)*))'.format(s=SPACE), re.DOTALL)
 
 
 # "sum(ca) as ca" -> { expression: "sum(ca)", alias: "ca" }  (only a top-level, trailing alias)

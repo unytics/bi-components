@@ -2988,6 +2988,42 @@ await check('mcp app: a visual of the conversation reads the rows show_dashboard
   await page.close();
 });
 
+await check('mcp app: "column as Label" on a result, as a model writes it: the labels shown, formats and sort-by by label or column; by on two columns of grain', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html?scenario=labels`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['bar-chart:ready', 'data-table:ready', 'data-table:ready']);
+
+  step('the chart: the labels in the legend, sorted by ca_2026, Évolution as a line on the right axis');
+  const option = await frame.evaluate(() => document.querySelector('#compared').chart.getOption());
+  assert.deepEqual(option.xAxis[0].data, ['Paris area', 'South', 'West', 'North']);
+  assert.deepEqual(option.series.map((series) => [series.name, series.type, series.yAxisIndex ?? 0]), [['CA 2025', 'bar', 0], ['CA 2026', 'bar', 0], ['Évolution', 'line', 1]]);
+  assert.deepEqual(option.series[1].data.map((point) => (typeof point === 'object' ? point.value : point)), [1573200, 1214300, 1018300, 993700]);
+
+  step('the table: the labels as headers, each column in its format, bars on the amounts');
+  const table = await text(frame, '#compared-table');
+  assert.match(table, /^regionCA 2025CA 2026Évolution Paris area€1,527,310€1,573,2003% South/);
+  assert.match(table, /North€1,041,566€993,700-4\.6%$/);
+  assert.equal(await frame.evaluate(() => document.querySelector('#compared-table').shadowRoot.querySelectorAll('td.bar').length), 8);
+
+  step('in a narrow frame, a word of the first column is never cut: the table scrolls instead');
+  await page.evaluate(() => { document.getElementById('view').style.width = '400px'; });
+  await page.waitForTimeout(500);
+  const lines = await frame.evaluate(() => [...document.querySelector('#compared-table').shadowRoot.querySelectorAll('tbody td:first-child')].map((cell) => {
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    return [cell.textContent.trim(), new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size];
+  }));
+  assert.deepEqual(lines.map(([region]) => region), ['Paris area', 'South', 'West', 'North']);
+  assert.deepEqual(lines.slice(1), [['South', 1], ['West', 1], ['North', 1]]);  // ("Paris area" may take two lines)
+
+  step('two columns of grain, both in by');
+  assert.match(await text(frame, '#months'), /^regionmoisCA North.*€330,100.*South.*€428,700$/);
+  assert.deepEqual((await page.evaluate(() => window.mcp)).calls, [], 'no call of run_queries');
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 // ---------------------------------------------------------------------------
 // Small multiples (repeat-by)
 // ---------------------------------------------------------------------------

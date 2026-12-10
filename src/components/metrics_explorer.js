@@ -27,7 +27,7 @@
 
 import { ChartElement, escapeHtml, titleify } from './base_chart.js';
 import { parseFormat, parseFormats } from '../format.js';
-import { buildQuerySpec, COMPARISONS, comparisonMethod, displayName, splitList } from '../query_spec.js';
+import { buildQuerySpec, COMPARISONS, comparisonMethod, displayName, namedIn, splitList } from '../query_spec.js';
 import { previousRange } from '../periods.js';
 import {
   GRAINS, LEADERBOARD_ROWS, MAX_VALUES, METHODS, TABLE_ROWS, autoGrain, axisLabels, barWidths, change, chartScale, dayOf,
@@ -400,7 +400,7 @@ class MetricsExplorer extends ChartElement {
 
   format_of(metric, meta) {
     const own = parseFormats(this.getAttribute('format'));
-    return own[metric] ?? own[displayName(metric)] ?? parseFormat(this.getAttribute('format')).shared ?? meta?.formats?.[metric] ?? meta?.formats?.[displayName(metric)] ?? null;
+    return namedIn(own, metric) ?? parseFormat(this.getAttribute('format')).shared ?? meta?.formats?.[metric] ?? meta?.formats?.[displayName(metric)] ?? null;
   }
 
   // As Rill: big values shortened (€140.2K), the whole value in the tooltip

@@ -42,6 +42,16 @@
     <script type="application/json" data-bi-state="q_0b0b0b0b">{"columns":[{"name":"store","type":"text","label":"Store"},{"name":"basket_gap","type":"number","label":"Basket gap","format":"pct"}],"rows":[{"store":"Dunkirk","basket_gap":-0.0341},{"store":"Lille","basket_gap":0.0107},{"store":"Amiens","basket_gap":0.0302}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":3}}</script>
   </template>
 
+  <!-- ?scenario=labels: the HTML a model wrote, as is, on a result of query_data whose columns it names with labels
+       of its own ("ca_2025 as CA 2025"); then a result of two columns of grain, drawn by both. -->
+  <template id="labels">
+    <bar-chart id="compared" table="q_1a286f7a" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" format="CA 2025:eur, CA 2026:eur, Évolution:pct:line:right" sort-by="ca_2026 desc" height="320px"></bar-chart>
+    <data-table id="compared-table" table="q_1a286f7a" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" format="CA 2025:eur:bar, CA 2026:eur:bar, Évolution:pct" sort-by="ca_2026 desc"></data-table>
+    <data-table id="months" table="q_2b2b2b2b" by="region, mois" measure="ca as CA" format="CA:eur"></data-table>
+    <script type="application/json" data-bi-state="q_1a286f7a">{"columns":[{"name":"region","type":"text"},{"name":"ca_2025","type":"number"},{"name":"ca_2026","type":"number"},{"name":"evolution","type":"number"}],"rows":[{"region":"North","ca_2025":1041566,"ca_2026":993700,"evolution":-0.045955801168624966},{"region":"West","ca_2025":997442,"ca_2026":1018300,"evolution":0.02091149159550132},{"region":"South","ca_2025":1183006,"ca_2026":1214300,"evolution":0.026452951210729214},{"region":"Paris area","ca_2025":1527310,"ca_2026":1573200,"evolution":0.030046290536957176}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":4}}</script>
+    <script type="application/json" data-bi-state="q_2b2b2b2b">{"columns":[{"name":"region","type":"text"},{"name":"mois","type":"date"},{"name":"ca","type":"number"}],"rows":[{"region":"North","mois":"2026-10-01","ca":330100},{"region":"North","mois":"2026-11-01","ca":350500},{"region":"South","mois":"2026-10-01","ca":401200},{"region":"South","mois":"2026-11-01","ca":428700}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":4}}</script>
+  </template>
+
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
   <script type="module" src="../../../src/components/source_tables.js"></script>
   <script type="module">
@@ -53,7 +63,7 @@
     // The page of the ui:// resource, as the server writes it (bi_components.mcp_app.mcp_app_page)
     const resourcePage = (script) => [
       '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
-      '<style>html, body { margin: 0; background: transparent; } #dashboard { min-height: 2rem; }</style>',
+      '<style>html, body { margin: 0; background: transparent; } #dashboard { min-height: 2rem; border-radius: 12px; overflow: hidden; }</style>',
       '</head>', '<body>', '<div id="dashboard"></div>', '<script type="module">',
       `import { showMcpDashboard } from ${JSON.stringify(script)};`,
       "showMcpDashboard(document.getElementById('dashboard'), {\"resources\": [], \"css\": \"\", \"lang\": \"en\"});",
@@ -62,8 +72,8 @@
 
     // A client of MCP Apps: it shows `resource` (the text of resources/read, with the policy built from its
     // resourceDomains, as in the specification), gives it `result` (the result of show_dashboard) and answers
-    // run_queries with `answer(queries)`.
-    window.startClient = ({ resource, domains, result, answer }) => {
+    // run_queries with `answer(queries)`. `hostContext` adds to the context the client gives (theme, dimensions...).
+    window.startClient = ({ resource, domains, result, answer, hostContext = {} }) => {
       mcp.domains = domains;
       const csp = [
         "default-src 'none'", `script-src 'self' 'unsafe-inline' ${domains.join(' ')}`, `style-src 'self' 'unsafe-inline' ${domains.join(' ')}`,
@@ -95,6 +105,7 @@
                 theme: 'light', locale: 'en-US', displayMode: 'inline',
                 containerDimensions: { width: 900, maxHeight: 3000 },
                 styles: { variables: { '--color-text-info': 'rgb(79, 70, 229)' } },
+                ...hostContext,
               },
             });
           case 'ui/notifications/initialized':

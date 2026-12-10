@@ -1,6 +1,6 @@
 import { ChartElement, escapeHtml } from './base_chart.js';
 import { parseFormat, readDelta, ruleOf } from '../format.js';
-import { displayName, selectedValues, splitList } from '../query_spec.js';
+import { displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
 import { toCsv } from '../export.js';
 import { sparklinePoints } from './sparkline.js';
 import {
@@ -59,7 +59,9 @@ class DataTable extends ChartElement {
     return `
       ${this.has_tools ? '.bic-scroll' : '.bic-content'} { overflow: auto; max-height: ${this.getAttribute('max-height') || 'none'}; }
       table { width: 100%; border-collapse: collapse; font-size: .9375em; line-height: 1.4; font-variant-numeric: tabular-nums; }
-      th, td { border-bottom: 1px solid var(--bic-border, #e3e0d5); padding: .5em .75em; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
+      /* break-word, not anywhere: a column is as wide as its longest word at least ("South" never becomes "Sout h" in
+         a narrow frame: the table scrolls instead); only a word longer than the whole line is cut */
+      th, td { border-bottom: 1px solid var(--bic-border, #e3e0d5); padding: .5em .75em; text-align: left; overflow-wrap: break-word; vertical-align: top; }
       th:first-child, td:first-child { padding-left: 0; }
       th:last-child, td:last-child { padding-right: 0; }
       th {
@@ -353,7 +355,7 @@ class DataTable extends ChartElement {
     const { shared, entries } = parseFormat(this.getAttribute('format'));
     const own = Object.fromEntries(entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
     // A column's own format, else for a measure the format of every measure, else the one the server gives
-    const format_of = (name) => own[name] ?? own[displayName(name)] ?? ((shared && spec.metrics?.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
+    const format_of = (name) => namedIn(own, name) ?? ((shared && spec.metrics?.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
     const formats = Object.fromEntries(names.map((name) => [name, format_of(name)]));
     // The scales of bars and colors are measured on every row loaded (not on a page, never on the total row)
     const picked = (cell) => pickColumns(entries.filter((entry) => entry.cell === cell).map((entry) => entry.column), names);
@@ -639,7 +641,7 @@ class DataTable extends ChartElement {
     const grid = pivotGrid({ '': result, ...result.pivot }, { dimensions, attributes, breakdown, metrics, columnLimit: this.column_limit });
     const { shared, entries } = parseFormat(this.getAttribute('format'));
     const own = Object.fromEntries(entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
-    const format_of = (name) => own[name] ?? own[displayName(name)] ?? ((shared && metrics.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
+    const format_of = (name) => namedIn(own, name) ?? ((shared && metrics.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
     const picked = (cell) => pickColumns(entries.filter((entry) => entry.cell === cell).map((entry) => entry.column), [...dimensions, ...attributes, ...metrics]);
     const [bars, heatmap, deltas] = [picked('bar'), picked('heatmap'), picked('delta')];
     // The scales of bars and colors are measured on every cell of a measure, all values of the breakdown

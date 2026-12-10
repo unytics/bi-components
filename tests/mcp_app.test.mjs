@@ -98,6 +98,17 @@ test('the dashboard of the result of show_dashboard, with the theme, language an
   assert.equal(typeof settings.resolveQuery, 'function');
 });
 
+test('hostStyles: false keeps the look of the library and of its resources; the theme of the client still applies', async () => {
+  const resources = ['https://mcp.example.com/mcp/static/fonts/inter.css', 'https://mcp.example.com/mcp/static/fonts/inter-latin-wght-normal.woff2'];
+  const { showDashboard } = setup({ resources, hostStyles: false });
+  const { settings } = await showDashboard('<bar-chart measure="sum(revenue)"></bar-chart>', {
+    theme: 'dark', styles: { variables: { '--color-background-primary': '#171717', '--font-sans': 'Anthropic Sans, sans-serif' } },
+  });
+  assert.equal(settings.css, '');
+  assert.equal(settings.theme, 'dark');
+  assert.deepEqual(settings.resources, resources);
+});
+
 test('the height: the frame follows the dashboard, unless the client fixes it', async () => {
   const unbounded = setup();
   assert.equal((await unbounded.showDashboard('<bar-chart></bar-chart>', {})).settings.autoHeight, true);

@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components.mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, engine_text, mcp_app_page, reference_text, resource_domains  # noqa: E402
+from bi_components.mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, engine_text, mcp_app_page, reference_text, resource_domains, result_problems  # noqa: E402
 from bi_components.state import cited_results, is_state_result, state_block, with_state, without_state  # noqa: E402
 
 HOST_SCRIPT = "https://example.com/mcp/static/bi-components-host.js"
@@ -99,6 +99,32 @@ class StateTest(unittest.TestCase):
         self.assertEqual(written.count("data-bi-state"), 1)
         self.assertNotIn("q_ffffffff", written)
         self.assertEqual(without_state(written).strip(), '<score-card table="q_1a2b3c4d" measure="revenue"></score-card>')
+
+
+class ResultProblemsTest(unittest.TestCase):
+    ENTRY = {
+        "columns": [{"name": "region", "type": "text"}, {"name": "ca_2025", "type": "number"}, {"name": "ca_2026", "type": "number"}, {"name": "evolution", "type": "number"}],
+        "rows": [], "meta": {},
+    }
+
+    def problems(self, html: str, entry: dict | None = None) -> list[str]:
+        return [problem["message"] for problem in result_problems(html, {"q_1a286f7a": entry or self.ENTRY})]
+
+    def test_column_as_label_reads_the_column(self):
+        html = '<bar-chart table="q_1a286f7a" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" format="CA 2025:eur, CA 2026:eur, Évolution:pct:line:right" sort-by="ca_2026 desc"></bar-chart>'
+        self.assertEqual(self.problems(html), [])
+        self.assertEqual(self.problems('<data-table table="q_1a286f7a" by="region as Région" measure=\'evolution as "Évolution (%)"\'></data-table>'), [])
+
+    def test_a_label_never_stands_for_a_missing_column(self):
+        [message] = self.problems('<bar-chart table="q_1a286f7a" by="region" measure="margin as Marge, ca_2025"></bar-chart>')
+        self.assertIn("q_1a286f7a has no column margin as Marge. Its columns: region, ca_2025, ca_2026, evolution.", message)
+
+    def test_two_columns_of_grain(self):
+        entry = {"columns": [{"name": "region", "type": "text"}, {"name": "mois", "type": "date"}, {"name": "ca", "type": "number"}], "rows": [], "meta": {}}
+        self.assertEqual(self.problems('<line-chart table="q_1a286f7a" by="mois, region" measure="ca as CA"></line-chart>', entry), [])
+        self.assertEqual(self.problems('<line-chart table="q_1a286f7a" by="mois" breakdown-by="region" measure="ca"></line-chart>', entry), [])
+        [message] = self.problems('<bar-chart table="q_1a286f7a" by="region" measure="ca"></bar-chart>', entry)
+        self.assertIn("by must name mois too", message)
 
 
 if __name__ == "__main__":

@@ -5,10 +5,13 @@
 //
 // The server writes these entries in the result of show_dashboard, one per result the dashboard cites, and the
 // client keeps that result with the conversation: reopened, the dashboard shows the same figures, without a query.
-// The rows are already aggregated: `by` and `measure` name columns of the result, never re-aggregated. A tag that
+// The rows are already aggregated: `by` and `measure` name columns of the result (`ca_2025 as CA 2025` shows a column
+// under a label of its own), never re-aggregated. A tag that
 // cites a result the page does not hold says so; it never asks the engine instead. Every other tag queries as usual.
 //
 // Pure: `answerFromState(id, entry, spec)` takes the entry, and `readState(doc, id)` reads it from a document.
+
+import { splitAlias } from './query_spec.js';
 
 // The name of a result of query_data, as `table="..."` cites it
 export const STATE_RESULT = /^q_[0-9a-f]{8}$/;
@@ -39,14 +42,26 @@ const compare = (a, b) => (a === b ? 0 : a === null || a === undefined ? 1 : b =
 // The grain of a result: its columns of text and dates, one row per combination of their values
 const isGrain = (column) => column.type === 'text' || column.type === 'date';
 
+// The column of the result a name of a tag reads: the column itself, or "column as Label" (splitAlias), whose label
+// is shown. null when it names none.
+export function columnOf(columns, name) {
+  if (Object.hasOwn(columns, name)) {
+    return name;
+  }
+  const { expression, alias } = splitAlias(name);
+  return alias && Object.hasOwn(columns, expression.trim()) ? expression.trim() : null;
+}
+
 // The answer of a table-mode query from the rows of an entry: the columns it names, sorted, cut to `limit`, with the
 // labels, formats and time of the result in `meta`. No re-aggregation: `by` must cover the grain of the result.
+// `measure="ca_2025 as CA 2025"` reads the column ca_2025 and shows "CA 2025"; the rows keep the names the tag wrote.
 export function answerFromState(id, entry, spec) {
   const columns = Object.fromEntries(entry.columns.filter((column) => column && typeof column.name === 'string').map((column) => [column.name, column]));
   const keys = [...(spec.dimensions || []), ...(spec.breakdown ? [spec.breakdown] : []), ...(spec.attributes || [])];
   const metrics = spec.metrics || [];
   const asked = [...keys, ...metrics];
-  const unknown = asked.filter((name) => !Object.hasOwn(columns, name));
+  const read = Object.fromEntries(asked.map((name) => [name, columnOf(columns, name)]));
+  const unknown = asked.filter((name) => read[name] === null);
   if (unknown.length) {
     throw new Error(`${id} has no column ${unknown.join(', ')}. Its columns: ${Object.keys(columns).join(', ')}`);
   }
@@ -54,24 +69,28 @@ export function answerFromState(id, entry, spec) {
     throw new Error(`${id} is a result: "time" cannot regroup it. Ask query_data for a result by period.`);
   }
   const grain = Object.values(columns).filter(isGrain).map((column) => column.name);
-  const missing = grain.filter((name) => !keys.includes(name));
+  const missing = grain.filter((name) => !keys.some((key) => read[key] === name));
   if (missing.length && metrics.length) {
     throw new Error(`${id} has one row per ${grain.join(', ')}: "by" must name ${missing.join(', ')} too (a result is never re-aggregated)`);
   }
-  let rows = entry.rows.map((row) => Object.fromEntries(asked.map((name) => [name, row?.[name] ?? null])));
-  if (spec.sort_by && Object.hasOwn(columns, spec.sort_by)) {
+  // sort-by names a column of the tag ("CA 2026" became "ca_2026 as CA 2026" in buildQuerySpec), or of the result
+  const sorted = spec.sort_by ? (Object.hasOwn(read, spec.sort_by) ? read[spec.sort_by] : columnOf(columns, spec.sort_by)) : null;
+  let rows = [...entry.rows];
+  if (sorted) {
     const direction = spec.sort_ascending ? 1 : -1;
-    rows.sort((a, b) => direction * compare(a[spec.sort_by], b[spec.sort_by]));
+    rows.sort((a, b) => direction * compare(a?.[sorted], b?.[sorted]));
   }
   if (spec.limit) {
     rows = rows.slice(0, spec.limit);
   }
-  const pick = (key) => Object.fromEntries(asked.filter((name) => columns[name][key]).map((name) => [name, columns[name][key]]));
+  rows = rows.map((row) => Object.fromEntries(asked.map((name) => [name, row?.[read[name]] ?? null])));
+  const pick = (key) => Object.fromEntries(asked.filter((name) => columns[read[name]][key]).map((name) => [name, columns[read[name]][key]]));
+  const labels = { ...pick('label'), ...Object.fromEntries(asked.filter((name) => name !== read[name]).map((name) => [name, splitAlias(name).alias])) };
   const meta = entry.meta && typeof entry.meta === 'object' ? entry.meta : {};
   return {
     rows,
     meta: {
-      labels: pick('label'),
+      labels,
       formats: pick('format'),
       ...(typeof meta.computed_at === 'string' ? { computed_at: meta.computed_at } : {}),
       row_count: entry.rows.length,

@@ -14,7 +14,7 @@ The server has four tools and one resource:
 | `query_data({ measures, by, time, period, filters, sort, limit } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked by `check_view` (`bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 256 KB at most. |
 | `show_dashboard({ html, title })` | the model | Checks the HTML with `validate_dashboard`. With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it writes one entry of state per result the dashboard cites (`table="q_..."`) and answers a short summary for the model, and the HTML in `structuredContent`, for the interface only. |
 | `run_queries({ queries })` | the interface only (`visibility: ["app"]`) | Answers the queries of a live dashboard: each checked (`validate_spec`, `check_view` for a view), then answered by the engine (`answer_batch`), with `meta.computed_at`. |
-| `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`) names the origin of the server. |
+| `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server. |
 
 ### Two kinds of dashboards
 
@@ -44,7 +44,8 @@ client (Claude, ChatGPT...)
 - The interface shows `structuredContent.html` of the result, which the server checked. It never shows the arguments of the call (`ui/notifications/tool-input`), which the server did not check.
 - The queries of one render leave in one call of `run_queries` (10 ms, 100 queries at most), and each gets its own answer or error. A visual of the conversation sends none.
 - The frame takes the height of the dashboard, at most 5,000 px or the `maxHeight` of the client, and the interface tells the client its height.
-- The theme, the language and the colors of the client (`hostContext.theme`, `locale`, `styles.variables`) are given to the dashboard, and a change of theme follows without a reload.
+- The theme and the language of the client (`hostContext.theme`, `locale`) are given to the dashboard, and a change of theme follows without a reload. Its colours and font (`styles.variables`) too, unless the server keeps the look of the library (`hostStyles: false`, as the example does: the dashboards look as in the playground, `layout.css` and Inter, light or dark).
+- A tag that cites a result names its columns as they are, or with a label of its own: `measure="ca_2025 as CA 2025, evolution as Évolution"` reads the columns `ca_2025` and `evolution` and shows "CA 2025" and "Évolution"; `format` and `sort-by` name the label or the column. `by` names every text or date column of the result (`by="region, month"` for a result by region and month).
 - One second after the viewer changes the selection, the interface tells the model what is on screen with `ui/update-model-context`: the filters and the period, then the first ten rows of each answer, 4,000 characters at most ([`describeView`](api.md#describeviewstate-answers-options)).
 
 ## Run the example
@@ -59,7 +60,7 @@ https://unytics.io/bi-components/examples/mcp-app/mcp
 
 Add it in Claude or ChatGPT as a custom connector ([Connect it](#connect-it)), or open it with `npx @modelcontextprotocol/inspector`. It is [not yet checked in a client](#what-was-tested).
 
-One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css` and `echarts.js` its frames load), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs:
+One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css` and `echarts.js` its frames load) and the font of the dashboards (`/mcp/static/fonts/inter.css` and the file of [Inter](https://rsms.me/inter/), under the SIL Open Font License, from the npm package `@fontsource-variable/inter`), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs, and a font too:
 
 ``` python
 mcp_app = mcp.http_app(path=MCP_PATH, stateless_http=True, json_response=True)
@@ -150,7 +151,7 @@ What the library and the example are tested for:
 **Not yet tested in Claude nor in ChatGPT.** What depends on the client:
 
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
-2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js` and `layout.css` next to it, from the server itself (`https://unytics.io` for the online one). A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client.
+2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js` and `layout.css` next to it, and the font, from the server itself (`https://unytics.io` for the online one). A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client, for stylesheets and fonts too (`style-src`, `font-src`), as the specification says. The font is a file, not a `data:` address, which the policy of the specification does not allow for fonts.
 3. **Calls of `run_queries`.** A client "MAY" ask the user before a call of the interface, or limit them. A live dashboard makes one call per render and one per click; a visual of the conversation, none.
 4. **The length of the reference.** It is about 14,000 characters for an engine of named measures, 16,500 with everything, returned by a tool rather than written in a description.
 

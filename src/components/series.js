@@ -2,12 +2,12 @@
 // Pure functions, no DOM and no ECharts: this file runs in the browser and in Node (tests).
 // `src/components/echarts.js` turns the result into ECharts series.
 
-import { displayName, splitList } from '../query_spec.js';
+import { displayName, splitAlias, splitList } from '../query_spec.js';
 
 
-// A measure is named in `format` by its whole text or by its alias:
-// "margin" finds "sum(margin) / sum(revenue) as margin".
-export const namesMeasure = (name, metric) => name === metric || name === displayName(metric);
+// A measure is named in `format` by its whole text, by its alias, or by the expression its alias names:
+// "margin" finds "sum(margin) / sum(revenue) as margin", "ca_2025" and "CA 2025" find "ca_2025 as CA 2025".
+export const namesMeasure = (name, metric) => name === metric || name === displayName(metric) || name === splitAlias(metric).expression;
 
 const listed = (names, metric) => names.some((name) => namesMeasure(name, metric));
 

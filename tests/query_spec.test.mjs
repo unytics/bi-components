@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseMeasures, parseSort, buildQuerySpec, comparisonMethod, isAggregate, splitAlias, displayName } from '../src/query_spec.js';
+import { parseMeasures, parseSort, buildQuerySpec, comparisonMethod, isAggregate, splitAlias, displayName, namedIn } from '../src/query_spec.js';
 
 test('parseMeasures ignores commas inside SQL parentheses', () => {
   assert.deepEqual(parseMeasures('sum(ca), round(avg(marge), 2)'), ['sum(ca)', 'round(avg(marge), 2)']);
@@ -175,6 +175,18 @@ test('splitAlias only reads a trailing, top-level alias', () => {
   }
   assert.equal(displayName('sum(ca) as ca'), 'ca');
   assert.equal(displayName('sum(ca)'), 'sum(ca)');
+  assert.equal(displayName('evolution as Évolution'), 'Évolution');
+});
+
+test('a label of several words: sort-by and format name it, or the expression it names', () => {
+  const spec = buildQuerySpec({ table: 'q_1a286f7a', by: 'region', measure: 'ca_2025 as CA 2025, evolution as Évolution', 'sort-by': 'CA 2025 desc' }, {}, { multi: true });
+  assert.deepEqual(spec.metrics, ['ca_2025 as CA 2025', 'evolution as Évolution']);
+  assert.equal(spec.sort_by, 'ca_2025 as CA 2025');
+  assert.equal(spec.sort_ascending, false);
+  assert.equal(namedIn({ 'CA 2025': 'eur' }, 'ca_2025 as CA 2025'), 'eur');
+  assert.equal(namedIn({ ca_2025: 'eur' }, 'ca_2025 as CA 2025'), 'eur');
+  assert.equal(namedIn({ 'ca_2025 as CA 2025': 'eur' }, 'ca_2025 as CA 2025'), 'eur');
+  assert.equal(namedIn({ evolution: 'pct' }, 'ca_2025 as CA 2025'), undefined);
 });
 
 test('sort-by may name the alias of a measure or dimension', () => {

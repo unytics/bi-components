@@ -788,7 +788,7 @@ A pivot table puts the values of a dimension in columns: `breakdown-by`, the sam
     | `sparkline` (attribute) | The grain of these lines: `day`, `week`, `month`, `quarter` or `year`. Without it, or alone, the option `date_granularity` of the page (`month`). |
     | Widths | A number with `em`, `rem`, `ch`, `px` or `%`: `format="store:14em"`. Long text wraps. |
     | `link` | A link per row: `link="https://shop.example.com/stores/{store}"`. Each `{column}` is replaced by the value of that column in the row (a dimension, an attribute or a measure, by its name or its alias), encoded. The column named first shows the link; a click on the rest of the row still filters the page. Only `http:`, `https:` and addresses relative to the page: anything else is written as text. The page opens in a new tab. In a sandboxed dashboard, the Host opens it, and only if it allows the address: see [Sandbox](guides/sandbox.md#links). |
-    | Labels | The header of a column is its alias with `table` (`sum(revenue) as Revenue`, in double quotes when it has spaces: `sum(revenue) as "Chiffre d'affaires"`), else the label your server gives in `meta.labels`, else its name. |
+    | Labels | The header of a column is its alias with `table` (`sum(revenue) as Revenue`, or words of letters and digits: `ca_2025 as CA 2025`; in double quotes with any other character: `sum(revenue) as "Chiffre d'affaires"`), else the label your server gives in `meta.labels`, else its name. |
 
     When the table is wider than its box, the columns of `by` stay in view while it scrolls sideways.
 

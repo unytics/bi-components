@@ -14,7 +14,9 @@ Four tools, written with FastMCP on the modules of the Python package:
 - run_queries (for the interface only): the queries of a live dashboard, checked and answered (answer_batch).
 
 One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in
-the image, no Node.js when it runs). The data: docs/examples/data/sales.csv, fake sales that never change, in DuckDB.
+the image, no Node.js when it runs), and Inter, the font of the playground. The dashboards look as in the playground:
+layout.css and that font, in the light or dark theme of the client, not its colours. The data:
+docs/examples/data/sales.csv, fake sales that never change, in DuckDB.
 
 PUBLIC_URL is the public address of the MCP endpoint (http://localhost:8080/mcp by default): its path is where the
 endpoint is served, and the interface loads PUBLIC_URL/static/bi-components-host.js from there.
@@ -25,6 +27,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -34,7 +37,7 @@ from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 import duckdb
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.staticfiles import StaticFiles
 from fastmcp import FastMCP
 from fastmcp.apps import AppConfig, ResourceCSP
@@ -54,6 +57,20 @@ STATIC = Path(os.environ.get("STATIC_DIR", HERE.parents[2] / "dist"))
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8080/mcp").rstrip("/")
 MCP_PATH = urlsplit(PUBLIC_URL).path or "/mcp"
 SCRIPT = f"{PUBLIC_URL}/static/bi-components-host.js"
+# Inter (SIL Open Font License), served by this server: the file of the npm package @fontsource-variable/inter (a
+# devDependency of the repository, copied in the image). Latin: the accents of French, and the euro sign.
+FONTS = Path(os.environ.get("FONTS_DIR", HERE.parents[2] / "node_modules" / "@fontsource-variable" / "inter" / "files"))
+FONT_FILE = "inter-latin-wght-normal.woff2"
+# The type of the file, whatever the system knows: python:3.13-slim has no /etc/mime.types, and Python 3.13 no woff2
+mimetypes.add_type("font/woff2", ".woff2")
+FONT_CSS = (
+    '@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; '
+    f'src: url("{FONT_FILE}") format("woff2"); }}\n'
+    ':root { --bic-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }\n'
+)
+# What every dashboard gets, in its frame, besides layout.css: the font (its stylesheet, and the file it loads, which
+# the policy of the frame must name too)
+RESOURCES = [f"{PUBLIC_URL}/static/fonts/inter.css", f"{PUBLIC_URL}/static/fonts/{FONT_FILE}"]
 
 MAX_ROWS = 2000                 # rows of a result of query_data
 MAX_BYTES = 256 * 1024          # its size, as JSON
@@ -210,11 +227,12 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True)
 
 @mcp.resource(
     RESOURCE_URI, name="dashboard", title="Dashboard",
-    app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(SCRIPT)), prefers_border=False),
+    app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(SCRIPT, RESOURCES)), prefers_border=False),
 )
 def dashboard_page() -> str:
-    """The interface of the dashboards: it shows the result of show_dashboard, and asks run_queries for live data."""
-    return mcp_app_page(SCRIPT)
+    """The interface of the dashboards: it shows the result of show_dashboard, and asks run_queries for live data.
+    The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
+    return mcp_app_page(SCRIPT, resources=RESOURCES, host_styles=False)
 
 
 @mcp.tool(title="How to write a dashboard", annotations=READ_ONLY)
@@ -370,5 +388,11 @@ def health() -> dict:
     return {"ok": True}
 
 
+@app.get(f"{MCP_PATH}/static/fonts/inter.css")
+def font_stylesheet() -> Response:
+    return Response(FONT_CSS, media_type="text/css", headers={"Cache-Control": "public, max-age=3600"})
+
+
+app.mount(f"{MCP_PATH}/static/fonts", StaticFiles(directory=FONTS, check_dir=False), name="fonts")
 app.mount(f"{MCP_PATH}/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/", mcp_app)
