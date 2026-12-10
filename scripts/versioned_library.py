@@ -50,7 +50,7 @@ from typing import Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = "assets/bi-components"  # in the site
-FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css")  # from dist/
+FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css", "inter.woff2")  # from dist/
 KEEP = 30  # folders kept, this deploy's included
 LIST = "versions.txt"  # in FOLDER: the folders kept, newest first
 

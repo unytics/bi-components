@@ -108,7 +108,7 @@ await check('cube-sandbox: the frame renders, the Host asks Cube with the token 
   const fromFrames = [];
   const page = await open(session.context, `${repository.url}/docs/examples/cube-sandbox/?cube=${cubeApi}`);
   page.on('request', (request) => {
-    if (request.frame() !== page.mainFrame() && !['script', 'stylesheet', 'document'].includes(request.resourceType())) {
+    if (request.frame() !== page.mainFrame() && !['script', 'stylesheet', 'document', 'font'].includes(request.resourceType())) {
       fromFrames.push(request.url());
     }
   });
