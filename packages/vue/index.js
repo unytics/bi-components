@@ -135,7 +135,7 @@ export const {
   ScoreCard, InlineValue, DataTable,
   PeriodFilter, ValueFilter, OptionFilter, UrlState,
   TabGroup, BiRow, BiDashboard,
-  SourceView,
+  SourceView, SourceClaudeMcp,
   BarChartGrid, MetricsExplorer, TablesList, TableColumns,
 } = COMPONENTS;
 

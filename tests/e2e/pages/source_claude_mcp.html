@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>A dashboard in a Claude artifact, answered by a fake MCP connector</title>
+  <!-- A fake window.claude, as claude.ai gives it to an artifact: its connector answers as run_queries -->
+  <script src="fake_claude.js"></script>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <source-claude-mcp server="Sales MCP"></source-claude-mcp>
+  <value-filter dimension="region"></value-filter>
+  <score-card title="Revenue" measure="revenue"></score-card>
+  <bar-chart measure="revenue" by="region"></bar-chart>
+</body>
+</html>

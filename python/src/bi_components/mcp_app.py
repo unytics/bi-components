@@ -5,7 +5,7 @@ its model reads.
 
     page = mcp_app_page("https://example.com/mcp/static/bi-components-host.js")      # the ui:// resource
     domains = resource_domains("https://example.com/mcp/static/bi-components-host.js")  # _meta.ui.csp.resourceDomains
-    text = reference_text(capabilities)                                                 # bi_components_reference
+    text = reference_text(capabilities, artifact=True)                                  # bi_components_reference
 
 The page of the interface loads `bi-components-host.js` and calls `showMcpDashboard`, which shows the dashboard
 of each result of `show_dashboard` in the sandboxed frame of `embedDashboard`, and asks `run_queries` for the data of
@@ -27,9 +27,11 @@ from .sql import split_alias
 from .state import is_state_result
 from .validate import scan_html
 
-__all__ = ["RESOURCE_URI", "MCP_APP_MIME_TYPE", "mcp_app_page", "resource_domains", "rules_text", "engine_text", "reference_text", "result_problems"]
+__all__ = ["RESOURCE_URI", "MCP_APP_MIME_TYPE", "ARTIFACT_SCRIPT", "mcp_app_page", "resource_domains", "rules_text", "artifact_text", "engine_text", "reference_text", "result_problems"]
 
 RESOURCE_URI = "ui://bi-components/dashboard.html"
+# The library a Claude artifact loads (artifact_text)
+ARTIFACT_SCRIPT = "https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js"
 MCP_APP_MIME_TYPE = "text/html;profile=mcp-app"
 
 
@@ -118,6 +120,26 @@ def rules_text() -> str:
     ])
 
 
+def artifact_text(script: str = ARTIFACT_SCRIPT, tool: str = "run_queries") -> str:
+    """A dashboard in a Claude artifact, for the model: a page whose figures this connector gives to whoever opens it,
+    with their own rights, through `<source-claude-mcp>` (src/connectors/claude-mcp.js) and the tool `tool`."""
+    return "\n".join([
+        "## A dashboard in a Claude artifact",
+        "",
+        "Only when asked for a dashboard to keep or share as an artifact: a page with no figure written in it, whose",
+        f"components ask this connector when it is opened, with the rights of the viewer. The page calls {tool}: you do not.",
+        "",
+        f'<script src="{script}" defer></script>',
+        '<source-claude-mcp server="NAME"></source-claude-mcp>',
+        '<period-filter default="90d"></period-filter>',
+        '<score-card measure="revenue"></score-card>',
+        "",
+        f'NAME: this connector, as named in Claude. Declare the capability {{"mcp": {{"servers": [{{"server": "NAME", "tools": ["{tool}"]}}]}}}}.',
+        "Named measures only (no table, no <source-view>), no date written in the page: a <period-filter> with a relative",
+        "default (90d, mtd, last_month). Filters and clicks work as in a live dashboard.",
+    ])
+
+
 def engine_text(capabilities: dict | None) -> str:
     """What the engine accepts, for the model: its measures and dimensions, the tables a <source-view> may read, its
     comparisons. A port of `engineText` of the former server in JavaScript."""
@@ -144,10 +166,12 @@ def engine_text(capabilities: dict | None) -> str:
     return "\n".join(sections).strip()
 
 
-def reference_text(capabilities: dict | None, *, context: str = "") -> str:
+def reference_text(capabilities: dict | None, *, context: str = "", artifact: bool | str = False) -> str:
     """The text of `bi_components_reference`: the tags the engine accepts in a sandbox, the rules of the frame and
-    of the tools, the names of the engine, then `context` (the scope of the user, say)."""
-    parts = [components_reference(capabilities=capabilities, setup="sandbox").rstrip(), rules_text(), engine_text(capabilities), context.strip()]
+    of the tools, the names of the engine, then `context` (the scope of the user, say). `artifact`: True (or the
+    address of bi-components.js) adds how to write a dashboard in a Claude artifact (artifact_text)."""
+    artifact_part = artifact_text(artifact if isinstance(artifact, str) else ARTIFACT_SCRIPT) if artifact else ""
+    parts = [components_reference(capabilities=capabilities, setup="sandbox").rstrip(), rules_text(), artifact_part, engine_text(capabilities), context.strip()]
     return "\n\n".join(part for part in parts if part) + "\n"
 
 

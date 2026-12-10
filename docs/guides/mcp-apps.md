@@ -13,7 +13,7 @@ The server has four tools and one resource:
 | `bi_components_reference()` | the model | Returns the [components reference](generative-ai.md#the-system-prompt) for the engine, the measures and dimensions, the tables a query may read, and the rules of the tools. |
 | `query_data({ measures, by, time, period, filters, sort, limit } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked by `check_view` (`bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 256 KB at most. |
 | `show_dashboard({ html, title })` | the model | Checks the HTML with `validate_dashboard`. With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it writes one entry of state per result the dashboard cites (`table="q_..."`) and answers a short summary for the model, and the HTML in `structuredContent`, for the interface only. |
-| `run_queries({ queries })` | the interface only (`visibility: ["app"]`) | Answers the queries of a live dashboard: each checked (`validate_spec`, `check_view` for a view), then answered by the engine (`answer_batch`), with `meta.computed_at`. |
+| `run_queries({ queries })` | the dashboards, not the model (`visibility: ["model", "app"]`, read-only) | Answers the queries of a live dashboard: each checked (`validate_spec`, `check_view` for a view), then answered by the engine (`answer_batch`), with `meta.computed_at`, in `structuredContent: {answers}`, and a short text. 2,000 rows and 256 KB per answer, 1 MB per call. Visible to the model so that a [Claude artifact](#a-dashboard-in-a-claude-artifact) can call it; its description tells the model to call `query_data` instead. |
 | `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server. |
 
 ### Two kinds of dashboards
@@ -115,13 +115,42 @@ Then ask: "How did each region do in November 2026? Show it in a chart." Then: "
 
 The [README of the example](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check a client.
 
+## A dashboard in a Claude artifact
+
+A Claude artifact (a page of claude.ai) can call the MCP connectors of the person who looks at it, through a capability of the page: `await window.claude.use("mcp")`. With `<source-claude-mcp>`, the components of such a page ask the connector for their figures, with the connection and the rights of whoever opens it: the page holds no figure, and a colleague who opens a shared dashboard sees their own.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1/dist/layout.css">
+
+<source-claude-mcp server="Sales MCP"></source-claude-mcp>
+<period-filter default="90d"></period-filter>
+<value-filter dimension="region"></value-filter>
+<score-card measure="revenue"></score-card>
+<bar-chart measure="revenue" by="region"></bar-chart>
+```
+
+The artifact declares the capability it uses, the connector by its name in Claude and the one tool the page calls:
+
+```json
+{ "mcp": { "servers": [{ "server": "Sales MCP", "tools": ["run_queries"] }] } }
+```
+
+The tool is the `run_queries` of the example server, with the protocol of `<source-api>`: `{"queries": {id: QuerySpec}}` in, `structuredContent: {"answers": {id: {rows, meta} | {error}}}` out. An artifact is not an MCP App: it does not see a tool whose `visibility` is `["app"]`, which is why the example server shows `run_queries` to the model too, with a description that sends the model to `query_data`. `bi_components_reference` tells the model how to write such a page (`reference_text(..., artifact=True)`): named measures only, no date written in the page (a `<period-filter>` with a relative default), filters and clicks as in a live dashboard.
+
+**How the figures arrive.** The queries of a render are one watch (`mcp.watchTool`), whose identity is its input: the queries of the batch, under ids that depend on the queries only. Claude keeps the answers (`stale-time`, 5 minutes, and `gc-time`, a day, by default): a dashboard opened again shows the figures Claude kept at once, then asks again, and the components are drawn again when new figures arrive. A component that asks for a query a watch holds is answered from it, with no call: going back to a filter costs nothing. The watches no component shows any more are closed, and a page holds at most 48 (Claude allows 64 per view). `refresh()` of the dashboard forgets what Claude kept (`mcp.invalidate`).
+
+**Errors.** Each code of the capability has its own text, in English and in French. A transient error (`server_unavailable`, `rate_limited`, `upstream_error`...) keeps the figures shown, and the element offers "Retry"; a refusal (`needs_reauth`, `server_not_connected`, `blocked_by_policy`, `approval_required`...) takes them away. A watch never asks the person for their approval: on `approval_required`, the element shows "Allow", which makes one call (`mcp.callTool`), the one that opens the request. Outside claude.ai (`window.claude.use("mcp")` gives `null`), each component says: "Open this dashboard in claude.ai, with the connector Sales MCP, to see its figures."
+
+**When the figures were computed.** Each answer has `meta.computed_at` (the server) and `meta.stored_at` (when Claude kept it); the element's `status`, also sent as a `bic:claude-mcp` event, gives the latest of each (`computedAt`, `storedAt`).
+
 ## Security
 
 The dashboard is written by a model: it is untrusted code, as in the [sandbox setup](security.md). Three things are particular to MCP Apps.
 
 **The dashboard never runs in the interface.** The interface can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` (tell the model something) and any tool the client lets it call. A script of the dashboard, in the frame of `embedDashboard`, has none of these: it only has the messages of the frame, every query passes `sanitizeSpec` in the interface and then the checks of your server. A dashboard written by the author of the server may run without the nested frame; a dashboard written by a model, never.
 
-**The server is the guard.** The interface runs in the user's browser, inside the client. `run_queries` is hidden from the model, but anyone with the developer tools can call it: it checks every query, and the SQL of a view at each run (`check_view`: one `SELECT`, the allowed tables only, no table function), and applies the rights of the user of the session itself. The example has one profile, which sees every store; a real server takes the rights from the authentication of the session (OAuth, with a client such as Claude).
+**The server is the guard.** The interface runs in the user's browser, inside the client. `run_queries` is for the dashboards, not the model, but anyone with the developer tools can call it: it checks every query, and the SQL of a view at each run (`check_view`: one `SELECT`, the allowed tables only, no table function), and applies the rights of the user of the session itself. The example has one profile, which sees every store; a real server takes the rights from the authentication of the session (OAuth, with a client such as Claude).
 
 **Only the server writes the figures of the conversation.** The entries of state are written by `show_dashboard`, from results it computed; an entry written by the model is removed. A visual of the conversation never queries: its figures are those of the result, kept by the client with the conversation.
 

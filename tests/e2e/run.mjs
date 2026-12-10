@@ -835,6 +835,58 @@ await check('source-api: one POST per batch, and the right connector after each 
   await page.close();
 });
 
+await check('source-claude-mcp: a Claude artifact answered by an MCP connector of the viewer (a fake window.claude)', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/source_claude_mcp.html`);
+  await settle(page);
+  step('the figures Claude kept, then the fresh ones');
+  const fake = () => page.evaluate(() => window.fakeClaude);
+  assert.equal((await fake()).watches.length, 1);  // the filter, the card and the chart: one watch
+  assert.deepEqual(Object.keys((await fake()).watches[0].input.queries), ['q1', 'q2', 'q3']);
+  assert.deepEqual((await fake()).watches[0].options, { cache: { staleTime: 300000, gcTime: 86400000 } });
+  await page.waitForFunction(() => window.bic.text('score-card').includes('300'));
+  assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+  assert.equal(await page.evaluate(() => document.querySelector('source-claude-mcp').status.computedAt), '2026-12-10T02:00:00Z');
+  assert.equal(await page.evaluate(() => document.querySelector('source-claude-mcp').hidden), true);
+  step('a click filters: a new watch, the previous one closed when no component shows it');
+  await clickChart(page, page.mainFrame(), 'bar-chart', 'North');
+  await page.waitForFunction(() => window.bic.text('score-card').includes('200'));
+  assert.ok((await fake()).open <= 2, String((await fake()).open));
+  step('back to every region: answered by the watch that holds it');
+  const watches = (await fake()).watches.length;
+  await page.evaluate(() => window.dashboard.filters.clear());
+  await settle(page);
+  assert.match(await text(page, 'score-card'), /300/);
+  assert.ok((await fake()).watches.length <= watches + 1);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('approval_required: "Allow" makes one call, then the figures come');
+  const approval = await open(context, `${url}/tests/e2e/pages/source_claude_mcp.html?scenario=approval`);
+  await settle(approval);
+  assert.match(await text(approval, 'score-card'), /Autorisez ce tableau de bord à utiliser Sales MCP/);
+  assert.equal(await approval.evaluate(() => document.querySelector('source-claude-mcp').hidden), false);
+  const button = approval.locator('source-claude-mcp button');
+  assert.equal(await button.textContent(), 'Autoriser');
+  assert.equal((await approval.evaluate(() => window.fakeClaude)).calls.length, 0);  // a watch never asks
+  await button.click();
+  await approval.waitForFunction(() => window.bic.text('score-card').includes('150'));
+  await settle(approval);
+  assert.ok((await states(approval)).every((state) => state.endsWith(':ready')), (await states(approval)).join(' '));
+  assert.equal((await approval.evaluate(() => window.fakeClaude)).calls.length, 1);
+  assert.equal(await approval.evaluate(() => document.querySelector('source-claude-mcp').hidden), true);
+  assert.deepEqual(approval.problems, []);
+  await approval.close();
+
+  step('outside claude.ai: every component says where to open the dashboard');
+  const none = await open(context, `${url}/tests/e2e/pages/source_claude_mcp.html?scenario=none`);
+  await settle(none);
+  assert.match(await text(none, 'score-card'), /Ouvrez ce tableau de bord dans claude\.ai, avec le connecteur Sales MCP/);
+  assert.match(await none.evaluate(() => document.querySelector('source-claude-mcp').shadowRoot.textContent), /Ouvrez ce tableau de bord/);
+  assert.equal(await none.evaluate(() => typeof window.dashboard.sql), 'undefined');  // no DuckDB in its place
+  assert.deepEqual(none.problems, []);
+  await none.close();
+});
+
 await check('standalone: Parquet, CSV, JSON and records load, and every SQL type becomes a plain value', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/formats.html`);
   await settle(page);
