@@ -1031,7 +1031,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/streamlit-basic/" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/examples/streamlit/" class="md-nav__link">
         
   
   
@@ -3213,7 +3213,7 @@ another viewer: another token on your page, then dashboard.setState(...): the fr
 <li><strong>The frame</strong> keeps <code>connect-src 'none'</code>: no request leaves it. Every query goes through the checks of your page (<code>sanitizeSpec</code>, the comparisons it allows) before Cube sees it.</li>
 <li><strong>The token</strong> stays on your page. <code>token</code> can be a function (<code>tokenFetcher('/cube-token')</code>) to sign a short one for the signed-in viewer. Another viewer: build the engine with their token (one engine per token reads <code>/meta</code> once), and call <code>dashboard.setState(...)</code> so the frame asks again.</li>
 <li><strong>CORS</strong>: the requests come from your page, so Cube allows its origin, as for <code>&lt;source-cube&gt;</code>. Never <code>'null'</code>: that is the origin of any sandboxed frame or local file.</li>
-<li><strong>The model</strong> is told what Cube declares: <code>{ mode: 'capabilities' }</code> gives its measures, its dimensions and its comparisons (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, <code>yoy_364</code>). Give them to the conversation loop (<code>Conversation(model, capabilities=...)</code>): the prompt lists them, and the validator refuses a comparison Cube does not declare.</li>
+<li><strong>The model</strong> is told what Cube declares: <code>{ mode: 'capabilities' }</code> gives its measures, its dimensions and its comparisons (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, <code>yoy_364</code>). Give them to the reference and the validator (<code>components_reference(capabilities=...)</code>, <code>validate_dashboard(..., capabilities=...)</code>): the prompt lists them, and the validator refuses a comparison Cube does not declare. The tools of the example server do this with Cube (<code>CubeForTheTools</code>).</li>
 </ul>
 <p>The <a href="https://unytics.io/bi-components/examples/playground/?c=cube-weekdays">playground</a> does this: choose Cube in the account menu, then change the viewer. Cube also has its own embedded analytics and AI features: see <a href="../../compare/embedded-analytics/#cube-cloud">the comparison</a>.</p>
 <h2 id="names">Names<a class="headerlink" href="#names" title="Permanent link">¶</a></h2>

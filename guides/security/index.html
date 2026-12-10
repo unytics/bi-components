@@ -1031,7 +1031,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/streamlit-basic/" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/examples/streamlit/" class="md-nav__link">
         
   
   
@@ -2999,7 +2999,7 @@
 <h2 id="views-written-by-the-model">Views written by the model<a class="headerlink" href="#views-written-by-the-model" title="Permanent link">¶</a></h2>
 <p>Off unless your engine declares <code>views</code> in its capabilities. A view is a <code>&lt;source-view&gt;</code> a model writes for a question the measures cannot answer: one SELECT with joins, window functions or CTEs, read by components with <code>table="its name"</code>. It is the one case where SQL written by a model runs in your database, so the rules are strict:</p>
 <ul>
-<li><strong>The SQL never goes through the frame.</strong> Your server checks and signs the views of the answer of the model (<code>Conversation(..., views=registry)</code>), and <code>embedDashboard</code> leaves every <code>&lt;source-view&gt;</code> out of the document of the frame. The frame only sends <code>table="name"</code>, with the token the server signed for the views of that dashboard. A frame cannot send SQL, nor <code>where</code>.</li>
+<li><strong>The SQL never goes through the frame.</strong> Your server checks and signs the views of the answer of the model (<code>ViewRegistry.register</code>), and <code>embedDashboard</code> leaves every <code>&lt;source-view&gt;</code> out of the document of the frame. The frame only sends <code>table="name"</code>, with the token the server signed for the views of that dashboard. A frame cannot send SQL, nor <code>where</code>.</li>
 <li><strong>One read-only statement.</strong> <code>bi_components.views</code> reads the view on its syntax tree (sqlglot): one SELECT, no <code>INSERT</code>, <code>DELETE</code>, <code>COPY</code>, <code>ATTACH</code>, <code>SET</code>, <code>PRAGMA</code>, no <code>SELECT ... INTO</code>, no <code>FOR UPDATE</code>, no recursive CTE. The SQL that runs is written again from the tree, without comments.</li>
 <li><strong>An allow-list of tables.</strong> Each table the view reads is resolved scope by scope (a CTE cannot hide a table, nor take the name of one), and must be in the list you give. No table functions (<code>read_csv</code>, <code>read_parquet</code>, <code>glob</code>...), no qualified calls, no function outside the safe list: warehouse functions that reach files, the network, secrets, settings or a model (<code>current_setting</code>, <code>getenv</code>, <code>ai_*</code>, <code>ml_*</code>) are refused. This is the way out to watch: a function of the warehouse that sends data elsewhere would not be stopped by the frame.</li>
 <li><strong>The rights of the viewer.</strong> Every table the view reads is replaced by its rows the viewer may see (the columns of <code>row_level_filters</code> it has), before any join or window function. An empty scope is refused, as your engine refuses it.</li>

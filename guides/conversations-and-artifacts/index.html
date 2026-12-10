@@ -1031,7 +1031,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/streamlit-basic/" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/examples/streamlit/" class="md-nav__link">
         
   
   
@@ -2789,6 +2789,7 @@
 <li><strong>The panel</strong> shows the artifacts <code>save_artifact</code> keeps: a card in the thread opens a version. Its frame asks the Host, which sends the queries to <code>/api/queries</code>, with the rights of the viewer, as the page <code>/artifacts/{id}</code>.</li>
 <li><strong>One look.</strong> The playground, the page <code>/artifacts/{id}</code> and your own Host link <code>conversation.css</code> (the thread, the visual cards, the panel), and <code>embedDashboard</code> gives every frame <code>layout.css</code> and Inter: a visual looks the same in Claude, in the playground, on the page of an artifact and on a static page.</li>
 </ul>
+<p><strong>In Streamlit</strong>, the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit">Streamlit example</a> is the same model in a Python app: it imports the tools and the loop of the example server, shows each visual with <code>visual</code> (a frame of its own, frozen) and each saved dashboard with <code>dashboard</code> (live, in a panel beside the thread), with the look of the playground. See <a href="../python/#visual">Python, FastAPI, Streamlit</a>.</p>
 <p>Another chat can follow the same model: one frame per visual, its figures written in it, and the live dashboards apart. The <a href="../../examples/open-webui/">Open WebUI example</a> already shows one frame per dashboard, but a live one, whose queries its page asks the server with a signed token.</p>
 <h2 id="who-loads-what-who-runs-the-queries">Who loads what, who runs the queries<a class="headerlink" href="#who-loads-what-who-runs-the-queries" title="Permanent link">¶</a></h2>
 <table>
@@ -2824,6 +2825,11 @@
 <td>The playground, the panel</td>
 <td>The same</td>
 <td>The Host, through <code>/api/queries</code>, with the rights of the viewer the page names and the engine it chose</td>
+</tr>
+<tr>
+<td>The Streamlit example, a visual or a saved dashboard</td>
+<td>Streamlit serves the component of the package and its files; the component gives each frame <code>bi-components.js</code>, <code>layout.css</code> and Inter, and links <code>conversation.css</code></td>
+<td>A visual: nobody, as in the playground. A saved dashboard: Python (<code>resolve_query</code>), with the rights of the viewer the page names</td>
 </tr>
 <tr>
 <td>Your application</td>

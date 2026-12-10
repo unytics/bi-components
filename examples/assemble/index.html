@@ -1116,7 +1116,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/streamlit-basic/" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/examples/streamlit/" class="md-nav__link">
         
   
   
@@ -2742,14 +2742,14 @@
 <span class="w">  </span><span class="p">&lt;</span><span class="nt">ScoreCard</span><span class="w"> </span><span class="na">measure</span><span class="o">=</span><span class="s">"avg_order_value"</span><span class="w"> </span><span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="w"> </span><span class="p">/&gt;</span>
 <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
 </code></pre></div>
-<p><strong>Streamlit.</strong> One element of the page, in Python; the queries are answered in Python too. Closest example: <a href="https://unytics.io/bi-components/examples/streamlit-basic/">in a Streamlit app</a>.</p>
-<div class="highlight"><span class="filename">streamlit-basic/app.py</span><pre><span></span><code><span class="n">dashboard</span><span class="p">(</span>
+<p><strong>Streamlit.</strong> One element of the page, in Python; the queries are answered in Python too. Closest example: <a href="https://unytics.io/bi-components/examples/streamlit/">in a Streamlit app</a>.</p>
+<div class="highlight"><span class="filename">streamlit/app.py</span><pre><span></span><code><span class="n">dashboard</span><span class="p">(</span>
     <span class="n">dashboard_html</span><span class="p">(),</span>
     <span class="n">resolve_query</span><span class="o">=</span><span class="n">resolve_query</span><span class="p">,</span>
     <span class="n">height</span><span class="o">=</span><span class="mi">720</span><span class="p">,</span>
-    <span class="n">theme</span><span class="o">=</span><span class="s2">"dark"</span> <span class="k">if</span> <span class="n">dark</span> <span class="k">else</span> <span class="s2">"light"</span><span class="p">,</span>
+    <span class="n">theme</span><span class="o">=</span><span class="n">theme</span><span class="p">,</span>
     <span class="n">state</span><span class="o">=</span><span class="p">{</span>
-        <span class="s2">"date_range"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"2026-06-01"</span><span class="p">,</span> <span class="s2">"2026-11-29"</span><span class="p">],</span>
+        <span class="s2">"date_range"</span><span class="p">:</span> <span class="n">date_range</span><span class="p">,</span>
         <span class="c1"># What the answers depend on besides the queries. When one changes, the dashboard asks again,</span>
         <span class="c1"># and answers computed before are never shown.</span>
         <span class="s2">"variables"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"profile"</span><span class="p">:</span> <span class="n">profile</span><span class="p">,</span> <span class="s2">"locale"</span><span class="p">:</span> <span class="s2">"en-GB"</span><span class="p">},</span>

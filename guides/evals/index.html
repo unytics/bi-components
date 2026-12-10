@@ -1031,7 +1031,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/streamlit-basic/" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/examples/streamlit/" class="md-nav__link">
         
   
   
@@ -3048,7 +3048,7 @@
 
 <span class="n">dashboard</span><span class="p">(</span><span class="n">html</span><span class="p">,</span> <span class="n">resolve_query</span><span class="o">=</span><span class="n">resolve</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"sales"</span><span class="p">,</span> <span class="n">on_event</span><span class="o">=</span><span class="n">log</span><span class="p">)</span>
 </code></pre></div>
-<p>The events of the browser reach Python with the next rerun of the script, a quarter of a second after they happen. Without <code>on_event</code>, the browser sends none, and causes no rerun. The <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic">Streamlit example</a> logs every event as one line of JSON.</p>
+<p>The events of the browser reach Python with the next rerun of the script, a quarter of a second after they happen. Without <code>on_event</code>, the browser sends none, and causes no rerun. The <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit">Streamlit example</a> logs every event as one line of JSON.</p>
 <h3 id="what-to-log">What to log<a class="headerlink" href="#what-to-log" title="Permanent link">¶</a></h3>
 <ul>
 <li><strong>The question and the dashboard written for it</strong>, with the version of your dictionary and of the model. Your application has them; the library does not.</li>
@@ -3144,8 +3144,8 @@
 </table>
 <p>Keep the words that matter to the answer: the measures, the dimensions, "compared with last year", "by month". A question that is only a name once replaced ("and for <name>?") needs the conversation before it: make the case by hand, or drop it.</p>
 <p>The Streamlit example has a script that does both, the cases and the anonymisation:</p>
-<div class="highlight"><pre><span></span><code><span class="nv">BIC_EVENTS_FILE</span><span class="o">=</span>events.jsonl<span class="w"> </span>streamlit<span class="w"> </span>run<span class="w"> </span>docs/examples/streamlit-basic/app.py
-python<span class="w"> </span>docs/examples/streamlit-basic/events_to_cases.py<span class="w"> </span>events.jsonl<span class="w"> </span>my-set/cases/<span class="w"> </span>--names<span class="w"> </span>names.txt
+<div class="highlight"><pre><span></span><code><span class="nv">BIC_EVENTS_FILE</span><span class="o">=</span>events.jsonl<span class="w"> </span>streamlit<span class="w"> </span>run<span class="w"> </span>docs/examples/streamlit/app.py
+python<span class="w"> </span>docs/examples/streamlit/events_to_cases.py<span class="w"> </span>events.jsonl<span class="w"> </span>my-set/cases/<span class="w"> </span>--names<span class="w"> </span>names.txt
 </code></pre></div>
 <p>It writes one file per question (<code>case-001.json</code>, <code>case-002.json</code>...), ready for the <code>cases/</code> folder of a <a href="#a-set-of-cases">set of cases</a>. Then add a <code>suite.json</code> with your file of measures, your prompt and the address of your engine (<code>engine</code>), or a copy of your data. Keep the set with you: it holds the questions of your company.</p>
 <p>Read each case before you keep it: a rule never catches every name, and the expected queries are those of a dashboard that worked, not always the best answer. Add <code>anyOf</code> where another answer is right too.</p>

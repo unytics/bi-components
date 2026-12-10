@@ -1031,7 +1031,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/streamlit-basic/" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/examples/streamlit/" class="md-nav__link">
         
   
   
@@ -2784,7 +2784,7 @@
 <tr>
 <td><a href="../sandbox/">3 · Sandbox</a></td>
 <td>The same endpoint and a page that calls <code>embedDashboard</code>, or one call in a Streamlit app</td>
-<td>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, on FastAPI, or one call in the <a href="https://unytics.io/bi-components/examples/streamlit-basic/">Streamlit example</a></td>
+<td>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, on FastAPI, or one call in the <a href="https://unytics.io/bi-components/examples/streamlit/">Streamlit example</a></td>
 </tr>
 </tbody>
 </table>
@@ -2855,7 +2855,39 @@
 <p>Whatever changes the answers besides the query (who is looking, a widget of the page) goes in <code>state["variables"]</code>. The dashboard then asks again when it changes, and an answer computed before is never shown.</p>
 </div>
 <p>A switch inside the dashboard (<code>&lt;option-filter option="with_tax" type="toggle"&gt;</code>) is an option of the page, not a part of a query. <code>resolve_query</code> gets the options next to the query, under <code>"options"</code>; <code>validate_spec</code> drops that key, so read it first, and check it as any input.</p>
-<p>A conversation, where each answer is a dashboard written by your model and checked before it is shown, is <code>bi_components.streamlit.conversation</code>, built on <code>dashboard</code>: see <a href="../generative-ai/#in-streamlit">The conversation loop</a>.</p>
+<h3 id="visual">The visuals of a conversation<a class="headerlink" href="#visual" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.streamlit</span><span class="w"> </span><span class="kn">import</span> <span class="n">visual</span>
+
+<span class="n">visual</span><span class="p">(</span><span class="n">shown_html</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Revenue by country"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"answer-3"</span><span class="p">)</span>
+</code></pre></div>
+<p>In a conversation, a model reads figures with a tool (<code>query_data</code> of an <a href="../mcp-apps/">MCP server</a>) and draws them with another (<code>show_dashboard</code>), which returns HTML with the figures written in it (<code>table="q_..."</code> and their <code>data-bi-state</code> blocks). <code>visual</code> shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (<code>conversation.css</code>, <code>layout.css</code> and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>html</code></td>
+<td>What <code>show_dashboard</code> returned (<code>structuredContent.html</code>).</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>Shown above the frame.</td>
+</tr>
+<tr>
+<td><code>height</code></td>
+<td>In pixels; by default, the height of its content.</td>
+</tr>
+<tr>
+<td><code>theme</code>, <code>key</code></td>
+<td>As for <code>dashboard</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>A live dashboard the model saved (<code>save_artifact</code>) is a <code>dashboard</code>. The <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit">Streamlit example</a> is a whole conversation, with the tools of the example server: see <a href="../generative-ai/#in-streamlit">The conversation loop</a>.</p>
 <p>How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.</p>
 <h3 id="streamlit-alone-or-with-bi-components">Streamlit alone, or with BI Components<a class="headerlink" href="#streamlit-alone-or-with-bi-components" title="Permanent link">¶</a></h3>
 <p>BI Components is most often used inside <a href="https://streamlit.io">Streamlit</a>, not instead of it: the first application in production is a Streamlit app, where Streamlit draws the app and the chat, and BI Components shows the dashboards the model writes. They build pages from opposite ends. In Streamlit a Python script runs on the server at each interaction and sends what to draw; with BI Components the dashboard is HTML, each tag asks for its data, and a server in any language only answers queries.</p>
@@ -2988,7 +3020,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="../generative-ai/#in-python"><code>Conversation</code></a> uses it: the problems go back to the model.</p>
+<p>The <a href="../generative-ai/#in-python">MCP tools</a> of the example server use it: <code>show_dashboard</code> and <code>save_artifact</code> refuse a dashboard with problems, and the model reads them and corrects it.</p>
 <h2 id="another-database-than-duckdb">Another database than DuckDB<a class="headerlink" href="#another-database-than-duckdb" title="Permanent link">¶</a></h2>
 <p><code>compile_sql</code> writes DuckDB SQL. For another database, give its dialect, any dialect of <a href="https://github.com/tobymao/sqlglot">sqlglot</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">sql</span> <span class="o">=</span> <span class="n">compile_sql</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">TABLES</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="s2">"ast"</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="s2">"bigquery"</span><span class="p">)</span>
@@ -3019,14 +3051,14 @@
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server"><code>server</code></a></td>
 </tr>
 <tr>
-<td><strong><a href="https://unytics.io/bi-components/examples/streamlit-basic/">A dashboard in a Streamlit app</a></strong></td>
-<td>Setup 3. Native widgets (a select box for the viewer, a toggle, tabs) and one call to <code>dashboard</code>. Start here to add dashboards to an existing Streamlit app.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic"><code>streamlit-basic</code></a></td>
+<td><strong><a href="https://unytics.io/bi-components/examples/streamlit/">A conversation and a dashboard in a Streamlit app</a></strong></td>
+<td>Setup 3. A conversation with the tools of the MCP server of the example server: each visual a <code>visual</code>, each saved dashboard a <code>dashboard</code> in a panel. Native widgets (a select box for the viewer, a toggle, tabs) and a fixed <code>dashboard</code>. Start here to add dashboards to an existing Streamlit app.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit"><code>streamlit</code></a></td>
 </tr>
 </tbody>
 </table>
 <p>The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame.</p>
-<p>Each example has a README with its commands: the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">example server</a> (the playground and the MCP server: how to plug your engine, store and sign-in, Docker, deployment on Cloud Run) and <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic"><code>streamlit-basic</code></a>.</p>
+<p>Each example has a README with its commands: the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">example server</a> (the playground and the MCP server: how to plug your engine, store and sign-in, Docker, deployment on Cloud Run) and <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit"><code>streamlit</code></a>.</p>
 
 
 

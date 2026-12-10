@@ -1608,7 +1608,7 @@ Each example answers three questions: where the dashboard renders, who writes it
 | [A Vue app](vue-app.md) ([open it](https://unytics.io/bi-components/examples/vue-static/)) | The same in Vue 3 and `bi-components/vue`. The static app is online. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/vue-static) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/vue-sandbox) |
 | [A Svelte app](svelte-app.md) ([open it](https://unytics.io/bi-components/examples/svelte-static/)) | The same in Svelte 5 and SvelteKit: the tags as they are, with no wrapper. The static app is online. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-static) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-sandbox) |
 | [Metrics documentation in Docusaurus](docusaurus-site.md) ([open it](https://unytics.io/bi-components/examples/docusaurus/)) | MDX pages that say what each metric means, and show it, in the light and dark mode of the site. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus) |
-| [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/) | A sandboxed dashboard among native widgets, its queries answered in Python by DuckDB, with row-level security. Start here for Streamlit. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
+| [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit/) | A conversation with the tools of an MCP server, as in the playground: each visual frozen in a frame of its own, a saved dashboard live in a panel. And a sandboxed dashboard among native widgets, its queries answered in Python by DuckDB, with row-level security. Start here for Streamlit. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
 
 ## In a chat
 
@@ -1719,16 +1719,16 @@ onMount(() => {
 </div>
 ```
 
-**Streamlit.** One element of the page, in Python; the queries are answered in Python too. Closest example: [in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/).
+**Streamlit.** One element of the page, in Python; the queries are answered in Python too. Closest example: [in a Streamlit app](https://unytics.io/bi-components/examples/streamlit/).
 
-``` python title="streamlit-basic/app.py"
+``` python title="streamlit/app.py"
 dashboard(
     dashboard_html(),
     resolve_query=resolve_query,
     height=720,
-    theme="dark" if dark else "light",
+    theme=theme,
     state={
-        "date_range": ["2026-06-01", "2026-11-29"],
+        "date_range": date_range,
         # What the answers depend on besides the queries. When one changes, the dashboard asks again,
         # and answers computed before are never shown.
         "variables": {"profile": profile, "locale": "en-GB"},
@@ -5468,16 +5468,17 @@ Some questions the measures cannot answer: a top N within each group, a moving a
 3. A query with `table="top_categories"` runs on your server as `with top_categories as (<the checked view>) <the query>`, with the rights of the viewer applied to each table the view reads.
 
 ``` python
-from bi_components import Conversation, load_measures
-from bi_components.views import ViewRegistry, duckdb_describe, views_engine
+from bi_components import load_measures, validate_dashboard
+from bi_components.views import ViewRegistry, duckdb_describe, extract_views, views_engine
 
 tables = {"orders": ["date", "country", "category", "revenue"], "countries": ["country", "region"]}
 registry = ViewRegistry(tables, secret=os.environ["BIC_VIEWS_SECRET"], dialect="duckdb", describe=duckdb_describe(connection))
 engine = views_engine(load_measures("measures.yaml").duckdb(connection), connection, registry)
 
-answer = Conversation(model, measures=measures, views=registry).ask("Which two categories sell best in each country?")
-# answer["views"]: the token of its views. embedDashboard leaves the <source-view> of answer["html"] out of the frame
-engine.query(query, row_level_filters, views=answer["views"])
+checked = validate_dashboard(html, setup="sandbox", capabilities=engine.capabilities, views=registry)   # its problems go back to the model
+_, views = extract_views(html)
+token = registry.register(views)   # the token of its views. embedDashboard leaves the <source-view> of html out of the frame
+engine.query(query, row_level_filters, views=token)
 ```
 
 The engine declares `views` in its capabilities (`{dialect, tables, max_views}`): the reference of the components given to a model then lists `<source-view>`, and the validator accepts it in the sandbox. Without it, `<source-view>` stays `not-allowed-in-sandbox`.
@@ -5612,7 +5613,7 @@ Examples of this setup:
 - [Playground](https://unytics.io/bi-components/examples/playground/): a chat product, with dashboards laid out by `layout.css`, viewer profiles, and a hostile dashboard being stopped.
 - [A model-written dashboard, on named measures](../examples/sandbox-semantic-layer/index.html): a static page with a live view of the messages between the frame and the Host.
 - [A model-written dashboard, with direct SQL](../examples/sandbox-direct-queries/index.html): SQL expressions from the frame, checked then run by the Host.
-- [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/): a sandboxed dashboard among native widgets.
+- [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit/): a conversation with the tools of an MCP server, each visual in a frame of its own, and a sandboxed dashboard among native widgets.
 - [A chat on the Vercel AI SDK](../examples/ai-sdk.md): a dashboard as the result of a tool, in a React app.
 - [An MCP App](mcp-apps.md#run-the-example): a dashboard in the conversation of Claude or ChatGPT.
 
@@ -6812,7 +6813,7 @@ another viewer: another token on your page, then dashboard.setState(...): the fr
 - **The frame** keeps `connect-src 'none'`: no request leaves it. Every query goes through the checks of your page (`sanitizeSpec`, the comparisons it allows) before Cube sees it.
 - **The token** stays on your page. `token` can be a function (`tokenFetcher('/cube-token')`) to sign a short one for the signed-in viewer. Another viewer: build the engine with their token (one engine per token reads `/meta` once), and call `dashboard.setState(...)` so the frame asks again.
 - **CORS**: the requests come from your page, so Cube allows its origin, as for `<source-cube>`. Never `'null'`: that is the origin of any sandboxed frame or local file.
-- **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the conversation loop (`Conversation(model, capabilities=...)`): the prompt lists them, and the validator refuses a comparison Cube does not declare.
+- **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the reference and the validator (`components_reference(capabilities=...)`, `validate_dashboard(..., capabilities=...)`): the prompt lists them, and the validator refuses a comparison Cube does not declare. The tools of the example server do this with Cube (`CubeForTheTools`).
 
 The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu, then change the viewer. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/embedded-analytics.md#cube-cloud).
 
@@ -7449,30 +7450,38 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 
 ### In Python
 
+In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) has both: its tools (`tools.py`, on [FastMCP](mcp-apps.md)) and the loop of its playground (`agent.py`), which calls them for the model of your choice:
+
 ``` python
-from bi_components import Conversation, load_measures
+from agent import Agent   # docs/examples/server/agent.py
 
-def model(*, system, messages):
-    return my_client.complete(system=system, messages=messages)   # your provider: returns the text
+def ask(*, system, messages, tools):
+    # messages: {"role": "user" | "assistant" | "tool", ...}; tools: name, description, input_schema, as tools/list gives them
+    reply = my_client.complete(system=system, messages=messages, tools=tools)   # your provider
+    return {"text": reply.text, "tool_calls": [{"id": ..., "name": ..., "arguments": {...}}]}
 
-conversation = Conversation(model, measures=load_measures("measures.yaml"))
-answer = conversation.ask("Revenue by country, compared with last year")
-if answer["ok"]:
-    show(answer["html"])
+agent = Agent(ask, "my model", engines=engines, identity=identity, artifacts=artifacts)
+answer = agent.ask("Revenue by country, compared with last year", history, profile="global_hq")
+# answer["parts"]: texts, tool calls, visuals (frozen HTML), artifacts (live HTML); answer["history"]: for the next question
 ```
 
-The same loop, the same prompt, the same messages, and the same fields in a dict (`max_corrections`, `strict_warnings`, `on_event`). The validator is [`validate_dashboard`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. It also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension. `validate=` takes another validator.
+The package gives the parts of a loop of your own: `system_prompt`, `dictionary_text`, `extract_html`, `correction_message` and the validator, [`validate_dashboard`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. The validator also checks each query of the dashboard as the engine of the file of measures would (`measures=`): a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
 
 ### In Streamlit
 
 ``` python
-from bi_components import Conversation
-from bi_components.streamlit import conversation
+from bi_components.streamlit import dashboard, visual
 
-conversation(Conversation(model, measures=measures), resolve_query=resolve, key="chat")
+for part in answer["parts"]:
+    if part["type"] == "text":
+        st.markdown(part["text"])
+    elif part["type"] == "visual":          # show_dashboard: frozen figures, a frame of its own
+        visual(part["html"], title=part["title"], key=f"visual-{number}")
+    elif part["type"] == "artifact":        # save_artifact: a live dashboard, asked with the rights of the viewer
+        dashboard(part["html"], resolve_query=resolve, key=f"artifact-{part['id']}")
 ```
 
-It draws the questions and the replies, a [dashboard](python.md#streamlit) for each answer that passed, the problems of one that did not, and a box for the next question. When a dashboard shows errors, a button sends them back to the model. The history is kept in the session, under `key`, so the `Conversation` can be created at each run. It takes the arguments of `dashboard` (`height`, `theme`, `state`, `on_event`) for every dashboard, and `show_html=True` adds the HTML under each one. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) runs it with a toy model that needs no key.
+`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`conversation.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](python.md#streamlit), whose queries your `resolve_query` answers. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
 
 ### In a chat you do not build
 
@@ -7847,7 +7856,7 @@ def log(event):
 dashboard(html, resolve_query=resolve, key="sales", on_event=log)
 ```
 
-The events of the browser reach Python with the next rerun of the script, a quarter of a second after they happen. Without `on_event`, the browser sends none, and causes no rerun. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) logs every event as one line of JSON.
+The events of the browser reach Python with the next rerun of the script, a quarter of a second after they happen. Without `on_event`, the browser sends none, and causes no rerun. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) logs every event as one line of JSON.
 
 ### What to log
 
@@ -7901,8 +7910,8 @@ Keep the words that matter to the answer: the measures, the dimensions, "compare
 The Streamlit example has a script that does both, the cases and the anonymisation:
 
 ``` bash
-BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit-basic/app.py
-python docs/examples/streamlit-basic/events_to_cases.py events.jsonl my-set/cases/ --names names.txt
+BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit/app.py
+python docs/examples/streamlit/events_to_cases.py events.jsonl my-set/cases/ --names names.txt
 ```
 
 It writes one file per question (`case-001.json`, `case-002.json`...), ready for the `cases/` folder of a [set of cases](#a-set-of-cases). Then add a `suite.json` with your file of measures, your prompt and the address of your engine (`engine`), or a copy of your data. Keep the set with you: it holds the questions of your company.
@@ -8231,6 +8240,8 @@ The [playground](https://unytics.io/bi-components/examples/playground/) is this 
 - **The panel** shows the artifacts `save_artifact` keeps: a card in the thread opens a version. Its frame asks the Host, which sends the queries to `/api/queries`, with the rights of the viewer, as the page `/artifacts/{id}`.
 - **One look.** The playground, the page `/artifacts/{id}` and your own Host link `conversation.css` (the thread, the visual cards, the panel), and `embedDashboard` gives every frame `layout.css` and Inter: a visual looks the same in Claude, in the playground, on the page of an artifact and on a static page.
 
+**In Streamlit**, the [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is the same model in a Python app: it imports the tools and the loop of the example server, shows each visual with `visual` (a frame of its own, frozen) and each saved dashboard with `dashboard` (live, in a panel beside the thread), with the look of the playground. See [Python, FastAPI, Streamlit](python.md#visual).
+
 Another chat can follow the same model: one frame per visual, its figures written in it, and the live dashboards apart. The [Open WebUI example](../examples/open-webui.md) already shows one frame per dashboard, but a live one, whose queries its page asks the server with a signed token.
 
 ## Who loads what, who runs the queries
@@ -8242,6 +8253,7 @@ Another chat can follow the same model: one frame per visual, its figures writte
 | A saved artifact, `/artifacts/{id}` | A Host page of the server imports its `bi-components-host.js`; `embedDashboard` gives its frame the server's `bi-components.js`, `layout.css` and Inter, in place of the script line | The Host, through `/api/queries` on the server, the same function as `run_queries`, with the rights of the viewer; the frame has no network |
 | The playground, a visual of the thread | The page imports `bi-components-host.js` and links `conversation.css`; `embedDashboard` gives each frame `bi-components.js`, `layout.css` and Inter | Nobody: `query_data` ran them, its figures are in the frame |
 | The playground, the panel | The same | The Host, through `/api/queries`, with the rights of the viewer the page names and the engine it chose |
+| The Streamlit example, a visual or a saved dashboard | Streamlit serves the component of the package and its files; the component gives each frame `bi-components.js`, `layout.css` and Inter, and links `conversation.css` | A visual: nobody, as in the playground. A saved dashboard: Python (`resolve_query`), with the rights of the viewer the page names |
 | Your application | The Host page imports `bi-components-host.js`; `embedDashboard` gives its frame `bi-components.js`, `layout.css` and Inter | The Host (`resolveQuery`), with the session of the page; the frame has no network |
 | A plain page, `<source-table>` | The script line; DuckDB-WASM from jsDelivr when the first query needs it. `<source-table>` is the only tag that installs it | DuckDB-WASM, in the browser, on the files of the page |
 | A plain page, `<source-view>` | Nothing more: it is no connector | The connector of the page: a view of DuckDB-WASM with `<source-table>`; sent with each query with `<source-api>` and in a Claude artifact, for the server to check and run; not supported by Cube and Supabase |
@@ -9513,7 +9525,7 @@ It has no dependency, and needs Python 3.10 or later. Both server-side setups us
 | Setup | In Python you write | Example |
 |---|---|---|
 | [2 · Your backend](backend.md) | One endpoint that answers batches of queries | [A dashboard on a FastAPI backend](../examples/fastapi-direct.md) |
-| [3 · Sandbox](sandbox.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit-basic/) |
+| [3 · Sandbox](sandbox.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit/) |
 
 ## FastAPI in ten lines
 
@@ -9566,7 +9578,24 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 
 A switch inside the dashboard (`<option-filter option="with_tax" type="toggle">`) is an option of the page, not a part of a query. `resolve_query` gets the options next to the query, under `"options"`; `validate_spec` drops that key, so read it first, and check it as any input.
 
-A conversation, where each answer is a dashboard written by your model and checked before it is shown, is `bi_components.streamlit.conversation`, built on `dashboard`: see [The conversation loop](generative-ai.md#in-streamlit).
+### The visuals of a conversation { #visual }
+
+``` python
+from bi_components.streamlit import visual
+
+visual(shown_html, title="Revenue by country", key="answer-3")
+```
+
+In a conversation, a model reads figures with a tool (`query_data` of an [MCP server](mcp-apps.md)) and draws them with another (`show_dashboard`), which returns HTML with the figures written in it (`table="q_..."` and their `data-bi-state` blocks). `visual` shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (`conversation.css`, `layout.css` and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.
+
+| Argument | |
+|---|---|
+| `html` | What `show_dashboard` returned (`structuredContent.html`). |
+| `title` | Shown above the frame. |
+| `height` | In pixels; by default, the height of its content. |
+| `theme`, `key` | As for `dashboard`. |
+
+A live dashboard the model saved (`save_artifact`) is a `dashboard`. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is a whole conversation, with the tools of the example server: see [The conversation loop](generative-ai.md#in-streamlit).
 
 How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.
 
@@ -9652,7 +9681,7 @@ Without sqlglot, the SQL expressions are checked word by word, as in the browser
 | `checks` | `"engine"` (the default) or `"browser"`. |
 | `max_limit` | The biggest `limit` your engine accepts, as given to `validate_spec` (10000). |
 
-[`Conversation`](generative-ai.md#in-python) uses it: the problems go back to the model.
+The [MCP tools](generative-ai.md#in-python) of the example server use it: `show_dashboard` and `save_artifact` refuse a dashboard with problems, and the model reads them and corrects it.
 
 ## Another database than DuckDB
 
@@ -9678,11 +9707,11 @@ All three run on the same [file of measures](measures-and-sql.md#a-file-of-measu
 |---|---|---|
 | **[A dashboard on a FastAPI backend](../examples/fastapi-direct.md)** | Setup 2. No frame: the components of a Markdown page of this site call `POST api/queries` through `<source-api>`. | [`fastapi-direct.md`](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
 | **The [playground](https://unytics.io/bi-components/examples/playground/), on the example server** | Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the [MCP server](mcp-apps.md) of the examples. | [`server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
-| **[A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/)** | Setup 3. Native widgets (a select box for the viewer, a toggle, tabs) and one call to `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
+| **[A conversation and a dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit/)** | Setup 3. A conversation with the tools of the MCP server of the example server: each visual a `visual`, each saved dashboard a `dashboard` in a panel. Native widgets (a select box for the viewer, a toggle, tabs) and a fixed `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
 
 The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame.
 
-Each example has a README with its commands: the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) (the playground and the MCP server: how to plug your engine, store and sign-in, Docker, deployment on Cloud Run) and [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic).
+Each example has a README with its commands: the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) (the playground and the MCP server: how to plug your engine, store and sign-in, Docker, deployment on Cloud Run) and [`streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit).
 
 ---
 
@@ -10588,7 +10617,7 @@ The list, field by field: [What your server must check](query-engine.md#what-you
 
 Off unless your engine declares `views` in its capabilities. A view is a `<source-view>` a model writes for a question the measures cannot answer: one SELECT with joins, window functions or CTEs, read by components with `table="its name"`. It is the one case where SQL written by a model runs in your database, so the rules are strict:
 
-- **The SQL never goes through the frame.** Your server checks and signs the views of the answer of the model (`Conversation(..., views=registry)`), and `embedDashboard` leaves every `<source-view>` out of the document of the frame. The frame only sends `table="name"`, with the token the server signed for the views of that dashboard. A frame cannot send SQL, nor `where`.
+- **The SQL never goes through the frame.** Your server checks and signs the views of the answer of the model (`ViewRegistry.register`), and `embedDashboard` leaves every `<source-view>` out of the document of the frame. The frame only sends `table="name"`, with the token the server signed for the views of that dashboard. A frame cannot send SQL, nor `where`.
 - **One read-only statement.** `bi_components.views` reads the view on its syntax tree (sqlglot): one SELECT, no `INSERT`, `DELETE`, `COPY`, `ATTACH`, `SET`, `PRAGMA`, no `SELECT ... INTO`, no `FOR UPDATE`, no recursive CTE. The SQL that runs is written again from the tree, without comments.
 - **An allow-list of tables.** Each table the view reads is resolved scope by scope (a CTE cannot hide a table, nor take the name of one), and must be in the list you give. No table functions (`read_csv`, `read_parquet`, `glob`...), no qualified calls, no function outside the safe list: warehouse functions that reach files, the network, secrets, settings or a model (`current_setting`, `getenv`, `ai_*`, `ml_*`) are refused. This is the way out to watch: a function of the warehouse that sends data elsewhere would not be stopped by the frame.
 - **The rights of the viewer.** Every table the view reads is replaced by its rows the viewer may see (the columns of `row_level_filters` it has), before any join or window function. An empty scope is refused, as your engine refuses it.
