@@ -3,7 +3,7 @@
 // access to this origin, its cookies or its API; the frame has no network, and its queries come here.
 //
 // This page answers them through /api/queries, with the session of whoever opens it (its cookies go with each
-// request): the same function, engine and rights as the tool run_queries. The SQL of a <source-view> stays here
+// request): the same function, engine and rights as the tool run_queries. The SQL of a source-view stays here
 // (embedDashboard never sends it to the frame), and goes with each query on its name; the server checks it again
 // at each run (check_view).
 import { embedDashboard, extractViews } from './static/bi-components-host.js';
@@ -55,7 +55,7 @@ function resolveQuery(spec) {
 }
 
 // The frame loads bi-components.js and layout.css next to the file imported above; embedDashboard leaves out the
-// lines of the artifact that load them (written for jsDelivr) and its <source-view> elements
+// lines of the artifact that load them (written for jsDelivr) and its source-view elements
 embedDashboard(document.getElementById('artifact'), {
   html: data.html,
   title: data.title,
