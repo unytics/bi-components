@@ -1,5 +1,5 @@
 # The orders, described to MetricFlow. Each metric and dimension has the name it has in
-# docs/examples/data/measures.json and docs/examples/playground/core/measures.yaml, and the same meaning:
+# docs/examples/data/measures.json and docs/examples/server/engines/measures.yaml, and the same meaning:
 # the parity tests (python/tests/test_metricflow.py) compare their rows.
 #
 # What MetricFlow has no field for goes in `config.meta`, which bi_components.metricflow reads:

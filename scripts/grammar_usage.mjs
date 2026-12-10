@@ -38,7 +38,7 @@ function walk(dir, keep, skip = []) {
 // ------------------------------------------------------------------ corpora
 // Each corpus: dashboards { name, html, validate } (validate: the options of validateDashboard, or null when the
 // text is not a whole dashboard), counted the same way.
-const SKIPPED_DOCS = ['docs/todo', 'docs/dist', 'docs/src', 'docs/schema', 'docs/examples/playground/core/conversations.py'];
+const SKIPPED_DOCS = ['docs/todo', 'docs/dist', 'docs/src', 'docs/schema', 'docs/examples/server/conversations.py'];
 const docFiles = walk('docs', (file) => /\.(md|html|js|mjs|py)$/.test(file), SKIPPED_DOCS);
 const docs = [];
 for (const file of docFiles) {
@@ -61,7 +61,7 @@ const answers = (run) => walk(`evals/answers/${run}`, (file) => file.endsWith('.
 const reference = answers('reference-run');
 const blind = answers('blind-run');
 
-const playground = [...read('docs/examples/playground/core/conversations.py').matchAll(/^([A-Z0-9_]+) = """\\\n([\s\S]*?)^"""/gm)]
+const playground = [...read('docs/examples/server/conversations.py').matchAll(/^([A-Z0-9_]+) = """\\\n([\s\S]*?)^"""/gm)]
   .map(([, name, html]) => ({ name, html, validate: { setup: 'sandbox' } }));
 
 const CORPORA = { docs, 'reference-run': reference, 'blind-run': blind, playground };

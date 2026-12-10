@@ -120,7 +120,7 @@ export function viewProblems(views, { tables = {}, maxViews = MAX_VIEWS } = {}) 
   return problems;
 }
 
-// A query on a view leaves with its SQL, in the shape run_queries (docs/examples/mcp-app/server.py) and
+// A query on a view leaves with its SQL, in the shape run_queries (docs/examples/server/tools.py) and
 // bi_components.views take: { ...spec, view: { sql, date_column } }. The server checks it again at each run.
 // views: { name: { sql, date_column } } or a Map.
 export function withView(spec, views) {

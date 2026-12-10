@@ -1,5 +1,5 @@
 """bi_components.mcp_app (the page of the MCP App, the reference of the model) and bi_components.state (the entries
-of state show_dashboard writes). The server itself, with FastMCP: docs/examples/mcp-app/test_server.py."""
+of state show_dashboard writes). The server itself, with FastMCP: docs/examples/server/tests/test_mcp.py."""
 
 from __future__ import annotations
 

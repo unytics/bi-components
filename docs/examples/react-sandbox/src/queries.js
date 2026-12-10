@@ -37,7 +37,7 @@ export function createResolveQuery(url, body, waitMs = 10) {
 // The folder of bi-components.js, echarts.js and ssf.js, named once in index.html
 export const LIBRARY = new URL(document.querySelector('meta[name="bi-components-libraries"]').content, location.href);
 
-// The viewers of the server (docs/examples/playground/core/playground.py): their rights are applied there
+// The viewers of the server (docs/examples/server/identity.py): their rights are applied there
 export const PROFILES = {
   global_hq: 'Global HQ: every country',
   western_europe: 'Western Europe: France, Germany, Spain',

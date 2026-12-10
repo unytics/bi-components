@@ -11,7 +11,7 @@ With a Cube server (docs/examples/cube/README.md):
     CUBE_URL=http://localhost:4000 python3 -m unittest python/tests/test_cube.py                 # against Cube
     CUBE_URL=http://localhost:4000 CUBE_RECORD=1 python3 -m unittest python/tests/test_cube.py   # and write the files
 
-The same queries go to the measures engine (docs/examples/playground/core/measures.yaml and
+The same queries go to the measures engine (docs/examples/server/engines/measures.yaml and
 docs/examples/data/measures.json) and to Cube: the rows must be the same, within rounding. The conformance
 suite (`bi-components test-engine`) runs against the Cube engine too. Both need DuckDB; the conformance needs Node.
 """
@@ -168,7 +168,7 @@ class ParityTest(unittest.TestCase):
     def setUpClass(cls):
         cls.connection = orders_connection()
         cls.cube = engine(params=PARAMS, named_queries=NAMED_QUERIES)
-        cls.playground = load_measures(EXAMPLES / "playground" / "core" / "measures.yaml").duckdb(cls.connection, named_queries=NAMED_QUERIES)
+        cls.playground = load_measures(EXAMPLES / "server" / "engines" / "measures.yaml").duckdb(cls.connection, named_queries=NAMED_QUERIES)
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
         cls.examples = load_measures({**data, "table": "orders"}).duckdb(cls.connection)
 

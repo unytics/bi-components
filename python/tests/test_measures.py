@@ -4,7 +4,7 @@ JavaScript (tests/fixtures/measures.json) run in test_fixtures.py.
     python3 -m unittest discover python/tests
 
 The engine runs on a small table built here; the playground runs it on the orders of the documentation
-(docs/examples/playground/test_playground.py).
+(docs/examples/server/tests/test_playground.py).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ try:  # `--with jsonschema`: every answer of the engine is checked against the c
 except ImportError:
     jsonschema = None
 
-PLAYGROUND = HERE.parents[1] / "docs" / "examples" / "playground" / "core" / "measures.yaml"
+PLAYGROUND = HERE.parents[1] / "docs" / "examples" / "server" / "engines" / "measures.yaml"
 
 MODEL = {
     "version": 1,
