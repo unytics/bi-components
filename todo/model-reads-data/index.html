@@ -2544,6 +2544,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-le-serveur-mcp-en-python-fastmcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Le serveur MCP en Python (FastMCP)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2565,25 +2576,26 @@
 
 
 <h1 id="le-modele-lit-les-chiffres-puis-les-dessine-document-de-cadrage">Le modèle lit les chiffres, puis les dessine : document de cadrage<a class="headerlink" href="#le-modele-lit-les-chiffres-puis-les-dessine-document-de-cadrage" title="Permanent link">¶</a></h1>
-<p><em>9 décembre 2026, sur <code>origin/main</code> (e3e0716). Cadrage du <a href="../strategy/#pari-1-le-modele-lit-les-chiffres-puis-les-dessine">pari 1</a> et des <a href="../#1-le-modele-lit-les-chiffres-decisions-et-brief">items 1 et 2 de la feuille de route</a>.</em> <strong>Le prototype fait foi : <a href="https://unytics.io/bi-components/examples/conversation-artifacts/">une conversation qui garde ses chiffres, des artefacts qui rejouent</a></strong> (source : <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts"><code>docs/examples/conversation-artifacts/</code></a>, test navigateur « conversation and artifacts » dans <code>tests/e2e/run.mjs</code>). Ce document garde les règles, le plan et les décisions.</p>
+<p><em>9 décembre 2026, sur <code>origin/main</code> (e3e0716) ; mis à jour le 10 décembre (94f535b) : MCP first, serveur MCP en Python avec FastMCP (§1, §5). Cadrage du <a href="../strategy/#pari-1-le-modele-lit-les-chiffres-puis-les-dessine">pari 1</a> et des <a href="../#1-le-modele-lit-les-chiffres-decisions-et-brief">items 1 et 2 de la feuille de route</a>.</em> <strong>Le prototype fait foi : <a href="https://unytics.io/bi-components/examples/conversation-artifacts/">une conversation qui garde ses chiffres, des artefacts qui rejouent</a></strong> (source : <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts"><code>docs/examples/conversation-artifacts/</code></a>, test navigateur « conversation and artifacts » dans <code>tests/e2e/run.mjs</code>). Ce document garde les règles, le plan et les décisions.</p>
 <h2 id="1-en-bref">1. En bref<a class="headerlink" href="#1-en-bref" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Trois niveaux.</strong> Le <strong>Host</strong> (la page de l'application : session, serveur, enregistrement) ; <strong>une</strong> iframe sandboxée pour tout le fil de conversation ; <strong>une</strong> iframe sandboxée de panneau d'artefact, réutilisée : un autre artefact ou une autre version est rechargé dedans (<code>load</code>). Les deux iframes ne se parlent jamais : tout passe par le Host.</li>
-<li><strong>L'agent lit par <code>query_data</code></strong> : une requête sémantique (mesures, dimensions) ou du SQL exploratoire vérifié par le serveur, exécuté avec les droits de la personne qui converse. Il reçoit un identifiant <code>q_…</code>, le schéma et des lignes bornées.</li>
+<li><strong>MCP first.</strong> Les outils sont des outils MCP (<code>bi_components_reference</code>, <code>query_data</code>, <code>show_dashboard</code>, <code>run_queries</code>), les mêmes chez un client tiers (Claude, ChatGPT…) et dans notre Host ; seul l'endroit où tourne la boucle de l'agent change (le client, ou notre serveur). Si ça marche chez un client tiers, ça marche partout.</li>
+<li><strong>Une iframe sandboxée par résultat d'outil</strong> <code>show_dashboard</code>, plus <strong>une</strong> iframe de panneau d'artefact, réutilisée : un autre artefact ou une autre version est rechargé dedans (<code>load</code>). Chez un client tiers, deux niveaux : l'interface MCP Apps (<code>ui://…</code>, <code>showMcpDashboard</code>), qui seule parle au client, et dedans l'iframe d'<code>embedDashboard</code>, qui affiche le HTML du modèle. Dans notre Host, un seul niveau : la page Host joue l'interface. Les iframes ne se parlent jamais.</li>
+<li><strong>L'agent lit par l'outil MCP <code>query_data</code></strong> : une requête sémantique (mesures, dimensions) ou du SQL exploratoire vérifié par le serveur, exécuté avec les droits de la personne qui converse. Il reçoit un identifiant <code>q_…</code>, le schéma et des lignes bornées ; le résultat complet reste sur le serveur, avec une durée de vie.</li>
 <li><strong>Une seule fonction, <code>embedDashboard</code>, pour le fil et pour le panneau.</strong> Une conversation n'est qu'un document de tableau de bord qui grandit et lit ses chiffres dans son état.</li>
-<li><strong>Le fil est un document autonome.</strong> Le Host y ajoute les messages et une entrée d'état par résultat : <code>&lt;script type="application/json" data-bi-state="q_…"&gt;</code> avec les colonnes (libellé, format), toutes les lignes et <code>computed_at</code>. Les réponses ordinaires (texte, graphiques, tableaux) citent l'état : <code>table="q_…"</code>, <code>by</code> et <code>measure</code> nomment des colonnes du résultat déjà agrégé, sans ré-agrégation. Aucune requête au serveur depuis le fil. Enregistrer, c'est enregistrer le document ; rouvrir, c'est les mêmes chiffres, sans requête. Une conversation partagée montre les chiffres de son auteur.</li>
+<li><strong>Chaque visuel du fil est autonome, l'état figé dans le résultat de <code>show_dashboard</code>.</strong> Le serveur y écrit une entrée d'état par résultat cité, et seulement ceux-là : <code>&lt;script type="application/json" data-bi-state="q_…"&gt;</code> avec les colonnes (libellé, format), toutes les lignes et <code>computed_at</code>. Le client stocke ce résultat avec la conversation, comme tout résultat d'outil. Les réponses ordinaires (texte, graphiques, tableaux) citent l'état : <code>table="q_…"</code>, <code>by</code> et <code>measure</code> nomment des colonnes du résultat déjà agrégé, sans ré-agrégation. Aucune requête au serveur depuis le fil. Rouvrir, c'est le même résultat d'outil redonné à l'iframe : les mêmes chiffres, sans requête. Une conversation partagée montre les chiffres de son auteur.</li>
 <li><strong>Les sources se résolvent seules, balise par balise.</strong> Si la source citée (<code>table="q_…"</code>) a une entrée d'état dans le document, la balise la lit ; sinon, elle passe par le moteur, donc par le Host. Aucune option ni mode : une entrée d'état est une sorte de source de plus, comme une table ou une <code>&lt;source-view&gt;</code>, résolue localement. Dans le fil, toutes les balises citent un état, aucune demande ne part ; l'artefact n'a jamais d'état, tout part au moteur.</li>
-<li><strong>L'artefact naît uniquement sur demande de la personne</strong>, et une modification donne une nouvelle version du même artefact. Rien n'est copié du fil : le modèle écrit un nouveau HTML d'artefact. L'artefact n'a pas d'état : il rejoue ses requêtes avec les droits de <strong>qui regarde</strong> (cookies signés de l'application), le serveur revérifiant le SQL à chaque exécution, et affiche l'heure du calcul et « Actualiser ».</li>
+<li><strong>L'artefact naît uniquement sur demande de la personne</strong>, et une modification donne une nouvelle version du même artefact. Rien n'est copié du fil : le modèle écrit un nouveau HTML d'artefact. L'artefact n'a pas d'état : il rejoue ses requêtes par <code>run_queries</code>, appelé <strong>uniquement par l'iframe de l'artefact</strong> (jamais par un visuel du fil), avec les droits de <strong>qui regarde</strong> (cookies de l'application dans notre Host, jeton OAuth de la connexion MCP chez un client tiers), le serveur revérifiant le SQL à chaque exécution, et affiche l'heure du calcul et « Actualiser ».</li>
 <li><strong>Des cartes <code>&lt;bi-artifact-card&gt;</code></strong> dans le fil, insérées par le Host. Clic : <code>open-artifact</code> vers le Host, qui vérifie, charge l'artefact dans le panneau, puis répond <code>artifact-opened</code>.</li>
 <li><strong>Les chats qui affichent eux-mêmes des composants</strong> (A2UI, Markdoc, json-render) restent maîtres de leur fil : un composant BI y est un composant comme les autres, et ses données vivent dans le modèle de données du protocole ou dans le message (Markdoc : à côté du texte, ajoutées par le Host au rendu). Trous constatés : une seule connexion par page (un moteur mixte état + source n'existe pas), un filtre d'une réponse filtrerait les autres, <code>deleteSurface</code> emporte les données, le poids des lignes dans les messages, et rien n'empêche le modèle d'écrire l'entrée lui-même.</li>
 </ul>
-<p>Le prototype n'applique pas encore deux règles du §2 : ses artefacts lisent par <code>&lt;source-view&gt;</code> et gardent le mois en dur dans leur SQL.</p>
+<p>Le prototype n'applique pas encore deux règles du §2 : ses artefacts lisent par <code>&lt;source-view&gt;</code> et gardent le mois en dur dans leur SQL. Il précède aussi MCP first : une seule iframe pour tout le fil, un protocole maison entre la page et cette iframe, l'état ajouté par la page Host et un serveur simulé dans le navigateur ; la PR j le refait en client MCP Apps simulé.</p>
 <h2 id="2-les-regles">2. Les règles<a class="headerlink" href="#2-les-regles" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Seul le Host écrit l'état</strong>, les cartes et l'enveloppe (<code>&lt;bi-message&gt;</code>, <code>&lt;bi-conversation&gt;</code>). Ce que le modèle écrit à leur place est retiré avant l'affichage et l'enregistrement, et signalé ; <code>embedDashboard</code> le retire au même endroit que les <code>&lt;source-view&gt;</code>. Dans un artefact, une entrée d'état écrite par le modèle est retirée elle aussi. Le Host garde le texte du document et ne relit jamais celui du frame.</li>
+<li><strong>Seul le serveur écrit l'état</strong> (dans le résultat de <code>show_dashboard</code>) ; seul le Host écrit les cartes et l'enveloppe (<code>&lt;bi-message&gt;</code>, <code>&lt;bi-conversation&gt;</code>). Ce que le modèle écrit à leur place est retiré avant l'affichage et l'enregistrement, et signalé ; <code>embedDashboard</code> le retire au même endroit que les <code>&lt;source-view&gt;</code>. Dans un artefact, une entrée d'état écrite par le modèle est retirée elle aussi. Le Host garde le texte du document et ne relit jamais celui du frame.</li>
 <li><strong>Aucun moteur sur le frame du fil.</strong> Le Host n'y en branche aucun et refuse toute demande qui en viendrait : une balise du fil sans état échoue avec un message clair, pour que des chiffres vivants ne contredisent pas le texte figé. Le validateur le signale au modèle : « dans le fil, cite un résultat de <code>query_data</code> ».</li>
-<li><strong>Le frame ne reçoit jamais de SQL à faire exécuter.</strong> Celui de l'artefact n'envoie que des noms (mode <code>table</code> sur le nom d'une vue, ou mesures et dimensions).</li>
-<li><strong>Le SQL d'une <code>&lt;source-view&gt;</code> d'artefact est revérifié et soumis aux droits de qui regarde à chaque exécution</strong> : un seul <code>SELECT</code>, tables autorisées, <code>check_view</code>. Les filtres de la page arrivent à côté, en noms et valeurs, jamais en SQL. Le serveur vérifie aussi le SQL à l'enregistrement, pour refuser tôt. Les <code>&lt;source-view&gt;</code> restent chez le Host, qui les passe au serveur avec la demande. Pas de signature dans la première version : sans elle, un lecteur peut faire exécuter un <code>SELECT</code> sur les tables autorisées dans la limite de <strong>ses</strong> droits, ce qu'il obtient déjà par <code>query_data</code> ; les plafonds du moteur (délai, lignes, rôle en lecture seule) couvrent le coût (décision 16).</li>
+<li><strong>L'iframe intérieure ne reçoit jamais de SQL à faire exécuter.</strong> Elle n'envoie que des noms (mode <code>table</code> sur le nom d'une vue, ou mesures et dimensions) ; l'interface (ou la page Host) garde les <code>&lt;source-view&gt;</code> retirées par <code>embedDashboard</code>.</li>
+<li><strong>L'artefact est autonome : <code>run_queries</code> reçoit des <code>querySpec</code> complètes</strong>, SQL des vues compris, envoyées par le navigateur (l'interface MCP Apps ou la page Host). Pas d'identifiant de requête stockée sur le serveur. Ce SQL est accepté, et borné : revérifié à chaque exécution (un seul <code>SELECT</code>, tables autorisées, <code>check_view</code>), droits de qui regarde, et <strong>limites de coût par requête à ajouter</strong> (durée, lignes lues, octets facturés quand l'entrepôt le dit). Les filtres de la page arrivent à côté, en noms et valeurs, jamais en SQL. Le serveur vérifie aussi le SQL à l'enregistrement, pour refuser tôt. Pas de signature dans la première version : sans elle, un lecteur peut faire exécuter un <code>SELECT</code> sur les tables autorisées dans la limite de <strong>ses</strong> droits, ce qu'il obtient déjà par <code>query_data</code> ; les plafonds du moteur (délai, lignes, rôle en lecture seule) et les limites de coût par requête couvrent le coût (décision 16).</li>
 <li><strong>Un artefact s'écrit avec des mesures d'abord</strong> : les mesures nommées du moteur ; sinon le mode table sur une table existante, avec des expressions ; <code>&lt;source-view&gt;</code> en dernier recours (jointure hors modèle, fenêtre, calcul en plusieurs étapes).</li>
 <li><strong>Aucune valeur de filtre en dur dans le SQL d'un artefact</strong> : un composant de filtre (par exemple <code>&lt;period-filter&gt;</code>) avec une valeur par défaut. Les filtres de la page s'appliquent aussi aux colonnes d'une vue.</li>
 <li><strong>Pas de script ni de source dans le fil</strong> (<code>&lt;script&gt;</code>, <code>&lt;source-*&gt;</code>) : un script lirait toutes les entrées et pourrait réécrire les chiffres des autres messages. Permis dans un artefact.</li>
@@ -2592,7 +2604,7 @@
 <li><strong>Les balises de mise en page et de conversation sont des balises à tiret stylées par le CSS</strong> : <code>&lt;bi-row&gt;</code>, <code>&lt;bi-dashboard&gt;</code>, <code>&lt;bi-conversation&gt;</code>, <code>&lt;bi-message from&gt;</code>, <code>&lt;bi-artifact-card&gt;</code>. Leur API est instable : pas de compatibilité ascendante maintenue.</li>
 </ul>
 <h2 id="3-du-prototype-a-la-bibliotheque-le-plan-en-petites-pr">3. Du prototype à la bibliothèque : le plan en petites PR<a class="headerlink" href="#3-du-prototype-a-la-bibliotheque-le-plan-en-petites-pr" title="Permanent link">¶</a></h2>
-<p>Chacune fusionnable seule. La lettre c, « brancher un autre moteur dans le frame », est retirée : la résolution automatique des sources la remplace, dans g. La lettre f, « signature réelle », est retirée : pas de signature dans la première version (§2) ; ce qu'elle contenait d'utile sans signature va dans e (revérification à chaque exécution) et dans g (<code>extractViews</code>, vues passées à <code>resolveQuery</code>). Tailles : S, environ une journée d'agent ; M, deux à trois jours ; L, une semaine ou plus.</p>
+<p>Chacune fusionnable seule. <strong>Dépendances</strong> : o (serveur MCP Python) après a ; e après o ; g avant h et j ; j après e et g ; le reste est indépendant. La lettre c, « brancher un autre moteur dans le frame », est retirée : la résolution automatique des sources la remplace, dans g. La lettre f, « signature réelle », est retirée : pas de signature dans la première version (§2) ; ce qu'elle contenait d'utile sans signature va dans e (revérification à chaque exécution) et dans g (<code>extractViews</code>, vues passées à <code>resolveQuery</code>). Tailles : S, environ une journée d'agent ; M, deux à trois jours ; L, une semaine ou plus.</p>
 <table>
 <thead>
 <tr>
@@ -2622,8 +2634,14 @@
 <td>Un axe porte le libellé de la colonne, pas son nom</td>
 </tr>
 <tr>
+<td><strong>o. Serveur MCP FastMCP</strong></td>
+<td>Le serveur MCP en Python (§5) : un module d'outils (<code>bi_components_reference</code>, <code>show_dashboard</code>, <code>run_queries</code>) sur les briques Python existantes, la ressource <code>ui://</code> écrite en Python, l'app ASGI qui sert l'API du playground et <code>/mcp</code> ; <code>docs/examples/mcp-app</code> en Python ; suppression de <code>src/mcp_server.js</code>, <code>bin/mcp.mjs</code>, de l'exemple Node et de leurs tests ; CI et déploiement mis à jour</td>
+<td>M</td>
+<td>Les cas de <code>tests/mcp_server.test.mjs</code> et <code>mcp_example.test.mjs</code> réécrits en Python ; <code>tools/list</code> porte <code>_meta.ui.resourceUri</code> et <code>visibility: ["app"]</code> ; <code>resources/read</code> porte <code>text/html;profile=mcp-app</code> et <code>_meta.ui.csp</code> ; <code>run_queries</code> refuse une requête hors des droits ; test navigateur <code>showMcpDashboard</code> contre le serveur Python</td>
+</tr>
+<tr>
 <td><strong>e. <code>query_data</code> réel</strong></td>
-<td><code>Conversation</code> (Python, puis JavaScript), serveur MCP, serveur d'outils Open WebUI ; colonnes déclarées une fois, vraisemblance, plafonds (§4), mode schéma seul ; le serveur revérifie le SQL d'une <code>&lt;source-view&gt;</code> à chaque exécution (<code>check_view</code>, droits de qui regarde)</td>
+<td><code>Conversation</code> (Python, puis JavaScript), outil <code>query_data</code> du serveur MCP Python (o), serveur d'outils Open WebUI ; colonnes déclarées une fois, vraisemblance, plafonds (§4), mode schéma seul ; le serveur revérifie le SQL d'une <code>&lt;source-view&gt;</code> à chaque exécution (<code>check_view</code>, droits de qui regarde)</td>
 <td>M</td>
 <td><strong>Une personne limitée à un magasin ne lit pas les chiffres d'un autre</strong> ; une vue modifiée pour lire une table non autorisée est refusée ; le modèle ne voit que l'extrait ; sans <code>results</code>, pas d'outil</td>
 </tr>
@@ -2647,7 +2665,7 @@
 </tr>
 <tr>
 <td><strong>j. Le playground réécrit</strong></td>
-<td>Le fil en iframe (<code>embedDashboard</code>), le panneau d'artefact avec les versions du même artefact, les huit conversations enregistrées migrées par script, « Exploration » qui montre <code>query_data</code></td>
+<td>Une iframe par résultat d'outil (<code>embedDashboard</code>, un seul niveau), le serveur MCP Python de o appelé par la boucle du serveur, le panneau d'artefact avec les versions du même artefact, les huit conversations enregistrées migrées par script, « Exploration » qui montre <code>query_data</code></td>
 <td>M à L</td>
 <td><code>test_playground.py</code> : chaque document passe le validateur, chaque <code>q_…</code> a son entrée, les lignes enregistrées égalent celles du SQL ; <strong>premier test navigateur de l'interface</strong> : fil sans requête, une carte ouvre l'artefact, une autre recharge la même iframe, changer de profil change l'artefact, pas le fil</td>
 </tr>
@@ -2699,7 +2717,79 @@
 <li><strong>Partage avec les droits de l'auteur</strong> (comme le partage en direct de Claude Data). La signature devient alors indispensable : une liste approuvée de <strong>toutes</strong> les requêtes du tableau de bord (mesures comprises, pas seulement les <code>&lt;source-view&gt;</code>), liée à l'auteur et révocable, sur la base de <code>ViewRegistry</code> (HMAC dérivé de <code>BIC_VIEWS_SECRET</code>). <em>Recommandation</em> : pas avant qu'un client en ait besoin, par exemple pour un partage externe.</li>
 <li><strong>Droits par colonne.</strong> Nos droits filtrent des lignes ; une colonne sensible se protège aujourd'hui en la sortant des tables autorisées. <em>Recommandation</em> : garder cette règle et l'écrire dans <em>Security model</em> ; si un client a besoin qu'une même table montre une colonne aux uns et pas aux autres, le faire dans le moteur (une vue par profil, ou les droits par colonne de l'entrepôt), pas dans la bibliothèque.</li>
 </ol>
-<p><strong>Écarté</strong> (voir l'<a href="https://github.com/unytics/bi-components/commits/main/docs/todo/model-reads-data.md">historique de ce fichier</a>) : la conversion automatique du fil en artefact (<code>buildArtifact</code>), la définition signée dans l'état du fil, une iframe par message ou par artefact, <code>embedConversation</code> (le fil passe par <code>embedDashboard</code>), un moteur d'état à brancher dans le frame (la résolution automatique le remplace) et la signature des requêtes dans la première version (revérification et droits de qui regarde à chaque exécution suffisent ; voir la décision 16).</p>
+<h2 id="5-le-serveur-mcp-en-python-fastmcp">5. Le serveur MCP en Python (FastMCP)<a class="headerlink" href="#5-le-serveur-mcp-en-python-fastmcp" title="Permanent link">¶</a></h2>
+<p><strong>Décision.</strong> Le serveur MCP est écrit en Python avec <a href="https://gofastmcp.com">FastMCP</a> (4.2.8, sur le SDK MCP Python 2.x). Les outils sont définis une seule fois, en Python ; aucune brique Node.js côté serveur. Le navigateur garde son JavaScript (<code>bi-components.js</code>, <code>bi-components-host.js</code> avec <code>showMcpDashboard</code> et <code>embedDashboard</code>) : seul le serveur change. L'API n'étant pas stable, on <strong>remplace</strong> le serveur Node, on ne le maintient pas en parallèle.</p>
+<p><strong>Une seule app ASGI</strong> sert l'API HTTP du Host (aujourd'hui FastAPI : <code>/api/queries</code>, <code>/api/ask</code>) et le MCP (<code>mcp.http_app(path="/")</code> monté sur <code>/mcp</code>, <code>lifespan</code> passé à FastAPI, <code>stateless_http=True</code>). Les deux façades appellent les mêmes fonctions métier : <code>run_queries</code> et <code>/api/queries</code> sont une seule fonction. En deux conteneurs, c'est le même module d'outils importé deux fois.</p>
+<p><strong>Ce que FastMCP fait nativement</strong> (vérifié avec 4.2.8) : ressource <code>ui://</code> servie en <code>text/html;profile=mcp-app</code> ; <code>app=AppConfig(csp=ResourceCSP(resource_domains=…), domain=…, prefers_border=…)</code> écrit <code>_meta.ui</code> dans <code>resources/list</code> et <code>resources/read</code> ; <code>@mcp.tool(app=AppConfig(resource_uri=…, visibility=["app"]))</code> écrit <code>_meta.ui</code> de l'outil ; <code>ToolResult(content=…, structured_content=…)</code> ; HTTP streamable ; en-têtes (<code>get_http_headers(include={"cookie"})</code>) et jeton OAuth (<code>get_access_token().claims</code>) lus dans un outil ; <code>JWTVerifier</code>, <code>RemoteAuthProvider</code>, <code>OAuthProxy</code> pour l'authentification des clients tiers.</p>
+<table>
+<thead>
+<tr>
+<th>Brique du serveur Node</th>
+<th>En Python aujourd'hui</th>
+<th>À faire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>createMcpHandler</code>, JSON-RPC, <code>PROTOCOL_VERSIONS</code> (<code>src/mcp_server.js</code>)</td>
+<td>FastMCP</td>
+<td>Rien</td>
+</tr>
+<tr>
+<td><code>componentsReference</code> (<code>src/manifest.js</code>)</td>
+<td><code>components_reference</code> (<code>conversation.py</code>), sur <code>bi-components.manifest.json</code> copié de <code>dist/</code> dans le package au build (<code>setup.py</code>) ; test d'égalité avec le JavaScript</td>
+<td>Rien</td>
+</tr>
+<tr>
+<td><code>rules</code>, <code>engineText</code> (texte de la référence)</td>
+<td><code>measures_text</code>, <code>dictionary_text</code></td>
+<td>Porter les deux textes (une centaine de lignes)</td>
+</tr>
+<tr>
+<td><code>validateDashboard</code> (<code>show_dashboard</code>)</td>
+<td><code>validate_dashboard(setup="sandbox", capabilities=…, date_columns=…)</code>, à parité par <code>tests/fixtures/validate_dashboard.json</code> (plus de 300 cas)</td>
+<td>Rien ; mêmes codes d'avertissement retenus</td>
+</tr>
+<tr>
+<td><code>sanitizeSpec</code>, <code>restrictFilters</code></td>
+<td><code>validate_spec</code>, <code>restrict_filters</code> (<code>spec.py</code>)</td>
+<td>Vérifier que <code>validate_spec</code> garde <code>refresh</code> (PR a)</td>
+</tr>
+<tr>
+<td><code>compileSQL</code>, <code>validateTableSpec</code>, <code>applicableFilters</code>, <code>tableAnswer</code></td>
+<td><code>compile_sql</code>, <code>validate_table_spec</code>, <code>applicable_filters</code> (<code>sql.py</code>)</td>
+<td>Écrire <code>table_answer</code> (quelques lignes)</td>
+</tr>
+<tr>
+<td>Vérification des <code>&lt;source-view&gt;</code> (absente du serveur Node)</td>
+<td><code>check_view</code>, <code>extract_views</code>, <code>views_engine</code> (<code>views.py</code>)</td>
+<td>Brancher sur <code>run_queries</code> sans <code>ViewRegistry</code> (pas de signature)</td>
+</tr>
+<tr>
+<td><code>answerQueries</code> (lot, refus par requête)</td>
+<td><code>answer_batch</code> (<code>batch.py</code>)</td>
+<td>Rien</td>
+</tr>
+<tr>
+<td><code>mcpAppResource</code> (<code>src/mcp_app.js</code>, partie serveur)</td>
+<td>Rien</td>
+<td>Porter (une cinquantaine de lignes : la page, <code>resourceDomains</code>)</td>
+</tr>
+<tr>
+<td><code>bin/mcp.mjs</code> (<code>--engine</code>, <code>--csv</code>)</td>
+<td><code>DuckDBEngine</code>, <code>load_measures</code> ; pas de client HTTP du contrat</td>
+<td><code>python -m bi_components mcp</code>, ou exemple seul : à décider dans o</td>
+</tr>
+<tr>
+<td><code>query_data</code></td>
+<td>N'existe nulle part (seulement simulé dans <code>conversation-artifacts/mock_server.js</code>)</td>
+<td>PR e</td>
+</tr>
+</tbody>
+</table>
+<p>Reste en JavaScript, dans le navigateur : <code>showMcpDashboard</code>, <code>startMcpApp</code>, <code>hostStyles</code> (<code>src/mcp_app.js</code>), <code>embedDashboard</code>, <code>sanitizeSpec</code> côté navigateur (<code>host-bridge.js</code>), le validateur JavaScript. <strong>Obsolète, à supprimer dans o</strong> : <code>src/mcp_server.js</code>, <code>bin/mcp.mjs</code> (et <code>npx bi-components mcp</code>), <code>docs/examples/mcp-app/</code> en Node (<code>server.mjs</code>, <code>tools.mjs</code>, <code>package.json</code>, <code>Dockerfile</code>), <code>tests/mcp_server.test.mjs</code>, <code>tests/mcp_example.test.mjs</code>, la partie serveur de <code>tests/mcp_app.test.mjs</code> ; <code>docs/guides/mcp-apps.md</code> réécrit. <code>docs/examples/open-webui/server.py</code> (déjà FastAPI) converge vers le même module d'outils.</p>
+<p><strong>Incertain.</strong> L'identité chez un client tiers passe par OAuth (le client n'envoie pas nos cookies) : choisir le fournisseur du premier client. FastMCP 4 suit le SDK MCP 2.x, qui renomme des champs (<code>structured_content</code>) : épingler les versions. <code>/mcp</code> sans barre finale redirige vers <code>/mcp/</code> selon le montage : à tester avec chaque client.</p>
+<p><strong>Écarté</strong> (voir l'<a href="https://github.com/unytics/bi-components/commits/main/docs/todo/model-reads-data.md">historique de ce fichier</a>) : la conversion automatique du fil en artefact (<code>buildArtifact</code>), la définition signée dans l'état du fil, une iframe par artefact, <code>embedConversation</code> (le fil passe par <code>embedDashboard</code>), un moteur d'état à brancher dans le frame (la résolution automatique le remplace), la signature des requêtes dans la première version (revérification et droits de qui regarde à chaque exécution suffisent ; voir la décision 16), une iframe pour tout le fil (une iframe par résultat d'outil, MCP first), des identifiants de requêtes stockées pour l'artefact (il porte ses <code>querySpec</code>) et le serveur MCP en Node maintenu à côté du serveur Python.</p>
 
 
 
