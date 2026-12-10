@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # Feuille de route : trois paris, puis le reste
 
-Cette liste découle de la [stratégie du 9 décembre 2026, après 1.11.0](strategy.md). Elle suit ses trois paris : **(1) le modèle lit les chiffres, puis les dessine** ; **(2) de vraies questions et de vrais modèles, mesurés aussi contre Claude Data** ; **(3) un deuxième utilisateur**. Le reste sert à ne pas ralentir ces trois-là. Les [listes précédentes](done/index.md) sont livrées.
+Cette liste découle de la [stratégie du 9 décembre 2026, après 1.11.0](strategy.md). Elle suit ses trois paris : **(1) le modèle lit les chiffres, puis les dessine** ; **(2) de vraies questions et de vrais modèles, mesurés aussi contre Claude Data** ; **(3) un deuxième utilisateur**. Le reste sert à ne pas ralentir ces trois-là. Les [listes précédentes](done/index.md) sont livrées. Pour choisir l'orientation du projet après 1.12.0, lire l'[analyse stratégique du 10 décembre 2026](analyse-strategique.md).
 
 Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ; [ce qui est gelé](strategy.md#5-le-gel-ce-qui-est-gele-ce-qui-ne-lest-pas) ne reçoit que des corrections. Tailles : S, environ une journée d'agent avec une relecture ; M, deux à trois jours ; L, une semaine ou plus. Aucune page du site ne renvoie ici.
 

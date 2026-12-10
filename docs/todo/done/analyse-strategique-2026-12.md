@@ -1,11 +1,13 @@
 ---
-title: Analyse stratégique (décembre 2026)
+title: Analyse stratégique (décembre 2026, archivée)
 search:
   exclude: true
 robots: noindex, nofollow
 ---
 
 # BI Components : analyse stratégique (v2)
+
+**Archivée le 2026-12-10**, remplacée par la nouvelle [analyse stratégique](../analyse-strategique.md).
 
 *Décembre 2026. Rapport interne. Cette version (v2, complétée sur les pages statiques et la symétrie mesures / SQL) remplace la v1, qui jugeait le projet comme une alternative aux outils de BI. Ce n'est pas son objectif, et la v1 en tirait de mauvaises conclusions. La v2 part de l'usage réel et garde un point de vue indépendant : elle dit aussi ce qui ne va pas.*
 

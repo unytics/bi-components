@@ -17,4 +17,5 @@ The roadmaps already built, kept for their briefs. The [current roadmap](../inde
 
 Framing documents, archived once their decisions moved to the guides:
 
+- [The strategic analysis of early December 2026](analyse-strategique-2026-12.md) (in French), archived on 10 December 2026: replaced by the [new strategic analysis](../analyse-strategique.md).
 - [The model reads the figures, then draws them](model-reads-data.md) (in French), archived on 10 December 2026: see [Conversations and artifacts](../../guides/conversations-and-artifacts.md) and [MCP Apps](../../guides/mcp-apps.md).
