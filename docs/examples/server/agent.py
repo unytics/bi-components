@@ -134,7 +134,12 @@ class Agent:
         """The MCP server of the tools, on the engine chosen, with the rights of `profile`: the same function as the
         endpoint /mcp, given another engine, store and identity."""
         engine_id = self.engine_id(engine_id)
-        engine = CubeForTheTools(self.cube, self.engines.running[self.engines.default]) if engine_id == "cube" else self.engines.running[engine_id]
+        if engine_id == "cube":
+            # The rows of Cube's own copy of the orders when the server has them, those of the default engine otherwise
+            rows = getattr(self.cube, "rows", None)
+            engine = CubeForTheTools(self.cube, rows if rows is not None else self.engines.running[self.engines.default])
+        else:
+            engine = self.engines.running[engine_id]
         results = self.results.setdefault(engine_id, MemoryResultStore())
         return mcp_server(engine=engine, results=results, artifacts=self.artifacts, identity=Viewer(self.identity, profile),
                           public_url=self.public_url, context=self.context, artifact_url=self.artifact_url)

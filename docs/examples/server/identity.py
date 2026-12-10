@@ -3,7 +3,7 @@
 
 THE DEMO HAS NO SIGN-IN. The playground page names a viewer profile in each request (its account menu): an unknown or
 missing profile sees nothing. The MCP endpoint and the page of a saved artifact have no authentication: everyone
-sees every row of the fake sales.
+sees every row of the sample orders.
 
 In production, write a class with the same three methods that reads the signed-in user: from the session cookie
 or a header of the request (the playground, the page of an artifact), from the OAuth token of the MCP session

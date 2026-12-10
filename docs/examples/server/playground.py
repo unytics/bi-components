@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import datetime
 import hashlib
 import html
 import json
@@ -41,8 +42,6 @@ REPO_URL = "https://github.com/unytics/bi-components"
 # The build of the main branch, published with the documentation. A released version is on npm, so also at
 # https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js
 COMPONENTS_URL = "https://unytics.io/bi-components/dist/bi-components.js"
-# The days of the data of the recorded conversations: whole weeks, up to the last day of the orders
-DATE_RANGE = ["2026-06-01", "2026-11-29"]
 # What every dashboard gets besides the components, their layout.css and Inter (embedDashboard gives them to each
 # frame): nothing more. A model writes the tags in reading order and no CSS, and the colours are the default theme
 # of the library. Stylesheets (.css) or classic scripts (.js) listed here would be downloaded by the frame, and by no
@@ -105,6 +104,13 @@ def build_interface_js(template: Path = STATIC / "playground_ui.js", resources=(
     )
 
 
+def opening_range(last_day: datetime.date, weeks: int = 26) -> list[str]:
+    """The period a live dashboard opens on: the last `weeks` whole weeks (Monday to Sunday) of the data, up to the
+    last Sunday on or before `last_day`."""
+    end = last_day - datetime.timedelta(days=last_day.isoweekday() % 7)
+    return [(end - datetime.timedelta(days=7 * weeks - 1)).isoformat(), end.isoformat()]
+
+
 def fingerprint(content: str) -> str:
     return hashlib.sha256(content.encode()).hexdigest()[:16]
 
@@ -116,10 +122,12 @@ def logo() -> str:
 
 class Playground:
     """The page, and what it is told. `engines`: the engines of its account menu (engines/__init__.py); `identity`:
-    its viewer profiles; `agent`: the model and its prompts (agent.py); `cube`: Cube, which the page asks itself."""
+    its viewer profiles; `agent`: the model and its prompts (agent.py); `cube`: Cube, which the page asks itself;
+    `last_day`: the last day of the data of the engines of the server (demo_data.py)."""
 
-    def __init__(self, *, engines: Any, identity: Any, agent: Any, cube: Any = None, server: str = "FastAPI"):
+    def __init__(self, *, engines: Any, identity: Any, agent: Any, last_day: datetime.date, cube: Any = None, server: str = "FastAPI"):
         self.engines = engines
+        self.last_day = last_day
         self.identity = identity
         self.agent = agent
         self.cube = cube
@@ -207,7 +215,9 @@ class Playground:
         """What the interface shows and never changes during a visit (GET /api/config). Never the rules of a viewer."""
         # Where "set this up at my company" leads. Given by the deployment; without it, the repository.
         contact_url = os.environ.get("CONTACT_URL")
-        cube = [{"id": "cube", "name": self.cube.name, "description": self.cube.description, "url": self.cube.url}] if self.cube is not None else []
+        # Cube has its own copy of the orders, with the dates of the file: its dashboards open on its own period
+        cube = [{"id": "cube", "name": self.cube.name, "description": self.cube.description, "url": self.cube.url,
+                 **({"date_range": opening_range(self.cube.dates[1])} if getattr(self.cube, "dates", None) else {})}] if self.cube is not None else []
         return {
             "server": self.server,
             "model": self.agent.name,  # the name of the connected model: the reply box then asks it
@@ -224,5 +234,6 @@ class Playground:
             # What bi_components_reference answers with each engine is asked when the Prompt view shows it (api/reference):
             # an engine such as the dbt Semantic Layer is not asked for its names before a visitor chooses it
             "engines": self.engines.choices(cube),
-            "date_range": DATE_RANGE,
+            # The period a live dashboard opens on: the last 26 whole weeks of the data, which end yesterday
+            "date_range": opening_range(self.last_day),
         }

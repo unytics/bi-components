@@ -20,7 +20,7 @@ from typing import Any
 from bi_components import load_measures
 from bi_components.views import ViewRegistry, check_view, duckdb_describe, views_engine
 
-# The measures of the orders, which the playground page reads: what the engine answers, what a model is told
+# The measures of the orders, which the MCP tools and the playground read: what the engine answers, what a model is told
 ORDERS_MEASURES = load_measures(Path(__file__).with_name("measures.yaml"))
 # Queries a dashboard can only ask by name: their definition stays on the server
 NAMED_QUERIES = {

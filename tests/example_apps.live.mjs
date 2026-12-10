@@ -92,38 +92,38 @@ if (MCP_URL) {
 
   await check('MCP: query_data, then show_dashboard keeps the rows of the result it cites; a wrong dashboard is refused', async () => {
     // The data move every day (they end yesterday): every date, and the totals the engine gives run_queries too
-    const read = await rpc('tools/call', { name: 'query_data', arguments: { measures: ['revenue', 'tickets'], by: ['region'] } });
+    const read = await rpc('tools/call', { name: 'query_data', arguments: { measures: ['revenue', 'orders'], by: ['country'] } });
     assert.ok(!read.isError, JSON.stringify(read.content));
     const extract = JSON.parse(read.content[0].text.split('\n')[0]);
     assert.match(extract.id, /^q_[0-9a-f]{8}$/);
     const answered = await rpc('tools/call', { name: 'run_queries', arguments: { queries: { all: { mode: 'semantic', metrics: ['revenue'], dimensions: [] } } } });
     assert.equal(extract.totals.revenue, answered.structuredContent.answers.all.rows[0].revenue);
-    const shown = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${extract.id}" by="region" measure="revenue"></bar-chart>` } });
+    const shown = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${extract.id}" by="country" measure="revenue"></bar-chart>` } });
     assert.ok(!shown.isError, JSON.stringify(shown.content));
     assert.ok(shown.structuredContent.html.includes(`data-bi-state="${extract.id}"`));
     assert.match(shown.structuredContent.version, /^\d+\.\d+\.\d+/);
     // A model names the columns of a result with labels of its own
-    const sql = "select region, sum(revenue) filter (where date < current_date - interval 200 day) as ca_2025, sum(revenue) filter (where date >= current_date - interval 200 day) as ca_2026, ca_2026 / ca_2025 - 1 as evolution from sales group by region";
+    const sql = "select country, sum(revenue) filter (where date < current_date - interval 200 day) as ca_2025, sum(revenue) filter (where date >= current_date - interval 200 day) as ca_2026, ca_2026 / ca_2025 - 1 as evolution from orders group by country";
     const compared = JSON.parse((await rpc('tools/call', { name: 'query_data', arguments: { sql } })).content[0].text.split('\n')[0]).id;
-    const labels = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${compared}" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" format="CA 2025:eur, CA 2026:eur, Évolution:pct:line:right" sort-by="ca_2026 desc"></bar-chart>` } });
+    const labels = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${compared}" by="country" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" format="CA 2025:eur, CA 2026:eur, Évolution:pct:line:right" sort-by="ca_2026 desc"></bar-chart>` } });
     assert.ok(!labels.isError, JSON.stringify(labels.content));
-    const refused = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${extract.id}" by="region" measure="profit"></bar-chart>` } });
+    const refused = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${extract.id}" by="country" measure="profit"></bar-chart>` } });
     assert.equal(refused.isError, true);
     assert.match(refused.content[0].text, /profit/);
     // A live dashboard is an artifact, never a visual of the conversation
-    const live = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: '<bar-chart measure="revenue" by="region"></bar-chart>' } });
+    const live = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: '<bar-chart measure="revenue" by="country"></bar-chart>' } });
     assert.equal(live.isError, true);
     assert.match(live.content[0].text, /reads no result of query_data/);
   });
 
   await check('MCP: run_queries answers a live dashboard from DuckDB, and refuses a view outside the allowed tables', async () => {
     const result = await rpc('tools/call', { name: 'run_queries', arguments: { queries: {
-      a: { mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] },
+      a: { mode: 'semantic', metrics: ['revenue'], dimensions: ['country'] },
       b: { mode: 'table', table: 'leak', metrics: ['count(*)'], dimensions: [], view: { sql: 'select * from information_schema.tables' } },
     } } });
     assert.ok(!result.isError, JSON.stringify(result.content));
     const { answers } = result.structuredContent;
-    assert.deepEqual(answers.a.rows.map((row) => row.region), ['North', 'Paris area', 'South', 'West']);
+    assert.deepEqual(answers.a.rows.map((row) => row.country).sort(), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
     assert.ok(answers.a.meta.computed_at);
     assert.match(answers.b.error, /may not read/);
   });
@@ -227,14 +227,14 @@ if (MCP_URL) {
       `<script src="https://cdn.jsdelivr.net/npm/bi-components@${version}/dist/bi-components.js" defer></script>`,
       '<period-filter default="this_month"></period-filter>',
       '<score-card measure="revenue"></score-card>',
-      '<bar-chart measure="revenue" by="region"></bar-chart>',
-      '<source-view name="south" date-column="date">select date, store, revenue from sales where region = \'South\'</source-view>',
-      '<data-table table="south" by="store" measure="sum(revenue) as revenue"></data-table>',
+      '<bar-chart measure="revenue" by="country"></bar-chart>',
+      '<source-view name="web" date-column="date">select date, country, revenue from orders where channel = \'Web\'</source-view>',
+      '<data-table table="web" by="country" measure="sum(revenue) as revenue"></data-table>',
       '<p id="note"></p>',
       // A script of the model: it runs in the frame, as in a Claude artifact, and changes nothing of the page around it
       '<script>document.getElementById("note").textContent = "Written by a script " + (1 < 2); document.title = "changed by the frame"; try { parent.document.body.textContent = "reached the page"; } catch (error) { document.getElementById("note").dataset.parent = "refused"; }</script>',
     ].join('\n');
-    const saved = await rpc('tools/call', { name: 'save_artifact', arguments: { title: 'Stores (test)', html } });
+    const saved = await rpc('tools/call', { name: 'save_artifact', arguments: { title: 'Countries (test)', html } });
     assert.ok(!saved.isError, JSON.stringify(saved.content));
     const { id, version: artifactVersion, url } = saved.structuredContent;
     assert.equal(artifactVersion, 1);
@@ -249,8 +249,8 @@ if (MCP_URL) {
     await frame.waitForFunction(() => document.getElementById('note')?.textContent === 'Written by a script true', null, { timeout: TIMEOUT });
     assert.equal(await frame.evaluate(() => document.getElementById('note').dataset.parent), 'refused');
     // The page of the Host is untouched: its title, its header, and the time of the figures it got from the server
-    assert.equal(await page.title(), 'Stores (test)');
-    assert.equal(await page.locator('bi-panel-title').textContent(), 'Stores (test)');
+    assert.equal(await page.title(), 'Countries (test)');
+    assert.equal(await page.locator('bi-panel-title').textContent(), 'Countries (test)');
     await page.getByText('figures computed', { exact: false }).waitFor({ timeout: TIMEOUT });
     assert.equal(await page.locator('#note').count(), 0);
     assert.deepEqual(page.problems, []);  // a script refused by a policy would be one

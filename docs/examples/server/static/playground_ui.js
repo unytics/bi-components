@@ -184,6 +184,8 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
   const opened = conversations.find((conversation) => conversation.id === requested) || conversations[0];
   // The engine a conversation was written for (Cube, the exploration), when this server offers it
   const engineOf = (conversation) => (data.engines || []).some((item) => item.id === conversation.engine && !item.disabled) ? conversation.engine : null;
+  // The period a live dashboard opens on: that of the engine (Cube keeps the dates of the file), or that of the server
+  const rangeOf = (engine) => (data.engines || []).find((item) => item.id === engine)?.date_range || data.date_range;
 
   const inst = {
     root, data, send, ask, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
@@ -221,7 +223,7 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
     lang: "en",
     valuesMetric: "orders",
     sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
-    state: { dateRange: data.date_range, theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, engine: inst.ui.engine, locale: "en-GB" } },
+    state: { dateRange: rangeOf(inst.ui.engine), theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, engine: inst.ui.engine, locale: "en-GB" } },
     // One round trip answers many queries: they are gathered, then sent together.
     resolveQuery(spec) {
       // Checked by embedDashboard (sanitizeSpec) like any other, then asked to Cube from this page
@@ -420,7 +422,7 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
       inst.unsettledSpecs.clear();
       // The views of the dashboard stay in this page: embedDashboard takes them out of what the frame gets
       inst.views = Object.fromEntries(extractViews(artifact?.html || "").views.map(({ name, sql, date_column: column }) => [name, { sql, ...(column ? { date_column: column } : {}) }]));
-      inst.dashboard.load(artifact?.html || "", { variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile, engine: inst.ui.engine } });
+      inst.dashboard.load(artifact?.html || "", { dateRange: rangeOf(inst.ui.engine), variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile, engine: inst.ui.engine } });
     }
     markCards();
   }
@@ -562,9 +564,12 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
     engine(target) {
       if (target.disabled) return;  // an engine the server does not have: its reason is shown, nothing to choose
       if (target.dataset.id !== inst.ui.engine) {
-        // Another engine: the dashboard asks again (a variable changed), and the server, or Cube from this page, answers
+        // Another engine: the dashboard asks again (a variable changed), and the server, or Cube from this page, answers;
+        // on the period of that engine when its data have their own dates (Cube)
+        const range = rangeOf(target.dataset.id);
+        const moved = JSON.stringify(range) !== JSON.stringify(rangeOf(inst.ui.engine));
         inst.ui.engine = target.dataset.id;
-        inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, engine: inst.ui.engine } });
+        inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, engine: inst.ui.engine }, ...(moved ? { dateRange: range } : {}) });
       }
       setMenu(false);
       renderMenu();

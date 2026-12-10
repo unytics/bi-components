@@ -24,8 +24,12 @@ class CubeFromThePage:
     name = "Cube"
     description = "Asked by this page, with the token of the viewer"
 
-    def __init__(self, url: str | None = None, meta: Path = Path(__file__).with_name("cube_meta.json")):
+    def __init__(self, url: str | None = None, meta: Path = Path(__file__).with_name("cube_meta.json"), *, rows=None, dates=None):
         self.url = (url or os.environ.get("CUBE_URL") or "https://unytics.io/bi-components/examples/cube-api/v1").rstrip("/")
+        # Cube keeps its own copy of the orders, with the dates of the file (docs/examples/cube/model): `rows`, an
+        # engine of this server on the same rows, answers query_data for the model; `dates`, (first day, last day)
+        self.rows = rows
+        self.dates = dates
         # Its data model, as its /meta answers it (the one of tests/fixtures/cube_answers.json: the tests check they
         # match). After a change of docs/examples/cube/model, record it again.
         self.meta_file = meta
@@ -48,7 +52,7 @@ class CubeFromThePage:
 class CubeForTheTools:
     """Cube as the tools of the playground's model see it (agent.py): what Cube declares, against which show_dashboard
     and save_artifact check a dashboard (its names, its comparisons such as yoy_364), and the rows of `rows`, an
-    engine of this server on the same orders, for query_data. This server never asks Cube for rows: the page does,
+    engine of this server on the same orders as Cube (the dates of the file), for query_data. This server never asks Cube for rows: the page does,
     for the dashboards of its panel, with the token of the viewer."""
 
     def __init__(self, cube: CubeFromThePage, rows):

@@ -42,7 +42,7 @@ COPY docs/examples/server/requirements.txt docs/examples/server/
 RUN pip install --no-cache-dir -r docs/examples/server/requirements.txt
 # Same layout as the repository: the code reads the example data relative to itself. The semantic manifest is what
 # `dbt parse` wrote for the dbt project of the examples: MetricFlow reads it, no dbt in the image
-COPY docs/examples/data/sales.csv docs/examples/data/sales_measures.json docs/examples/data/orders.csv docs/examples/data/
+COPY docs/examples/data/orders.csv docs/examples/data/
 COPY docs/examples/metricflow/semantic_manifest.json docs/examples/metricflow/semantic_manifest.json
 COPY docs/assets/bi_components_logo.svg docs/assets/bi_components_logo.svg
 COPY docs/examples/server/ docs/examples/server/
