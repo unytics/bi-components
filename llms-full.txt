@@ -1585,7 +1585,7 @@ Each example answers three questions: where the dashboard renders, who writes it
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Playground](https://unytics.io/bi-components/examples/playground/) | Recorded conversations on the left, the dashboards they produced on the right, with their HTML and the system prompt. No model; everything after it is real: the sandboxed frame, queries answered on the server by a file of measures, [MetricFlow](../guides/semantic-layers.md#metricflow), the [dbt Semantic Layer](../guides/semantic-layers.md#dbt-semantic-layer), views written by the model, or [Cube](../guides/semantic-layers.md#cube), row-level security for the viewer, and a hostile dashboard being stopped. Served by the example server (FastAPI), which is also the MCP server below. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
+| [Playground](https://unytics.io/bi-components/examples/playground/) | A conversation as in Claude: the model calls the tools of the MCP server (`query_data`, `show_dashboard`, `save_artifact`), each answer shows its frozen figures in a sandboxed frame of its own, and the live dashboards it saves open in a panel, with their HTML, their versions and the system prompt. Recorded conversations, replayed through the same tools; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures, [MetricFlow](../guides/semantic-layers.md#metricflow), the [dbt Semantic Layer](../guides/semantic-layers.md#dbt-semantic-layer), views written by the model, or [Cube](../guides/semantic-layers.md#cube), row-level security for the viewer, and a hostile dashboard being stopped. Served by the example server (FastAPI), which is also the MCP server below. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
 | [Sales dashboard](sales-dashboard/index.html) | The reference page: one HTML file on a CSV file, in DuckDB-WASM. Score cards, bar, line and pie charts, a table, period and dimension filters, a light and dark switch, cross-filtering. The sandbox source shows the same `dashboard.html` in a frame. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox) |
 | [Metrics explorer](metrics-explorer/index.html) | One `<metrics-explorer>` tag on the same file, with named measures: key figures, a leaderboard per dimension, a measure over time. The view lives in the address. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/metrics-explorer) |
 
@@ -1619,7 +1619,6 @@ Each example answers three questions: where the dashboard renders, who writes it
 | [An MCP App](../guides/mcp-apps.md#run-the-example) | An MCP server in Python (FastMCP) whose answers are dashboards in the conversation of Claude or ChatGPT. Online at `https://unytics.io/bi-components/examples/mcp-app/mcp`. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
 | [A live dashboard in a Claude artifact](claude-artifact.md) | The page Claude writes when asked for a dashboard to explore: the tags of named measures and one script line. Its components call `run_queries` of the MCP server above, with the rights of whoever opens it; `save_artifact` keeps it as a page of the server. [Guide](../guides/conversations-and-artifacts.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
 | [Conversations in A2UI, json-render, Markdoc](generative-ui/README.md) | One recorded conversation in three formats: the agent places components next to the others of its interface, or writes them in its text. A reply refused by the validator and corrected, a filter sent back to the agent. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui) |
-| [A conversation that keeps its figures, and artifacts that replay](conversation-artifacts/index.html) (prototype) | A static page, the server simulated in it. One sandboxed frame for the whole thread, whose charts read the results kept in the document, with no query; one frame for the artifact panel, which replays its queries (the SQL of a view checked again by the server at each run), shows the time of its figures and refreshes them. A button plays a conversation step by step: answers with text, charts and tables in the thread, and a dashboard only when the person asks for one, written by the agent with the named measures of the engine and a period filter (no date in its SQL), then a second version with one `<source-view>` the server checks when it is saved and again at each run. Save and reopen the conversation: the same figures, no query. A Code view in each frame, in the look of the playground. A live view of the messages between the two frames and the Host. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts) |
 
 ## Engines and data, used by the examples
 
@@ -1638,7 +1637,7 @@ npm ci && npm run build
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/docs/examples/sales-dashboard/>, or any other folder of plain HTML: `sales-dashboard-sandbox`, `sandbox-semantic-layer`, `sandbox-direct-queries`, `conversation-artifacts`, `cube-sandbox` (on the Cube of the site), `supabase-sandbox` (on the project of its `config.js`). The conversations in A2UI, json-render and Markdoc also need `npm run build:examples`. The pages load ECharts and DuckDB-WASM from jsDelivr; the sandboxed frames load only `dist/bi-components.js`.
+Then open <http://localhost:8000/docs/examples/sales-dashboard/>, or any other folder of plain HTML: `sales-dashboard-sandbox`, `sandbox-semantic-layer`, `sandbox-direct-queries`, `cube-sandbox` (on the Cube of the site), `supabase-sandbox` (on the project of its `config.js`). The conversations in A2UI, json-render and Markdoc also need `npm run build:examples`. The pages load ECharts and DuckDB-WASM from jsDelivr; the sandboxed frames load only `dist/bi-components.js`.
 
 The Markdown examples are pages of the site, served by `mkdocs serve`. The FastAPI one needs the example server on another port:
 
@@ -4146,7 +4145,7 @@ import { useEffect, useRef } from 'react';
 import { embedDashboard } from '../../../../dist/bi-components-host.js';
 import { resolveQuery } from '../lib/queries.mjs';
 
-// The components the frame loads, and layout.css, echarts.js and ssf.js next to them: the build of the repository,
+// The components the frame loads, and layout.css, inter.woff2, echarts.js and ssf.js next to them: the build of the repository,
 // served by app/bi-components/[file]/route.ts. BASE_PATH: the path the app is served under ('' locally).
 const BASE = process.env.BASE_PATH || '';
 const COMPONENTS = `${BASE}/bi-components/bi-components.js`;
@@ -4409,6 +4408,8 @@ Open WebUI                                    tool server (server.py)
 ```
 
 The model writes tags and names measures. It never writes SQL, and it never writes the page that runs in Open WebUI. Its HTML only runs in the innermost frame, which has no network access.
+
+One frame per dashboard, under the message that shows it, as the [playground](../guides/conversations-and-artifacts.md#in-your-page-the-playground) and Claude do. The difference: here the dashboard is live, its queries asked of the tool server each time it is shown, with the token of the user; in the playground, a visual of the thread holds frozen figures (`query_data`, then `show_dashboard` with `table="q_..."`), and a live dashboard is an artifact, opened apart. The tool server of this example has no `query_data` yet.
 
 ## Why a tool server
 
@@ -6413,7 +6414,7 @@ Params:
 - exclude_discounts: true or false.
 ```
 
-Put it in the system prompt, where the dictionary goes. The [playground](generative-ai.md) does so: its prompt has one placeholder, `{{dictionary}}`, filled from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml).
+Put it in the system prompt, where the dictionary goes, or in the answer of a tool. The [playground](generative-ai.md) does the latter: `bi_components_reference`, a tool of its MCP server, ends with it, written from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml).
 
 ## Direct SQL
 
@@ -7285,7 +7286,7 @@ Language models are good at writing HTML. BI Components turn that into dashboard
 
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 
-The playground is a chat with recorded conversations. For each answer you can see the dashboard, the HTML behind it and the system prompt. It is not connected to a model, but everything after the model is real: the sandbox, the validation, the queries.
+The playground is a chat with recorded conversations, whose model calls the tools of an [MCP server](mcp-apps.md), as in Claude: the figures it reads are drawn in the thread, frozen, and a dashboard to explore opens in a panel, with its HTML and the prompt. It is not connected to a model, but everything after the model is real: the tools, the sandbox, the validation, the queries.
 
 ## How it fits together
 
@@ -7310,80 +7311,26 @@ The model gets a **system prompt** that describes the tags and your data diction
 
 ## The system prompt
 
-This is the prompt used by the playground. The placeholder at the end is filled with your own measures, dimensions and params: with a [file of measures](measures-and-sql.md#the-text-for-a-model), `model.prompt_text()` writes it, with what each measure means and its synonyms.
+The playground gives its model the instructions of its MCP server (`{{instructions}}`), then the lines of its page, below. The rest is a tool: `bi_components_reference` answers with the tags, the rules and the measures of the engine, generated from the code and, for the measures, from a [file of measures](measures-and-sql.md#the-text-for-a-model) (`model.prompt_text()`), with what each measure means and its synonyms. See [Conversations and artifacts](conversations-and-artifacts.md#in-your-page-the-playground).
 
 ``` text
-You build dashboards for a retail company. The person you talk to cannot code.
+You answer the questions of a retail company about its sales, in a chat page. The person you talk to cannot code.
 
-Answer with one or two plain sentences, then ONE block of HTML. No explanation of the code.
+{{instructions}}
 
-## What you write
+## In this page
 
-An HTML fragment (no <html>, <head> or <body>). It is displayed in a sandboxed frame that already
-provides the components below, and lays them out.
-
-- Never reference external scripts, styles, images or fonts: the frame cannot load them.
-- Layout: the tags in reading order, no CSS and no class: the frame lays them out (consecutive score cards
-  and filters share a row, each chart and table is a card). Start with one <h1>. <bi-row> puts
-  its children side by side; <tab-group> holds <section>s, one tab each, named by their first <h2>.
-- On paper: class="page-break" starts a new sheet, "print-only" shows an element on paper only,
-  "no-print" hides it there.
-- Use ONLY the names of the data dictionary: its measures, dimensions and params (the params are options). Any other name is refused.
-
-## Components
-
-Key figure            <score-card measure="M" compare="year"></score-card>
-Trend over time       <line-chart measure="M" time="month" compare="year"></line-chart>
-Comparison            <bar-chart measure="M" by="D" breakdown-by="D2" stacked horizontal sort-by="M" limit="10"></bar-chart>
-Share                 <pie-chart measure="M" by="D"></pie-chart>
-Two measures at once  <scatter-chart measure="M1,M2" by="D" size="M3"></scatter-chart>   (one point per value of D: M1 on X, M2 on Y)
-Distribution          <histogram-chart by="D" measure="M" bin-width="50"></histogram-chart>   (D a number, such as order_amount)
-Two dimensions        <heatmap-chart by="D1,D2" measure="M"></heatmap-chart>   (or by="D" time="month": time on X)
-Steps of a process    <funnel-chart measure="M1,M2,M3"></funnel-chart>   (each measure a step; or by="D" measure="M")
-Bridge                <waterfall-chart measure="M1,M2,M3" total="..."></waterfall-chart>   (M1 the start, the others changes; or by="D" measure="M")
-Table                 <data-table by="D" measure="M1,M2,M3" sort-by="M1" limit="20"></data-table>
-Pivot table           <data-table by="D" breakdown-by="D2" measure="M1,M2" totals></data-table>   (by="D,D3" subtotals: a subtotal per D)
-Period                <period-filter presets="all,last_month,this_quarter,last_quarter,ytd,last_year"></period-filter>
-Filter on a dimension <value-filter dimension="D" type="select" label="..."></value-filter>   (type: select | segmented)
-                      searchable for a long list; depends-on="D0" for values that follow the filter on D0
-                      type="range" for a number from-to (bounds read from the data); type="text" for "contains"
-Business switch       <option-filter option="exclude_discounts" type="toggle" label="..."></option-filter>
-
-- Several measures in a bar, line or area chart: <bar-chart measure="M1,M2" by="D" format="M2:line:right"></bar-chart>
-  (format="M2:line:right": M2 drawn as a line over the bars, on a second axis, for a rate next to an amount).
-  Two at most, never with breakdown-by, never on a pie.
-- Shares over time: <area-chart measure="M" time="month" breakdown-by="D" stacked="percent"></area-chart>.
-  A target: reference="100000:Target" on a bar, line or area chart.
-- Colors on thresholds, in a table or on a key figure: format="M:pct:bad<0.1:warn<0.2:good>=0.3" (the first rule that matches).
-- One small chart per value, with the same axes: <line-chart measure="M" time="month" repeat-by="D"></line-chart> (one measure, no breakdown-by).
-- Presets: all, today, yesterday, 7d, 30d (any number of days), 3m, 12m (months), wtd, mtd, qtd, ytd, last_week, last_month, last_quarter, last_year.
-- A measure the viewer chooses: a <select> that sets the attribute, and the chart queries again:
-  <select onchange="document.querySelector('#trend').setAttribute('measure', this.value)"><option value="M1">Label 1</option><option value="M2">Label 2</option></select>
-  <line-chart id="trend" measure="M1" time="month"></line-chart> (by the same way; or one chart per dimension).
-- time: day | week | month | quarter | year.   compare: year | month | previous.
-- Optional on charts: height="300px", title="..." (the finding, in sentence case).
-- Values on the marks: labels (each value), labels="total" (stacked bars), labels="last" (name at the end of each line).
-- Bounds of the value axis: axis="0..100000", axis="log"; for the right axis: axis="0..150000, right 0..1".
-- A band: reference="80000..100000:Target zone". Events on the time axis: annotations="2026-03-01..2026-03-15:Sale, 2026-06-12:Launch".
-- Clicking a bar, a point or a table row filters the other components. You have nothing to code for that.
-
-## Custom charts
-
-Only when no component fits. Write a <script type="module"> using the two globals of the frame, both there when it runs:
-
-    const chart = window.echarts.init(element, 'app');           // 'app' is the theme of the page
-    const { rows, meta } = await window.dashboard.query({ metrics: ['M1', 'M2'], dimensions: ['D'] });
-    window.dashboard.subscribe(render);                          // filters, period or theme changed
-    window.dashboard.filters.toggle('D', value);                 // filter the rest of the page
-
-meta.labels and meta.formats describe each measure (formats: eur, pct, int).
-
-## Data dictionary
-
-{{dictionary}}
+- Call bi_components_reference once, before your first query_data: it gives the tags, the measures and the rules.
+- Answer in one to three plain sentences, with the figures of the extract of query_data. Then draw them with
+  show_dashboard: each visual appears in the conversation, under your text, with its figures frozen.
+- There is no Claude artifact here. When the person asks for a dashboard to filter, explore or keep, call
+  save_artifact with the HTML of the artifact (named measures, filters, no table="q_..."): the page shows it in its
+  panel, next to the conversation, and its figures follow the filters and the rights of whoever looks at it. To
+  change it, call save_artifact again with artifact="its id": a new version. Say in one sentence what it shows.
+- Never write HTML in your text: the tools show it.
 ```
 
-Its "Components" section is written by hand for the playground. For your own prompt, the library publishes the same information, generated from the code and checked by its tests, so it never lags behind a release:
+For your own prompt, the library publishes the same information, generated from the code and checked by its tests, so it never lags behind a release:
 
 | File | |
 |---|---|
@@ -7476,7 +7423,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 | `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](query-engine.md#capabilities)). The reference in the prompt then leaves out what the engine refuses. |
 | `dictionary` | Or the names alone: `{ metrics, dimensions, attributes, synonyms }`. |
 | `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
-| `system` | Replace the whole system prompt. The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/server) gives its own. |
+| `system` | Replace the whole system prompt. |
 | `maxCorrections` | 2. |
 | `strictWarnings` | The warnings treated as problems: `['unknown-tag', 'unknown-attribute']`. |
 | `validate` | Another validator: `(html) => ({ errors, warnings })`. |
@@ -8276,14 +8223,26 @@ The page names no source. `bi-components.js` sees `window.claude.use` and instal
 
 **In your own application**, a dashboard written by a model goes in `embedDashboard`: one sandboxed iframe with no network, whose queries the Host answers (`resolveQuery`), with the session of the page. See the [sandbox setup](sandbox.md).
 
+## In your page: the playground
+
+The [playground](https://unytics.io/bi-components/examples/playground/) is this model in a page of your own, the Host. Its model calls the same tools as a model in Claude, `bi_components_reference`, `query_data`, `show_dashboard` and `save_artifact`, from the same MCP server (`agent.py` of the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) calls it through the in-memory client of FastMCP): there is no second set of tools to keep in step.
+
+- **The thread** holds the messages. Each visual of `show_dashboard` is a sandboxed frame of its own (`embedDashboard`), under the text of its answer, with its frozen figures: it sends no query, and its `resolveQuery` refuses any.
+- **The panel** shows the artifacts `save_artifact` keeps: a card in the thread opens a version. Its frame asks the Host, which sends the queries to `/api/queries`, with the rights of the viewer, as the page `/artifacts/{id}`.
+- **One look.** The playground, the page `/artifacts/{id}` and your own Host link `conversation.css` (the thread, the visual cards, the panel), and `embedDashboard` gives every frame `layout.css` and Inter: a visual looks the same in Claude, in the playground, on the page of an artifact and on a static page.
+
+Another chat can follow the same model: one frame per visual, its figures written in it, and the live dashboards apart. The [Open WebUI example](../examples/open-webui.md) already shows one frame per dashboard, but a live one, whose queries its page asks the server with a signed token.
+
 ## Who loads what, who runs the queries
 
 | Context | Who loads which files | Who runs the queries |
 |---|---|---|
 | A conversation in an MCP client (Claude, ChatGPT) | The client shows `ui://bi-components/dashboard.html`; it loads `bi-components-host.js` from our server, and its frame loads `bi-components.js`, `layout.css` and `echarts.js` at the version of the result, from jsDelivr, or from the server for its own version | Nobody: the figures are in the result. `query_data` ran them before, on the server, with the rights of the person who converses |
 | A Claude artifact | Its script line loads `bi-components.js` from jsDelivr, at the exact version; the library adds `layout.css` and Inter from the same folder, and loads `echarts.js` when a chart needs it | `run_queries` of the first declared connector that has it, through `window.claude.use("mcp")`, with the viewer's connection and rights |
-| A saved artifact, `/artifacts/{id}` | A Host page of the server imports its `bi-components-host.js`; `embedDashboard` gives its frame the server's `bi-components.js` and `layout.css`, in place of the script line | The Host, through `/api/queries` on the server, the same function as `run_queries`, with the rights of the viewer; the frame has no network |
-| Your application | The Host page imports `bi-components-host.js`; `embedDashboard` gives its frame `bi-components.js` and `layout.css` | The Host (`resolveQuery`), with the session of the page; the frame has no network |
+| A saved artifact, `/artifacts/{id}` | A Host page of the server imports its `bi-components-host.js`; `embedDashboard` gives its frame the server's `bi-components.js`, `layout.css` and Inter, in place of the script line | The Host, through `/api/queries` on the server, the same function as `run_queries`, with the rights of the viewer; the frame has no network |
+| The playground, a visual of the thread | The page imports `bi-components-host.js` and links `conversation.css`; `embedDashboard` gives each frame `bi-components.js`, `layout.css` and Inter | Nobody: `query_data` ran them, its figures are in the frame |
+| The playground, the panel | The same | The Host, through `/api/queries`, with the rights of the viewer the page names and the engine it chose |
+| Your application | The Host page imports `bi-components-host.js`; `embedDashboard` gives its frame `bi-components.js`, `layout.css` and Inter | The Host (`resolveQuery`), with the session of the page; the frame has no network |
 | A plain page, `<source-table>` | The script line; DuckDB-WASM from jsDelivr when the first query needs it. `<source-table>` is the only tag that installs it | DuckDB-WASM, in the browser, on the files of the page |
 | A plain page, `<source-view>` | Nothing more: it is no connector | The connector of the page: a view of DuckDB-WASM with `<source-table>`; sent with each query with `<source-api>` and in a Claude artifact, for the server to check and run; not supported by Cube and Supabase |
 | A plain page, `<source-api>` | The script line | Your backend, one `POST` per batch of queries |
@@ -8390,7 +8349,7 @@ https://unytics.io/bi-components/examples/mcp-app/mcp
 
 Add it in Claude or ChatGPT as a custom connector ([Connect it](#connect-it)), or open it with `npx @modelcontextprotocol/inspector`. It is [not yet checked in a client](#what-was-tested).
 
-One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css` and `echarts.js` its frames load) and the font of the dashboards (`/mcp/static/fonts/inter.css` and the file of [Inter](https://rsms.me/inter/), under the SIL Open Font License, from the npm package `@fontsource-variable/inter`), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs, and a font too:
+One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css`, `echarts.js` and `inter.woff2` its frames load: `embedDashboard` gives every frame the font of `layout.css`, [Inter](https://rsms.me/inter/), under the SIL Open Font License), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs, and a font too:
 
 ``` python
 mcp_app = mcp.http_app(path=mcp_path, stateless_http=True, json_response=True)
@@ -8582,16 +8541,20 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         return [f"line {problem['line']}: {problem['message']}" if problem.get("line") else problem["message"] for problem in problems]
 
 
-    def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, public_url: str, context: str = "") -> FastMCP:
+    def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, public_url: str, context: str = "",
+                   artifact_url: Callable[[dict], str] | None = None) -> FastMCP:
         """The MCP server: its tools and the ui:// resource of its interface, on `engine`, keeping the results of
         query_data in `results` and the saved artifacts in `artifacts` (stores.py). `public_url` is the public address of
-        the MCP endpoint: the interface loads the library from PUBLIC_URL/static/. `context` tells the model the data."""
+        the MCP endpoint: the interface loads the library from PUBLIC_URL/static/. `context` tells the model the data.
+        `artifact_url(saved)`: the address save_artifact gives for a saved artifact, PUBLIC_URL/artifacts/{id} by default
+        (the playground gives its own page: playground.py)."""
         script = f"{public_url}/static/bi-components-host.js"
-        # What every dashboard gets, in its frame, besides layout.css: the font (its stylesheet, and the file it loads,
-        # which the policy of the frame must name too). See server.py.
-        resources = [f"{public_url}/static/fonts/inter.css", f"{public_url}/static/fonts/inter-latin-wght-normal.woff2"]
         measures = getattr(engine, "measures", None)
         views = getattr(engine, "registry", None)
+        # What a refusal of query_data says of the data: the names the engine declares, and the tables its SQL may read
+        dictionary = engine.capabilities.get("dictionary") or {}
+        measure_names = ", ".join(item["name"] for item in dictionary.get("measures", [])[:12])
+        tables = ", ".join((engine.capabilities.get("views") or {}).get("tables", {})) or "no table"
 
         def stored(result: str) -> dict | None:
             """The entry of a result: in memory, or computed again from its query (data that do not change, see above)."""
@@ -8614,12 +8577,12 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
 
         @mcp.resource(
             RESOURCE_URI, name="dashboard", title="Dashboard",
-            app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(script, resources, versions=True)), prefers_border=False),
+            app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(script, versions=True)), prefers_border=False),
         )
         def dashboard_page() -> str:
             """The interface of the visuals of the conversation: it shows the result of show_dashboard, frozen figures with
             their rows. The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
-            return mcp_app_page(script, resources=resources, host_styles=False, version=VERSION)
+            return mcp_app_page(script, host_styles=False, version=VERSION)
 
         @mcp.tool(title="How to write a dashboard", annotations=read_only)
         def bi_components_reference() -> str:
@@ -8629,16 +8592,16 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
 
         @mcp.tool(title="Read figures", annotations=read_only)
         def query_data(
-            measures: Annotated[list[str], Field(description="Named measures: revenue, tickets, basket")] = [],  # noqa: B006
-            by: Annotated[list[str], Field(description="Dimensions: region, store")] = [],  # noqa: B006
+            measures: Annotated[list[str], Field(description="Named measures, as bi_components_reference lists them")] = [],  # noqa: B006
+            by: Annotated[list[str], Field(description="Dimensions, as bi_components_reference lists them")] = [],  # noqa: B006
             time: Annotated[str | None, Field(description="day, week, month, quarter or year: one row per period (a column date)")] = None,
             period: Annotated[list[str] | None, Field(description="[first day, last day], as YYYY-MM-DD")] = None,
-            filters: Annotated[dict[str, Any] | None, Field(description='{dimension: value or [values]}, e.g. {"region": "North"}')] = None,
+            filters: Annotated[dict[str, Any] | None, Field(description="{dimension: value or [values]}")] = None,
             sort: Annotated[str | None, Field(description='A measure or a dimension, then asc or desc: "revenue desc"')] = None,
             limit: Annotated[int | None, Field(description="The number of rows")] = None,
-            sql: Annotated[str | None, Field(description="Instead of measures: one SELECT on the table sales (DuckDB), for what the measures cannot say")] = None,
+            sql: Annotated[str | None, Field(description="Instead of measures: one SELECT (DuckDB) on the tables bi_components_reference lists, for what the measures cannot say")] = None,
         ) -> ToolResult:
-            """Runs a query on the sales and gives you an extract of its result: the columns, at most 20 rows, the totals,
+            """Runs a query on the data and gives you an extract of its result: the columns, at most 20 rows, the totals,
             the number of rows, and its name (q_ and 8 hexadecimal digits). Write your figures from this extract only. To
             draw the result, cite its name in show_dashboard: table="q_...", by and measure naming its columns."""
             request = {"measures": measures, "by": by, "time": time, "period": period, "filters": filters, "sort": sort, "limit": limit, "sql": sql}
@@ -8647,7 +8610,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
                 if sql and (measures or by or time or period or filters):
                     raise ValueError("Give sql, or measures with by, time, period and filters: not both.")
                 if not sql and not measures:
-                    raise ValueError("Give measures (revenue, tickets, basket), or sql: one SELECT on sales.")
+                    raise ValueError(f"Give measures ({measure_names}), or sql: one SELECT on {tables}.")
                 spec = normalized(engine, request)
                 entry = compute(engine, spec, rights)
                 whole = totals(engine, spec, rights)
@@ -8761,7 +8724,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
                 saved = artifacts.save(title=title, html=written, author=identity.author(), artifact=artifact)
             except KeyError:
                 return refused(f"No artifact {str(artifact)[:40]} was saved on this server: leave artifact out to save a new one.")
-            url = f"{public_url}/artifacts/{saved['id']}"
+            url = artifact_url(saved) if artifact_url else f"{public_url}/artifacts/{saved['id']}"
             return ToolResult(
                 content=text(f"Artifact {json.dumps(title)} saved, version {saved['version']}: {url}"),
                 structured_content={"id": saved["id"], "version": saved["version"], "url": url},
@@ -8826,9 +8789,6 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     PLAYGROUND_PATH = os.environ.get("PLAYGROUND_PATH", "").strip("/")
     # The files of the library the interface of the MCP App loads: dist/ of the repository, or of the image
     STATIC = Path(os.environ.get("STATIC_DIR", HERE.parents[2] / "dist"))
-    # Inter (SIL Open Font License), the font of the dashboards of the MCP App: the file of the npm package
-    # @fontsource-variable/inter (a devDependency of the repository, copied in the image). Latin: French, the euro sign.
-    FONTS = Path(os.environ.get("FONTS_DIR", HERE.parents[2] / "node_modules" / "@fontsource-variable" / "inter" / "files"))
 
 
     # ==================================================================================================== Configuration
@@ -8844,41 +8804,41 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         .add("measures", "File of measures", "measures.yaml, compiled to SQL by the Python package", measures_engine(orders))
         .add("metricflow", "MetricFlow", "The semantic layer of dbt, on the dbt project of the examples", *metricflow_engine(orders))
         .add("dbt_sl", "dbt Semantic Layer", "The same dbt project, served by dbt Cloud", *dbt_semantic_layer_engine())
-        # The views a model writes are signed by the server with BIC_VIEWS_SECRET (the same for every instance). Without
-        # it, a key derived from a public text: the views of a token are checked again whenever it is read, so a token
-        # written by someone else runs no more than a model could write, on the public sample orders.
+        # The views a model writes come with each query of their dashboard, and are checked again at each run
         .add("explore", "Exploration (views)", "The file of measures, and views the model writes, run on DuckDB",
-             DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000,
-                          secret=os.environ.get("BIC_VIEWS_SECRET") or hashlib.sha256(b"bi-components playground: public sample orders").hexdigest()))
+             DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000))
     )
     cube = CubeFromThePage()   # asked by the playground page itself, from the browser
 
-    # 2. Where results and saved artifacts are kept (stores.py). In memory: one instance at most.
+    # 2. Where results and saved artifacts are kept (stores.py). In memory: one instance at most. The dashboards the
+    #    model of the playground saves are kept apart: their queries go to the engines of the playground.
     results = MemoryResultStore()
     artifacts = MemoryArtifactStore()
+    playground_artifacts = MemoryArtifactStore()
 
     # 3. Who is looking, and their rights (identity.py). The demo has no sign-in.
     identity = DemoIdentity()
 
-    # 4. The model of the playground (agent.py): BIC_MODEL="module:function", or none.
-    agent = Agent(*model_from_env(), measures=ORDERS_MEASURES, engines=engines, cube=cube)
-
-    # 5. What the model is told of the data of the MCP tools
+    # 4. What the model is told of the data: of the MCP tools, and of the playground
     months = [row[0] for row in sales.execute("select distinct strftime(date, '%Y-%m') from sales order by 1").fetchall()]
     last_day = sales.execute("select max(date) from sales").fetchone()[0].isoformat()
     CONTEXT = (f"## The data\n\nFake sales of twelve stores, one row per store and per day, for the months {', '.join(months)}. "
                f"Today is {today().isoformat()}: the data end yesterday, {last_day}.")
+    first_order, last_order = (day.isoformat() for day in orders.execute("select min(date), max(date) from orders").fetchone())
+    ORDERS_CONTEXT = (f"## The data\n\nThe sample orders of an online optician, one row per order, from {first_order} to {last_order}, "
+                      "in five countries. A <period-filter> of a live dashboard: presets and no default (the page opens on the last "
+                      "six months of the data).")
+
+    # 5. The model of the playground (agent.py): BIC_MODEL="module:function", or none. It calls the same tools as the
+    #    MCP endpoint, on the engine and with the rights the page chooses, and saves its dashboards in playground_artifacts.
+    agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=playground_artifacts, cube=cube,
+                  context=ORDERS_CONTEXT, public_url=PUBLIC_URL)
 
 
     # ==================================================================================================== The app
 
     # The type of the file, whatever the system knows: python:3.13-slim has no /etc/mime.types, and Python 3.13 no woff2
     mimetypes.add_type("font/woff2", ".woff2")
-    FONT_CSS = (
-        '@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; '
-        'src: url("inter-latin-wght-normal.woff2") format("woff2"); }\n'
-        ':root { --bic-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }\n'
-    )
     # The interface files of the playground never change while the server runs: asked by their fingerprint, kept for good
     IMMUTABLE = "public, max-age=31536000, immutable"
 
@@ -8888,14 +8848,14 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         apps of React, Vue and Svelte)."""
         profile: str | None = None   # who is looking; a real application reads it from the signed-in session (identity.py)
         engine: str | None = None    # the id of an engine of the page; the default for any other value
-        views: str | None = None     # "explore": the token of the views of the dashboard, which the server checked and signed
-        queries: dict[str, Any]
+        queries: dict[str, Any]      # a query on a view of the dashboard carries its SQL (view), checked at each run
 
 
     class Question(BaseModel):
         question: str
-        history: list[Any] = []
-        engine: str | None = None    # "cube": the model is told the data model of Cube; "explore": it may write views
+        history: list[Any] = []      # the messages /api/ask gave back: the questions, the calls of the model, their results
+        engine: str | None = None    # the engine of the tools: "cube" checks against what Cube declares; "explore" reads views
+        profile: str | None = None   # who asks: query_data reads with their rights
 
 
     def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
@@ -8957,11 +8917,6 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         def artifact_script() -> FileResponse:
             return FileResponse(HERE / "static" / "artifact.js", media_type="text/javascript", headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
 
-        @app.get(f"{mcp_path}/static/fonts/inter.css")
-        def font_stylesheet() -> Response:
-            return Response(FONT_CSS, media_type="text/css", headers={"Cache-Control": "public, max-age=3600"})
-
-        app.mount(f"{mcp_path}/static/fonts", StaticFiles(directory=FONTS, check_dir=False), name="fonts")
         app.mount(f"{mcp_path}/static", StaticFiles(directory=STATIC, check_dir=False), name="static")
 
         # --- the playground page and its API ---
@@ -9004,21 +8959,34 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
                 run_queries. Each query was already checked in the page by embedDashboard; it is checked again here."""
                 engine_id, chosen = playground.engines.get(batch.engine)
                 rights = identity.rights(batch.profile)
-                # The views of the dashboard travel as the token the server signed (explore only)
-                resolve = (lambda spec: chosen.query(spec, rights, views=batch.views)) if engine_id == "explore" else (lambda spec: chosen.query(spec, rights))
                 started = time.perf_counter()
                 try:
-                    answers = answer_queries(batch.queries, resolve)
+                    answers = answer_queries(batch.queries, lambda spec: chosen.query(spec, rights))
                 except ValueError as error:
                     raise HTTPException(status_code=422, detail=str(error)) from error
                 figures = {"total": len(answers), "engine_ms": round((time.perf_counter() - started) * 1000, 1), "engine": playground.engines.names[engine_id]["name"]}
                 return {"answers": answers, "last_batch": figures}
 
+            @router.get("/api/reference")
+            def reference(engine: str | None = None) -> dict:
+                """What the tool bi_components_reference answers the model with the engine chosen: the Prompt view."""
+                return {"engine": playground.agent.engine_id(engine), "reference": playground.agent.reference(engine)}
+
+            @router.get("/api/artifacts/{artifact}")
+            def saved_artifact(artifact: str, version: int | None = None) -> dict:
+                """A dashboard the model of the playground saved (save_artifact gives its address, ?artifact=...): the page
+                shows it in its panel. Its HTML is data, shown in a sandboxed frame only."""
+                saved = playground.artifacts.get(artifact, version)
+                if saved is None:
+                    raise HTTPException(status_code=404, detail="No such artifact")
+                return {**saved, "versions": len(playground.artifacts.versions(artifact))}
+
             @router.post("/api/ask")
             def ask(body: Question) -> dict:
-                """The conversation loop of the package: the model writes, the validator checks, the model corrects."""
+                """The loop of agent.py: the model calls the tools of the MCP server (query_data, show_dashboard,
+                save_artifact), whose refusals it reads and corrects, until it answers."""
                 try:
-                    return playground.agent.ask(body.question, body.history, engine_id=body.engine)
+                    return playground.agent.ask(body.question, body.history, engine_id=body.engine, profile=body.profile)
                 except LookupError as error:
                     raise HTTPException(status_code=404, detail=str(error)) from error
                 except ValueError as error:
@@ -9160,7 +9128,7 @@ What the library and the example are tested for:
 **Not yet tested in Claude nor in ChatGPT.** What depends on the client:
 
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
-2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js` and `layout.css` next to it, and the font, from the server itself (`https://unytics.io` for the online one). A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client, for stylesheets and fonts too (`style-src`, `font-src`), as the specification says. The font is a file, not a `data:` address, which the policy of the specification does not allow for fonts.
+2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js`, `layout.css` and `inter.woff2` next to it, from the server itself (`https://unytics.io` for the online one). A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client, for stylesheets and fonts too (`style-src`, `font-src`), as the specification says. The font is a file, not a `data:` address, which the policy of the specification does not allow for fonts.
 3. **Calls of `run_queries`.** A Claude artifact makes one call per render and one per click; a visual of the conversation, none.
 4. **The length of the reference.** It is about 14,000 characters for an engine of named measures, 16,500 with everything, returned by a tool rather than written in a description.
 
@@ -9886,7 +9854,7 @@ It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to
 
 **A Host** gives `layout.css` to every frame, from the folder of `bi-components.js`; `layout: false` leaves it out: see [In a sandboxed frame](#in-a-sandboxed-frame).
 
-**A model**: one line of the system prompt is enough. The playground says: *the tags in reading order, no CSS and no class: the frame lays them out. `<bi-row>` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line.
+**A model**: one line of the system prompt is enough. The reference of the playground's MCP server says: *the tags in reading order, no CSS and no class: the frame lays them out. `<bi-row>` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line.
 
 ### Make it yours
 
@@ -10175,7 +10143,7 @@ The same script, with two differences:
 - **Nothing can be imported.** The frame cannot download a module by its address. ECharts is there for any dashboard that mentions `echarts`, before its scripts run; a library you want every dashboard to have goes in the [`resources`](customization.md#in-a-sandboxed-frame) of the Host, as a classic script.
 - **A failure is reported to the Host**, through `onRuntimeError`, which is how a generated script gets corrected.
 
-The system prompt of the playground teaches a model these few lines: see [Generative AI](generative-ai.md#the-system-prompt). Every member of `window.dashboard` is listed in the [JavaScript API](api.md#windowdashboard).
+See [Generative AI](generative-ai.md#the-system-prompt) to teach a model these few lines. Every member of `window.dashboard` is listed in the [JavaScript API](api.md#windowdashboard).
 
 ---
 

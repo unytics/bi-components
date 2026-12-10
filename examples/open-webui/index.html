@@ -1392,34 +1392,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/conversation-artifacts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A conversation that keeps its figures (prototype)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2838,6 +2810,7 @@
                                                                     names only, rights of the user
 </code></pre></div>
 <p>The model writes tags and names measures. It never writes SQL, and it never writes the page that runs in Open WebUI. Its HTML only runs in the innermost frame, which has no network access.</p>
+<p>One frame per dashboard, under the message that shows it, as the <a href="../../guides/conversations-and-artifacts/#in-your-page-the-playground">playground</a> and Claude do. The difference: here the dashboard is live, its queries asked of the tool server each time it is shown, with the token of the user; in the playground, a visual of the thread holds frozen figures (<code>query_data</code>, then <code>show_dashboard</code> with <code>table="q_..."</code>), and a live dashboard is an artifact, opened apart. The tool server of this example has no <code>query_data</code> yet.</p>
 <h2 id="why-a-tool-server">Why a tool server<a class="headerlink" href="#why-a-tool-server" title="Permanent link">¶</a></h2>
 <p>Open WebUI 0.14.0 (7 December 2026) has four ways to show something richer than text in a conversation. They were read in its source, at that version:</p>
 <table>

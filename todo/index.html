@@ -1244,34 +1244,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/conversation-artifacts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A conversation that keeps its figures (prototype)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2729,9 +2701,9 @@
 <h2 id="le-detail">Le détail<a class="headerlink" href="#le-detail" title="Permanent link">¶</a></h2>
 <h3 id="1-le-modele-lit-les-chiffres-decisions-et-brief">1 · Le modèle lit les chiffres : décisions et brief<a class="headerlink" href="#1-le-modele-lit-les-chiffres-decisions-et-brief" title="Permanent link">¶</a></h3>
 <ul>
-<li><strong>État</strong> : le <a href="https://unytics.io/bi-components/examples/conversation-artifacts/">prototype en ligne</a> fait foi sur l'architecture ; le <strong><a href="done/model-reads-data/">document de cadrage</a></strong>, archivé le 10 décembre 2026 (ce qu'il décide vit désormais dans les guides <a href="../guides/conversations-and-artifacts/">Conversations and artifacts</a> et <a href="../guides/mcp-apps/">MCP Apps</a>), garde le modèle en bref (§1), les règles (§2), le plan (§3) et <strong>dix-sept décisions ouvertes</strong>, chacune avec une recommandation (§4) : plafonds, filtres dans le fil, <code>save_artifact</code>, carte sans Host, cadence de <code>refresh</code>, moteurs sans SQL, Open WebUI et le premier client, signer l'état, partage de conversation, dates du playground, valeur par défaut d'un filtre de période, noms lisibles des requêtes, badge « Exploratoire » dans le fil, <code>conversation.css</code> dans le package Python, polices du playground, partage avec les droits de l'auteur, droits par colonne.</li>
+<li><strong>État</strong> : le <a href="https://unytics.io/bi-components/examples/playground/">playground</a> fait foi sur l'architecture (ses outils sont ceux du serveur MCP ; le prototype statique est retiré) ; le <strong><a href="done/model-reads-data/">document de cadrage</a></strong>, archivé le 10 décembre 2026 (ce qu'il décide vit désormais dans les guides <a href="../guides/conversations-and-artifacts/">Conversations and artifacts</a> et <a href="../guides/mcp-apps/">MCP Apps</a>), garde le modèle en bref (§1), les règles (§2), le plan (§3) et <strong>dix-sept décisions ouvertes</strong>, chacune avec une recommandation (§4) : plafonds, filtres dans le fil, <code>save_artifact</code>, carte sans Host, cadence de <code>refresh</code>, moteurs sans SQL, Open WebUI et le premier client, signer l'état, partage de conversation, dates du playground, valeur par défaut d'un filtre de période, noms lisibles des requêtes, badge « Exploratoire » dans le fil, <code>conversation.css</code> dans le package Python, polices du playground, partage avec les droits de l'auteur, droits par colonne.</li>
 <li><strong>Pourquoi</strong> : le modèle ne voit jamais les données ; il ne peut ni interpréter ni raconter. Claude Data et le Data agent de ChatGPT le font déjà : le faire évite d'être en retard, ce qui est à nous, ce sont les droits portés par l'application, les lecteurs sans compte et n'importe quel moteur. Voir le <a href="strategy/#pari-1-le-modele-lit-les-chiffres-puis-les-dessine">pari 1</a>.</li>
-<li><strong>Décidé</strong> : le Host, <strong>une</strong> iframe pour tout le fil, <strong>une</strong> iframe de panneau d'artefact réutilisée ; elles ne se parlent jamais. L'agent lit par <code>query_data</code> (requête sémantique ou SQL vérifié) et reçoit <code>q_…</code>, le schéma et des lignes bornées. Le fil est un document autonome : une entrée d'état par résultat, écrite par le Host seul, citée par <code>table="q_…"</code> sans ré-agrégation ; rouvrir, c'est les mêmes chiffres sans requête. L'artefact naît sur demande seulement, n'a pas d'état, rejoue avec les droits de qui regarde, avec l'heure et « Actualiser » ; une modification est une nouvelle version. Un artefact s'écrit avec des mesures d'abord, sans valeur de filtre en dur ; le SQL d'une <code>&lt;source-view&gt;</code> est revérifié et soumis aux droits de qui regarde à chaque exécution, les filtres de page arrivent à côté, en noms et valeurs ; pas de signature dans la première version.</li>
+<li><strong>Décidé</strong> : le Host, <strong>une</strong> iframe par visuel du fil (chiffres figés), <strong>une</strong> iframe de panneau d'artefact réutilisée ; elles ne se parlent jamais. L'agent lit par <code>query_data</code> (requête sémantique ou SQL vérifié) et reçoit <code>q_…</code>, le schéma et des lignes bornées. Le fil est un document autonome : une entrée d'état par résultat, écrite par le Host seul, citée par <code>table="q_…"</code> sans ré-agrégation ; rouvrir, c'est les mêmes chiffres sans requête. L'artefact naît sur demande seulement, n'a pas d'état, rejoue avec les droits de qui regarde, avec l'heure et « Actualiser » ; une modification est une nouvelle version. Un artefact s'écrit avec des mesures d'abord, sans valeur de filtre en dur ; le SQL d'une <code>&lt;source-view&gt;</code> est revérifié et soumis aux droits de qui regarde à chaque exécution, les filtres de page arrivent à côté, en noms et valeurs ; pas de signature dans la première version.</li>
 <li><strong>Fait quand</strong> : le mainteneur a tranché les décisions ouvertes, et un premier jeu de vingt vraies questions qui demandent une lecture (« pourquoi ça baisse ? ») est écrit.</li>
 </ul>
 <h3 id="2-le-modele-lit-les-chiffres-les-premieres-pr">2 · Le modèle lit les chiffres : les premières PR<a class="headerlink" href="#2-le-modele-lit-les-chiffres-les-premieres-pr" title="Permanent link">¶</a></h3>
@@ -2783,7 +2755,7 @@
 <ul>
 <li><strong>Créer la release GitHub <code>v1.10.0</code></strong> : npm et PyPI ont 1.10.0, le tag et la release manquent (le tag n'a pas pu être poussé par <code>GITHUB_TOKEN</code>).</li>
 <li><strong>Supprimer les services Cloud Run</strong> <code>bi-components-copilotkit</code>, <code>bi-components-streamlit</code> et <code>bi-components-cube-backend</code>, et les images <code>cube-backend</code> et <code>copilotkit</code>. <strong>Garder</strong> l'image <code>streamlit</code>.</li>
-<li><strong>Vérifier <code>BIC_VIEWS_SECRET</code></strong> sur le dépôt : le déploiement du playground s'en sert quand il existe (#111) ; sinon, les jetons de vues dépendent d'un secret par défaut.</li>
+<li><strong>Supprimer le secret <code>BIC_VIEWS_SECRET</code></strong> du dépôt s'il existe : le playground n'a plus de jetons de vues (le SQL d'une vue voyage avec chaque requête et le serveur le revérifie), le déploiement ne le lit plus.</li>
 <li><strong>Le cache de la zone Cloudflare</strong> : Browser TTL « respect existing headers », règles de cache par chemin, puis retirer la règle de contournement.</li>
 </ul>
 <h3 id="7-verifications-sur-de-vrais-comptes">7 · Vérifications sur de vrais comptes<a class="headerlink" href="#7-verifications-sur-de-vrais-comptes" title="Permanent link">¶</a></h3>

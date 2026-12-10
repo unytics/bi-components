@@ -1250,34 +1250,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/conversation-artifacts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A conversation that keeps its figures (prototype)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2912,7 +2884,7 @@ Time column: date.
 Params:
 - exclude_discounts: true or false.
 </code></pre></div>
-<p>Put it in the system prompt, where the dictionary goes. The <a href="../generative-ai/">playground</a> does so: its prompt has one placeholder, <code>{{dictionary}}</code>, filled from <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml">its file of measures</a>.</p>
+<p>Put it in the system prompt, where the dictionary goes, or in the answer of a tool. The <a href="../generative-ai/">playground</a> does the latter: <code>bi_components_reference</code>, a tool of its MCP server, ends with it, written from <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml">its file of measures</a>.</p>
 <h2 id="direct-sql">Direct SQL<a class="headerlink" href="#direct-sql" title="Permanent link">¶</a></h2>
 <p>A tag written with <code>table="orders"</code> names a table and writes SQL expressions on its columns: <code>measure="sum(revenue)"</code>, <code>by="strftime(date, '%Y')"</code>, <code>measure="sum(revenue) / sum(quantity) as item_price"</code>. Each attribute holds one expression, never a statement.</p>
 <h3 id="in-the-browser_1">In the browser<a class="headerlink" href="#in-the-browser_1" title="Permanent link">¶</a></h3>

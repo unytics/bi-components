@@ -1250,34 +1250,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/conversation-artifacts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A conversation that keeps its figures (prototype)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -3060,7 +3032,7 @@
 <p>It is <code>dist/layout.css</code> in the npm package (<code>bi-components/layout.css</code>), next to <code>bi-components.js</code> on this site, and in the static files of the Python package. Without <code>data-theme</code> on <code>&lt;html&gt;</code>, the page follows the light or dark mode of the system.</p>
 <p><strong>A page of its own</strong> that loads <code>bi-components.js</code> with a classic <code>&lt;script&gt;</code> (a plain HTML page, served or opened from disk at a <code>file://</code> address, a Claude artifact) gets <code>layout.css</code> and the font Inter (<code>inter.woff2</code>) from the folder of that script, unless it links a <code>layout.css</code> itself: the same tags look as in a frame. <code>&lt;script src=".../bi-components.js" data-layout="false"&gt;</code> leaves both out. A module, or a bundle of your application, adds nothing, nor a script at a <code>blob:</code> or <code>data:</code> address. Opened from disk, a browser may refuse the font (Firefox does): the page then uses the system font.</p>
 <p><strong>A Host</strong> gives <code>layout.css</code> to every frame, from the folder of <code>bi-components.js</code>; <code>layout: false</code> leaves it out: see <a href="#in-a-sandboxed-frame">In a sandboxed frame</a>.</p>
-<p><strong>A model</strong>: one line of the system prompt is enough. The playground says: <em>the tags in reading order, no CSS and no class: the frame lays them out. <code>&lt;bi-row&gt;</code> puts its children side by side; <code>&lt;tab-group&gt;</code> holds <code>&lt;section&gt;</code>s, one tab each, named by their first <code>&lt;h2&gt;</code>.</em> The reference of the components (<code>componentsReference</code>) carries the same line.</p>
+<p><strong>A model</strong>: one line of the system prompt is enough. The reference of the playground's MCP server says: <em>the tags in reading order, no CSS and no class: the frame lays them out. <code>&lt;bi-row&gt;</code> puts its children side by side; <code>&lt;tab-group&gt;</code> holds <code>&lt;section&gt;</code>s, one tab each, named by their first <code>&lt;h2&gt;</code>.</em> The reference of the components (<code>componentsReference</code>) carries the same line.</p>
 <h3 id="make-it-yours">Make it yours<a class="headerlink" href="#make-it-yours" title="Permanent link">¶</a></h3>
 <p>Three levels, from the smallest change, in a page of your own or from a Host:</p>
 <ol>

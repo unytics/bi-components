@@ -19,13 +19,18 @@
    the assistant) and --bic-conversation-accent (the icon of the card on screen).
 
    Its selectors are elements, with one attribute or one class at most: a rule of yours wins when it comes after
-   this file. The playground and the example conversation-artifacts link it, and add only their own page around
-   it. The package publishes it as `bi-components/conversation.css` (dist/conversation.css). */
+   this file. The pages of a Host share it: the playground (its thread and its panel) and the page of a saved
+   artifact (its panel) link it, and add only their own page around it. Their dashboards share layout.css and Inter,
+   which embedDashboard gives every frame: one look, wherever a dashboard is shown. The package publishes it as
+   `bi-components/conversation.css` (dist/conversation.css), next to Inter (dist/inter.woff2), the font it declares. */
+
+/* Inter (SIL Open Font License, dist/inter-LICENSE.txt), next to this file: the font of the Host, as of the frames */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("inter.woff2") format("woff2"); }
 
 bi-conversation {
   display: flex; flex-direction: column; gap: 22px;
   max-width: 46rem; margin: 0 auto; padding: 12px 24px 40px;
-  font: 400 14px/1.4 var(--bic-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  font: 400 14px/1.4 var(--bic-font, "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   color: var(--bic-fg, light-dark(#141413, #e9ecf5));
 }
 bi-message { display: block; }
@@ -62,6 +67,26 @@ bi-message[pending]::after {
 }
 @keyframes bi-pending { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { bi-message[pending]::after { animation: none; opacity: .6; } }
+
+/* A visual of the answer: frozen figures (the result of show_dashboard), in a sandboxed frame of its own, under the
+   text, as Claude shows it. The Host puts the frame of embedDashboard in it; the cards are those of layout.css, in
+   the frame. A <figcaption> before the frame names it. */
+bi-visual { display: block; margin: 6px 0 14px; }
+bi-visual > figcaption { margin: 0 0 6px; font-size: 12.5px; color: var(--bic-muted, light-dark(#73726c, #a2aac0)); }
+bi-visual iframe { display: block; width: 100%; border: 0; }
+
+/* The calls of the model under an answer (query_data, show_dashboard...): a line that opens on what was sent and
+   what came back. data-error on an item: a refusal, which the model read and corrected. */
+bi-tool-calls { display: block; margin: 2px 0 12px; font-size: 12.5px; color: var(--bic-muted, light-dark(#73726c, #a2aac0)); }
+bi-tool-calls > details > summary { cursor: pointer; padding: 2px 0; }
+bi-tool-calls ol { margin: 6px 0 0; padding: 0 0 0 18px; }
+bi-tool-calls li { margin: 0 0 6px; }
+bi-tool-calls li > b { font-weight: 600; color: var(--bic-fg, light-dark(#141413, #e9ecf5)); }
+bi-tool-calls li[data-error] > b { color: var(--bic-error, light-dark(#b42318, #f97066)); }
+bi-tool-calls code {
+  display: block; margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere;
+  font: 400 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
 
 /* The card of a dashboard the assistant made: a click opens it */
 bi-artifact-card { display: block; width: min(100%, 26rem); margin-top: 14px; }
@@ -115,13 +140,15 @@ bi-artifact-card > [aria-current="true"] .bic-artifact-card-icon {
    comment">. */
 bi-artifact-panel {
   flex: 1.45 1 0; min-width: 0; display: flex; flex-direction: column; margin: 8px 8px 8px 0; overflow: hidden;
+  font-family: var(--bic-font, "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  color: var(--bic-fg, light-dark(#141413, #e9ecf5));
   background: var(--bic-bg, light-dark(#ffffff, #11162a));
   border: 1px solid var(--bic-border, light-dark(#e3e0d5, #2f3846)); border-radius: 16px;
   box-shadow: 0 2px 14px rgba(20, 20, 19, .05);
 }
 bi-panel-header {
   flex: none; height: 48px; display: flex; align-items: center; gap: 6px; padding: 0 12px; box-sizing: border-box;
-  font: 400 14px/1.4 var(--bic-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  font: 400 14px/1.4 var(--bic-font, "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   color: var(--bic-fg, light-dark(#141413, #e9ecf5));
 }
 bi-artifact-panel > bi-panel-header { gap: 10px; padding: 0 8px 0 10px; border-bottom: 1px solid var(--bic-border, light-dark(#e3e0d5, #2f3846)); }
